@@ -1,0 +1,5 @@
+# P4-16 renders (desktop, not a device)
+
+Compose Desktop renders of the real composables at 3x density: the clip bars (main video Fit and Fill, main photo, video overlay), the Crop screen without Straighten and its loading state, the main clip's Position panel with Reset, and the new toasts, in en, id, es, pt and hi, with es and hi at 200% font. Made by a throwaway harness, not in the repo. No emulator screenshots: none was available in this session.
+
+Flags for the designer: (1) the spec's `identity-fill` row says columns D to I; a 9:16 frame of a 16:9 clip shows about 3.8 columns (E to H), and the reference shows that; (2) the Position panel's Center button scrolls below the fold at 360 x 640, as the spec's budget says; (3) Blur under a moved clip is black, and over Blur a first drag shows on release (TECHNICAL_DESIGN → Clip framing); (4) the bars follow the P4-09 consolidated order (Crop, Fill or Fit, Position after Reverse, then Filters, Green screen, Mask, Keyframes); main photo and freeze clips now have Keyframes.

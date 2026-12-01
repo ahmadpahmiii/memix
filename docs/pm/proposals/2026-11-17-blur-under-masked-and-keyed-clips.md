@@ -3,6 +3,9 @@
 **Date:** 17 Nov 2026 · **Author:** PM (from the designer's P4-03b review, flag 1) · **Status:** **Proposed** (not scheduled; nothing is built or blocked on it)
 
 ## Problem
+
+**Widened 1 Dec 2026 (P4-16):** a main clip moved, sized or turned on the stage (framing) has the same limit: Blur behind it shows black, and there is no live drag over Blur. One fix covers framed, keyed and masked clips; option B's size stays S to M.
+
 With a Blur background, a main clip that is masked (P4-03b) or keyed (P4-04) shows black around the cut-out instead of the blurred copy. A circle window over a blurred copy of the same clip is a likely meme use. Today the behavior is consistent between mask and key, and accepted for now (decision log, 17 Nov).
 
 ## Options
