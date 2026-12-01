@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
+import app.memix.core.model.project.StickerAnimationCatalog
 
 /**
  * An animated WebP decoded frame by frame, composed by the container's own blend and dispose rules (see [GifFrames] for why the decoder is ours). Each frame's image
@@ -27,6 +28,9 @@ internal class WebpFrames private constructor(
     private var composedIndex = -1
     private var closed = false
 
+    // The still file made for each frame and the decoder's options, reused by every frame (sized for the biggest payload once).
+    private val frameFile = ByteArray(RIFF_HEADER + VP8X_CHUNK + (frames.maxOf { it.payloadEnd - it.payloadStart }))
+    private val options = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 }
     override fun frame(index: Int): Bitmap? {
         if (closed || index !in frames.indices) return null
         if (index < composedIndex) restart()
@@ -49,6 +53,11 @@ internal class WebpFrames private constructor(
         frames.getOrNull(composedIndex)?.takeIf { it.disposeToBackground }?.let { canvas.drawRect(it.x.toFloat(), it.y.toFloat(), (it.x + it.width).toFloat(), (it.y + it.height).toFloat(), clearPaint) }
         val frame = frames[composedIndex + 1]
         val picture = decode(frame) ?: return false
+        // A picture that isn't the size the container declared is not drawn (a damaged or hostile file).
+        if (picture.width != frame.width || picture.height != frame.height) {
+            picture.recycle()
+            return false
+        }
         try {
             canvas.drawBitmap(picture, frame.x.toFloat(), frame.y.toFloat(), if (frame.blend) blendPaint else copyPaint)
         } finally {
@@ -63,10 +72,11 @@ internal class WebpFrames private constructor(
     // The frame's image chunks (an optional ALPH and the VP8 or VP8L data) wrapped in a VP8X file of their own.
     private fun decode(frame: Frame): Bitmap? {
         val payloadLength = frame.payloadEnd - frame.payloadStart
-        val out = ByteArray(RIFF_HEADER + VP8X_CHUNK + payloadLength)
+        val out = frameFile
+        val length = RIFF_HEADER + VP8X_CHUNK + payloadLength
         var at = 0
         at = out.putText(at, "RIFF")
-        at = out.putU32(at, (out.size - 8).toLong())
+        at = out.putU32(at, (length - 8).toLong())
         at = out.putText(at, "WEBP")
         at = out.putText(at, "VP8X")
         at = out.putU32(at, VP8X_BODY.toLong())
@@ -75,7 +85,7 @@ internal class WebpFrames private constructor(
         at = out.putU24(at, frame.width - 1)
         at = out.putU24(at, frame.height - 1)
         data.copyInto(out, at, frame.payloadStart, frame.payloadEnd)
-        return BitmapFactory.decodeByteArray(out, 0, out.size, BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 })
+        return BitmapFactory.decodeByteArray(out, 0, length, options)
     }
 
     private class Frame(val x: Int, val y: Int, val width: Int, val height: Int, val blend: Boolean, val disposeToBackground: Boolean, val payloadStart: Int, val payloadEnd: Int)
@@ -102,16 +112,23 @@ internal class WebpFrames private constructor(
                     width = data.u24(body + 4) + 1
                     height = data.u24(body + 7) + 1
                 } else if (data.isChunk(at, "ANMF") && size >= ANMF_HEADER) {
+                    if (frames.size >= StickerAnimationCatalog.MAX_FRAMES) return null
                     val flags = data.u8(body + 15)
+                    val x = data.u24(body) * 2
+                    val y = data.u24(body + 3) * 2
+                    val frameWidth = data.u24(body + 6) + 1
+                    val frameHeight = data.u24(body + 9) + 1
+                    // The frame must lie inside the canvas (checked in Long; the canvas is read from VP8X, which comes first in a valid file).
+                    if (width <= 0 || x.toLong() + frameWidth > width || y.toLong() + frameHeight > height) return null
                     frames += Frame(
-                        x = data.u24(body) * 2, y = data.u24(body + 3) * 2, width = data.u24(body + 6) + 1, height = data.u24(body + 9) + 1,
+                        x = x, y = y, width = frameWidth, height = frameHeight,
                         blend = flags and 0x02 == 0, disposeToBackground = flags and 0x01 != 0,
                         payloadStart = body + ANMF_HEADER, payloadEnd = (body + size).toInt(),
                     )
                 }
                 at = (body + size + (size and 1L)).toInt()
             }
-            if (width <= 0 || height <= 0 || frames.isEmpty()) return null
+            if (width <= 0 || height <= 0 || frames.isEmpty() || maxOf(width, height) > StickerAnimationCatalog.MAX_ANIMATED_LONG_SIDE_PX) return null
             return WebpFrames(data, width, height, frames)
         }
 

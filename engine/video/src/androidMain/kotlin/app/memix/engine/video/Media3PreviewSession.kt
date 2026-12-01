@@ -1,6 +1,8 @@
 package app.memix.engine.video
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
@@ -314,6 +316,11 @@ internal class Media3PreviewSession(
         redrawWhenPaused()
     }
 
+    // A sticker's picture finished opening on its own thread: a paused preview draws it now (a playing one shows it on its next frame).
+    private fun redrawAfterPictureOpened() {
+        Handler(Looper.getMainLooper()).post { if (!closed) redrawWhenPaused() }
+    }
+
     private fun redrawWhenPaused() {
         if (!playerShowsTrim && !mutablePlayback.value.isPlaying) mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
     }
@@ -533,7 +540,7 @@ internal class Media3PreviewSession(
                 CaptionOverlay(it, captionRenderer, playablePlan.canvasWidthPx, playablePlan.canvasHeightPx, visibility)
             }
             val stickers = playablePlan.stickers.takeIf { it.isNotEmpty() }?.let {
-                StickerOverlay(it, { sticker -> sticker.source.cachedCopyPath?.let { path -> File(context.filesDir, path) } }, playablePlan.canvasWidthPx, playablePlan.canvasHeightPx, visibility)
+                StickerOverlay(it, { sticker -> sticker.source.cachedCopyPath?.let { path -> File(context.filesDir, path) } }, playablePlan.canvasWidthPx, playablePlan.canvasHeightPx, visibility, onReady = ::redrawAfterPictureOpened)
             }
             val composition = Media3CompositionBuilder(
                 playablePlan,

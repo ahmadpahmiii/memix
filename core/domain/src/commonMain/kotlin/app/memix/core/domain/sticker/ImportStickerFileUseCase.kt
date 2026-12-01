@@ -33,7 +33,14 @@ class ImportStickerFileUseCase(
         if (sizeBytes > StickerAnimationCatalog.ADDING_LINE_OVER_BYTES) onBigFile()
         val path = StickerStore.newPath(clock.now().toEpochMilliseconds(), format)
         try {
-            when (mediaFiles.copy(origin, path) {}) {
+            // A provider that reported no size is still held to the limit: the copy stops one byte past it (and the file is deleted).
+            val copied = try {
+                mediaFiles.copy(origin, path) { bytes -> if (bytes > StickerAnimationCatalog.MAX_FILE_BYTES) throw TooBigWhileCopying() }
+            } catch (e: TooBigWhileCopying) {
+                withContext(NonCancellable) { mediaFiles.delete(listOf(path)) }
+                return refused(StickerImportFailure.TOO_BIG, format)
+            }
+            when (copied) {
                 CopyResult.COPIED -> Unit
                 CopyResult.UNREADABLE -> return refused(StickerImportFailure.UNREADABLE, format)
                 CopyResult.STORAGE_FULL -> return refused(StickerImportFailure.STORAGE, format)
@@ -47,19 +54,28 @@ class ImportStickerFileUseCase(
 
     // The copy is measured from its own bytes, so the answer is about the file the app now holds (the size claimed by a provider can be wrong).
     private suspend fun judge(path: String, format: StickerFormat): StickerImport {
-        val bytes = mediaFiles.read(path)
-        if (bytes == null || bytes.size > StickerAnimationCatalog.MAX_FILE_BYTES) return refusedAfterCopy(path, format, if (bytes == null) StickerImportFailure.UNREADABLE else StickerImportFailure.TOO_BIG)
-        val facts = StickerFileFacts.read(bytes)
+        // Checked before the file is read into memory.
+        if ((mediaFiles.sizeOf(path) ?: 0L) > StickerAnimationCatalog.MAX_FILE_BYTES) return refusedAfterCopy(path, format, StickerImportFailure.TOO_BIG)
+        val bytes = mediaFiles.read(path) ?: return refusedAfterCopy(path, format, StickerImportFailure.UNREADABLE)
+        val facts = StickerFileFacts.read(bytes) ?: return refusedAfterCopy(path, format, StickerImportFailure.UNREADABLE)
         val failure = when {
-            facts == null || facts.format != format -> StickerImportFailure.UNREADABLE
-            maxOf(facts.size.widthPx, facts.size.heightPx) > StickerAnimationCatalog.MAX_LONG_SIDE_PX -> StickerImportFailure.TOO_BIG
+            maxOf(facts.size.widthPx, facts.size.heightPx) > (if (facts.isAnimated) StickerAnimationCatalog.MAX_ANIMATED_LONG_SIDE_PX else StickerAnimationCatalog.MAX_LONG_SIDE_PX) -> StickerImportFailure.TOO_BIG
             facts.frameDelaysUs.size > StickerAnimationCatalog.MAX_FRAMES -> StickerImportFailure.TOO_LONG
             (facts.timeline()?.loopUs ?: 0L) > StickerAnimationCatalog.MAX_LOOP_US -> StickerImportFailure.TOO_LONG
             else -> null
         }
         if (failure != null) return refusedAfterCopy(path, format, failure)
-        analytics.log(AnalyticsEvent.StickerImport(success = true, format = format.code, reason = null))
-        return StickerImport.Added(path)
+        // The name carries the file's real type, not the picker's label: a WebP handed over as image/png is a .webp.
+        val storedPath = if (facts.format == format) path else renamedByType(path, facts.format) ?: return refusedAfterCopy(path, format, StickerImportFailure.STORAGE)
+        analytics.log(AnalyticsEvent.StickerImport(success = true, format = facts.format.code, reason = null))
+        return StickerImport.Added(storedPath)
+    }
+
+    private suspend fun renamedByType(path: String, format: StickerFormat): String? {
+        val renamed = path.substringBeforeLast('.') + "." + format.extension
+        if (mediaFiles.copyFile(path, renamed) {} != CopyResult.COPIED) return null
+        mediaFiles.delete(listOf(path))
+        return renamed
     }
 
     private suspend fun refusedAfterCopy(path: String, format: StickerFormat, failure: StickerImportFailure): StickerImport.Failed {
@@ -80,3 +96,5 @@ sealed interface StickerImport {
 
     data class Failed(val failure: StickerImportFailure) : StickerImport
 }
+
+private class TooBigWhileCopying : CancellationException("The file is over the size limit")

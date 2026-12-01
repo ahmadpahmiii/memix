@@ -13,6 +13,10 @@ import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.stickerSizeAtScaleOne
 import app.memix.engine.video.sticker.StickerPicture
 import java.io.File
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 
 /**
  * The stickers of a composition (P4-12a), drawn into one frame-sized overlay on the composited video, under the captions: a composition-level effect like
@@ -20,8 +24,11 @@ import java.io.File
  * ([StickerPicture.frameAt]: the item's start, its loop phase and the frame delays of the file), so a seek, a paused frame and the export show the same frame. The overlay is
  * redrawn only when the set of stickers shown, the frame of an animation or where a sticker is drawn changes; a still sticker costs nothing per frame.
  *
- * Memory is bounded by what is on screen: a sticker's picture is opened when it first shows and closed once its time is over, so the project's own limit of four moving
- * stickers at once is also the limit of decoders held. A file that can't be opened is skipped for good (it is drawn like a missing clip: not at all).
+ * Memory is bounded by what is near the playhead: a sticker's picture is opened on a background thread about [OPEN_LEAD_US] before it shows (so the GL thread never waits
+ * for a decode) and closed [CLOSE_MARGIN_US] after its time is over, so the project's own limit of four moving stickers at once is also, give or take that margin, the limit
+ * of decoders held. A picture that isn't ready on its first frame is skipped for that frame and [onReady] asks for a redraw; with [waitsForPictures] (the export) the
+ * frame waits for it instead, so no exported frame lacks a sticker. A file that can't be opened or decoded is skipped for good: a bad sticker never stops the preview
+ * or the export.
  *
  * The preview hides the sticker being edited ([visibility], shared with the captions: item ids are unique), which the editor's stand-in draws instead.
  */
@@ -32,6 +39,9 @@ internal class StickerOverlay(
     private val canvasWidthPx: Int,
     private val canvasHeightPx: Int,
     private val visibility: CaptionVisibility = CaptionVisibility(),
+    private val waitsForPictures: Boolean = false,
+    /** Called from the opening thread when a picture became ready, so a paused preview can draw it (the main thread may be asked to redraw). */
+    private val onReady: () -> Unit = {},
 ) : CanvasOverlay(/* useInputFrameSize= */ true) {
     /**
      * The stickers drawn, in lane order. The preview swaps the list when a sticker is edited (a move, a trim, an opacity), so such an edit needs no new composition: the list is
@@ -46,10 +56,12 @@ internal class StickerOverlay(
 
     private val canvasSize = PixelSize(canvasWidthPx, canvasHeightPx)
 
-    // The list the pictures below belong to, one slot for each of its stickers.
+    // One thread opens the pictures, one at a time; a daemon, so it never holds the process.
+    private val opener: ExecutorService = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "MemixStickerOpen").apply { isDaemon = true } }
+
+    // The list the slots below belong to, one slot for each of its stickers.
     private var bound: List<StickerClip> = emptyList()
-    private var pictures = arrayOfNulls<StickerPicture>(0)
-    private var failed = BooleanArray(0)
+    private var slots: Array<Slot> = emptyArray()
 
     // What the last picture showed: each sticker drawn, with the frame and the look it was drawn with.
     private var drawn: List<Drawn> = emptyList()
@@ -59,6 +71,22 @@ internal class StickerOverlay(
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val box = RectF()
+
+    /** One sticker's picture: opened on the opener thread, used and closed on the GL thread. */
+    private class Slot {
+        @Volatile
+        var picture: StickerPicture? = null
+
+        @Volatile
+        var failed = false
+
+        @Volatile
+        var opening: Future<*>? = null
+
+        // Set when the slot was let go while its picture was still being opened: the opener closes the picture instead of keeping it.
+        @Volatile
+        var cancelled = false
+    }
 
     // core-ktx's withScale isn't a declared dependency of this module; save and restore do the same.
     @SuppressLint("UseKtx")
@@ -79,8 +107,15 @@ internal class StickerOverlay(
 
     private fun drawSticker(canvas: Canvas, drawn: Drawn, presentationTimeUs: Long) {
         val clip = bound[drawn.index]
-        val picture = pictures[drawn.index] ?: return
-        val bitmap = picture.frameAt(presentationTimeUs, clip.startUs, clip.trimInUs) ?: return
+        val slot = slots[drawn.index]
+        val picture = slot.picture ?: return
+        val bitmap = try {
+            picture.frameAt(presentationTimeUs, clip.startUs, clip.trimInUs)
+        } catch (e: RuntimeException) {
+            return giveUp(drawn.index)
+        } catch (e: OutOfMemoryError) {
+            return giveUp(drawn.index)
+        } ?: return
         val size = stickerSizeAtScaleOne(clip.source.pixelSize, canvasSize)
         val look = drawn.look
         paint.alpha = (look.opacity.coerceIn(0f, 1f) * OPAQUE).toInt()
@@ -93,20 +128,28 @@ internal class StickerOverlay(
         canvas.restore()
     }
 
-    // The stickers shown at [timeUs] with the frame and look each is drawn with, in lane order. Opens the pictures that start to show and closes those whose time is over.
+    // A picture that failed while decoding: closed and never tried again, so the sticker is not drawn.
+    private fun giveUp(index: Int) {
+        slots[index].failed = true
+        closeSlot(index)
+    }
+
+    // The stickers shown at [timeUs] with the frame and look each is drawn with, in lane order. Starts opening the pictures about to show and lets go of those long past.
     private fun shownAt(timeUs: Long): List<Drawn> {
         bind(stickers)
         val hidden = visibility.hiddenItemId
         var shown: ArrayList<Drawn>? = null
         for (index in bound.indices) {
             val clip = bound[index]
-            if (!clip.isShownAt(timeUs)) {
-                close(index)
-                continue
+            when {
+                timeUs >= clip.startUs - OPEN_LEAD_US && timeUs < clip.endUs + CLOSE_MARGIN_US -> requestOpen(index)
+                timeUs < clip.startUs - OPEN_LEAD_US - CLOSE_MARGIN_US || timeUs >= clip.endUs + CLOSE_MARGIN_US -> closeSlot(index)
             }
             // Hidden for the editor's stand-in: the picture stays open, because it shows again on release.
-            if (clip.itemId == hidden || !open(index)) continue
-            val picture = pictures[index] ?: continue
+            if (!clip.isShownAt(timeUs) || clip.itemId == hidden) continue
+            val slot = slots[index]
+            if (waitsForPictures) awaitOpening(slot)
+            val picture = slot.picture ?: continue
             val frame = picture.indexAt(timeUs, clip.startUs, clip.trimInUs)
             val look = clip.lookAt(timeUs)
             val live = liveOpacity?.takeIf { it.itemId == clip.itemId }
@@ -115,42 +158,72 @@ internal class StickerOverlay(
         return shown ?: emptyList()
     }
 
-    // Moves the open pictures onto a new list: a sticker that is still in it, with the same file, keeps its picture.
+    private fun awaitOpening(slot: Slot) {
+        try {
+            slot.opening?.get()
+        } catch (e: ExecutionException) {
+            slot.failed = true
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
+    }
+
+    // Moves the slots onto a new list: a sticker that is still in it, with the same file, keeps its slot.
     private fun bind(list: List<StickerClip>) {
         if (list === bound) return
-        val newPictures = arrayOfNulls<StickerPicture>(list.size)
-        val newFailed = BooleanArray(list.size)
         val kept = BooleanArray(bound.size)
-        for (index in list.indices) {
-            val old = bound.indexOfFirst { it.itemId == list[index].itemId && it.source.cachedCopyPath == list[index].source.cachedCopyPath }
-            if (old >= 0 && !kept[old]) {
-                kept[old] = true
-                newPictures[index] = pictures[old]
-                newFailed[index] = failed[old]
-            }
+        val next = Array(list.size) { index ->
+            val old = bound.indices.firstOrNull { !kept[it] && bound[it].itemId == list[index].itemId && bound[it].source.cachedCopyPath == list[index].source.cachedCopyPath }
+            if (old == null) Slot() else slots[old].also { kept[old] = true }
         }
-        pictures.forEachIndexed { index, picture -> if (index < kept.size && !kept[index]) picture?.close() }
+        for (old in bound.indices) if (!kept[old]) release(slots[old])
         bound = list
-        pictures = newPictures
-        failed = newFailed
+        slots = next
     }
 
-    private fun open(index: Int): Boolean {
-        if (pictures[index] != null) return true
-        if (failed[index]) return false
-        val file = fileOf(bound[index])
-        val picture = file?.let { StickerPicture.open(it, maxStillLongSidePx = maxOf(canvasWidthPx, canvasHeightPx)) }
-        if (picture == null) failed[index] = true else pictures[index] = picture
-        return picture != null
+    private fun requestOpen(index: Int) {
+        val slot = slots[index]
+        if (slot.picture != null || slot.failed || slot.opening != null) return
+        val clip = bound[index]
+        val file = fileOf(clip)
+        slot.opening = opener.submit {
+            val opened = try {
+                file?.let { StickerPicture.open(it, maxStillLongSidePx = maxOf(canvasWidthPx, canvasHeightPx)) }
+            } catch (e: RuntimeException) {
+                null
+            } catch (e: OutOfMemoryError) {
+                null
+            }
+            synchronized(slot) {
+                when {
+                    opened == null -> slot.failed = true
+                    slot.cancelled -> opened.close()
+                    else -> slot.picture = opened
+                }
+            }
+            onReady()
+        }
     }
 
-    private fun close(index: Int) {
-        pictures[index]?.close()
-        pictures[index] = null
+    private fun closeSlot(index: Int) {
+        val slot = slots[index]
+        if (slot.picture == null && slot.opening == null) return
+        release(slot)
+        // The slot is replaced, so a later open starts clean even if the old one is still finishing.
+        slots[index] = Slot().also { it.failed = slot.failed }
+    }
+
+    private fun release(slot: Slot) {
+        synchronized(slot) {
+            slot.cancelled = true
+            slot.picture?.close()
+            slot.picture = null
+        }
     }
 
     override fun release() {
-        for (index in pictures.indices) close(index)
+        for (slot in slots) release(slot)
+        opener.shutdown()
         super.release()
     }
 
@@ -159,5 +232,11 @@ internal class StickerOverlay(
 
     private companion object {
         const val OPAQUE = 255
+
+        /** A picture starts opening this long before its sticker shows. */
+        const val OPEN_LEAD_US = 500_000L
+
+        /** A picture is let go this long after its sticker's time is over (or before it is within reach), so a scrub back and forth over an edge doesn't reopen it each time. */
+        const val CLOSE_MARGIN_US = 1_000_000L
     }
 }

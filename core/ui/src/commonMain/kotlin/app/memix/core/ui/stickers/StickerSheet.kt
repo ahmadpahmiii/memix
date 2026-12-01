@@ -145,7 +145,7 @@ private fun SheetToast(toast: StickerSheetToast, actions: StickerSheetActions) {
         StickerSheetToast.Offline -> Toast(stringResource(Res.string.stickers_offline), width)
         StickerSheetToast.AddFailed -> Toast(stringResource(Res.string.stickers_add_failed), width)
         StickerSheetToast.Unsupported -> Toast(stringResource(Res.string.stickers_import_unsupported), width)
-        StickerSheetToast.TooBig -> Toast(stringResource(Res.string.stickers_import_too_big, StickerAnimationCatalog.MAX_FILE_MB, StickerAnimationCatalog.MAX_LONG_SIDE_PX), width)
+        StickerSheetToast.TooBig -> Toast(stringResource(Res.string.stickers_import_too_big, StickerAnimationCatalog.MAX_FILE_MB, StickerAnimationCatalog.MAX_ANIMATED_LONG_SIDE_PX), width)
         StickerSheetToast.TooLong -> Toast(stringResource(Res.string.stickers_import_too_long, StickerAnimationCatalog.MAX_LOOP_SECONDS), width)
         StickerSheetToast.Unreadable -> Toast(stringResource(Res.string.stickers_import_unreadable), width)
         StickerSheetToast.FileMissing -> Toast(stringResource(Res.string.stickers_file_missing), width)

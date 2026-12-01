@@ -523,5 +523,10 @@ adb shell am start -S -n app.memix/.android.MainActivity --es memix.openEditor s
 5. Replace (bar): new picture at frame 0 at the item's start. Delete from My stickers: long-press, Undo within 8 s.
 6. Old draft check: open a draft saved before this build (schema 22): it opens, no stickers in video.
 
-### 3. Known limits
+### 3. Measure on the phone (release or benchmark build)
+- Open time: `adb logcat -s MemixVideoEngine:*` while landing a 1024 px GIF with 100+ frames, then scrubbing to it from 3 s away: the picture opens on a background thread about 0.5 s before the sticker shows; note how long a seek straight onto an unopened sticker shows no sticker (it appears on the next redraw).
+- Decode cost: Perfetto trace of a paused scrub back and forth over a long GIF or WebP (300 frames, 1024 px): time per frame while playing forward, and the replay time of a scrub back to the start (up to 300 decodes); note the worst.
+- Memory: Android Studio profiler, four moving stickers at 1024 px for 5 minutes: flat; and a broken file (a GIF with one byte flipped, a truncated WebP) must show no sticker and no crash in preview or export.
+
+### 4. Known limits
 Lane item shows the word "Sticker", not the picture. The drag stand-in shows the first frame. A very long animation scrubbed backward replays from frame 0 (up to 300 decodes). Ratio change does not re-fit stickers. The photo editor still uses its own sheet and strings until P4-12b.

@@ -12,8 +12,14 @@ object StickerAnimationCatalog {
     /** The same limit as a number of megabytes, for the copy ("up to 15 MB"). */
     const val MAX_FILE_MB = 15
 
-    /** The longer side of a picked picture; more is refused so a decoded frame stays small. */
+    /** The longer side of a picked still picture (PNG, or a one-frame GIF or WebP). */
     const val MAX_LONG_SIDE_PX = 2048
+
+    /**
+     * The longer side of an animation (GIF or WebP with several frames): lower than a still's, because the decoder keeps a picture of this size per sticker and up to four
+     * play at once (code review of P4-12a). The "too big" toast names this number, which is always safe advice.
+     */
+    const val MAX_ANIMATED_LONG_SIDE_PX = 1024
 
     /** The most frames an animation may have. */
     const val MAX_FRAMES = 300

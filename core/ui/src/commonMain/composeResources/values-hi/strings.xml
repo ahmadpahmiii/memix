@@ -239,7 +239,7 @@
     <!-- Stickers sheet (P4-12a, spec docs/ux/specs/P4-12-stickers-in-video.md -> Copy). The photo editor keeps its own copies of the first-built P2-14 strings until P4-12b moves it onto this sheet. GIF, WebP and PNG are file types: never translate. "Moving"/animated means the picture moves in a loop. -->
     <string name="stickers_title">स्टिकर</string>
     <string name="stickers_import_row">फ़ाइल से जोड़ें</string>
-    <string name="stickers_import_hint">GIF, WebP या PNG, %1$d MB तक</string>
+    <string name="stickers_import_hint">GIF, WebP या PNG, %1$d MB तक</string>
     <string name="stickers_import_working">जोड़ रहे हैं…</string>
     <string name="stickers_empty_title">अभी कोई स्टिकर नहीं</string>
     <string name="stickers_empty_body_video">अपनी फ़ाइलों से GIF या तस्वीर जोड़ें, या ऊपर से पैक चुनें।</string>
@@ -250,7 +250,7 @@
     <string name="stickers_retry">फिर कोशिश करें</string>
     <string name="stickers_offline">आप ऑफ़लाइन हैं। यह स्टिकर इस्तेमाल करने के लिए कनेक्ट करें।</string>
     <string name="stickers_import_unsupported">यह फ़ाइल GIF, WebP या PNG नहीं है। फ़ोटो के लिए ओवरले इस्तेमाल करें।</string>
-    <string name="stickers_import_too_big">एनिमेशन बहुत बड़ा है। %1$d MB और %2$d px से छोटा चुनें।</string>
+    <string name="stickers_import_too_big">एनिमेशन बहुत बड़ा है। %1$d MB और %2$d px से छोटा चुनें।</string>
     <string name="stickers_import_too_long">एनिमेशन बहुत लंबा है। Memix %1$d सेकंड तक की लेता है।</string>
     <string name="stickers_import_unreadable">Memix यह फ़ाइल नहीं पढ़ सकता। कोई और फ़ाइल चुनें।</string>
     <string name="stickers_deleted">स्टिकर हटाया गया</string>

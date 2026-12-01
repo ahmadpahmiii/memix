@@ -1,6 +1,7 @@
 package app.memix.engine.video.sticker
 
 import android.graphics.Bitmap
+import app.memix.core.model.project.StickerAnimationCatalog
 
 /**
  * A GIF decoded frame by frame, each frame composed over the ones before it by the file's own disposal rules, so [frame] answers with the whole picture as the viewer
@@ -17,12 +18,15 @@ internal class GifFrames private constructor(
     override val heightPx: Int,
     private val frames: List<Frame>,
     private val globalPalette: IntArray?,
+    // Start and length of every data sub-block of the file, flat; a frame owns the blocks [Frame.firstBlock, Frame.endBlock).
+    private val blocks: IntArray,
 ) : AnimatedFrames {
     override val frameCount: Int get() = frames.size
 
     // The composed picture as non-premultiplied ARGB, and the picture before the last frame that asked to be restored.
     private val canvas = IntArray(widthPx * heightPx)
     private var saved: IntArray? = null
+    private val lzw = LzwDecoder()
     private var composedIndex = -1
     private val bitmap: Bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
     private var closed = false
@@ -43,7 +47,6 @@ internal class GifFrames private constructor(
 
     private fun restart() {
         canvas.fill(0)
-        saved = null
         composedIndex = -1
     }
 
@@ -52,7 +55,8 @@ internal class GifFrames private constructor(
         frames.getOrNull(composedIndex)?.let(::dispose)
         composedIndex++
         val frame = frames[composedIndex]
-        if (frame.disposal == DISPOSE_PREVIOUS) saved = canvas.copyOf()
+        // One buffer for the whole animation, reused by every frame that asks to be restored.
+        if (frame.disposal == DISPOSE_PREVIOUS) canvas.copyInto(saved ?: IntArray(canvas.size).also { saved = it })
         draw(frame)
     }
 
@@ -64,15 +68,17 @@ internal class GifFrames private constructor(
     }
 
     private fun clearRect(frame: Frame) {
-        for (row in frame.top until minOf(frame.top + frame.height, heightPx)) {
-            val start = row * widthPx + frame.left
-            canvas.fill(0, start, minOf(start + frame.width, row * widthPx + widthPx))
+        // The frame was checked to lie inside the screen when the file was read; the clamps keep a wrong one from throwing.
+        for (row in frame.top.coerceAtLeast(0) until minOf(frame.top + frame.height, heightPx)) {
+            val start = row * widthPx + frame.left.coerceAtLeast(0)
+            val end = minOf(start + frame.width, row * widthPx + widthPx)
+            if (start < end) canvas.fill(0, start, end)
         }
     }
 
     private fun draw(frame: Frame) {
         val palette = frame.localPalette ?: globalPalette ?: return
-        val indices = LzwDecoder.decode(data, frame.dataRanges, frame.minCodeSize, frame.width * frame.height)
+        val indices = lzw.decode(data, blocks, frame.firstBlock, frame.endBlock, frame.minCodeSize, frame.width * frame.height)
         for (row in 0 until frame.height) {
             val y = frame.top + rowOnScreen(row, frame)
             if (y >= heightPx) continue
@@ -109,7 +115,8 @@ internal class GifFrames private constructor(
         val interlaced: Boolean,
         val localPalette: IntArray?,
         val minCodeSize: Int,
-        val dataRanges: List<IntRange>,
+        val firstBlock: Int,
+        val endBlock: Int,
         val transparentIndex: Int,
         val disposal: Int,
     )
@@ -123,16 +130,18 @@ internal class GifFrames private constructor(
             if (data.size < SCREEN_END) return null
             val width = data.u16(6)
             val height = data.u16(8)
-            if (width <= 0 || height <= 0) return null
+            // The screen is the picture's size: refuse one over the animation limit before anything is allocated from it.
+            if (width <= 0 || height <= 0 || maxOf(width, height) > StickerAnimationCatalog.MAX_ANIMATED_LONG_SIDE_PX) return null
             val screenFlags = data.u8(10)
             var at = SCREEN_END
             val globalPalette = if (screenFlags and 0x80 != 0) readPalette(data, at, 1 shl ((screenFlags and 0x07) + 1)).also { at += it.size * 3 } else null
             val frames = ArrayList<Frame>()
+            val blocks = IntList()
             var transparent = -1
             var disposal = 0
             while (at < data.size) {
                 when (data.u8(at)) {
-                    0x3B -> return if (frames.isEmpty()) null else GifFrames(data, width, height, frames, globalPalette)
+                    0x3B -> return if (frames.isEmpty()) null else GifFrames(data, width, height, frames, globalPalette, blocks.toArray())
                     0x21 -> {
                         if (data.u8(at + 1) == 0xF9 && at + 7 < data.size) {
                             val packed = data.u8(at + 3)
@@ -142,18 +151,28 @@ internal class GifFrames private constructor(
                         at = skipSubBlocks(data, at + 2) ?: return null
                     }
                     0x2C -> {
+                        if (at + 10 > data.size || frames.size >= StickerAnimationCatalog.MAX_FRAMES) return null
                         val frameFlags = data.u8(at + 9)
                         var cursor = at + 10
                         val local = if (frameFlags and 0x80 != 0) readPalette(data, cursor, 1 shl ((frameFlags and 0x07) + 1)).also { cursor += it.size * 3 } else null
                         val minCodeSize = data.u8(cursor)
-                        val ranges = ArrayList<IntRange>()
+                        val firstBlock = blocks.size / 2
                         cursor++
                         while (cursor < data.size && data.u8(cursor) != 0) {
-                            ranges += (cursor + 1) until (cursor + 1 + data.u8(cursor))
-                            cursor += 1 + data.u8(cursor)
+                            val length = data.u8(cursor)
+                            if (cursor + 1 + length > data.size) return null
+                            blocks.add(cursor + 1)
+                            blocks.add(length)
+                            cursor += 1 + length
                         }
                         if (cursor >= data.size) return null
-                        frames += Frame(data.u16(at + 1), data.u16(at + 3), data.u16(at + 5), data.u16(at + 7), frameFlags and 0x40 != 0, local, minCodeSize, ranges, transparent, disposal)
+                        val left = data.u16(at + 1)
+                        val top = data.u16(at + 3)
+                        val frameWidth = data.u16(at + 5)
+                        val frameHeight = data.u16(at + 7)
+                        // Sizes are checked as Long and against the screen, so a frame can't be larger than the picture or lie outside it (spec of GIF89a: it must not).
+                        if (frameWidth <= 0 || frameHeight <= 0 || left.toLong() + frameWidth > width || top.toLong() + frameHeight > height) return null
+                        frames += Frame(left, top, frameWidth, frameHeight, frameFlags and 0x40 != 0, local, minCodeSize, firstBlock, blocks.size / 2, transparent, disposal)
                         // A graphic control block applies to one image only.
                         transparent = -1
                         disposal = 0
@@ -182,6 +201,20 @@ internal class GifFrames private constructor(
         }
 
         private const val SCREEN_END = 13
+
+        // A growable int array, so the data blocks of every frame are one flat IntArray, not a list of ranges for each frame.
+        private class IntList {
+            private var data = IntArray(256)
+            var size = 0
+                private set
+
+            fun add(value: Int) {
+                if (size == data.size) data = data.copyOf(size * 2)
+                data[size++] = value
+            }
+
+            fun toArray(): IntArray = data.copyOf(size)
+        }
     }
 }
 

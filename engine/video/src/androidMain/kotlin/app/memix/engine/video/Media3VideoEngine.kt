@@ -138,7 +138,7 @@ internal class Media3VideoEngine(
                 CaptionOverlay(it, captionRenderer, plan.canvasWidthPx, plan.canvasHeightPx)
             }
             val stickers = plan.stickers.takeIf { it.isNotEmpty() }?.let {
-                StickerOverlay(it, { sticker -> sticker.source.cachedCopyPath?.let { path -> File(context.filesDir, path) } }, plan.canvasWidthPx, plan.canvasHeightPx)
+                StickerOverlay(it, { sticker -> sticker.source.cachedCopyPath?.let { path -> File(context.filesDir, path) } }, plan.canvasWidthPx, plan.canvasHeightPx, waitsForPictures = true)
             }
             // Off the main thread: a background picture is decoded at the export's frame size (P2-12).
             val composition = withContext(ioDispatcher) {

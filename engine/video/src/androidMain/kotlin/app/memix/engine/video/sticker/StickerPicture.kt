@@ -39,7 +39,16 @@ internal class StickerPicture private constructor(
          * Opens the sticker file [file], or returns null when it is missing or can't be decoded (it is then not drawn, like a missing clip). A still is decoded at no more than
          * [maxStillLongSidePx], so a big picture never sits in memory at its source size.
          */
-        fun open(file: File, maxStillLongSidePx: Int): StickerPicture? {
+        fun open(file: File, maxStillLongSidePx: Int): StickerPicture? = try {
+            openUnguarded(file, maxStillLongSidePx)
+        } catch (e: RuntimeException) {
+            // A damaged or hostile file (a short read, a bad index) is a sticker that isn't drawn, never a crash of the preview or the export.
+            null
+        } catch (e: OutOfMemoryError) {
+            null
+        }
+
+        private fun openUnguarded(file: File, maxStillLongSidePx: Int): StickerPicture? {
             val bytes = try {
                 file.takeIf { it.isFile }?.readBytes()
             } catch (e: IOException) {

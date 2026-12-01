@@ -238,7 +238,7 @@
     <!-- Stickers sheet (P4-12a, spec docs/ux/specs/P4-12-stickers-in-video.md -> Copy). The photo editor keeps its own copies of the first-built P2-14 strings until P4-12b moves it onto this sheet. GIF, WebP and PNG are file types: never translate. "Moving"/animated means the picture moves in a loop. -->
     <string name="stickers_title">Stiker</string>
     <string name="stickers_import_row">Tambah dari file</string>
-    <string name="stickers_import_hint">GIF, WebP atau PNG, hingga %1$d MB</string>
+    <string name="stickers_import_hint">GIF, WebP atau PNG, hingga %1$d MB</string>
     <string name="stickers_import_working">Menambahkan…</string>
     <string name="stickers_empty_title">Belum ada stiker</string>
     <string name="stickers_empty_body_video">Tambah GIF atau gambar dari file, atau pilih paket di atas.</string>
@@ -249,7 +249,7 @@
     <string name="stickers_retry">Coba lagi</string>
     <string name="stickers_offline">Kamu offline. Sambungkan internet untuk memakai stiker ini.</string>
     <string name="stickers_import_unsupported">File itu bukan GIF, WebP, atau PNG. Untuk foto, pakai Overlay.</string>
-    <string name="stickers_import_too_big">Animasinya terlalu besar. Coba yang di bawah %1$d MB dan %2$d px.</string>
+    <string name="stickers_import_too_big">Animasinya terlalu besar. Coba yang di bawah %1$d MB dan %2$d px.</string>
     <string name="stickers_import_too_long">Animasinya terlalu panjang. Memix menerima hingga %1$d detik.</string>
     <string name="stickers_import_unreadable">Memix tidak bisa membaca file itu. Coba file lain.</string>
     <string name="stickers_deleted">Stiker dihapus</string>
