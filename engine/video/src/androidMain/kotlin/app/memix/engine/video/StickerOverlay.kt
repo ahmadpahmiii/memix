@@ -183,7 +183,7 @@ internal class StickerOverlay(
 
     private fun requestOpen(index: Int) {
         val slot = slots[index]
-        if (slot.picture != null || slot.failed || slot.opening != null) return
+        if (released || slot.picture != null || slot.failed || slot.opening != null) return
         val clip = bound[index]
         val file = fileOf(clip)
         slot.opening = opener.submit {
@@ -221,7 +221,12 @@ internal class StickerOverlay(
         }
     }
 
+    // Set by release(): the opener thread is shut down then, so nothing may be submitted to it.
+    @Volatile
+    private var released = false
+
     override fun release() {
+        released = true
         for (slot in slots) release(slot)
         opener.shutdown()
         super.release()

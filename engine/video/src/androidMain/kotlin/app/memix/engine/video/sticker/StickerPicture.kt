@@ -5,6 +5,7 @@ import android.graphics.ImageDecoder
 import app.memix.core.domain.sticker.StickerFileFacts
 import app.memix.core.domain.sticker.StickerFormat
 import app.memix.core.model.project.FrameTimeline
+import app.memix.core.model.project.StickerAnimationCatalog
 import java.io.File
 import java.io.IOException
 import kotlin.math.max
@@ -50,7 +51,7 @@ internal class StickerPicture private constructor(
 
         private fun openUnguarded(file: File, maxStillLongSidePx: Int): StickerPicture? {
             val bytes = try {
-                file.takeIf { it.isFile }?.readBytes()
+                file.takeIf { it.isFile && it.length() <= StickerAnimationCatalog.MAX_FILE_BYTES }?.readBytes()
             } catch (e: IOException) {
                 null
             } ?: return null
