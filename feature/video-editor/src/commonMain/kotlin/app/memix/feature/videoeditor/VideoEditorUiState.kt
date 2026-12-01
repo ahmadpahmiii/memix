@@ -40,6 +40,8 @@ import app.memix.core.ui.editor.SaveProblem
 import app.memix.core.ui.panels.PositionStep
 import app.memix.core.ui.panels.RatioStep
 import app.memix.core.ui.panels.BackgroundUi
+import app.memix.core.ui.stickers.StickerSheetUi
+import app.memix.core.ui.stickers.StickerTileUi
 import app.memix.feature.mediaimport.ImportIntent
 import app.memix.feature.mediaimport.ImportUiState
 import app.memix.feature.mediaimport.ImportWording
@@ -135,6 +137,14 @@ data class VideoEditorUiState(
     val overlays: ImmutableList<OverlayUi> = persistentListOf(),
     /** The Position, Opacity or Layer order panel of the selected overlay, or null when none is open. */
     val overlayPanel: OverlayPanelUi? = null,
+    /** The stickers on the stage (P4-12a), back to front (lane order, then start); empty until the draft has opened. */
+    val stickers: ImmutableList<StickerUi> = persistentListOf(),
+    /** A sticker a finger or a held arrow moved, or a commit the preview hasn't shown yet: the editor's stand-in draws it from there until the preview's new frame takes over. Null otherwise. */
+    val stickerStandIn: StickerStandInUi? = null,
+    /** The Stickers sheet (P4-12a), from the main bar (add) or a sticker's bar (replace), or null when it is closed. */
+    val stickerSheet: StickerSheetUi? = null,
+    /** Asks the composition root to open the system file picker for a sticker (P4-12a); a new value opens it again, 0 asks nothing. */
+    val stickerPickRequest: Int = 0,
     /** The main clips on the stage (P4-16), in time order; the selected one is framed and can be moved, sized and turned. Empty until the draft has opened. */
     val mainClips: ImmutableList<MainClipUi> = persistentListOf(),
     /** The Crop screen over the editor for the selected clip (P4-16), or null when it is closed. */
@@ -306,8 +316,8 @@ enum class ClipTools {
     /** An effect item (P4-06): Intensity, Delete, Change effect, Split, Move here, Duplicate. */
     EFFECT,
 
-    /** Stickers: Split, Delete, Move here, Duplicate. */
-    OTHER,
+    /** A sticker (P4-12a): Position, Opacity, Delete, Split, Keyframes, Move here, Duplicate, Replace. */
+    STICKER,
 }
 
 /**
@@ -527,6 +537,10 @@ enum class FocusTarget {
 
     /** The selected clip's Crop tool, after the Crop screen closes (P4-16). A main clip's Position panel returns to [POSITION_TOOL]. */
     CROP_TOOL,
+
+    /** The Stickers tool of the main bar, and the sticker landed or replaced by the sheet (P4-12a). */
+    STICKERS_TOOL,
+    SELECTED_STICKER,
 }
 
 /** What a spoken mask step reads out: the width or height in percent, or the turn in degrees (a move is read as a place). */
@@ -657,6 +671,9 @@ enum class Explanation {
     EFFECT_MAX,
     EFFECT_FLASH,
 
+    /** A fifth animated sticker at one moment: an add, move, trim, duplicate or split into an overlap is refused (P4-12a). */
+    STICKER_ANIMATED_MAX,
+
     /** Export (P1-12): an empty draft, no resolution for this shape, not enough space. */
     EXPORT_EMPTY,
     EXPORT_NO_SHAPE,
@@ -707,6 +724,9 @@ sealed interface ToastMessage {
 
     /** Spoken only, after an overlay landed. */
     data object OverlayAdded : ToastMessage
+
+    /** Spoken only, after a sticker landed at [atUs] ("Sticker added at 3.2 seconds"). */
+    data class StickerAdded(val atUs: Long) : ToastMessage
 
     /** Spoken only, after Freeze frame landed a still (P4-10). */
     data object FreezeAdded : ToastMessage
@@ -1148,6 +1168,43 @@ sealed interface VideoEditorIntent {
 
     /** A tap on overlay [itemId] on the preview: selects it; on the selected overlay, plays or pauses. */
     data class OverlayTapped(val itemId: String) : VideoEditorIntent
+
+    /** The Stickers tool of the main bar: pauses and opens the sheet (P4-12a). */
+    data object StickersTool : VideoEditorIntent
+
+    /** Close, scrim, drag down, system back or Escape on the Stickers sheet: nothing changes. */
+    data object CloseStickers : VideoEditorIntent
+
+    data class StickerTabSelected(val tabId: String) : VideoEditorIntent
+
+    /** A tile of the sheet: lands it (or replaces the selected sticker with it). */
+    data class StickerTilePicked(val tile: StickerTileUi) : VideoEditorIntent
+
+    /** The Add from your files row: opens the system file picker. */
+    data object StickerImportTapped : VideoEditorIntent
+
+    /** The system picker ended: the picked file, or null when nothing was picked. */
+    data class StickerFilePicked(val origin: MediaOrigin?) : VideoEditorIntent
+
+    /** The system picker couldn't open (no app to pick files). */
+    data object StickerPickerUnavailable : VideoEditorIntent
+
+    /** Delete from My stickers' long-press menu: the tile leaves at once; Undo brings it back for a few seconds. */
+    data class StickerTileDeleted(val tile: StickerTileUi) : VideoEditorIntent
+
+    data object StickerDeleteUndone : VideoEditorIntent
+
+    /** Try again on a pack that failed to load. */
+    data object StickerPackRetry : VideoEditorIntent
+
+    /** A tap on sticker [itemId] on the preview: selects it; on the selected sticker, plays or pauses. */
+    data class StickerTapped(val itemId: String) : VideoEditorIntent
+
+    /** A drag, pinch or handle drag on sticker [itemId] began: playback pauses, it's selected, the stand-in draws it. */
+    data class StickerGestureStarted(val itemId: String) : VideoEditorIntent
+
+    /** The gesture on sticker [itemId] ended at [transform]: one "Position" or "Size and rotation" step (none if unchanged). */
+    data class StickerGestureEnded(val itemId: String, val transform: Transform) : VideoEditorIntent
 
     /** The Crop tool of the selected main or overlay clip: pauses and opens the Crop screen over a frame of the clip (P4-16). */
     data object CropTool : VideoEditorIntent

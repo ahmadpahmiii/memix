@@ -85,6 +85,7 @@ import memix.feature.video_editor.generated.resources.a11y_forward_1s
 import memix.feature.video_editor.generated.resources.a11y_go_end
 import memix.feature.video_editor.generated.resources.a11y_go_start
 import memix.feature.video_editor.generated.resources.a11y_item
+import memix.feature.video_editor.generated.resources.a11y_state_animated
 import memix.feature.video_editor.generated.resources.a11y_state_keyframed
 import memix.feature.video_editor.generated.resources.a11y_text_anim_state
 import memix.feature.video_editor.generated.resources.keyframe_easing
@@ -522,7 +523,7 @@ private fun baseDescription(track: TrackUi, item: ItemUi, clipCount: Int): Strin
         is ItemLabel.SoundTitle -> stringResource(Res.string.a11y_item, trackName, label.title.inLanguage(appLanguageCode()), duration, start)
         // A sound the catalog doesn't know, or a sticker the user cut out (P2-07), has no name to say; saying the
         // track's name twice would sound like a glitch.
-        ItemLabel.None -> stringResource(Res.string.a11y_item_unnamed, trackName, duration, start)
+        ItemLabel.Sticker, ItemLabel.None -> stringResource(Res.string.a11y_item_unnamed, trackName, duration, start)
     }
 }
 
@@ -545,7 +546,9 @@ private fun itemStates(track: TrackUi, item: ItemUi, facts: ItemFacts): String {
         item.endUs > facts.lengthUs -> stringResource(Res.string.a11y_state_past_end)
         else -> null
     }
-    return listOfNotNull(missing, muted, detached, effects, pastEnd).joinToString(STATE_SEPARATOR)
+    // A moving sticker says so (spec P4-12 → Accessibility); the picture itself is decorative.
+    val animated = if (item.animated) stringResource(Res.string.a11y_state_animated) else null
+    return listOfNotNull(missing, muted, detached, effects, animated, pastEnd).joinToString(STATE_SEPARATOR)
 }
 
 private const val MICROS_PER_TENTH = 100_000L

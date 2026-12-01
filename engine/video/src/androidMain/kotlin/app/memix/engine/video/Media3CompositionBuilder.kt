@@ -64,6 +64,8 @@ internal class Media3CompositionBuilder(
     private val heldFrames: Map<HoldKey, Uri> = emptyMap(),
     /** The plan's captions over the composited video; null when the plan has none. */
     private val captionOverlay: CaptionOverlay? = null,
+    /** The plan's stickers over the composited video, under the captions (P4-12a); null when the plan has none. */
+    private val stickerOverlay: StickerOverlay? = null,
     /** The "Memix" mark of a free export, drawn above the captions; null in previews and watermark-free exports (P1-13). */
     private val watermarkOverlay: WatermarkOverlay? = null,
     /**
@@ -123,16 +125,16 @@ internal class Media3CompositionBuilder(
     }
 
     // Captions are laid out at the canvas size and drawn scaled to the frame, so a lower resolution never re-lays out a
-    // caption (spec P1-10 → Geometry: layout resolution). One effect draws its overlays in list order, so the watermark
-    // goes last: above everything (spec P1-13 → The mark). The effects pass (P4-06) sits between the two: it hits the
+    // caption (spec P1-10 → Geometry: layout resolution). One effect draws its overlays in list order: stickers first, then the captions over them
+    // (spec P4-12 → The sticker on the timeline), and the watermark goes last: above everything (spec P1-13 → The mark). The effects pass (P4-06) sits between the two: it hits the
     // captions and never the mark (spec P4-06 → Where effects sit). With no effects the two overlays stay one pass.
     private fun compositionVideoEffects(): List<Effect> {
         if (!plan.hasEffects) {
-            val overlays: List<TextureOverlay> = listOfNotNull(captionOverlay, watermarkOverlay)
+            val overlays: List<TextureOverlay> = listOfNotNull(stickerOverlay, captionOverlay, watermarkOverlay)
             return if (overlays.isEmpty()) emptyList() else listOf(OverlayEffect(overlays))
         }
         return listOfNotNull(
-            captionOverlay?.let { OverlayEffect(listOf(it)) },
+            OverlayEffect(listOfNotNull<TextureOverlay>(stickerOverlay, captionOverlay)).takeIf { stickerOverlay != null || captionOverlay != null },
             EffectsEffect(liveEffects ?: LiveEffects(plan.effects)),
             watermarkOverlay?.let { OverlayEffect(listOf(it)) },
         )

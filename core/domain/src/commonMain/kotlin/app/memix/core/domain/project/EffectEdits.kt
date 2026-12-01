@@ -84,13 +84,15 @@ fun Project.exceedsFlashRate(): Boolean {
 
 private const val FLASH_WINDOW_US = 1_000_000L
 
-/** Why an edit of effect items is refused. */
-enum class EffectRefusal { OVERLAP, FLASH_RATE }
+/** Why an edit is refused by the stacking rules: three effects at once, three flashes a second (P4-06), or a fifth moving sticker at once (P4-12). */
+enum class EffectRefusal { OVERLAP, FLASH_RATE, MOVING_STICKERS }
 
 /** The rule [after] breaks that [before] didn't, or null: the edit session turns such an edit into no step, so no editor path can skip the rules. */
 fun effectRefusal(before: Project, after: Project): EffectRefusal? = when {
     after.exceedsEffectOverlap() && !before.exceedsEffectOverlap() -> EffectRefusal.OVERLAP
     after.exceedsFlashRate() && !before.exceedsFlashRate() -> EffectRefusal.FLASH_RATE
+    // A fifth animated sticker at one moment, whether it was added, moved, trimmed, duplicated or split into an overlap (spec P4-12 → Limits).
+    after.exceedsMovingStickers() && !before.exceedsMovingStickers() -> EffectRefusal.MOVING_STICKERS
     else -> null
 }
 

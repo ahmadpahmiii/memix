@@ -122,6 +122,9 @@ import app.memix.feature.videoeditor.clipframe.ClipCropOverlay
 import app.memix.feature.videoeditor.clipframe.ClipPositionPanel
 import app.memix.feature.videoeditor.clipframe.MainClipLayer
 import app.memix.feature.videoeditor.overlays.OverlayLayer
+import app.memix.feature.videoeditor.stickers.StickerLayer
+import app.memix.feature.videoeditor.stickers.StickerPictures
+import app.memix.feature.videoeditor.stickers.StickersSheetHost
 import app.memix.feature.videoeditor.greenscreen.GreenScreenPanel
 import app.memix.feature.videoeditor.greenscreen.PickLayer
 import app.memix.feature.videoeditor.effects.EffectPanel
@@ -141,6 +144,12 @@ import app.memix.feature.videoeditor.overlays.OverlayPanels
 import memix.core.ui.generated.resources.edit_layer_opacity
 import memix.core.ui.generated.resources.edit_transform_layer
 import memix.feature.video_editor.generated.resources.edit_add_overlay
+import memix.feature.video_editor.generated.resources.edit_add_sticker
+import memix.feature.video_editor.generated.resources.edit_position_sticker
+import memix.feature.video_editor.generated.resources.edit_replace_sticker
+import memix.feature.video_editor.generated.resources.edit_transform_sticker
+import memix.feature.video_editor.generated.resources.a11y_sticker_added_at
+import memix.feature.video_editor.generated.resources.explain_sticker_animated_max
 import memix.feature.video_editor.generated.resources.edit_overlay_order
 import memix.feature.video_editor.generated.resources.a11y_overlay_added
 import memix.feature.video_editor.generated.resources.a11y_overlay_opacity
@@ -421,7 +430,7 @@ fun VideoEditorScreen(
         onBackCompleted = { onIntent(VideoEditorIntent.Back) },
     )
     // The sounds sheet, the import sheet and the Volume panel take back and Escape themselves while they're open.
-    val ownsEscape = !state.unsavedSheetOpen && !state.sounds.isOpen && state.effectsSheet == null && state.looksSheet == null && !state.isImporting && state.exportSheet == null
+    val ownsEscape = !state.unsavedSheetOpen && !state.sounds.isOpen && state.effectsSheet == null && state.looksSheet == null && !state.isImporting && state.exportSheet == null && state.stickerSheet == null
     LifecycleEventEffect(Lifecycle.Event.ON_START) { onIntent(VideoEditorIntent.AppStarted) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { onIntent(VideoEditorIntent.AppStopped) }
     // Back from Settings (or the dialog) the permission may have changed; the panel answers without starting a take.
@@ -435,11 +444,12 @@ fun VideoEditorScreen(
     val freeUpSpaceForSave = remember(onFreeUpSpace) { { onFreeUpSpace(ImportMediaUseCase.HEADROOM_BYTES) } }
     val focusTargets = remember { EditorFocusTargets() }
     val backgroundThumbnails = rememberBackgroundThumbnails(imageSource, state.canvas?.background, onIntent)
+    val stickerPictures = remember(imageSource) { StickerPictures(imageSource) }
     val lookTiles = rememberLookTiles(imageTools)
     val effectTiles = rememberEffectTiles(imageTools)
     val transitionTiles = rememberTransitionTiles(imageTools)
     val panelOpen = state.volumePanel != null || state.audioEffects != null || state.voiceover != null || state.textPanel != null || state.canvasPanel != null || state.overlayPanel != null || state.clipPosition != null || state.greenScreen != null || state.maskPanel != null || state.lookPanel != null || state.effectPanel != null || state.transitionPanel != null || state.speedPanel != null || state.animatePanel != null || state.keyframeBar?.easingOpen == true
-    val sheetOpen = state.sounds.isOpen || state.effectsSheet != null || state.looksSheet != null || state.unsavedSheetOpen || state.exportSheet != null || importSheetShown(state.mediaImport)
+    val sheetOpen = state.sounds.isOpen || state.stickerSheet != null || state.effectsSheet != null || state.looksSheet != null || state.unsavedSheetOpen || state.exportSheet != null || importSheetShown(state.mediaImport)
     ReturnFocus(state.returnFocus, focusTargets)
     // Typing (spec P1-10 → Typing): the field's words live here, so only the field and the stand-in redraw per key.
     val entry = state.textEntry
@@ -468,7 +478,7 @@ fun VideoEditorScreen(
         ) {
             TopBar(state.canvas, state.canvasPanel, state.textEntry != null, focusTargets, onIntent)
             EditorLayout(
-                stage = { PreviewStage(state, onIntent, previewSurface, captionStandIn, captionLayer, typingFrame, { entryField.text.toString() }, focusTargets, freeUpSpaceForSave) },
+                stage = { PreviewStage(state, onIntent, previewSurface, captionStandIn, stickerPictures, captionLayer, typingFrame, { entryField.text.toString() }, focusTargets, freeUpSpaceForSave) },
                 transport = { TransportRow(state, onIntent) },
                 timeline = {
                     Box(Modifier.coveredByModal(panelOpen), propagateMinConstraints = true) {
@@ -524,6 +534,7 @@ fun VideoEditorScreen(
         ClipCropOverlay(state.clipCrop, onIntent, Modifier.fillMaxSize())
         MemeSoundsSheet(state.sounds, soundPicker, onIntent)
         EffectsSheet(state.effectsSheet, effectTiles, onIntent)
+        StickersSheetHost(state.stickerSheet, imageSource, onIntent)
         LooksSheet(state.looksSheet, captions, onIntent)
         state.mediaImport?.let { EditorImportSheet(it, state.importWording, onIntent, onFreeUpSpace) }
         UnsavedChangesSheet(
@@ -751,6 +762,7 @@ private fun PreviewStage(
     onIntent: (VideoEditorIntent) -> Unit,
     previewSurface: @Composable (PreviewSession, Modifier) -> Unit,
     captionStandIn: CaptionStandInSlot,
+    stickerPictures: StickerPictures,
     captionLayer: LayerStageState,
     typingFrame: TypingFrame,
     entryText: () -> String,
@@ -774,6 +786,7 @@ private fun PreviewStage(
     // Overlays left out of the preview are on their lane only: no frame, handle, touch area, node or picture on the stage.
     val stageOverlays = remember(state.overlays, state.skippedOverlayIds) { state.overlays.filter { it.itemId !in state.skippedOverlayIds }.toImmutableList() }
     val visibleOverlays = rememberVisibleOverlays(stageOverlays, state.preview, state.thumbnails)
+    val visibleStickers = rememberVisibleStickers(state.stickers, state.preview)
     // The selected main clip takes the stage's gestures (spec P4-16 D4) while the playhead is inside it: a clip that isn't selected can't be moved by accident.
     val selectedMainClip = rememberSelectedMainClip(state.mainClips, state.selectedItemId, state.preview)
     // A traversal group, so screen readers reach the save banner before the preview (spec P1-04 → Accessibility).
@@ -789,7 +802,7 @@ private fun PreviewStage(
                 .matchParentSize()
                 .then(playOnTap)
                 // Inside the stage's tap, so a touch on a caption is the caption's (spec P1-10 → On the preview).
-                .stageGestures(gesturesOn, captionLayer, selectedMainClip, visibleOverlays, visibleCaptions, playheadUs, state, onIntent)
+                .stageGestures(gesturesOn, captionLayer, selectedMainClip, visibleOverlays, visibleStickers, visibleCaptions, playheadUs, state, onIntent)
                 .clearAndSetSemantics { contentDescription = previewLabel },
         ) {
             if (canvas != null) {
@@ -822,6 +835,21 @@ private fun PreviewStage(
                 state.overlayFrames,
                 state.preview,
                 focusTargets.selectedOverlay,
+                interactive = state.canvasPanel == null && state.textEntry == null && state.maskPanel == null,
+                playheadUs = playheadUs,
+                onIntent = onIntent,
+            )
+            // Over the overlays and under the captions (spec P4-12 → The sticker on the timeline).
+            StickerLayer(
+                captionLayer,
+                canvas,
+                visibleStickers.value,
+                state.stickers,
+                state.selectedItemId,
+                state.stickerStandIn,
+                stickerPictures,
+                state.preview,
+                focusTargets.selectedSticker,
                 interactive = state.canvasPanel == null && state.textEntry == null && state.maskPanel == null,
                 playheadUs = playheadUs,
                 onIntent = onIntent,
@@ -866,6 +894,18 @@ private fun rememberSelectedMainClip(clips: ImmutableList<MainClipUi>, selectedI
         derivedStateOf {
             val clip = clips.firstOrNull { it.itemId == selectedItemId } ?: return@derivedStateOf null
             clip.takeIf { it.isShownAt(position?.value ?: 0L) }
+        }
+    }
+}
+
+/** The stickers shown at the preview's time, back to front; the stage recomposes only when that set changes, not every frame. */
+@Composable
+private fun rememberVisibleStickers(stickers: ImmutableList<StickerUi>, preview: EditorPreview?): State<List<StickerUi>> {
+    val position = preview?.positionUs?.collectAsState()
+    return remember(stickers, position) {
+        derivedStateOf {
+            val timeUs = position?.value ?: 0L
+            stickers.filter { it.isShownAt(timeUs) }
         }
     }
 }
@@ -929,6 +969,7 @@ private fun Modifier.stageGestures(
     layer: LayerStageState,
     mainClip: State<MainClipUi?>,
     overlays: State<List<OverlayUi>>,
+    stickers: State<List<StickerUi>>,
     captions: State<List<CaptionUi>>,
     playheadUs: () -> Long,
     state: VideoEditorUiState,
@@ -948,23 +989,26 @@ private fun Modifier.stageGestures(
     // pointerInput block started once would keep the first ones (a new overlay would not be hit).
     val currentMainClip by rememberUpdatedState(mainClip)
     val currentOverlays by rememberUpdatedState(overlays)
+    val currentStickers by rememberUpdatedState(stickers)
     val currentCaptions by rememberUpdatedState(captions)
     val currentPlayheadUs by rememberUpdatedState(playheadUs)
     val isOverlay = { layerId: String -> currentOverlays.value.any { it.itemId == layerId } }
+    val isSticker = { layerId: String -> currentStickers.value.any { it.itemId == layerId } }
     val isMainClip = { layerId: String -> currentMainClip.value?.itemId == layerId }
-    val events = remember { StageGestureEvents(isOverlay, isMainClip) { currentOnIntent(it) } }
+    val events = remember { StageGestureEvents(isOverlay, isSticker, isMainClip) { currentOnIntent(it) } }
     pointerInput(layer, sizes) {
         // Back to front: the overlays, then the captions in front of them, so a touch finds a caption first (spec P4-01b → Gestures).
-        detectLayerGestures(layer, { currentTargets(currentMainClip.value, currentOverlays.value, currentCaptions.value, currentPlayheadUs()) }, { selected }, { canvasWidth }, sizes, { currentHaptics }, events)
+        detectLayerGestures(layer, { currentTargets(currentMainClip.value, currentOverlays.value, currentStickers.value, currentCaptions.value, currentPlayheadUs()) }, { selected }, { canvasWidth }, sizes, { currentHaptics }, events)
     }
 }
 
 // Back to front, each as it looks under the playhead, so a gesture starts from where a keyed item is drawn.
-private fun currentTargets(mainClip: MainClipUi?, overlays: List<OverlayUi>, captions: List<CaptionUi>, timeUs: Long): List<GestureTarget> {
-    val targets = ArrayList<GestureTarget>(overlays.size + captions.size + 1)
+private fun currentTargets(mainClip: MainClipUi?, overlays: List<OverlayUi>, stickers: List<StickerUi>, captions: List<CaptionUi>, timeUs: Long): List<GestureTarget> {
+    val targets = ArrayList<GestureTarget>(overlays.size + stickers.size + captions.size + 1)
     // Behind everything: a touch finds a caption or an overlay first, then the selected main clip (spec P4-16 → Gestures).
     if (mainClip != null) targets += mainClip.atTime(timeUs)
     for (overlay in overlays) targets += overlay.atTime(timeUs)
+    for (sticker in stickers) targets += sticker.atTime(timeUs)
     for (caption in captions) targets += caption.atTime(timeUs)
     return targets
 }
@@ -972,6 +1016,7 @@ private fun currentTargets(mainClip: MainClipUi?, overlays: List<OverlayUi>, cap
 /** The stage's gestures as the video editor's intents for captions and overlays; [isOverlay] says which a layer id is. */
 private class StageGestureEvents(
     private val isOverlay: (String) -> Boolean,
+    private val isSticker: (String) -> Boolean,
     private val isMainClip: (String) -> Boolean,
     private val onIntent: (VideoEditorIntent) -> Unit,
 ) : LayerGestureEvents {
@@ -980,6 +1025,7 @@ private class StageGestureEvents(
         when {
             isMainClip(layerId) -> VideoEditorIntent.ClipTapped
             isOverlay(layerId) -> VideoEditorIntent.OverlayTapped(layerId)
+            isSticker(layerId) -> VideoEditorIntent.StickerTapped(layerId)
             else -> VideoEditorIntent.CaptionTapped(layerId)
         },
     )
@@ -988,6 +1034,7 @@ private class StageGestureEvents(
         when {
             isMainClip(layerId) -> VideoEditorIntent.ClipGestureStarted(layerId)
             isOverlay(layerId) -> VideoEditorIntent.OverlayGestureStarted(layerId)
+            isSticker(layerId) -> VideoEditorIntent.StickerGestureStarted(layerId)
             else -> VideoEditorIntent.CaptionGestureStarted(layerId)
         },
     )
@@ -1001,6 +1048,7 @@ private class StageGestureEvents(
         when {
             isMainClip(layerId) -> VideoEditorIntent.ClipGestureEnded(layerId, transform)
             isOverlay(layerId) -> VideoEditorIntent.OverlayGestureEnded(layerId, transform)
+            isSticker(layerId) -> VideoEditorIntent.StickerGestureEnded(layerId, transform)
             else -> VideoEditorIntent.CaptionGestureEnded(layerId, transform)
         },
     )
@@ -1048,6 +1096,7 @@ private fun selectedIsKeyed(state: VideoEditorUiState): Boolean {
     val itemId = state.selectedItemId ?: return false
     if (state.keyframeBar?.itemId == itemId) return true
     return state.overlays.firstOrNull { it.itemId == itemId }?.keyframes?.isNotEmpty() == true ||
+        state.stickers.firstOrNull { it.itemId == itemId }?.keyframes?.isNotEmpty() == true ||
         state.mainClips.firstOrNull { it.itemId == itemId }?.keyframes?.isNotEmpty() == true ||
         state.captions.firstOrNull { it.itemId == itemId }?.keyframes?.isNotEmpty() == true
 }
@@ -1060,6 +1109,8 @@ private fun selectedClipTransform(state: VideoEditorUiState, playheadUs: Long): 
 
 private fun selectedOverlayTransform(state: VideoEditorUiState, playheadUs: Long): Transform? {
     val itemId = state.selectedItemId ?: return null
+    state.stickerStandIn?.takeIf { it.itemId == itemId }?.let { return it.transform }
+    state.stickers.firstOrNull { it.itemId == itemId }?.let { return it.atTime(playheadUs).transform }
     return state.overlayStandIn?.takeIf { it.itemId == itemId }?.transform ?: state.overlays.firstOrNull { it.itemId == itemId }?.atTime(playheadUs)?.transform
 }
 
@@ -1210,7 +1261,7 @@ private fun ToastTimer(toast: EditorToast, onTimedOut: (id: Long) -> Unit) {
     LaunchedEffect(toast.id) {
         val baseMillis = when (toast.message) {
             is ToastMessage.Undone, is ToastMessage.Redone, is ToastMessage.Edited, ToastMessage.FreezeAdded, ToastMessage.ReverseReady, is ToastMessage.ReverseProgress, is ToastMessage.ReorderPosition, is ToastMessage.SoundAdded,
-            is ToastMessage.MediaAdded, ToastMessage.OverlayAdded, ToastMessage.EffectAdded, ToastMessage.LookApplied, is ToastMessage.OverlayOpacity, is ToastMessage.OverlayLayer, ToastMessage.NothingToReset, ToastMessage.CropApplied, ToastMessage.AudioEffectsReset, is ToastMessage.VoiceoverAdded, is ToastMessage.TextAdded, is ToastMessage.TextTransformed, is ToastMessage.TextPositioned, is ToastMessage.MaskStepped, is ToastMessage.KeyframeAdded, is ToastMessage.KeyframePicked, ToastMessage.GreenScreenPicked, ToastMessage.KeyframeRemoved, is ToastMessage.EasingChanged,
+            is ToastMessage.MediaAdded, ToastMessage.OverlayAdded, ToastMessage.EffectAdded, ToastMessage.LookApplied, is ToastMessage.OverlayOpacity, is ToastMessage.OverlayLayer, ToastMessage.NothingToReset, ToastMessage.CropApplied, ToastMessage.AudioEffectsReset, is ToastMessage.VoiceoverAdded, is ToastMessage.TextAdded, is ToastMessage.StickerAdded, is ToastMessage.TextTransformed, is ToastMessage.TextPositioned, is ToastMessage.MaskStepped, is ToastMessage.KeyframeAdded, is ToastMessage.KeyframePicked, ToastMessage.GreenScreenPicked, ToastMessage.KeyframeRemoved, is ToastMessage.EasingChanged,
             -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.RatioStepped, ToastMessage.ExportStopped, ToastMessage.BackgroundImageSet, ToastMessage.BackgroundImageRemoved -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.TransitionSettled -> TRANSITION_TOAST_MILLIS
@@ -1272,6 +1323,7 @@ private fun toastText(message: ToastMessage): String = when (message) {
     is ToastMessage.MediaAdded -> pluralStringResource(Res.plurals.a11y_media_added, message.count, message.count)
     is ToastMessage.VoiceoverAdded -> stringResource(Res.string.a11y_voiceover_added, spokenTime(message.atUs), spokenTime(message.lengthUs))
     is ToastMessage.TextAdded -> stringResource(Res.string.a11y_text_added, spokenTime(message.atUs))
+    is ToastMessage.StickerAdded -> stringResource(Res.string.a11y_sticker_added_at, spokenTime(message.atUs))
     is ToastMessage.TextPositioned -> stringResource(UiRes.string.a11y_text_position, message.acrossPercent, message.downPercent)
     is ToastMessage.TextTransformed -> stringResource(
         UiRes.string.a11y_text_transformed,
@@ -1342,6 +1394,11 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.TRANSFORM_OVERLAY, VideoEdit.POSITION_OVERLAY -> UiRes.string.edit_transform_layer
         VideoEdit.OVERLAY_OPACITY -> UiRes.string.edit_layer_opacity
         VideoEdit.OVERLAY_ORDER -> Res.string.edit_overlay_order
+        VideoEdit.ADD_STICKER -> Res.string.edit_add_sticker
+        VideoEdit.REPLACE_STICKER -> Res.string.edit_replace_sticker
+        VideoEdit.POSITION_STICKER -> Res.string.edit_position_sticker
+        VideoEdit.TRANSFORM_STICKER -> Res.string.edit_transform_sticker
+        VideoEdit.STICKER_OPACITY -> UiRes.string.edit_layer_opacity
         VideoEdit.GREEN_SCREEN -> Res.string.tool_green_screen
         VideoEdit.GREEN_SCREEN_OFF -> Res.string.edit_green_screen_off
         VideoEdit.MASK, VideoEdit.MASK_ADJUST -> Res.string.tool_mask
@@ -1390,6 +1447,7 @@ private fun editName(edit: VideoEdit): String = stringResource(
 private fun explanationText(explanation: Explanation): String = stringResource(
     when (explanation) {
         Explanation.SPLIT_OUTSIDE -> Res.string.explain_split
+        Explanation.STICKER_ANIMATED_MAX -> Res.string.explain_sticker_animated_max
         Explanation.KEYFRAME_MAX -> Res.string.explain_keyframe_max
         Explanation.KEYFRAME_OUTSIDE -> Res.string.explain_keyframe_outside
         Explanation.KEYFRAME_NONE_PREVIOUS -> Res.string.explain_keyframe_none_prev

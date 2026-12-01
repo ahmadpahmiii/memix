@@ -49,7 +49,8 @@ fun Project.keyframedItem(itemId: String): KeyframedItem? {
         is AudioClip -> KeyframeProperties(position = false, opacity = false, volume = true)
         // A main clip's framing (P4-16) is its position, size and turn; it has no opacity.
         is MediaClip -> if (track.kind == TrackKind.OVERLAY) KeyframeProperties(true, true, isVideo) else KeyframeProperties(position = true, opacity = false, volume = isVideo)
-        is TextItem, is StickerItem -> KeyframeProperties(position = true, opacity = false, volume = false)
+        is TextItem -> KeyframeProperties(position = true, opacity = false, volume = false)
+        is StickerItem -> KeyframeProperties(position = true, opacity = true, volume = false)
         else -> KeyframeProperties(false, false, false)
     }
     return KeyframedItem(itemId, startUs, endUs, points, item.keyframeList().size, properties)

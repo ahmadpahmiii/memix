@@ -35,6 +35,12 @@ import app.memix.core.domain.region.GetRegionSetupUseCase
 import app.memix.core.domain.region.ObserveRegionUseCase
 import app.memix.core.domain.segmentation.RemoveBackgroundUseCase
 import app.memix.core.domain.sticker.DeleteStickerUseCase
+import app.memix.core.domain.sticker.CatalogStickerSource
+import app.memix.core.domain.sticker.CatalogStickerSources
+import app.memix.core.domain.sticker.ImportStickerFileUseCase
+import app.memix.core.domain.sticker.ListCatalogStickerPacksUseCase
+import app.memix.core.domain.sticker.ListMyStickersUseCase
+import app.memix.core.domain.sticker.PlaceCatalogStickerUseCase
 import app.memix.core.domain.sticker.ListStickersUseCase
 import app.memix.core.domain.sticker.PlaceStickerUseCase
 import app.memix.core.domain.sticker.SaveStickerUseCase
@@ -117,6 +123,7 @@ import app.memix.feature.videoeditor.EditorCaptionRendering
 import app.memix.feature.videoeditor.EditorDebugEdit
 import app.memix.feature.videoeditor.EditorExport
 import app.memix.feature.videoeditor.EditorSounds
+import app.memix.feature.videoeditor.EditorStickers
 import app.memix.feature.videoeditor.VideoEditorViewModel
 import app.memix.feature.photoeditor.PhotoEditorViewModel
 import app.memix.feature.stickerpack.StickerPackViewModel
@@ -168,6 +175,13 @@ private val appModule = module {
     factoryOf(::ListStickersUseCase)
     factoryOf(::PlaceStickerUseCase)
     factoryOf(::DeleteStickerUseCase)
+    // Stickers in the video editor (P4-12a): My stickers with GIF and WebP, a picked file, and the catalog's packs (none in a release build until P4-15).
+    factoryOf(::ListMyStickersUseCase)
+    factoryOf(::ImportStickerFileUseCase)
+    single { CatalogStickerSources() }
+    single<CatalogStickerSource> { get<CatalogStickerSources>() }
+    factoryOf(::ListCatalogStickerPacksUseCase)
+    factoryOf(::PlaceCatalogStickerUseCase)
     // WhatsApp sticker packs (P2-09).
     factoryOf(::ListStickerPacksUseCase)
     factoryOf(::GetStickerPacksRowUseCase)
@@ -250,6 +264,7 @@ private val appModule = module {
     factoryOf(::OpenResultPlayerUseCase)
     factoryOf(::ShareVideoUseCase)
     factoryOf(::EditorExport)
+    factoryOf(::EditorStickers)
     // The photo export (P2-08) outlives the sheet too: a single in the app's scope, like the video's.
     single { ExportPhotoUseCase(get(), get(), get(), get(), get(), get(), get(appScope), Dispatchers.Main) }
     factoryOf(::PhotoExportSheetFactsUseCase)
@@ -310,6 +325,7 @@ private val appModule = module {
             voiceover = get(),
             captionRendering = get(),
             export = get(),
+            stickerUseCases = get(),
             importMedia = get(),
             updateDraftThumbnail = get(),
             videoMemeNote = get(),

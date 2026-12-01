@@ -562,4 +562,17 @@
     <string name="edit_animation_length">Duração da animação</string>
     <string name="edit_animation_speed">Velocidade da animação</string>
     <string name="edit_animation_clear">Remover animação</string>
+    <!-- Stickers in video (P4-12a, spec docs/ux/specs/P4-12-stickers-in-video.md -> Copy). A sticker is a small picture, often moving, that you place on a meme. Animated means the picture moves in a loop. Moving in explain_sticker_animated_max means animated. -->
+    <string name="tool_stickers">Figurinhas</string>
+    <string name="tool_stickers_click">Adicionar uma figurinha na posição atual</string>
+    <string name="tool_replace_sticker_click">Escolher outra figurinha</string>
+    <string name="timeline_sticker">Figurinha</string>
+    <string name="a11y_sticker_node">Figurinha</string>
+    <string name="a11y_sticker_added_at">Figurinha adicionada em %1$s</string>
+    <string name="a11y_state_animated">Animado, em loop</string>
+    <string name="explain_sticker_animated_max">Quatro figurinhas em movimento ao mesmo tempo é o máximo. Remova uma antes.</string>
+    <string name="edit_add_sticker">Adicionar figurinha</string>
+    <string name="edit_replace_sticker">Substituir figurinha</string>
+    <string name="edit_transform_sticker">Tamanho e rotação</string>
+    <string name="edit_position_sticker">Posição</string>
 </resources>

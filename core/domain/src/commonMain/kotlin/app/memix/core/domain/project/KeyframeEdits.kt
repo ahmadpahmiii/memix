@@ -8,6 +8,7 @@ import app.memix.core.model.project.KeyframeCatalog
 import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.Project
+import app.memix.core.model.project.StickerAnimationCatalog
 import app.memix.core.model.project.StickerItem
 import app.memix.core.model.project.TextItem
 import app.memix.core.model.project.TimelineItem
@@ -157,7 +158,7 @@ private fun firstKeyframes(item: TimelineItem, track: Track, relativeUs: Long, w
  */
 fun ItemLook.restrictedTo(item: TimelineItem, track: Track): ItemLook {
     val moves = item !is AudioClip
-    val fades = track.isOverlay() && item is MediaClip
+    val fades = (track.isOverlay() && item is MediaClip) || item is StickerItem
     val sounds = item is AudioClip || (item is MediaClip && item.source.kind == MediaKind.VIDEO)
     return ItemLook(
         centerX = if (moves) centerX.coerceIn(KeyframeCatalog.CENTER_RANGE) else NEUTRAL.centerX,
@@ -187,7 +188,7 @@ private fun TimelineItem.withStaticLook(look: ItemLook, track: Track): TimelineI
     )
     is AudioClip -> copy(volume = look.volume)
     is TextItem -> copy(transform = look.transform)
-    is StickerItem -> copy(transform = look.transform)
+    is StickerItem -> copy(transform = look.transform, opacity = look.opacity.coerceIn(StickerAnimationCatalog.OPACITY_RANGE))
     else -> this
 }
 

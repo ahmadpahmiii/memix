@@ -132,6 +132,8 @@ data class ItemUi(
     val repositioned: Boolean = false,
     /** A caption's animation ids (P4-11), or null when it has none: it wears the animation cue and says so when read aloud. */
     val textAnimation: TextAnimationIds? = null,
+    /** A sticker whose picture moves (P4-12a): its spoken description says "Animated, loops". */
+    val animated: Boolean = false,
 ) {
     val endUs: Long get() = startUs + durationUs
 
@@ -177,6 +179,9 @@ sealed interface ItemLabel {
 
     /** An effect item (P4-06): the effect's name, and its intensity for the spoken description. */
     data class Effect(val effectId: String, val intensityPercent: Int) : ItemLabel
+
+    /** A sticker (P4-12a): the word "Sticker" on its lane item. */
+    data object Sticker : ItemLabel
 
     /** Main video clips (thumbnails instead), and items whose name isn't in the model yet. */
     data object None : ItemLabel
@@ -229,8 +234,7 @@ private fun itemUiOf(item: TimelineItem, kind: TrackKind, clipNumber: Int, sound
         sound = SoundLook(item.source, item.effects.speed, item.volume, item.effects.fadeInUs, item.effects.fadeOutUs, !item.effects.isDefault),
     )
     is TextItem -> ItemUi(item.id, item.startUs, item.durationUs, writtenLabelOf(item.text))
-    // TODO(P4-12): the sticker's name from its pack.
-    is StickerItem -> ItemUi(item.id, item.startUs, item.durationUs, ItemLabel.None)
+    is StickerItem -> ItemUi(item.id, item.startUs, item.durationUs, ItemLabel.Sticker, animated = item.isAnimated)
     is EffectItem -> ItemUi(item.id, item.startUs, item.durationUs, ItemLabel.Effect(item.effectId, (item.intensity * PERCENT).roundToInt()))
 }
 

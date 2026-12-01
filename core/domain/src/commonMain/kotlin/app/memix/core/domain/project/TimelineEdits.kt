@@ -139,7 +139,7 @@ fun Project.deleteItem(itemId: String): Project {
 fun Project.duplicateItem(itemId: String, newItemId: String, newTrackId: String): Project {
     val (track, item) = findItem(itemId) ?: return this
     val copyStartUs = item.startUs + item.durationUs
-    val copy = item.withId(newItemId).withStart(copyStartUs).withOwnSoundAtZero()
+    val copy = item.withId(newItemId).withStart(copyStartUs).withOwnSoundAtZero().withPhaseAtZero()
     if (track.kind == TrackKind.MAIN_VIDEO) {
         val ordered = mainClipsInOrder(track)
         val index = ordered.indexOfFirst { it.id == itemId }
@@ -305,9 +305,18 @@ private fun TimelineItem.trimmedFromStart(deltaUs: Long): TimelineItem = when (t
     is MediaClip -> if (source.kind == MediaKind.IMAGE) copy(trimInUs = 0, trimOutUs = durationUs - deltaUs) else trimmedFromStartBy(deltaUs)
     is AudioClip -> copy(trimInUs = (trimInUs + effects.sourceSpanOf(deltaUs)).coerceAtLeast(0))
     is TextItem -> copy(durationUs = durationUs - deltaUs)
-    is StickerItem -> copy(durationUs = durationUs - deltaUs)
+    is StickerItem -> phaseShiftedBy(deltaUs).copy(durationUs = durationUs - deltaUs)
     is EffectItem -> copy(durationUs = durationUs - deltaUs)
 }
+
+// The start of a sticker moved by [deltaUs] of timeline time: its loop phase moves with it, so the picture at any timeline time stays the same (P4-12a). A still has no phase.
+private fun StickerItem.phaseShiftedBy(deltaUs: Long): StickerItem {
+    val loopUs = source.animation?.loopDurationUs?.takeIf { it > 0 } ?: return copy(trimInUs = 0L)
+    return copy(trimInUs = ((trimInUs + deltaUs) % loopUs + loopUs) % loopUs)
+}
+
+// A duplicate is a new sticker: its own frame 0 at its own start (P4-12a).
+private fun TimelineItem.withPhaseAtZero(): TimelineItem = if (this is StickerItem && trimInUs != 0L) copy(trimInUs = 0L) else this
 
 // A video clip cut (or extended) to [lengthUs] of timeline time, keeping its start. A curve decides how much of the picture that is (an extension holds the speed of
 // the end it grows from) and is laid over the new picture so every kept place keeps its speed.

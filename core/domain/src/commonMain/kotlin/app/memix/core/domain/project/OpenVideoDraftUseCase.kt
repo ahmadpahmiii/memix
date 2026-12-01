@@ -61,16 +61,18 @@ class OpenVideoDraftUseCase(private val repository: ProjectRepository, private v
         }
     }
 
-    // Only what the engine renders today; stickers get their facts when they're rendered (P4-12).
+    // A sticker needs its picture's size for its box on the canvas. Its animation facts are not read here: the engine reads them from the file it draws.
     private fun TimelineItem.mediaSource(): MediaRef? = when (this) {
         is MediaClip -> source
         is AudioClip -> source
-        is TextItem, is StickerItem, is EffectItem -> null
+        is StickerItem -> source
+        is TextItem, is EffectItem -> null
     }
 
     private fun TimelineItem.withSource(measured: Map<MediaRef, MediaRef>): TimelineItem = when (this) {
         is MediaClip -> measured[source]?.let { copy(source = it) } ?: this
         is AudioClip -> measured[source]?.let { copy(source = it) } ?: this
-        is TextItem, is StickerItem, is EffectItem -> this
+        is StickerItem -> measured[source]?.let { copy(source = it) } ?: this
+        is TextItem, is EffectItem -> this
     }
 }

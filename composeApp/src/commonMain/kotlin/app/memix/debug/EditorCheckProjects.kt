@@ -76,7 +76,9 @@ internal class EditorCheckProjects : KoinComponent {
         // The green screen scenes' pictures are drawn on first use (ChromaCheckFixture).
         if (name == GREENSCREEN_CHECK || name == GREENSCREEN_MAIN) writeChromaCheckPictures()
         // The mask scenes' grid picture is drawn on first use (MaskCheckFixture).
-        if (name == MASK_CHECK || name == MASK_MAIN || name == TRANSITIONS_PHOTOS || name in FILTER_SCENES) writeMaskCheckPicture()
+        if (name == MASK_CHECK || name == MASK_MAIN || name == TRANSITIONS_PHOTOS || name in FILTER_SCENES || name in STICKER_SCENES) writeMaskCheckPicture()
+        // The sticker scenes' pictures (animated GIF and WebP, stills) are drawn on first use (StickerCheckFixture).
+        if (name in STICKER_SCENES) stickerMedia = StickerFixtureFiles.sceneMedia()
         val project = build(name)
         if (project == null) {
             logger.error(TAG, "Unknown memix.openEditor '$name'. Use ${NAMES.joinToString()}.")
@@ -94,7 +96,12 @@ internal class EditorCheckProjects : KoinComponent {
         }
     }
 
+    // Loaded by save() for the sticker scenes.
+    private var stickerMedia: StickerSceneMedia? = null
+
     private fun build(name: String): Project? = PhotoCheckProjects.build(name) ?: when (name) {
+        STICKER_CHECK -> stickerMedia?.let(::stickerCheck)
+        STICKER_LOOP_CHECK -> stickerMedia?.let(::stickerLoopCheck)
         EXPORT_CHECK -> ExportCheckProject.build()
         PREVIEW_CHECK -> previewCheck()
         PREVIEW_ERROR -> previewError()
@@ -473,6 +480,37 @@ internal class EditorCheckProjects : KoinComponent {
     )
 
     /**
+     * The P4-12a stickers scene (spec docs/ux/specs/P4-12-stickers-in-video.md → QA compares; steps in docs/qa/phase-4/engineer-hand-checks.md → P4-12a): the 8 s grid picture with
+     * four moving stickers over the same seconds on four lanes (the spinning star as a GIF and as a WebP, the bouncing ball, the pulsing heart: the most the editor allows at once, so
+     * adding a fifth from the sheet shows the refusal), two stills (a skull, a crown with half its opacity), and one moving sticker later on a lane of its own. No sound.
+     */
+    private fun stickerCheck(media: StickerSceneMedia): Project {
+        fun item(id: String, startUs: Long, durationUs: Long, source: MediaRef, centerX: Float, centerY: Float, scale: Float = 1f, opacity: Float = 1f) =
+            StickerItem(id, startUs, durationUs, source, Transform(centerX, centerY, scale), opacity = opacity)
+        return project(
+            STICKER_CHECK,
+            mainClips = listOf(MediaClip("stk-main", startUs = 0, source = maskGrid, trimInUs = 0, trimOutUs = 8_000_000)),
+            extraTracks = listOf(
+                Track("stk-lane-1", TrackKind.STICKER, listOf(item("stk-star-gif", 1_000_000, 4_800_000, media.starGif, 0.3f, 0.3f), item("stk-heart-late", 6_000_000, 2_000_000, media.heartGif, 0.5f, 0.5f))),
+                Track("stk-lane-2", TrackKind.STICKER, listOf(item("stk-ball-gif", 1_000_000, 4_000_000, media.ballGif, 0.7f, 0.3f))),
+                Track("stk-lane-3", TrackKind.STICKER, listOf(item("stk-heart-gif", 1_000_000, 5_000_000, media.heartGif, 0.3f, 0.7f))),
+                Track("stk-lane-4", TrackKind.STICKER, listOf(item("stk-star-webp", 1_000_000, 4_800_000, media.starWebp, 0.7f, 0.7f))),
+                Track("stk-lane-5", TrackKind.STICKER, listOf(item("stk-skull", 0, 8_000_000, media.skull, 0.5f, 0.5f, scale = 0.6f), item("stk-crown", 2_000_000, 3_000_000, media.crown, 0.5f, 0.2f, opacity = 0.5f))),
+            ),
+        )
+    }
+
+    /**
+     * The P4-12a sync scene (spec → Measured): the 6 s grid picture and the numbered sticker `sticker-loop-check` (12 frames of 100 ms, the number burned in) placed at 0.5 s for
+     * 4.8 s (four loops). The frame shown at timeline time t is the number floor(((t - 0.5) mod 1.2) / 0.1), in the paused, stepped preview and in the export.
+     */
+    private fun stickerLoopCheck(media: StickerSceneMedia): Project = project(
+        STICKER_LOOP_CHECK,
+        mainClips = listOf(MediaClip("loop-main", startUs = 0, source = maskGrid, trimInUs = 0, trimOutUs = 6_000_000)),
+        extraTracks = listOf(Track("loop-lane", TrackKind.STICKER, listOf(StickerItem("loop-sticker", 500_000, 4_800_000, media.loop, Transform(0.5f, 0.5f, 2f))))),
+    )
+
+    /**
      * The P4-08 transition scenes (spec docs/ux/specs/P4-08-transitions.md → QA compares; steps in docs/qa/phase-4/engineer-hand-checks.md → P4-08): two 3 s
      * clips with a cut at 3.0 s, A with a 440 Hz tone over the lettered grid, B with an 880 Hz tone over colour bars (the 6 s `transition-a.mp4` and
      * `transition-b.mp4`; the ffmpeg commands are in the hand checks), and a meme sound across the cut. `transitions-check` trims both from 1.5 s, so each has real
@@ -765,11 +803,14 @@ internal class EditorCheckProjects : KoinComponent {
         const val SPEED_CURVE_CHECK = "speed-curve-check"
         const val FRAMING_CHECK = "framing-check"
         const val TEXT_ANIM_CHECK = "text-anim-check"
+        const val STICKER_CHECK = "sticker-check"
+        const val STICKER_LOOP_CHECK = "sticker-loop-check"
+        private val STICKER_SCENES = setOf(STICKER_CHECK, STICKER_LOOP_CHECK)
         private val FILTER_SCENES = setOf(FILTERS_CHECK, FILTERS_MIXED)
         private val NAMES = listOf(
             EXPORT_CHECK, PREVIEW_CHECK, PREVIEW_ERROR, MISSING_MEDIA, EMPTY, TIMELINE_CHECK, TIMELINE_TRACKS, HOUR_LONG, SOUND_SYNC, TEXT_CHECK,
             TEXT_SHADOW_CHECK, CANVAS_CHECK, CANVAS_IMAGE_CHECK, OVERLAY_CHECK, OVERLAY_PERF, KEYFRAME_CHECK, GREENSCREEN_CHECK, GREENSCREEN_MAIN, MASK_CHECK, MASK_MAIN, FILTERS_CHECK, FILTERS_MIXED, EFFECTS_CHECK, STACK_TWO, STACK_TWO_REVERSE,
-            TRANSITIONS_CHECK, TRANSITIONS_HOLD, TRANSITIONS_PHOTOS, TRANSITIONS_SET, SPEED_CHECK, SPEED_PLAIN, SPEED_OVERLAY, SPEED_CURVE_CHECK, REVERSE_CHECK, REVERSE_PLAIN, REVERSE_LONG, FRAMING_CHECK, TEXT_ANIM_CHECK,
+            TRANSITIONS_CHECK, TRANSITIONS_HOLD, TRANSITIONS_PHOTOS, TRANSITIONS_SET, SPEED_CHECK, SPEED_PLAIN, SPEED_OVERLAY, SPEED_CURVE_CHECK, REVERSE_CHECK, REVERSE_PLAIN, REVERSE_LONG, FRAMING_CHECK, TEXT_ANIM_CHECK, STICKER_CHECK, STICKER_LOOP_CHECK,
         ) + PhotoCheckProjects.NAMES
         private const val SOUND_SYNC_PHOTOS = 4
         private const val TIMELINE_CHECK_CLIPS = 20

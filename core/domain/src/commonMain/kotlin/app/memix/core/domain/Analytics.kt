@@ -2,6 +2,7 @@ package app.memix.core.domain
 
 import app.memix.core.domain.mysound.MySoundFailure
 import app.memix.core.domain.mysound.MySoundSource
+import app.memix.core.domain.sticker.StickerImportFailure
 import app.memix.core.domain.photo.PhotoExportAction
 import app.memix.core.domain.sound.SoundReportReason
 import app.memix.core.model.AppLanguage
@@ -38,7 +39,7 @@ sealed interface AnalyticsEvent {
      * (`9:16` … `16:9` or `custom`, never the custom numbers), `canvas_fit` (`fit`, `fill`) and `canvas_background`
      * (`blur`, `color`, never the color itself) (owner, 21 Oct 2026). [filter] is the filter id, sent only with `filter` (`none` when removed; owner, 2 Nov 2026). The photo editor sends `editor: photo` (P2-01).
      */
-    data class ToolUse(val editor: ProjectType, val tool: EditorTool, val font: String? = null, val value: String? = null, val filter: String? = null) : AnalyticsEvent {
+    data class ToolUse(val editor: ProjectType, val tool: EditorTool, val font: String? = null, val value: String? = null, val filter: String? = null, val packId: String? = null) : AnalyticsEvent {
         override val name = "tool_use"
         override val params = buildMap {
             put("editor", editor.eventValue)
@@ -46,6 +47,20 @@ sealed interface AnalyticsEvent {
             if (font != null) put("font", font)
             if (value != null) put("value", value)
             if (filter != null) put("filter", filter)
+            if (packId != null) put("pack_id", packId)
+        }
+    }
+
+    /**
+     * A sticker file import ended (P4-12a, spec → Analytics): [format] is the file's real type, [reason] only on failure. Never a file name, path or size. Logged once per
+     * attempt that ends: placed, or refused.
+     */
+    data class StickerImport(val success: Boolean, val format: String?, val reason: StickerImportFailure?) : AnalyticsEvent {
+        override val name = "sticker_import"
+        override val params = buildMap {
+            put("success", success.toString())
+            if (format != null) put("format", format)
+            if (reason != null) put("reason", reason.code)
         }
     }
 
@@ -413,6 +428,12 @@ enum class EditorTool(val eventValue: String?) {
 
     /** P2-14 (PM, 5 Nov 2026): a sticker lands from My stickers; `delete_sticker` when a deletion becomes final (an Undo fires nothing). */
     ADD_STICKER("add_sticker"),
+
+    /** P4-12a (spec → Analytics): Replace in a sticker's bar, a stage gesture or Size step, a Position step, an Opacity release. */
+    REPLACE_STICKER("replace_sticker"),
+    TRANSFORM_STICKER("transform_sticker"),
+    POSITION_STICKER("position_sticker"),
+    STICKER_OPACITY("sticker_opacity"),
     DELETE_STICKER("delete_sticker"),
     CLEAR_CUTOUT("clear_cutout"),
 

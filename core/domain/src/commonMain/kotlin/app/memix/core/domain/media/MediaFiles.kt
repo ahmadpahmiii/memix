@@ -50,6 +50,12 @@ interface MediaFiles {
     /** The whole app file at [path] (a thumbnail), or null when it's missing or can't be read. For small files only. */
     suspend fun read(path: String): ByteArray?
 
+    /**
+     * The first [maxBytes] bytes of the app file at [path], or null when it's missing or can't be read: enough to tell a file's type and whether it is an animation (P4-12a)
+     * without reading all of it. The default reads the whole file; the Android implementation reads only the head.
+     */
+    suspend fun readHead(path: String, maxBytes: Int): ByteArray? = read(path)?.let { if (it.size > maxBytes) it.copyOf(maxBytes) else it }
+
     /** Deletes these files, then each folder they leave empty. Missing files are skipped. */
     suspend fun delete(paths: List<String>)
 

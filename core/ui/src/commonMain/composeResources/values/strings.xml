@@ -239,4 +239,30 @@
     <string name="filter_chrome">Chrome</string>
     <string name="filter_dusk">Dusk</string>
     <string name="filter_bleach">Bleach</string>
+    <!-- Stickers sheet (P4-12a, spec docs/ux/specs/P4-12-stickers-in-video.md -> Copy). The photo editor keeps its own copies of the first-built P2-14 strings until P4-12b moves it onto this sheet. GIF, WebP and PNG are file types: never translate. "Moving"/animated means the picture moves in a loop. -->
+    <string name="stickers_title">Stickers</string>
+    <string name="stickers_import_row">Add from your files</string>
+    <string name="stickers_import_hint">GIF, WebP or PNG, up to %1$d MB</string>
+    <string name="stickers_import_working">Adding…</string>
+    <string name="stickers_empty_title">No stickers yet</string>
+    <string name="stickers_empty_body_video">Add a GIF or an image from your files, or pick a pack above.</string>
+    <string name="stickers_empty_body_video_alone">Add a GIF or an image from your files.</string>
+    <string name="stickers_pack_credit">By %1$s</string>
+    <string name="stickers_pack_failed_title">Couldn\'t load this pack</string>
+    <string name="stickers_pack_failed_body">Check your connection and try again.</string>
+    <string name="stickers_retry">Try again</string>
+    <string name="stickers_offline">You\'re offline. Connect to use this sticker.</string>
+    <string name="stickers_import_unsupported">That file isn\'t a GIF, WebP or PNG. For a photo, use Overlay.</string>
+    <string name="stickers_import_too_big">That animation is too big. Try one under %1$d MB and %2$d px.</string>
+    <string name="stickers_import_too_long">That animation is too long. Memix takes up to %1$d seconds.</string>
+    <string name="stickers_import_unreadable">Memix can\'t read that file. Try another one.</string>
+    <string name="stickers_deleted">Sticker deleted</string>
+    <string name="stickers_undo">Undo</string>
+    <string name="stickers_deleted_a11y">Sticker deleted. Memes that use it are not affected.</string>
+    <string name="stickers_file_missing">This sticker\'s file is missing. Touch and hold it to delete it.</string>
+    <string name="stickers_add_failed">Couldn\'t add the sticker. Free up space and try again.</string>
+    <string name="a11y_sticker_tile">Sticker %1$d of %2$d</string>
+    <string name="a11y_sticker_tile_animated">Animated sticker %1$d of %2$d</string>
+    <!-- Stickers sheet, first tab (P4-12a). -->
+    <string name="stickers_tab_mine">My stickers</string>
 </resources>

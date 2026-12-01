@@ -46,8 +46,10 @@ internal data class CompositionPlan(
     val audioLanes: List<AudioLane>,
     /** The captions drawn over the video, in draw order (later ones on top), cut to [durationUs]. */
     val captions: List<CaptionClip> = emptyList(),
+    /** The stickers drawn over the video, under the captions, in lane order (a later lane in front), cut to [durationUs] (P4-12a). */
+    val stickers: List<StickerClip> = emptyList(),
     /**
-     * The effect items drawn over the whole composed frame, captions included, in lane order (P4-06). The composition carries the effects
+     * The effect items drawn over the whole composed frame, captions and stickers included, in lane order (P4-06). The composition carries the effects
      * pass only when this isn't empty; the items it holds are read live per frame, so an edit of one needs no new composition.
      */
     val effects: List<EffectSpan> = emptyList(),
@@ -105,7 +107,8 @@ internal data class CompositionPlan(
             val overlayMedia = overlays.flatMap { it.segments }.filterIsInstance<OverlayClip>().map { it.itemId to it.source }
             val laneMedia = audioLanes.flatMap { it.segments }.filterIsInstance<SoundClip>().map { it.itemId to it.source }
             val partnerMedia = transitionLayer?.segments.orEmpty().filterIsInstance<PartnerClip>().map { it.clip.itemId to it.clip.source }
-            return mainMedia + overlayMedia + partnerMedia + laneMedia
+            val stickerMedia = stickers.map { it.itemId to it.source }
+            return mainMedia + overlayMedia + partnerMedia + laneMedia + stickerMedia
         }
 
     /** Where each sound of the audio lanes starts on the timeline, µs, in lane order. */
@@ -132,6 +135,8 @@ internal data class CompositionPlan(
         // A cut next to a clip that plays black has no transition: the window is drawn from the two pictures and one is missing.
         val windowsLost = mainVideo.filterIsInstance<VisualClip>().filter { it.itemId in itemIds }.flatMap { it.transitions }.toSet()
         return copy(
+            // A sticker whose file is missing isn't drawn (spec P4-12 → States).
+            stickers = stickers.filter { it.itemId !in itemIds },
             mainVideo = mainVideo.map { it.gapIfListed() }.map { segment -> if (segment is VisualClip && windowsLost.isNotEmpty()) segment.copy(transitions = segment.transitions - windowsLost) else segment },
             transitionLayer = transitionLayer?.withoutWindows(windowsLost),
             overlays = overlays
@@ -381,6 +386,28 @@ internal data class CaptionClip(
 
     /** Where, how big and how turned the caption is at composition time [timeUs]. */
     fun transformAt(timeUs: Long): Transform = interpolatedLook(keyframes, timeUs - startUs)?.transform ?: transform
+}
+
+/**
+ * A sticker over the video from [startUs] until [endUs] (composition time), drawn by the sticker overlay (P4-12a). [trimInUs] is its loop phase at [startUs]; the size of
+ * [source] as measured sizes its box on the canvas (the photo editor's sticker rule), and a picture whose size isn't known is a square.
+ */
+internal data class StickerClip(
+    val itemId: String,
+    val startUs: Long,
+    val endUs: Long,
+    val source: MediaRef,
+    val transform: Transform,
+    val opacity: Float,
+    val trimInUs: Long,
+    /** The sticker's motion over time (P4-02), counted from [startUs]; it takes over [transform] and [opacity]. */
+    val keyframes: List<Keyframe> = emptyList(),
+) {
+    /** Whether it shows at composition time [timeUs]. */
+    fun isShownAt(timeUs: Long): Boolean = timeUs >= startUs && timeUs < endUs
+
+    /** Where, how big, how turned and how solid the sticker is at composition time [timeUs]. */
+    fun lookAt(timeUs: Long): ItemLook = interpolatedLook(keyframes, timeUs - startUs) ?: ItemLook(transform.centerX, transform.centerY, transform.scale, transform.rotationDegrees, opacity)
 }
 
 /** Sounds that play one after another, from one meme sound or audio track. */

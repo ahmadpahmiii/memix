@@ -9,12 +9,41 @@ import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.MediaRef
 import kotlin.uuid.Uuid
 
-/** The stickers in the [StickerStore], newest first; the paths are relative to the files directory. Main-safe. */
+/**
+ * The PNG stickers in the [StickerStore], newest first; the paths are relative to the files directory. The photo editor and the WhatsApp builder list this: a GIF or a WebP
+ * waits for P4-12b, which lets the photo editor play them. Main-safe.
+ */
 class ListStickersUseCase(private val mediaFiles: MediaFiles) {
     suspend operator fun invoke(): List<String> =
         mediaFiles.listFiles(StickerStore.ROOT)
             .filter { it.endsWith(".png") }
             .sortedWith(compareByDescending<String> { StickerStore.savedAt(it) }.thenByDescending { it })
+}
+
+/** A sticker of the [StickerStore] as the video editor's sheet lists it: [animated] says whether its tile gets the badge. */
+data class MySticker(val path: String, val format: StickerFormat, val animated: Boolean)
+
+/**
+ * Every sticker in the [StickerStore] (PNG, GIF and WebP), newest first (spec docs/ux/specs/P4-12-stickers-in-video.md → The Stickers sheet). A GIF counts as animated by its
+ * type; a WebP by its header's animation flag, read from the first bytes only.
+ */
+class ListMyStickersUseCase(private val mediaFiles: MediaFiles) {
+    suspend operator fun invoke(): List<MySticker> =
+        mediaFiles.listFiles(StickerStore.ROOT)
+            .mapNotNull { path -> StickerFormat.ofExtension(path.substringAfterLast('.', ""))?.let { path to it } }
+            .sortedWith(compareByDescending<Pair<String, StickerFormat>> { StickerStore.savedAt(it.first) }.thenByDescending { it.first })
+            .map { (path, format) -> MySticker(path, format, animated = isAnimated(path, format)) }
+
+    private suspend fun isAnimated(path: String, format: StickerFormat): Boolean = when (format) {
+        StickerFormat.GIF -> true
+        StickerFormat.PNG -> false
+        StickerFormat.WEBP -> mediaFiles.readHead(path, WEBP_HEAD_BYTES)?.let(StickerFileFacts::webpHeaderSaysAnimated) == true
+    }
+
+    private companion object {
+        // RIFF header (12) + the VP8X chunk's header and flags.
+        const val WEBP_HEAD_BYTES = 32
+    }
 }
 
 /**
@@ -29,25 +58,34 @@ class DeleteStickerUseCase(private val mediaFiles: MediaFiles) {
 }
 
 /**
- * Copies a store sticker into [projectId]'s media folder and measures it, so the layer has its own file and a real shape (an
- * unmeasured sticker would draw as a square). Never changes the store's file.
+ * Copies a sticker file into [projectId]'s media folder and measures it, so the layer has its own file and a real shape (an
+ * unmeasured sticker would draw as a square), and for an animation its frame count and loop length. Never changes the original file.
  */
 class PlaceStickerUseCase(private val mediaFiles: MediaFiles, private val inspector: MediaInspector) {
+    /** Places the My stickers file at [storePath]. */
     suspend operator fun invoke(projectId: String, storePath: String): StickerPlacement {
         if (!storePath.startsWith("${StickerStore.ROOT}/")) return StickerPlacement.Missing
-        val destination = "${MediaPaths.projectFolder(projectId)}/${Uuid.random()}.png"
-        when (mediaFiles.copyFile(storePath, destination) {}) {
+        val name = storePath.substringAfterLast('/')
+        return place(projectId, storePath, MediaOrigin.CatalogItem("my-sticker/$name"))
+    }
+
+    /** Places any sticker file of the app (a pack sticker in the catalog's cache) as [origin]. */
+    suspend fun place(projectId: String, sourcePath: String, origin: MediaOrigin): StickerPlacement {
+        val format = StickerFormat.ofExtension(sourcePath.substringAfterLast('.', "")) ?: StickerFormat.PNG
+        val destination = "${MediaPaths.projectFolder(projectId)}/${Uuid.random()}.${format.extension}"
+        when (mediaFiles.copyFile(sourcePath, destination) {}) {
             CopyResult.COPIED -> Unit
             CopyResult.UNREADABLE -> return StickerPlacement.Missing
             CopyResult.STORAGE_FULL -> return StickerPlacement.NoSpace
         }
-        val size = inspector.inspect(destination, MediaKind.IMAGE)?.pixelSize
+        val facts = mediaFiles.read(destination)?.let(StickerFileFacts::read)
+        val size = facts?.size ?: inspector.inspect(destination, MediaKind.IMAGE)?.pixelSize
         if (size == null) {
             mediaFiles.delete(listOf(destination))
             return StickerPlacement.Missing
         }
-        val name = storePath.substringAfterLast('/')
-        return StickerPlacement.Placed(MediaRef(MediaOrigin.CatalogItem("my-sticker/$name"), MediaKind.IMAGE, cachedCopyPath = destination, pixelSize = size))
+        val media = MediaRef(origin, MediaKind.IMAGE, cachedCopyPath = destination, pixelSize = size, animation = facts?.timeline()?.info())
+        return StickerPlacement.Placed(media)
     }
 }
 

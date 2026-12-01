@@ -65,6 +65,8 @@ internal class TimelinePainter(
     private val originalAudioLabel: String,
     private val voiceoverLabel: String,
     private val unnamedMySoundLabel: String,
+    /** The word on a sticker's lane item (P4-12a). */
+    private val stickerLabel: String,
     /** The names of the effects this build draws, by effect id (P4-06). */
     private val effectNames: Map<String, String>,
     private val missingFileLabel: String,
@@ -523,6 +525,7 @@ internal class TimelinePainter(
         ItemLabel.UnnamedMySound -> unnamedMySoundLabel
         is ItemLabel.Effect -> effectNames[label.effectId]
         is ItemLabel.SoundTitle -> label.title.inLanguage(languageCode)
+        ItemLabel.Sticker -> stickerLabel
         ItemLabel.None -> null
     }
 

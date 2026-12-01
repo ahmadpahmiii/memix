@@ -562,4 +562,17 @@
     <string name="edit_animation_length">Durasi animasi</string>
     <string name="edit_animation_speed">Kecepatan animasi</string>
     <string name="edit_animation_clear">Hapus animasi</string>
+    <!-- Stickers in video (P4-12a, spec docs/ux/specs/P4-12-stickers-in-video.md -> Copy). A sticker is a small picture, often moving, that you place on a meme. Animated means the picture moves in a loop. Moving in explain_sticker_animated_max means animated. -->
+    <string name="tool_stickers">Stiker</string>
+    <string name="tool_stickers_click">Tambah stiker di playhead</string>
+    <string name="tool_replace_sticker_click">Pilih stiker lain</string>
+    <string name="timeline_sticker">Stiker</string>
+    <string name="a11y_sticker_node">Stiker</string>
+    <string name="a11y_sticker_added_at">Stiker ditambahkan di %1$s</string>
+    <string name="a11y_state_animated">Bergerak, berulang</string>
+    <string name="explain_sticker_animated_max">Empat stiker bergerak sekaligus adalah batasnya. Hapus satu dulu.</string>
+    <string name="edit_add_sticker">Tambah stiker</string>
+    <string name="edit_replace_sticker">Ganti stiker</string>
+    <string name="edit_transform_sticker">Ukuran dan rotasi</string>
+    <string name="edit_position_sticker">Posisi</string>
 </resources>

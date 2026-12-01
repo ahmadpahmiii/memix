@@ -89,4 +89,8 @@ internal val projectMigrations: List<ProjectMigration> = listOf(
     // decodes as unanimated: a caption saved before looks and plays as saved. The step only moves the version on; the bump keeps an older build from opening
     // a draft whose animations it would drop on the next save.
     ProjectMigration(fromVersion = 21) { json -> json },
+    // 22 → 23 (P4-12a): StickerItem gained "opacity" (1) and "trimInUs" (0), and MediaRef the nullable "animation" (frame count, loop length). Version-22 JSON has none of
+    // them, which decodes as a fully solid sticker at its first frame: a sticker saved before looks as saved (none could be placed in a video before this ticket). The step
+    // only moves the version on; the bump keeps an older build from opening a draft whose opacity and loop phase it would drop on the next save.
+    ProjectMigration(fromVersion = 22) { json -> json },
 )

@@ -172,7 +172,18 @@ data class StickerItem(
     val transform: Transform = Transform(),
     /** The sticker's look over time (P4-02); empty means [transform] holds. Rendered with the sticker lane (P4-12). */
     val keyframes: List<Keyframe> = emptyList(),
-) : TimelineItem
+    /** How solid the sticker is (P4-12a, schema 23): [StickerAnimationCatalog.OPACITY_RANGE]; with keyframes their opacity takes over (see [Keyframe]). */
+    val opacity: Float = 1f,
+    /**
+     * The loop phase at the item's first frame (P4-12a): the picture shown at timeline time t is the animation's frame at (t - [startUs]) + this, modulo the loop. Trimming
+     * the start grows it by the cut-off part and a split's right piece continues from the left one, so a frame never changes its place on the timeline. 0 for a still
+     * sticker and for a sticker as placed.
+     */
+    val trimInUs: Long = 0L,
+) : TimelineItem {
+    /** Whether the picture moves: the file has more than one frame. */
+    val isAnimated: Boolean get() = source.animation != null
+}
 
 /**
  * A video effect applied to the whole composed frame, captions included, for as long as the item lasts (P4-06). [effectId] is one of the

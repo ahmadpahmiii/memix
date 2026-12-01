@@ -32,6 +32,7 @@ import app.memix.core.domain.project.isOriginalMuted
 import app.memix.core.domain.project.mainClipIds
 import app.memix.core.domain.project.moveMainClip
 import app.memix.core.domain.project.overlayClip
+import app.memix.core.domain.project.stickerItem
 import app.memix.core.domain.project.reorderMainClips
 import app.memix.core.domain.project.sharedClipsFit
 import app.memix.core.domain.project.splitItem
@@ -123,6 +124,7 @@ class VideoEditorViewModel(
     voiceover: EditorVoiceover,
     private val captionRendering: EditorCaptionRendering,
     private val export: EditorExport,
+    stickerUseCases: EditorStickers,
     importMedia: ImportMediaUseCase,
     private val updateDraftThumbnail: UpdateDraftThumbnailUseCase,
     private val videoMemeNote: VideoMemeNoteUseCase,
@@ -166,6 +168,8 @@ class VideoEditorViewModel(
     private val voiceoverControl = VoiceoverControl(host, projectId, voiceover)
     private val captions = CaptionControl(host)
     private val overlays = OverlayControl(host)
+    private val stickers = StickerControl(host)
+    private val stickerSheet = StickerSheetControl(host, projectId, stickerUseCases)
     private val keyframes = KeyframeControl(host)
     private val greenScreen = GreenScreenControl(host, startThumbnails, decodeDispatcher)
     private val masks = MaskControl(host)
@@ -239,6 +243,7 @@ class VideoEditorViewModel(
             is VideoEditorIntent.SelectItem -> selectItem(intent.itemId)
             VideoEditorIntent.ClearSelection -> {
                 overlays.cancelHeldArrow()
+                stickers.cancelHeldArrow()
                 clipFrame.cancelHeldArrow()
                 updateState { it.withSelection(null, null) }
             }
@@ -322,7 +327,7 @@ class VideoEditorViewModel(
             // The tool adds after the clip under the playhead; the tile at the end appends (spec P1-06 → Add media).
             VideoEditorIntent.AddMediaTool -> requestPick(MediaPickRequest.Add(MediaPlace.AfterClipAt(currentPositionUs())))
             VideoEditorIntent.AddMediaTile -> requestPick(MediaPickRequest.Add(MediaPlace.End))
-            VideoEditorIntent.ReplaceSelected -> state.value.selectedItemId?.let { requestPick(MediaPickRequest.Replace(it)) }
+            VideoEditorIntent.ReplaceSelected -> state.value.selectedItemId?.let { if (stickers.selectedSticker() != null) stickerSheet.open(replacing = it) else requestPick(MediaPickRequest.Replace(it)) }
             VideoEditorIntent.PickerOpened -> updateState { it.copy(mediaPicker = null) }
             VideoEditorIntent.PickerUnavailable -> pickerUnavailable()
             is VideoEditorIntent.MediaPicked -> onMediaPicked(intent.request, intent.items)
@@ -344,11 +349,13 @@ class VideoEditorViewModel(
             // One Position panel for captions and overlays: the selection says whose.
             is VideoEditorIntent.PositionStepped -> when {
                 overlays.selectedOverlay() != null -> overlays.step(intent.step, intent.repeats)
+                stickers.selectedSticker() != null -> stickers.step(intent.step, intent.repeats)
                 state.value.clipPosition != null -> clipFrame.step(intent.step, intent.repeats)
                 else -> captions.step(intent.step, intent.repeats)
             }
             is VideoEditorIntent.PositionStepHeld -> when {
                 overlays.selectedOverlay() != null -> overlays.stepHeld(intent.step, intent.repeats)
+                stickers.selectedSticker() != null -> stickers.stepHeld(intent.step, intent.repeats)
                 state.value.clipPosition != null -> clipFrame.stepHeld(intent.step, intent.repeats)
                 else -> captions.stepHeld(intent.step, intent.repeats)
             }
@@ -357,6 +364,7 @@ class VideoEditorViewModel(
             is VideoEditorIntent.CaptionGestureEnded -> captions.endGesture(intent.itemId, intent.transform)
             VideoEditorIntent.StageGestureCancelled -> {
                 captions.cancelGesture()
+                stickers.cancelGesture()
                 overlays.cancelGesture()
                 clipFrame.cancelGesture()
             }
@@ -445,10 +453,24 @@ class VideoEditorViewModel(
             VideoEditorIntent.MaskGestureStarted -> masks.gestureStarted()
             is VideoEditorIntent.MaskGestureMoved -> masks.gestureMoved(intent.mask)
             is VideoEditorIntent.MaskGestureEnded -> masks.gestureEnded(intent.mask)
-            is VideoEditorIntent.OpenOverlayPanel -> overlays.openPanel(intent.panel)
-            VideoEditorIntent.CloseOverlayPanel -> overlays.closePanel()
-            is VideoEditorIntent.OverlayOpacityChanged -> overlays.opacityChanged(intent.opacity)
-            VideoEditorIntent.OverlayOpacityReleased -> overlays.opacityReleased()
+            // One Position, Opacity and Done for overlays and stickers: the selection says whose.
+            is VideoEditorIntent.OpenOverlayPanel -> if (stickers.selectedSticker() != null) stickers.openPanel(intent.panel) else overlays.openPanel(intent.panel)
+            VideoEditorIntent.CloseOverlayPanel -> if (stickers.selectedSticker() != null) stickers.closePanel() else overlays.closePanel()
+            is VideoEditorIntent.OverlayOpacityChanged -> if (stickers.selectedSticker() != null) stickers.opacityChanged(intent.opacity) else overlays.opacityChanged(intent.opacity)
+            VideoEditorIntent.OverlayOpacityReleased -> if (stickers.selectedSticker() != null) stickers.opacityReleased() else overlays.opacityReleased()
+            VideoEditorIntent.StickersTool -> stickerSheet.open(replacing = null)
+            VideoEditorIntent.CloseStickers -> stickerSheet.close()
+            is VideoEditorIntent.StickerTabSelected -> stickerSheet.selectTab(intent.tabId)
+            is VideoEditorIntent.StickerTilePicked -> stickerSheet.pick(intent.tile)
+            VideoEditorIntent.StickerImportTapped -> stickerSheet.importTapped()
+            is VideoEditorIntent.StickerFilePicked -> stickerSheet.filePicked(intent.origin)
+            VideoEditorIntent.StickerPickerUnavailable -> stickerSheet.pickerUnavailable()
+            is VideoEditorIntent.StickerTileDeleted -> stickerSheet.delete(intent.tile)
+            VideoEditorIntent.StickerDeleteUndone -> stickerSheet.undoDelete()
+            VideoEditorIntent.StickerPackRetry -> stickerSheet.retryPack()
+            is VideoEditorIntent.StickerTapped -> tapSticker(intent.itemId)
+            is VideoEditorIntent.StickerGestureStarted -> stickers.startGesture(intent.itemId)
+            is VideoEditorIntent.StickerGestureEnded -> stickers.endGesture(intent.itemId, intent.transform)
             is VideoEditorIntent.OverlayOrder -> overlays.order(intent.forward)
             // Inert while typing (spec P2-03 → Typing; before P2-03 typing committed first and the panel opened).
             VideoEditorIntent.RatioPill -> if (state.value.textEntry == null) canvasPanel.togglePanel()
@@ -521,6 +543,7 @@ class VideoEditorViewModel(
                 reorder = it.reorder?.takeIf { reorder -> reorder.originalOrder.toSet() == clipIds },
                 volumePanel = it.volumePanel?.takeIf { panel -> timeline.item(panel.itemId) != null },
                 overlays = overlayUis,
+                stickers = project.stickerUis(),
                 overlayPanel = it.overlayPanel?.takeIf { panel -> timeline.item(panel.itemId) != null },
                 mainClips = project.mainClipUis(),
                 // Both close with their clip (an undo of its add, a delete); the Position panel follows its keyframes.
@@ -549,6 +572,7 @@ class VideoEditorViewModel(
         canvasPanel.onCanvasChanged(project.canvas)
         textAnimation.onProjectShown()
         overlays.dropStandInOf { itemId -> project.overlayClip(itemId) == null }
+        stickers.dropStandInOf { itemId -> project.stickerItem(itemId) == null }
         showCaptions(project)
         // Peaks for the sounds on the timeline; each file is read once, off the main thread.
         state.value.waveforms?.want(timeline.soundSources())
@@ -611,6 +635,7 @@ class VideoEditorViewModel(
         reverse.onPlayback(playback.reversePercent, playback.reverseFailures)
         captions.onPreviewCatchingUp(playback.isCatchingUp)
         overlays.onPreviewCatchingUp(playback.isCatchingUp)
+        stickers.onPreviewCatchingUp(playback.isCatchingUp)
         showMissingMedia(playback)
         showSkippedOverlays(playback.skippedOverlayIds)
     }
@@ -681,6 +706,8 @@ class VideoEditorViewModel(
         when {
             // Back while typing keeps the words: it commits (spec P1-10 → Typing → commit).
             state.value.textEntry != null -> captions.commitEntry()
+            // A sheet closes first, then the sticker's bar (spec P4-12 → Entry and exit → Back order).
+            state.value.stickerSheet != null -> stickerSheet.close()
             state.value.exportSheet != null -> exportSheet.close()
             state.value.clipCrop != null -> clipFrame.cropClosed()
             state.value.clipPosition != null -> clipFrame.closePosition()
@@ -694,7 +721,7 @@ class VideoEditorViewModel(
             state.value.animatePanel != null -> textAnimation.closeAnimate()
             state.value.effectsSheet != null -> effects.closeSheet()
             state.value.effectPanel != null -> effects.closePanel()
-            state.value.overlayPanel != null -> overlays.closePanel()
+            state.value.overlayPanel != null -> if (stickers.selectedSticker() != null) stickers.closePanel() else overlays.closePanel()
             state.value.keyframeBar?.easingOpen == true -> keyframes.closeEasing()
             state.value.volumePanel != null -> volumePanel.close()
             state.value.audioEffects != null -> audioEffects.close()
@@ -713,6 +740,11 @@ class VideoEditorViewModel(
         val atUs = currentPositionUs()
         val clip = mainTrack.items.firstOrNull { atUs >= it.startUs && atUs < it.endUs } ?: mainTrack.items.lastOrNull() ?: return
         updateState { it.withSelection(clip.id, currentProject()) }
+    }
+
+    // A tap on a sticker: the first selects it, the next on the selected one plays or pauses (spec P4-12 → The stage).
+    private fun tapSticker(itemId: String) {
+        if (state.value.selectedItemId == itemId) togglePlayback() else stickers.select(itemId)
     }
 
     // A tap on an overlay: the first selects it, the next on the selected one plays or pauses (spec P4-01b → Gestures on the stage).
@@ -956,8 +988,8 @@ class VideoEditorViewModel(
         override fun currentProject() = this@VideoEditorViewModel.currentProject()
         override fun currentPositionUs() = this@VideoEditorViewModel.currentPositionUs()
 
-        override fun commit(edit: VideoEdit, pausesPlayback: Boolean, font: String?, value: String?, filter: String?, loggedAs: List<EditorTool>?, change: (Project) -> Project) =
-            this@VideoEditorViewModel.commit(edit, pausesPlayback, font, value, filter, loggedAs, change)
+        override fun commit(edit: VideoEdit, pausesPlayback: Boolean, font: String?, value: String?, filter: String?, packId: String?, loggedAs: List<EditorTool>?, change: (Project) -> Project) =
+            this@VideoEditorViewModel.commit(edit, pausesPlayback, font, value, filter, packId, loggedAs, change)
 
         override fun routesThroughKeyframes(itemId: String) = keyframes.routes(itemId)
 
@@ -1052,19 +1084,26 @@ class VideoEditorViewModel(
         font: String? = null,
         value: String? = null,
         filter: String? = null,
+        packId: String? = null,
         loggedAs: List<EditorTool>? = null,
         change: (Project) -> Project,
     ): Boolean {
         val session = editSession ?: return false
         if (pausesPlayback) preview?.pause()
         // The session refuses edits that break the effect rules (three at once, three flashes a second); the toast says why.
-        val recorded = session.commit(edit.tool, font, value, filter, loggedAs = loggedAs ?: listOf(edit.tool), edit = change)
-        session.lastRefusal?.let { showToast(ToastMessage.Explain(if (it == EffectRefusal.OVERLAP) Explanation.EFFECT_MAX else Explanation.EFFECT_FLASH)) }
+        val recorded = session.commit(edit.tool, font, value, filter, packId, loggedAs = loggedAs ?: listOf(edit.tool), edit = change)
+        session.lastRefusal?.let { showToast(ToastMessage.Explain(explanationOf(it))) }
         if (recorded) {
             showEditState(session.state.value)
             session.lastTransitionSettling.toToast()?.let(::showToast)
         }
         return recorded
+    }
+
+    private fun explanationOf(refusal: EffectRefusal): Explanation = when (refusal) {
+        EffectRefusal.OVERLAP -> Explanation.EFFECT_MAX
+        EffectRefusal.FLASH_RATE -> Explanation.EFFECT_FLASH
+        EffectRefusal.MOVING_STICKERS -> Explanation.STICKER_ANIMATED_MAX
     }
 
     // Polite and invisible: the timeline already shows what happened.
@@ -1269,5 +1308,5 @@ private fun clipToolsFor(kind: TrackKind, mediaKind: MediaKind?, frozen: Boolean
     TrackKind.MEME_SOUND, TrackKind.AUDIO -> ClipTools.SOUND
     TrackKind.OVERLAY -> if (mediaKind == MediaKind.IMAGE) ClipTools.PHOTO_OVERLAY else ClipTools.VIDEO_OVERLAY
     TrackKind.EFFECT -> ClipTools.EFFECT
-    TrackKind.STICKER -> ClipTools.OTHER
+    TrackKind.STICKER -> ClipTools.STICKER
 }

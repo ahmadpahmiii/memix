@@ -86,6 +86,7 @@ internal object CompositionPlanner {
             overlays = overlays.layers,
             audioLanes = tracks.filter { it.kind.carriesSound() && !it.muted }.flatMap { audioLanes(it, durationUs, keepSilentItems) },
             captions = captions(tracks, durationUs),
+            stickers = stickerClipsOf(tracks, durationUs),
             effects = effectSpansOf(project),
             skippedOverlayIds = overlays.skippedIds,
             notRendered = notRendered(tracks) + unbuiltEffectLines(project) + overlays.skippedLines,
@@ -401,8 +402,7 @@ internal object CompositionPlanner {
 
     /** The ticket that renders a track kind this engine skips today, or null when it renders it. */
     private fun ticketThatAddsRendering(kind: TrackKind): String? = when (kind) {
-        TrackKind.MAIN_VIDEO, TrackKind.OVERLAY, TrackKind.MEME_SOUND, TrackKind.AUDIO, TrackKind.TEXT, TrackKind.EFFECT -> null
-        TrackKind.STICKER -> "P4-12"
+        TrackKind.MAIN_VIDEO, TrackKind.OVERLAY, TrackKind.MEME_SOUND, TrackKind.AUDIO, TrackKind.TEXT, TrackKind.EFFECT, TrackKind.STICKER -> null
     }
 
     private fun unbuiltEffectLines(project: Project): List<String> =

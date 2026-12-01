@@ -65,7 +65,7 @@ internal fun nameOf(track: TrackUi, item: ItemUi): ItemName {
         ItemLabel.Voiceover -> ItemName.Voiceover
         ItemLabel.UnnamedMySound -> ItemName.UnnamedMySound
         is ItemLabel.Effect -> ItemName.Effect(label.effectId)
-        ItemLabel.None -> ItemName.Unnamed(track.kind)
+        ItemLabel.Sticker, ItemLabel.None -> ItemName.Unnamed(track.kind)
     }
 }
 

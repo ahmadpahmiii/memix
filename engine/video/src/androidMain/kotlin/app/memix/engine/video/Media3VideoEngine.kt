@@ -137,6 +137,9 @@ internal class Media3VideoEngine(
             val captions = plan.captions.takeIf { it.isNotEmpty() }?.let {
                 CaptionOverlay(it, captionRenderer, plan.canvasWidthPx, plan.canvasHeightPx)
             }
+            val stickers = plan.stickers.takeIf { it.isNotEmpty() }?.let {
+                StickerOverlay(it, { sticker -> sticker.source.cachedCopyPath?.let { path -> File(context.filesDir, path) } }, plan.canvasWidthPx, plan.canvasHeightPx)
+            }
             // Off the main thread: a background picture is decoded at the export's frame size (P2-12).
             val composition = withContext(ioDispatcher) {
                 Media3CompositionBuilder(
@@ -145,6 +148,7 @@ internal class Media3VideoEngine(
                     settings.frameRate,
                     heldFrames = heldFrames,
                     captionOverlay = captions,
+                    stickerOverlay = stickers,
                     watermarkOverlay = if (settings.watermark) WatermarkOverlay(captionRenderer) else null,
                     frameShortSidePx = settings.shortSidePx,
                     frameSizePx = settings.frameSize,

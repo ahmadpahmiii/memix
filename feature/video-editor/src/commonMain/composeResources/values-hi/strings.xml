@@ -562,4 +562,17 @@
     <string name="edit_animation_length">एनिमेशन की अवधि</string>
     <string name="edit_animation_speed">एनिमेशन की गति</string>
     <string name="edit_animation_clear">एनिमेशन हटाएं</string>
+    <!-- Stickers in video (P4-12a, spec docs/ux/specs/P4-12-stickers-in-video.md -> Copy). A sticker is a small picture, often moving, that you place on a meme. Animated means the picture moves in a loop. Moving in explain_sticker_animated_max means animated. -->
+    <string name="tool_stickers">स्टिकर</string>
+    <string name="tool_stickers_click">प्लेहेड पर स्टिकर जोड़ें</string>
+    <string name="tool_replace_sticker_click">कोई दूसरा स्टिकर चुनें</string>
+    <string name="timeline_sticker">स्टिकर</string>
+    <string name="a11y_sticker_node">स्टिकर</string>
+    <string name="a11y_sticker_added_at">%1$s पर स्टिकर जुड़ा</string>
+    <string name="a11y_state_animated">एनिमेटेड, दोहराता है</string>
+    <string name="explain_sticker_animated_max">एक साथ चार चलते स्टिकर ही हो सकते हैं। पहले एक हटाएं।</string>
+    <string name="edit_add_sticker">स्टिकर जोड़ें</string>
+    <string name="edit_replace_sticker">स्टिकर बदलें</string>
+    <string name="edit_transform_sticker">आकार और घुमाव</string>
+    <string name="edit_position_sticker">स्थिति</string>
 </resources>

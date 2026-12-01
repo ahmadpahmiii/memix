@@ -84,6 +84,7 @@ import memix.feature.video_editor.generated.resources.Res
 import memix.feature.video_editor.generated.resources.clip_missing_file
 import memix.feature.video_editor.generated.resources.timeline_a11y
 import memix.feature.video_editor.generated.resources.timeline_my_sound
+import memix.feature.video_editor.generated.resources.timeline_sticker
 import memix.feature.video_editor.generated.resources.timeline_original_audio
 import memix.feature.video_editor.generated.resources.timeline_voiceover
 import memix.feature.video_editor.generated.resources.timeline_zoom_fit
@@ -524,6 +525,7 @@ private fun rememberTimelinePainter(textMeasurer: TextMeasurer): TimelinePainter
     val originalAudio = stringResource(Res.string.timeline_original_audio)
     val voiceover = stringResource(Res.string.timeline_voiceover)
     val unnamedMySound = stringResource(Res.string.timeline_my_sound)
+    val sticker = stringResource(Res.string.timeline_sticker)
     val missingFile = stringResource(Res.string.clip_missing_file)
     val languageCode = appLanguageCode()
     val effectNames = effectNameTexts()
@@ -531,8 +533,8 @@ private fun rememberTimelinePainter(textMeasurer: TextMeasurer): TimelinePainter
     val freezeIcon = painterResource(MemixIcons.Freeze)
     val speedIcon = painterResource(MemixIcons.Speed)
     val animateIcon = painterResource(MemixIcons.Animate)
-    return remember(textMeasurer, labelStyle, rulerStyle, originalAudio, voiceover, unnamedMySound, effectNames, missingFile, languageCode, reverseIcon, freezeIcon, speedIcon, animateIcon, density) {
-        TimelinePainter(textMeasurer, labelStyle, rulerStyle, originalAudio, voiceover, unnamedMySound, effectNames, missingFile, languageCode, RetimeIcons(reverseIcon, freezeIcon, speedIcon), animateIcon, density)
+    return remember(textMeasurer, labelStyle, rulerStyle, originalAudio, voiceover, unnamedMySound, sticker, effectNames, missingFile, languageCode, reverseIcon, freezeIcon, speedIcon, animateIcon, density) {
+        TimelinePainter(textMeasurer, labelStyle, rulerStyle, originalAudio, voiceover, unnamedMySound, sticker, effectNames, missingFile, languageCode, RetimeIcons(reverseIcon, freezeIcon, speedIcon), animateIcon, density)
     }
 }
 

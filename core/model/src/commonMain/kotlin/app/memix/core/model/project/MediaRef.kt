@@ -33,7 +33,16 @@ data class MediaRef(
      * the copy when the editor opens.
      */
     val hasAudio: Boolean? = null,
+    /**
+     * What an animated sticker's file does (P4-12a, schema 23): its frame count and how long one loop lasts, measured when the file was imported. Null for every
+     * still picture, video and sound, and for a sticker copy saved before 23 until the editor reads it from the file.
+     */
+    val animation: AnimationInfo? = null,
 )
+
+/** The measured facts of an animated picture (GIF or WebP): [frameCount] frames that together play [loopDurationUs] before they repeat. */
+@Serializable
+data class AnimationInfo(val frameCount: Int, val loopDurationUs: Long)
 
 @Serializable
 enum class MediaKind {

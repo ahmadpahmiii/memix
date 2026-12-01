@@ -38,6 +38,7 @@ import app.memix.core.model.project.CanvasBackground
 import app.memix.core.model.project.Transform
 import app.memix.core.model.project.Track
 import app.memix.core.model.project.TrackKind
+import java.io.File
 import app.memix.core.model.project.VideoTimeline
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -174,6 +175,7 @@ internal class Media3PreviewSession(
     // The shown composition's live effect items (P4-06), or null when it was built without the effects pass: edits of effect items then move the
     // list the player draws from its next frame, with no new composition.
     private var shownEffects: LiveEffects? = null
+    private var shownStickers: StickerOverlay? = null
     private val positionTicker = FrameTicker(::publishPlayerPosition)
     private val headphonesUnplugged = HeadphonesUnpluggedReceiver(context, onUnplugged = ::pause)
     private val playSpan = PlaySpanLog(logger)
@@ -295,12 +297,13 @@ internal class Media3PreviewSession(
         projects.value = project
     }
 
-    // An edit of effect items only (add, move, trim, Intensity, delete among others): the effects pass reads its items live, so the player draws the
+    // An edit of effect or sticker items only (add, move, trim, Intensity, opacity, delete among others): the effects pass and the sticker overlay read their items live, so the player draws the
     // new list from its next frame. The project is kept for the next composition; paused, a seek to where it is draws the frame again.
     // Skips the show-timing, catching-up and caption bookkeeping of update() on purpose: nothing is rebuilt, so there is nothing to wait for.
     private fun showEffectEdit(project: Project) {
         projects.value = project
         shownEffects?.spans = effectSpansOf(project)
+        shownStickers?.stickers = stickerClipsOf(project)
         redrawWhenPaused()
     }
 
@@ -391,9 +394,10 @@ internal class Media3PreviewSession(
         if (closed) return
         // Kept for a composition still being built, which takes it when it is shown (as for a hidden overlay).
         requestedLiveOpacity = opacity?.let { LiveOpacity(itemId, it) }
-        val shown = shownOverlays ?: return
-        shown.liveOpacity = requestedLiveOpacity
-        if (opacity == null) return
+        // An overlay's or a sticker's (item ids are unique): each composition takes the one that is its own.
+        shownStickers?.liveOpacity = requestedLiveOpacity
+        shownOverlays?.liveOpacity = requestedLiveOpacity
+        if (opacity == null || (shownOverlays == null && shownStickers == null)) return
         // Playing, the next frame draws it; paused, a seek to where it is draws the frame again through the compositor.
         if (!playerShowsTrim && !mutablePlayback.value.isPlaying) mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
     }
@@ -528,6 +532,9 @@ internal class Media3PreviewSession(
             val captions = playablePlan.captions.takeIf { it.isNotEmpty() }?.let {
                 CaptionOverlay(it, captionRenderer, playablePlan.canvasWidthPx, playablePlan.canvasHeightPx, visibility)
             }
+            val stickers = playablePlan.stickers.takeIf { it.isNotEmpty() }?.let {
+                StickerOverlay(it, { sticker -> sticker.source.cachedCopyPath?.let { path -> File(context.filesDir, path) } }, playablePlan.canvasWidthPx, playablePlan.canvasHeightPx, visibility)
+            }
             val composition = Media3CompositionBuilder(
                 playablePlan,
                 reversed.uriByMedia,
@@ -544,6 +551,7 @@ internal class Media3PreviewSession(
                 liveEffects = liveEffects,
                 heldFrames = resolved.heldFrames,
                 captionOverlay = captions,
+                stickerOverlay = stickers,
                 frameShortSidePx = if (playablePlan.background == PlanBackground.Blur) BLUR_PREVIEW_SHORT_SIDE_PX else null,
                 backgroundFile = resolved.backgroundFile,
                 onOverlayVisibility = { overlayVisibility = it },
@@ -564,6 +572,7 @@ internal class Media3PreviewSession(
                 liveLooks = liveLooks,
                 liveFramings = liveFramings,
                 liveEffects = liveEffects,
+                stickers = stickers,
                 reversals = reversed.states,
                 reversePercent = reversed.percent,
                 reverseFailures = reversed.failures.map { ReverseFailure(it.itemId, it.noSpace, it.tooLong) },
@@ -596,6 +605,7 @@ internal class Media3PreviewSession(
         val player = playerFor(prepared.compositesOverlays)
         // A caption hidden while this composition was built (a gesture that began meanwhile) stays hidden on it.
         prepared.captions.hiddenItemId = requestedHiddenCaption
+        prepared.stickers?.liveOpacity = requestedLiveOpacity
         shownCaptions = prepared.captions
         prepared.overlays?.hiddenItemId = requestedHiddenOverlay
         prepared.overlays?.liveOpacity = requestedLiveOpacity
@@ -611,6 +621,9 @@ internal class Media3PreviewSession(
         // Effect items edited while this one was built.
         prepared.liveEffects?.spans = effectSpansOf(projects.value)
         shownEffects = prepared.liveEffects
+        // Stickers edited while this one was built.
+        prepared.stickers?.stickers = stickerClipsOf(projects.value)
+        shownStickers = prepared.stickers
         try {
             // Rebuilds every decoder (Media3 1.11.1), so it costs a re-prepare; the position and play state carry on.
             player.setComposition(prepared.composition, startUs / MICROS_PER_MILLI)
@@ -762,6 +775,8 @@ internal class Media3PreviewSession(
             val liveFramings: Map<String, LiveFraming>,
             /** The effects pass's live items; null when the composition has none (see [effectsChangeComposition]). */
             val liveEffects: LiveEffects?,
+            /** The sticker overlay, whose stickers are swapped in live; null when the composition has none. */
+            val stickers: StickerOverlay?,
             /** Where each reversed range stood when this composition was built (P4-10), so a later change of one asks for a new composition. */
             val reversals: Map<ReversalKey, CopyState?>,
             val reversePercent: Int?,
@@ -802,16 +817,19 @@ internal class Media3PreviewSession(
 private const val TAG = "MemixPreview"
 
 /**
- * True when the two projects need the same composition: they differ at most in their effect items, and either both have an effect this engine draws
- * or neither does. The effects pass reads its items live, so such an edit is not a rebuild; the first effect and the last one going are (they add
- * and remove the pass).
+ * True when the two projects need the same composition: they differ at most in their effect and sticker items, and either both have an effect this engine draws
+ * or neither does, and either both have a sticker or neither does. The effects pass and the sticker overlay read their items live, so such an edit is not a
+ * rebuild; the first effect or sticker and the last one going are (they add and remove the pass).
  */
 private fun sameComposition(before: Project, after: Project): Boolean =
-    before.withoutEffectItems() == after.withoutEffectItems() && effectSpansOf(before).isEmpty() == effectSpansOf(after).isEmpty()
+    before.withoutLiveItems() == after.withoutLiveItems() &&
+        effectSpansOf(before).isEmpty() == effectSpansOf(after).isEmpty() &&
+        stickerClipsOf(before).isEmpty() == stickerClipsOf(after).isEmpty()
 
-private fun Project.withoutEffectItems(): Project {
+// The effects pass and the sticker overlay read their items live, so effect and sticker items are not part of what a composition is built from.
+private fun Project.withoutLiveItems(): Project {
     val timeline = video ?: return this
-    return copy(video = timeline.copy(tracks = timeline.tracks.filter { it.kind != TrackKind.EFFECT }))
+    return copy(video = timeline.copy(tracks = timeline.tracks.filter { it.kind != TrackKind.EFFECT && it.kind != TrackKind.STICKER }))
 }
 
 /**

@@ -236,4 +236,30 @@
     <string name="filter_chrome">Cromo</string>
     <string name="filter_dusk">Crepúsculo</string>
     <string name="filter_bleach">Blanqueo</string>
+    <!-- Stickers sheet (P4-12a, spec docs/ux/specs/P4-12-stickers-in-video.md -> Copy). The photo editor keeps its own copies of the first-built P2-14 strings until P4-12b moves it onto this sheet. GIF, WebP and PNG are file types: never translate. "Moving"/animated means the picture moves in a loop. -->
+    <string name="stickers_title">Stickers</string>
+    <string name="stickers_import_row">Añadir desde archivos</string>
+    <string name="stickers_import_hint">GIF, WebP o PNG, hasta %1$d MB</string>
+    <string name="stickers_import_working">Añadiendo…</string>
+    <string name="stickers_empty_title">Aún no hay stickers</string>
+    <string name="stickers_empty_body_video">Añade un GIF o una imagen de tus archivos, o elige un paquete arriba.</string>
+    <string name="stickers_empty_body_video_alone">Añade un GIF o una imagen de tus archivos.</string>
+    <string name="stickers_pack_credit">De %1$s</string>
+    <string name="stickers_pack_failed_title">No se pudo cargar este paquete</string>
+    <string name="stickers_pack_failed_body">Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="stickers_retry">Reintentar</string>
+    <string name="stickers_offline">Sin conexión. Conéctate para usar este sticker.</string>
+    <string name="stickers_import_unsupported">Ese archivo no es GIF, WebP ni PNG. Para una foto, usa Superposición.</string>
+    <string name="stickers_import_too_big">La animación es demasiado grande. Prueba una de menos de %1$d MB y %2$d px.</string>
+    <string name="stickers_import_too_long">La animación es demasiado larga. Memix admite hasta %1$d segundos.</string>
+    <string name="stickers_import_unreadable">Memix no puede leer ese archivo. Prueba con otro.</string>
+    <string name="stickers_deleted">Sticker eliminado</string>
+    <string name="stickers_undo">Deshacer</string>
+    <string name="stickers_deleted_a11y">Sticker eliminado. Los memes que lo usan no se ven afectados.</string>
+    <string name="stickers_file_missing">Falta el archivo de este sticker. Mantén pulsado para eliminarlo.</string>
+    <string name="stickers_add_failed">No se pudo añadir el sticker. Libera espacio e inténtalo de nuevo.</string>
+    <string name="a11y_sticker_tile">Sticker %1$d de %2$d</string>
+    <string name="a11y_sticker_tile_animated">Sticker animado %1$d de %2$d</string>
+    <!-- Stickers sheet, first tab (P4-12a). -->
+    <string name="stickers_tab_mine">Mis stickers</string>
 </resources>

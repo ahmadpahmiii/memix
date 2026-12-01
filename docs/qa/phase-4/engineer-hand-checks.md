@@ -503,3 +503,25 @@ Set up: open the debug scene `text-anim-check` (the lettered grid picture `grid-
 10. **Per-frame redraw numbers (record device, OS and build type: release or `installBenchmark`, never debug).** With 1 and then 3 animated captions over a 1080p clip: preview fps (`dumpsys SurfaceFlinger --latency <SurfaceView layer>`) and janky frames (`dumpsys gfxinfo`), and the export time of a 60 s video at 1080p30 with none, 1 and 3 animated captions (start to file written, logcat). Compare each with no animation; the redraw is a full-frame software draw and upload per frame, so a fall under 30 fps is the finding to report.
 11. **Reveal clipping on Android.** A centered, multi-line caption (the two-line one in the scene, then a long one that wraps) with Typewriter and Erase: stepping frame by frame, earlier lines stay put and whole, the current line grows from its own left edge (never re-centres), the outline is not cut oddly at the cluster boundary, and an Arabic or Hebrew caption (typed from the keyboard) reveals from its right edge or, if it does not, the fallback to show it whole is the fix to make.
 12. **Closing the Animate panel** (Done, back, Escape) while a tile's preview plays pauses the preview; a second tile tapped during a play does not pause between them.
+
+## P4-12a · Stickers in video
+
+Spec: `docs/ux/specs/P4-12-stickers-in-video.md` (video part). Notes: `docs/TECHNICAL_DESIGN.md` -> Stickers in video. References: `docs/qa/references/P4-12-stickers/`. Desktop renders: `docs/ux/reviews/P4-12a/`. Nothing here has run on a phone or emulator (cloud checkout). Debug build (`installDebug`): the fixture packs and the scenes' pictures are drawn on first use into `files/debug-media/stickers/`.
+
+### 1. Checked without a device
+A JVM harness (not in the repo; compiles `:core:model`, `:core:domain`, the planner and the fixture code): 93 checks, all pass. Frame lookup at the spec's times, the 100 ms rule, variable delays, landing length and span (3.6 s, 4 s, 10 s, 3 s, ends at the end), GIF and WebP header parsing, GIF encode then the engine's LZW decode (exact), trim, outward trim, move, split, duplicate and replace keep the loop phase, the 4-moving rule for add, move, trim, duplicate, stills uncounted, planner order and cut, opacity keyframes, a schema 22 sticker opens at 23.
+
+### 2. Scenes
+```sh
+adb shell am start -S -n app.memix/.android.MainActivity --es memix.openEditor sticker-loop-check
+adb shell am start -S -n app.memix/.android.MainActivity --es memix.openEditor sticker-check
+```
+1. `sticker-loop-check`: pause, step to each time in the reference table; compare the number with preview and with an export (`memix.exportLatestDraft`). Trim, Move, Split as in the reference README.
+2. `sticker-check`: four moving stickers at once over 1.0 to 5.0 s on four lanes plus stills. Play: 30 fps or more at 1080p (measure with `dumpsys SurfaceFlinger --latency`, release or benchmark build). Open Stickers, tap an animated tile: a fifth refuses with the toast, nothing lands. Five minutes of looping: memory flat (Android Studio profiler), LeakCanary quiet.
+3. Stickers tool: tabs My stickers, Fixture reactions, Fixture motion (credit "Memix fixtures", play chips). Tap a tile: lands at the playhead selected with the bar, sheet closes, TalkBack says "Sticker added at ...". Gestures: drag, pinch, handle; Position and Opacity panels; each is one Undo step ("Position", "Size and rotation", "Opacity"). Opacity moves live.
+4. Add from your files: pick a GIF, a WebP, a PNG (lands at once and joins My stickers, also in the photo editor for PNG); a JPEG (unsupported toast), a file over 15 MB or 2048 px, over 300 frames or 30 s, a damaged file: each toast, sheet stays open.
+5. Replace (bar): new picture at frame 0 at the item's start. Delete from My stickers: long-press, Undo within 8 s.
+6. Old draft check: open a draft saved before this build (schema 22): it opens, no stickers in video.
+
+### 3. Known limits
+Lane item shows the word "Sticker", not the picture. The drag stand-in shows the first frame. A very long animation scrubbed backward replays from frame 0 (up to 300 decodes). Ratio change does not re-fit stickers. The photo editor still uses its own sheet and strings until P4-12b.

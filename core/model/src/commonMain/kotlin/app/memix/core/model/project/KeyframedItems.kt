@@ -34,7 +34,7 @@ fun TimelineItem.staticLook(onOverlay: Boolean): ItemLook = when (this) {
     is MediaClip -> ItemLook(transform.centerX, transform.centerY, transform.scale, transform.rotationDegrees, if (onOverlay) opacity else 1f, volume)
     is AudioClip -> ItemLook(volume = volume)
     is TextItem -> transform.toLook()
-    is StickerItem -> transform.toLook()
+    is StickerItem -> transform.toLook().copy(opacity = opacity)
     is EffectItem -> ItemLook()
 }
 

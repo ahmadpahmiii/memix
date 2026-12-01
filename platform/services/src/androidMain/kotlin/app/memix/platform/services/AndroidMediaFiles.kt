@@ -166,6 +166,14 @@ internal class AndroidMediaFiles(
         }
     }
 
+    override suspend fun readHead(path: String, maxBytes: Int): ByteArray? = withContext(ioDispatcher) {
+        try {
+            File(filesDir, path).takeIf { it.isFile }?.inputStream()?.use { input -> ByteArray(maxBytes).let { buffer -> buffer.copyOf(input.read(buffer).coerceAtLeast(0)) } }
+        } catch (e: IOException) {
+            null
+        }
+    }
+
     override suspend fun delete(paths: List<String>) = withContext(ioDispatcher) {
         for (path in paths) {
             val file = File(filesDir, path)
