@@ -72,6 +72,8 @@ internal class TimelinePainter(
     private val languageCode: String,
     /** The marks of the retime chip that are drawn, not written (P4-10). */
     private val retimeIcons: RetimeIcons,
+    /** The `animate` glyph of a caption's animation cue (P4-11). */
+    private val animateIcon: Painter,
     density: Density,
 ) {
     private val gapPx = with(density) { MemixSpacing.space1.toPx() }
@@ -108,6 +110,8 @@ internal class TimelinePainter(
 
     // 56 dp: a 40 dp main clip holds the duration badge, a gap and the chip (spec P4-09 → The retime chip).
     private val retimeMinClipWidthPx = with(density) { (MemixSpacing.space8 + MemixSpacing.space6).toPx() }
+    private val animationCueMinWidthPx = retimeMinClipWidthPx
+    private val animationCueTint = ColorFilter.tint(MemixColors.onTrack)
     private val retimeLabels = HashMap<Float, TextLayoutResult>()
     private val cueSizePx = with(density) { MemixSize.badge.toPx() }
     private val cueIconPx = with(density) { MemixSize.iconSmall.toPx() }
@@ -281,8 +285,12 @@ internal class TimelinePainter(
                 if (hasBars && hasPatch) drawRoundRect(color, Offset(patchLeft, patchTop), Size(patchRight - patchLeft, patchHeight), CornerRadius(cornerPx))
                 if (pastEnd) drawPastEndWash(row, left, right, place.endX)
                 // The label is cut before the badge (spec P4-02b).
-                val labelRight = if (item.keyframeCount > 0 && right - left >= badgeMinClipWidthPx) right - 2 * (markerSizePx + 2 * markerLinePx) * HALF_DIAGONAL - badgeInsetPx else right
+                // and before the animation cue, which sits left of the badge (spec P4-11 → Tokens and icons).
+                val badgeLeft = if (item.keyframeCount > 0 && right - left >= badgeMinClipWidthPx) right - 2 * (markerSizePx + 2 * markerLinePx) * HALF_DIAGONAL - badgeInsetPx else right
+                val hasCue = item.textAnimation != null && right - left >= animationCueMinWidthPx
+                val labelRight = if (hasCue) badgeLeft - cueIconPx - 2 * badgeInsetPx else badgeLeft
                 labelOf(item)?.let { drawItemLabel(item.id, it, row, left, labelRight, place.endX, MemixColors.onTrack) }
+                if (hasCue) drawAnimationCue(row, badgeLeft)
             }
         }
         drawKeyframeBadge(row, item, left, right)
@@ -735,6 +743,13 @@ internal class TimelinePainter(
             x += retimeIconPx + badgeInsetPx
         }
         if (label != null) drawText(label, color = MemixColors.text, topLeft = Offset(x, topLeft.y + (height - label.size.height) / 2))
+    }
+
+    /** The cue on an animated caption (spec P4-11): the `animate` glyph in `on-track`, centered in the item's height, ending [rightEdge] minus a gap. Output only. */
+    private fun DrawScope.drawAnimationCue(row: LaneRow, rightEdge: Float) {
+        translate(rightEdge - badgeInsetPx - cueIconPx, row.itemTopPx + (row.itemHeightPx - cueIconPx) / 2) {
+            with(animateIcon) { draw(Size(cueIconPx, cueIconPx), colorFilter = animationCueTint) }
+        }
     }
 
     /** The cue on a keyed clip (spec P4-02b → A keyed item's badge): a `text` diamond with an `on-primary` edge, 2 dp from the top-right corner; only on a clip 32 dp wide or more. */

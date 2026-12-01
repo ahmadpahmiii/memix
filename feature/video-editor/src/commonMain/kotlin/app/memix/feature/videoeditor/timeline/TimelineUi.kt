@@ -21,6 +21,8 @@ import app.memix.core.model.project.SpeedPoint
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.SpeedCatalog
 import app.memix.core.model.project.StickerItem
+import app.memix.core.model.project.TextAnimKind
+import app.memix.core.model.project.TextAnimationCatalog
 import app.memix.core.model.project.TextItem
 import app.memix.core.model.project.TransitionCatalog
 import app.memix.core.model.project.TimelineItem
@@ -128,12 +130,18 @@ data class ItemUi(
     val geometry: ClipGeometry = ClipGeometry.NONE,
     /** A main clip drawn off its standard place (P4-16): its spoken description says "Moved or resized". */
     val repositioned: Boolean = false,
+    /** A caption's animation ids (P4-11), or null when it has none: it wears the animation cue and says so when read aloud. */
+    val textAnimation: TextAnimationIds? = null,
 ) {
     val endUs: Long get() = startUs + durationUs
 
     /** The speed at the clip's first or last ([atEnd]) frame: what a trim dragged outward holds. */
     fun edgeSpeed(atEnd: Boolean): Float = SpeedCatalog.edgeSpeedOf(speed, speedCurve, atEnd)
 }
+
+/** A caption's animation ids by slot (P4-11, [app.memix.core.model.project.TextAnimationCatalog]); an id this build can't draw is left out, so the cue and the description match the picture. */
+@Immutable
+data class TextAnimationIds(val animIn: String?, val animOut: String?, val animLoop: String?)
 
 /**
  * What a sound clip's bars follow (spec P3-09 → What a bar is): the file's peaks [source] from the item's trim-in at [speed], scaled by
@@ -192,7 +200,7 @@ private fun trackUiOf(track: Track, soundTitles: Map<String, LocalizedText>): Tr
     var clipNumber = 0
     val items = sorted.map { item ->
         if (track.kind == TrackKind.MAIN_VIDEO) clipNumber++
-        itemUiOf(item, track.kind, if (track.kind == TrackKind.MAIN_VIDEO) clipNumber else 0, soundTitles).copy(keyframeCount = item.keyframeList().size, keyed = (item as? MediaClip)?.chromaKey != null, masked = (item as? MediaClip)?.mask?.shape, transitionId = (item as? MediaClip)?.takeIf { track.kind == TrackKind.MAIN_VIDEO }?.transitionOut?.id?.takeIf(TransitionCatalog::isBuilt), speed = (item as? MediaClip)?.let(SpeedCatalog::speedOf) ?: 1f, retime = (item as? MediaClip)?.takeIf { SpeedCatalog.curveOf(it) != null }?.retime, speedCurve = (item as? MediaClip)?.let(SpeedCatalog::curveOf), reversed = (item as? MediaClip)?.let { it.reversed && it.source.kind == MediaKind.VIDEO } == true, frozen = (item as? MediaClip)?.freeze != null, geometry = (item as? MediaClip)?.geometry ?: ClipGeometry.NONE, repositioned = (item as? MediaClip)?.takeIf { track.kind == TrackKind.MAIN_VIDEO }?.isFramed == true).withLookOf(item)
+        itemUiOf(item, track.kind, if (track.kind == TrackKind.MAIN_VIDEO) clipNumber else 0, soundTitles).copy(keyframeCount = item.keyframeList().size, keyed = (item as? MediaClip)?.chromaKey != null, masked = (item as? MediaClip)?.mask?.shape, transitionId = (item as? MediaClip)?.takeIf { track.kind == TrackKind.MAIN_VIDEO }?.transitionOut?.id?.takeIf(TransitionCatalog::isBuilt), speed = (item as? MediaClip)?.let(SpeedCatalog::speedOf) ?: 1f, retime = (item as? MediaClip)?.takeIf { SpeedCatalog.curveOf(it) != null }?.retime, speedCurve = (item as? MediaClip)?.let(SpeedCatalog::curveOf), reversed = (item as? MediaClip)?.let { it.reversed && it.source.kind == MediaKind.VIDEO } == true, frozen = (item as? MediaClip)?.freeze != null, geometry = (item as? MediaClip)?.geometry ?: ClipGeometry.NONE, repositioned = (item as? MediaClip)?.takeIf { track.kind == TrackKind.MAIN_VIDEO }?.isFramed == true, textAnimation = (item as? TextItem)?.let(::animationIdsOf)).withLookOf(item)
     }
     return TrackUi(track.id, track.kind, items.toImmutableList(), track.muted)
 }
@@ -260,3 +268,13 @@ private fun ItemUi.withLookOf(item: TimelineItem): ItemUi {
 }
 
 private const val PERCENT = 100f
+
+// The ids this build draws, or null when the caption has none of them.
+private fun animationIdsOf(item: TextItem): TextAnimationIds? {
+    val ids = TextAnimationIds(
+        item.animIn?.id?.takeIf { TextAnimationCatalog.isKnown(TextAnimKind.IN, it) },
+        item.animOut?.id?.takeIf { TextAnimationCatalog.isKnown(TextAnimKind.OUT, it) },
+        item.animLoop?.id?.takeIf { TextAnimationCatalog.isKnown(TextAnimKind.LOOP, it) },
+    )
+    return ids.takeIf { it.animIn != null || it.animOut != null || it.animLoop != null }
+}

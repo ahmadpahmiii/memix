@@ -16,6 +16,7 @@ import app.memix.core.model.project.CaptionBox
 import app.memix.core.model.project.CaptionShadow
 import app.memix.core.model.project.CaptionStyle
 import app.memix.core.model.project.KeyframeCatalog
+import app.memix.core.model.project.TextAnimationSet
 import app.memix.core.model.project.TextItem
 import app.memix.core.model.project.Transform
 import app.memix.core.ui.text.TextEntryUi
@@ -44,6 +45,9 @@ internal class CaptionControl(private val host: EditorHost) {
 
     // The last style picked in this editor visit: a new caption takes it (spec → Landing → Style).
     private var lastStyle: CaptionStyle = CaptionCatalog.defaultStyle
+
+    // And the animations that went with it (P4-11): None in the Animate panel takes one out of here too.
+    private var lastAnimations: TextAnimationSet = TextAnimationSet.None
 
     // The stand-in waits for the preview to start and then finish catching up with its commit.
     private var standInSawCatchUp = false
@@ -105,6 +109,12 @@ internal class CaptionControl(private val host: EditorHost) {
     fun setShadow(shadow: CaptionShadow?) = restyle(VideoEdit.TEXT_SHADOW) { it.copy(shadow = shadow) }
 
     fun setBox(box: CaptionBox?) = restyle(VideoEdit.TEXT_BOX) { it.copy(box = box) }
+
+    /** The style and animations of a caption the user just set: the next new caption takes them (spec P4-11 → Entry and exit). */
+    fun rememberStyle(style: CaptionStyle, animations: TextAnimationSet) {
+        lastStyle = style
+        lastAnimations = animations
+    }
 
     /** A Position panel tap, or a held arrow's release ([repeats] steps): one step, or an explanation at a limit. */
     fun step(step: PositionStep, repeats: Int) {
@@ -169,7 +179,7 @@ internal class CaptionControl(private val host: EditorHost) {
         val atUs = host.currentPositionUs()
         val itemId = host.newId()
         val added = host.commit(VideoEdit.ADD_TEXT, font = entry.style.fontId) {
-            it.addText(text, entry.style, atUs, itemId, newTrackId = host.newId())
+            it.addText(text, entry.style, atUs, itemId, newTrackId = host.newId(), animations = lastAnimations)
         }
         if (!added) return
         val item = host.currentProject()?.textItem(itemId) ?: return

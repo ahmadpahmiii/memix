@@ -10,6 +10,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import memix.core.designsystem.generated.resources.Res
 import memix.core.designsystem.generated.resources.ic_adjust
+import memix.core.designsystem.generated.resources.ic_animate
+import memix.core.designsystem.generated.resources.ic_looks
 import memix.core.designsystem.generated.resources.ic_arrow
 import memix.core.designsystem.generated.resources.ic_arrow_back
 import memix.core.designsystem.generated.resources.ic_arrow_left
@@ -93,6 +95,8 @@ import org.jetbrains.compose.resources.painterResource
 /** The Memix-drawn icon set (docs/DESIGN_SYSTEM.md → Iconography). */
 object MemixIcons {
     val Adjust = Res.drawable.ic_adjust
+    val Animate = Res.drawable.ic_animate
+    val Looks = Res.drawable.ic_looks
     val Effects = Res.drawable.ic_effects
     val Transition = Res.drawable.ic_transition
     val Speed = Res.drawable.ic_speed

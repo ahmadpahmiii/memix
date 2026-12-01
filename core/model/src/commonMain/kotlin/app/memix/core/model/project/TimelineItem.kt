@@ -146,7 +146,21 @@ data class TextItem(
     val transform: Transform = Transform(),
     /** The caption's place, size and turn over time (P4-02); empty means [transform] holds. */
     val keyframes: List<Keyframe> = emptyList(),
-) : TimelineItem
+    /** How the caption arrives (P4-11, schema 22); null is none. An id this build can't draw is kept and draws nothing ([TextAnimationCatalog]). */
+    val animIn: TextAnim? = null,
+    /** How the caption leaves (P4-11); null is none. */
+    val animOut: TextAnim? = null,
+    /** A motion that repeats while the caption shows (P4-11); null is none. [TextAnim.durationUs] is one cycle. */
+    val animLoop: TextAnim? = null,
+    /**
+     * Where in its cycle the loop is at the caption's first frame (P4-11): a split's right piece continues the loop in phase with the left
+     * one by starting this far in. 0 for every caption that was never split.
+     */
+    val loopOffsetUs: Long = 0L,
+) : TimelineItem {
+    /** True when any of the three animations is set: the preview and the export then draw this caption per frame while it moves. */
+    val hasAnimation: Boolean get() = animIn != null || animOut != null || animLoop != null
+}
 
 @Serializable
 @SerialName("sticker_item")

@@ -55,10 +55,10 @@ fun Project.splitItem(itemId: String, atUs: Long, newItemId: String): Project {
     val leftLengthUs = atUs - item.startUs
     val (leftKeyframes, rightKeyframes) = item.keyframesAfterSplit(leftLengthUs)
     // The transition leads from the clip's end into the next clip, so it goes with the right piece; the cut between the pieces is plain (P4-08).
-    val left = item.withLength(leftLengthUs).withoutFade(FadeEdge.OUT).withFadesFitted().withKeyframesIfAny(leftKeyframes).withoutTransition()
+    val left = item.withLength(leftLengthUs).withoutFade(FadeEdge.OUT).withFadesFitted().withKeyframesIfAny(leftKeyframes).withoutTransition().withoutTextOut()
     // A curved clip's left piece can come out a little longer than asked (the cut re-eases the curve): the right piece starts where it really ends, so the two never overlap.
     val rightStartUs = maxOf(atUs, left.startUs + left.durationUs)
-    val right = item.withId(newItemId).withStart(rightStartUs).trimmedFromStart(leftLengthUs).withoutFade(FadeEdge.IN).withFadesFitted().withKeyframesIfAny(rightKeyframes)
+    val right = item.withId(newItemId).withStart(rightStartUs).trimmedFromStart(leftLengthUs).withoutFade(FadeEdge.IN).withFadesFitted().withKeyframesIfAny(rightKeyframes).withoutTextIn(loopedBy = leftLengthUs)
     val items = track.items.flatMap { if (it.id == itemId) listOf(left, right) else listOf(it) }
     // A sped clip's two pieces can be a few µs shorter than the whole; the main track closes that up (a no-op at 1x).
     return replaceTrack(track.copy(items = if (track.kind == TrackKind.MAIN_VIDEO) repacked(items.sortedBy { it.startUs }) else items))
@@ -268,6 +268,11 @@ internal fun TimelineItem.withStart(startUs: Long): TimelineItem = when (this) {
 
 // A detached clip's copy (P1-09 review, P1): the same rule as Replace on a detached clip (MediaEdits).
 private fun TimelineItem.withoutTransition(): TimelineItem = if (this is MediaClip && transitionOut != null) copy(transitionOut = null) else this
+
+// A caption's pieces after a split (P4-11): the left keeps In and Loop, the right keeps Out and Loop, so no animation plays at the cut; the right loop continues in phase.
+private fun TimelineItem.withoutTextOut(): TimelineItem = if (this is TextItem && animOut != null) copy(animOut = null) else this
+
+private fun TimelineItem.withoutTextIn(loopedBy: Long): TimelineItem = if (this is TextItem) copy(animIn = null, loopOffsetUs = if (animLoop != null) loopOffsetUs + loopedBy else loopOffsetUs) else this
 
 private fun TimelineItem.withOwnSoundAtZero(): TimelineItem =
     if (this is MediaClip && audioDetached) copy(audioDetached = false, volume = 0f) else this

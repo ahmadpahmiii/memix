@@ -85,4 +85,8 @@ internal val projectMigrations: List<ProjectMigration> = listOf(
     // defaults: a draft saved before plays at 1x as saved. The step only moves the version on; the bump keeps an older build from opening a draft whose
     // speed it would drop on the next save.
     ProjectMigration(fromVersion = 20) { json -> json },
+    // 21 → 22 (P4-11): TextItem gained "animIn", "animOut", "animLoop" (nullable; null is none) and "loopOffsetUs" (0). Version-21 JSON has none of them, which
+    // decodes as unanimated: a caption saved before looks and plays as saved. The step only moves the version on; the bump keeps an older build from opening
+    // a draft whose animations it would drop on the next save.
+    ProjectMigration(fromVersion = 21) { json -> json },
 )

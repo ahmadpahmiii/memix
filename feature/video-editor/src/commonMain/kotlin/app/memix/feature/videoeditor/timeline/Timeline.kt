@@ -530,8 +530,9 @@ private fun rememberTimelinePainter(textMeasurer: TextMeasurer): TimelinePainter
     val reverseIcon = painterResource(MemixIcons.Reverse)
     val freezeIcon = painterResource(MemixIcons.Freeze)
     val speedIcon = painterResource(MemixIcons.Speed)
-    return remember(textMeasurer, labelStyle, rulerStyle, originalAudio, voiceover, unnamedMySound, effectNames, missingFile, languageCode, reverseIcon, freezeIcon, speedIcon, density) {
-        TimelinePainter(textMeasurer, labelStyle, rulerStyle, originalAudio, voiceover, unnamedMySound, effectNames, missingFile, languageCode, RetimeIcons(reverseIcon, freezeIcon, speedIcon), density)
+    val animateIcon = painterResource(MemixIcons.Animate)
+    return remember(textMeasurer, labelStyle, rulerStyle, originalAudio, voiceover, unnamedMySound, effectNames, missingFile, languageCode, reverseIcon, freezeIcon, speedIcon, animateIcon, density) {
+        TimelinePainter(textMeasurer, labelStyle, rulerStyle, originalAudio, voiceover, unnamedMySound, effectNames, missingFile, languageCode, RetimeIcons(reverseIcon, freezeIcon, speedIcon), animateIcon, density)
     }
 }
 

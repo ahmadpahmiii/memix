@@ -10,7 +10,9 @@ import app.memix.core.model.project.ClipLook
 import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.ItemLook
+import app.memix.core.domain.project.TextAnimationFrame
 import app.memix.core.model.project.Keyframe
+import app.memix.core.model.project.TextAnim
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.PixelSize
@@ -355,9 +357,27 @@ internal data class CaptionClip(
     val transform: Transform,
     /** The caption's motion over time (P4-02), counted from [startUs]; it takes over [transform]. */
     val keyframes: List<Keyframe> = emptyList(),
+    /** The caption's animations (P4-11) and where its loop starts; all null draws the caption still. */
+    val animIn: TextAnim? = null,
+    val animOut: TextAnim? = null,
+    val animLoop: TextAnim? = null,
+    val loopOffsetUs: Long = 0L,
+    /** The whole caption's length on the timeline: the Out animation counts back from its end even where the video cuts the caption short. */
+    val lengthUs: Long = endUs - startUs,
+    /** How many user-perceived characters the words have (Typewriter and Erase reveal them one by one), counted once when the plan is built. */
+    val clusterCount: Int = 0,
 ) {
+    /** Whether any animation is set: the overlay then asks [animateInto] every frame. */
+    val isAnimated: Boolean get() = animIn != null || animOut != null || animLoop != null
+
     /** Whether it shows at composition time [timeUs]. */
     fun isShownAt(timeUs: Long): Boolean = timeUs >= startUs && timeUs < endUs
+
+    /** Fills [frame] with what the animations do at composition time [timeUs] (identity when there are none); allocates nothing. */
+    fun animateInto(frame: TextAnimationFrame, timeUs: Long) {
+        if (!isAnimated) return frame.setIdentity()
+        frame.evaluate(animIn, animOut, animLoop, loopOffsetUs, lengthUs, clusterCount, itemId.hashCode(), timeUs - startUs)
+    }
 
     /** Where, how big and how turned the caption is at composition time [timeUs]. */
     fun transformAt(timeUs: Long): Transform = interpolatedLook(keyframes, timeUs - startUs)?.transform ?: transform

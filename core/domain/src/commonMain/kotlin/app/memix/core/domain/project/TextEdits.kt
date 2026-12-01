@@ -4,6 +4,7 @@ import app.memix.core.model.project.CaptionCatalog
 import app.memix.core.model.project.CaptionStyle
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.SizeLadder
+import app.memix.core.model.project.TextAnimationSet
 import app.memix.core.model.project.TextItem
 import app.memix.core.model.project.Transform
 import app.memix.core.model.project.TrackKind
@@ -51,12 +52,23 @@ fun Project.textLandingCenterY(atUs: Long): Float {
 /**
  * Adds caption [text] as [itemId] at the playhead [atUs] (see [textLandingSpan], [textLandingCenterY]) in [style],
  * centered horizontally at 100% and 0°, on the first text lane free for its whole span, else a new lane [newTrackId]
- * under the last. Blank text adds nothing.
+ * under the last. Blank text adds nothing. [animations] are the last style used's (P4-11).
  */
-fun Project.addText(text: String, style: CaptionStyle, atUs: Long, itemId: String, newTrackId: String): Project {
+fun Project.addText(
+    text: String,
+    style: CaptionStyle,
+    atUs: Long,
+    itemId: String,
+    newTrackId: String,
+    animations: TextAnimationSet = TextAnimationSet.None,
+): Project {
     if (text.isBlank()) return this
     val (startUs, durationUs) = textLandingSpan(atUs, videoLengthUs())
-    val item = TextItem(itemId, startUs, durationUs, text, style, Transform(centerX = 0.5f, centerY = textLandingCenterY(atUs)))
+    val kept = animations.resolvedFor(text)
+    val item = TextItem(
+        itemId, startUs, durationUs, text, style, Transform(centerX = 0.5f, centerY = textLandingCenterY(atUs)),
+        animIn = kept.animIn, animOut = kept.animOut, animLoop = kept.animLoop,
+    )
     return withItemOnFreeLane(item, TrackKind.TEXT, tracks().filter { it.kind == TrackKind.TEXT }, newTrackId)
 }
 
@@ -101,7 +113,7 @@ fun Transform.clampedForText(centerRange: ClosedFloatingPointRange<Float> = 0f..
     rotationDegrees = normalizedDegrees(rotationDegrees),
 )
 
-private fun Project.replaceText(item: TextItem): Project {
+internal fun Project.replaceText(item: TextItem): Project {
     val (track, _) = findItem(item.id) ?: return this
     return replaceTrack(track.copy(items = track.items.map { if (it.id == item.id) item else it }))
 }

@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.fonts.Font
@@ -13,6 +14,7 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import app.memix.core.domain.Logger
+import app.memix.core.domain.project.TextAnimationFrame
 import app.memix.core.domain.text.CaptionBlockSize
 import app.memix.core.domain.text.CaptionFontSource
 import app.memix.core.domain.text.CaptionMeasurer
@@ -24,6 +26,7 @@ import app.memix.core.model.project.CaptionLook
 import app.memix.core.model.project.CaptionShadow
 import app.memix.core.model.project.CaptionStyle
 import app.memix.core.model.project.Transform
+import app.memix.core.model.text.graphemeEnds
 import java.io.IOException
 import java.nio.ByteBuffer
 import kotlin.math.ceil
@@ -166,21 +169,43 @@ internal class CaptionLayout(
 
     val blockHeightPx: Float = wordsHeightPx + 2f * boxPaddingY
 
+    // Where each user-perceived character ends in the text, so a reveal (Typewriter, Erase) always cuts between whole clusters (P4-11).
+    private val clusterEnds: IntArray = layout.text.toString().graphemeEnds().toIntArray()
+
+    // How far the group's shadow and outline reach past the block: the bounds of the layer an animated alpha draws into.
+    private val groupPadPx: Float = max(shadow?.reachPx ?: 0f, paint.strokeWidth) + boxPaddingX + GROUP_MARGIN_PX
+    private val groupBounds = RectF(-groupPadPx, -groupPadPx, blockWidthPx + groupPadPx, blockHeightPx + groupPadPx)
+
+    // Made once and refilled by each reveal, so a frame allocates nothing.
+    private val revealPath = Path()
+
     /**
      * Draws the caption on [canvas], whose units are canvas pixels: its block centered at [transform]'s center, scaled
      * and turned clockwise around it; bottom to top the box, the shadow of the words, the outline and the fill, each line
-     * centered (spec P2-11 → How a shadow and a box draw).
+     * centered (spec P2-11 → How a shadow and a box draw). With an [animation] (P4-11) the finished block is moved, scaled, turned and faded
+     * about its center and, for Typewriter and Erase, clipped at a cluster boundary: never laid out again. The whole group is drawn once, at the
+     * animation's alpha.
      */
     // core-ktx's withTranslation isn't a declared dependency of this module; save and restore do the same.
     @SuppressLint("UseKtx")
-    fun draw(canvas: Canvas, transform: Transform) {
+    fun draw(canvas: Canvas, transform: Transform, animation: TextAnimationFrame? = null) {
+        val alpha = animation?.alpha ?: 1f
+        val animationScale = animation?.scale ?: 1f
+        if (alpha <= 0f || animationScale <= 0f) return
+        val shortSidePx = min(canvasWidthPx, canvasHeightPx).toFloat()
         canvas.save()
-        canvas.translate(transform.centerX * canvasWidthPx, transform.centerY * canvasHeightPx)
-        canvas.rotate(transform.rotationDegrees)
-        canvas.scale(transform.scale, transform.scale)
+        canvas.translate(
+            transform.centerX * canvasWidthPx + (animation?.offsetXShare ?: 0f) * shortSidePx,
+            transform.centerY * canvasHeightPx + (animation?.offsetYShare ?: 0f) * shortSidePx,
+        )
+        canvas.rotate(transform.rotationDegrees + (animation?.rotationDegrees ?: 0f))
+        canvas.scale(transform.scale * animationScale, transform.scale * animationScale)
         canvas.translate(-blockWidthPx / 2f, -blockHeightPx / 2f)
+        val layer = if (alpha < 1f) canvas.saveLayerAlpha(groupBounds, (alpha * ALPHA_MAX).roundToInt().coerceIn(0, ALPHA_MAX)) else NO_LAYER
         drawBox(canvas)
         canvas.translate(boxPaddingX, boxPaddingY)
+        val revealed = animation?.revealCount ?: TextAnimationFrame.REVEAL_ALL
+        if (revealed != TextAnimationFrame.REVEAL_ALL) clipToRevealed(canvas, revealed)
         shadow?.let { drawShadow(canvas, it) }
         style.outlineColor?.let { outline ->
             paint.style = Paint.Style.STROKE
@@ -190,7 +215,31 @@ internal class CaptionLayout(
         paint.style = Paint.Style.FILL
         paint.color = style.color.argb.toInt()
         drawLines(canvas, paint)
+        if (layer != NO_LAYER) canvas.restoreToCount(layer)
         canvas.restore()
+    }
+
+    // Clips the words (in the words' own coordinates) to the first [count] clusters in reading order: everything above the line that holds the last one, and
+    // that line up to the end of that cluster. The finished layout is kept (no prefix is laid out again), so a centered line never re-centers.
+    private fun clipToRevealed(canvas: Canvas, count: Int) {
+        if (count >= clusterEnds.size) return
+        if (count <= 0) {
+            canvas.clipRect(0f, 0f, 0f, 0f)
+            return
+        }
+        val endOffset = clusterEnds[count - 1]
+        val line = layout.getLineForOffset(endOffset - 1)
+        val reach = groupPadPx
+        val lineLeft = layout.getLineLeft(line)
+        val visibleEnd = layout.getLineVisibleEnd(line)
+        val isLastLine = line == layout.lineCount - 1
+        val startX = (wordsWidthPx - layout.getLineWidth(line)) / 2f - lineLeft
+        // A cluster in the trailing space of a wrapped line, or the last one, shows the whole line.
+        val rightX = if (endOffset >= visibleEnd) wordsWidthPx + reach else startX + layout.getPrimaryHorizontal(endOffset)
+        revealPath.rewind()
+        revealPath.addRect(-reach, -reach, wordsWidthPx + reach, layout.getLineTop(line).toFloat(), Path.Direction.CW)
+        revealPath.addRect(-reach, layout.getLineTop(line).toFloat(), rightX, layout.getLineBottom(line) + (if (isLastLine) reach else 0f), Path.Direction.CW)
+        canvas.clipPath(revealPath)
     }
 
     private fun drawBox(canvas: Canvas) {
@@ -224,6 +273,9 @@ internal class CaptionLayout(
 
     private companion object {
         val SHADOW_ALPHA = (CaptionCatalog.SHADOW_OPACITY * 255f).roundToInt()
+        const val ALPHA_MAX = 255
+        const val NO_LAYER = -1
+        const val GROUP_MARGIN_PX = 2f
     }
 }
 

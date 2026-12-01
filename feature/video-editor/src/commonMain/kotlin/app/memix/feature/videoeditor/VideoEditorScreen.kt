@@ -129,6 +129,8 @@ import app.memix.feature.videoeditor.effects.EffectTiles
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.TrackKind
 import app.memix.feature.videoeditor.speed.SpeedPanel
+import app.memix.feature.videoeditor.textanim.AnimatePanel
+import app.memix.feature.videoeditor.textanim.LooksSheet
 import app.memix.feature.videoeditor.transitions.TransitionPanel
 import app.memix.feature.videoeditor.transitions.TransitionTiles
 import app.memix.feature.videoeditor.effects.EffectsSheet
@@ -155,6 +157,7 @@ import app.memix.feature.videoeditor.export.ExportSheet
 import app.memix.core.ui.panels.BackgroundUi
 import app.memix.core.ui.look.FilterThumbnails
 import app.memix.core.ui.scene.ImageToolRenderer
+import app.memix.core.ui.scene.SceneCaptions
 import app.memix.core.ui.scene.SceneImageSource
 import app.memix.core.ui.scene.SceneThumbnails
 import app.memix.feature.mediaimport.ImportSheet
@@ -330,6 +333,14 @@ import memix.feature.video_editor.generated.resources.explain_keyframe_none_next
 import memix.feature.video_editor.generated.resources.explain_keyframe_none_prev
 import memix.feature.video_editor.generated.resources.explain_keyframe_outside
 import memix.feature.video_editor.generated.resources.a11y_effect_added
+import memix.feature.video_editor.generated.resources.a11y_look_applied
+import memix.feature.video_editor.generated.resources.anim_nothing_to_clear
+import memix.feature.video_editor.generated.resources.anim_too_short
+import memix.feature.video_editor.generated.resources.edit_animation_clear
+import memix.feature.video_editor.generated.resources.edit_animation_length
+import memix.feature.video_editor.generated.resources.edit_animation_speed
+import memix.feature.video_editor.generated.resources.edit_look
+import memix.feature.video_editor.generated.resources.edit_text_animation
 import memix.feature.video_editor.generated.resources.edit_effect_add
 import memix.feature.video_editor.generated.resources.edit_effect_delete
 import memix.feature.video_editor.generated.resources.edit_effect_move
@@ -394,6 +405,7 @@ fun VideoEditorScreen(
     captionStandIn: CaptionStandInSlot,
     imageSource: SceneImageSource,
     imageTools: ImageToolRenderer,
+    captions: SceneCaptions,
     soundPicker: SoundPickerSlot,
     microphone: MicrophoneHooks,
     onFreeUpSpace: (requestedBytes: Long) -> Unit,
@@ -409,7 +421,7 @@ fun VideoEditorScreen(
         onBackCompleted = { onIntent(VideoEditorIntent.Back) },
     )
     // The sounds sheet, the import sheet and the Volume panel take back and Escape themselves while they're open.
-    val ownsEscape = !state.unsavedSheetOpen && !state.sounds.isOpen && state.effectsSheet == null && !state.isImporting && state.exportSheet == null
+    val ownsEscape = !state.unsavedSheetOpen && !state.sounds.isOpen && state.effectsSheet == null && state.looksSheet == null && !state.isImporting && state.exportSheet == null
     LifecycleEventEffect(Lifecycle.Event.ON_START) { onIntent(VideoEditorIntent.AppStarted) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { onIntent(VideoEditorIntent.AppStopped) }
     // Back from Settings (or the dialog) the permission may have changed; the panel answers without starting a take.
@@ -426,8 +438,8 @@ fun VideoEditorScreen(
     val lookTiles = rememberLookTiles(imageTools)
     val effectTiles = rememberEffectTiles(imageTools)
     val transitionTiles = rememberTransitionTiles(imageTools)
-    val panelOpen = state.volumePanel != null || state.audioEffects != null || state.voiceover != null || state.textPanel != null || state.canvasPanel != null || state.overlayPanel != null || state.clipPosition != null || state.greenScreen != null || state.maskPanel != null || state.lookPanel != null || state.effectPanel != null || state.transitionPanel != null || state.speedPanel != null || state.keyframeBar?.easingOpen == true
-    val sheetOpen = state.sounds.isOpen || state.effectsSheet != null || state.unsavedSheetOpen || state.exportSheet != null || importSheetShown(state.mediaImport)
+    val panelOpen = state.volumePanel != null || state.audioEffects != null || state.voiceover != null || state.textPanel != null || state.canvasPanel != null || state.overlayPanel != null || state.clipPosition != null || state.greenScreen != null || state.maskPanel != null || state.lookPanel != null || state.effectPanel != null || state.transitionPanel != null || state.speedPanel != null || state.animatePanel != null || state.keyframeBar?.easingOpen == true
+    val sheetOpen = state.sounds.isOpen || state.effectsSheet != null || state.looksSheet != null || state.unsavedSheetOpen || state.exportSheet != null || importSheetShown(state.mediaImport)
     ReturnFocus(state.returnFocus, focusTargets)
     // Typing (spec P1-10 → Typing): the field's words live here, so only the field and the stand-in redraw per key.
     val entry = state.textEntry
@@ -480,7 +492,7 @@ fun VideoEditorScreen(
                 },
                 tools = {
                     Box(Modifier.coveredByModal(panelOpen), propagateMinConstraints = true) {
-                        ToolBarRegion(state.clipTools, state.reorder, state.keyframeBar, state.preview, state.timeline.isEmpty, hasVideoClip(state), selectedIsMissing(state), selectedIsReversed(state), selectedIsFill(state), focusTargets, onIntent)
+                        ToolBarRegion(state.clipTools, state.reorder, state.keyframeBar, state.preview, state.timeline.isEmpty, hasVideoClip(state), selectedIsMissing(state), selectedIsReversed(state), selectedIsFill(state), selectedIsAnimated(state), focusTargets, onIntent)
                     }
                 },
                 panel = {
@@ -498,6 +510,7 @@ fun VideoEditorScreen(
                     EffectPanel(state.effectPanel, onIntent, Modifier.fillMaxSize())
                     TransitionPanel(state.transitionPanel, transitionTiles, onIntent, Modifier.fillMaxSize())
                     SpeedPanel(state.speedPanel, onIntent, Modifier.fillMaxSize())
+                    AnimatePanel(state.animatePanel, onIntent, Modifier.fillMaxSize())
                     OverlayPanels(state.overlayPanel, { timeUs -> selectedOverlayTransform(state, timeUs) }, panelPlayhead, onIntent, Modifier.fillMaxSize())
                     ClipPositionPanel(state.clipPosition, { timeUs -> selectedClipTransform(state, timeUs) }, panelPlayhead, onIntent, Modifier.fillMaxSize())
                     CanvasPanel(state.canvasPanel, state.canvas, backgroundThumbnails, onIntent, Modifier.fillMaxSize())
@@ -511,6 +524,7 @@ fun VideoEditorScreen(
         ClipCropOverlay(state.clipCrop, onIntent, Modifier.fillMaxSize())
         MemeSoundsSheet(state.sounds, soundPicker, onIntent)
         EffectsSheet(state.effectsSheet, effectTiles, onIntent)
+        LooksSheet(state.looksSheet, captions, onIntent)
         state.mediaImport?.let { EditorImportSheet(it, state.importWording, onIntent, onFreeUpSpace) }
         UnsavedChangesSheet(
             state.unsavedSheetOpen,
@@ -617,6 +631,8 @@ private fun selectedIsMissing(state: VideoEditorUiState): Boolean {
 private fun selectedIsReversed(state: VideoEditorUiState): Boolean = state.selectedItemId?.let { state.timeline.item(it)?.reversed } == true
 
 /** The selected main clip fills the canvas: its Fill or Fit tool then reads Fit (P4-16). */
+private fun selectedIsAnimated(state: VideoEditorUiState): Boolean = state.selectedItemId?.let { state.timeline.item(it)?.textAnimation } != null
+
 private fun selectedIsFill(state: VideoEditorUiState): Boolean = state.mainClips.firstOrNull { it.itemId == state.selectedItemId }?.fit == FrameFit.FILL
 
 /** Whether the main track holds a video clip: the main bar's Speed shows only then (spec P4-09 → Entry and exit). */
@@ -1193,7 +1209,7 @@ private fun ToastTimer(toast: EditorToast, onTimedOut: (id: Long) -> Unit) {
     LaunchedEffect(toast.id) {
         val baseMillis = when (toast.message) {
             is ToastMessage.Undone, is ToastMessage.Redone, is ToastMessage.Edited, ToastMessage.FreezeAdded, ToastMessage.ReverseReady, is ToastMessage.ReverseProgress, is ToastMessage.ReorderPosition, is ToastMessage.SoundAdded,
-            is ToastMessage.MediaAdded, ToastMessage.OverlayAdded, ToastMessage.EffectAdded, is ToastMessage.OverlayOpacity, is ToastMessage.OverlayLayer, ToastMessage.NothingToReset, ToastMessage.CropApplied, ToastMessage.AudioEffectsReset, is ToastMessage.VoiceoverAdded, is ToastMessage.TextAdded, is ToastMessage.TextTransformed, is ToastMessage.TextPositioned, is ToastMessage.MaskStepped, is ToastMessage.KeyframeAdded, is ToastMessage.KeyframePicked, ToastMessage.GreenScreenPicked, ToastMessage.KeyframeRemoved, is ToastMessage.EasingChanged,
+            is ToastMessage.MediaAdded, ToastMessage.OverlayAdded, ToastMessage.EffectAdded, ToastMessage.LookApplied, is ToastMessage.OverlayOpacity, is ToastMessage.OverlayLayer, ToastMessage.NothingToReset, ToastMessage.CropApplied, ToastMessage.AudioEffectsReset, is ToastMessage.VoiceoverAdded, is ToastMessage.TextAdded, is ToastMessage.TextTransformed, is ToastMessage.TextPositioned, is ToastMessage.MaskStepped, is ToastMessage.KeyframeAdded, is ToastMessage.KeyframePicked, ToastMessage.GreenScreenPicked, ToastMessage.KeyframeRemoved, is ToastMessage.EasingChanged,
             -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.RatioStepped, ToastMessage.ExportStopped, ToastMessage.BackgroundImageSet, ToastMessage.BackgroundImageRemoved -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.TransitionSettled -> TRANSITION_TOAST_MILLIS
@@ -1237,6 +1253,7 @@ private fun toastText(message: ToastMessage): String = when (message) {
     ToastMessage.OverlaysSkipped -> stringResource(Res.string.overlay_skipped_toast)
     ToastMessage.OverlayAdded -> stringResource(Res.string.a11y_overlay_added)
     ToastMessage.EffectAdded -> stringResource(Res.string.a11y_effect_added)
+    ToastMessage.LookApplied -> stringResource(Res.string.a11y_look_applied)
     is ToastMessage.OverlayOpacity -> stringResource(Res.string.a11y_overlay_opacity, message.percent)
     is ToastMessage.OverlayLayer -> stringResource(UiRes.string.a11y_layer_order, message.layer, message.count)
     is ToastMessage.Explain -> explanationText(message.explanation)
@@ -1342,6 +1359,11 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.KEYFRAME_MOVE -> Res.string.edit_keyframe_move
         VideoEdit.KEYFRAME_EASING -> Res.string.keyframe_easing
         VideoEdit.KEYFRAME_CLEAR -> Res.string.edit_keyframe_clear
+        VideoEdit.TEXT_LOOK -> Res.string.edit_look
+        VideoEdit.TEXT_ANIMATION -> Res.string.edit_text_animation
+        VideoEdit.TEXT_ANIMATION_LENGTH -> Res.string.edit_animation_length
+        VideoEdit.TEXT_ANIMATION_SPEED -> Res.string.edit_animation_speed
+        VideoEdit.TEXT_ANIMATION_CLEAR -> Res.string.edit_animation_clear
         VideoEdit.TRANSITION -> Res.string.tool_transition
         VideoEdit.TRANSITION_DURATION -> Res.string.edit_transition_duration
         VideoEdit.TRANSITION_REMOVE -> Res.string.edit_transition_remove
@@ -1409,6 +1431,8 @@ private fun explanationText(explanation: Explanation): String = stringResource(
         Explanation.EFFECT_FLASH -> Res.string.explain_effect_flash
         Explanation.TRANSITION_LAST -> Res.string.explain_transition_last
         Explanation.TRANSITION_SHORT -> Res.string.explain_transition_short
+        Explanation.ANIM_TOO_SHORT -> Res.string.anim_too_short
+        Explanation.ANIM_NOTHING_TO_CLEAR -> Res.string.anim_nothing_to_clear
         Explanation.MASK_NONE -> Res.string.explain_mask_none
         Explanation.MASK_MIN -> Res.string.explain_mask_min
         Explanation.MASK_MAX -> Res.string.explain_mask_max

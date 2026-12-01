@@ -48,6 +48,7 @@ import app.memix.core.ui.spokenTimeOf
 import app.memix.feature.videoeditor.KeyframeBarUi
 import app.memix.feature.videoeditor.VideoEditorIntent
 import app.memix.feature.videoeditor.speedText
+import app.memix.feature.videoeditor.textAnimationNameOf
 import app.memix.feature.videoeditor.transitions.transitionNameOf
 import app.memix.feature.videoeditor.keyframes.easingNameOf
 import kotlin.math.max
@@ -85,6 +86,7 @@ import memix.feature.video_editor.generated.resources.a11y_go_end
 import memix.feature.video_editor.generated.resources.a11y_go_start
 import memix.feature.video_editor.generated.resources.a11y_item
 import memix.feature.video_editor.generated.resources.a11y_state_keyframed
+import memix.feature.video_editor.generated.resources.a11y_text_anim_state
 import memix.feature.video_editor.generated.resources.keyframe_easing
 import memix.feature.video_editor.generated.resources.keyframe_remove
 import memix.feature.video_editor.generated.resources.a11y_keyframe_node
@@ -454,17 +456,35 @@ private fun itemDescription(track: TrackUi, item: ItemUi, clipCount: Int): Strin
     val filtered = lookDescription(item)?.let { keyed + ". " + it } ?: keyed
     val masked = item.masked?.let { filtered + ". " + stringResource(Res.string.a11y_state_masked, stringResource(maskShapeName(it))) } ?: filtered
     val keyframed = if (item.keyframeCount == 0) masked else masked + ". " + stringResource(Res.string.a11y_state_keyframed, item.keyframeCount)
+    // A caption's animations follow its keyframes and come before "starts at" (spec P4-11 → Accessibility).
+    val animated = item.textAnimation?.let { keyframed + ". " + animationDescription(it) } ?: keyframed
     // Speed and Reversed (P4-09, P4-10) go before the transition, which is always last (spec P4-08 → Accessibility).
     val retimed = when {
-        item.retime != null -> keyframed + ". " + stringResource(Res.string.a11y_state_speed_curve)
-        item.speed == 1f -> keyframed
-        else -> keyframed + ". " + stringResource(Res.string.a11y_state_speed, speedText(item.speed))
+        item.retime != null -> animated + ". " + stringResource(Res.string.a11y_state_speed_curve)
+        item.speed == 1f -> animated
+        else -> animated + ". " + stringResource(Res.string.a11y_state_speed, speedText(item.speed))
     }
     val reversed = if (item.reversed) retimed + ". " + stringResource(Res.string.a11y_state_reversed) else retimed
     val frozen = if (item.frozen) reversed + ". " + stringResource(Res.string.a11y_state_frozen) else reversed
     val transition = item.transitionId?.let(::transitionNameOf) ?: return frozen
     return frozen + ". " + stringResource(Res.string.a11y_state_transition, stringResource(transition))
 }
+
+// "Animated: in Pop, out Fade, loop Pulse"; a slot with none is left out (spec P4-11 → Accessibility). Every language writes the sentence as "Prefix: in X, out Y, loop Z", so an
+// empty slot is marked, then its part is dropped, with no string per combination.
+@Composable
+private fun animationDescription(ids: TextAnimationIds): String {
+    val animIn = ids.animIn?.let(::textAnimationNameOf)?.let { stringResource(it) } ?: EMPTY_SLOT
+    val animOut = ids.animOut?.let(::textAnimationNameOf)?.let { stringResource(it) } ?: EMPTY_SLOT
+    val animLoop = ids.animLoop?.let(::textAnimationNameOf)?.let { stringResource(it) } ?: EMPTY_SLOT
+    val sentence = stringResource(Res.string.a11y_text_anim_state, animIn, animOut, animLoop)
+    val parts = sentence.substringAfter(PREFIX_END).split(PART_SEPARATOR).filterNot { EMPTY_SLOT in it }
+    return sentence.substringBefore(PREFIX_END) + PREFIX_END + parts.joinToString(PART_SEPARATOR)
+}
+
+private const val EMPTY_SLOT = "\u0001"
+private const val PREFIX_END = ": "
+private const val PART_SEPARATOR = ", "
 
 // "Filter: Vivid", or "Adjusted" when only sliders are set; null for a clip with no look.
 @Composable

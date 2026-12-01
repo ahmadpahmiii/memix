@@ -4,6 +4,9 @@ import app.memix.core.domain.Logger
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.project.SaveProjectUseCase
 import app.memix.core.model.project.ArgbColor
+import app.memix.core.model.project.BoxCorners
+import app.memix.core.model.project.CaptionBox
+import app.memix.core.model.project.TextAnim
 import app.memix.core.model.project.AudioClip
 import app.memix.core.model.project.Canvas
 import app.memix.core.model.project.CanvasBackground
@@ -129,6 +132,7 @@ internal class EditorCheckProjects : KoinComponent {
         SPEED_OVERLAY -> speedOverlay()
         SPEED_CURVE_CHECK -> speedCurveCheck()
         FRAMING_CHECK -> framingCheck()
+        TEXT_ANIM_CHECK -> textAnimCheck()
         else -> null
     }
 
@@ -573,6 +577,32 @@ internal class EditorCheckProjects : KoinComponent {
         return project(FRAMING_CHECK, clips, extraTracks = listOf(Track("fc-overlay-layer", TrackKind.OVERLAY, listOf(overlay))))
     }
 
+    /**
+     * The P4-11 scene (spec docs/ux/specs/P4-11-text-animations-and-looks.md → QA compares; steps in docs/qa/phase-4/engineer-hand-checks.md → P4-11): the lettered grid picture held for 4 s in a 9:16
+     * canvas with six captions on six lanes, each already animated so one play shows several kinds at once: Latin, accented Latin, Devanagari (the cluster check) and an emoji, a two-line one, and a boxed one.
+     * Each lasts the whole 4 s, so the QA pauses or steps to any instant. To measure one animation by hand, Clear a caption and set the one under test in the Animate panel.
+     */
+    private fun textAnimCheck(): Project {
+        val white = ArgbColor(0xFFFFFFFF)
+        val yellow = ArgbColor(0xFFFFD60A)
+        fun caption(id: String, text: String, y: Float, style: CaptionStyle, animIn: TextAnim?, animOut: TextAnim?, animLoop: TextAnim?) =
+            TextItem(id, startUs = 0, durationUs = 4_000_000, text = text, style = style, transform = Transform(0.5f, y), animIn = animIn, animOut = animOut, animLoop = animLoop)
+        val typeLength = 40_000L
+        val items = listOf(
+            caption("ta-latin", "BUILD PASSED", 0.12f, CAPTION, TextAnim("in_pop", 500_000), TextAnim("out_fade", 500_000), TextAnim("loop_pulse", 1_000_000)),
+            caption("ta-accented", "Ação rápida, ¿sí? ¡Ñandú!", 0.27f, CaptionStyle("poppins", yellow, null), TextAnim("in_typewriter", 25 * typeLength), TextAnim("out_erase", 25 * typeLength), null),
+            caption("ta-devanagari", "जब BUILD PASS हो", 0.42f, CAPTION, TextAnim("in_typewriter", 16 * typeLength), TextAnim("out_erase", 16 * typeLength), null),
+            caption("ta-emoji", "Ship it 🚀🔥", 0.57f, CaptionStyle("baloo2", white, BLACK), TextAnim("in_drop", 500_000), TextAnim("out_shrink", 500_000), TextAnim("loop_bounce", 1_000_000)),
+            caption("ta-two-line", "Slide up\nand away", 0.72f, CAPTION, TextAnim("in_slide_up", 500_000), TextAnim("out_slide_down", 500_000), TextAnim("loop_float", 1_000_000)),
+            caption("ta-boxed", "BOXED CAPTION", 0.88f, CaptionStyle("poppins", BLACK, null, box = CaptionBox(yellow, BoxCorners.ROUNDED)), TextAnim("in_slide_left", 500_000), TextAnim("out_fall", 500_000), TextAnim("loop_wobble", 1_000_000)),
+        )
+        return project(
+            TEXT_ANIM_CHECK,
+            mainClips = listOf(MediaClip("ta-grid", startUs = 0, source = gridMeasured, trimInUs = 0, trimOutUs = 4_000_000, fit = FrameFit.FILL)),
+            extraTracks = items.mapIndexed { index, item -> Track("ta-lane-${index + 1}", TrackKind.TEXT, listOf(item)) },
+        )
+    }
+
     // The whole clip at 1x: the checker sets the speed by hand (tiles, slider, Sound), exports, and compares the length and the tone.
     private fun speedPlain(): Project = project(SPEED_PLAIN, mainClips = listOf(MediaClip("speed-plain", startUs = 0, source = speedClip, trimInUs = 0, trimOutUs = 10_000_000)))
 
@@ -734,11 +764,12 @@ internal class EditorCheckProjects : KoinComponent {
         const val SPEED_OVERLAY = "speed-overlay"
         const val SPEED_CURVE_CHECK = "speed-curve-check"
         const val FRAMING_CHECK = "framing-check"
+        const val TEXT_ANIM_CHECK = "text-anim-check"
         private val FILTER_SCENES = setOf(FILTERS_CHECK, FILTERS_MIXED)
         private val NAMES = listOf(
             EXPORT_CHECK, PREVIEW_CHECK, PREVIEW_ERROR, MISSING_MEDIA, EMPTY, TIMELINE_CHECK, TIMELINE_TRACKS, HOUR_LONG, SOUND_SYNC, TEXT_CHECK,
             TEXT_SHADOW_CHECK, CANVAS_CHECK, CANVAS_IMAGE_CHECK, OVERLAY_CHECK, OVERLAY_PERF, KEYFRAME_CHECK, GREENSCREEN_CHECK, GREENSCREEN_MAIN, MASK_CHECK, MASK_MAIN, FILTERS_CHECK, FILTERS_MIXED, EFFECTS_CHECK, STACK_TWO, STACK_TWO_REVERSE,
-            TRANSITIONS_CHECK, TRANSITIONS_HOLD, TRANSITIONS_PHOTOS, TRANSITIONS_SET, SPEED_CHECK, SPEED_PLAIN, SPEED_OVERLAY, SPEED_CURVE_CHECK, REVERSE_CHECK, REVERSE_PLAIN, REVERSE_LONG, FRAMING_CHECK,
+            TRANSITIONS_CHECK, TRANSITIONS_HOLD, TRANSITIONS_PHOTOS, TRANSITIONS_SET, SPEED_CHECK, SPEED_PLAIN, SPEED_OVERLAY, SPEED_CURVE_CHECK, REVERSE_CHECK, REVERSE_PLAIN, REVERSE_LONG, FRAMING_CHECK, TEXT_ANIM_CHECK,
         ) + PhotoCheckProjects.NAMES
         private const val SOUND_SYNC_PHOTOS = 4
         private const val TIMELINE_CHECK_CLIPS = 20

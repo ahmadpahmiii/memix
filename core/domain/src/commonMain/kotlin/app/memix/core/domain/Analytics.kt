@@ -311,6 +311,18 @@ enum class EditorTool(val eventValue: String?) {
     TRANSITION_REMOVE("transition_remove"),
 
     /**
+     * P4-11: text looks and animations (spec docs/ux/specs/P4-11-text-animations-and-looks.md → Analytics), once per committed step, `editor: "video"`; opening
+     * the sheet or panel and replaying a preview log nothing. `text_look` sends `value` = the look id; `text_animation` a tile (None too) with `value` = the
+     * animation id or `in_none`, `out_none`, `loop_none`; `text_animation_length` a Duration release with `in` or `out`; `text_animation_speed` a loop speed
+     * with `slow`, `normal` or `fast`; `text_animation_clear` has none. Values are fixed catalog ids, never user content.
+     */
+    TEXT_LOOK("text_look"),
+    TEXT_ANIMATION("text_animation"),
+    TEXT_ANIMATION_LENGTH("text_animation_length"),
+    TEXT_ANIMATION_SPEED("text_animation_speed"),
+    TEXT_ANIMATION_CLEAR("text_animation_clear"),
+
+    /**
      * P4-09a: the Speed panel (spec docs/ux/specs/P4-09-speed.md → Analytics), once per committed step, `editor: "video"`, never while dragging. `speed` sends
      * `value` = the rounded multiplier ("0.5", "2"); `speed_sound` sends `keep` or `mute`; `speed_reset` has none. P4-09b adds `speed_curve`.
      */

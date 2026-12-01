@@ -19,8 +19,8 @@ fun String.takeGraphemes(count: Int): String {
     return if (count >= ends.size) this else substring(0, ends[count - 1])
 }
 
-// The end index (exclusive, in chars) of each cluster, in order.
-private fun String.graphemeEnds(): List<Int> {
+/** The end index (exclusive, in chars) of each cluster, in order: the one cut list the caption reveal (P4-11) and the count share. */
+fun String.graphemeEnds(): List<Int> {
     val ends = ArrayList<Int>()
     var index = 0
     var previous = -1

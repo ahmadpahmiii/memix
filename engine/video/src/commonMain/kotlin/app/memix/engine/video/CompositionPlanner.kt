@@ -3,6 +3,7 @@ package app.memix.engine.video
 import app.memix.core.model.project.AudioClip
 import app.memix.core.model.project.CanvasBackground
 import app.memix.core.model.project.Keyframe
+import app.memix.core.model.text.graphemeCount
 import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.geometry
 import app.memix.core.model.project.look
@@ -300,7 +301,8 @@ internal object CompositionPlanner {
                 .filter { it.text.isNotBlank() && it.startUs < timelineEndUs && it.durationUs > 0 }
                 .sortedBy { it.startUs }
                 .map {
-                    CaptionClip(it.id, it.startUs.coerceAtLeast(0), minOf(it.endUs, timelineEndUs), it.text, it.style, it.transform, it.keyframes.shiftedBy((-it.startUs).coerceAtLeast(0)))
+                    CaptionClip(it.id, it.startUs.coerceAtLeast(0), minOf(it.endUs, timelineEndUs), it.text, it.style, it.transform, it.keyframes.shiftedBy((-it.startUs).coerceAtLeast(0)),
+                        it.animIn, it.animOut, it.animLoop, it.loopOffsetUs, it.durationUs, if (it.hasAnimation) it.text.graphemeCount() else 0)
                 }
         }
 

@@ -173,6 +173,7 @@ class VideoEditorViewModel(
     private val effects = EffectControl(host, startThumbnails, decodeDispatcher)
     private val transitions = TransitionControl(host, startThumbnails, decodeDispatcher)
     private val speed = SpeedControl(host)
+    private val textAnimation = TextAnimationControl(host, captions, startThumbnails, decodeDispatcher)
     private val reverse = ReverseControl(host)
     private val freeze = FreezeControl(host, readFreezePicture)
     private val clipFrame = ClipFrameControl(host, readClipFrame, decodeDispatcher)
@@ -189,6 +190,7 @@ class VideoEditorViewModel(
         addCloseable(looks)
         addCloseable(effects)
         addCloseable(transitions)
+        addCloseable(textAnimation)
         viewModelScope.launch { state.map { it.lookPanel == null }.distinctUntilChanged().collect { gone -> if (gone) looks.release() } }
         // The selected main clip is built movable, so its first drag on the stage is drawn live (P4-16).
         viewModelScope.launch { state.map { it.selectedMainClipId() }.distinctUntilChanged().collect { preview?.armClipFraming(it) } }
@@ -395,6 +397,17 @@ class VideoEditorViewModel(
             is VideoEditorIntent.SpeedTabSelected -> speed.selectTab(intent.tab)
             is VideoEditorIntent.SpeedPresetPicked -> speed.pickPreset(intent.preset)
             is VideoEditorIntent.SpeedCurveChanged -> speed.editCurve(intent.action)
+            VideoEditorIntent.LooksTool -> textAnimation.openLooks()
+            VideoEditorIntent.CloseLooksSheet -> textAnimation.closeLooks()
+            is VideoEditorIntent.LookPicked -> textAnimation.pickLook(intent.lookId)
+            VideoEditorIntent.AnimateTool -> textAnimation.openAnimate()
+            VideoEditorIntent.CloseAnimatePanel -> textAnimation.closeAnimate()
+            is VideoEditorIntent.AnimateTabSelected -> textAnimation.selectTab(intent.kind)
+            is VideoEditorIntent.AnimationPicked -> textAnimation.pick(intent.kind, intent.id)
+            is VideoEditorIntent.AnimationLengthChanged -> textAnimation.lengthChanged(intent.kind, intent.durationUs)
+            is VideoEditorIntent.AnimationLengthReleased -> textAnimation.lengthReleased(intent.kind)
+            is VideoEditorIntent.AnimationSpeedPicked -> textAnimation.speedPicked(intent.cycleUs)
+            VideoEditorIntent.ClearAnimations -> textAnimation.clear()
             VideoEditorIntent.TransitionTool -> transitions.open()
             VideoEditorIntent.CloseTransition -> transitions.closePanel()
             is VideoEditorIntent.TransitionPicked -> transitions.pick(intent.id)
@@ -523,6 +536,9 @@ class VideoEditorViewModel(
                 transitionPanel = transitions.syncedWith(it.transitionPanel, project),
                 // Follows its clip through edits and undo; closes with it.
                 speedPanel = speed.syncedWith(it.speedPanel, project),
+                // The caption's Animate panel and Looks sheet follow it through edits and undo; both close with it.
+                animatePanel = textAnimation.animateSyncedWith(it.animatePanel, project),
+                looksSheet = textAnimation.looksSyncedWith(it.looksSheet, project),
                 // The bar follows the keyframes through edits and undo; it closes with its item.
                 keyframeBar = it.keyframeBar?.let { bar -> project.keyframeBarOf(bar.itemId, bar) },
                 // Follows the project, so an undo shows in the sliders; closes with its sound.
@@ -673,6 +689,8 @@ class VideoEditorViewModel(
             state.value.lookPanel != null -> looks.closePanel()
             state.value.transitionPanel != null -> transitions.closePanel()
             state.value.speedPanel != null -> speed.closePanel()
+            state.value.looksSheet != null -> textAnimation.closeLooks()
+            state.value.animatePanel != null -> textAnimation.closeAnimate()
             state.value.effectsSheet != null -> effects.closeSheet()
             state.value.effectPanel != null -> effects.closePanel()
             state.value.overlayPanel != null -> overlays.closePanel()
@@ -1226,12 +1244,15 @@ internal fun VideoEditorUiState.withSelection(itemId: String?, project: Project?
     val transitionOpen = transitionPanel?.takeIf { itemId != null && itemId == it.clipId }
     // The Speed panel belongs to its clip.
     val speedOpen = speedPanel?.takeIf { itemId != null && itemId == it.itemId }
-    val track = itemId?.let(timeline::trackOf) ?: return copy(selectedItemId = null, clipTools = null, trimRanges = null, textPanel = null, overlayPanel = null, clipPosition = null, greenScreen = null, maskPanel = null, lookPanel = lookPanel?.takeIf { it.isAllClips }, effectPanel = null, transitionPanel = null, speedPanel = null, keyframeBar = null)
+    // The caption's Animate panel and Looks sheet belong to it.
+    val animateOpen = animatePanel?.takeIf { itemId != null && itemId == it.itemId }
+    val looksOpen = looksSheet?.takeIf { itemId != null && itemId == it.itemId }
+    val track = itemId?.let(timeline::trackOf) ?: return copy(selectedItemId = null, clipTools = null, trimRanges = null, textPanel = null, overlayPanel = null, clipPosition = null, greenScreen = null, maskPanel = null, lookPanel = lookPanel?.takeIf { it.isAllClips }, effectPanel = null, transitionPanel = null, speedPanel = null, animatePanel = null, looksSheet = null, keyframeBar = null)
     val start = project?.trimRange(itemId, TrimEdge.START)
     val end = project?.trimRange(itemId, TrimEdge.END)
     val ranges = if (start != null && end != null) TrimRanges(start, end) else null
     val mediaKind = timeline.item(itemId)?.media?.kind
-    return copy(selectedItemId = itemId, clipTools = clipToolsFor(track.kind, mediaKind, frozen = timeline.item(itemId)?.frozen == true), trimRanges = ranges, textPanel = panel, overlayPanel = overlay, clipPosition = clipPositionOpen, greenScreen = green, maskPanel = maskOpen, lookPanel = lookOpen, effectPanel = effectOpen, transitionPanel = transitionOpen, speedPanel = speedOpen, keyframeBar = keyframes)
+    return copy(selectedItemId = itemId, clipTools = clipToolsFor(track.kind, mediaKind, frozen = timeline.item(itemId)?.frozen == true), trimRanges = ranges, textPanel = panel, overlayPanel = overlay, clipPosition = clipPositionOpen, greenScreen = green, maskPanel = maskOpen, lookPanel = lookOpen, effectPanel = effectOpen, transitionPanel = transitionOpen, speedPanel = speedOpen, animatePanel = animateOpen, looksSheet = looksOpen, keyframeBar = keyframes)
 }
 
 /** The selected item when it is a main clip (the one the stage can move), else null. */

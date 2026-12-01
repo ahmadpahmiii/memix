@@ -1,0 +1,332 @@
+package app.memix.feature.videoeditor
+
+import app.memix.core.domain.Outcome
+import app.memix.core.domain.project.TextAnimationFrame
+import app.memix.core.domain.project.animationOf
+import app.memix.core.domain.project.applyTextLook
+import app.memix.core.domain.project.clearTextAnimations
+import app.memix.core.domain.project.currentLookIn
+import app.memix.core.domain.project.mainLookClips
+import app.memix.core.domain.project.maxTextAnimationUs
+import app.memix.core.domain.project.setTextAnimation
+import app.memix.core.domain.project.setTextAnimationLength
+import app.memix.core.domain.project.setTextAnimationSpeed
+import app.memix.core.domain.project.sourceTimeOf
+import app.memix.core.domain.project.textItem
+import app.memix.core.domain.video.StartThumbnailsUseCase
+import app.memix.core.domain.video.ThumbnailReader
+import app.memix.core.model.project.MediaClip
+import app.memix.core.model.project.PixelSize
+import app.memix.core.model.project.Project
+import app.memix.core.model.project.TextAnim
+import app.memix.core.model.project.TextAnimKind
+import app.memix.core.model.project.TextAnimationCatalog
+import app.memix.core.model.project.TextItem
+import app.memix.core.model.project.TextLookCatalog
+import app.memix.core.model.project.animations
+import app.memix.core.model.project.geometry
+import app.memix.core.model.text.graphemeEnds
+import app.memix.core.ui.scene.SceneBitmap
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.decodeToImageBitmap
+
+/**
+ * The Looks and Animate tools of a caption (spec docs/ux/specs/P4-11-text-animations-and-looks.md). A look tile, an animation tile, a Duration release, a loop speed and Clear
+ * are one undo step each ("Look", "Text animation", "Animation length", "Animation speed", "Clear animation"); what each does, and what fits, is decided in `:core:domain`
+ * (`TextAnimationEdits`): this only asks. Every change of animation plays on the stage once ([playWindow]); the last style used ([CaptionControl]) takes the look and the animations.
+ *
+ * The Looks tiles are drawn from one frame of the clip under the caption's midpoint, read from the engine's reader when the sheet opens and held until it closes.
+ */
+internal class TextAnimationControl(
+    private val host: EditorHost,
+    private val captions: CaptionControl,
+    private val startThumbnails: StartThumbnailsUseCase,
+    private val decodeDispatcher: CoroutineDispatcher,
+) : AutoCloseable {
+    private var reader: ThumbnailReader? = null
+    private var frameLoad: Job? = null
+    private var windowPlay: Job? = null
+
+    // ---- Looks ----------------------------------------------------------------------------------------------------------------
+
+    /** The Looks tool of the selected caption: the sheet opens; the playhead moves to the caption when it is outside it. */
+    fun openLooks() {
+        val item = selectedText() ?: return
+        val project = host.currentProject() ?: return
+        host.preview?.pause()
+        showAtPlayhead(item)
+        host.updateUiState { it.copy(looksSheet = LooksSheetUi(item.id, sampleOf(item.text), item.currentLookIn(TextLookCatalog.all)?.id)) }
+        loadFrame(project, item)
+    }
+
+    /** Close, the scrim, back or Escape: nothing changes; focus goes back to the tool. */
+    fun closeLooks() {
+        if (host.uiState.looksSheet == null) return
+        releaseFrames()
+        host.updateUiState { it.copy(looksSheet = null) }
+        host.returnFocusTo(FocusTarget.LOOKS_TOOL)
+    }
+
+    /** A look tile: the whole look in one step, the sheet closes, and the stage plays the caption once when the look has an In. The tile of the current look does nothing. */
+    fun pickLook(lookId: String) {
+        val sheet = host.uiState.looksSheet ?: return
+        val look = TextLookCatalog.byId(lookId) ?: return
+        if (sheet.currentLookId == lookId) return
+        val changed = host.commit(VideoEdit.TEXT_LOOK, value = lookId) { it.applyTextLook(sheet.itemId, look) }
+        val item = host.currentProject()?.textItem(sheet.itemId)
+        if (changed && item != null) captions.rememberStyle(item.style, item.animations)
+        releaseFrames()
+        host.updateUiState { it.copy(looksSheet = null) }
+        host.returnFocusTo(FocusTarget.LOOKS_TOOL)
+        if (!changed || item == null) return
+        host.showToast(ToastMessage.LookApplied, spokenOnly = true)
+        if (item.animIn != null) playWindow(item, TextAnimKind.IN)
+    }
+
+    /** The project changed: the sheet follows its caption (which look it has now) and closes with it. */
+    fun looksSyncedWith(sheet: LooksSheetUi?, project: Project): LooksSheetUi? {
+        val shown = sheet ?: return null
+        val item = project.textItem(shown.itemId)
+        if (item == null) {
+            releaseFrames()
+            return null
+        }
+        return shown.copy(currentLookId = item.currentLookIn(TextLookCatalog.all)?.id)
+    }
+
+    // ---- Animate --------------------------------------------------------------------------------------------------------------
+
+    /** The Animate tool of the selected caption: the panel opens on the first tab that has an animation, else In. */
+    fun openAnimate() {
+        val item = selectedText() ?: return
+        host.preview?.pause()
+        showAtPlayhead(item)
+        val project = host.currentProject() ?: return
+        val first = TextAnimKind.entries.firstOrNull { item.animationOf(it) != null } ?: TextAnimKind.IN
+        host.updateUiState { it.copy(animatePanel = panelOf(project, item, first)) }
+    }
+
+    /** Done, system back or Escape: the panel closes, the animations stay, the caption stays selected. */
+    fun closeAnimate() {
+        if (host.uiState.animatePanel == null) return
+        windowPlay?.cancel()
+        host.updateUiState { it.copy(animatePanel = null) }
+        host.returnFocusTo(FocusTarget.ANIMATE_TOOL)
+    }
+
+    fun selectTab(kind: TextAnimKind) {
+        val panel = host.uiState.animatePanel ?: return
+        host.updateUiState { it.copy(animatePanel = panel.copy(tab = kind)) }
+    }
+
+    /** A tile of [kind]'s tab ([id] null is None): one step, then the stage plays it; the tile already chosen only replays it, with no step. */
+    fun pick(kind: TextAnimKind, id: String?) {
+        val panel = host.uiState.animatePanel ?: return
+        val project = host.currentProject() ?: return
+        val item = project.textItem(panel.itemId) ?: return
+        val current = item.animationOf(kind)
+        if (current?.id == id) {
+            if (id != null) playWindow(item, kind)
+            return
+        }
+        if (id != null && kind != TextAnimKind.LOOP && project.maxTextAnimationUs(item.id, kind) < TextAnimationCatalog.MIN_DURATION_US) {
+            return host.showToast(ToastMessage.Explain(Explanation.ANIM_TOO_SHORT))
+        }
+        val value = id ?: "${kind.name.lowercase()}_none"
+        if (!host.commit(VideoEdit.TEXT_ANIMATION, value = value) { it.setTextAnimation(item.id, kind, id) }) return
+        remember(item.id)
+        if (id != null) host.currentProject()?.textItem(item.id)?.let { playWindow(it, kind) }
+    }
+
+    /** The Duration slider moved: the readout follows (on the 0.1 s grid, up to what fits); nothing is committed yet. */
+    fun lengthChanged(kind: TextAnimKind, durationUs: Long) {
+        val panel = host.uiState.animatePanel ?: return
+        val current = panel.animationOf(kind) ?: return
+        val step = TextAnimationCatalog.DURATION_STEP_US
+        val snapped = ((durationUs + step / 2) / step) * step
+        val clamped = snapped.coerceIn(TextAnimationCatalog.MIN_DURATION_US, panel.maxUsOf(kind).coerceAtLeast(TextAnimationCatalog.MIN_DURATION_US))
+        host.updateUiState { it.copy(animatePanel = panel.withAnimation(kind, current.copy(durationUs = clamped))) }
+    }
+
+    /** The slider was let go (or stepped): one "Animation length" step, none if it is where it began; the stage plays it. */
+    fun lengthReleased(kind: TextAnimKind) {
+        val panel = host.uiState.animatePanel ?: return
+        val live = panel.animationOf(kind) ?: return
+        val value = if (kind == TextAnimKind.IN) "in" else "out"
+        if (!host.commit(VideoEdit.TEXT_ANIMATION_LENGTH, value = value) { it.setTextAnimationLength(panel.itemId, kind, live.durationUs) }) return
+        remember(panel.itemId)
+        host.currentProject()?.textItem(panel.itemId)?.let { playWindow(it, kind) }
+    }
+
+    /** A loop speed segment: one "Animation speed" step, then the stage plays two cycles. */
+    fun speedPicked(cycleUs: Long) {
+        val panel = host.uiState.animatePanel ?: return
+        val value = when (cycleUs) {
+            TextAnimationCatalog.CYCLE_SLOW_US -> "slow"
+            TextAnimationCatalog.CYCLE_FAST_US -> "fast"
+            else -> "normal"
+        }
+        if (!host.commit(VideoEdit.TEXT_ANIMATION_SPEED, value = value) { it.setTextAnimationSpeed(panel.itemId, cycleUs) }) return
+        remember(panel.itemId)
+        host.currentProject()?.textItem(panel.itemId)?.let { playWindow(it, TextAnimKind.LOOP) }
+    }
+
+    /** Clear: all three animations in one step, or a toast when there is nothing to clear. */
+    fun clear() {
+        val panel = host.uiState.animatePanel ?: return
+        val item = host.currentProject()?.textItem(panel.itemId) ?: return
+        if (!item.hasAnimation) return host.showToast(ToastMessage.Explain(Explanation.ANIM_NOTHING_TO_CLEAR))
+        if (!host.commit(VideoEdit.TEXT_ANIMATION_CLEAR) { it.clearTextAnimations(item.id) }) return
+        remember(item.id)
+    }
+
+    /** The project changed (an edit, undo or redo): the panel follows its caption, and closes when it is gone. */
+    fun animateSyncedWith(panel: AnimatePanelUi?, project: Project): AnimatePanelUi? {
+        val shown = panel ?: return null
+        val item = project.textItem(shown.itemId) ?: return null
+        return panelOf(project, item, shown.tab)
+    }
+
+    override fun close() {
+        windowPlay?.cancel()
+        releaseFrames()
+    }
+
+    // ---- Shared ---------------------------------------------------------------------------------------------------------------
+
+    private fun panelOf(project: Project, item: TextItem, tab: TextAnimKind) = AnimatePanelUi(
+        itemId = item.id,
+        tab = tab,
+        animIn = item.animIn?.takeIf { TextAnimationCatalog.isKnown(TextAnimKind.IN, it.id) },
+        animOut = item.animOut?.takeIf { TextAnimationCatalog.isKnown(TextAnimKind.OUT, it.id) },
+        animLoop = item.animLoop?.takeIf { TextAnimationCatalog.isKnown(TextAnimKind.LOOP, it.id) },
+        maxInUs = project.maxTextAnimationUs(item.id, TextAnimKind.IN),
+        maxOutUs = project.maxTextAnimationUs(item.id, TextAnimKind.OUT),
+    )
+
+    private fun AnimatePanelUi.withAnimation(kind: TextAnimKind, anim: TextAnim): AnimatePanelUi = when (kind) {
+        TextAnimKind.IN -> copy(animIn = anim)
+        TextAnimKind.OUT -> copy(animOut = anim)
+        TextAnimKind.LOOP -> copy(animLoop = anim)
+    }
+
+    // The last style used carries the caption's animations too, and None takes one out of it (spec → Entry and exit).
+    private fun remember(itemId: String) {
+        val item = host.currentProject()?.textItem(itemId) ?: return
+        captions.rememberStyle(item.style, item.animations)
+    }
+
+    // The first 14 user-perceived characters of the words on one line, then an ellipsis (spec → The Looks sheet).
+    private fun sampleOf(text: String): String {
+        val oneLine = text.replace('\n', ' ').trim()
+        val ends = oneLine.graphemeEnds()
+        return if (ends.size <= SAMPLE_CLUSTERS) oneLine else oneLine.substring(0, ends[SAMPLE_CLUSTERS - 1]) + ELLIPSIS
+    }
+
+    private fun showAtPlayhead(item: TextItem) {
+        val atUs = host.currentPositionUs()
+        if (atUs >= item.startUs && atUs < item.startUs + item.durationUs) return
+        host.preview?.seekTo(item.startUs)
+    }
+
+    private fun selectedText(): TextItem? {
+        val itemId = host.uiState.selectedItemId ?: return null
+        return host.currentProject()?.textItem(itemId)
+    }
+
+    /**
+     * Plays the part of the caption that shows [kind]'s animation once, then pauses (spec → Interactions): In from the caption's start to 0.5 s past the In, Out from 0.5 s
+     * before the Out to the caption's end, Loop two cycles from the start (4 s at most). A tap on the stage (pause) or the limit ends it sooner.
+     */
+    private fun playWindow(item: TextItem, kind: TextAnimKind) {
+        val session = host.preview ?: return
+        val endUs = item.startUs + item.durationUs
+        val inUs = TextAnimationFrame.effectiveInUs(item.animIn, item.animOut, item.durationUs)
+        val outUs = TextAnimationFrame.effectiveOutUs(item.animIn, item.animOut, item.durationUs)
+        val (fromUs, toUs) = when (kind) {
+            TextAnimKind.IN -> item.startUs to minOf(item.startUs + inUs + AFTER_US, endUs)
+            TextAnimKind.OUT -> maxOf(endUs - outUs - BEFORE_US, item.startUs) to endUs
+            TextAnimKind.LOOP -> item.startUs to minOf(item.startUs + loopWindowUs(item.animLoop), endUs)
+        }
+        windowPlay?.cancel()
+        windowPlay = host.scope.launch {
+            // The preview builds the new composition first; wait for it to show (a replay has none), then for it to end.
+            val waiting = TimeSource.Monotonic.markNow()
+            while (isActive && !session.playback.value.isCatchingUp && waiting.elapsedNow() < REBUILD_START_LIMIT) delay(POLL)
+            while (isActive && session.playback.value.isCatchingUp && waiting.elapsedNow() < REBUILD_LIMIT) delay(POLL)
+            session.seekTo(fromUs)
+            session.play()
+            val started = TimeSource.Monotonic.markNow()
+            while (isActive && session.positionUs.value < toUs && started.elapsedNow() < PLAY_LIMIT) {
+                delay(POLL)
+                // Playback takes a moment to start; after that, not playing means the user stopped it.
+                if (started.elapsedNow() > GRACE && !session.playback.value.isPlaying) return@launch
+            }
+            session.pause()
+        }
+    }
+
+    private fun loopWindowUs(loop: TextAnim?): Long {
+        val cycles = if (loop == null || loop.id == TextAnimationCatalog.LOOP_SHAKE) SHAKE_WINDOW_US else 2 * loop.durationUs
+        return minOf(cycles, MAX_LOOP_WINDOW_US)
+    }
+
+    // One frame of the clip under the caption's midpoint (the first clip when none is), asked for once.
+    private fun loadFrame(project: Project, item: TextItem) {
+        val atUs = item.startUs + item.durationUs / 2
+        val clips = project.mainLookClips()
+        val clip = clips.firstOrNull { atUs >= it.startUs && atUs < it.startUs + it.durationUs } ?: clips.firstOrNull() ?: return
+        val timeUs = sourceTimeOf(clip, atUs.coerceIn(clip.startUs, clip.startUs + clip.durationUs))
+        frameLoad?.cancel()
+        frameLoad = host.scope.launch {
+            val picture = readFrame(clip, timeUs) ?: return@launch
+            val sheet = host.uiState.looksSheet ?: return@launch
+            host.updateUiState { it.copy(looksSheet = sheet.copy(frame = TextLookFrame(picture))) }
+        }
+    }
+
+    private suspend fun readFrame(clip: MediaClip, timeUs: Long): SceneBitmap? {
+        val frameReader = reader ?: startThumbnails().also { reader = it }
+        val read = frameReader.frame(clip.source, timeUs, FRAME_LONG_SIDE_PX, clip.geometry) as? Outcome.Success ?: return null
+        return try {
+            val image = withContext(decodeDispatcher) { read.value.jpegBytes.decodeToImageBitmap() }
+            SceneBitmap(image, PixelSize(image.width, image.height))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The engine wrote these bytes itself, so this is unexpected; the tiles stay plain squares.
+            null
+        }
+    }
+
+    // Lets go of the reader whenever the sheet is gone, by whatever route.
+    private fun releaseFrames() {
+        frameLoad?.cancel()
+        reader?.close()
+        reader = null
+    }
+
+    private companion object {
+        /** The tiles are 104 dp wide; a frame this big is sharp on the densest phones and small enough to hold. */
+        const val FRAME_LONG_SIDE_PX = 512
+        const val SAMPLE_CLUSTERS = 14
+        const val ELLIPSIS = "…"
+        const val AFTER_US = 500_000L
+        const val BEFORE_US = 500_000L
+        const val SHAKE_WINDOW_US = 2_000_000L
+        const val MAX_LOOP_WINDOW_US = 4_000_000L
+        val PLAY_LIMIT = 6_000.milliseconds
+        val REBUILD_START_LIMIT = 400.milliseconds
+        val REBUILD_LIMIT = 3_000.milliseconds
+        val GRACE = 300.milliseconds
+        val POLL = 16.milliseconds
+    }
+}

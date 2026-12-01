@@ -155,6 +155,10 @@ data class VideoEditorUiState(
     val transitionPanel: TransitionPanelUi? = null,
     /** The Speed panel of the selected video clip (P4-09a), or null when it is closed. */
     val speedPanel: SpeedPanelUi? = null,
+    /** The Animate panel of the selected caption (P4-11), or null when it is closed. */
+    val animatePanel: AnimatePanelUi? = null,
+    /** The Looks sheet of the selected caption (P4-11), or null when it is closed. */
+    val looksSheet: LooksSheetUi? = null,
     /**
      * An overlay a finger or a held arrow moved, or a commit the preview hasn't shown yet: the editor's stand-in draws it from
      * there until the preview's new frame takes over, so it never shows twice or jumps (spec P4-01b → Live feedback). Null otherwise.
@@ -511,6 +515,10 @@ enum class FocusTarget {
     CHANGE_EFFECT_TOOL,
     INTENSITY_TOOL,
 
+    /** The selected caption's Looks and Animate tools, after their sheet and panel close (P4-11). */
+    LOOKS_TOOL,
+    ANIMATE_TOOL,
+
     /** The selected main clip's Transition tool, after its panel closes (P4-08). */
     TRANSITION_TOOL,
 
@@ -641,6 +649,10 @@ enum class Explanation {
     TRANSITION_LAST,
     TRANSITION_SHORT,
 
+    /** Animate (P4-11): a caption with no room for another In or Out; Clear on a caption with no animation. */
+    ANIM_TOO_SHORT,
+    ANIM_NOTHING_TO_CLEAR,
+
     /** A fourth effect would overlap three others: an add, move, trim or duplicate that would make one is refused (P4-06). */
     EFFECT_MAX,
     EFFECT_FLASH,
@@ -713,6 +725,9 @@ sealed interface ToastMessage {
 
     /** Spoken only, after an effect landed on the timeline (P4-06). */
     data object EffectAdded : ToastMessage
+
+    /** Spoken only, after a text look was applied and its sheet closed (P4-11). */
+    data object LookApplied : ToastMessage
 
     /** Spoken only, after the Opacity slider was released at [percent]. */
     data class OverlayOpacity(val percent: Int) : ToastMessage
@@ -1267,6 +1282,36 @@ sealed interface VideoEditorIntent {
 
     /** A point, drag, tap, stepper or button of the Curve tab. */
     data class SpeedCurveChanged(val action: SpeedCurveAction) : VideoEditorIntent
+
+    /** Looks on the selected caption's bar: the sheet of ten looks opens (P4-11). */
+    data object LooksTool : VideoEditorIntent
+
+    /** Close, the scrim, back or Escape on the Looks sheet: nothing changes. */
+    data object CloseLooksSheet : VideoEditorIntent
+
+    /** A look tile: the whole look in one step, the sheet closes. */
+    data class LookPicked(val lookId: String) : VideoEditorIntent
+
+    /** Animate on the selected caption's bar: the panel opens (P4-11). */
+    data object AnimateTool : VideoEditorIntent
+
+    /** Done, system back or Escape on the Animate panel. */
+    data object CloseAnimatePanel : VideoEditorIntent
+
+    data class AnimateTabSelected(val kind: app.memix.core.model.project.TextAnimKind) : VideoEditorIntent
+
+    /** A tile of the open tab; [id] null is None. One step, then the stage plays it once. */
+    data class AnimationPicked(val kind: app.memix.core.model.project.TextAnimKind, val id: String?) : VideoEditorIntent
+
+    /** The Duration slider moved (readout only), and was let go (one step). */
+    data class AnimationLengthChanged(val kind: app.memix.core.model.project.TextAnimKind, val durationUs: Long) : VideoEditorIntent
+    data class AnimationLengthReleased(val kind: app.memix.core.model.project.TextAnimKind) : VideoEditorIntent
+
+    /** A loop speed segment: [cycleUs] is one of the catalog's cycles. */
+    data class AnimationSpeedPicked(val cycleUs: Long) : VideoEditorIntent
+
+    /** Clear in the Animate panel's header: all three animations, one step. */
+    data object ClearAnimations : VideoEditorIntent
 
     /** Done, system back or Escape on the Transition panel. */
     data object CloseTransition : VideoEditorIntent
