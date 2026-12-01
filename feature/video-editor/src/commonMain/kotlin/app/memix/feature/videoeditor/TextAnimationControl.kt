@@ -21,6 +21,7 @@ import app.memix.core.model.project.Project
 import app.memix.core.model.project.TextAnim
 import app.memix.core.model.project.TextAnimKind
 import app.memix.core.model.project.TextAnimationCatalog
+import app.memix.core.model.project.TextAnimationSet
 import app.memix.core.model.project.TextItem
 import app.memix.core.model.project.TextLookCatalog
 import app.memix.core.model.project.animations
@@ -28,12 +29,8 @@ import app.memix.core.model.project.geometry
 import app.memix.core.model.text.graphemeEnds
 import app.memix.core.ui.scene.SceneBitmap
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.decodeToImageBitmap
@@ -53,7 +50,7 @@ internal class TextAnimationControl(
 ) : AutoCloseable {
     private var reader: ThumbnailReader? = null
     private var frameLoad: Job? = null
-    private var windowPlay: Job? = null
+    private val windowPlayer = WindowPlayer(host.scope) { host.preview?.asWindowPreview() }
 
     // ---- Looks ----------------------------------------------------------------------------------------------------------------
 
@@ -82,7 +79,8 @@ internal class TextAnimationControl(
         if (sheet.currentLookId == lookId) return
         val changed = host.commit(VideoEdit.TEXT_LOOK, value = lookId) { it.applyTextLook(sheet.itemId, look) }
         val item = host.currentProject()?.textItem(sheet.itemId)
-        if (changed && item != null) captions.rememberStyle(item.style, item.animations)
+        // The look's own lengths are remembered, not the ones fitted to this caption (a Typewriter's 0 resolves for the next caption's words).
+        if (changed) captions.rememberStyle(look.style, TextAnimationSet(look.animIn, look.animOut, look.animLoop))
         releaseFrames()
         host.updateUiState { it.copy(looksSheet = null) }
         host.returnFocusTo(FocusTarget.LOOKS_TOOL)
@@ -95,10 +93,7 @@ internal class TextAnimationControl(
     fun looksSyncedWith(sheet: LooksSheetUi?, project: Project): LooksSheetUi? {
         val shown = sheet ?: return null
         val item = project.textItem(shown.itemId)
-        if (item == null) {
-            releaseFrames()
-            return null
-        }
+        if (item == null) return null
         return shown.copy(currentLookId = item.currentLookIn(TextLookCatalog.all)?.id)
     }
 
@@ -117,7 +112,7 @@ internal class TextAnimationControl(
     /** Done, system back or Escape: the panel closes, the animations stay, the caption stays selected. */
     fun closeAnimate() {
         if (host.uiState.animatePanel == null) return
-        windowPlay?.cancel()
+        windowPlayer.stop()
         host.updateUiState { it.copy(animatePanel = null) }
         host.returnFocusTo(FocusTarget.ANIMATE_TOOL)
     }
@@ -195,8 +190,13 @@ internal class TextAnimationControl(
         return panelOf(project, item, shown.tab)
     }
 
+    /** The project was shown: when the sheet went away with its caption, the frame reader goes too. */
+    fun onProjectShown() {
+        if (host.uiState.looksSheet == null && reader != null) releaseFrames()
+    }
+
     override fun close() {
-        windowPlay?.cancel()
+        windowPlayer.stop()
         releaseFrames()
     }
 
@@ -247,7 +247,6 @@ internal class TextAnimationControl(
      * before the Out to the caption's end, Loop two cycles from the start (4 s at most). A tap on the stage (pause) or the limit ends it sooner.
      */
     private fun playWindow(item: TextItem, kind: TextAnimKind) {
-        val session = host.preview ?: return
         val endUs = item.startUs + item.durationUs
         val inUs = TextAnimationFrame.effectiveInUs(item.animIn, item.animOut, item.durationUs)
         val outUs = TextAnimationFrame.effectiveOutUs(item.animIn, item.animOut, item.durationUs)
@@ -256,22 +255,7 @@ internal class TextAnimationControl(
             TextAnimKind.OUT -> maxOf(endUs - outUs - BEFORE_US, item.startUs) to endUs
             TextAnimKind.LOOP -> item.startUs to minOf(item.startUs + loopWindowUs(item.animLoop), endUs)
         }
-        windowPlay?.cancel()
-        windowPlay = host.scope.launch {
-            // The preview builds the new composition first; wait for it to show (a replay has none), then for it to end.
-            val waiting = TimeSource.Monotonic.markNow()
-            while (isActive && !session.playback.value.isCatchingUp && waiting.elapsedNow() < REBUILD_START_LIMIT) delay(POLL)
-            while (isActive && session.playback.value.isCatchingUp && waiting.elapsedNow() < REBUILD_LIMIT) delay(POLL)
-            session.seekTo(fromUs)
-            session.play()
-            val started = TimeSource.Monotonic.markNow()
-            while (isActive && session.positionUs.value < toUs && started.elapsedNow() < PLAY_LIMIT) {
-                delay(POLL)
-                // Playback takes a moment to start; after that, not playing means the user stopped it.
-                if (started.elapsedNow() > GRACE && !session.playback.value.isPlaying) return@launch
-            }
-            session.pause()
-        }
+        windowPlayer.play(fromUs, toUs)
     }
 
     private fun loopWindowUs(loop: TextAnim?): Long {
@@ -288,8 +272,7 @@ internal class TextAnimationControl(
         frameLoad?.cancel()
         frameLoad = host.scope.launch {
             val picture = readFrame(clip, timeUs) ?: return@launch
-            val sheet = host.uiState.looksSheet ?: return@launch
-            host.updateUiState { it.copy(looksSheet = sheet.copy(frame = TextLookFrame(picture))) }
+            host.updateUiState { it.copy(looksSheet = it.looksSheet?.copy(frame = TextLookFrame(picture))) }
         }
     }
 
@@ -323,10 +306,5 @@ internal class TextAnimationControl(
         const val BEFORE_US = 500_000L
         const val SHAKE_WINDOW_US = 2_000_000L
         const val MAX_LOOP_WINDOW_US = 4_000_000L
-        val PLAY_LIMIT = 6_000.milliseconds
-        val REBUILD_START_LIMIT = 400.milliseconds
-        val REBUILD_LIMIT = 3_000.milliseconds
-        val GRACE = 300.milliseconds
-        val POLL = 16.milliseconds
     }
 }

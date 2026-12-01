@@ -84,21 +84,21 @@ class TextAnimationFrame {
 
     private fun applyIn(id: String, p: Double, clusterCount: Int) {
         when (id) {
-            "in_fade" -> alpha *= easeOut(p).toFloat()
-            "in_pop" -> {
+            C.IN_FADE -> alpha *= easeOut(p).toFloat()
+            C.IN_POP -> {
                 val grow = C.POP_GROW_SHARE.toDouble()
                 scale *= if (p < grow) (C.POP_OVERSHOOT * easeOut(p / grow)).toFloat() else (C.POP_OVERSHOOT + (1.0 - C.POP_OVERSHOOT) * smooth((p - grow) / (1.0 - grow))).toFloat()
                 alpha *= min(1.0, p / C.POP_FADE_SHARE).toFloat()
             }
-            "in_slide_up" -> slideIn(0f, C.SLIDE_SHARE, p)
-            "in_slide_down" -> slideIn(0f, -C.SLIDE_SHARE, p)
-            "in_slide_left" -> slideIn(C.SLIDE_SHARE, 0f, p)
-            "in_slide_right" -> slideIn(-C.SLIDE_SHARE, 0f, p)
-            "in_drop" -> {
+            C.IN_SLIDE_UP -> slideIn(0f, C.SLIDE_SHARE, p)
+            C.IN_SLIDE_DOWN -> slideIn(0f, -C.SLIDE_SHARE, p)
+            C.IN_SLIDE_LEFT -> slideIn(C.SLIDE_SHARE, 0f, p)
+            C.IN_SLIDE_RIGHT -> slideIn(-C.SLIDE_SHARE, 0f, p)
+            C.IN_DROP -> {
                 offsetYShare += (-C.DROP_SHARE * (1.0 - bounce(p))).toFloat()
                 alpha *= min(1.0, p / C.DROP_FADE_SHARE).toFloat()
             }
-            "in_typewriter" -> revealCount = floor(clusterCount * p).toInt()
+            C.IN_TYPEWRITER -> revealCount = floor(clusterCount * p).toInt()
         }
     }
 
@@ -112,17 +112,17 @@ class TextAnimationFrame {
     private fun applyOut(id: String, q: Double, clusterCount: Int) {
         val moved = easeIn(q)
         when (id) {
-            "out_fade" -> alpha *= (1.0 - moved).toFloat()
-            "out_shrink" -> scale *= (1.0 - moved).toFloat()
-            "out_slide_up" -> slideOut(0f, -C.SLIDE_SHARE, moved)
-            "out_slide_down" -> slideOut(0f, C.SLIDE_SHARE, moved)
-            "out_slide_left" -> slideOut(-C.SLIDE_SHARE, 0f, moved)
-            "out_slide_right" -> slideOut(C.SLIDE_SHARE, 0f, moved)
-            "out_fall" -> {
+            C.OUT_FADE -> alpha *= (1.0 - moved).toFloat()
+            C.OUT_SHRINK -> scale *= (1.0 - moved).toFloat()
+            C.OUT_SLIDE_UP -> slideOut(0f, -C.SLIDE_SHARE, moved)
+            C.OUT_SLIDE_DOWN -> slideOut(0f, C.SLIDE_SHARE, moved)
+            C.OUT_SLIDE_LEFT -> slideOut(-C.SLIDE_SHARE, 0f, moved)
+            C.OUT_SLIDE_RIGHT -> slideOut(C.SLIDE_SHARE, 0f, moved)
+            C.OUT_FALL -> {
                 offsetYShare += (C.FALL_SHARE * q * q).toFloat()
                 alpha *= (1.0 - max(0.0, (q - C.FALL_FADE_FROM) / (1.0 - C.FALL_FADE_FROM))).toFloat()
             }
-            "out_erase" -> revealCount = ceil(clusterCount * (1.0 - q)).toInt()
+            C.OUT_ERASE -> revealCount = ceil(clusterCount * (1.0 - q)).toInt()
         }
     }
 
@@ -133,17 +133,17 @@ class TextAnimationFrame {
     }
 
     private fun applyLoop(loop: TextAnim, loopTimeUs: Long, seed: Int) {
-        if (loop.id == "loop_shake") return applyShake(loopTimeUs, seed)
+        if (loop.id == C.LOOP_SHAKE) return applyShake(loopTimeUs, seed)
         if (loop.durationUs <= 0) return
         val cycles = loopTimeUs.toDouble() / loop.durationUs
         val phase = cycles - floor(cycles)
         val turn = 2.0 * PI * phase
         when (loop.id) {
-            "loop_pulse" -> scale *= (1.0 + C.PULSE_AMPLITUDE * (1.0 - cos(turn))).toFloat()
-            "loop_wobble" -> rotationDegrees += (C.WOBBLE_DEGREES * sin(turn)).toFloat()
-            "loop_bounce" -> offsetYShare += (-C.BOUNCE_SHARE * abs(sin(PI * phase))).toFloat()
-            "loop_float" -> offsetYShare += (C.FLOAT_SHARE * sin(turn)).toFloat()
-            "loop_blink" -> alpha *= (1.0 - C.BLINK_DEPTH * (0.5 - 0.5 * cos(turn))).toFloat()
+            C.LOOP_PULSE -> scale *= (1.0 + C.PULSE_AMPLITUDE * (1.0 - cos(turn))).toFloat()
+            C.LOOP_WOBBLE -> rotationDegrees += (C.WOBBLE_DEGREES * sin(turn)).toFloat()
+            C.LOOP_BOUNCE -> offsetYShare += (-C.BOUNCE_SHARE * abs(sin(PI * phase))).toFloat()
+            C.LOOP_FLOAT -> offsetYShare += (C.FLOAT_SHARE * sin(turn)).toFloat()
+            C.LOOP_BLINK -> alpha *= (1.0 - C.BLINK_DEPTH * (0.5 - 0.5 * cos(turn))).toFloat()
         }
     }
 

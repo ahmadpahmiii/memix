@@ -19,14 +19,33 @@ enum class TextAnimKind { IN, OUT, LOOP }
  * here is part of every saved draft's look: changing one after the closed test (about 25 Jan 2027) needs a schema bump.
  */
 object TextAnimationCatalog {
-    val inIds: List<String> = listOf("in_fade", "in_pop", "in_slide_up", "in_slide_down", "in_slide_left", "in_slide_right", "in_drop", "in_typewriter")
-    val outIds: List<String> = listOf("out_fade", "out_shrink", "out_slide_up", "out_slide_down", "out_slide_left", "out_slide_right", "out_fall", "out_erase")
-    val loopIds: List<String> = listOf("loop_pulse", "loop_wobble", "loop_shake", "loop_bounce", "loop_float", "loop_blink")
-
+    // The ids, saved forever; the lists below, the math and the looks all use these.
+    const val IN_FADE = "in_fade"
+    const val IN_POP = "in_pop"
+    const val IN_SLIDE_UP = "in_slide_up"
+    const val IN_SLIDE_DOWN = "in_slide_down"
+    const val IN_SLIDE_LEFT = "in_slide_left"
+    const val IN_SLIDE_RIGHT = "in_slide_right"
+    const val IN_DROP = "in_drop"
     const val IN_TYPEWRITER = "in_typewriter"
+    const val OUT_FADE = "out_fade"
+    const val OUT_SHRINK = "out_shrink"
+    const val OUT_SLIDE_UP = "out_slide_up"
+    const val OUT_SLIDE_DOWN = "out_slide_down"
+    const val OUT_SLIDE_LEFT = "out_slide_left"
+    const val OUT_SLIDE_RIGHT = "out_slide_right"
+    const val OUT_FALL = "out_fall"
     const val OUT_ERASE = "out_erase"
+    const val LOOP_PULSE = "loop_pulse"
+    const val LOOP_WOBBLE = "loop_wobble"
     const val LOOP_SHAKE = "loop_shake"
+    const val LOOP_BOUNCE = "loop_bounce"
+    const val LOOP_FLOAT = "loop_float"
     const val LOOP_BLINK = "loop_blink"
+
+    val inIds: List<String> = listOf(IN_FADE, IN_POP, IN_SLIDE_UP, IN_SLIDE_DOWN, IN_SLIDE_LEFT, IN_SLIDE_RIGHT, IN_DROP, IN_TYPEWRITER)
+    val outIds: List<String> = listOf(OUT_FADE, OUT_SHRINK, OUT_SLIDE_UP, OUT_SLIDE_DOWN, OUT_SLIDE_LEFT, OUT_SLIDE_RIGHT, OUT_FALL, OUT_ERASE)
+    val loopIds: List<String> = listOf(LOOP_PULSE, LOOP_WOBBLE, LOOP_SHAKE, LOOP_BOUNCE, LOOP_FLOAT, LOOP_BLINK)
 
     /** The ids of [kind]'s tab, in tile order (None is the tab's first tile and isn't an id). */
     fun idsOf(kind: TextAnimKind): List<String> = when (kind) {

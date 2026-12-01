@@ -312,6 +312,16 @@ Use the debug draft `text-anim-check` (Requests 5) and a 360 × 640 and a 360 ×
   - `looks`: three 18 px horizontal bars 6 px apart: the top and bottom as 2 px strokes, the middle one a **solid** 18 × 5 px bar (the core, 1px corners): a list with one chosen. Must not read as `layers`, `formats` (a frame) or `reorder`.
 - **Pointer edits made with this spec:** DESIGN_SYSTEM (iconography, a text-animation paragraph), the ToolBar README (text bar), the Timeline README (the cue).
 
+## Review amendments (1 Dec 2026, built renders; see `docs/ux/reviews/P4-11/REVIEW.md`)
+- **Tab dot.** A tab whose animation is set shows a `primary` 8 px dot after its name (decoration; the spoken name already says it). Replaces "spoken only".
+- **Sheet height.** The Looks sheet uses the Sheet component at its content height (the component has no 70% mode); at 360 x 640 it reaches about 88% of the window. Accepted: the tiles carry the user's frame, and the stage replays the look after the sheet closes. The budget's "two rows whole at 640" becomes "two and a half". The grid still scrolls.
+- **In plus Out too long:** both are cut by the same share (not "the larger first"); stored values stay. Slider maximum rule unchanged.
+- **A Look on a short caption:** its fades are cut to fit on the 0.1 s grid; a fade under 0.1 s is dropped.
+- **Shake:** the first 1/30 s slot is at rest (keeps "every loop starts at rest").
+- **Reveal (Typewriter, Erase):** left-to-right text only; right-to-left scripts need their own rule (none of the five languages).
+- **Click label while animated:** `tool_animate_click_on` "Change this text's animation" (id, es, pt, hi in the string files) replaces `tool_animate_click` while any animation is set.
+- **Hindi `anim_speed`:** स्पीड, the word of `tool_speed` (the spec's own note), not गति.
+
 ## Questions for the owner
 Each is decided in the spec as recommended, so the build can go on. Answer in short form ("1A, 2A").
 

@@ -201,7 +201,10 @@ internal class CaptionLayout(
         canvas.rotate(transform.rotationDegrees + (animation?.rotationDegrees ?: 0f))
         canvas.scale(transform.scale * animationScale, transform.scale * animationScale)
         canvas.translate(-blockWidthPx / 2f, -blockHeightPx / 2f)
-        val layer = if (alpha < 1f) canvas.saveLayerAlpha(groupBounds, (alpha * ALPHA_MAX).roundToInt().coerceIn(0, ALPHA_MAX)) else NO_LAYER
+        // A group of several parts needs one layer so overlaps never darken; bare fill text is just drawn at the alpha (cheap, no offscreen buffer).
+        val groupAlpha = (alpha * ALPHA_MAX).roundToInt().coerceIn(0, ALPHA_MAX)
+        val needsLayer = alpha < 1f && (box != null || shadow != null || style.outlineColor != null)
+        val layer = if (needsLayer) canvas.saveLayerAlpha(groupBounds, groupAlpha) else NO_LAYER
         drawBox(canvas)
         canvas.translate(boxPaddingX, boxPaddingY)
         val revealed = animation?.revealCount ?: TextAnimationFrame.REVEAL_ALL
@@ -213,7 +216,8 @@ internal class CaptionLayout(
             drawLines(canvas, paint)
         }
         paint.style = Paint.Style.FILL
-        paint.color = style.color.argb.toInt()
+        val fill = style.color.argb.toInt()
+        paint.color = if (alpha < 1f && !needsLayer) (fill and 0x00FFFFFF) or (((fill ushr 24) * groupAlpha / ALPHA_MAX) shl 24) else fill
         drawLines(canvas, paint)
         if (layer != NO_LAYER) canvas.restoreToCount(layer)
         canvas.restore()
@@ -236,9 +240,18 @@ internal class CaptionLayout(
         val startX = (wordsWidthPx - layout.getLineWidth(line)) / 2f - lineLeft
         // A cluster in the trailing space of a wrapped line, or the last one, shows the whole line.
         val rightX = if (endOffset >= visibleEnd) wordsWidthPx + reach else startX + layout.getPrimaryHorizontal(endOffset)
+        // A right-to-left paragraph reveals from its right edge, so what shows is from the cluster's edge to the right.
+        val rtl = layout.getParagraphDirection(line) == Layout.DIR_RIGHT_TO_LEFT
+        val lineTop = layout.getLineTop(line).toFloat()
+        val lineBottom = layout.getLineBottom(line) + (if (isLastLine) reach else 0f)
         revealPath.rewind()
-        revealPath.addRect(-reach, -reach, wordsWidthPx + reach, layout.getLineTop(line).toFloat(), Path.Direction.CW)
-        revealPath.addRect(-reach, layout.getLineTop(line).toFloat(), rightX, layout.getLineBottom(line) + (if (isLastLine) reach else 0f), Path.Direction.CW)
+        revealPath.addRect(-reach, -reach, wordsWidthPx + reach, lineTop, Path.Direction.CW)
+        if (rtl) {
+            val leftX = if (endOffset >= visibleEnd) -reach else startX + layout.getPrimaryHorizontal(endOffset)
+            revealPath.addRect(leftX, lineTop, wordsWidthPx + reach, lineBottom, Path.Direction.CW)
+        } else {
+            revealPath.addRect(-reach, lineTop, rightX, lineBottom, Path.Direction.CW)
+        }
         canvas.clipPath(revealPath)
     }
 

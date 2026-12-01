@@ -620,6 +620,9 @@ private fun ReturnFocus(returnFocus: ReturnFocus?, focusTargets: EditorFocusTarg
     }
 }
 
+/** The selected caption has an animation: its Animate tool takes the active look (P4-11). */
+private fun selectedIsAnimated(state: VideoEditorUiState): Boolean = state.selectedItemId?.let { state.timeline.item(it)?.textAnimation } != null
+
 /** The selected main clip's file is missing (its thumbnails couldn't find it), so Replace comes first. */
 @Composable
 private fun selectedIsMissing(state: VideoEditorUiState): Boolean {
@@ -631,8 +634,6 @@ private fun selectedIsMissing(state: VideoEditorUiState): Boolean {
 private fun selectedIsReversed(state: VideoEditorUiState): Boolean = state.selectedItemId?.let { state.timeline.item(it)?.reversed } == true
 
 /** The selected main clip fills the canvas: its Fill or Fit tool then reads Fit (P4-16). */
-private fun selectedIsAnimated(state: VideoEditorUiState): Boolean = state.selectedItemId?.let { state.timeline.item(it)?.textAnimation } != null
-
 private fun selectedIsFill(state: VideoEditorUiState): Boolean = state.mainClips.firstOrNull { it.itemId == state.selectedItemId }?.fit == FrameFit.FILL
 
 /** Whether the main track holds a video clip: the main bar's Speed shows only then (spec P4-09 → Entry and exit). */

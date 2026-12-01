@@ -547,6 +547,7 @@ class VideoEditorViewModel(
             ).withSelection(it.selectedItemId, project)
         }
         canvasPanel.onCanvasChanged(project.canvas)
+        textAnimation.onProjectShown()
         overlays.dropStandInOf { itemId -> project.overlayClip(itemId) == null }
         showCaptions(project)
         // Peaks for the sounds on the timeline; each file is read once, off the main thread.
