@@ -2,6 +2,7 @@ package app.memix.core.domain.project
 
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.MediaClip
+import app.memix.core.model.project.shownSize
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.TrackKind
@@ -42,7 +43,7 @@ data class MaskStageBox(val centerX: Float, val centerY: Float, val width: Float
 
 /**
  * The box of maskable clip [itemId] at project time [atUs] on the canvas: an overlay's picture at its look then (keyframes included),
- * a main clip's fitted picture (Fit) or the whole canvas (Fill, or a picture of the canvas's shape). Null when [itemId] isn't a clip a mask applies to.
+ * a main clip's fitted picture (Fit) or the whole canvas (Fill, or a picture of the canvas's shape), moved, sized and turned by its framing (P4-16) then. Null when [itemId] isn't a clip a mask applies to.
  */
 fun Project.maskStageBoxOf(itemId: String, atUs: Long): MaskStageBox? {
     val clip = keyableClip(itemId) ?: return null
@@ -52,13 +53,15 @@ fun Project.maskStageBoxOf(itemId: String, atUs: Long): MaskStageBox? {
         val box = overlayBoxAtScaleOne(clip, canvasSize)
         return MaskStageBox(look.centerX * canvasSize.widthPx, look.centerY * canvasSize.heightPx, box.width * look.scale, box.height * look.scale, look.rotationDegrees)
     }
+    // A main clip's mask moves with its framing (P4-16), keyframes included, as an overlay's does with its transform.
+    val framing = lookOf(itemId, atUs)?.transform ?: clip.transform
     val fitted = mainClipBox(clip, canvasSize)
-    return MaskStageBox(canvasSize.widthPx / 2f, canvasSize.heightPx / 2f, fitted.first, fitted.second, 0f)
+    return MaskStageBox(framing.centerX * canvasSize.widthPx, framing.centerY * canvasSize.heightPx, fitted.first * framing.scale, fitted.second * framing.scale, framing.rotationDegrees)
 }
 
 /** The main clip's box in canvas pixels; the engine's mask uses the same rule on the frame ([fittedImageSize] for Fit, the frame for Fill). */
 fun mainClipBox(clip: MediaClip, canvas: PixelSize): Pair<Float, Float> {
-    val picture = clip.source.pixelSize
+    val picture = clip.shownSize
     val wholeCanvas = canvas.widthPx.toFloat() to canvas.heightPx.toFloat()
     if (clip.fit == FrameFit.FILL || picture == null || picture.widthPx <= 0 || picture.heightPx <= 0 || hasSameShape(picture, canvas)) return wholeCanvas
     val fitted = fittedImageSize(picture, canvas)

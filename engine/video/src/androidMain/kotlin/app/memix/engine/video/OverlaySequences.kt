@@ -93,7 +93,7 @@ internal class OverlaySequences(
     private fun clipItem(clip: OverlayClip): EditedMediaItem {
         val mediaItem = MediaItem.Builder().setUri(uriByMedia.getValue(clip.source))
         if (clip.isStill) mediaItem.setImageDurationMs(roundedMs(clip.durationUs)) else mediaItem.setClippingConfiguration(clipping(clip.trimInUs, clip.trimOutUs))
-        // The key runs first, on the source picture (spec P4-04 → Pipeline position); its alpha then reaches the compositor.
+        // The turns, mirrors and crop run first (P4-16), then the key (spec P4-04 → Pipeline position); its alpha then reaches the compositor.
         // Scaled to the size it is drawn at before it is composited, so a 4K video costs a frame-sized pass, not more.
         val size = OverlayPlacement.of(clip, frame).textureSize
         val scaled = Presentation.createForWidthAndHeight(size.widthPx, size.heightPx, Presentation.LAYOUT_STRETCH_TO_FIT)
@@ -103,7 +103,7 @@ internal class OverlaySequences(
             .setFrameRate(frameRate)
             .setClipSpeed(clip.speed, clip.retime)
             // The look and the mask come after the scaling: its numbers are fractions of the box, so it costs a pass over the drawn size, not the video's.
-            .setEffects(Effects(audioProcessors, keyEffects(clip) + scaled + lookEffects(clip) + maskEffects(clip)))
+            .setEffects(Effects(audioProcessors, geometryEffects(clip.geometry) + keyEffects(clip) + scaled + lookEffects(clip) + maskEffects(clip)))
         if (!clip.isStill) item.setSourceDuration(clip.source, clip.trimOutUs)
         return item.build()
     }

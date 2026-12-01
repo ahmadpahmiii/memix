@@ -34,6 +34,8 @@ import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
+import app.memix.core.model.project.CanvasBackground
+import app.memix.core.model.project.Transform
 import app.memix.core.model.project.Track
 import app.memix.core.model.project.TrackKind
 import app.memix.core.model.project.VideoTimeline
@@ -147,6 +149,17 @@ internal class Media3PreviewSession(
     // The same for the mask's live moves (P4-03b).
     private var requestedLiveMask: Pair<String, ClipMask>? = null
     private var shownMasks: Map<String, LiveMask> = emptyMap()
+
+    // A finger's newest place for one main clip (P4-16), kept for a composition still being built; null once it lets go. The armed clip is built movable,
+    // so its first drag is drawn live; read by prepare() on the I/O thread.
+    private var requestedLiveFraming: Pair<String, Transform>? = null
+    private var shownFramings: Map<String, LiveFraming> = emptyMap()
+    @Volatile
+    private var armedFramingId: String? = null
+
+    // A paused frame redrawn for a moving finger: one seek at a time, and the newest place once it is done (a finger moves faster than a frame is drawn).
+    private var framingSeekPending = false
+    private var framingSeekAgain = false
     // The look sliders' newest look per clip (P4-07), the shown composition's live looks, and a counter that asks for a new composition when a
     // look needs a shader pass or a filter the shown one wasn't built with (the first drag on a clip with no look).
     private val requestedLiveLooks = mutableMapOf<String, ClipLook>()
@@ -273,6 +286,7 @@ internal class Media3PreviewSession(
         requestedLiveOpacity = null
         requestedLiveKey = null
         requestedLiveMask = null
+        requestedLiveFraming = null
         requestedLiveLooks.clear()
         showTiming.start(ShowTimingLog.Change.EDIT)
         lengthUs = project.videoLengthUs()
@@ -402,6 +416,45 @@ internal class Media3PreviewSession(
         if (!playerShowsTrim && !mutablePlayback.value.isPlaying) mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
     }
 
+    override fun previewClipFraming(itemId: String, framing: Transform?) {
+        if (closed) return
+        requestedLiveFraming = framing?.let { itemId to it }
+        val live = shownFramings[itemId] ?: return
+        live.override = framing
+        // Playing, the next frame draws it; paused, a seek to where it is draws the frame again through the shader.
+        if (!playerShowsTrim && !mutablePlayback.value.isPlaying) redrawFramingFrame()
+    }
+
+    // At most one redraw in flight: a finger that moves meanwhile gets one more, with its newest place, one frame later.
+    private fun redrawFramingFrame() {
+        if (framingSeekPending) {
+            framingSeekAgain = true
+            return
+        }
+        val player = mutablePlayer.value ?: return
+        framingSeekPending = true
+        player.seekTo(player.currentPosition)
+        scope.launch {
+            delay(FRAMING_REDRAW_MS)
+            framingSeekPending = false
+            if (framingSeekAgain) {
+                framingSeekAgain = false
+                redrawFramingFrame()
+            }
+        }
+    }
+
+    override fun armClipFraming(itemId: String?) {
+        if (closed || armedFramingId == itemId) return
+        armedFramingId = itemId
+        if (itemId == null || itemId in shownFramings) return
+        val project = projects.value
+        // A blurred copy behind the clip would slide with it, so over Blur the clip moves on release only (a known limit).
+        if (project.canvas.background == CanvasBackground.Blur) return
+        val isMainClip = project.video?.tracks.orEmpty().any { it.kind == TrackKind.MAIN_VIDEO && it.items.any { item -> item.id == itemId } }
+        if (isMainClip && lookRebuildGate.request()) startLookRebuild()
+    }
+
     override fun previewLook(itemId: String, look: ClipLook) {
         if (closed) return
         requestedLiveLooks[itemId] = look
@@ -456,7 +509,7 @@ internal class Media3PreviewSession(
         val overlayIds = plan.overlays.flatMap { it.segments }.filterIsInstance<OverlayClip>().map { it.itemId }.toSet()
         // Reversed clips play their prepared copy, or hold their first frame until it is ready (P4-10). A trim drag shows the whole source and has none.
         val reversed = if (trimPreview) ReversedPlan(plan, resolved.uriByMedia, null, emptyList()) else reversedClips.forPreview(this, plan, resolved.uriByMedia)
-        val playablePlan = reversed.plan.withGapsFor(unplayable)
+        val playablePlan = reversed.plan.withGapsFor(unplayable).withMovableClip(armedFramingId)
         return try {
             val onsetLog = if (measureSoundOnsets) listOf(SoundOnsetLog(playablePlan.soundStartsUs.toLongArray(), logger)) else emptyList()
             val volumes = itemsWithSoundOf(playablePlan)
@@ -468,6 +521,7 @@ internal class Media3PreviewSession(
             val liveKeys = playablePlan.chromaKeys.mapValues { (_, key) -> LiveChromaKey(key) }
             val liveMasks = playablePlan.masks.mapValues { (_, mask) -> LiveMask(mask) }
             val liveLooks = playablePlan.looks.mapValues { (_, look) -> LiveLook(look) }
+            val liveFramings = playablePlan.mainVideo.filterIsInstance<VisualClip>().filter { it.isFramed }.associate { it.itemId to LiveFraming() }
             val liveEffects = if (playablePlan.hasEffects) LiveEffects(playablePlan.effects) else null
             val visibility = CaptionVisibility()
             var overlayVisibility: OverlayVisibility? = null
@@ -485,6 +539,7 @@ internal class Media3PreviewSession(
                 liveKeys = liveKeys,
                 liveMasks = liveMasks,
                 liveLooks = liveLooks,
+                liveFramings = liveFramings,
                 lutTables = lutTables,
                 liveEffects = liveEffects,
                 heldFrames = resolved.heldFrames,
@@ -507,6 +562,7 @@ internal class Media3PreviewSession(
                 liveKeys = liveKeys,
                 liveMasks = liveMasks,
                 liveLooks = liveLooks,
+                liveFramings = liveFramings,
                 liveEffects = liveEffects,
                 reversals = reversed.states,
                 reversePercent = reversed.percent,
@@ -548,6 +604,8 @@ internal class Media3PreviewSession(
         shownKeys = prepared.liveKeys
         requestedLiveMask?.let { (itemId, mask) -> prepared.liveMasks[itemId]?.mask = mask }
         shownMasks = prepared.liveMasks
+        requestedLiveFraming?.let { (itemId, framing) -> prepared.liveFramings[itemId]?.override = framing }
+        shownFramings = prepared.liveFramings
         requestedLiveLooks.forEach { (itemId, look) -> prepared.liveLooks[itemId]?.takeIf { it.covers(look) }?.look = look }
         shownLooks = prepared.liveLooks
         // Effect items edited while this one was built.
@@ -700,6 +758,8 @@ internal class Media3PreviewSession(
             /** The mask's live value of every masked clip in this composition. */
             val liveMasks: Map<String, LiveMask>,
             val liveLooks: Map<String, LiveLook>,
+            /** The live place of every main clip drawn framed in this composition (P4-16), the armed one included. */
+            val liveFramings: Map<String, LiveFraming>,
             /** The effects pass's live items; null when the composition has none (see [effectsChangeComposition]). */
             val liveEffects: LiveEffects?,
             /** Where each reversed range stood when this composition was built (P4-10), so a later change of one asks for a new composition. */
@@ -753,6 +813,18 @@ private fun Project.withoutEffectItems(): Project {
     val timeline = video ?: return this
     return copy(video = timeline.copy(tracks = timeline.tracks.filter { it.kind != TrackKind.EFFECT }))
 }
+
+/**
+ * This plan with main clip [itemId] built movable (P4-16): drawn with a framing pass so a finger can move it live, the same picture at its standard place.
+ * Not over Blur, whose blurred copy would slide with the clip.
+ */
+private fun CompositionPlan.withMovableClip(itemId: String?): CompositionPlan {
+    if (itemId == null || background == PlanBackground.Blur) return this
+    return copy(mainVideo = mainVideo.map { if (it is VisualClip && it.itemId == itemId) it.copy(movable = true) else it })
+}
+
+/** How long a paused frame redrawn for a finger is given before the next one: about a frame at 60 Hz. */
+private const val FRAMING_REDRAW_MS = 16L
 
 private const val TRIM_TRACK_ID = "trim-preview"
 

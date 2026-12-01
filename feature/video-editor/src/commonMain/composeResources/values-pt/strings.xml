@@ -488,4 +488,17 @@
     <string name="edit_reverse">Inverter</string>
     <string name="edit_freeze_frame">Congelar quadro</string>
     <string name="explain_freeze_failed">Não foi possível congelar este quadro. Tente de novo.</string>
+    <string name="tool_clip_fill_click">Cobrir o quadro todo com este clipe</string>
+    <string name="tool_clip_fit_click">Mostrar o clipe inteiro dentro do quadro</string>
+    <string name="explain_clip_fit_same">Este clipe tem o mesmo formato do quadro, então Ajustar e Preencher ficam iguais.</string>
+    <string name="explain_fit_keyed">Limpe antes os quadros-chave deste clipe para mudar Ajustar ou Preencher.</string>
+    <string name="explain_crop_frame_failed">Não foi possível abrir este clipe para cortar. Tente de novo.</string>
+    <string name="explain_clip_edge">Este clipe não pode ir mais longe assim.</string>
+    <string name="position_reset_a11y">Redefinir posição e tamanho</string>
+    <string name="edit_reset_position">Redefinir posição</string>
+    <string name="a11y_crop_applied">Corte aplicado</string>
+    <string name="a11y_state_cropped">Cortado</string>
+    <string name="a11y_state_turned">Girado</string>
+    <string name="a11y_state_flipped">Espelhado</string>
+    <string name="a11y_state_repositioned">Movido ou redimensionado</string>
 </resources>

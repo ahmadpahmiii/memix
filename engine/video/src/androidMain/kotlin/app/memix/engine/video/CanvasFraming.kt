@@ -7,10 +7,14 @@ import androidx.annotation.OptIn
 import androidx.media3.common.Effect
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.BitmapOverlay
+import androidx.media3.effect.Crop
 import androidx.media3.effect.GaussianBlurWithFrameOverlaid
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
+import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.effect.StaticOverlaySettings
+import app.memix.core.model.project.ClipGeometry
+import app.memix.core.model.project.CropRect
 import app.memix.core.model.project.hasSameShape
 import app.memix.core.model.project.CanvasCatalog
 import app.memix.core.model.project.FrameFit
@@ -49,10 +53,14 @@ internal class CanvasFraming(
     private val liveMask: LiveMask? = null,
     /** The clip's look (P4-07: filter and adjustments), already as effects: they run on the clip's own picture, after the key and before the framing, so Fit's bars and the background are not filtered. */
     private val look: List<Effect> = emptyList(),
+    /** The clip's framing (P4-16: its move, size and turn), when the clip is drawn framed: it runs after the mask, and the background goes behind the moved frame. */
+    private val move: ClipFramingEffect? = null,
 ) {
+    // The turns, mirrors and crop come first, before the key (spec P4-16 → How it draws); the picture's size the rest works on is the one after them.
     fun effects(): List<Effect> {
-        if (liveKey != null || liveMask != null) return layeredEffects(liveKey, liveMask)
-        return look + framingEffects()
+        val geometry = geometryEffects(clip.geometry)
+        if (liveKey != null || liveMask != null || move != null) return geometry + layeredEffects(liveKey, liveMask)
+        return geometry + look + framingEffects()
     }
 
     private fun framingEffects(): List<Effect> {
@@ -68,9 +76,9 @@ internal class CanvasFraming(
         }
     }
 
-    // A keyed or masked clip is transparent where the key, the mask (or Fit's bars) leaves it, so the background can't be bars drawn over
-    // the fitted clip: it goes behind the whole frame instead. A color and the picture do; a blur of the clip itself would blur its green or
-    // show what the mask cut away, so Blur is black under a keyed or masked clip (delegated decisions, P4-04 and P4-03b).
+    // A keyed, masked or moved clip is transparent where the key, the mask, the move (or Fit's bars) leaves it, so the background can't be bars drawn over
+    // the fitted clip: it goes behind the whole frame instead. A color and the picture do; a blur of the clip itself would blur its green, show what the mask
+    // cut away or slide with the clip, so Blur is black under a keyed, masked or moved clip (delegated decisions, P4-04, P4-03b and P4-16).
     private fun layeredEffects(key: LiveChromaKey?, mask: LiveMask?): List<Effect> {
         val picture = clip.pixelSize?.takeIf { it.widthPx > 0 && it.heightPx > 0 }
         val framing = when {
@@ -84,7 +92,7 @@ internal class CanvasFraming(
             is PlanBackground.Image -> BackdropEffect(BLACK_ARGB, pictureBars?.whole())
             PlanBackground.Blur -> BackdropEffect(BLACK_ARGB, null)
         }
-        return listOfNotNull(key?.let(::ChromaKeyEffect)) + look + listOfNotNull(framing, mask?.let { MaskEffect(it, maskBoxPicture(picture)) }, backdrop)
+        return listOfNotNull(key?.let(::ChromaKeyEffect)) + look + listOfNotNull(framing, mask?.let { MaskEffect(it, maskBoxPicture(picture)) }, move, backdrop)
     }
 
     // The mask's box is the picture fitted in the frame (what Fit leaves around it is not the clip); Fill, the frame's own shape and an unknown size use the whole frame.
@@ -154,3 +162,21 @@ internal class CanvasFraming(
     private fun presentation(size: PixelSize, layout: @Presentation.Layout Int): Presentation =
         Presentation.createForWidthAndHeight(size.widthPx, size.heightPx, layout)
 }
+
+/**
+ * The effects that turn, mirror and crop a clip's picture (P4-16), in that order, as Media3 matrix transformations: consecutive matrix transformations are
+ * merged into one pass with the Presentation that follows them when nothing (a key, a look) sits between, so the picture is then still sampled once. A quarter
+ * turn is clockwise in the project and counterclockwise in Media3; the mirrors are as seen, after the turn; the crop is fractions of the turned, mirrored
+ * picture from its top-left, which Media3 takes as -1 to 1 with y up.
+ */
+@OptIn(UnstableApi::class)
+internal fun geometryEffects(geometry: ClipGeometry): List<Effect> = buildList {
+    val turns = geometry.quarterTurns.mod(QUARTER_TURNS)
+    if (turns != 0) add(ScaleAndRotateTransformation.Builder().setRotationDegrees(-QUARTER_DEGREES * turns).build())
+    if (geometry.flipH || geometry.flipV) add(ScaleAndRotateTransformation.Builder().setScale(if (geometry.flipH) -1f else 1f, if (geometry.flipV) -1f else 1f).build())
+    val crop = geometry.crop
+    if (crop != CropRect.Full) add(Crop(-1f + 2f * crop.left, -1f + 2f * crop.right, 1f - 2f * crop.bottom, 1f - 2f * crop.top))
+}
+
+private const val QUARTER_TURNS = 4
+private const val QUARTER_DEGREES = 90f

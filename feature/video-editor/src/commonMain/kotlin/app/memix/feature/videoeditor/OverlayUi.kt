@@ -1,5 +1,7 @@
 package app.memix.feature.videoeditor
 
+import app.memix.core.model.project.geometry
+import app.memix.core.model.project.ClipGeometry
 import androidx.compose.runtime.Immutable
 import app.memix.core.domain.project.interpolatedLook
 import app.memix.core.domain.project.overlayBoxAtScaleOne
@@ -46,6 +48,8 @@ data class OverlayUi(
     val keyframes: ImmutableList<Keyframe> = persistentListOf(),
     /** The clip's speed curve as the pieces it plays (P4-09b), or null at a constant speed: it decides which frame shows when. */
     val retime: Retime? = null,
+    /** The clip's crop, turns and mirrors (P4-16): its box is the cropped, turned picture's, and its stand-in is drawn from that picture too. */
+    val geometry: ClipGeometry = ClipGeometry.NONE,
 ) : GestureTarget {
     override val id: String get() = itemId
     override val scaleRange: ClosedFloatingPointRange<Float> get() = OverlayCatalog.SCALE_RANGE
@@ -92,7 +96,7 @@ internal fun Project.overlayUis(): ImmutableList<OverlayUi> {
         .mapNotNull { clip ->
             val box = overlayBoxAtScaleOne(clip, size)
             if (box.width <= 0f || box.height <= 0f) return@mapNotNull null
-            OverlayUi(clip.id, clip.startUs, clip.startUs + clip.durationUs, clip.transform, clip.opacity, box.width, box.height, clip.source, clip.trimInUs, SpeedCatalog.speedOf(clip), clip.trimOutUs, clip.reversed && clip.source.kind == MediaKind.VIDEO, clip.keyframes.toImmutableList(), retime = clip.retime.takeIf { SpeedCatalog.curveOf(clip) != null })
+            OverlayUi(clip.id, clip.startUs, clip.startUs + clip.durationUs, clip.transform, clip.opacity, box.width, box.height, clip.source, clip.trimInUs, SpeedCatalog.speedOf(clip), clip.trimOutUs, clip.reversed && clip.source.kind == MediaKind.VIDEO, clip.keyframes.toImmutableList(), retime = clip.retime.takeIf { SpeedCatalog.curveOf(clip) != null }, geometry = clip.geometry)
         }
         .toImmutableList()
 }

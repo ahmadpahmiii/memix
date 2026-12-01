@@ -82,7 +82,7 @@ internal object TransitionPlanner {
     // Before the cut the beneath layer shows the incoming clip: the footage before its trim, else its first frame held (a mix when there is only some).
     private fun leadOf(next: MediaClip, visual: VisualClip, half: Long, window: TransitionWindow): List<PartnerSegment> {
         val edgeSpeed = visual.edgeSpeed(atEnd = false)
-        val still = visual.asPartner(edgeSpeed)
+        val still = visual.asPartner(edgeSpeed, atEnd = false)
         if (next.source.kind == MediaKind.IMAGE) return listOf(PartnerClip(still.copy(trimInUs = 0, trimOutUs = half), window))
         // A reversed clip has no spare footage on a side of the cut: its file isn't played backward there, so its edge frame is held instead (P4-10).
         val (spareSourceUs, spareUs) = if (next.reversed) 0L to 0L else spareOf(next.trimInUs, half, edgeSpeed)
@@ -95,7 +95,7 @@ internal object TransitionPlanner {
     // After the cut it shows the outgoing clip: the footage after its trim, else its last frame held.
     private fun tailOf(clip: MediaClip, visual: VisualClip, half: Long, window: TransitionWindow): List<PartnerSegment> {
         val edgeSpeed = visual.edgeSpeed(atEnd = true)
-        val still = visual.asPartner(edgeSpeed)
+        val still = visual.asPartner(edgeSpeed, atEnd = true)
         if (clip.source.kind == MediaKind.IMAGE) return listOf(PartnerClip(still.copy(trimInUs = 0, trimOutUs = half), window))
         val sourceLength = clip.source.durationUs ?: clip.trimOutUs
         val (spareSourceUs, spareUs) = if (clip.reversed) 0L to 0L else spareOf(sourceLength - clip.trimOutUs, half, edgeSpeed)
@@ -105,12 +105,21 @@ internal object TransitionPlanner {
         }
     }
 
-    // The partner plays no sound and carries no transition windows of its own (its effect gets the piece's window). A main clip's keyframes only
-    // carry its volume until P4-16 draws its framing, and the partner is silent, so dropping them changes no picture today.
-    // TODO(P4-16): fold the held edge's keyframed look into a static one (outgoing: the look at the clip's end, incoming: at its start), so A' and B' don't pop at the cut.
+    // The partner plays no sound and carries no transition windows of its own (its effect gets the piece's window). A clip's keyframes are folded into one
+    // fixed framing: the look at the clip's edge the piece continues (its start for the incoming clip, its end for the outgoing one), so the partner's picture
+    // matches the main clip's at the cut (P4-16). A framed clip's partner is drawn framed too, so the background behind it doesn't change at the cut.
     // A curved clip's spare footage lies outside its curve, so it plays at the speed of the end it continues (P4-09b).
-    private fun VisualClip.asPartner(edgeSpeed: Float): VisualClip =
-        copy(playsOwnAudio = false, keyframes = emptyList(), transitions = emptyList(), reversed = false, speed = edgeSpeed, speedCurve = null)
+    private fun VisualClip.asPartner(edgeSpeed: Float, atEnd: Boolean): VisualClip =
+        copy(
+            playsOwnAudio = false,
+            transform = framingAt(if (atEnd) durationUs else 0L),
+            movable = isFramed,
+            keyframes = emptyList(),
+            transitions = emptyList(),
+            reversed = false,
+            speed = edgeSpeed,
+            speedCurve = null,
+        )
 
     // The pieces of each window in time order, with a gap before each and one after the last up to the end of the video.
     private fun layerSegments(pieces: List<Pair<Long, List<PartnerSegment>>>, durationUs: Long): List<PartnerSegment> = buildList {

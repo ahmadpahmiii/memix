@@ -3,6 +3,10 @@ package app.memix.core.domain.project
 import app.memix.core.domain.text.CaptionBlockSize
 import app.memix.core.model.project.BoxSize
 import app.memix.core.model.project.CanvasBackground
+import app.memix.core.model.project.ClipFrameCatalog
+import app.memix.core.model.project.hasFramingKeyframes
+import app.memix.core.model.project.isFramed
+import app.memix.core.model.project.shownSize
 import app.memix.core.model.project.CanvasCatalog
 import app.memix.core.model.project.CanvasRatio
 import app.memix.core.model.project.CaptionCatalog
@@ -52,11 +56,11 @@ fun Project.setCanvasRatio(ratio: CanvasRatio, customTerms: RatioTerms? = null, 
     if (canvas.ratio == ratio && old == size) return CanvasRatioChange(this, movedLayers = false)
     var moved = false
     val tracks = tracks().map { track ->
-        if (track.kind != TrackKind.TEXT && track.kind != TrackKind.OVERLAY) return@map track
+        if (track.kind != TrackKind.TEXT && track.kind != TrackKind.OVERLAY && track.kind != TrackKind.MAIN_VIDEO) return@map track
         track.items.map { item ->
             val kept = when (item) {
                 is TextItem -> item.keptInside(old, size, measure)
-                is MediaClip -> if (track.kind == TrackKind.OVERLAY) item.keptInside(old, size) else item
+                is MediaClip -> if (track.kind == TrackKind.OVERLAY) item.keptInside(old, size) else item.keptFramedInside(old, size)
                 else -> item
             }
             if (kept != item) moved = true
@@ -73,11 +77,18 @@ internal fun canvasSizeFor(ratio: CanvasRatio, customTerms: RatioTerms?): PixelS
     else -> CanvasCatalog.presetSize(ratio)
 }
 
-/** Every main clip drawn [fit] (spec → Clips: it applies to all of them at once). */
+/**
+ * Every main clip drawn [fit] (spec → Clips: it applies to all of them at once), each clip's framing back at the standard place in the same step (spec P4-16
+ * D5); crops, turns and mirrors stay. A clip whose keyframes move, size or turn it is left as it is ([keyedMainClipIds]): switching it would rewrite every
+ * keyframe's look.
+ */
 fun Project.setClipsFit(fit: FrameFit): Project {
     val track = mainTrack() ?: return this
-    if (track.items.filterIsInstance<MediaClip>().all { it.fit == fit }) return this
-    return replaceTrack(track.copy(items = track.items.map { if (it is MediaClip) it.copy(fit = fit) else it }))
+    val changed = track.items.map { item ->
+        if (item !is MediaClip || item.hasFramingKeyframes) return@map item
+        if (item.fit == fit && ClipFrameCatalog.isStandard(item.transform)) item else item.copy(fit = fit, transform = ClipFrameCatalog.STANDARD)
+    }
+    return if (changed == track.items) this else replaceTrack(track.copy(items = changed))
 }
 
 /** What shows around fitted clips: a color or a blurred copy of the clip. */
@@ -108,13 +119,14 @@ fun Project.sharedClipsFit(): FrameFit? {
 
 /**
  * Whether the background can show anywhere: some main clip is drawn Fit and its shape differs from the canvas by more
- * than CanvasCatalog.SAME_SHAPE_TOLERANCE. A clip of unknown size (media added before schema 2) counts as showing it.
+ * than CanvasCatalog.SAME_SHAPE_TOLERANCE (its shape after its crop and turns), or is moved, sized or turned. A clip of unknown size (media added before schema 2) counts as showing it.
  */
 fun Project.backgroundShows(): Boolean {
     val canvasSize = PixelSize(canvas.widthPx, canvas.heightPx)
     return mainTrack()?.items.orEmpty().filterIsInstance<MediaClip>().any { clip ->
-        val clipSize = clip.source.pixelSize
-        clip.fit == FrameFit.FIT && (clipSize == null || !hasSameShape(clipSize, canvasSize))
+        // A moved, sized or turned clip may leave room anywhere, so it counts as showing the background (spec P4-16 → The Canvas panel).
+        val clipSize = clip.shownSize
+        clip.isFramed || (clip.fit == FrameFit.FIT && (clipSize == null || !hasSameShape(clipSize, canvasSize)))
     }
 }
 

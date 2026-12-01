@@ -4,6 +4,8 @@ import app.memix.core.domain.project.interpolatedLook
 import app.memix.core.model.project.AudioEffects
 import app.memix.core.model.project.CaptionStyle
 import app.memix.core.model.project.ChromaKey
+import app.memix.core.model.project.ClipFrameCatalog
+import app.memix.core.model.project.ClipGeometry
 import app.memix.core.model.project.ClipLook
 import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.FrameFit
@@ -194,7 +196,7 @@ internal data class VisualClip(
     val trimInUs: Long,
     val trimOutUs: Long,
     val fit: FrameFit,
-    /** The picture's size as shown, rotation applied; null for media added before schema 2 (no background around it). */
+    /** The picture's size as shown, after the file's rotation and the clip's crop and turns (P4-16); null for media added before schema 2 (no background around it). */
     val pixelSize: PixelSize?,
     /**
      * False for photos, videos without a sound track, detached audio and a muted main track; also at volume 0, except
@@ -203,12 +205,18 @@ internal data class VisualClip(
     val playsOwnAudio: Boolean,
     /** 1 is the original loudness; only used when [playsOwnAudio]. 1 when the clip has [keyframes]: they carry the level then. */
     val volume: Float,
-    /**
-     * The clip's motion over time (P4-02), counted from its start. Only the volume is drawn so far: a main clip's position, size and
-     * turn arrive with P4-16 (the planner logs it).
-     */
+    /** The clip's motion over time (P4-02), counted from its start: its position, size and turn (P4-16, over [transform]) and its volume. */
     val keyframes: List<Keyframe> = emptyList(),
-    /** The green screen (P4-04): removed from the picture first, before it is scaled; the canvas background shows through it. Null is off. */
+    /** The crop, quarter turns and mirrors (P4-16): the first things done to the picture, before the key; [pixelSize] is the picture after them. */
+    val geometry: ClipGeometry = ClipGeometry.NONE,
+    /** The clip's framing (P4-16): its move, size and turn on top of its Fit or Fill, after the mask. Keyframes take over when they frame it. */
+    val transform: Transform = Transform(),
+    /**
+     * Drawn with a framing pass over the whole-frame background even at its standard place: the transition partner of a framed clip (so the background doesn't
+     * change at the cut), or the clip the stage may move live next (the preview's armed clip, P4-16).
+     */
+    val movable: Boolean = false,
+    /** The green screen (P4-04): removed from the picture after the geometry, before it is scaled; the canvas background shows through it. Null is off. */
     val chromaKey: ChromaKey? = null,
     /** The shape mask (P4-03b): after the key and Fit or Fill, before the background goes behind the frame. Null is none. */
     val mask: ClipMask? = null,
@@ -234,6 +242,16 @@ internal data class VisualClip(
 
     override val durationUs: Long get() = retime.timelineLengthUs
 
+    /**
+     * True when the clip is drawn with a framing pass over the whole-frame background: it is [movable], its fixed [transform] isn't standard, or its keyframes
+     * move, size or turn it.
+     */
+    val isFramed: Boolean
+        get() = movable || if (keyframes.isEmpty()) !ClipFrameCatalog.isStandard(transform) else keyframes.any { !ClipFrameCatalog.isStandard(it.look.transform) }
+
+    /** The framing [relativeUs] after the clip starts: the keyframes' look, or [transform]. The one function the preview and the export both draw by. */
+    fun framingAt(relativeUs: Long): Transform = interpolatedLook(keyframes, relativeUs)?.transform ?: transform
+
     /** The speed at the clip's first or last ([atEnd]) frame, which footage beside the clip plays at. */
     fun edgeSpeed(atEnd: Boolean): Float = SpeedCatalog.edgeSpeedOf(speed, speedCurve, atEnd)
 
@@ -250,10 +268,12 @@ internal data class OverlayClip(
     val source: MediaRef,
     val trimInUs: Long,
     val trimOutUs: Long,
-    /** The picture's size as shown, rotation applied; the scale-1 size of the overlay is this picture fitted inside the canvas. */
+    /** The picture's size as shown, after the crop and turns (P4-16); the scale-1 size of the overlay is this picture fitted inside the canvas. */
     val pixelSize: PixelSize,
     val transform: Transform,
     val opacity: Float,
+    /** The crop, quarter turns and mirrors (P4-16): done first, before the key. */
+    val geometry: ClipGeometry = ClipGeometry.NONE,
     /** True for an overlay video with its own sound that plays: not a photo, a silent file, detached sound or a muted layer; at 0% only in a preview's plan. */
     val playsOwnAudio: Boolean = false,
     /** 1 is the original loudness; only used when [playsOwnAudio]. 1 when the clip has [keyframes]. */

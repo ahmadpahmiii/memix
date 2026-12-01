@@ -7,6 +7,7 @@ import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
+import app.memix.core.model.project.Transform
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -98,6 +99,19 @@ interface PreviewSession : AutoCloseable {
      * draws the same mask by itself.
      */
     fun previewMask(itemId: String, mask: ClipMask)
+
+    /**
+     * While a finger moves, sizes or turns main clip [itemId] on the stage, or a Position arrow is held (P4-16): draws it at [framing] at once, paused or playing,
+     * with no rebuild; null ends it. Works for a clip the composition was built movable ([armClipFraming], or a clip already off its standard place); for
+     * another it is ignored and the [update] that commits the change draws the new place. The [update] that commits draws the same place by itself.
+     */
+    fun previewClipFraming(itemId: String, framing: Transform?)
+
+    /**
+     * Main clip [itemId] is selected and may be moved on the stage next (P4-16): the preview builds it movable, once, when the shown composition isn't, so the
+     * first drag is drawn live. Null when no main clip is selected; that builds nothing. Ignored over a Blur background, whose blurred copy can't move live.
+     */
+    fun armClipFraming(itemId: String?)
 
     /**
      * While an Intensity or Adjust slider drags (P4-07): draws clip [itemId] with [look] at once, paused or playing. The first drag on a clip

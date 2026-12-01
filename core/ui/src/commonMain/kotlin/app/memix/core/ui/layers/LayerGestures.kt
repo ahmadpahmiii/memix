@@ -145,6 +145,9 @@ interface LayerGestureEvents {
     /** A drag, pinch or the handle started on [layerId]: select it, leave it out of whatever else draws it. */
     fun onStarted(layerId: String)
 
+    /** The fingers moved [layerId] to [transform] (snaps applied): a layer the engine draws live follows them. Called for every move; the default does nothing. */
+    fun onMoved(layerId: String, transform: Transform) = Unit
+
     /** The fingers lifted: [layerId] ends at [transform], to commit as one undo step. */
     fun onEnded(layerId: String, transform: Transform)
 
@@ -266,6 +269,7 @@ private suspend fun AwaitPointerEventScope.runGesture(
         }
         val engaged = applySnaps(gesture, frame, canvasWidthPx, sizes.snapPx)
         if (engaged) haptics()?.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        events.onMoved(gesture.layerId, gesture.transform)
         event.changes.forEach { if (it.positionChanged() || it.pressed) it.consume() }
     }
     state.gesture = null

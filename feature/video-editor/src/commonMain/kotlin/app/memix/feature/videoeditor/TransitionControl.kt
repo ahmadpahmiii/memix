@@ -1,5 +1,6 @@
 package app.memix.feature.videoeditor
 
+import app.memix.core.model.project.geometry
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.project.cutAfter
 import app.memix.core.domain.project.mainMediaClip
@@ -162,7 +163,7 @@ internal class TransitionControl(
             val incoming = readFrame(next, firstFrameUs(next)) ?: return@launch
             val panel = host.uiState.transitionPanel ?: return@launch
             if (panel.clipId != clip.id) return@launch
-            host.updateUiState { it.copy(transitionPanel = panel.copy(frames = TransitionFrames("${clip.id}>${next.id}@${clip.trimOutUs}", outgoing, incoming))) }
+            host.updateUiState { it.copy(transitionPanel = panel.copy(frames = TransitionFrames("${clip.id}>${next.id}@${clip.trimOutUs}${clip.geometry.fileTag}${next.geometry.fileTag}", outgoing, incoming))) }
         }
     }
 
@@ -172,7 +173,8 @@ internal class TransitionControl(
 
     private suspend fun readFrame(clip: MediaClip, timeUs: Long): SceneBitmap? {
         val frameReader = reader ?: startThumbnails().also { reader = it }
-        val read = frameReader.frame(clip.source, timeUs, FRAME_LONG_SIDE_PX) as? Outcome.Success ?: return null
+        // The clip's picture as it is drawn: with its crop, turns and mirrors (P4-16).
+        val read = frameReader.frame(clip.source, timeUs, FRAME_LONG_SIDE_PX, clip.geometry) as? Outcome.Success ?: return null
         return try {
             val image = withContext(decodeDispatcher) { read.value.jpegBytes.decodeToImageBitmap() }
             SceneBitmap(image, PixelSize(image.width, image.height))

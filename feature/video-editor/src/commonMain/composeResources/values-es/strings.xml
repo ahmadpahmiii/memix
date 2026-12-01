@@ -488,4 +488,17 @@
     <string name="edit_reverse">Invertir</string>
     <string name="edit_freeze_frame">Congelar fotograma</string>
     <string name="explain_freeze_failed">No se pudo congelar este fotograma. Inténtalo otra vez.</string>
+    <string name="tool_clip_fill_click">Cubrir todo el marco con este clip</string>
+    <string name="tool_clip_fit_click">Mostrar el clip entero dentro del marco</string>
+    <string name="explain_clip_fit_same">Este clip tiene la misma forma que el marco, así que Ajustar y Rellenar se ven igual.</string>
+    <string name="explain_fit_keyed">Borra antes los fotogramas clave del clip para cambiar Ajustar o Rellenar.</string>
+    <string name="explain_crop_frame_failed">No se pudo abrir este clip para recortarlo. Inténtalo de nuevo.</string>
+    <string name="explain_clip_edge">Este clip no puede ir más lejos así.</string>
+    <string name="position_reset_a11y">Restablecer posición y tamaño</string>
+    <string name="edit_reset_position">Restablecer posición</string>
+    <string name="a11y_crop_applied">Recorte aplicado</string>
+    <string name="a11y_state_cropped">Recortado</string>
+    <string name="a11y_state_turned">Girado</string>
+    <string name="a11y_state_flipped">Volteado</string>
+    <string name="a11y_state_repositioned">Movido o redimensionado</string>
 </resources>

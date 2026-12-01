@@ -166,7 +166,8 @@ internal class MaskControl(private val host: EditorHost) {
         val isOverlay = project.findTrackKind(clip.id) == TrackKind.OVERLAY
         val box = if (isOverlay) overlayBoxAtScaleOne(clip, canvas).let { it.width to it.height } else mainClipBox(clip, canvas)
         val overlay = if (isOverlay) overlays.firstOrNull { it.itemId == clip.id } else null
-        return MaskUi(clip.id, project.maskOf(clip.id), box.first, box.second, overlay, tab)
+        val main = if (isOverlay) null else project.mainClipUis().firstOrNull { it.itemId == clip.id }
+        return MaskUi(clip.id, project.maskOf(clip.id), box.first, box.second, overlay, main, tab)
     }
 
     private fun Project.findTrackKind(itemId: String): TrackKind? = video?.tracks?.firstOrNull { track -> track.items.any { it.id == itemId } }?.kind

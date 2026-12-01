@@ -90,6 +90,7 @@ import app.memix.core.domain.video.GetExportCapabilitiesUseCase
 import app.memix.core.domain.video.OpenResultPlayerUseCase
 import app.memix.core.domain.video.RecoverUnfinishedExportUseCase
 import app.memix.core.domain.video.StartPreviewUseCase
+import app.memix.core.domain.video.ReadClipFrameUseCase
 import app.memix.core.domain.video.ReadFreezePictureUseCase
 import app.memix.core.domain.video.ReadWaveformUseCase
 import app.memix.core.domain.video.StartThumbnailsUseCase
@@ -157,6 +158,7 @@ private val appModule = module {
     factoryOf(::StartThumbnailsUseCase)
     factoryOf(::ReadWaveformUseCase)
     factoryOf(::ReadFreezePictureUseCase)
+    factoryOf(::ReadClipFrameUseCase)
     factory { StartEditSessionUseCase(get(), get(), get(), get(appScope)) }
     // Created at start-up so it clears last run's leftover media in the background before any import copies.
     single(createdAtStart = true) { LeftoverMediaCleaner(get(), get(), get(), get(), get(appScope)) }
@@ -303,6 +305,7 @@ private val appModule = module {
             startThumbnails = get(),
             readWaveform = get(),
             readFreezePicture = get(),
+            readClipFrame = get(),
             sounds = get(),
             voiceover = get(),
             captionRendering = get(),

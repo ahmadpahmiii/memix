@@ -6,6 +6,9 @@ import app.memix.core.domain.project.videoLengthUs
 import app.memix.core.model.catalog.LocalizedText
 import app.memix.core.model.project.AudioClip
 import app.memix.core.model.project.ImageAdjust
+import app.memix.core.model.project.isFramed
+import app.memix.core.model.project.geometry
+import app.memix.core.model.project.ClipGeometry
 import app.memix.core.model.project.look
 import app.memix.core.model.project.EffectItem
 import app.memix.core.model.project.MaskShape
@@ -121,6 +124,10 @@ data class ItemUi(
     val reversed: Boolean = false,
     /** A frozen frame (P4-10): a photo clip with the freeze icon on its chip, described as "Frozen frame". */
     val frozen: Boolean = false,
+    /** The clip's crop, turns and mirrors (P4-16 D8): its thumbnails are drawn with them, and its spoken description says so. */
+    val geometry: ClipGeometry = ClipGeometry.NONE,
+    /** A main clip drawn off its standard place (P4-16): its spoken description says "Moved or resized". */
+    val repositioned: Boolean = false,
 ) {
     val endUs: Long get() = startUs + durationUs
 
@@ -185,7 +192,7 @@ private fun trackUiOf(track: Track, soundTitles: Map<String, LocalizedText>): Tr
     var clipNumber = 0
     val items = sorted.map { item ->
         if (track.kind == TrackKind.MAIN_VIDEO) clipNumber++
-        itemUiOf(item, track.kind, if (track.kind == TrackKind.MAIN_VIDEO) clipNumber else 0, soundTitles).copy(keyframeCount = item.keyframeList().size, keyed = (item as? MediaClip)?.chromaKey != null, masked = (item as? MediaClip)?.mask?.shape, transitionId = (item as? MediaClip)?.takeIf { track.kind == TrackKind.MAIN_VIDEO }?.transitionOut?.id?.takeIf(TransitionCatalog::isBuilt), speed = (item as? MediaClip)?.let(SpeedCatalog::speedOf) ?: 1f, retime = (item as? MediaClip)?.takeIf { SpeedCatalog.curveOf(it) != null }?.retime, speedCurve = (item as? MediaClip)?.let(SpeedCatalog::curveOf), reversed = (item as? MediaClip)?.let { it.reversed && it.source.kind == MediaKind.VIDEO } == true, frozen = (item as? MediaClip)?.freeze != null).withLookOf(item)
+        itemUiOf(item, track.kind, if (track.kind == TrackKind.MAIN_VIDEO) clipNumber else 0, soundTitles).copy(keyframeCount = item.keyframeList().size, keyed = (item as? MediaClip)?.chromaKey != null, masked = (item as? MediaClip)?.mask?.shape, transitionId = (item as? MediaClip)?.takeIf { track.kind == TrackKind.MAIN_VIDEO }?.transitionOut?.id?.takeIf(TransitionCatalog::isBuilt), speed = (item as? MediaClip)?.let(SpeedCatalog::speedOf) ?: 1f, retime = (item as? MediaClip)?.takeIf { SpeedCatalog.curveOf(it) != null }?.retime, speedCurve = (item as? MediaClip)?.let(SpeedCatalog::curveOf), reversed = (item as? MediaClip)?.let { it.reversed && it.source.kind == MediaKind.VIDEO } == true, frozen = (item as? MediaClip)?.freeze != null, geometry = (item as? MediaClip)?.geometry ?: ClipGeometry.NONE, repositioned = (item as? MediaClip)?.takeIf { track.kind == TrackKind.MAIN_VIDEO }?.isFramed == true).withLookOf(item)
     }
     return TrackUi(track.id, track.kind, items.toImmutableList(), track.muted)
 }

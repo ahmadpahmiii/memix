@@ -118,11 +118,15 @@ import app.memix.core.ui.spokenTime
 import app.memix.core.ui.spokenTimeOf
 import app.memix.feature.videoeditor.canvas.CanvasPanel
 import app.memix.feature.videoeditor.captions.CaptionLayer
+import app.memix.feature.videoeditor.clipframe.ClipCropOverlay
+import app.memix.feature.videoeditor.clipframe.ClipPositionPanel
+import app.memix.feature.videoeditor.clipframe.MainClipLayer
 import app.memix.feature.videoeditor.overlays.OverlayLayer
 import app.memix.feature.videoeditor.greenscreen.GreenScreenPanel
 import app.memix.feature.videoeditor.greenscreen.PickLayer
 import app.memix.feature.videoeditor.effects.EffectPanel
 import app.memix.feature.videoeditor.effects.EffectTiles
+import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.TrackKind
 import app.memix.feature.videoeditor.speed.SpeedPanel
 import app.memix.feature.videoeditor.transitions.TransitionPanel
@@ -176,6 +180,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.sample
 import memix.feature.video_editor.generated.resources.Res
 import memix.core.ui.generated.resources.Res as UiRes
+import memix.core.ui.generated.resources.edit_crop
 import memix.core.ui.generated.resources.a11y_canvas_image_removed
 import memix.core.ui.generated.resources.a11y_canvas_image_set
 import memix.core.ui.generated.resources.canvas_image_missing_toast
@@ -208,6 +213,12 @@ import memix.core.ui.generated.resources.edit_canvas_background
 import memix.core.ui.generated.resources.edit_filter
 import memix.core.ui.generated.resources.edit_photo_reset
 import memix.feature.video_editor.generated.resources.edit_canvas_fill
+import memix.feature.video_editor.generated.resources.a11y_crop_applied
+import memix.feature.video_editor.generated.resources.explain_clip_edge
+import memix.feature.video_editor.generated.resources.explain_clip_fit_same
+import memix.feature.video_editor.generated.resources.explain_fit_keyed
+import memix.feature.video_editor.generated.resources.explain_crop_frame_failed
+import memix.feature.video_editor.generated.resources.edit_reset_position
 import memix.feature.video_editor.generated.resources.edit_canvas_fit
 import memix.core.ui.generated.resources.edit_canvas_ratio
 import memix.core.ui.generated.resources.edit_delete
@@ -394,7 +405,7 @@ fun VideoEditorScreen(
     NavigationBackHandler(
         rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = !state.unsavedSheetOpen &&
-            (state.textEntry != null || state.reorder != null || state.selectedItemId != null || state.isSaveFailing),
+            (state.textEntry != null || state.reorder != null || state.selectedItemId != null || state.clipCrop != null || state.isSaveFailing),
         onBackCompleted = { onIntent(VideoEditorIntent.Back) },
     )
     // The sounds sheet, the import sheet and the Volume panel take back and Escape themselves while they're open.
@@ -415,7 +426,7 @@ fun VideoEditorScreen(
     val lookTiles = rememberLookTiles(imageTools)
     val effectTiles = rememberEffectTiles(imageTools)
     val transitionTiles = rememberTransitionTiles(imageTools)
-    val panelOpen = state.volumePanel != null || state.audioEffects != null || state.voiceover != null || state.textPanel != null || state.canvasPanel != null || state.overlayPanel != null || state.greenScreen != null || state.maskPanel != null || state.lookPanel != null || state.effectPanel != null || state.transitionPanel != null || state.speedPanel != null || state.keyframeBar?.easingOpen == true
+    val panelOpen = state.volumePanel != null || state.audioEffects != null || state.voiceover != null || state.textPanel != null || state.canvasPanel != null || state.overlayPanel != null || state.clipPosition != null || state.greenScreen != null || state.maskPanel != null || state.lookPanel != null || state.effectPanel != null || state.transitionPanel != null || state.speedPanel != null || state.keyframeBar?.easingOpen == true
     val sheetOpen = state.sounds.isOpen || state.effectsSheet != null || state.unsavedSheetOpen || state.exportSheet != null || importSheetShown(state.mediaImport)
     ReturnFocus(state.returnFocus, focusTargets)
     // Typing (spec P1-10 → Typing): the field's words live here, so only the field and the stand-in redraw per key.
@@ -469,7 +480,7 @@ fun VideoEditorScreen(
                 },
                 tools = {
                     Box(Modifier.coveredByModal(panelOpen), propagateMinConstraints = true) {
-                        ToolBarRegion(state.clipTools, state.reorder, state.keyframeBar, state.preview, state.timeline.isEmpty, hasVideoClip(state), selectedIsMissing(state), selectedIsReversed(state), focusTargets, onIntent)
+                        ToolBarRegion(state.clipTools, state.reorder, state.keyframeBar, state.preview, state.timeline.isEmpty, hasVideoClip(state), selectedIsMissing(state), selectedIsReversed(state), selectedIsFill(state), focusTargets, onIntent)
                     }
                 },
                 panel = {
@@ -488,6 +499,7 @@ fun VideoEditorScreen(
                     TransitionPanel(state.transitionPanel, transitionTiles, onIntent, Modifier.fillMaxSize())
                     SpeedPanel(state.speedPanel, onIntent, Modifier.fillMaxSize())
                     OverlayPanels(state.overlayPanel, { timeUs -> selectedOverlayTransform(state, timeUs) }, panelPlayhead, onIntent, Modifier.fillMaxSize())
+                    ClipPositionPanel(state.clipPosition, { timeUs -> selectedClipTransform(state, timeUs) }, panelPlayhead, onIntent, Modifier.fillMaxSize())
                     CanvasPanel(state.canvasPanel, state.canvas, backgroundThumbnails, onIntent, Modifier.fillMaxSize())
                 },
                 entryBar = entry?.let { { TextEntryBar(it, entryField, onChanged = { text -> onIntent(VideoEditorIntent.TextEntryChanged(text)) }, onDone = { onIntent(VideoEditorIntent.TextEntryDone) }) } },
@@ -496,6 +508,7 @@ fun VideoEditorScreen(
                 modifier = Modifier.weight(1f).then(if (entry != null) Modifier.windowInsetsPadding(WindowInsets.ime) else Modifier),
             )
         }
+        ClipCropOverlay(state.clipCrop, onIntent, Modifier.fillMaxSize())
         MemeSoundsSheet(state.sounds, soundPicker, onIntent)
         EffectsSheet(state.effectsSheet, effectTiles, onIntent)
         state.mediaImport?.let { EditorImportSheet(it, state.importWording, onIntent, onFreeUpSpace) }
@@ -602,6 +615,9 @@ private fun selectedIsMissing(state: VideoEditorUiState): Boolean {
 
 /** The selected clip plays backward: the Reverse tool is on (P4-10). */
 private fun selectedIsReversed(state: VideoEditorUiState): Boolean = state.selectedItemId?.let { state.timeline.item(it)?.reversed } == true
+
+/** The selected main clip fills the canvas: its Fill or Fit tool then reads Fit (P4-16). */
+private fun selectedIsFill(state: VideoEditorUiState): Boolean = state.mainClips.firstOrNull { it.itemId == state.selectedItemId }?.fit == FrameFit.FILL
 
 /** Whether the main track holds a video clip: the main bar's Speed shows only then (spec P4-09 → Entry and exit). */
 private fun hasVideoClip(state: VideoEditorUiState): Boolean =
@@ -741,6 +757,8 @@ private fun PreviewStage(
     // Overlays left out of the preview are on their lane only: no frame, handle, touch area, node or picture on the stage.
     val stageOverlays = remember(state.overlays, state.skippedOverlayIds) { state.overlays.filter { it.itemId !in state.skippedOverlayIds }.toImmutableList() }
     val visibleOverlays = rememberVisibleOverlays(stageOverlays, state.preview, state.thumbnails)
+    // The selected main clip takes the stage's gestures (spec P4-16 D4) while the playhead is inside it: a clip that isn't selected can't be moved by accident.
+    val selectedMainClip = rememberSelectedMainClip(state.mainClips, state.selectedItemId, state.preview)
     // A traversal group, so screen readers reach the save banner before the preview (spec P1-04 → Accessibility).
     // Clipped, so a caption's frame and its TalkBack bounds never draw over the top bar, transport row or entry bar
     // (P1-10 review M1).
@@ -754,7 +772,7 @@ private fun PreviewStage(
                 .matchParentSize()
                 .then(playOnTap)
                 // Inside the stage's tap, so a touch on a caption is the caption's (spec P1-10 → On the preview).
-                .stageGestures(gesturesOn, captionLayer, visibleOverlays, visibleCaptions, playheadUs, state, onIntent)
+                .stageGestures(gesturesOn, captionLayer, selectedMainClip, visibleOverlays, visibleCaptions, playheadUs, state, onIntent)
                 .clearAndSetSemantics { contentDescription = previewLabel },
         ) {
             if (canvas != null) {
@@ -791,6 +809,8 @@ private fun PreviewStage(
                 playheadUs = playheadUs,
                 onIntent = onIntent,
             )
+            // Under the overlays and captions in front of it, which take a touch first (spec P4-16 → The selected main clip on the preview).
+            MainClipLayer(captionLayer, canvas, selectedMainClip.value, interactive = state.canvasPanel == null && state.textEntry == null && state.maskPanel == null && state.greenScreen?.picking != true, playheadUs = playheadUs)
             CaptionLayer(
                 captionLayer,
                 canvas,
@@ -818,6 +838,18 @@ private fun PreviewStage(
             onFreeUpSpace,
             Modifier.align(Alignment.TopCenter).semantics { traversalIndex = -1f },
         )
+    }
+}
+
+/** The selected main clip while the playhead is inside it; the stage recomposes only when that changes, not every frame. */
+@Composable
+private fun rememberSelectedMainClip(clips: ImmutableList<MainClipUi>, selectedItemId: String?, preview: EditorPreview?): State<MainClipUi?> {
+    val position = preview?.positionUs?.collectAsState()
+    return remember(clips, selectedItemId, position) {
+        derivedStateOf {
+            val clip = clips.firstOrNull { it.itemId == selectedItemId } ?: return@derivedStateOf null
+            clip.takeIf { it.isShownAt(position?.value ?: 0L) }
+        }
     }
 }
 
@@ -878,6 +910,7 @@ private fun rememberCanvasFrame(
 private fun Modifier.stageGestures(
     enabled: Boolean,
     layer: LayerStageState,
+    mainClip: State<MainClipUi?>,
     overlays: State<List<OverlayUi>>,
     captions: State<List<CaptionUi>>,
     playheadUs: () -> Long,
@@ -896,34 +929,64 @@ private fun Modifier.stageGestures(
     val currentHaptics by rememberUpdatedState(haptics)
     // The visible lists are derived states that are made again with every project change, so the gesture reads them through these holders: a
     // pointerInput block started once would keep the first ones (a new overlay would not be hit).
+    val currentMainClip by rememberUpdatedState(mainClip)
     val currentOverlays by rememberUpdatedState(overlays)
     val currentCaptions by rememberUpdatedState(captions)
     val currentPlayheadUs by rememberUpdatedState(playheadUs)
     val isOverlay = { layerId: String -> currentOverlays.value.any { it.itemId == layerId } }
-    val events = remember { StageGestureEvents(isOverlay) { currentOnIntent(it) } }
+    val isMainClip = { layerId: String -> currentMainClip.value?.itemId == layerId }
+    val events = remember { StageGestureEvents(isOverlay, isMainClip) { currentOnIntent(it) } }
     pointerInput(layer, sizes) {
         // Back to front: the overlays, then the captions in front of them, so a touch finds a caption first (spec P4-01b → Gestures).
-        detectLayerGestures(layer, { currentTargets(currentOverlays.value, currentCaptions.value, currentPlayheadUs()) }, { selected }, { canvasWidth }, sizes, { currentHaptics }, events)
+        detectLayerGestures(layer, { currentTargets(currentMainClip.value, currentOverlays.value, currentCaptions.value, currentPlayheadUs()) }, { selected }, { canvasWidth }, sizes, { currentHaptics }, events)
     }
 }
 
 // Back to front, each as it looks under the playhead, so a gesture starts from where a keyed item is drawn.
-private fun currentTargets(overlays: List<OverlayUi>, captions: List<CaptionUi>, timeUs: Long): List<GestureTarget> {
-    val targets = ArrayList<GestureTarget>(overlays.size + captions.size)
+private fun currentTargets(mainClip: MainClipUi?, overlays: List<OverlayUi>, captions: List<CaptionUi>, timeUs: Long): List<GestureTarget> {
+    val targets = ArrayList<GestureTarget>(overlays.size + captions.size + 1)
+    // Behind everything: a touch finds a caption or an overlay first, then the selected main clip (spec P4-16 → Gestures).
+    if (mainClip != null) targets += mainClip.atTime(timeUs)
     for (overlay in overlays) targets += overlay.atTime(timeUs)
     for (caption in captions) targets += caption.atTime(timeUs)
     return targets
 }
 
 /** The stage's gestures as the video editor's intents for captions and overlays; [isOverlay] says which a layer id is. */
-private class StageGestureEvents(private val isOverlay: (String) -> Boolean, private val onIntent: (VideoEditorIntent) -> Unit) : LayerGestureEvents {
-    override fun onTap(layerId: String) = onIntent(if (isOverlay(layerId)) VideoEditorIntent.OverlayTapped(layerId) else VideoEditorIntent.CaptionTapped(layerId))
+private class StageGestureEvents(
+    private val isOverlay: (String) -> Boolean,
+    private val isMainClip: (String) -> Boolean,
+    private val onIntent: (VideoEditorIntent) -> Unit,
+) : LayerGestureEvents {
+    // A tap on the selected main clip is a tap on the stage: it plays or pauses.
+    override fun onTap(layerId: String) = onIntent(
+        when {
+            isMainClip(layerId) -> VideoEditorIntent.ClipTapped
+            isOverlay(layerId) -> VideoEditorIntent.OverlayTapped(layerId)
+            else -> VideoEditorIntent.CaptionTapped(layerId)
+        },
+    )
 
-    override fun onStarted(layerId: String) =
-        onIntent(if (isOverlay(layerId)) VideoEditorIntent.OverlayGestureStarted(layerId) else VideoEditorIntent.CaptionGestureStarted(layerId))
+    override fun onStarted(layerId: String) = onIntent(
+        when {
+            isMainClip(layerId) -> VideoEditorIntent.ClipGestureStarted(layerId)
+            isOverlay(layerId) -> VideoEditorIntent.OverlayGestureStarted(layerId)
+            else -> VideoEditorIntent.CaptionGestureStarted(layerId)
+        },
+    )
 
-    override fun onEnded(layerId: String, transform: Transform) =
-        onIntent(if (isOverlay(layerId)) VideoEditorIntent.OverlayGestureEnded(layerId, transform) else VideoEditorIntent.CaptionGestureEnded(layerId, transform))
+    // Only a main clip is drawn live by the preview while the fingers move; overlays and captions have the editor's stand-ins.
+    override fun onMoved(layerId: String, transform: Transform) {
+        if (isMainClip(layerId)) onIntent(VideoEditorIntent.ClipGestureMoved(layerId, transform))
+    }
+
+    override fun onEnded(layerId: String, transform: Transform) = onIntent(
+        when {
+            isMainClip(layerId) -> VideoEditorIntent.ClipGestureEnded(layerId, transform)
+            isOverlay(layerId) -> VideoEditorIntent.OverlayGestureEnded(layerId, transform)
+            else -> VideoEditorIntent.CaptionGestureEnded(layerId, transform)
+        },
+    )
 
     // Nothing in a video is locked.
     override fun onLockedTouch(layerId: String) = Unit
@@ -968,7 +1031,14 @@ private fun selectedIsKeyed(state: VideoEditorUiState): Boolean {
     val itemId = state.selectedItemId ?: return false
     if (state.keyframeBar?.itemId == itemId) return true
     return state.overlays.firstOrNull { it.itemId == itemId }?.keyframes?.isNotEmpty() == true ||
+        state.mainClips.firstOrNull { it.itemId == itemId }?.keyframes?.isNotEmpty() == true ||
         state.captions.firstOrNull { it.itemId == itemId }?.keyframes?.isNotEmpty() == true
+}
+
+/** The selected main clip's framing as its Position panel shows it, from its keyframes at [playheadUs] when it has them. */
+private fun selectedClipTransform(state: VideoEditorUiState, playheadUs: Long): Transform? {
+    val itemId = state.clipPosition?.itemId ?: return null
+    return state.mainClips.firstOrNull { it.itemId == itemId }?.atTime(playheadUs)?.transform
 }
 
 private fun selectedOverlayTransform(state: VideoEditorUiState, playheadUs: Long): Transform? {
@@ -1123,7 +1193,7 @@ private fun ToastTimer(toast: EditorToast, onTimedOut: (id: Long) -> Unit) {
     LaunchedEffect(toast.id) {
         val baseMillis = when (toast.message) {
             is ToastMessage.Undone, is ToastMessage.Redone, is ToastMessage.Edited, ToastMessage.FreezeAdded, ToastMessage.ReverseReady, is ToastMessage.ReverseProgress, is ToastMessage.ReorderPosition, is ToastMessage.SoundAdded,
-            is ToastMessage.MediaAdded, ToastMessage.OverlayAdded, ToastMessage.EffectAdded, is ToastMessage.OverlayOpacity, is ToastMessage.OverlayLayer, ToastMessage.NothingToReset, ToastMessage.AudioEffectsReset, is ToastMessage.VoiceoverAdded, is ToastMessage.TextAdded, is ToastMessage.TextTransformed, is ToastMessage.TextPositioned, is ToastMessage.MaskStepped, is ToastMessage.KeyframeAdded, is ToastMessage.KeyframePicked, ToastMessage.GreenScreenPicked, ToastMessage.KeyframeRemoved, is ToastMessage.EasingChanged,
+            is ToastMessage.MediaAdded, ToastMessage.OverlayAdded, ToastMessage.EffectAdded, is ToastMessage.OverlayOpacity, is ToastMessage.OverlayLayer, ToastMessage.NothingToReset, ToastMessage.CropApplied, ToastMessage.AudioEffectsReset, is ToastMessage.VoiceoverAdded, is ToastMessage.TextAdded, is ToastMessage.TextTransformed, is ToastMessage.TextPositioned, is ToastMessage.MaskStepped, is ToastMessage.KeyframeAdded, is ToastMessage.KeyframePicked, ToastMessage.GreenScreenPicked, ToastMessage.KeyframeRemoved, is ToastMessage.EasingChanged,
             -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.RatioStepped, ToastMessage.ExportStopped, ToastMessage.BackgroundImageSet, ToastMessage.BackgroundImageRemoved -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.TransitionSettled -> TRANSITION_TOAST_MILLIS
@@ -1197,6 +1267,7 @@ private fun toastText(message: ToastMessage): String = when (message) {
     ToastMessage.SoundMovedLane -> stringResource(Res.string.fx_moved_lane_toast)
     ToastMessage.SpeedMovedLane -> stringResource(Res.string.speed_moved_lane_toast)
     ToastMessage.NothingToReset -> stringResource(Res.string.fx_nothing_to_reset)
+    ToastMessage.CropApplied -> stringResource(Res.string.a11y_crop_applied)
     ToastMessage.AudioEffectsReset -> stringResource(Res.string.a11y_audio_effects_reset)
     is ToastMessage.BackgroundMissing -> stringResource(UiRes.string.canvas_image_missing_toast, message.ratioLabel)
     ToastMessage.BackgroundImageSet -> stringResource(UiRes.string.a11y_canvas_image_set)
@@ -1280,6 +1351,11 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.CLIP_SPEED_CURVE -> Res.string.edit_speed_curve
         VideoEdit.CLIP_REVERSE -> Res.string.edit_reverse
         VideoEdit.FREEZE_FRAME -> Res.string.edit_freeze_frame
+        VideoEdit.CROP -> UiRes.string.edit_crop
+        VideoEdit.CLIP_FILL -> Res.string.edit_canvas_fill
+        VideoEdit.CLIP_FIT -> Res.string.edit_canvas_fit
+        VideoEdit.CLIP_TRANSFORM, VideoEdit.CLIP_POSITION -> UiRes.string.edit_transform_layer
+        VideoEdit.CLIP_RESET_POSITION -> Res.string.edit_reset_position
         VideoEdit.CANVAS_RATIO -> UiRes.string.edit_canvas_ratio
         VideoEdit.CANVAS_FIT -> Res.string.edit_canvas_fit
         VideoEdit.CANVAS_FILL -> Res.string.edit_canvas_fill
@@ -1325,6 +1401,10 @@ private fun explanationText(explanation: Explanation): String = stringResource(
         Explanation.TEXT_BIGGEST -> UiRes.string.explain_text_biggest
         Explanation.TEXT_EDGE -> Res.string.explain_text_edge
         Explanation.OVERLAY_EDGE -> Res.string.explain_overlay_edge
+        Explanation.CLIP_EDGE -> Res.string.explain_clip_edge
+        Explanation.CLIP_FIT_SAME -> Res.string.explain_clip_fit_same
+        Explanation.CLIP_FIT_KEYED -> Res.string.explain_fit_keyed
+        Explanation.CROP_FRAME_FAILED -> Res.string.explain_crop_frame_failed
         Explanation.EFFECT_MAX -> Res.string.explain_effect_max
         Explanation.EFFECT_FLASH -> Res.string.explain_effect_flash
         Explanation.TRANSITION_LAST -> Res.string.explain_transition_last

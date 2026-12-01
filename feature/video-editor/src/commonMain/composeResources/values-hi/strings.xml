@@ -488,4 +488,17 @@
     <string name="edit_reverse">उल्टा</string>
     <string name="edit_freeze_frame">फ़्रेम रोकें</string>
     <string name="explain_freeze_failed">यह फ़्रेम रोका नहीं जा सका। फिर कोशिश करें।</string>
+    <string name="tool_clip_fill_click">इस क्लिप से पूरा फ़्रेम भरें</string>
+    <string name="tool_clip_fit_click">पूरी क्लिप फ़्रेम के अंदर दिखाएं</string>
+    <string name="explain_clip_fit_same">यह क्लिप फ़्रेम के आकार जैसी ही है, इसलिए फ़िट और भरें एक जैसे दिखते हैं।</string>
+    <string name="explain_fit_keyed">फ़िट या भरें बदलने के लिए पहले इस क्लिप के कीफ़्रेम हटाएं।</string>
+    <string name="explain_crop_frame_failed">क्रॉप करने के लिए यह क्लिप नहीं खुल सकी। फिर कोशिश करें।</string>
+    <string name="explain_clip_edge">यह क्लिप इस तरफ़ और आगे नहीं जा सकती।</string>
+    <string name="position_reset_a11y">जगह और आकार रीसेट करें</string>
+    <string name="edit_reset_position">जगह रीसेट</string>
+    <string name="a11y_crop_applied">क्रॉप लागू हुआ</string>
+    <string name="a11y_state_cropped">क्रॉप किया गया</string>
+    <string name="a11y_state_turned">घुमाया गया</string>
+    <string name="a11y_state_flipped">पलटा गया</string>
+    <string name="a11y_state_repositioned">खिसकाया या आकार बदला गया</string>
 </resources>

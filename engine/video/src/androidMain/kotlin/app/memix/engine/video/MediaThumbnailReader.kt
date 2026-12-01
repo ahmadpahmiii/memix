@@ -2,6 +2,7 @@ package app.memix.engine.video
 
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
+import android.graphics.Matrix
 import android.media.MediaMetadataRetriever
 import android.os.Build
 import app.memix.core.domain.AppError
@@ -9,6 +10,7 @@ import app.memix.core.domain.Logger
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.video.Thumbnail
 import app.memix.core.domain.video.ThumbnailReader
+import app.memix.core.model.project.ClipGeometry
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.MediaRef
 import java.io.ByteArrayOutputStream
@@ -44,7 +46,7 @@ internal class MediaThumbnailReader(
     @Volatile
     private var closed = false
 
-    override suspend fun thumbnail(source: MediaRef, timeUs: Long, sizePx: Int): Outcome<Thumbnail> = withContext(worker) {
+    override suspend fun thumbnail(source: MediaRef, timeUs: Long, sizePx: Int, geometry: ClipGeometry): Outcome<Thumbnail> = withContext(worker) {
         if (closed) return@withContext Outcome.Failure(AppError.Unexpected(IllegalStateException("The thumbnail reader is closed")))
         val file = source.cachedCopyPath?.let { File(filesDir, it) }?.takeIf { it.isFile }
             ?: return@withContext Outcome.Failure(AppError.NotFound)
@@ -54,7 +56,7 @@ internal class MediaThumbnailReader(
                 MediaKind.IMAGE -> photo(file, sizePx)
                 MediaKind.AUDIO -> null
             } ?: return@withContext unreadable(IllegalStateException("No picture in this ${source.kind} file"))
-            Outcome.Success(Thumbnail(picture.toSquareJpeg(sizePx), sizePx))
+            Outcome.Success(Thumbnail(picture.withGeometry(geometry).toSquareJpeg(sizePx), sizePx))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -63,7 +65,7 @@ internal class MediaThumbnailReader(
         }
     }
 
-    override suspend fun frame(source: MediaRef, timeUs: Long, longSidePx: Int): Outcome<Thumbnail> = withContext(worker) {
+    override suspend fun frame(source: MediaRef, timeUs: Long, longSidePx: Int, geometry: ClipGeometry): Outcome<Thumbnail> = withContext(worker) {
         if (closed) return@withContext Outcome.Failure(AppError.Unexpected(IllegalStateException("The thumbnail reader is closed")))
         val file = source.cachedCopyPath?.let { File(filesDir, it) }?.takeIf { it.isFile }
             ?: return@withContext Outcome.Failure(AppError.NotFound)
@@ -73,7 +75,7 @@ internal class MediaThumbnailReader(
                 MediaKind.IMAGE -> photoFitting(file, longSidePx)
                 MediaKind.AUDIO -> null
             } ?: return@withContext unreadable(IllegalStateException("No picture in this ${source.kind} file"))
-            Outcome.Success(Thumbnail(picture.toFittedBytes(longSidePx), longSidePx))
+            Outcome.Success(Thumbnail(picture.withGeometry(geometry).toFittedBytes(longSidePx), longSidePx))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -212,6 +214,31 @@ private fun sampleSizeFor(shortSidePx: Int, sizePx: Int): Int {
 }
 
 private fun MediaMetadataRetriever.metadataInt(key: Int): Int = extractMetadata(key)?.toIntOrNull() ?: 0
+
+/**
+ * This picture turned, mirrored and cropped by [geometry] (P4-16), in that order, as the clip is drawn; this one is recycled when a new one is made. A tile cut
+ * from it is the middle of the part the clip keeps; a stand-in drawn from it has the clip's own shape.
+ */
+private fun Bitmap.withGeometry(geometry: ClipGeometry): Bitmap {
+    if (geometry.isNone) return this
+    val matrix = Matrix().apply {
+        postRotate(QUARTER_TURN_DEGREES * geometry.quarterTurns.mod(QUARTER_TURNS))
+        if (geometry.flipH || geometry.flipV) postScale(if (geometry.flipH) -1f else 1f, if (geometry.flipV) -1f else 1f)
+    }
+    val turned = if (matrix.isIdentity) this else Bitmap.createBitmap(this, 0, 0, width, height, matrix, /* filter= */ true)
+    val crop = geometry.crop
+    val left = (crop.left * turned.width).toInt().coerceIn(0, turned.width - 1)
+    val top = (crop.top * turned.height).toInt().coerceIn(0, turned.height - 1)
+    val cropWidth = max(1, (crop.width * turned.width).toInt()).coerceAtMost(turned.width - left)
+    val cropHeight = max(1, (crop.height * turned.height).toInt()).coerceAtMost(turned.height - top)
+    val cropped = Bitmap.createBitmap(turned, left, top, cropWidth, cropHeight)
+    if (turned !== this && turned !== cropped) turned.recycle()
+    if (cropped !== this) recycle()
+    return cropped
+}
+
+private const val QUARTER_TURNS = 4
+private const val QUARTER_TURN_DEGREES = 90f
 
 /** The center square of this picture at [sizePx], as JPEG. Recycles the in-between bitmaps, which are never drawn. */
 private fun Bitmap.toSquareJpeg(sizePx: Int): ByteArray {

@@ -1,6 +1,7 @@
 package app.memix.feature.videoeditor.timeline
 
 import androidx.compose.runtime.Immutable
+import app.memix.core.model.project.ClipGeometry
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.TrackKind
 import kotlin.math.abs
@@ -61,7 +62,7 @@ private fun addRequests(mainTrack: TrackUi, window: TileWindow, byDistance: Muta
         for (tileIndex in firstWanted..lastWanted) {
             val tileStartUs = clip.startUs + tileIndex * tileUs
             val timeUs = if (clip.isPhoto) 0L else tileSourceTimeUs(clip.trimInUs, clip.trimOutUs, tileIndex.toInt(), tileUs, clip.speed, clip.reversed, clip.retime)
-            byDistance += abs(tileStartUs + tileUs / 2 - centerUs) to TileRequest(media, timeUs)
+            byDistance += abs(tileStartUs + tileUs / 2 - centerUs) to TileRequest(media, timeUs, clip.geometry)
         }
     }
 }
@@ -69,12 +70,19 @@ private fun addRequests(mainTrack: TrackUi, window: TileWindow, byDistance: Muta
 /** Each main clip's first frame, in play order: what reorder mode's tiles show (spec P1-06 → Reorder). */
 internal fun firstFrameRequestsFor(timeline: TimelineUi): List<TileRequest> {
     val mainTrack = timeline.tracks.firstOrNull { it.kind == TrackKind.MAIN_VIDEO } ?: return emptyList()
-    return mainTrack.items.mapNotNull { clip -> clip.media?.let { TileRequest(it, if (clip.isPhoto) 0L else tileSourceTimeUs(clip.trimInUs, clip.trimOutUs, 0, 0L, reversed = clip.reversed)) } }.distinct()
+    return mainTrack.items.mapNotNull { clip -> clip.media?.let { TileRequest(it, if (clip.isPhoto) 0L else tileSourceTimeUs(clip.trimInUs, clip.trimOutUs, 0, 0L, reversed = clip.reversed), clip.geometry) } }.distinct()
 }
 
-/** One tile the timeline wants: [source] at [timeUs] in the source file (0 for a photo). */
+/** One tile the timeline wants: [source] at [timeUs] in the source file (0 for a photo), drawn with the clip's [geometry] (P4-16 D8: its crop, turns and mirrors, never Fit, Fill or framing). */
 @Immutable
-internal data class TileRequest(val source: MediaRef, val timeUs: Long)
+internal data class TileRequest(val source: MediaRef, val timeUs: Long, val geometry: ClipGeometry = ClipGeometry.NONE) {
+    /** The tiles one clip draws are kept together: the same file with another crop is another picture. */
+    val key: TileKey get() = TileKey(source, geometry)
+}
+
+/** Which tiles belong together: one source file seen through one geometry. */
+@Immutable
+internal data class TileKey(val source: MediaRef, val geometry: ClipGeometry)
 
 /** Half the screen is on each side of the playhead; one more screen each side is read ahead. */
 private const val SCREENS_EACH_SIDE = 1.5f

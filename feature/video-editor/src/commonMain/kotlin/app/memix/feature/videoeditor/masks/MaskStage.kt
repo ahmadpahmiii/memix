@@ -174,7 +174,7 @@ private class GeometryCache {
 
     fun get(panel: MaskUi, frame: CanvasFrameRect, canvasWidthPx: Int, canvasHeightPx: Int, timeUs: Long, stageWidth: Float, stageHeight: Float, handleRadiusPx: Float): MaskStageGeometry {
         val kept = geometry
-        val still = panel.overlay?.keyframes.isNullOrEmpty()
+        val still = panel.overlay?.keyframes.isNullOrEmpty() && panel.mainClip?.keyframes.isNullOrEmpty()
         if (kept != null && still && panel === this.panel && frame == this.frame && stageWidth == this.stageWidth && stageHeight == this.stageHeight) return kept
         this.panel = panel
         this.frame = frame

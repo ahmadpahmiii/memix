@@ -2,6 +2,7 @@ package app.memix.core.domain.video
 
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Outcome
+import app.memix.core.model.project.ClipGeometry
 import app.memix.core.model.project.MediaRef
 
 /**
@@ -20,19 +21,20 @@ interface ThumbnailReader : AutoCloseable {
     /**
      * The picture of [source] at [timeUs] in the source file, center-cropped to a square of [sizePx] pixels. For a
      * video it's the frame shown at [timeUs] (the closest frame, not just the closest keyframe), clamped to the file;
-     * a photo ignores [timeUs].
+     * a photo ignores [timeUs]. The picture is turned, mirrored and cropped by [geometry] first (P4-16 D8), so a rotated clip is rotated in every place it is drawn.
      *
      * Fails with [AppError.NotFound] when the media file isn't on the phone, and [AppError.Unexpected] when it can't
      * be decoded (damaged, or a format this phone can't read). Neither is shown as an error: the tile stays empty.
      */
-    suspend fun thumbnail(source: MediaRef, timeUs: Long, sizePx: Int): Outcome<Thumbnail>
+    suspend fun thumbnail(source: MediaRef, timeUs: Long, sizePx: Int, geometry: ClipGeometry = ClipGeometry.NONE): Outcome<Thumbnail>
 
     /**
      * The whole picture of [source] at [timeUs], its own shape (a photo with transparency keeps it), scaled to [longSidePx] on its
      * long side: what the editor draws an overlay with while a finger moves it (P4-01b). Same failures and threading as [thumbnail];
-     * the [Thumbnail]'s `sizePx` is the long side.
+     * the [Thumbnail]'s `sizePx` is the long side. With a
+     * [geometry] the picture is turned, mirrored and cropped first (P4-16), so an overlay's stand-in looks like the overlay; the eyedropper reads the file's own picture (none).
      */
-    suspend fun frame(source: MediaRef, timeUs: Long, longSidePx: Int): Outcome<Thumbnail>
+    suspend fun frame(source: MediaRef, timeUs: Long, longSidePx: Int, geometry: ClipGeometry = ClipGeometry.NONE): Outcome<Thumbnail>
 
     /** Frees the open media files. Further calls do nothing. */
     override fun close()

@@ -80,6 +80,14 @@ enum class VideoEdit(val tool: EditorTool) {
     KEYFRAME_MOVE(EditorTool.KEYFRAME_MOVE),
     KEYFRAME_EASING(EditorTool.KEYFRAME_EASING),
     KEYFRAME_CLEAR(EditorTool.KEYFRAME_CLEAR),
+    // A clip's framing (P4-16): the Crop screen's Done (one step, however many of crop, turn and mirror it applies), Fill or Fit of one clip, a stage gesture or a
+    // Position step on a main clip, and Reset.
+    CROP(EditorTool.CROP_CLIP),
+    CLIP_FILL(EditorTool.CLIP_FILL),
+    CLIP_FIT(EditorTool.CLIP_FIT),
+    CLIP_TRANSFORM(EditorTool.TRANSFORM_CLIP),
+    CLIP_POSITION(EditorTool.POSITION_CLIP),
+    CLIP_RESET_POSITION(EditorTool.RESET_POSITION_CLIP),
     CANVAS_RATIO(EditorTool.CANVAS_RATIO),
     CANVAS_FIT(EditorTool.CANVAS_FIT),
     CANVAS_FILL(EditorTool.CANVAS_FILL),

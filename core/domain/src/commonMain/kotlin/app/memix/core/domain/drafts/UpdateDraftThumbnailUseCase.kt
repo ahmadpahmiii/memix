@@ -42,13 +42,13 @@ class UpdateDraftThumbnailUseCase(
     private suspend fun update(project: Project) {
         val cover = project.cover() ?: return
         val coverFile = cover.source.cachedCopyPath ?: return
-        val path = MediaPaths.thumbnail(project.id, coverFile, cover.atUs)
+        val path = MediaPaths.thumbnail(project.id, coverFile, cover.atUs, cover.geometry.fileTag)
         // The cleanup at start would take a new thumbnail for an unused file while the row still names the old one.
         leftoverCleaner.awaitDone()
         // NotFound: the draft was deleted meanwhile (an empty draft leaving the editor).
         val saved = repository.thumbnailPath(project.id) as? Outcome.Success ?: return
         if (saved.value == path) return
-        val picture = videoEngine.openThumbnails().use { reader -> reader.thumbnail(cover.source, cover.atUs, THUMBNAIL_SIZE_PX) }
+        val picture = videoEngine.openThumbnails().use { reader -> reader.thumbnail(cover.source, cover.atUs, THUMBNAIL_SIZE_PX, cover.geometry) }
         if (picture !is Outcome.Success) return
         if (mediaFiles.write(picture.value.jpegBytes, path) != CopyResult.COPIED) return
         if (repository.setThumbnailPath(project.id, path) !is Outcome.Success) {

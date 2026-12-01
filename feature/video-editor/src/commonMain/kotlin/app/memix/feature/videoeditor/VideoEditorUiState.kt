@@ -30,6 +30,7 @@ import app.memix.core.model.project.CaptionBox
 import app.memix.core.model.project.CaptionShadow
 import app.memix.core.model.project.EchoLength
 import app.memix.core.model.project.FrameFit
+import app.memix.core.model.project.ImageEdit
 import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.RatioTerms
 import app.memix.core.model.project.Transform
@@ -134,6 +135,12 @@ data class VideoEditorUiState(
     val overlays: ImmutableList<OverlayUi> = persistentListOf(),
     /** The Position, Opacity or Layer order panel of the selected overlay, or null when none is open. */
     val overlayPanel: OverlayPanelUi? = null,
+    /** The main clips on the stage (P4-16), in time order; the selected one is framed and can be moved, sized and turned. Empty until the draft has opened. */
+    val mainClips: ImmutableList<MainClipUi> = persistentListOf(),
+    /** The Crop screen over the editor for the selected clip (P4-16), or null when it is closed. */
+    val clipCrop: ClipCropUi? = null,
+    /** The Position panel of the selected main clip (P4-16), or null when it is closed. */
+    val clipPosition: ClipPositionUi? = null,
     /** The Green screen panel of the selected main clip or overlay (P4-04), or null when it is closed. */
     val greenScreen: GreenScreenUi? = null,
     /** The Mask panel of the selected main clip or overlay (P4-03b), or null when it is closed. */
@@ -277,7 +284,7 @@ enum class ClipTools {
     /** A photo clip on the main track: Split, Delete, Duplicate, Reorder, Replace (no sound, so no Volume or Detach audio). */
     PHOTO_CLIP,
 
-    /** A frozen frame on the main track (P4-10): a photo clip without Replace, and without Keyframes. */
+    /** A frozen frame on the main track (P4-10): a photo clip without Replace. */
     FREEZE_CLIP,
 
     /** A caption: Edit text, Style, Position, Delete, Split, Move here, Duplicate (spec P1-10 → Text clip tools). */
@@ -509,6 +516,9 @@ enum class FocusTarget {
 
     /** The selected video clip's Speed tool, after its panel closes (P4-09a). */
     SPEED_TOOL,
+
+    /** The selected clip's Crop tool, after the Crop screen closes (P4-16). A main clip's Position panel returns to [POSITION_TOOL]. */
+    CROP_TOOL,
 }
 
 /** What a spoken mask step reads out: the width or height in percent, or the turn in degrees (a move is read as a place). */
@@ -546,6 +556,15 @@ enum class Explanation {
 
     /** Overlays (P4-01b): a Move arrow with the center at that edge; Bring forward or Send back with no overlay in that direction sharing a moment. */
     OVERLAY_EDGE,
+
+    /**
+     * A main clip's framing (P4-16): a Move arrow with the center at the canvas edge; Fill or Fit on a clip already the canvas's shape, or whose keyframes frame it;
+     * the Crop screen's frame couldn't be read.
+     */
+    CLIP_EDGE,
+    CLIP_FIT_SAME,
+    CLIP_FIT_KEYED,
+    CROP_FRAME_FAILED,
 
     /** Mask Position tab (P4-03b): no shape picked yet, the smallest and biggest size, a Move arrow with the center at the box's edge. */
     MASK_NONE,
@@ -730,6 +749,9 @@ sealed interface ToastMessage {
 
     /** Reset with no effect set (P3-09). */
     data object NothingToReset : ToastMessage
+
+    /** Spoken after the Crop screen's Done (P4-16): "Crop applied". */
+    data object CropApplied : ToastMessage
 
     /** After a slider or Reset of the Audio effects panel, for screen readers only: "Audio effects reset" (P3-09). */
     data object AudioEffectsReset : ToastMessage
@@ -1111,6 +1133,39 @@ sealed interface VideoEditorIntent {
 
     /** A tap on overlay [itemId] on the preview: selects it; on the selected overlay, plays or pauses. */
     data class OverlayTapped(val itemId: String) : VideoEditorIntent
+
+    /** The Crop tool of the selected main or overlay clip: pauses and opens the Crop screen over a frame of the clip (P4-16). */
+    data object CropTool : VideoEditorIntent
+
+    /** Done on the Crop screen: one "Crop" step with the turns, mirrors and crop it ended with. */
+    data class CropDone(val edit: ImageEdit) : VideoEditorIntent
+
+    /** Close, system back or Escape on the Crop screen: nothing is applied. */
+    data object CropClosed : VideoEditorIntent
+
+    /** The Fill or Fit tool of the selected main clip: switches that clip only, framing back at the standard place (P4-16). */
+    data object FillFitTool : VideoEditorIntent
+
+    /** The Position tool of the selected main clip: opens its panel (P4-16). */
+    data object ClipPositionTool : VideoEditorIntent
+
+    /** Done, system back or Escape on the main clip's Position panel. */
+    data object CloseClipPosition : VideoEditorIntent
+
+    /** Reset in the main clip's Position panel: back at the standard place, one step. */
+    data object ClipPositionReset : VideoEditorIntent
+
+    /** A tap on the selected main clip's box on the preview: plays or pauses, as a tap anywhere does. */
+    data object ClipTapped : VideoEditorIntent
+
+    /** A drag, pinch or handle drag on main clip [itemId] began: playback pauses. */
+    data class ClipGestureStarted(val itemId: String) : VideoEditorIntent
+
+    /** The fingers moved main clip [itemId] to [transform]: drawn live by the preview, nothing committed yet. */
+    data class ClipGestureMoved(val itemId: String, val transform: Transform) : VideoEditorIntent
+
+    /** The gesture on main clip [itemId] ended at [transform]: one "Position and size" step (none if unchanged). */
+    data class ClipGestureEnded(val itemId: String, val transform: Transform) : VideoEditorIntent
 
     /** A drag, pinch or handle drag on overlay [itemId] began: playback pauses, it's selected, the stand-in draws it. */
     data class OverlayGestureStarted(val itemId: String) : VideoEditorIntent

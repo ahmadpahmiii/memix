@@ -4,7 +4,9 @@ import app.memix.core.model.project.AudioClip
 import app.memix.core.model.project.CanvasBackground
 import app.memix.core.model.project.Keyframe
 import app.memix.core.model.project.MediaClip
+import app.memix.core.model.project.geometry
 import app.memix.core.model.project.look
+import app.memix.core.model.project.shownSize
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
@@ -105,10 +107,12 @@ internal object CompositionPlanner {
         trimInUs = trimInUs,
         trimOutUs = trimOutUs,
         fit = fit,
-        pixelSize = source.pixelSize,
+        pixelSize = shownSize,
         playsOwnAudio = playsOwnSound(trackMuted, keepSilent),
         volume = plannedVolume(),
         keyframes = keyframes,
+        geometry = geometry,
+        transform = transform,
         chromaKey = chromaKey,
         mask = mask,
         look = look,
@@ -191,7 +195,7 @@ internal object CompositionPlanner {
         var cursorUs = 0L
         for (clip in track.items.filterIsInstance<MediaClip>().sortedBy { it.startUs }) {
             if (clip.durationUs <= 0 || clip.startUs >= durationUs) continue
-            val pixelSize = clip.source.pixelSize?.takeIf { it.widthPx > 0 && it.heightPx > 0 }
+            val pixelSize = clip.shownSize
             if (pixelSize == null) {
                 skip(clip, "its picture size isn't known")
                 continue
@@ -225,6 +229,7 @@ internal object CompositionPlanner {
         val cutTrimOutUs = if (isPhoto) lengthUs else if (backward) keptStartUs else minOf(trimOutUs, cutTrimInUs + SpeedCatalog.sourceSpanOf(lengthUs, speed))
         val clip = OverlayClip(
             id, source, cutTrimInUs, cutTrimOutUs, pixelSize, transform, opacity,
+            geometry = geometry,
             playsOwnAudio = plays,
             volume = plannedVolume(),
             keyframes = keyframes.shiftedBy(headCutUs),
@@ -248,6 +253,7 @@ internal object CompositionPlanner {
             trimInUs = if (backward) trimOutUs - pictureEndUs else trimInUs + pictureStartUs,
             trimOutUs = if (backward) trimOutUs - pictureStartUs else trimInUs + pictureEndUs,
             pixelSize = pixelSize, transform = transform, opacity = opacity,
+            geometry = geometry,
             playsOwnAudio = plays,
             volume = plannedVolume(),
             keyframes = keyframes.shiftedBy(headCutUs),
@@ -385,16 +391,11 @@ internal object CompositionPlanner {
     private fun List<Keyframe>.shiftedBy(headCutUs: Long): List<Keyframe> =
         if (headCutUs == 0L || isEmpty()) this else map { it.copy(timeUs = it.timeUs - headCutUs) }
 
-    private fun notRendered(tracks: List<Track>): List<String> = mainMotionNotRendered(tracks) + tracks.mapNotNull { track ->
+    private fun notRendered(tracks: List<Track>): List<String> = tracks.mapNotNull { track ->
         val ticket = ticketThatAddsRendering(track.kind)
         if (ticket == null || track.items.isEmpty()) return@mapNotNull null
         "Not rendered yet: ${track.kind.name.lowercase()} track ${track.id} (${itemCount(track)}), arrives with $ticket"
     }
-
-    // A main clip's framing (position, size, turn) is drawn from P4-16 on; its keyframed volume already plays.
-    private fun mainMotionNotRendered(tracks: List<Track>): List<String> =
-        tracks.filter { it.kind == TrackKind.MAIN_VIDEO }.flatMap { it.items }.filterIsInstance<MediaClip>().filter { it.keyframes.isNotEmpty() }
-            .map { "Not rendered yet: keyframed position, size and turn of main clip ${it.id}, arrives with P4-16 (its keyframed volume plays)" }
 
     /** The ticket that renders a track kind this engine skips today, or null when it renders it. */
     private fun ticketThatAddsRendering(kind: TrackKind): String? = when (kind) {

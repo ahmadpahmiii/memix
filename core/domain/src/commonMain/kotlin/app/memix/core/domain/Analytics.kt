@@ -327,6 +327,20 @@ enum class EditorTool(val eventValue: String?) {
     FREEZE_FRAME("freeze_frame"),
 
     /**
+     * P4-16: a clip's framing in the video editor (spec docs/ux/specs/P4-16-clip-crop-rotate-flip-fit.md → Analytics; PRD), once per committed step, no `value`.
+     * The Crop screen's Done sends one of `crop_clip`, `rotate_clip`, `flip_clip` for each part that changed; Fill or Fit on one clip sends `clip_fill` or
+     * `clip_fit`; a stage gesture on a main clip `transform_clip`; a Position step `position_clip`; Reset `reset_position_clip`.
+     */
+    CROP_CLIP("crop_clip"),
+    ROTATE_CLIP("rotate_clip"),
+    FLIP_CLIP("flip_clip"),
+    CLIP_FILL("clip_fill"),
+    CLIP_FIT("clip_fit"),
+    TRANSFORM_CLIP("transform_clip"),
+    POSITION_CLIP("position_clip"),
+    RESET_POSITION_CLIP("reset_position_clip"),
+
+    /**
      * P1-11: the Canvas panel (PM, 20 Oct), each with a `value`. Fit and Fill are one event, `canvas_fit` with `value`
      * `fit` or `fill`, but two entries, so the undo history can say "Undo: Fill".
      */

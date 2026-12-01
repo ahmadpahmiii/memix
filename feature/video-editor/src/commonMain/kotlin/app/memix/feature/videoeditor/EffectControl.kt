@@ -1,5 +1,6 @@
 package app.memix.feature.videoeditor
 
+import app.memix.core.model.project.geometry
 import app.memix.core.designsystem.MemixMotion
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.project.addEffect
@@ -181,10 +182,11 @@ internal class EffectControl(
 
     private suspend fun readFrame(clip: MediaClip, timeUs: Long): EffectFrame? {
         val frameReader = reader ?: startThumbnails().also { reader = it }
-        val read = frameReader.frame(clip.source, timeUs, FRAME_LONG_SIDE_PX) as? Outcome.Success ?: return null
+        // The clip's picture as it is drawn: with its crop, turns and mirrors (P4-16).
+        val read = frameReader.frame(clip.source, timeUs, FRAME_LONG_SIDE_PX, clip.geometry) as? Outcome.Success ?: return null
         return try {
             val image = withContext(decodeDispatcher) { read.value.jpegBytes.decodeToImageBitmap() }
-            EffectFrame("${clip.id}@$timeUs", SceneBitmap(image, PixelSize(image.width, image.height)))
+            EffectFrame("${clip.id}@$timeUs${clip.geometry.fileTag}", SceneBitmap(image, PixelSize(image.width, image.height)))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

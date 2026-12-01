@@ -441,10 +441,10 @@ internal class TimelinePainter(
             val lastTile = min(ceil((right - left) / tilePx).toInt() - 1, floor((size.width - left) / tilePx).toInt())
             for (tileIndex in firstTile..lastTile) {
                 val timeUs = if (item.isPhoto) 0L else tileSourceTimeUs(trimInUs, trimOutUs, tileIndex, tileDurationUs, item.speed, item.reversed, item.retime)
-                val tile = thumbnails.tileAt(media, timeUs) ?: continue
+                val tile = thumbnails.tileAt(media, item.geometry, timeUs) ?: continue
                 val x = left + tileIndex * tilePx
                 val alpha = if (tile.timeUs == timeUs) fadeInAlpha(tile) else 1f
-                if (alpha < 1f) thumbnails.standInFor(media, timeUs)?.let { drawTile(it, x, top, alpha = 1f, tileEdgePx) }
+                if (alpha < 1f) thumbnails.standInFor(media, item.geometry, timeUs)?.let { drawTile(it, x, top, alpha = 1f, tileEdgePx) }
                 drawTile(tile, x, top, alpha, tileEdgePx)
             }
         }
@@ -632,7 +632,7 @@ internal class TimelinePainter(
         clipPath(itemShape(left, top, left + width, bottom)) {
             drawRect(MemixColors.trackVideo, Offset(left, top), Size(width, tileSizePx.toFloat()))
             if (media != null && media !in missingSources) {
-                thumbnails?.tileAt(media, if (clip.isPhoto) 0L else tileSourceTimeUs(clip.trimInUs, clip.trimOutUs, 0, 0L, reversed = clip.reversed))?.let { drawTile(it, left, top, alpha = 1f) }
+                thumbnails?.tileAt(media, clip.geometry, if (clip.isPhoto) 0L else tileSourceTimeUs(clip.trimInUs, clip.trimOutUs, 0, 0L, reversed = clip.reversed))?.let { drawTile(it, left, top, alpha = 1f) }
             }
         }
         if (id != strip.movingId) return

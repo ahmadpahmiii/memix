@@ -20,11 +20,13 @@ data class MaskUi(
     val boxWidthPx: Float,
     val boxHeightPx: Float,
     val overlay: OverlayUi? = null,
+    /** A main clip as the stage draws it, framing and keyframes included (P4-16): its mask moves, sizes and turns with it. Null for an overlay. */
+    val mainClip: MainClipUi? = null,
     val tab: MaskTab = MaskTab.SHAPE,
 ) {
-    /** The clip's box on the canvas at [timeUs]: an overlay's from its transform (keyed, under the playhead), a main clip's in the middle. */
+    /** The clip's box on the canvas at [timeUs]: an overlay's from its transform (keyed, under the playhead), a main clip's from its framing (keyed, under the playhead), the same as the engine draws it. */
     fun boxAt(timeUs: Long, canvasWidthPx: Int, canvasHeightPx: Int): MaskStageBox {
-        val transform = overlay?.atTime(timeUs)?.transform ?: Transform()
+        val transform = overlay?.atTime(timeUs)?.transform ?: mainClip?.atTime(timeUs)?.transform ?: Transform()
         return MaskStageBox(
             transform.centerX * canvasWidthPx,
             transform.centerY * canvasHeightPx,

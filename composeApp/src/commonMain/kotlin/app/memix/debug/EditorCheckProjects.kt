@@ -12,6 +12,10 @@ import app.memix.core.model.project.ChromaKeyCatalog
 import app.memix.core.model.project.CanvasRatio
 import app.memix.core.model.project.CaptionStyle
 import app.memix.core.model.project.ClipMask
+import app.memix.core.model.project.CropRect
+import app.memix.core.model.project.FrameFit
+import app.memix.core.model.project.mirroredAcross
+import app.memix.core.model.project.turnedRight
 import app.memix.core.model.project.MaskCatalog
 import app.memix.core.model.project.MaskShape
 import app.memix.core.model.project.EffectItem
@@ -124,6 +128,7 @@ internal class EditorCheckProjects : KoinComponent {
         SPEED_PLAIN -> speedPlain()
         SPEED_OVERLAY -> speedOverlay()
         SPEED_CURVE_CHECK -> speedCurveCheck()
+        FRAMING_CHECK -> framingCheck()
         else -> null
     }
 
@@ -541,6 +546,33 @@ internal class EditorCheckProjects : KoinComponent {
 
     private fun reverseLong(): Project = project(REVERSE_LONG, mainClips = listOf(MediaClip("reverse-l", startUs = 0, source = reverseLongClip, trimInUs = 0, trimOutUs = 61_000_000)))
 
+    /**
+     * The P4-16 framing scene (spec docs/ux/specs/P4-16-clip-crop-rotate-flip-fit.md → Reference renders; steps in docs/qa/phase-4/engineer-hand-checks.md → P4-16), from the 4 s,
+     * 1920 x 1080 `framing-check.mp4` (a 12 x 12 grid of cells, each with its column letter and row number, an orange triangle top-left, a blue circle bottom-right;
+     * `docs/qa/references/P4-16-framing/make-framing-check.sh`) in a 9:16 canvas. Eight 2 s clips, one reference scene each, compared 1.0 s into each (1.0, 3.0, 5.0 s and so on):
+     * identity Fit, identity Fill, a square crop on the right (Fit), one turn right (Fit), mirrored left to right (Fit), crop, turn and mirror (Fill), 150% at (0.3, 0.7) turned 15
+     * degrees (Fit), and a Fit clip under an overlay at 50% cropped to a square and mirrored. The first two are also the `mixed-fit-fill` check: one clip's setting never touches the other.
+     */
+    private fun framingCheck(): Project {
+        fun scene(id: String, index: Int, fit: FrameFit = FrameFit.FIT, edit: ImageEdit? = null, transform: Transform = Transform()) =
+            MediaClip(id, startUs = index * FRAMING_SCENE_US, source = framingClip, trimInUs = 0, trimOutUs = FRAMING_SCENE_US, fit = fit, edit = edit, transform = transform)
+        val clips = listOf(
+            scene("fc-identity-fit", 0),
+            scene("fc-identity-fill", 1, fit = FrameFit.FILL),
+            scene("fc-crop-square-right", 2, edit = ImageEdit(crop = squareOnTheRight)),
+            scene("fc-rotate-right", 3, edit = ImageEdit(quarterTurns = 1)),
+            scene("fc-flip-h", 4, edit = ImageEdit(flipH = true)),
+            scene("fc-all-three", 5, fit = FrameFit.FILL, edit = ImageEdit(quarterTurns = 1, flipH = true, crop = squareOnTheRight.turnedRight().mirroredAcross())),
+            scene("fc-framing", 6, transform = Transform(centerX = 0.3f, centerY = 0.7f, scale = 1.5f, rotationDegrees = 15f)),
+            scene("fc-overlay-base", 7),
+        )
+        val overlay = MediaClip(
+            "fc-overlay", startUs = 7 * FRAMING_SCENE_US, source = framingClip, trimInUs = 0, trimOutUs = FRAMING_SCENE_US,
+            transform = Transform(0.5f, 0.5f, 0.5f, 0f), edit = ImageEdit(flipH = true, crop = squareOnTheRight.mirroredAcross()),
+        )
+        return project(FRAMING_CHECK, clips, extraTracks = listOf(Track("fc-overlay-layer", TrackKind.OVERLAY, listOf(overlay))))
+    }
+
     // The whole clip at 1x: the checker sets the speed by hand (tiles, slider, Sound), exports, and compares the length and the tone.
     private fun speedPlain(): Project = project(SPEED_PLAIN, mainClips = listOf(MediaClip("speed-plain", startUs = 0, source = speedClip, trimInUs = 0, trimOutUs = 10_000_000)))
 
@@ -701,11 +733,12 @@ internal class EditorCheckProjects : KoinComponent {
         const val SPEED_PLAIN = "speed-plain"
         const val SPEED_OVERLAY = "speed-overlay"
         const val SPEED_CURVE_CHECK = "speed-curve-check"
+        const val FRAMING_CHECK = "framing-check"
         private val FILTER_SCENES = setOf(FILTERS_CHECK, FILTERS_MIXED)
         private val NAMES = listOf(
             EXPORT_CHECK, PREVIEW_CHECK, PREVIEW_ERROR, MISSING_MEDIA, EMPTY, TIMELINE_CHECK, TIMELINE_TRACKS, HOUR_LONG, SOUND_SYNC, TEXT_CHECK,
             TEXT_SHADOW_CHECK, CANVAS_CHECK, CANVAS_IMAGE_CHECK, OVERLAY_CHECK, OVERLAY_PERF, KEYFRAME_CHECK, GREENSCREEN_CHECK, GREENSCREEN_MAIN, MASK_CHECK, MASK_MAIN, FILTERS_CHECK, FILTERS_MIXED, EFFECTS_CHECK, STACK_TWO, STACK_TWO_REVERSE,
-            TRANSITIONS_CHECK, TRANSITIONS_HOLD, TRANSITIONS_PHOTOS, TRANSITIONS_SET, SPEED_CHECK, SPEED_PLAIN, SPEED_OVERLAY, SPEED_CURVE_CHECK, REVERSE_CHECK, REVERSE_PLAIN, REVERSE_LONG,
+            TRANSITIONS_CHECK, TRANSITIONS_HOLD, TRANSITIONS_PHOTOS, TRANSITIONS_SET, SPEED_CHECK, SPEED_PLAIN, SPEED_OVERLAY, SPEED_CURVE_CHECK, REVERSE_CHECK, REVERSE_PLAIN, REVERSE_LONG, FRAMING_CHECK,
         ) + PhotoCheckProjects.NAMES
         private const val SOUND_SYNC_PHOTOS = 4
         private const val TIMELINE_CHECK_CLIPS = 20
@@ -749,6 +782,11 @@ internal class EditorCheckProjects : KoinComponent {
         // The 10 s reverse scene clip of P4-10 (desktop-made; make-reverse-check.sh): 1080 x 1920 at 30 fps, the source time burned in to the frame number and a falling tone sweep; and its 61 s sibling.
         private val reverseClip = media("reverse-check.mp4", MediaKind.VIDEO).copy(durationUs = 10_000_000, pixelSize = PixelSize(1080, 1920), hasAudio = true)
         private val reverseLongClip = media("reverse-long.mp4", MediaKind.VIDEO).copy(durationUs = 61_000_000, pixelSize = PixelSize(1080, 1920), hasAudio = true)
+        // The 4 s framing scene clip of P4-16 (desktop-made; make-framing-check.sh): 1920 x 1080, no sound; each reference scene plays 2 s of it.
+        private val framingClip = media("framing-check.mp4", MediaKind.VIDEO).copy(durationUs = 4_000_000, pixelSize = PixelSize(1920, 1080), hasAudio = false)
+        private const val FRAMING_SCENE_US = 2_000_000L
+        // The square on the clip's right edge: columns G to L, 1080 of its 1920 px.
+        private val squareOnTheRight = CropRect(left = 1f - 1080f / 1920f, top = 0f, right = 1f, bottom = 1f)
         private val photo4x3Measured = photo4x3.copy(pixelSize = PixelSize(1440, 1080), hasAudio = false)
         private val sound = MediaRef(MediaOrigin.CatalogItem("debug-beep"), MediaKind.AUDIO, cachedCopyPath = "${ExportCheckProject.MEDIA_DIR}/sound.m4a")
 

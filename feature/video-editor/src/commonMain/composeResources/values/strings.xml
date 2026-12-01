@@ -491,4 +491,17 @@
     <string name="edit_reverse">Reverse</string>
     <string name="edit_freeze_frame">Freeze frame</string>
     <string name="explain_freeze_failed">Couldn't freeze this frame. Try again.</string>
+    <string name="tool_clip_fill_click">Cover the whole frame with this clip</string>
+    <string name="tool_clip_fit_click">Show the whole clip inside the frame</string>
+    <string name="explain_clip_fit_same">This clip is the same shape as the frame, so Fit and Fill look alike.</string>
+    <string name="explain_fit_keyed">Clear this clip's keyframes first to change Fit or Fill.</string>
+    <string name="explain_crop_frame_failed">Couldn't open this clip to crop it. Try again.</string>
+    <string name="explain_clip_edge">This clip can't go further this way.</string>
+    <string name="position_reset_a11y">Reset position and size</string>
+    <string name="edit_reset_position">Reset position</string>
+    <string name="a11y_crop_applied">Crop applied</string>
+    <string name="a11y_state_cropped">Cropped</string>
+    <string name="a11y_state_turned">Rotated</string>
+    <string name="a11y_state_flipped">Flipped</string>
+    <string name="a11y_state_repositioned">Moved or resized</string>
 </resources>

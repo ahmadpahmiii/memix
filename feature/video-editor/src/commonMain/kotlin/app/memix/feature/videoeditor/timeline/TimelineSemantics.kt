@@ -39,6 +39,7 @@ import app.memix.core.ui.look.filterNames
 import app.memix.core.designsystem.MemixSize
 import app.memix.core.domain.project.TrimEdge
 import app.memix.core.domain.project.TrimRange
+import app.memix.core.model.project.CropRect
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.TrackKind
 import app.memix.core.ui.appLanguageCode
@@ -65,6 +66,10 @@ import memix.feature.video_editor.generated.resources.tool_green_screen
 import memix.feature.video_editor.generated.resources.a11y_state_adjusted
 import memix.feature.video_editor.generated.resources.a11y_state_filtered
 import memix.feature.video_editor.generated.resources.a11y_state_masked
+import memix.feature.video_editor.generated.resources.a11y_state_repositioned
+import memix.feature.video_editor.generated.resources.a11y_state_flipped
+import memix.feature.video_editor.generated.resources.a11y_state_turned
+import memix.feature.video_editor.generated.resources.a11y_state_cropped
 import memix.feature.video_editor.generated.resources.a11y_state_frozen
 import memix.feature.video_editor.generated.resources.a11y_state_reversed
 import memix.feature.video_editor.generated.resources.a11y_state_speed
@@ -109,6 +114,7 @@ import memix.feature.video_editor.generated.resources.timeline_zoom_out
 import memix.core.ui.generated.resources.tool_delete
 import memix.feature.video_editor.generated.resources.tool_move_here
 import memix.core.ui.generated.resources.tool_duplicate
+import memix.core.ui.generated.resources.tool_position
 import memix.feature.video_editor.generated.resources.tool_move_here_a11y
 import memix.feature.video_editor.generated.resources.tool_split
 import org.jetbrains.compose.resources.stringResource
@@ -409,7 +415,8 @@ private fun rememberItemActions(controller: TimelineController, isMainClip: Bool
     val changeEffect = stringResource(Res.string.effects_change_title)
     val intensity = stringResource(Res.string.tool_intensity)
     val transition = stringResource(Res.string.tool_transition)
-    return remember(controller, isMainClip, isEffect, split, delete, duplicate, earlier, later, moveToPlayhead, changeEffect, intensity, transition) {
+    val position = stringResource(UiRes.string.tool_position)
+    return remember(controller, isMainClip, isEffect, split, delete, duplicate, earlier, later, moveToPlayhead, changeEffect, intensity, transition, position) {
         fun action(label: String, intent: VideoEditorIntent) = CustomAccessibilityAction(label) {
             controller.onIntent(intent)
             true
@@ -424,13 +431,23 @@ private fun rememberItemActions(controller: TimelineController, isMainClip: Bool
         if (isEffect) return@remember edits + action(moveToPlayhead, VideoEditorIntent.MoveHereSelected) + action(changeEffect, VideoEditorIntent.ChangeEffectTool) + action(intensity, VideoEditorIntent.IntensityTool)
         if (!isMainClip) return@remember edits + action(moveToPlayhead, VideoEditorIntent.MoveHereSelected)
         // The route to Transition that needs no visible control: the cut's cue is output only (spec P4-08 → Accessibility).
-        edits + action(transition, VideoEditorIntent.TransitionTool) + action(earlier, VideoEditorIntent.MoveSelectedClip(steps = -1)) + action(later, VideoEditorIntent.MoveSelectedClip(steps = 1))
+        // Position is the clip's no-gesture route for moving, sizing and turning it (spec P4-16 → Accessibility; WCAG 2.5.1, 2.5.7).
+        edits + action(position, VideoEditorIntent.ClipPositionTool) + action(transition, VideoEditorIntent.TransitionTool) + action(earlier, VideoEditorIntent.MoveSelectedClip(steps = -1)) + action(later, VideoEditorIntent.MoveSelectedClip(steps = 1))
     }
 }
 
 @Composable
 private fun itemDescription(track: TrackUi, item: ItemUi, clipCount: Int): String {
-    val base = baseDescription(track, item, clipCount)
+    val picture = baseDescription(track, item, clipCount)
+    // The picture's own changes come first, in this order (spec P4-16 → Accessibility): Cropped, Rotated, Flipped, Moved or resized.
+    val geometry = item.geometry
+    val states = listOfNotNull(
+        stringResource(Res.string.a11y_state_cropped).takeIf { geometry.crop != CropRect.Full },
+        stringResource(Res.string.a11y_state_turned).takeIf { geometry.quarterTurns != 0 },
+        stringResource(Res.string.a11y_state_flipped).takeIf { geometry.flipH || geometry.flipV },
+        stringResource(Res.string.a11y_state_repositioned).takeIf { item.repositioned },
+    )
+    val base = if (states.isEmpty()) picture else picture + ". " + states.joinToString(STATE_SEPARATOR)
     // After the clip's own words, never in its state description (spec P4-02b → Accessibility; P4-04 adds "Green screen", before the keyframes).
     val keyed = if (item.keyed) base + ". " + stringResource(Res.string.tool_green_screen) else base
     // Then the filter or the adjustments (P4-07), then the mask (P4-03b: Green screen, Filter or Adjusted, Mask, Keyframes).

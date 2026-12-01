@@ -488,4 +488,17 @@
     <string name="edit_reverse">Balik</string>
     <string name="edit_freeze_frame">Bekukan frame</string>
     <string name="explain_freeze_failed">Tidak bisa membekukan frame ini. Coba lagi.</string>
+    <string name="tool_clip_fill_click">Tutupi seluruh bingkai dengan klip ini</string>
+    <string name="tool_clip_fit_click">Tampilkan seluruh klip di dalam bingkai</string>
+    <string name="explain_clip_fit_same">Klip ini berbentuk sama dengan bingkai, jadi Pas dan Penuh terlihat sama.</string>
+    <string name="explain_fit_keyed">Hapus keyframe klip ini dulu untuk mengubah Pas atau Penuh.</string>
+    <string name="explain_crop_frame_failed">Klip ini tidak bisa dibuka untuk dipangkas. Coba lagi.</string>
+    <string name="explain_clip_edge">Klip ini tidak bisa bergerak lebih jauh ke arah ini.</string>
+    <string name="position_reset_a11y">Atur ulang posisi dan ukuran</string>
+    <string name="edit_reset_position">Atur ulang posisi</string>
+    <string name="a11y_crop_applied">Pangkas diterapkan</string>
+    <string name="a11y_state_cropped">Dipangkas</string>
+    <string name="a11y_state_turned">Diputar</string>
+    <string name="a11y_state_flipped">Dibalik</string>
+    <string name="a11y_state_repositioned">Digeser atau diubah ukurannya</string>
 </resources>

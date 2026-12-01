@@ -1,6 +1,10 @@
 package app.memix.core.domain.project
 
 import app.memix.core.model.project.MediaClip
+import app.memix.core.model.project.ClipGeometry
+import app.memix.core.model.project.geometry
+import app.memix.core.model.project.hasSameShape
+import app.memix.core.model.project.shownSize
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
@@ -17,19 +21,35 @@ data class PicturePoint(val u: Float, val v: Float)
 
 /**
  * Where the stage point ([canvasFx], [canvasFy], fractions of the canvas) lands in the picture of keyable clip [itemId] at project
- * time [atUs], through the inverse of the clip's own transform (spec P4-04 → Pick mode: "what is sampled"); null when the point is
+ * time [atUs], through the inverse of the clip's framing, Fit or Fill and geometry (P4-16) (spec P4-04 → Pick mode: "what is sampled"); null when the point is
  * outside the clip's drawn box or the clip's picture size isn't known. An overlay follows its keyframes at [atUs]; a main clip is
  * drawn by its Fit or Fill.
  */
 fun Project.picturePointAt(itemId: String, atUs: Long, canvasFx: Float, canvasFy: Float): PicturePoint? {
     val clip = keyableClip(itemId) ?: return null
-    val picture = clip.source.pixelSize?.takeIf { it.widthPx > 0 && it.heightPx > 0 } ?: return null
+    val picture = clip.shownSize ?: return null
     val canvasSize = PixelSize(canvas.widthPx, canvas.heightPx)
     val x = canvasFx * canvasSize.widthPx
     val y = canvasFy * canvasSize.heightPx
     val onOverlay = findItem(itemId)?.track?.kind == TrackKind.OVERLAY
-    val point = if (onOverlay) overlayPicturePoint(clip, atUs, picture, canvasSize, x, y) else mainPicturePoint(clip, picture, canvasSize, x, y)
-    return point?.takeIf { it.u in 0f..1f && it.v in 0f..1f }
+    val point = if (onOverlay) overlayPicturePoint(clip, atUs, canvasSize, x, y) else mainPicturePoint(clip, atUs, picture, canvasSize, x, y)
+    // The point is in the picture the clip draws (turned, mirrored and cropped); the frame the editor reads colors from is the file's own.
+    return point?.takeIf { it.u in 0f..1f && it.v in 0f..1f }?.let { clip.geometry.toSourcePoint(it) }
+}
+
+/** The point [shown] (in the cropped, mirrored and turned picture) back in the file's own picture: the crop, the mirrors and the turns undone in reverse order. */
+fun ClipGeometry.toSourcePoint(shown: PicturePoint): PicturePoint {
+    var u = crop.left + shown.u * crop.width
+    var v = crop.top + shown.v * crop.height
+    if (flipH) u = 1f - u
+    if (flipV) v = 1f - v
+    // One quarter clockwise sends a source point (u, v) to (1 - v, u), so one quarter back sends (x, y) to (y, 1 - x).
+    repeat(quarterTurns.mod(QUARTER_TURNS)) {
+        val turnedBack = v to 1f - u
+        u = turnedBack.first
+        v = turnedBack.second
+    }
+    return PicturePoint(u, v)
 }
 
 /** The time in [clip]'s source file of the frame shown at project time [atUs] (at the clip's speed and direction, P4-09, P4-10); 0 for a photo. */
@@ -37,7 +57,7 @@ fun sourceTimeOf(clip: MediaClip, atUs: Long): Long =
     if (clip.source.kind == MediaKind.IMAGE) 0L
     else clip.sourceTimeAt(atUs - clip.startUs)
 
-private fun Project.overlayPicturePoint(clip: MediaClip, atUs: Long, picture: PixelSize, canvas: PixelSize, x: Float, y: Float): PicturePoint? {
+private fun Project.overlayPicturePoint(clip: MediaClip, atUs: Long, canvas: PixelSize, x: Float, y: Float): PicturePoint? {
     val transform = lookOf(clip.id, atUs)?.transform ?: clip.transform
     val box = overlayBoxAtScaleOne(clip, canvas)
     val width = box.width * transform.scale
@@ -52,14 +72,22 @@ private fun Project.overlayPicturePoint(clip: MediaClip, atUs: Long, picture: Pi
     return PicturePoint(localX / width + HALF, localY / height + HALF)
 }
 
-private fun mainPicturePoint(clip: MediaClip, picture: PixelSize, canvas: PixelSize, x: Float, y: Float): PicturePoint {
+private fun Project.mainPicturePoint(clip: MediaClip, atUs: Long, picture: PixelSize, canvas: PixelSize, stageX: Float, stageY: Float): PicturePoint {
+    // Undo the framing first (the clip's move, size and turn about the frame's center, P4-16), then the clip's own Fit or Fill.
+    val framing = lookOf(clip.id, atUs)?.transform ?: clip.transform
+    val dx = stageX - framing.centerX * canvas.widthPx
+    val dy = stageY - framing.centerY * canvas.heightPx
+    val radians = framing.rotationDegrees * DEGREES_TO_RADIANS
+    val x = canvas.widthPx / 2f + (dx * cos(radians) + dy * sin(radians)) / framing.scale
+    val y = canvas.heightPx / 2f + (-dx * sin(radians) + dy * cos(radians)) / framing.scale
     val across = canvas.widthPx.toFloat() / picture.widthPx
     val down = canvas.heightPx.toFloat() / picture.heightPx
-    val scale = if (clip.fit == FrameFit.FILL) max(across, down) else min(across, down)
+    val scale = if (clip.fit == FrameFit.FILL || hasSameShape(picture, canvas)) max(across, down) else min(across, down)
     val width = picture.widthPx * scale
     val height = picture.heightPx * scale
     return PicturePoint((x - (canvas.widthPx - width) / 2) / width, (y - (canvas.heightPx - height) / 2) / height)
 }
 
+private const val QUARTER_TURNS = 4
 private const val HALF = 0.5f
 private const val DEGREES_TO_RADIANS = (kotlin.math.PI / 180.0).toFloat()

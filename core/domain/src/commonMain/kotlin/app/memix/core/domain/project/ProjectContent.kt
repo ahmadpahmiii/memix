@@ -2,6 +2,8 @@ package app.memix.core.domain.project
 
 import app.memix.core.model.project.ImageLayer
 import app.memix.core.model.project.MediaClip
+import app.memix.core.model.project.ClipGeometry
+import app.memix.core.model.project.geometry
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.PanelsFormat
 import app.memix.core.model.project.photos
@@ -25,8 +27,13 @@ fun Project.isEmptyDraft(): Boolean = hasNoClips() || hasNoLayers()
 /** How long a video project plays: where its last main video clip ends, in µs. 0 when it has no clip. */
 fun Project.videoLengthUs(): Long = mainVideoClips().maxOfOrNull { it.startUs + it.durationUs } ?: 0L
 
-/** What a draft's thumbnail shows (P1-14): [source] at [atUs] in the source file (0 for a photo). */
-class DraftCover(val source: MediaRef, val atUs: Long)
+/** What a draft's thumbnail shows (P1-14): [source] at [atUs] in the source file (0 for a photo), drawn with [geometry]. */
+class DraftCover(
+    val source: MediaRef,
+    val atUs: Long,
+    /** The first clip's crop, turns and mirrors (P4-16 D8): the cover is drawn with them. */
+    val geometry: ClipGeometry = ClipGeometry.NONE,
+)
 
 /**
  * The picture a draft's thumbnail shows (P1-14, P2-01): a video's first main clip at its trim-in; a photo's lowest image
@@ -35,7 +42,7 @@ class DraftCover(val source: MediaRef, val atUs: Long)
  */
 fun Project.cover(): DraftCover? {
     val clip = mainVideoClips().minByOrNull { it.startUs }
-    if (clip != null) return DraftCover(clip.source, clip.trimInUs)
+    if (clip != null) return DraftCover(clip.source, clip.trimInUs, clip.geometry)
     val image = photo?.layers.orEmpty().firstOrNull { it is ImageLayer } as? ImageLayer
     if (image != null) return DraftCover(image.source, atUs = 0L)
     // A Panels meme with no photo layer: its first cell's photo (spec P2-02).

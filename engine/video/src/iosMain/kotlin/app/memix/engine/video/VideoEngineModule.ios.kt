@@ -35,6 +35,8 @@ import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.MediaRef
+import app.memix.core.model.project.ClipGeometry
+import app.memix.core.model.project.Transform
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
 import app.memix.core.ui.scene.NoSceneCaptions
@@ -171,6 +173,8 @@ private class UnavailablePreviewSession : PreviewSession {
     override fun previewChromaKey(itemId: String, key: ChromaKey) = Unit
     // TODO(P7-04): shape masks as a Core Image kernel with the shader's math (MaskMath, docs/qa/references/P4-03-masks/). Same stub rule as the key.
     override fun previewMask(itemId: String, mask: ClipMask) = Unit
+    override fun previewClipFraming(itemId: String, framing: Transform?) = Unit
+    override fun armClipFraming(itemId: String?) = Unit
     // TODO(P7-04): the AVFoundation compositor draws the look (filter and adjustments) from the same ClipLook; until then a video shows no look on iOS.
     override fun previewLook(itemId: String, look: ClipLook) = Unit
     // TODO(P7-04): the 15 effects of P4-06a as Core Image / Metal passes after the compositor, from EffectMath's numbers and the references in
@@ -183,10 +187,10 @@ private class UnavailablePreviewSession : PreviewSession {
 }
 
 private object UnavailableThumbnailReader : ThumbnailReader {
-    override suspend fun thumbnail(source: MediaRef, timeUs: Long, sizePx: Int): Outcome<Thumbnail> =
+    override suspend fun thumbnail(source: MediaRef, timeUs: Long, sizePx: Int, geometry: ClipGeometry): Outcome<Thumbnail> =
         Outcome.Failure(AppError.Unexpected(UnsupportedOperationException("Thumbnails on iOS arrive with P7-03")))
 
-    override suspend fun frame(source: MediaRef, timeUs: Long, longSidePx: Int): Outcome<Thumbnail> =
+    override suspend fun frame(source: MediaRef, timeUs: Long, longSidePx: Int, geometry: ClipGeometry): Outcome<Thumbnail> =
         Outcome.Failure(AppError.Unexpected(UnsupportedOperationException("Thumbnails on iOS arrive with P7-03")))
 
     override fun close() = Unit

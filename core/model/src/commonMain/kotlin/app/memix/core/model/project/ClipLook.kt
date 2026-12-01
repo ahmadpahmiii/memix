@@ -3,7 +3,7 @@ package app.memix.core.model.project
 /**
  * The color look of one video clip (P4-07): the six adjustments and one filter, the photo editor's [ImageAdjust] and [FilterRef]
  * unchanged, so a filter id, its LUT and its numbers mean the same in both editors. It is stored in [MediaClip.edit] next to the
- * geometry P4-16 will draw; [MediaClip.look] reads it and [MediaClip.withLook] writes it. Tint and grain are not part of v1.
+ * geometry P4-16 draws ([geometry]); [MediaClip.look] reads it and [MediaClip.withLook] writes it. Tint and grain are not part of v1.
  */
 data class ClipLook(
     val adjust: ImageAdjust = ImageAdjust(),

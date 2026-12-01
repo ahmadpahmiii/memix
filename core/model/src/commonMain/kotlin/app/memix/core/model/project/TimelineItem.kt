@@ -16,8 +16,8 @@ sealed interface TimelineItem {
  * For a photo, [trimInUs]..[trimOutUs] is simply how long it shows.
  *
  * On an overlay track (P4-01) the clip floats over the main video: [transform] and [opacity] place and fade it, [fit] and the
- * sound fields are not used (an overlay is silent until a later ticket gives it sound). On the main track the clip always fills
- * the canvas by [fit]; [transform] is its framing, which P4-16 will draw (identity until then; the engine ignores it today).
+ * sound fields are not used (an overlay is silent until a later ticket gives it sound). On the main track the clip fills
+ * the canvas by [fit], and [transform] is its framing on top of that (P4-16: move, size, turn; identity is the standard place).
  */
 @Serializable
 @SerialName("media_clip")
@@ -42,8 +42,8 @@ data class MediaClip(
     /** 1 draws an overlay fully, [OverlayCatalog.OPACITY_RANGE]'s start is the most see-through it gets. */
     val opacity: Float = 1f,
     /**
-     * The clip's crop, quarter turns and mirrors (P4-16, the photo editor's [ImageEdit] reused). Saved from schema 14 so P4-16
-     * needs no second bump, and ignored by every engine until that ticket; null is none.
+     * The clip's crop, quarter turns and mirrors (P4-16, the photo editor's [ImageEdit] reused; read through [geometry]) and its color look (P4-07,
+     * [look]). Saved from schema 14, so P4-16 needed no bump; null is none.
      */
     val edit: ImageEdit? = null,
     /**

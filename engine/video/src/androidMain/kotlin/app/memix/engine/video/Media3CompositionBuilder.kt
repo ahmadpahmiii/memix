@@ -54,6 +54,8 @@ internal class Media3CompositionBuilder(
     private val liveMasks: Map<String, LiveMask> = emptyMap(),
     /** The preview's live look per clip with one (P4-07: an Intensity or Adjust slider moves it); a clip not listed gets its own fixed look. */
     private val liveLooks: Map<String, LiveLook> = emptyMap(),
+    /** The preview's live framing per main clip drawn framed (P4-16: a finger moves it); a clip not listed is drawn by its own transform or keyframes. */
+    private val liveFramings: Map<String, LiveFraming> = emptyMap(),
     /** The filters' color tables, read once per filter (P4-07). */
     private val lutTables: LutTables? = null,
     /** The preview's live effect items (P4-06: an edit of one moves it without a new composition); a plan with effects and none here gets its own fixed list. */
@@ -87,10 +89,11 @@ internal class Media3CompositionBuilder(
         TransitionLayer(layer.segments.map { if (it is PartnerHold && HoldKey(it.clip.source, it.atUs) !in heldFrames) Gap(it.durationUs) else it })
     }
 
-    private fun framingOf(clip: VisualClip): CanvasFraming {
+    private fun framingOf(clip: VisualClip, clipStartUs: Long, live: LiveFraming?): CanvasFraming {
         val key = clip.chromaKey?.let { liveKeys[clip.itemId] ?: LiveChromaKey(it) }
         val mask = clip.mask?.let { liveMasks[clip.itemId] ?: LiveMask(it) }
-        return CanvasFraming(clip, frame, plan.background, pictureBars, key, mask, lookEffects(clip.itemId, clip.look))
+        val move = if (clip.isFramed) ClipFramingEffect(clip, clipStartUs, frame.widthPx, frame.heightPx, live) else null
+        return CanvasFraming(clip, frame, plan.background, pictureBars, key, mask, lookEffects(clip.itemId, clip.look), move)
     }
 
     // A clip's look passes (P4-07), made from its live look when the preview has one and from the plan's fixed look otherwise.
@@ -140,11 +143,13 @@ internal class Media3CompositionBuilder(
         // audio track runs as long as the video and the audio lanes mix over it.
         val trackTypes = if (plan.hasAudio) setOf(C.TRACK_TYPE_VIDEO, C.TRACK_TYPE_AUDIO) else setOf(C.TRACK_TYPE_VIDEO)
         val sequence = EditedMediaItemSequence.Builder(trackTypes)
+        var cursorUs = 0L
         for (segment in plan.mainVideo) {
             when (segment) {
                 is Gap -> sequence.addGap(segment.durationUs)
-                is VisualClip -> sequence.addItem(visualItem(segment))
+                is VisualClip -> sequence.addItem(visualItem(segment, cursorUs))
             }
+            cursorUs += segment.durationUs
         }
         return sequence.build()
     }
@@ -170,10 +175,11 @@ internal class Media3CompositionBuilder(
         return visualItem(still, uri, TransitionEffect(listOf(hold.window), onTop = false))
     }
 
-    private fun visualItem(clip: VisualClip): EditedMediaItem =
-        visualItem(clip, uriByMedia.getValue(clip.source), clip.transitions.takeIf { it.isNotEmpty() }?.let { TransitionEffect(it, onTop = true) })
+    private fun visualItem(clip: VisualClip, clipStartUs: Long): EditedMediaItem =
+        visualItem(clip, uriByMedia.getValue(clip.source), clip.transitions.takeIf { it.isNotEmpty() }?.let { TransitionEffect(it, onTop = true) }, clipStartUs, liveFramings[clip.itemId])
 
-    private fun visualItem(clip: VisualClip, uri: Uri, transition: TransitionEffect?): EditedMediaItem {
+    // A partner piece carries one fixed framing (its clip's look at the cut, P4-16), so it needs no start time and no live place.
+    private fun visualItem(clip: VisualClip, uri: Uri, transition: TransitionEffect?, clipStartUs: Long = 0L, live: LiveFraming? = null): EditedMediaItem {
         val mediaItem = MediaItem.Builder().setUri(uri)
         if (clip.isStill) {
             // Media3 treats an item as a photo only when it has an image duration (required since 1.8).
@@ -187,7 +193,7 @@ internal class Media3CompositionBuilder(
             // The output rate for photos; a ceiling that drops extra frames from faster videos.
             .setFrameRate(frameRate)
             .setClipSpeed(clip.speed, clip.retime)
-            .setEffects(Effects(audioProcessors, framingOf(clip).effects() + listOfNotNull(transition)))
+            .setEffects(Effects(audioProcessors, framingOf(clip, clipStartUs, live).effects() + listOfNotNull(transition)))
         // A photo's length comes from its image duration.
         if (!clip.isStill) item.setSourceDuration(clip.source, clip.trimOutUs)
         return item.build()

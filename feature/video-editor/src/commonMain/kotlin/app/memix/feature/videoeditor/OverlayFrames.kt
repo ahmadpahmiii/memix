@@ -1,5 +1,6 @@
 package app.memix.feature.videoeditor
 
+import app.memix.core.model.project.ClipGeometry
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -44,7 +45,7 @@ class OverlayFrames internal constructor(
     /** Asks for [overlay]'s frame at [playheadUs], [longSidePx] on its long side (its drawn size), unless that picture is already here or on its way. */
     internal fun want(overlay: OverlayUi, playheadUs: Long, longSidePx: Int) {
         val timeUs = overlay.sourceTimeAt(playheadUs)
-        val key = Key(overlay.media, timeUs, longSidePx)
+        val key = Key(overlay.media, timeUs, longSidePx, overlay.geometry)
         if (key in failed) return
         val here = frames[overlay.itemId]
         if (here?.key == key) {
@@ -56,7 +57,8 @@ class OverlayFrames internal constructor(
         loading.remove(overlay.itemId)?.cancel()
         pending[overlay.itemId] = key
         loading[overlay.itemId] = scope.launch {
-            val read = reader.frame(overlay.media, timeUs, longSidePx) as? Outcome.Success
+            // Turned, mirrored and cropped like the overlay (P4-16), so the stand-in under a finger is the picture the preview drew.
+            val read = reader.frame(overlay.media, timeUs, longSidePx, overlay.geometry) as? Outcome.Success
             if (read == null) {
                 failed += key
                 return@launch
@@ -82,11 +84,11 @@ class OverlayFrames internal constructor(
 
     /**
      * Whether [overlay] can be drawn by the stand-in at [playheadUs]: the picture held is its frame at that time, from its current
-     * source, so the preview may hide it. A picture from another time or an old trim isn't ready.
+     * source and geometry, so the preview may hide it. A picture from another time, an old trim or an old crop isn't ready.
      */
     fun isReady(overlay: OverlayUi, playheadUs: Long): Boolean {
         val held = frames[overlay.itemId]?.key ?: return false
-        return held.media == overlay.media && held.timeUs == overlay.sourceTimeAt(playheadUs)
+        return held.media == overlay.media && held.geometry == overlay.geometry && held.timeUs == overlay.sourceTimeAt(playheadUs)
     }
 
     override fun close() {
@@ -100,7 +102,7 @@ class OverlayFrames internal constructor(
         while (frames.size > MAX_FRAMES) frames.remove(frames.keys.first())
     }
 
-    private data class Key(val media: MediaRef, val timeUs: Long, val longSidePx: Int)
+    private data class Key(val media: MediaRef, val timeUs: Long, val longSidePx: Int, val geometry: ClipGeometry)
 
     private class Frame(val key: Key, val image: ImageBitmap)
 

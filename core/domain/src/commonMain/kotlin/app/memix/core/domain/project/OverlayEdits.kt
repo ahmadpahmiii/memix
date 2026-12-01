@@ -1,6 +1,9 @@
 package app.memix.core.domain.project
 
 import app.memix.core.model.project.BoxSize
+import app.memix.core.model.project.ClipFrameCatalog
+import app.memix.core.model.project.isFramed
+import app.memix.core.model.project.shownSize
 import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.MediaRef
@@ -171,9 +174,9 @@ fun Project.overlayStackAt(itemId: String, atUs: Long): OverlayLayerPosition? {
     return if (index < 0) null else OverlayLayerPosition(layer = shown.size - index, count = shown.size)
 }
 
-/** Overlay [clip]'s picture fitted inside a canvas [canvas] at scale 1, in canvas pixels; empty when its size isn't known. */
+/** Overlay [clip]'s picture (after its crop and turns, P4-16) fitted inside a canvas [canvas] at scale 1, in canvas pixels; empty when its size isn't known. */
 fun overlayBoxAtScaleOne(clip: MediaClip, canvas: PixelSize): BoxSize =
-    clip.source.pixelSize?.let { fittedImageSize(it, canvas) } ?: BoxSize(0f, 0f)
+    clip.shownSize?.let { fittedImageSize(it, canvas) } ?: BoxSize(0f, 0f)
 
 /** The overlay's box on [canvas] at [scale]: its turned bounds, in canvas pixels. */
 internal fun MediaClip.overlayBoundsOn(canvas: PixelSize, scale: Float): BoxSize {
@@ -186,7 +189,7 @@ internal fun MediaClip.overlayBoundsOn(canvas: PixelSize, scale: Float): BoxSize
  * smallest size [OverlayCatalog.RATIO_CHANGE_SHRINK_FLOOR]. An overlay whose picture size isn't known keeps its place.
  */
 internal fun MediaClip.keptInside(old: PixelSize, new: PixelSize): MediaClip {
-    if (source.pixelSize == null) return this
+    if (shownSize == null) return this
     val kept = keptTransform(old, new)
     // Every keyframe's look follows the same rule, with its own turn (spec P4-02b → Ratio change).
     val keptKeyframes = keyframes.withTransformsKept { at -> copy(transform = at).keptTransform(old, new) }
@@ -195,3 +198,21 @@ internal fun MediaClip.keptInside(old: PixelSize, new: PixelSize): MediaClip {
 
 private fun MediaClip.keptTransform(old: PixelSize, new: PixelSize): Transform =
     transform.keptInside(old, new, OverlayCatalog.RATIO_CHANGE_SHRINK_FLOOR, marginOfShortSide = 0f) { canvas, scale -> overlayBoundsOn(canvas, scale) }
+
+/**
+ * This main clip after a ratio change from [old] to [new] (spec P4-16 → Ratio change): a clip at the standard place needs nothing; a moved, sized or turned
+ * one follows the photo layers' rule on its drawn box ([mainClipBox]), so fully inside stays inside and a partly outside one keeps its center and scale.
+ * Every keyframe's look follows the same rule with its own turn.
+ */
+internal fun MediaClip.keptFramedInside(old: PixelSize, new: PixelSize): MediaClip {
+    if (!isFramed || shownSize == null) return this
+    val kept = transform.keptMainInside(this, old, new)
+    val keptKeyframes = keyframes.withTransformsKept { at -> at.keptMainInside(this, old, new) }
+    return if (kept == transform && keptKeyframes == keyframes) this else copy(transform = kept, keyframes = keptKeyframes)
+}
+
+private fun Transform.keptMainInside(clip: MediaClip, old: PixelSize, new: PixelSize): Transform =
+    keptInside(old, new, ClipFrameCatalog.RATIO_CHANGE_SHRINK_FLOOR, marginOfShortSide = 0f) { canvas, scale ->
+        val box = mainClipBox(clip, canvas)
+        turnedBounds(BoxSize(box.first * scale, box.second * scale), rotationDegrees)
+    }

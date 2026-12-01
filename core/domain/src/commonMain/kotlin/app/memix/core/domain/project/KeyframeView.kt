@@ -47,8 +47,8 @@ fun Project.keyframedItem(itemId: String): KeyframedItem? {
     val isVideo = item is MediaClip && item.source.kind == MediaKind.VIDEO
     val properties = when (item) {
         is AudioClip -> KeyframeProperties(position = false, opacity = false, volume = true)
-        // A main clip's own framing is drawn with P4-16, so until then only its volume moves.
-        is MediaClip -> if (track.kind == TrackKind.OVERLAY) KeyframeProperties(true, true, isVideo) else KeyframeProperties(false, false, isVideo)
+        // A main clip's framing (P4-16) is its position, size and turn; it has no opacity.
+        is MediaClip -> if (track.kind == TrackKind.OVERLAY) KeyframeProperties(true, true, isVideo) else KeyframeProperties(position = true, opacity = false, volume = isVideo)
         is TextItem, is StickerItem -> KeyframeProperties(position = true, opacity = false, volume = false)
         else -> KeyframeProperties(false, false, false)
     }

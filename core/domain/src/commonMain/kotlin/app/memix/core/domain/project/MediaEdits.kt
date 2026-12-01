@@ -3,6 +3,8 @@ package app.memix.core.domain.project
 import app.memix.core.domain.media.newMainClip
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.MediaClip
+import app.memix.core.model.project.ClipGeometry
+import app.memix.core.model.project.withGeometry
 import app.memix.core.model.project.SpeedSound
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.MediaRef
@@ -71,7 +73,7 @@ fun Project.replaceFit(itemId: String, media: MediaRef): ReplaceFit? {
 
 /**
  * Swaps main clip [itemId]'s picture for [media], used from its start for the clip's length. The clip keeps its id,
- * start, length, place and volume, and nothing else in the project changes. A clip whose sound was detached gets its
+ * start, length, place, volume, Fit or Fill, framing and look; its crop, turns and mirrors go (they described the old picture, P4-16 D6). Nothing else in the project changes. A clip whose sound was detached gets its
  * new sound attached at 0%: the detached audio clip stays as it is and goes on playing, so the slot sounds the same.
  * Returns this project when [media] doesn't fit ([replaceFit]).
  */
@@ -88,7 +90,8 @@ fun Project.replaceClipMedia(itemId: String, media: MediaRef): Project {
         trimOutUs = if (media.kind == MediaKind.VIDEO) clip.videoSpanUs() else clip.durationUs,
         audioDetached = false,
         volume = if (clip.audioDetached) 0f else clip.volume,
-    )
+    // The crop, turns and mirrors described the old picture (spec P4-16 D6); Fit or Fill, framing and the color look stay.
+    ).withGeometry(ClipGeometry.NONE)
     return replaceTrack(track.copy(items = track.items.map { if (it.id == itemId) replaced else it }))
 }
 
