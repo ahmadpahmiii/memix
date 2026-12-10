@@ -114,6 +114,7 @@ import app.memix.core.designsystem.component.Button
 import app.memix.core.designsystem.component.ButtonVariant
 import memix.feature.photo_editor.generated.resources.edit_remove_cutout
 import memix.feature.photo_editor.generated.resources.tool_remove_bg
+import memix.feature.photo_editor.generated.resources.explain_sticker_animated_max
 import memix.feature.photo_editor.generated.resources.tool_stickers
 import memix.feature.photo_editor.generated.resources.edit_add_sticker
 import memix.feature.photo_editor.generated.resources.a11y_sticker_added
@@ -257,7 +258,9 @@ fun PhotoEditorScreen(
     val entry = state.textEntry
     val entryField = remember(entry?.serial) { TextFieldState(entry?.initialText.orEmpty(), TextRange(entry?.initialText.orEmpty().length)) }
     val scope = rememberCoroutineScope()
-    val bitmaps = remember(imageSource, imageTools) { SceneBitmaps(imageSource, imageTools, scope) }
+    // The system's "remove animations" opens the canvas paused on the first frame (WCAG 2.2.2, spec P4-12); the Pause / Play control starts it.
+    val animationsOff = MemixTheme.reduceMotion
+    val bitmaps = remember(imageSource, imageTools) { SceneBitmaps(imageSource, imageTools, scope).also { it.animations.startWith(playing = !animationsOff) } }
     DisposableEffect(bitmaps) { onDispose { bitmaps.release() } }
     val thumbnails = remember(imageSource) { SceneThumbnails(imageSource, scope) }
     val filterThumbnails = remember(imageSource, imageTools) { FilterThumbnails(imageSource, imageTools, scope) }
@@ -321,7 +324,7 @@ fun PhotoEditorScreen(
         }
         CropOverlay(state, bitmaps, onIntent)
         CutOutOverlay(state, bitmaps, onIntent)
-        StickersSheet(state, bitmaps, onIntent)
+        StickersSheet(state, imageSource, onIntent)
         PhotoExportSheet(
             state.exportSheet,
             onIntent = { onIntent(PhotoEditorIntent.Export(it)) },
@@ -763,6 +766,7 @@ private fun explanationText(explanation: PhotoExplanation): String = stringResou
         PhotoExplanation.CENSOR_MIN -> Res.string.explain_censor_min
         PhotoExplanation.CENSOR_MAX -> Res.string.explain_censor_max
         PhotoExplanation.EXPORT_EMPTY -> Res.string.explain_photo_export_empty
+        PhotoExplanation.STICKER_ANIMATED_MAX -> Res.string.explain_sticker_animated_max
         PhotoExplanation.EXPORT_BUSY -> Res.string.explain_photo_export_busy
         PhotoExplanation.EXPORT_NO_SPACE -> Res.string.explain_photo_export_no_space
         PhotoExplanation.MAKE_VIDEO_FAILED -> Res.string.make_video_fail

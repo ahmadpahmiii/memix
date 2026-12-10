@@ -4,6 +4,10 @@ import app.memix.core.domain.Logger
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.project.SaveProjectUseCase
 import app.memix.core.model.project.ArgbColor
+import app.memix.core.model.project.ImageLayer
+import app.memix.core.model.project.Layer
+import app.memix.core.model.project.PhotoScene
+import app.memix.core.model.project.StickerLayer
 import app.memix.core.model.project.BoxCorners
 import app.memix.core.model.project.CaptionBox
 import app.memix.core.model.project.TextAnim
@@ -102,6 +106,7 @@ internal class EditorCheckProjects : KoinComponent {
     private fun build(name: String): Project? = PhotoCheckProjects.build(name) ?: when (name) {
         STICKER_CHECK -> stickerMedia?.let(::stickerCheck)
         STICKER_LOOP_CHECK -> stickerMedia?.let(::stickerLoopCheck)
+        PHOTO_GIF_CHECK -> stickerMedia?.let(::photoGifCheck)
         EXPORT_CHECK -> ExportCheckProject.build()
         PREVIEW_CHECK -> previewCheck()
         PREVIEW_ERROR -> previewError()
@@ -501,6 +506,31 @@ internal class EditorCheckProjects : KoinComponent {
     }
 
     /**
+     * The P4-12b photo GIF scene `photo-gif-check` (spec docs/ux/specs/P4-12-stickers-in-video.md → Measured: Photo GIF export): a 4:5 canvas with the grid picture, the numbered
+     * `sticker-loop-check` (12 frames of 100 ms, 1.2 s loop) at scale 2 in the middle, the bouncing ball and the pulsing heart (other loops, so the GIF is the longest of them), a
+     * still skull, and a caption. Open it in the photo editor (Pause / Play), export JPG, PNG and GIF, and compare frame 0 of the GIF with the PNG.
+     */
+    private fun photoGifCheck(media: StickerSceneMedia): Project {
+        fun sticker(id: String, source: MediaRef, centerX: Float, centerY: Float, scale: Float) = StickerLayer(id, source, Transform(centerX, centerY, scale))
+        val layers = listOf<Layer>(
+            ImageLayer("gif-photo", maskGrid, Transform()),
+            sticker("gif-loop", media.loop, 0.5f, 0.45f, 2f),
+            sticker("gif-ball", media.ballGif, 0.25f, 0.8f, 1f),
+            sticker("gif-heart", media.heartGif, 0.75f, 0.8f, 1f),
+            sticker("gif-skull", media.skull, 0.85f, 0.12f, 0.5f),
+        )
+        return Project(
+            id = PHOTO_GIF_CHECK,
+            type = ProjectType.PHOTO,
+            name = "Editor check: $PHOTO_GIF_CHECK",
+            canvas = Canvas(CanvasRatio.RATIO_4_5, 1080, 1350, CanvasBackground.Solid(ArgbColor(0xFF000000))),
+            photo = PhotoScene(layers),
+            createdAtEpochUs = 1_793_102_400_000_000L,
+            updatedAtEpochUs = 1_793_102_400_000_000L,
+        )
+    }
+
+    /**
      * The P4-12a sync scene (spec → Measured): the 6 s grid picture and the numbered sticker `sticker-loop-check` (12 frames of 100 ms, the number burned in) placed at 0.5 s for
      * 4.8 s (four loops). The frame shown at timeline time t is the number floor(((t - 0.5) mod 1.2) / 0.1), in the paused, stepped preview and in the export.
      */
@@ -805,12 +835,13 @@ internal class EditorCheckProjects : KoinComponent {
         const val TEXT_ANIM_CHECK = "text-anim-check"
         const val STICKER_CHECK = "sticker-check"
         const val STICKER_LOOP_CHECK = "sticker-loop-check"
-        private val STICKER_SCENES = setOf(STICKER_CHECK, STICKER_LOOP_CHECK)
+        const val PHOTO_GIF_CHECK = "photo-gif-check"
+        private val STICKER_SCENES = setOf(STICKER_CHECK, STICKER_LOOP_CHECK, PHOTO_GIF_CHECK)
         private val FILTER_SCENES = setOf(FILTERS_CHECK, FILTERS_MIXED)
         private val NAMES = listOf(
             EXPORT_CHECK, PREVIEW_CHECK, PREVIEW_ERROR, MISSING_MEDIA, EMPTY, TIMELINE_CHECK, TIMELINE_TRACKS, HOUR_LONG, SOUND_SYNC, TEXT_CHECK,
             TEXT_SHADOW_CHECK, CANVAS_CHECK, CANVAS_IMAGE_CHECK, OVERLAY_CHECK, OVERLAY_PERF, KEYFRAME_CHECK, GREENSCREEN_CHECK, GREENSCREEN_MAIN, MASK_CHECK, MASK_MAIN, FILTERS_CHECK, FILTERS_MIXED, EFFECTS_CHECK, STACK_TWO, STACK_TWO_REVERSE,
-            TRANSITIONS_CHECK, TRANSITIONS_HOLD, TRANSITIONS_PHOTOS, TRANSITIONS_SET, SPEED_CHECK, SPEED_PLAIN, SPEED_OVERLAY, SPEED_CURVE_CHECK, REVERSE_CHECK, REVERSE_PLAIN, REVERSE_LONG, FRAMING_CHECK, TEXT_ANIM_CHECK, STICKER_CHECK, STICKER_LOOP_CHECK,
+            TRANSITIONS_CHECK, TRANSITIONS_HOLD, TRANSITIONS_PHOTOS, TRANSITIONS_SET, SPEED_CHECK, SPEED_PLAIN, SPEED_OVERLAY, SPEED_CURVE_CHECK, REVERSE_CHECK, REVERSE_PLAIN, REVERSE_LONG, FRAMING_CHECK, TEXT_ANIM_CHECK, STICKER_CHECK, STICKER_LOOP_CHECK, PHOTO_GIF_CHECK,
         ) + PhotoCheckProjects.NAMES
         private const val SOUND_SYNC_PHOTOS = 4
         private const val TIMELINE_CHECK_CLIPS = 20

@@ -61,6 +61,11 @@ internal class SceneBitmaps(private val source: SceneImageSource, private val to
 
     override fun imageOf(path: String): SceneBitmap? = decoded[path]
 
+    /** The moving stickers (P4-12b): their clock and current frames. */
+    val animations = StickerAnimations(source, scope)
+
+    override fun stickerFrameOf(path: String): SceneBitmap? = animations.frameOf(path)
+
     // Edited layers' pictures (P2-04): geometry and color tools applied, one per layer, replaced as the edit or the size changes.
     private val processed = mutableStateMapOf<String, SceneBitmap>()
     private val processedFor = HashMap<String, ProcessedKey>()
@@ -104,20 +109,6 @@ internal class SceneBitmaps(private val source: SceneImageSource, private val to
         val prepared = preparedOf(cutOut) ?: return null
         return cutOutPicture(picture, prepared, tools)?.image
     }
-
-    // The Stickers sheet's thumbnails, one per file at about 128 px, kept while the sheet is open (spec P2-14 → Layout).
-    private val stickerThumbs = HashMap<String, SceneBitmap?>()
-
-    /** The thumbnail of store sticker [path], or null when it can't be read (a missing tile). */
-    suspend fun stickerThumbnail(path: String): ImageBitmap? {
-        if (path in stickerThumbs) return stickerThumbs[path]?.image
-        val decoded = source.decode(path, STICKER_THUMB_PX, SceneImageUse.SCREEN)
-        stickerThumbs[path] = decoded
-        return decoded?.image
-    }
-
-    /** Lets go of the sheet's thumbnails; it closed. */
-    fun releaseStickerThumbnails() = stickerThumbs.clear()
 
     /** [cut] (from [cutOutPreview]) as a trimmed sticker PNG, at most [CutOutCatalog.STICKER_LONG_SIDE_PX] on its long side. */
     suspend fun stickerPng(cut: ImageBitmap): StickerPng = stickerPng(cut, CutOutCatalog.STICKER_LONG_SIDE_PX, tools)
@@ -173,10 +164,10 @@ internal class SceneBitmaps(private val source: SceneImageSource, private val to
 
     /** Lets go of every bitmap; the editor is closing. */
     fun release() {
+        animations.release()
         processed.clear()
         processedFor.clear()
         masks.clear()
-        stickerThumbs.clear()
         rawPicture = null
         jobs.values.forEach(Job::cancel)
         jobs.clear()
@@ -270,4 +261,3 @@ internal fun processRequests(layers: List<SceneLayerUi>, canvas: Canvas, frameWi
     }
 
 private const val LIVE_LONG_SIDE_PX = 640
-private const val STICKER_THUMB_PX = 128

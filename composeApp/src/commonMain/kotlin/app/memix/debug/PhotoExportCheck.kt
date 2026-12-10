@@ -17,7 +17,7 @@ import org.koin.core.component.inject
 /**
  * The debug photo-export hook (spec docs/ux/specs/P2-08-photo-export.md → Requests 9; builds with hand checks): exports a saved
  * photo project through the same [PhotoRenderer] the sheet uses, so QA can run the measurements without tapping:
- * `--es memix.exportPhoto <project id> --es memix.exportPhotoFormat jpg|png --ei memix.exportPhotoQuality 90
+ * `--es memix.exportPhoto <project id> --es memix.exportPhotoFormat jpg|png|gif --ei memix.exportPhotoQuality 90
  * --ei memix.exportShortSide 1080|2160 --es memix.exportPhotoTo cache|gallery|clipboard --ez memix.exportWatermarkFree true`.
  * `cache` (the default) writes to `cache/photo-exports/` for the steps to pull; logcat tag [TAG].
  */
@@ -26,11 +26,15 @@ class PhotoExportCheck : KoinComponent {
     private val getProject: GetProjectUseCase by inject()
     private val logger: Logger by inject()
 
-    /** [format] is "png" or anything else for JPG; [quality] and [shortSidePx] 0 mean the sheet's defaults; [to] is "gallery", "clipboard" or anything else for the cache. */
+    /** [format] is "png", "gif" (480 px unless a short side is given) or anything else for JPG; [quality] and [shortSidePx] 0 mean the sheet's defaults; [to] is "gallery", "clipboard" or anything else for the cache. */
     suspend fun run(projectId: String, format: String?, quality: Int, shortSidePx: Int, to: String?, watermark: Boolean) {
-        val exportFormat = if (format == "png") PhotoExportFormat.PNG else PhotoExportFormat.JPG
+        val exportFormat = when (format) {
+            "png" -> PhotoExportFormat.PNG
+            "gif" -> PhotoExportFormat.GIF
+            else -> PhotoExportFormat.JPG
+        }
         val exportQuality = quality.takeIf { it > 0 } ?: PhotoExportCatalog.DEFAULT_QUALITY
-        val exportSide = shortSidePx.takeIf { it > 0 } ?: PhotoExportCatalog.DEFAULT_SHORT_SIDE_PX
+        val exportSide = shortSidePx.takeIf { it > 0 } ?: PhotoExportCatalog.defaultShortSideFor(exportFormat)
         val destination = when (to) {
             "gallery" -> PhotoDestination.GALLERY
             "clipboard" -> PhotoDestination.CLIPBOARD_FILE

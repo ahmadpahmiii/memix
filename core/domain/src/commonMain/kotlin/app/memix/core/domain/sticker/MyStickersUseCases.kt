@@ -10,8 +10,8 @@ import app.memix.core.model.project.MediaRef
 import kotlin.uuid.Uuid
 
 /**
- * The PNG stickers in the [StickerStore], newest first; the paths are relative to the files directory. The photo editor and the WhatsApp builder list this: a GIF or a WebP
- * waits for P4-12b, which lets the photo editor play them. Main-safe.
+ * The PNG (still) stickers in the [StickerStore], newest first; the paths are relative to the files directory. The WhatsApp builder lists this and nothing else: its packs
+ * are static, so a GIF or an animated WebP is never offered (spec docs/ux/specs/P4-12-stickers-in-video.md → The WhatsApp builder). Main-safe.
  */
 class ListStickersUseCase(private val mediaFiles: MediaFiles) {
     suspend operator fun invoke(): List<String> =

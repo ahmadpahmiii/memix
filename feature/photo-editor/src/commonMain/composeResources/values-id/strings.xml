@@ -190,17 +190,9 @@
     <string name="explain_cutout_not_ready">Potongan belum siap.</string>
     <string name="explain_cutout_nothing">Hapus sebagian foto dengan tangan dulu.</string>
     <string name="tool_stickers">Stiker</string>
-    <string name="stickers_title">Stiker</string>
-    <string name="stickers_tab_mine">Stikerku</string>
     <string name="stickers_empty_title">Belum ada stiker</string>
     <string name="stickers_empty_body">Potong orang, hewan, atau benda dari foto dan simpan sebagai stiker. Stiker akan muncul di sini.</string>
     <string name="stickers_empty_action">Hapus latar belakang</string>
-    <string name="stickers_deleted">Stiker dihapus</string>
-    <string name="stickers_undo">Urungkan</string>
-    <string name="stickers_deleted_a11y">Stiker dihapus. Meme yang memakainya tidak terpengaruh.</string>
-    <string name="stickers_file_missing">File stiker ini hilang. Sentuh dan tahan untuk menghapusnya.</string>
-    <string name="stickers_add_failed">Tidak bisa menambahkan stiker. Kosongkan ruang lalu coba lagi.</string>
-    <string name="a11y_sticker_tile">Stiker %1$d dari %2$d</string>
     <string name="a11y_sticker_added">Stiker ditambahkan di depan</string>
     <string name="edit_add_sticker">Tambah stiker</string>
     <!-- Photo export (P2-08). Budgets and translator notes: docs/ux/specs/P2-08-photo-export.md -> Copy. JPG, PNG, px and Memix never translate. -->
@@ -241,4 +233,15 @@
     <string name="make_video_working">Membuat video…</string>
     <string name="make_video_fail">Meme video tidak bisa dibuat. Coba lagi.</string>
     <string name="make_video_fail_space">Meme video tidak bisa dibuat. Kosongkan ruang dan coba lagi.</string>
+    <!-- Animated stickers and GIF export (P4-12b, spec docs/ux/specs/P4-12-stickers-in-video.md -> Copy). Animated means the picture moves in a loop; GIF is a file type, never translated. In photo_export_gif_making a single % follows the number. -->
+    <string name="anim_pause">Jeda animasi</string>
+    <string name="anim_play">Putar animasi</string>
+    <string name="photo_export_anim_first_frame">Stiker bergerak tampil di frame pertama. Pilih GIF agar tetap bergerak.</string>
+    <string name="photo_export_gif_hint">Hingga 256 warna. Diputar berulang.</string>
+    <string name="photo_export_gif_cut">GIF hanya memuat 10 detik pertama.</string>
+    <string name="photo_export_gif_big">GIF ini besar dan sebagian aplikasi chat menolak file di atas 10 MB. Coba 480 px.</string>
+    <string name="photo_export_gif_making">Membuat GIF… %1$d%</string>
+    <string name="photo_export_gif_facts">%1$s · %2$s · %3$s</string>
+    <string name="photo_export_gif_seconds">%1$s dtk</string>
+    <string name="explain_sticker_animated_max">Empat stiker bergerak sekaligus adalah batasnya. Hapus satu dulu.</string>
 </resources>

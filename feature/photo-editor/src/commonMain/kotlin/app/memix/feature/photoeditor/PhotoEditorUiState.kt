@@ -45,6 +45,8 @@ import app.memix.core.model.project.PhotoFormat
 import app.memix.core.model.project.panelsFormatOf
 import app.memix.core.model.project.ImageLayer
 import app.memix.core.model.project.MediaOrigin
+import app.memix.core.ui.stickers.StickerSheetUi
+import app.memix.core.ui.stickers.StickerTileUi
 import app.memix.core.model.project.Layer
 import app.memix.core.model.project.PhotoCatalog
 import app.memix.core.model.project.RatioTerms
@@ -80,8 +82,12 @@ data class PhotoEditorUiState(
     val cropLayerId: String? = null,
     /** The cut-out screen over the editor (a mode, like Crop), or null (spec P2-07). */
     val cutOut: CutOutSessionUi? = null,
-    /** The Stickers sheet (spec docs/ux/specs/P2-14-sticker-picker.md), or null while it is closed. */
-    val stickers: StickersUi? = null,
+    /** The Stickers sheet (spec docs/ux/specs/P2-14-sticker-picker.md, P4-12: the one sheet of `:core:ui`), or null while it is closed. */
+    val stickerSheet: StickerSheetUi? = null,
+    /** Counts taps on Add from your files: the app opens the system file picker each time it changes (P4-12). */
+    val stickerPickRequest: Int = 0,
+    /** How many WhatsApp packs exist, or null where packs can't be made (the sheet's packs row is not shown) or until it is read (P2-09). */
+    val stickerPacksRow: Int? = null,
     /** Draw mode (spec P2-05): the Draw bar replaces the tool bar and a one-finger drag draws. Null when the mode is off. */
     val draw: DrawModeUi? = null,
     /** The brush for this visit's Draw sessions: it outlives a session, so the next one starts from the last color and size. */
@@ -163,7 +169,7 @@ data class PhotoEditorUiState(
      * never while a panel, the keyboard, Draw mode, the Crop or cut-out screen or the Stickers sheet takes the room.
      */
     val showsMakeVideoRow: Boolean
-        get() = scene != null && panel == null && textEntry == null && draw == null && cropLayerId == null && cutOut == null && stickers == null
+        get() = scene != null && panel == null && textEntry == null && draw == null && cropLayerId == null && cutOut == null && stickerSheet == null
 
     /** A picture's file is missing or can't be read, in a layer, a Panels cell or the background: an export leaves it out. */
     val hasMissingPicture: Boolean get() = missingLayerIds.isNotEmpty() || missingCells.isNotEmpty() || backgroundMissing
@@ -253,6 +259,8 @@ data class SceneLayerUi(
     val bubble: BubbleUi? = null,
     /** A censor's own parts; null for the other kinds. */
     val censor: CensorUi? = null,
+    /** A sticker whose picture moves (P4-12b): the Pause / Play control shows while one is on the canvas. */
+    val animated: Boolean = false,
     /** A drawing's strokes, for its row's thumbnail; empty for the other kinds. */
     val strokes: List<Stroke> = emptyList(),
     override val boxOffsetXPx: Float = 0f,
@@ -327,6 +335,7 @@ internal fun Layer.toUi(canvasSize: PixelSize, measure: (text: String, style: Ca
         boxHeightPx = box?.height ?: 0f,
         scaleRange = PhotoCatalog.scaleRangeOf(this),
         strokes = (this as? DrawingLayer)?.strokes.orEmpty(),
+        animated = (this as? StickerLayer)?.source?.animation?.let { it.frameCount > 1 } == true,
         censor = (this as? CensorLayer)?.let { CensorUi(it.mode, it.shape, it.strength, it.widthS, it.heightS) },
         bubble = (this as? BubbleLayer)?.let { BubbleUi(it.shape, it.fill, it.tailX, it.tailY, bubbleBody?.width ?: 0f, bubbleBody?.height ?: 0f) },
         boxOffsetXPx = bubbleBox?.offsetX ?: 0f,
@@ -471,6 +480,7 @@ enum class PhotoExplanation {
     CENSOR_MIN,
     CENSOR_MAX,
     EXPORT_EMPTY,
+    STICKER_ANIMATED_MAX,
     EXPORT_BUSY,
     EXPORT_NO_SPACE,
     MAKE_VIDEO_FAILED,
@@ -721,12 +731,26 @@ sealed interface PhotoEditorIntent {
 
     data object CloseStickers : PhotoEditorIntent
 
+    /** The sheet's tabs (My stickers, a pack). */
+    data class StickerTabSelected(val tabId: String) : PhotoEditorIntent
+
     /** A tile tap: the sticker lands on the canvas as one step. */
-    data class PickSticker(val path: String) : PhotoEditorIntent
+    data class StickerTilePicked(val tile: StickerTileUi) : PhotoEditorIntent
 
-    data class DeleteSticker(val path: String) : PhotoEditorIntent
+    /** Add from your files: the app opens the system picker. */
+    data object StickerImportTapped : PhotoEditorIntent
 
-    data object UndoDeleteSticker : PhotoEditorIntent
+    /** The picker's answer: the file picked, or null when nothing was. */
+    data class StickerFilePicked(val origin: MediaOrigin?) : PhotoEditorIntent
+
+    /** The phone has no file picker. */
+    data object StickerPickerUnavailable : PhotoEditorIntent
+
+    data class StickerTileDeleted(val tile: StickerTileUi) : PhotoEditorIntent
+
+    data object StickerDeleteUndone : PhotoEditorIntent
+
+    data object StickerPackRetry : PhotoEditorIntent
 
     /** The empty state's button: Remove background on the main photo when there is an image layer, else Add photo. */
     data object StickersEmptyAction : PhotoEditorIntent
@@ -923,27 +947,3 @@ enum class CutOutNotice { SAVED, EMPTY, ALREADY_SAVED, FAILED, NOT_READY, NOTHIN
 
 /** The status cards that end in Try again (spec → States). */
 enum class CutOutProblem { UNAVAILABLE, OFFLINE, MEMORY, SLOW }
-
-/**
- * The Stickers sheet's data (spec P2-14): the stickers of My stickers, newest first, as paths in the sticker store; [loaded] is false
- * until the list is read (the sheet shows nothing, not the empty state). Thumbnails are the sheet's own.
- */
-@Immutable
-data class StickersUi(
-    val items: ImmutableList<String> = persistentListOf(),
-    val loaded: Boolean = false,
-    /** How many WhatsApp packs exist, or null where packs can't be made (the row is not shown) or until it is read (P2-09). */
-    val packCount: Int? = null,
-    val toast: StickersToast? = null,
-    /** The sticker being copied into the project (taps wait; its tile keeps the pressed look), or null. */
-    val placing: String? = null,
-)
-
-sealed interface StickersToast {
-    /** [path] is waiting out its Undo window, [serial] tells two deletes of one tile apart. */
-    data class Deleted(val path: String, val serial: Long) : StickersToast
-
-    data object FileMissing : StickersToast
-
-    data object AddFailed : StickersToast
-}

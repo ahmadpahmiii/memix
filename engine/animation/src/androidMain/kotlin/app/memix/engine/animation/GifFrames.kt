@@ -125,13 +125,16 @@ internal class GifFrames private constructor(
         private const val DISPOSE_BACKGROUND = 2
         private const val DISPOSE_PREVIOUS = 3
 
-        /** Reads the frame table of [data], or null when it isn't a GIF this decoder can play. */
-        fun open(data: ByteArray): GifFrames? {
+        /**
+         * Reads the frame table of [data], or null when it isn't a GIF this decoder can play. A picture whose long side is over [maxLongSidePx] is refused: stickers keep the
+         * animation limit, the GIFs the app made itself (the Exported screen, P4-12b) a higher one.
+         */
+        fun open(data: ByteArray, maxLongSidePx: Int = StickerAnimationCatalog.MAX_ANIMATED_LONG_SIDE_PX): GifFrames? {
             if (data.size < SCREEN_END) return null
             val width = data.u16(6)
             val height = data.u16(8)
             // The screen is the picture's size: refuse one over the animation limit before anything is allocated from it.
-            if (width <= 0 || height <= 0 || maxOf(width, height) > StickerAnimationCatalog.MAX_ANIMATED_LONG_SIDE_PX) return null
+            if (width <= 0 || height <= 0 || maxOf(width, height) > maxLongSidePx) return null
             val screenFlags = data.u8(10)
             var at = SCREEN_END
             val globalPalette = if (screenFlags and 0x80 != 0) readPalette(data, at, 1 shl ((screenFlags and 0x07) + 1)).also { at += it.size * 3 } else null

@@ -190,17 +190,9 @@
     <string name="explain_cutout_not_ready">O recorte ainda não está pronto.</string>
     <string name="explain_cutout_nothing">Primeiro apague uma parte da foto à mão.</string>
     <string name="tool_stickers">Figurinhas</string>
-    <string name="stickers_title">Figurinhas</string>
-    <string name="stickers_tab_mine">Minhas figurinhas</string>
     <string name="stickers_empty_title">Ainda sem figurinhas</string>
     <string name="stickers_empty_body">Recorte uma pessoa, bicho ou objeto de uma foto e salve como figurinha. Ela aparecerá aqui.</string>
     <string name="stickers_empty_action">Remover o fundo</string>
-    <string name="stickers_deleted">Figurinha excluída</string>
-    <string name="stickers_undo">Desfazer</string>
-    <string name="stickers_deleted_a11y">Figurinha excluída. Memes que a usam não são afetados.</string>
-    <string name="stickers_file_missing">O arquivo desta figurinha sumiu. Toque e segure para excluí-la.</string>
-    <string name="stickers_add_failed">Não foi possível adicionar a figurinha. Libere espaço e tente de novo.</string>
-    <string name="a11y_sticker_tile">Figurinha %1$d de %2$d</string>
     <string name="a11y_sticker_added">Figurinha adicionada na frente</string>
     <string name="edit_add_sticker">Adicionar figurinha</string>
     <!-- Photo export (P2-08). Budgets and translator notes: docs/ux/specs/P2-08-photo-export.md -> Copy. JPG, PNG, px and Memix never translate. -->
@@ -243,4 +235,15 @@
     <string name="make_video_working">Criando vídeo…</string>
     <string name="make_video_fail">Não foi possível criar o meme de vídeo. Tente de novo.</string>
     <string name="make_video_fail_space">Não foi possível criar o meme de vídeo. Libere espaço e tente de novo.</string>
+    <!-- Animated stickers and GIF export (P4-12b, spec docs/ux/specs/P4-12-stickers-in-video.md -> Copy). Animated means the picture moves in a loop; GIF is a file type, never translated. In photo_export_gif_making a single % follows the number. -->
+    <string name="anim_pause">Pausar animação</string>
+    <string name="anim_play">Reproduzir animação</string>
+    <string name="photo_export_anim_first_frame">As figurinhas animadas ficam no primeiro quadro. Escolha GIF para movê-las.</string>
+    <string name="photo_export_gif_hint">Até 256 cores. Toca em loop.</string>
+    <string name="photo_export_gif_cut">Em um GIF só cabem os primeiros 10 segundos.</string>
+    <string name="photo_export_gif_big">Este GIF é grande e alguns apps de chat recusam arquivos acima de 10 MB. Tente 480 px.</string>
+    <string name="photo_export_gif_making">Criando GIF… %1$d%</string>
+    <string name="photo_export_gif_facts">%1$s · %2$s · %3$s</string>
+    <string name="photo_export_gif_seconds">%1$s s</string>
+    <string name="explain_sticker_animated_max">Quatro figurinhas em movimento ao mesmo tempo é o máximo. Remova uma antes.</string>
 </resources>

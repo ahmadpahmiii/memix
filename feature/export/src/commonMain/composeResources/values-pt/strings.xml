@@ -34,4 +34,7 @@
     <!-- Photo Exported screen (P2-08). -->
     <string name="photo_export_saved">Salvo na sua galeria · %1$s · %2$s</string>
     <string name="photo_export_result_a11y">Sua imagem exportada</string>
+    <!-- P4-12b: the Exported screen's saved GIF is one button; its spoken action is Pause while it plays and Play while it is paused. -->
+    <string name="a11y_gif_pause">Pausar</string>
+    <string name="a11y_gif_play">Reproduzir</string>
 </resources>

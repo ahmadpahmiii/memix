@@ -38,7 +38,22 @@ import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.component.Button
 import app.memix.core.designsystem.component.ButtonVariant
 import app.memix.core.designsystem.component.IconButton
+import app.memix.core.ui.scene.AnimatedPicture
 import app.memix.core.ui.scene.SavedPictureSource
+import app.memix.core.designsystem.MemixTheme
+import app.memix.core.model.project.PhotoExportFormat
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.semantics.Role
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
+import kotlinx.coroutines.flow.first
+import memix.feature.export.generated.resources.a11y_gif_pause
+import memix.feature.export.generated.resources.a11y_gif_play
 import kotlin.math.max
 import memix.feature.export.generated.resources.Res
 import memix.feature.export.generated.resources.export_back_to_editor
@@ -123,11 +138,53 @@ private fun SavedPicture(picture: SavedPictureUi, pictures: SavedPictureSource) 
             .background(MemixColors.stage)
             .semantics { contentDescription = description }
         val image = decoded
-        if (image != null) {
+        if (picture.format == PhotoExportFormat.GIF) {
+            LoopingPicture(picture.location, pictures, longSidePx, image, shape)
+        } else if (image != null) {
             Image(image, contentDescription = null, modifier = shape, contentScale = ContentScale.Fit)
         } else {
             // The frame holds its place while the picture is decoded, so nothing jumps when it arrives.
             Box(shape)
         }
     }
+}
+
+// The saved GIF playing in a loop at the size it is shown (spec P4-12 -> Exported screen, photo, GIF): the whole picture is the Pause / Play target (SC 2.2.2), and with the
+// system's animations off it stays on the first frame until Play. Until the frames are open the still first frame holds the place.
+@Composable
+private fun LoopingPicture(location: String, pictures: SavedPictureSource, longSidePx: Int, firstFrame: ImageBitmap?, shape: Modifier) {
+    val animation by produceState<AnimatedPicture?>(null, location) {
+        val opened = pictures.openAnimation(location)
+        value = opened
+        awaitDispose { opened?.close() }
+    }
+    val animationsOff = MemixTheme.reduceMotion
+    var playing by remember { mutableStateOf(!animationsOff) }
+    var frame by remember(location) { mutableStateOf<ImageBitmap?>(null) }
+    val isPlaying = rememberUpdatedState(playing)
+    LaunchedEffect(animation, longSidePx) {
+        val opened = animation ?: return@LaunchedEffect
+        var elapsedBeforeUs = 0L
+        var resumedAt: TimeMark? = null
+        var shownIndex = -1
+        while (true) {
+            if (isPlaying.value && resumedAt == null) resumedAt = TimeSource.Monotonic.markNow()
+            if (!isPlaying.value && resumedAt != null) {
+                elapsedBeforeUs += resumedAt.elapsedNow().inWholeMicroseconds
+                resumedAt = null
+            }
+            val index = opened.timeline.frameAtLoopPosition(elapsedBeforeUs + (resumedAt?.elapsedNow()?.inWholeMicroseconds ?: 0L))
+            if (index != shownIndex) {
+                opened.frame(index, longSidePx)?.let {
+                    frame = it.image
+                    shownIndex = index
+                }
+            }
+            if (isPlaying.value) withFrameNanos { } else snapshotFlow { isPlaying.value }.first { it }
+        }
+    }
+    val action = stringResource(if (playing) Res.string.a11y_gif_pause else Res.string.a11y_gif_play)
+    val shown = frame ?: firstFrame
+    val tap = shape.clickable(interactionSource = null, indication = null, onClickLabel = action, role = Role.Button) { playing = !playing }
+    if (shown != null) Image(shown, contentDescription = null, modifier = tap, contentScale = ContentScale.Fit) else Box(tap)
 }

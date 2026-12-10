@@ -20,12 +20,15 @@ class StickerPicture private constructor(
     val widthPx: Int,
     val heightPx: Int,
     /** Which frame shows when; null for a still. */
-    private val timeline: FrameTimeline?,
+    val timeline: FrameTimeline?,
     private val animated: AnimatedFrames?,
     private val still: Bitmap?,
 ) {
     /** The picture to draw at timeline time [timeUs] for a sticker that starts at [startUs] with loop phase [trimInUs]; null when it can't be decoded. Reused by the next call. */
     fun frameAt(timeUs: Long, startUs: Long, trimInUs: Long): Bitmap? = animated?.frame(indexAt(timeUs, startUs, trimInUs)) ?: still
+
+    /** Frame [index] by number (an animation), or the still; reused by the next call. Null when it can't be decoded. */
+    fun frame(index: Int): Bitmap? = animated?.frame(index) ?: still
 
     /** The index of the frame that shows at [timeUs]; 0 for a still. The overlay redraws only when this changes. */
     fun indexAt(timeUs: Long, startUs: Long, trimInUs: Long): Int = timeline?.frameAt(timeUs, startUs, trimInUs) ?: 0
@@ -44,6 +47,26 @@ class StickerPicture private constructor(
             openUnguarded(file, maxStillLongSidePx)
         } catch (e: RuntimeException) {
             // A damaged or hostile file (a short read, a bad index) is a sticker that isn't drawn, never a crash of the preview or the export.
+            null
+        } catch (e: OutOfMemoryError) {
+            null
+        }
+
+        /**
+         * Opens the animated GIF whose bytes are [bytes], a file the app made itself (the Exported screen's loop): the long side may be up to [maxLongSidePx], not the sticker
+         * limit. Null when it isn't a GIF with more than one frame, or can't be decoded.
+         */
+        fun openOwnGif(bytes: ByteArray, maxLongSidePx: Int): StickerPicture? = try {
+            val facts = StickerFileFacts.read(bytes)?.takeIf { it.format == StickerFormat.GIF && it.isAnimated }
+            val frames = facts?.let { GifFrames.open(bytes, maxLongSidePx) }
+            val timeline = facts?.timeline()
+            if (frames == null || timeline == null || frames.frameCount != timeline.frameCount) {
+                frames?.close()
+                null
+            } else {
+                StickerPicture(frames.widthPx, frames.heightPx, timeline, frames, still = null)
+            }
+        } catch (e: RuntimeException) {
             null
         } catch (e: OutOfMemoryError) {
             null

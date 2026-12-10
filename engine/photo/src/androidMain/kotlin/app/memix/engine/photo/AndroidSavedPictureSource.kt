@@ -6,7 +6,9 @@ import android.net.Uri
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import app.memix.core.domain.Logger
+import app.memix.core.ui.scene.AnimatedPicture
 import app.memix.core.ui.scene.SavedPictureSource
+import app.memix.engine.animation.StickerPicture
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.max
@@ -38,7 +40,32 @@ internal class AndroidSavedPictureSource(
         }
     }
 
+    override suspend fun openAnimation(location: String): AnimatedPicture? = withContext(ioDispatcher) {
+        try {
+            // The whole file is read once: a GIF the app made is a few megabytes, and the decoder walks it by frame.
+            val bytes = context.contentResolver.openInputStream(Uri.parse(location))?.use { it.readBytes() } ?: return@withContext null
+            val picture = StickerPicture.openOwnGif(bytes, MAX_OWN_GIF_LONG_SIDE_PX) ?: return@withContext null
+            picture.timeline?.let { AndroidAnimatedPicture(picture, it, ioDispatcher) } ?: run {
+                picture.close()
+                null
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            logger.error(TAG, "The saved GIF can't be read", e)
+            null
+        } catch (e: SecurityException) {
+            logger.error(TAG, "The saved GIF isn't readable", e)
+            null
+        } catch (e: OutOfMemoryError) {
+            logger.error(TAG, "Out of memory opening the saved GIF", e)
+            null
+        }
+    }
+
     private companion object {
+        // A 720 px GIF of the tallest canvas is about 1300 px on its long side.
+        const val MAX_OWN_GIF_LONG_SIDE_PX = 2048
         const val TAG = "MemixPhotoExport"
     }
 }

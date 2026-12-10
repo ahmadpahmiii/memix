@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import app.memix.core.domain.photo.animatedStickerLayers
 import app.memix.core.domain.project.layers
 import app.memix.core.domain.segmentation.SegmentationLimits
 import app.memix.core.domain.text.PrepareCaptionsUseCase
@@ -18,9 +19,11 @@ import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.StickerLayer
 import app.memix.core.model.project.editOrNull
+import app.memix.core.model.project.stickerSizeAtScaleOne
 import app.memix.core.model.project.pictureZoom
 import app.memix.core.model.project.fittedImageSize
 import app.memix.core.model.project.shownSize
+import app.memix.core.ui.scene.AnimatedPicture
 import app.memix.core.ui.scene.ImageToolRenderer
 import app.memix.core.ui.scene.PreparedCutOut
 import app.memix.core.ui.scene.SceneBitmap
@@ -58,10 +61,23 @@ class PhotoSceneRenderer(
     private val drawDispatcher: CoroutineDispatcher,
 ) {
     /**
-     * [project]'s scene at [output] pixels, with the "Memix" mark drawn last when [watermark]. Throws
+     * [project]'s scene at [output] pixels, with the "Memix" mark drawn last when [watermark]; an animated sticker shows its first frame. Throws
      * [UnreadablePictureException] for a picture that is there but can't be read; out-of-memory errors pass through.
      */
     suspend fun render(project: Project, output: PixelSize, watermark: Boolean): ImageBitmap {
+        val session = open(project, output, watermark)
+        try {
+            return session.draw(timeUs = 0L)
+        } finally {
+            session.close()
+        }
+    }
+
+    /**
+     * Loads everything [project]'s scene needs once, so it can be drawn again and again at other times (the GIF's frames): the pictures, the processed layers and the
+     * animated stickers, opened. Close it when done. Same errors as [render].
+     */
+    suspend fun open(project: Project, output: PixelSize, watermark: Boolean): SceneSession {
         val pictures = ScenePictures(imageSource, isFilePresent, decodeSizesOf(project, output))
         val processed = HashMap<String, SceneBitmap>()
         val visibleLayers = project.layers().filterNot { it.hidden }
@@ -78,21 +94,28 @@ class PhotoSceneRenderer(
         plainPaths.forEach { pictures.load(it) }
         // The caption fonts load before text layers draw (P2-03).
         prepareCaptions()
-        val images = object : SceneImages {
-            override fun processedOf(layerId: String): SceneBitmap? = processed[layerId]
+        val animations = openAnimations(project, output)
+        val images = SessionImages(processed, pictures, animations)
+        return SceneSession(project, output, watermark, images, animations.values.toList(), captions, drawDispatcher)
+    }
 
-            override fun imageOf(path: String): SceneBitmap? = pictures.get(path)
-
-            override fun appearanceOf(path: String): Float = 1f
-        }
-        val bitmap = ImageBitmap(output.widthPx, output.heightPx)
-        withContext(drawDispatcher) {
-            CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(output.widthPx.toFloat(), output.heightPx.toFloat())) {
-                drawPhotoScene(project.canvas, project.layers(), images, captions = captions, format = project.photo?.format)
-                if (watermark) captions.drawWatermark(this, output.widthPx, output.heightPx)
+    // The animated stickers of the scene, opened; a file that can't be opened is drawn as its first frame.
+    private suspend fun openAnimations(project: Project, output: PixelSize): Map<String, SceneAnimation> {
+        val canvasSize = PixelSize(project.canvas.widthPx, project.canvas.heightPx)
+        val result = HashMap<String, SceneAnimation>()
+        for (layer in project.animatedStickerLayers()) {
+            val path = layer.source.cachedCopyPath ?: continue
+            val drawnLongSide = stickerSizeAtScaleOne(layer.source.pixelSize, canvasSize).let { max(it.width, it.height) } * layer.transform.scale * output.widthPx / project.canvas.widthPx
+            val longSide = drawnLongSide.roundToInt().coerceIn(1, PhotoCatalog.MAX_DECODE_PX)
+            val existing = result[path]
+            if (existing != null) {
+                existing.longSidePx = max(existing.longSidePx, longSide)
+                continue
             }
+            val picture = imageSource.openAnimation(path) ?: continue
+            result[path] = SceneAnimation(picture, longSide)
         }
-        return bitmap
+        return result
     }
 
     // An edited layer: its cut-out (the mask decoded here) and color tools, made at the size it is drawn at on this output.
@@ -153,7 +176,7 @@ class PhotoSceneRenderer(
 }
 
 // The decoded originals by file, loaded when first asked for.
-private class ScenePictures(
+internal class ScenePictures(
     private val imageSource: SceneImageSource,
     private val isFilePresent: (String) -> Boolean,
     private val longSides: Map<String, Int>,
@@ -179,4 +202,63 @@ private class ScenePictures(
         val original = loaded[path] ?: return
         loaded[path] = SceneBitmap(ImageBitmap(1, 1), original.sourceSize)
     }
+}
+
+// An opened animated sticker and the biggest long side it is drawn at.
+internal class SceneAnimation(val picture: AnimatedPicture, var longSidePx: Int) {
+    var shownIndex = -1
+    var shown: SceneBitmap? = null
+}
+
+// What drawPhotoScene reads: the processed layers, the plain pictures and, for an animated sticker, the frame picked by [SceneSession.draw].
+internal class SessionImages(
+    private val processed: Map<String, SceneBitmap>,
+    private val pictures: ScenePictures,
+    private val animations: Map<String, SceneAnimation>,
+) : SceneImages {
+    override fun processedOf(layerId: String): SceneBitmap? = processed[layerId]
+
+    override fun imageOf(path: String): SceneBitmap? = pictures.get(path)
+
+    override fun appearanceOf(path: String): Float = 1f
+
+    override fun stickerFrameOf(path: String): SceneBitmap? = animations[path]?.shown
+}
+
+/**
+ * One scene, loaded, drawn at any time of its animation. [draw] reuses one bitmap: the picture it returns is valid until the next call (the GIF encoder reads its pixels
+ * before asking again). Not thread-safe; [close] lets go of the animated stickers' decoders.
+ */
+class SceneSession internal constructor(
+    private val project: Project,
+    private val output: PixelSize,
+    private val watermark: Boolean,
+    private val images: SceneImages,
+    private val animations: List<SceneAnimation>,
+    private val captions: SceneCaptions,
+    private val drawDispatcher: CoroutineDispatcher,
+) {
+    private val bitmap = ImageBitmap(output.widthPx, output.heightPx)
+
+    /** The scene at animation time [timeUs] (every animated sticker at the frame its loop holds then). */
+    suspend fun draw(timeUs: Long): ImageBitmap {
+        for (animation in animations) {
+            val index = animation.picture.timeline.frameAtLoopPosition(timeUs)
+            if (index == animation.shownIndex && animation.shown != null) continue
+            // A frame that can't be decoded keeps the one before it (or the first-frame picture).
+            animation.picture.frame(index, animation.longSidePx)?.let {
+                animation.shown = it
+                animation.shownIndex = index
+            }
+        }
+        withContext(drawDispatcher) {
+            CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(output.widthPx.toFloat(), output.heightPx.toFloat())) {
+                drawPhotoScene(project.canvas, project.layers(), images, captions = captions, format = project.photo?.format)
+                if (watermark) captions.drawWatermark(this, output.widthPx, output.heightPx)
+            }
+        }
+        return bitmap
+    }
+
+    fun close() = animations.forEach { it.picture.close() }
 }

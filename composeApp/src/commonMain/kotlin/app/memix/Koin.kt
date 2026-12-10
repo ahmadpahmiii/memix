@@ -123,8 +123,8 @@ import app.memix.feature.videoeditor.EditorCaptionRendering
 import app.memix.feature.videoeditor.EditorDebugEdit
 import app.memix.feature.videoeditor.EditorExport
 import app.memix.feature.videoeditor.EditorSounds
-import app.memix.feature.videoeditor.EditorStickers
 import app.memix.feature.videoeditor.VideoEditorViewModel
+import app.memix.core.domain.sticker.StickerSheetUseCases
 import app.memix.feature.photoeditor.PhotoEditorViewModel
 import app.memix.feature.stickerpack.StickerPackViewModel
 import app.memix.feature.mediaimport.MediaImportViewModel
@@ -264,7 +264,7 @@ private val appModule = module {
     factoryOf(::OpenResultPlayerUseCase)
     factoryOf(::ShareVideoUseCase)
     factoryOf(::EditorExport)
-    factoryOf(::EditorStickers)
+    factoryOf(::StickerSheetUseCases)
     // The photo export (P2-08) outlives the sheet too: a single in the app's scope, like the video's.
     single { ExportPhotoUseCase(get(), get(), get(), get(), get(), get(), get(appScope), Dispatchers.Main) }
     factoryOf(::PhotoExportSheetFactsUseCase)
@@ -302,9 +302,7 @@ private val appModule = module {
             removeBackground = get(),
             analytics = get(),
             saveSticker = get(),
-            listStickers = get(),
-            placeSticker = get(),
-            deleteSticker = get(),
+            stickerUseCases = get(),
             getStickerPacksRow = get(),
             exportPhoto = get(),
             exportFacts = get(),

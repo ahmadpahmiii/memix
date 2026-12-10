@@ -7,6 +7,7 @@ plugins {
 kotlin {
     sourceSets.commonMain.dependencies {
         implementation(projects.core.domain)
+        api(projects.core.model)
     }
     sourceSets.androidMain.dependencies {
         implementation(libs.kotlinx.coroutines.android)

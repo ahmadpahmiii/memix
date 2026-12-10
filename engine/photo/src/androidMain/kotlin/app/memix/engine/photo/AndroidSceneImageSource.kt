@@ -3,7 +3,10 @@ package app.memix.engine.photo
 import android.graphics.ImageDecoder
 import androidx.compose.ui.graphics.asImageBitmap
 import app.memix.core.domain.Logger
+import app.memix.core.model.project.PhotoCatalog
 import app.memix.core.model.project.PixelSize
+import app.memix.core.ui.scene.AnimatedPicture
+import app.memix.engine.animation.StickerPicture
 import app.memix.core.ui.scene.SceneBitmap
 import app.memix.core.ui.scene.SceneImageSource
 import app.memix.core.ui.scene.SceneImageUse
@@ -52,6 +55,16 @@ internal class AndroidSceneImageSource(
             logger.error(TAG, "Out of memory decoding a layer's picture", e)
             null
         }
+    }
+
+    override suspend fun openAnimation(path: String): AnimatedPicture? = withContext(ioDispatcher) {
+        val picture = StickerPicture.open(File(filesDir, path), maxStillLongSidePx = PhotoCatalog.MAX_DECODE_PX) ?: return@withContext null
+        val timeline = picture.timeline
+        if (timeline == null) {
+            picture.close()
+            return@withContext null
+        }
+        AndroidAnimatedPicture(picture, timeline, ioDispatcher)
     }
 
     private companion object {

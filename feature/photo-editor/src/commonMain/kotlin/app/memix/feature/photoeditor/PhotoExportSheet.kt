@@ -48,9 +48,19 @@ import app.memix.core.ui.export.ExportWatermarkRow
 import app.memix.core.ui.fileSizeText
 import kotlin.math.roundToInt
 import memix.core.ui.generated.resources.Res as UiRes
+import memix.core.ui.generated.resources.decimal_separator
+import app.memix.core.model.project.StickerAnimationCatalog
+import app.memix.core.designsystem.component.ProgressBar
 import memix.core.ui.generated.resources.export_title
 import memix.core.ui.generated.resources.import_free_up_space
 import memix.feature.photo_editor.generated.resources.Res
+import memix.feature.photo_editor.generated.resources.photo_export_anim_first_frame
+import memix.feature.photo_editor.generated.resources.photo_export_gif_hint
+import memix.feature.photo_editor.generated.resources.photo_export_gif_cut
+import memix.feature.photo_editor.generated.resources.photo_export_gif_big
+import memix.feature.photo_editor.generated.resources.photo_export_gif_making
+import memix.feature.photo_editor.generated.resources.photo_export_gif_facts
+import memix.feature.photo_editor.generated.resources.photo_export_gif_seconds
 import memix.feature.photo_editor.generated.resources.photo_export_copy
 import memix.feature.photo_editor.generated.resources.photo_export_copying
 import memix.feature.photo_editor.generated.resources.photo_export_estimate
@@ -126,14 +136,16 @@ private fun FormatAndQuality(sheet: PhotoExportSheetUi, onIntent: (PhotoExportIn
     val formatHeading = stringResource(Res.string.photo_export_format)
     ExportSheetHeading(formatHeading)
     SegmentedChoice(
-        PhotoExportFormat.entries.map { Segment(it.label) },
-        PhotoExportFormat.entries.indexOf(sheet.settings.format),
+        sheet.formats.map { Segment(it.label) },
+        sheet.formats.indexOf(sheet.settings.format),
         { onIntent(PhotoExportIntent.Format(it)) },
         formatHeading,
         Modifier.fillMaxWidth().disabledWhile(sheet.working != null),
     )
     // Same height for both, so the sheet doesn't jump when the format changes (spec → Quality slot).
-    FixedHeightSlot(showFirst = sheet.settings.format == PhotoExportFormat.JPG, first = { QualitySlider(sheet, onIntent) }, second = { PngHint() })
+    FixedHeightSlot(showFirst = sheet.settings.format == PhotoExportFormat.JPG, first = { QualitySlider(sheet, onIntent) }, second = { FormatHint(sheet.settings.format) })
+    // A JPG or PNG of a canvas where a sticker moves says what it will show (spec P4-12 → Export: GIF).
+    if (sheet.gif != null && !sheet.isGif) Text(stringResource(Res.string.photo_export_anim_first_frame), MemixTheme.type.label, color = MemixColors.textSecondary)
 }
 
 @Composable
@@ -161,8 +173,9 @@ private fun QualitySlider(sheet: PhotoExportSheetUi, onIntent: (PhotoExportInten
 }
 
 @Composable
-private fun PngHint() {
-    Text(stringResource(Res.string.photo_export_png_hint), MemixTheme.type.label, color = MemixColors.textSecondary)
+private fun FormatHint(format: PhotoExportFormat) {
+    val hint = if (format == PhotoExportFormat.GIF) Res.string.photo_export_gif_hint else Res.string.photo_export_png_hint
+    Text(stringResource(hint), MemixTheme.type.label, color = MemixColors.textSecondary)
 }
 
 // Both children are measured, only the chosen one is composed in the layout and placed: the slot is as tall as the taller.
@@ -188,8 +201,8 @@ private fun SizeChoice(sheet: PhotoExportSheetUi, onIntent: (PhotoExportIntent) 
     val sizeHeading = stringResource(Res.string.photo_export_size)
     ExportSheetHeading(sizeHeading)
     SegmentedChoice(
-        PhotoExportCatalog.SHORT_SIDES_PX.map { Segment("$it $PIXEL_UNIT", stringResource(Res.string.photo_export_size_a11y, it)) },
-        PhotoExportCatalog.SHORT_SIDES_PX.indexOf(sheet.settings.shortSidePx),
+        PhotoExportCatalog.shortSidesFor(sheet.settings.format).map { Segment("$it $PIXEL_UNIT", stringResource(Res.string.photo_export_size_a11y, it)) },
+        PhotoExportCatalog.shortSidesFor(sheet.settings.format).indexOf(sheet.settings.shortSidePx),
         { onIntent(PhotoExportIntent.Size(it)) },
         sizeHeading,
         Modifier.fillMaxWidth().disabledWhile(sheet.working != null),
@@ -202,7 +215,9 @@ private fun FactsLine(sheet: PhotoExportSheetUi) {
     val format = sheet.settings.format.label
     val output = sheet.output
     val size = fileSizeText(sheet.estimateBytes)
-    val facts = stringResource(Res.string.photo_export_facts, format, "${output.widthPx} $TIMES_SIGN ${output.heightPx}")
+    val dimensions = "${output.widthPx} $TIMES_SIGN ${output.heightPx}"
+    val lengthText = sheet.gif?.takeIf { sheet.isGif }?.let { secondsText(it.lengthUs) }
+    val facts = if (lengthText != null) stringResource(Res.string.photo_export_gif_facts, format, dimensions, lengthText) else stringResource(Res.string.photo_export_facts, format, dimensions)
     val estimate = stringResource(Res.string.photo_export_estimate, size)
     val spoken = stringResource(Res.string.photo_export_facts_a11y, format, output.widthPx, output.heightPx, size)
     FlowRow(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken }, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -214,6 +229,9 @@ private fun FactsLine(sheet: PhotoExportSheetUi) {
 // In the spec's order, above the buttons: not enough space, a missing picture, the last failure.
 @Composable
 private fun Notices(sheet: PhotoExportSheetUi, onFreeUpSpace: ((Long) -> Unit)?) {
+    // GIF only, informational: Save stays enabled (spec P4-12 → Export: GIF → Facts line).
+    ExportNotice(sheet.isGif && sheet.gif?.cut == true) { ExportNoticeText(stringResource(Res.string.photo_export_gif_cut)) }
+    ExportNotice(sheet.isGif && sheet.estimateBytes > StickerAnimationCatalog.GIF_BIG_BYTES) { ExportNoticeText(stringResource(Res.string.photo_export_gif_big)) }
     ExportNotice(sheet.saveShortBytes != null) {
         Column(verticalArrangement = Arrangement.spacedBy(MemixSpacing.space1)) {
             ExportNoticeText(stringResource(Res.string.photo_export_no_space, fileSizeText(sheet.saveShortBytes ?: 0L, SizeRounding.UP)))
@@ -257,6 +275,8 @@ private fun Buttons(sheet: PhotoExportSheetUi, onIntent: (PhotoExportIntent) -> 
     val working = sheet.working
     val gap = MemixSpacing.space3
     val idle = working == null
+    // No Copy for a GIF: Save to gallery is the whole row, with the determinate bar under it while the frames are made.
+    if (sheet.isGif) return GifButton(sheet, onIntent)
     Layout(
         content = {
             Button(
@@ -294,6 +314,33 @@ private fun Buttons(sheet: PhotoExportSheetUi, onIntent: (PhotoExportIntent) -> 
     }
 }
 
+@Composable
+private fun GifButton(sheet: PhotoExportSheetUi, onIntent: (PhotoExportIntent) -> Unit) {
+    val working = sheet.working != null
+    val percent = ((sheet.progress ?: 0f) * PERCENT).toInt()
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space3)) {
+        val label = if (working) stringResource(Res.string.photo_export_gif_making, percent) else stringResource(Res.string.photo_export_save)
+        Button(label, { onIntent(PhotoExportIntent.Save) }, Modifier.fillMaxWidth(), variant = ButtonVariant.Primary, busy = working)
+        if (working) {
+            // The bar is never the only signal (the button says the percent); the spoken state moves a quarter at a time (spec -> Saving).
+            val quarter = percent / QUARTER_PERCENT * QUARTER_PERCENT
+            ProgressBar(sheet.progress ?: 0f, stringResource(Res.string.photo_export_gif_making, quarter), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+    }
+}
+
+// "3.2 s": a length in tenths of a second, with the language's decimal mark.
+@Composable
+private fun secondsText(lengthUs: Long): String {
+    val tenths = (lengthUs + HALF_TENTH_US) / TENTH_US
+    return stringResource(Res.string.photo_export_gif_seconds, "${tenths / TENTHS_PER_SECOND}${stringResource(UiRes.string.decimal_separator)}${tenths % TENTHS_PER_SECOND}")
+}
+
+private const val HALF_TENTH_US = 50_000L
+private const val TENTH_US = 100_000L
+private const val TENTHS_PER_SECOND = 10L
+private const val PERCENT = 100
+private const val QUARTER_PERCENT = 25
 private const val NOTICE_SETTLE_MILLIS = 160L
 
 // Constants of the picture, never translated (spec → Copy).

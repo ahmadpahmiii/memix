@@ -1,6 +1,9 @@
 package app.memix.feature.photoeditor
 
 import app.memix.core.domain.photo.ExportPhotoUseCase
+import app.memix.core.domain.photo.GifPlan
+import app.memix.core.domain.photo.estimateGifBytes
+import app.memix.core.domain.photo.gifPlan
 import app.memix.core.domain.photo.PhotoExportAction
 import app.memix.core.domain.photo.PhotoExportSettings
 import app.memix.core.domain.photo.PhotoExportSheetFactsUseCase
@@ -64,15 +67,28 @@ internal class PhotoExportControl(
         // While working, only closing does anything: every control is inert.
         if (sheet.working != null && intent != PhotoExportIntent.Close) return
         when (intent) {
-            is PhotoExportIntent.Format -> change(sheet.settings.copy(format = PhotoExportFormat.entries.getOrNull(intent.index) ?: return), rereadFreeSpace = true)
+            is PhotoExportIntent.Format -> change(withFormat(sheet.settings, sheet.formats.getOrNull(intent.index) ?: return), rereadFreeSpace = true)
             is PhotoExportIntent.Quality -> change(sheet.settings.copy(quality = PhotoExportCatalog.snappedQuality(intent.quality)), rereadFreeSpace = false)
             PhotoExportIntent.QualityReleased -> change(sheet.settings, rereadFreeSpace = true)
-            is PhotoExportIntent.Size -> change(sheet.settings.copy(shortSidePx = PhotoExportCatalog.SHORT_SIDES_PX.getOrNull(intent.index) ?: return), rereadFreeSpace = true)
+            is PhotoExportIntent.Size -> change(sheet.settings.copy(shortSidePx = PhotoExportCatalog.shortSidesFor(sheet.settings.format).getOrNull(intent.index) ?: return), rereadFreeSpace = true)
             PhotoExportIntent.Save -> start(sheet, PhotoExportAction.SAVE)
-            PhotoExportIntent.Copy -> start(sheet, PhotoExportAction.COPY)
+            PhotoExportIntent.Copy -> if (!sheet.isGif) start(sheet, PhotoExportAction.COPY)
             PhotoExportIntent.Close -> close()
             PhotoExportIntent.RecheckSpace -> change(sheet.settings, rereadFreeSpace = true)
         }
+    }
+
+    // A format with its own sizes (a GIF is 480 or 720) takes its default when the size doesn't suit it.
+    private fun withFormat(settings: PhotoExportSettings, format: PhotoExportFormat): PhotoExportSettings {
+        val size = settings.shortSidePx.takeIf { it in PhotoExportCatalog.shortSidesFor(format) } ?: PhotoExportCatalog.defaultShortSideFor(format)
+        return settings.copy(format = format, shortSidePx = size)
+    }
+
+    // A remembered GIF on a canvas where nothing moves (or a size that no longer fits) is the default JPG at its own default size.
+    private fun suited(settings: PhotoExportSettings, plan: GifPlan?): PhotoExportSettings = when {
+        settings.format == PhotoExportFormat.GIF && plan == null -> withFormat(settings, PhotoExportCatalog.DEFAULT_FORMAT)
+        settings.shortSidePx !in PhotoExportCatalog.shortSidesFor(settings.format) -> withFormat(settings, settings.format)
+        else -> settings
     }
 
     private fun change(settings: PhotoExportSettings, rereadFreeSpace: Boolean) {
@@ -85,7 +101,7 @@ internal class PhotoExportControl(
         val project = host.currentProject() ?: return
         val short = if (action == PhotoExportAction.SAVE) sheet.saveShortBytes != null else sheet.copyShort
         if (short) return host.showToast(PhotoToastMessage.Explain(PhotoExplanation.EXPORT_NO_SPACE))
-        host.updateUiState { it.copy(exportSheet = sheet.copy(working = action, failure = null)) }
+        host.updateUiState { it.copy(exportSheet = sheet.copy(working = action, failure = null, progress = null)) }
         if (!export.start(project, sheet.settings, action)) host.updateUiState { it.copy(exportSheet = sheet) }
     }
 
@@ -97,11 +113,14 @@ internal class PhotoExportControl(
     }
 
     // The sheet for [settings]: the output size, the size guess, and the room it needs against what is free.
-    private suspend fun refresh(settings: PhotoExportSettings, rereadFreeSpace: Boolean) {
+    private suspend fun refresh(requested: PhotoExportSettings, rereadFreeSpace: Boolean) {
         val project = host.currentProject() ?: return
         if (rereadFreeSpace) freeBytes = facts.freeBytes()
+        val plan = project.gifPlan()
+        val settings = suited(requested, plan)
         val output = PhotoExportCatalog.outputSize(project.canvas, settings.shortSidePx)
-        val estimate = estimatePhotoBytes(settings.format, settings.quality, output, facts.measuredMbPerMegapixel(settings))
+        val measured = facts.measuredMbPerMegapixel(settings)
+        val estimate = if (settings.format == PhotoExportFormat.GIF && plan != null) estimateGifBytes(plan, output, measured) else estimatePhotoBytes(settings.format, settings.quality, output, measured)
         val saveNeeded = photoSaveSpaceNeededBytes(estimate)
         val copyNeeded = photoCopySpaceNeededBytes(estimate)
         host.updateUiState { state ->
@@ -118,6 +137,8 @@ internal class PhotoExportControl(
                     working = previous?.working,
                     // A changed setting ends the last failure's notice.
                     failure = previous?.failure?.takeIf { previous.settings == settings },
+                    gif = plan,
+                    progress = previous?.progress.takeIf { previous?.working != null },
                 ),
             )
         }
@@ -127,7 +148,7 @@ internal class PhotoExportControl(
     private fun show(state: PhotoExportState) {
         when (state) {
             PhotoExportState.Idle -> Unit
-            is PhotoExportState.Running -> host.updateUiState { ui -> ui.exportSheet?.let { ui.copy(exportSheet = it.copy(working = state.job.action, failure = null)) } ?: ui }
+            is PhotoExportState.Running -> host.updateUiState { ui -> ui.exportSheet?.let { ui.copy(exportSheet = it.copy(working = state.job.action, failure = null, progress = state.progress)) } ?: ui }
             is PhotoExportState.Saved -> handOver()
             is PhotoExportState.Copied -> {
                 host.updateUiState { it.copy(exportSheet = null) }
@@ -137,7 +158,7 @@ internal class PhotoExportControl(
             }
             is PhotoExportState.Failed -> {
                 val shown = host.uiState.exportSheet != null
-                host.updateUiState { ui -> ui.exportSheet?.let { ui.copy(exportSheet = it.copy(working = null, failure = state.error)) } ?: ui }
+                host.updateUiState { ui -> ui.exportSheet?.let { ui.copy(exportSheet = it.copy(working = null, failure = state.error, progress = null)) } ?: ui }
                 if (!shown) export.dismiss()
             }
             is PhotoExportState.Cancelled -> {

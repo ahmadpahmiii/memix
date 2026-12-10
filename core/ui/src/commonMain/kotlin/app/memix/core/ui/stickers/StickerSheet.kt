@@ -109,6 +109,10 @@ fun StickerSheet(
     actions: StickerSheetActions,
     thumbnail: suspend (path: String) -> ImageBitmap?,
     modifier: Modifier = Modifier,
+    /** A row an editor adds under the import row while My stickers has stickers (the photo editor's WhatsApp packs row, P2-09); null for none. */
+    aboveGrid: (@Composable () -> Unit)? = null,
+    /** The editor's own empty My stickers, in place of the video editor's message (the photo editor's, with its one action, P2-14); null for the shared one. */
+    emptyMine: (@Composable () -> Unit)? = null,
 ) {
     // Kept for the sheet's slide-out, once the state is gone.
     val last = remember { arrayOfNulls<StickerSheetUi>(1) }
@@ -117,7 +121,7 @@ fun StickerSheet(
     Box(modifier.fillMaxSize()) {
         Sheet(visible = sheet != null, onDismiss = actions.onDismiss, title = stringResource(Res.string.stickers_title)) {
             val shown = sheet ?: last[0]
-            if (shown != null) StickerSheetContent(shown, actions, thumbnail, onMenu = { tile, at -> menu = tile to at })
+            if (shown != null) StickerSheetContent(shown, actions, thumbnail, aboveGrid, emptyMine, onMenu = { tile, at -> menu = tile to at })
         }
         val pressed = menu
         val deleteLabel = stringResource(Res.string.edit_delete)
@@ -157,6 +161,8 @@ private fun StickerSheetContent(
     sheet: StickerSheetUi,
     actions: StickerSheetActions,
     thumbnail: suspend (path: String) -> ImageBitmap?,
+    aboveGrid: (@Composable () -> Unit)?,
+    emptyMine: (@Composable () -> Unit)?,
     onMenu: (StickerTileUi, IntOffset) -> Unit,
 ) {
     val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
@@ -169,12 +175,13 @@ private fun StickerSheetContent(
             Tabs(sheet.tabs.map { it.title ?: mineTitle }, selected, onSelect = { actions.onSelectTab(sheet.tabs[it].id) })
         }
         if (sheet.isMine) ImportRow(sheet.importState, actions.onImport)
+        if (sheet.isMine && sheet.loaded && sheet.tiles.isNotEmpty()) aboveGrid?.invoke()
         sheet.credit?.let { Text(stringResource(Res.string.stickers_pack_credit, it), MemixTheme.type.label, color = MemixColors.textSecondary) }
         when {
             !sheet.loaded -> Unit
             sheet.packFailed -> PackFailed(actions.onRetry)
             sheet.packLoading -> Placeholders()
-            sheet.tiles.isEmpty() && sheet.isMine -> EmptyMine(hasPacks = sheet.tabs.size > 1)
+            sheet.tiles.isEmpty() && sheet.isMine -> emptyMine?.invoke() ?: EmptyMine(hasPacks = sheet.tabs.size > 1)
             else -> TileGrid(sheet, actions, pictures, thumbnail, onMenu)
         }
     }

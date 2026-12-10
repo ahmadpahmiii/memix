@@ -297,6 +297,10 @@ internal class PhotoLive(
         tail?.takeIf { it.first == layerId }?.second ?: heldTail.value?.takeIf { it.layerId == layerId }?.let { BubblePoint(it.tailX, it.tailY) }
 }
 
+// The visible animated stickers' files and the long side each is drawn at.
+private fun animatedNeeds(layers: List<SceneLayerUi>, needed: Map<String, Int>): Map<String, Int> =
+    layers.filter { it.animated && !it.hidden }.mapNotNull { layer -> layer.path?.let { it to (needed[it] ?: 0) } }.toMap().filterValues { it > 0 }
+
 /** The stage's geometry: where the canvas frame sits with [coverPx] of the stage's bottom hidden under a panel. */
 private data class StageGeometry(val width: Float, val height: Float, val aspectRatio: Float, val insetPx: Float) {
     fun frameFor(coverPx: Float): CanvasFrameRect = CanvasFrameRect.fit(width, (height - coverPx).coerceAtLeast(0f), aspectRatio, insetPx)
@@ -338,6 +342,9 @@ internal fun PhotoStage(
             val normalWidth = (if ((entry != null || drawing) && normalHeight > 0f) geometry.copy(height = normalHeight) else geometry).frameFor(0f).width
             val needed = remember(state.layers, scene.canvas, normalWidth, scene.format) { neededLongSides(state.layers, scene.canvas, normalWidth, scene.format) }
             val currentOnIntent by rememberUpdatedState(onIntent)
+            // The moving stickers' loops follow what is on the canvas, at the size each is drawn at (spec P4-12 → Photo editor changes).
+            val animatedPaths = remember(state.layers, needed) { animatedNeeds(state.layers, needed) }
+            LaunchedEffect(animatedPaths) { bitmaps.animations.sync(animatedPaths) }
             LaunchedEffect(needed) {
                 bitmaps.ensure(needed) { failed -> currentOnIntent(PhotoEditorIntent.MediaMissing(failed)) }
             }
@@ -367,6 +374,10 @@ internal fun PhotoStage(
                 CellNodes(state, scene, stage, onIntent)
             }
             if (state.showsEmptyCard && !canvasPanelOpen && entry == null) EmptyCanvasCard(hasHistory = state.emptiedByUser, Modifier.align(Alignment.Center))
+            // Over the canvas but above a panel that covers the bottom of the stage.
+            if (animatedPaths.isNotEmpty() && entry == null && !drawing) {
+                AnimationControl(bitmaps.animations, Modifier.align(Alignment.BottomEnd).padding(bottom = with(density) { coverPx.toDp() }))
+            }
         }
     }
 }

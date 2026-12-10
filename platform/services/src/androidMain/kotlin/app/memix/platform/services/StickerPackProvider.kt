@@ -82,8 +82,7 @@ class StickerPackProvider : ContentProvider() {
                 // Store links, publisher contacts and the other optional fields are empty.
                 .add(null).add(null).add(null).add(null).add(null).add(null)
                 .add(pack.imageDataVersion.toString())
-                // 0: WhatsApp may cache the files (the flag is deprecated). 0: not an animated pack.
-                .add(0).add(0)
+                .add(WHATSAPP_MAY_CACHE_STICKERS).add(NOT_AN_ANIMATED_PACK)
         }
         return cursor
     }
@@ -130,6 +129,13 @@ class StickerPackProvider : ContentProvider() {
     }
 
     private companion object {
+        // 0: WhatsApp may cache the files (the flag is deprecated).
+        const val WHATSAPP_MAY_CACHE_STICKERS = 0
+
+        // The builder offers static stickers only (P4-12b: ListStickersUseCase keeps animated files out, and a pack's files are all 512 x 512 WebP stills), so a pack is
+        // never animated. An animated pack is Later; it would need this flag at 1 and animated WebP files.
+        const val NOT_AN_ANIMATED_PACK = 0
+
         const val METADATA = "metadata"
         const val STICKERS = "stickers"
         const val STICKERS_ASSET = "stickers_asset"

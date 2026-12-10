@@ -12,7 +12,10 @@ import app.memix.core.domain.photo.RenderedPhoto
 import app.memix.core.domain.video.ExportError
 import app.memix.core.model.project.PhotoExportCatalog
 import app.memix.core.model.project.PhotoExportFormat
+import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
+import app.memix.engine.photo.gif.GifOutput
+import app.memix.engine.photo.gif.GifSceneEncoder
 import java.io.FilterOutputStream
 import java.io.IOException
 import java.io.OutputStream
@@ -35,10 +38,10 @@ internal class AndroidPhotoRenderer(
     private val ioDispatcher: CoroutineDispatcher,
     private val logger: Logger,
 ) : PhotoRenderer {
-    override suspend fun render(project: Project, request: PhotoRenderRequest): PhotoRenderOutcome {
+    override suspend fun render(project: Project, request: PhotoRenderRequest, onProgress: (Float) -> Unit): PhotoRenderOutcome {
         var written: PictureTarget? = null
         try {
-            return withContext(ioDispatcher) { renderAndWrite(project, request) { written = it } }
+            return withContext(ioDispatcher) { renderAndWrite(project, request, onProgress) { written = it } }
         } catch (e: CancellationException) {
             // withContext throws on its way back when a cancel came after the file was finished: that picture goes too.
             written?.let { withContext(NonCancellable + ioDispatcher) { it.discard() } }
@@ -46,7 +49,7 @@ internal class AndroidPhotoRenderer(
         }
     }
 
-    private suspend fun renderAndWrite(project: Project, request: PhotoRenderRequest, onFinished: (PictureTarget) -> Unit): PhotoRenderOutcome {
+    private suspend fun renderAndWrite(project: Project, request: PhotoRenderRequest, onProgress: (Float) -> Unit, onFinished: (PictureTarget) -> Unit): PhotoRenderOutcome {
         val settings = request.settings
         val output = PhotoExportCatalog.outputSize(project.canvas, settings.shortSidePx)
         val target = try {
@@ -56,9 +59,13 @@ internal class AndroidPhotoRenderer(
             return PhotoRenderOutcome.Failed(errorOf(e))
         }
         return try {
-            val bitmap = sceneRenderer.render(project, output, request.watermark).asAndroidBitmap()
-            currentCoroutineContext().ensureActive()
-            encode(bitmap, settings.format, settings.quality, target)
+            if (settings.format == PhotoExportFormat.GIF) {
+                writeGif(project, output, request.watermark, target, onProgress)
+            } else {
+                val bitmap = sceneRenderer.render(project, output, request.watermark).asAndroidBitmap()
+                currentCoroutineContext().ensureActive()
+                encode(bitmap, settings.format, settings.quality, target)
+            }
             currentCoroutineContext().ensureActive()
             val finished = target.finish()
             onFinished(target)
@@ -74,6 +81,8 @@ internal class AndroidPhotoRenderer(
         }
     }
 
+    private val gifEncoder = GifSceneEncoder(sceneRenderer)
+
     override suspend fun deleteOldCopies() = withContext(ioDispatcher) {
         CacheFileTarget.deleteAll(context.cacheDir, COPIES_FOLDER)
         GalleryPictureTarget.discardUnfinished(context)
@@ -85,6 +94,13 @@ internal class AndroidPhotoRenderer(
         PhotoDestination.APP_CACHE -> CacheFileTarget.create(context.cacheDir, EXPORTS_FOLDER, request.settings.format)
     }
 
+    // The GIF is written as it is made, frame by frame; a write error is an IOException the caller maps (a full disk is ENOSPC).
+    private suspend fun writeGif(project: Project, output: PixelSize, watermark: Boolean, target: PictureTarget, onProgress: (Float) -> Unit) {
+        java.io.BufferedOutputStream(target.openStream(), GIF_BUFFER_BYTES).use { stream ->
+            gifEncoder.encode(project, output, watermark, GifOutput { bytes, offset, length -> stream.write(bytes, offset, length) }, onProgress)
+        }
+    }
+
     // Bitmap.compress reports a failed write only as false; the stream remembers why.
     private fun encode(bitmap: Bitmap, format: PhotoExportFormat, quality: Int, target: PictureTarget) {
         val failure = arrayOfNulls<IOException>(1)
@@ -92,6 +108,7 @@ internal class AndroidPhotoRenderer(
             when (format) {
                 PhotoExportFormat.JPG -> bitmap.compress(Bitmap.CompressFormat.JPEG, quality, stream)
                 PhotoExportFormat.PNG -> bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY_IGNORED, stream)
+                PhotoExportFormat.GIF -> throw IllegalStateException("A GIF is written by writeGif")
             }
         }
         if (!written) throw failure[0] ?: IllegalStateException("The picture couldn't be encoded")
@@ -102,6 +119,7 @@ internal class AndroidPhotoRenderer(
         const val COPIES_FOLDER = "photo-copies"
         const val EXPORTS_FOLDER = "photo-exports"
         const val PNG_QUALITY_IGNORED = 100
+        const val GIF_BUFFER_BYTES = 64 * 1024
     }
 }
 

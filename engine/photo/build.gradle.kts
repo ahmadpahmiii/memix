@@ -11,6 +11,8 @@ kotlin {
         implementation(libs.koin.core)
     }
     sourceSets.androidMain.dependencies {
+        // The GIF and WebP decoders (P4-12b: the canvas's moving stickers and the GIF export).
+        implementation(projects.engine.animation)
         implementation(libs.kotlinx.coroutines.android)
         implementation(libs.koin.android)
     }

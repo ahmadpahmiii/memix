@@ -36,7 +36,7 @@ private object IosSceneImageSource : SceneImageSource {
 
 // TODO(P7-09): PhotoSceneRenderer plus UIImage JPEG/PNG encoders and PHPhotoLibrary (spec P2-08 → Requests 1); until then nothing exports on iOS.
 private object IosPhotoRenderer : PhotoRenderer {
-    override suspend fun render(project: Project, request: PhotoRenderRequest): PhotoRenderOutcome = PhotoRenderOutcome.Failed(ExportError.ENCODER)
+    override suspend fun render(project: Project, request: PhotoRenderRequest, onProgress: (Float) -> Unit): PhotoRenderOutcome = PhotoRenderOutcome.Failed(ExportError.ENCODER)
 
     override suspend fun deleteOldCopies() = Unit
 }

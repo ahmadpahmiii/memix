@@ -190,17 +190,9 @@
     <string name="explain_cutout_not_ready">El recorte aún no está listo.</string>
     <string name="explain_cutout_nothing">Primero borra a mano una parte de la foto.</string>
     <string name="tool_stickers">Stickers</string>
-    <string name="stickers_title">Stickers</string>
-    <string name="stickers_tab_mine">Mis stickers</string>
     <string name="stickers_empty_title">Aún no hay stickers</string>
     <string name="stickers_empty_body">Recorta una persona, mascota u objeto de una foto y guárdalo como sticker. Aparecerá aquí.</string>
     <string name="stickers_empty_action">Quitar el fondo</string>
-    <string name="stickers_deleted">Sticker eliminado</string>
-    <string name="stickers_undo">Deshacer</string>
-    <string name="stickers_deleted_a11y">Sticker eliminado. Los memes que lo usan no se ven afectados.</string>
-    <string name="stickers_file_missing">Falta el archivo de este sticker. Mantén pulsado para eliminarlo.</string>
-    <string name="stickers_add_failed">No se pudo añadir el sticker. Libera espacio e inténtalo de nuevo.</string>
-    <string name="a11y_sticker_tile">Sticker %1$d de %2$d</string>
     <string name="a11y_sticker_added">Sticker añadido al frente</string>
     <string name="edit_add_sticker">Añadir sticker</string>
     <!-- Photo export (P2-08). Budgets and translator notes: docs/ux/specs/P2-08-photo-export.md -> Copy. JPG, PNG, px and Memix never translate. -->
@@ -243,4 +235,15 @@
     <string name="make_video_working">Creando video…</string>
     <string name="make_video_fail">No se pudo crear el meme de video. Inténtalo de nuevo.</string>
     <string name="make_video_fail_space">No se pudo crear el meme de video. Libera espacio e inténtalo de nuevo.</string>
+    <!-- Animated stickers and GIF export (P4-12b, spec docs/ux/specs/P4-12-stickers-in-video.md -> Copy). Animated means the picture moves in a loop; GIF is a file type, never translated. In photo_export_gif_making a single % follows the number. -->
+    <string name="anim_pause">Pausar animación</string>
+    <string name="anim_play">Reproducir animación</string>
+    <string name="photo_export_anim_first_frame">Los stickers animados muestran su primer fotograma. Elige GIF para que se muevan.</string>
+    <string name="photo_export_gif_hint">Hasta 256 colores. Se repite en bucle.</string>
+    <string name="photo_export_gif_cut">En un GIF solo caben los primeros 10 segundos.</string>
+    <string name="photo_export_gif_big">Este GIF es grande y algunos chats rechazan archivos de más de 10 MB. Prueba 480 px.</string>
+    <string name="photo_export_gif_making">Creando GIF… %1$d%</string>
+    <string name="photo_export_gif_facts">%1$s · %2$s · %3$s</string>
+    <string name="photo_export_gif_seconds">%1$s s</string>
+    <string name="explain_sticker_animated_max">Cuatro stickers en movimiento a la vez es el máximo. Quita uno antes.</string>
 </resources>

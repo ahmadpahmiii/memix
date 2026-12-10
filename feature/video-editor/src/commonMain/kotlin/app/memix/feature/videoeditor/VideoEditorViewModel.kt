@@ -3,6 +3,7 @@ package app.memix.feature.videoeditor
 import androidx.lifecycle.viewModelScope
 import app.memix.core.designsystem.MemixMotion
 import app.memix.core.domain.AppError
+import app.memix.core.domain.sticker.StickerSheetUseCases
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.drafts.UpdateDraftThumbnailUseCase
 import app.memix.core.domain.media.ImportMediaUseCase
@@ -124,7 +125,7 @@ class VideoEditorViewModel(
     voiceover: EditorVoiceover,
     private val captionRendering: EditorCaptionRendering,
     private val export: EditorExport,
-    stickerUseCases: EditorStickers,
+    stickerUseCases: StickerSheetUseCases,
     importMedia: ImportMediaUseCase,
     private val updateDraftThumbnail: UpdateDraftThumbnailUseCase,
     private val videoMemeNote: VideoMemeNoteUseCase,

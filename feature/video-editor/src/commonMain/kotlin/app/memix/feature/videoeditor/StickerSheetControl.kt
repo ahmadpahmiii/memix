@@ -11,6 +11,7 @@ import app.memix.core.domain.sticker.MySticker
 import app.memix.core.domain.sticker.StickerImport
 import app.memix.core.domain.sticker.StickerImportFailure
 import app.memix.core.domain.sticker.StickerPlacement
+import app.memix.core.domain.sticker.StickerSheetUseCases
 import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.ProjectType
@@ -31,7 +32,7 @@ import kotlinx.coroutines.launch
  * (or replacing the selected one), Add from your files and Delete with Undo. A sticker's file is copied into the project's folder before the one undo step that puts it on the
  * timeline, so a failure leaves the sheet open and writes nothing.
  */
-internal class StickerSheetControl(private val host: EditorHost, private val projectId: String, private val use: EditorStickers) {
+internal class StickerSheetControl(private val host: EditorHost, private val projectId: String, private val use: StickerSheetUseCases) {
     private var mine: List<MySticker> = emptyList()
     private var packs: List<CatalogStickerPack> = emptyList()
 

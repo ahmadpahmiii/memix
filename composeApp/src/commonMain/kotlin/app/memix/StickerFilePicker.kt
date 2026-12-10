@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import app.memix.feature.photoeditor.PhotoEditorIntent
 import app.memix.feature.videoeditor.VideoEditorIntent
 import app.memix.platform.services.rememberStickerFilePickerLauncher
 
@@ -18,5 +19,15 @@ internal fun StickerFilePicker(request: Int, onIntent: (VideoEditorIntent) -> Un
     val picker = rememberStickerFilePickerLauncher { origin -> currentOnIntent(VideoEditorIntent.StickerFilePicked(origin)) }
     LaunchedEffect(request) {
         if (request > 0 && !picker.launch()) currentOnIntent(VideoEditorIntent.StickerPickerUnavailable)
+    }
+}
+
+/** The photo editor's Add from your files (P4-12b): the same system picker as [StickerFilePicker], answering the photo editor. */
+@Composable
+internal fun PhotoStickerFilePicker(request: Int, onIntent: (PhotoEditorIntent) -> Unit) {
+    val currentOnIntent by rememberUpdatedState(onIntent)
+    val picker = rememberStickerFilePickerLauncher { origin -> currentOnIntent(PhotoEditorIntent.StickerFilePicked(origin)) }
+    LaunchedEffect(request) {
+        if (request > 0 && !picker.launch()) currentOnIntent(PhotoEditorIntent.StickerPickerUnavailable)
     }
 }

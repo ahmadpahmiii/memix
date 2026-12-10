@@ -658,6 +658,7 @@ private fun PhotoEditorDestination(
     val freeUpSpace = rememberFreeUpSpaceLauncher()
     LockPortraitOnPhones()
     PhotoEditorPicker(state.pickRequest, viewModel::onIntent)
+    PhotoStickerFilePicker(state.stickerPickRequest, viewModel::onIntent)
     val currentOnClose by rememberUpdatedState(onClose)
     val currentOnCouldntOpen by rememberUpdatedState(onCouldntOpen)
     LaunchedEffect(state.isClosing) {

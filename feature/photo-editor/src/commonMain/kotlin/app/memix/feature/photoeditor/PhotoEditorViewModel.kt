@@ -74,13 +74,12 @@ import app.memix.core.domain.project.setCutOut
 import app.memix.core.domain.segmentation.CutoutProgress as CutOutProgress
 import app.memix.core.domain.segmentation.CutoutResult as CutOutResult
 import app.memix.core.domain.segmentation.RemoveBackgroundUseCase
+import app.memix.core.domain.photo.animatedStickerLayers
 import app.memix.core.domain.project.addStickerLayer
-import app.memix.core.domain.sticker.DeleteStickerUseCase
-import app.memix.core.domain.sticker.ListStickersUseCase
-import app.memix.core.domain.sticker.PlaceStickerUseCase
+import app.memix.core.model.project.StickerAnimationCatalog
 import app.memix.core.domain.sticker.SaveStickerUseCase
-import app.memix.core.domain.sticker.StickerPlacement
-import app.memix.core.domain.sticker.StickerStore
+import app.memix.core.domain.sticker.StickerSheetUseCases
+import app.memix.core.ui.stickers.StickerSheetToast
 import app.memix.core.domain.stickerpack.GetStickerPacksRowUseCase
 import app.memix.core.domain.sticker.StickerSave
 import app.memix.core.domain.segmentation.SegmentationFailure
@@ -191,9 +190,7 @@ class PhotoEditorViewModel(
     private val removeBackground: RemoveBackgroundUseCase,
     private val analytics: Analytics,
     private val saveSticker: SaveStickerUseCase,
-    private val listStickers: ListStickersUseCase,
-    private val placeSticker: PlaceStickerUseCase,
-    private val deleteSticker: DeleteStickerUseCase,
+    stickerUseCases: StickerSheetUseCases,
     private val getStickerPacksRow: GetStickerPacksRowUseCase,
     exportPhoto: ExportPhotoUseCase,
     exportFacts: PhotoExportSheetFactsUseCase,
@@ -214,9 +211,6 @@ class PhotoEditorViewModel(
     // The segmenter run behind the cut-out screen (P2-07); cancelled when the screen closes or tries again.
     private var segmentJob: kotlinx.coroutines.Job? = null
     private var noticeJob: kotlinx.coroutines.Job? = null
-    // The sticker waiting out its Undo window (P2-14).
-    private var pendingStickerDelete: String? = null
-    private var stickerDeleteJob: kotlinx.coroutines.Job? = null
     // The cut-out last saved as a sticker, so the same one twice answers "already saved" (spec P2-07).
     private var lastSavedStickerKey: String? = null
     // A finger is down in Draw mode: Undo and Redo wait for it (spec P2-05 → Interactions).
@@ -247,6 +241,21 @@ class PhotoEditorViewModel(
         override fun commitTyping() = commitEntry()
     }
     private val export = PhotoExportControl(viewModelScope, exportPhoto, exportFacts, exportHost)
+
+    // The Stickers sheet (spec P4-12): the shared sheet's lists, import and delete; landing is this editor's.
+    private val stickerSheet = StickerSheetControl(
+        object : StickerSheetHost {
+            override val scope = viewModelScope
+
+            override val uiState: PhotoEditorUiState get() = state.value
+
+            override fun updateUiState(transform: (PhotoEditorUiState) -> PhotoEditorUiState) = updateState(transform)
+
+            override fun landSticker(media: MediaRef) = this@PhotoEditorViewModel.landSticker(media)
+        },
+        projectId,
+        stickerUseCases,
+    )
 
     // Make it a video meme (spec P2-10): converts the draft as it is at the tap; the photo draft stays.
     private val makeVideo = MakeVideoControl(
@@ -329,9 +338,14 @@ class PhotoEditorViewModel(
             PhotoEditorIntent.OpenStickerPacks -> openStickerPacks()
             PhotoEditorIntent.StickerPacksOpened -> updateState { it.copy(openStickerPacks = false) }
             PhotoEditorIntent.CloseStickers -> closeStickers()
-            is PhotoEditorIntent.PickSticker -> pickSticker(intent.path)
-            is PhotoEditorIntent.DeleteSticker -> deleteStickerWithUndo(intent.path)
-            PhotoEditorIntent.UndoDeleteSticker -> undoStickerDelete()
+            is PhotoEditorIntent.StickerTabSelected -> stickerSheet.selectTab(intent.tabId)
+            is PhotoEditorIntent.StickerTilePicked -> stickerSheet.pick(intent.tile)
+            PhotoEditorIntent.StickerImportTapped -> stickerSheet.importTapped()
+            is PhotoEditorIntent.StickerFilePicked -> stickerSheet.filePicked(intent.origin)
+            PhotoEditorIntent.StickerPickerUnavailable -> stickerSheet.pickerUnavailable()
+            is PhotoEditorIntent.StickerTileDeleted -> stickerSheet.delete(intent.tile)
+            PhotoEditorIntent.StickerDeleteUndone -> stickerSheet.undoDelete()
+            PhotoEditorIntent.StickerPackRetry -> stickerSheet.retryPack()
             PhotoEditorIntent.StickersEmptyAction -> stickersEmptyAction()
             PhotoEditorIntent.CutOutInertTapped -> explainInertCutOut()
             is PhotoEditorIntent.CutOutSaveSticker -> saveCutOutSticker(intent)
@@ -1109,17 +1123,9 @@ class PhotoEditorViewModel(
         editLayer(PhotoEdit.REMOVE_BG) { it.setCutOut(session.layerId, updated) }
     }
 
-    // The Stickers sheet (spec docs/ux/specs/P2-14-sticker-picker.md) ----------------------------------------------------------------
+    // The Stickers sheet (spec docs/ux/specs/P2-14-sticker-picker.md, P4-12) -------------------------------------------------------
 
-    private fun openStickers() {
-        if (state.value.stickers != null) return
-        updateState { it.copy(stickers = StickersUi(), panel = null, canvasPanel = null) }
-        viewModelScope.launch {
-            val items = listStickers().toImmutableList()
-            val packCount = getStickerPacksRow()?.packCount
-            updateState { current -> current.stickers?.let { current.copy(stickers = it.copy(items = items, loaded = true, packCount = packCount)) } ?: current }
-        }
-    }
+    private fun openStickers() = stickerSheet.open { getStickerPacksRow()?.packCount }
 
     // The WhatsApp packs row: the sheet closes and the app pushes the packs screen over the editor (spec P2-09 → Entry and exit).
     private fun openStickerPacks() {
@@ -1127,74 +1133,24 @@ class PhotoEditorViewModel(
         updateState { it.copy(openStickerPacks = true) }
     }
 
-    // Closing finishes a delete still waiting for its Undo (the file goes when the sheet and its toast go).
-    private fun closeStickers() {
-        finishPendingStickerDelete()
-        updateState { it.copy(stickers = null) }
-    }
+    private fun closeStickers() = stickerSheet.close()
 
-    // A tap lands the sticker: its file is copied into the project, then one step "Add sticker" puts it at the front, selected.
-    private fun pickSticker(path: String) {
-        val sheet = state.value.stickers ?: return
-        if (sheet.placing != null) return
-        updateState { it.copy(stickers = sheet.copy(placing = path)) }
-        viewModelScope.launch {
-            draftOpened.await()
-            when (val placed = placeSticker(projectId, path)) {
-                is StickerPlacement.Placed -> landSticker(placed.media)
-                StickerPlacement.Missing -> showStickersToast(StickersToast.FileMissing)
-                StickerPlacement.NoSpace -> showStickersToast(StickersToast.AddFailed)
-            }
-        }
-    }
-
+    // A tap lands the sticker: its file was copied into the project, then one step "Add sticker" puts it at the front, selected. At most four stickers move at once.
     private fun landSticker(media: MediaRef) {
+        val movingAlready = currentProject()?.animatedStickerLayers()?.size ?: 0
+        if ((media.animation?.frameCount ?: 0) > 1 && movingAlready >= StickerAnimationCatalog.MAX_MOVING_AT_ONCE) {
+            closeStickers()
+            return showToast(PhotoToastMessage.Explain(PhotoExplanation.STICKER_ANIMATED_MAX))
+        }
         val newId = Uuid.random().toString()
-        if (!commit(PhotoEdit.ADD_STICKER) { it.addStickerLayer(media, newId) }) return showStickersToast(StickersToast.AddFailed)
+        if (!commit(PhotoEdit.ADD_STICKER) { it.addStickerLayer(media, newId) }) return showStickerSheetToast(StickerSheetToast.AddFailed)
         select(newId)
         closeStickers()
         showToast(PhotoToastMessage.StickerAdded, spokenOnly = true)
     }
 
-    private fun showStickersToast(toast: StickersToast) {
-        updateState { current -> current.stickers?.let { current.copy(stickers = it.copy(toast = toast, placing = null)) } ?: current }
-    }
-
-    // The tile leaves at once and a toast offers Undo for 8 s; the file goes when the time ends (spec → Delete).
-    private fun deleteStickerWithUndo(path: String) {
-        val sheet = state.value.stickers ?: return
-        if (path !in sheet.items) return
-        finishPendingStickerDelete()
-        pendingStickerDelete = path
-        val serial = nextToastId++
-        updateState { it.copy(stickers = sheet.copy(items = sheet.items.filter { item -> item != path }.toImmutableList(), toast = StickersToast.Deleted(path, serial))) }
-        stickerDeleteJob = viewModelScope.launch {
-            delay(STICKER_UNDO_MILLIS)
-            finishPendingStickerDelete()
-            updateState { current -> current.stickers?.let { current.copy(stickers = it.copy(toast = null)) } ?: current }
-        }
-    }
-
-    private fun undoStickerDelete() {
-        val path = pendingStickerDelete ?: return
-        stickerDeleteJob?.cancel()
-        pendingStickerDelete = null
-        updateState { current ->
-            val sheet = current.stickers ?: return@updateState current
-            val restored = (sheet.items + path).sortedWith(compareByDescending<String> { StickerStore.savedAt(it) }.thenByDescending { it })
-            current.copy(stickers = sheet.copy(items = restored.toImmutableList(), toast = null))
-        }
-    }
-
-    // Deletes the sticker waiting out its Undo now; the `delete_sticker` event is for a deletion that became final.
-    private fun finishPendingStickerDelete() {
-        val path = pendingStickerDelete ?: return
-        stickerDeleteJob?.cancel()
-        pendingStickerDelete = null
-        viewModelScope.launch {
-            deleteSticker(path)
-            analytics.log(AnalyticsEvent.ToolUse(ProjectType.PHOTO, EditorTool.DELETE_STICKER))
-        }
+    private fun showStickerSheetToast(toast: StickerSheetToast) {
+        updateState { current -> current.stickerSheet?.let { current.copy(stickerSheet = it.copy(toast = toast, placingKey = null)) } ?: current }
     }
 
     // The empty state's one button: Remove background when there is a photo to cut, otherwise Add photo (spec → Empty state).
@@ -1501,7 +1457,7 @@ class PhotoEditorViewModel(
             // The Crop screen is a mode: back discards it (spec P2-04 → The Crop screen).
             current.cropLayerId != null -> updateState { it.copy(cropLayerId = null) }
             // The Stickers sheet closes first (it is the topmost thing).
-            current.stickers != null -> closeStickers()
+            current.stickerSheet != null -> closeStickers()
             // The cut-out screen is a mode too: back discards it (spec P2-07 → Leaving).
             current.cutOut != null -> closeCutOut()
             // Typing commits and the keyboard closes first (spec P2-03 → Typing → back order).
@@ -1523,10 +1479,7 @@ class PhotoEditorViewModel(
         // The keyboard goes with the app: typed words are kept, as on Done (spec P2-03 → Typing → commit).
         commitEntry()
         // A delete still inside its Undo window becomes final: the process may be gone before the 8 s end.
-        if (pendingStickerDelete != null) {
-            finishPendingStickerDelete()
-            updateState { current -> current.stickers?.let { current.copy(stickers = it.copy(toast = null)) } ?: current }
-        }
+        stickerSheet.settleDelete()
         // Android may end a background app without warning, so the newest change is written now.
         editSession?.saveNow()
         currentProject()?.takeUnless { it.isEmptyDraft() }?.let { updateDraftThumbnail(it) }
