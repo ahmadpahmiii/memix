@@ -578,4 +578,35 @@
     <string name="edit_replace_sticker">Replace sticker</string>
     <string name="edit_transform_sticker">Size and rotation</string>
     <string name="edit_position_sticker">Position</string>
+    <!-- P4-13a: video background removal (spec docs/ux/specs/P4-13-video-background-removal.md → Copy). The photo cut-out words are reused as they ship. -->
+    <string name="tool_remove_bg">Remove BG</string>
+    <string name="cutout_failed_title">Can't remove the background right now</string>
+    <string name="cutout_failed_body">Please try again in a moment.</string>
+    <string name="cutout_offline_title">Connect to the internet once</string>
+    <string name="cutout_offline_body">Memix needs to download the cut-out tool the first time. Connect and try again. Your photo stays on your phone.</string>
+    <string name="cutout_retry">Try again</string>
+    <string name="edit_remove_cutout">Remove cut-out</string>
+    <string name="cutout_video_title">Remove background</string>
+    <string name="edit_remove_bg_video">Remove background</string>
+    <string name="tool_remove_bg_video_click">Remove the background from this clip</string>
+    <string name="cutout_video_working">Removing background %1$d%</string>
+    <string name="cutout_video_working_panel">Removing the background… %1$d%</string>
+    <string name="cutout_video_working_hint">You can keep editing. Frames not done yet show the original.</string>
+    <string name="cutout_video_view">View</string>
+    <string name="cutout_video_view_checkerboard">Checkerboard</string>
+    <string name="cutout_video_view_video">In video</string>
+    <string name="cutout_view_note">Showing this clip only</string>
+    <string name="cutout_video_privacy">Works on people. Runs on your phone; your video is never uploaded.</string>
+    <string name="cutout_video_main_hint">The background is gone. Put a video behind it, or pick a color in Canvas.</string>
+    <string name="cutout_video_none_title">We couldn\'t find a person in this clip</string>
+    <string name="cutout_video_none_body">Background removal in video works on people. Photos can cut out pets and objects.</string>
+    <string name="cutout_video_memory_title">This clip is too big to cut out right now</string>
+    <string name="cutout_video_memory_body">Close other apps, or trim the clip.</string>
+    <string name="explain_cutout_video_long">Background removal works on up to %1$d seconds. Trim the clip first.</string>
+    <string name="explain_cutout_video_space">Not enough space to remove the background. Free up space and try again.</string>
+    <string name="explain_export_cutout_busy">Wait for the background removal to finish, or cancel it.</string>
+    <string name="cutout_video_redo">Redoing the cut-out for this clip.</string>
+    <string name="cutout_video_cool">Paused while the phone cools down.</string>
+    <string name="a11y_cutout_video_ready">Background removed from the clip</string>
+    <string name="a11y_state_cutout">Background removed</string>
 </resources>

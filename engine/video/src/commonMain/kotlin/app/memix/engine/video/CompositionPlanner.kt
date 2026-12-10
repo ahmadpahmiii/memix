@@ -118,10 +118,18 @@ internal object CompositionPlanner {
         chromaKey = chromaKey,
         mask = mask,
         look = look,
+        cutOut = cutOutPlan(trimInUs, trimOutUs, playsBackward()),
         speed = SpeedCatalog.speedOf(this),
         speedCurve = SpeedCatalog.curveOf(this),
         reversed = playsBackward(),
     )
+
+    // The removed background of a video clip, with the part of the original file the plan clip plays (a reversal swaps the file later, the cut stays in the original's time).
+    private fun MediaClip.cutOutPlan(playedInUs: Long, playedOutUs: Long, backward: Boolean): ClipCutOut? {
+        val settings = cutOut?.takeIf { source.kind == MediaKind.VIDEO && freeze == null } ?: return null
+        val path = source.cachedCopyPath ?: return null
+        return ClipCutOut(settings, path, playedInUs, playedOutUs, backward)
+    }
 
     // Only a video file plays backward; a photo and a frozen frame have no direction.
     private fun MediaClip.playsBackward(): Boolean = reversed && source.kind == MediaKind.VIDEO && freeze == null
@@ -238,6 +246,7 @@ internal object CompositionPlanner {
             chromaKey = chromaKey,
             mask = mask,
             look = look,
+            cutOut = cutOutPlan(cutTrimInUs, cutTrimOutUs, backward),
             speed = speed,
             reversed = backward,
         )
@@ -250,10 +259,12 @@ internal object CompositionPlanner {
         val pictureStartUs = retime.sourceOf(headCutUs)
         val pictureEndUs = keptPictureEnd(curve, pictureStartUs, retime.sourceOf(headCutUs + lengthUs), lengthUs)
         val backward = playsBackward()
+        val keptInUs = if (backward) trimOutUs - pictureEndUs else trimInUs + pictureStartUs
+        val keptOutUs = if (backward) trimOutUs - pictureStartUs else trimInUs + pictureEndUs
         val clip = OverlayClip(
             id, source,
-            trimInUs = if (backward) trimOutUs - pictureEndUs else trimInUs + pictureStartUs,
-            trimOutUs = if (backward) trimOutUs - pictureStartUs else trimInUs + pictureEndUs,
+            trimInUs = keptInUs,
+            trimOutUs = keptOutUs,
             pixelSize = pixelSize, transform = transform, opacity = opacity,
             geometry = geometry,
             playsOwnAudio = plays,
@@ -262,6 +273,7 @@ internal object CompositionPlanner {
             chromaKey = chromaKey,
             mask = mask,
             look = look,
+            cutOut = cutOutPlan(keptInUs, keptOutUs, backward),
             speed = SpeedCatalog.speedOf(this),
             speedCurve = SpeedCatalog.rebasedCurve(curve, sourceSpanUs, pictureStartUs, pictureEndUs - pictureStartUs),
             reversed = backward,

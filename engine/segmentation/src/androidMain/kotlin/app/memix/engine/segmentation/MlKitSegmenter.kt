@@ -9,6 +9,9 @@ import app.memix.core.domain.segmentation.SegmentationLimits
 import app.memix.core.domain.segmentation.SegmentationOutcome
 import app.memix.core.domain.segmentation.SegmentationTimings
 import app.memix.core.domain.segmentation.Segmenter
+import app.memix.core.domain.segmentation.VideoCutOutCoverage
+import app.memix.core.domain.segmentation.VideoCutOutEvent
+import app.memix.core.domain.segmentation.VideoCutOutRequest
 import app.memix.core.model.project.PixelSize
 import com.google.mlkit.common.MlKitException
 import com.google.mlkit.vision.common.InputImage
@@ -18,6 +21,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -37,6 +41,7 @@ internal class MlKitSegmenter(
     private val ioDispatcher: CoroutineDispatcher,
     private val cpuDispatcher: CoroutineDispatcher,
     private val logger: Logger,
+    private val videoCutter: PersonVideoCutter,
 ) : Segmenter {
     private val onePhotoAtATime = Mutex()
 
@@ -44,6 +49,12 @@ internal class MlKitSegmenter(
 
     override suspend fun prepareModel(onProgress: (Float?) -> Unit): ModelPreparation =
         clients.use { installer.install(it, onProgress) }
+
+    override fun cutOutVideo(request: VideoCutOutRequest): Flow<VideoCutOutEvent> = videoCutter.cut(request)
+
+    override suspend fun videoCutOutCoverage(request: VideoCutOutRequest): VideoCutOutCoverage = videoCutter.coverage(request)
+
+    override suspend fun trimVideoCutOutCache(keepSourcePaths: Set<String>) = videoCutter.trim(keepSourcePaths)
 
     override suspend fun segmentImage(sourcePath: String): SegmentationOutcome = onePhotoAtATime.withLock {
         withTimeoutOrNull(SegmentationLimits.SLOW_AFTER_MILLIS) { segment(sourcePath) }

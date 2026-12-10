@@ -210,6 +210,10 @@ data class VideoEditorUiState(
     val previewUpdating: Boolean = false,
     /** How far the reversed copy of a clip is, 0 to 100, once it has taken a second (P4-10: "Reversing 40%"); null when nothing is being prepared or it is still quick. */
     val reversePercent: Int? = null,
+    /** The Remove background panel of the selected video clip (P4-13); null when closed. */
+    val cutOutPanel: CutOutPanelUi? = null,
+    /** How far the background removal is, 0 to 100, once it has taken a second and while its panel is closed ("Removing background 40%"); null otherwise. */
+    val cutOutPercent: Int? = null,
     /** "Your latest changes aren't saved": leaving while saving fails. */
     val unsavedSheetOpen: Boolean = false,
     /** The editor is done; the app closes the screen. */
@@ -356,6 +360,34 @@ data class GreenScreenUi(
     val colorAt: ((Float, Float) -> Int?)? = null,
     val hint: GreenScreenHint? = null,
 )
+
+/**
+ * The Remove background panel of video clip [itemId] (P4-13): what the work is doing ([phase]) and which [view] the stage shows. The view is an aid of this visit:
+ * never saved, never exported.
+ */
+@Immutable
+data class CutOutPanelUi(val itemId: String, val phase: CutOutPhase, val view: CutOutView = CutOutView.CHECKERBOARD)
+
+/** What the Remove background panel shows. */
+sealed interface CutOutPhase {
+    /** The cut is running: [percent] of the clip's frames are done. */
+    data class Working(val percent: Int) : CutOutPhase
+
+    /** The phone is hot and the work waits. */
+    data object Cooling : CutOutPhase
+
+    /** The cut is made: the View choice shows. */
+    data object Ready : CutOutPhase
+
+    /** The cut ended without a result; the step was undone and [card] says why and what to do. */
+    data class Failed(val card: CutOutCard) : CutOutPhase
+}
+
+/** The calm cards of a cut that ended without a result (spec P4-13 → States). */
+enum class CutOutCard { NOTHING_FOUND, UNAVAILABLE, OFFLINE, MEMORY }
+
+/** The panel's View choice: this clip alone on a checkerboard, or the composition as it will export. */
+enum class CutOutView { CHECKERBOARD, IN_VIDEO }
 
 /** What the Green screen banner says: how to pick, that a release missed the clip, or that nothing in the picture is removed. */
 enum class GreenScreenHint { PICK, PICK_MISS, NOTHING }
@@ -514,6 +546,9 @@ enum class FocusTarget {
     /** The selected item's Green screen tool, after its panel closes (P4-04). */
     GREEN_SCREEN_TOOL,
 
+    /** The selected clip's Remove BG tool, after its panel closes (P4-13). */
+    CUTOUT_TOOL,
+
     /** The selected clip's Mask tool, after its panel closes (P4-03b). */
     MASK_TOOL,
 
@@ -650,6 +685,11 @@ enum class Explanation {
     /** Detach audio on a reversed clip: a sound clip has no direction (P4-10). */
     DETACH_REVERSED,
 
+    /** Remove BG on a clip whose trimmed source is over 60 s; the phone has no room for the cut; Export while a background removal is unfinished (P4-13). */
+    CUTOUT_LONG,
+    CUTOUT_SPACE,
+    EXPORT_CUTOUT_BUSY,
+
     /** Reverse on a clip whose trimmed source is over 60 s; the phone is full; the copy couldn't be made (the flag is switched off again) (P4-10). */
     REVERSE_LONG,
     REVERSE_NO_SPACE,
@@ -730,6 +770,17 @@ sealed interface ToastMessage {
 
     /** Spoken only, after Freeze frame landed a still (P4-10). */
     data object FreezeAdded : ToastMessage
+
+    /** The first background removal of a main clip: the background is gone, so what shows behind it is the canvas (P4-13). */
+    data object CutOutMainHint : ToastMessage
+
+    /** A cut-out clip's cache was lost and is being made again (P4-13). */
+    data object CutOutRedo : ToastMessage
+
+    /** Spoken only, as the background removal passes each quarter, and when it is done (P4-13). */
+    data class CutOutProgress(val percent: Int) : ToastMessage
+
+    data object CutOutReady : ToastMessage
 
     /** Spoken only, when a reversed copy is ready (P4-10). */
     data object ReverseReady : ToastMessage
@@ -1417,6 +1468,24 @@ sealed interface VideoEditorIntent {
     data object MaskGestureStarted : VideoEditorIntent
     data class MaskGestureMoved(val mask: ClipMask) : VideoEditorIntent
     data class MaskGestureEnded(val mask: ClipMask) : VideoEditorIntent
+
+    /** The Remove BG tool of the selected clip (a clip or overlay bar): the step, the work and the panel (P4-13). */
+    data object CutOutTool : VideoEditorIntent
+
+    /** The Remove BG tool of the main bar: acts on the video clip under the playhead. */
+    data object CutOutMainTool : VideoEditorIntent
+
+    /** Done, system back or Escape on the Remove background panel; the work goes on. */
+    data object CloseCutOut : VideoEditorIntent
+
+    /** Remove cut-out in the panel's header: one step, the panel closes. */
+    data object RemoveCutOut : VideoEditorIntent
+
+    /** The View choice: Checkerboard or In video. */
+    data class CutOutViewSelected(val view: CutOutView) : VideoEditorIntent
+
+    /** Try again on a failure card. */
+    data object CutOutRetry : VideoEditorIntent
 
     /** Done, system back or Escape on the Green screen panel (in pick mode the first back ends the mode). */
     data object CloseGreenScreen : VideoEditorIntent

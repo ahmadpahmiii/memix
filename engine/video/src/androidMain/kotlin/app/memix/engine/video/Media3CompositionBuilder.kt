@@ -58,6 +58,8 @@ internal class Media3CompositionBuilder(
     private val liveFramings: Map<String, LiveFraming> = emptyMap(),
     /** The filters' color tables, read once per filter (P4-07). */
     private val lutTables: LutTables? = null,
+    /** Where the removed backgrounds' cut is read from (P4-13); null draws every clip whole. */
+    private val cutOutMasks: CutOutMaskSource? = null,
     /** The preview's live effect items (P4-06: an edit of one moves it without a new composition); a plan with effects and none here gets its own fixed list. */
     private val liveEffects: LiveEffects? = null,
     /** The still picture of each frame a transition holds (P4-08); a hold missing here leaves that side of the cut with nothing beneath it: the picture fades toward black there. */
@@ -95,7 +97,8 @@ internal class Media3CompositionBuilder(
         val key = clip.chromaKey?.let { liveKeys[clip.itemId] ?: LiveChromaKey(it) }
         val mask = clip.mask?.let { liveMasks[clip.itemId] ?: LiveMask(it) }
         val move = if (clip.isFramed) ClipFramingEffect(clip, clipStartUs, frame.widthPx, frame.heightPx, live) else null
-        return CanvasFraming(clip, frame, plan.background, pictureBars, key, mask, lookEffects(clip.itemId, clip.look), move)
+        val cutOut = clip.cutOut?.let { cutOutEffectOf(it, clip.retime, clipStartUs, cutOutMasks) }
+        return CanvasFraming(clip, frame, plan.background, pictureBars, key, mask, lookEffects(clip.itemId, clip.look), move, cutOut)
     }
 
     // A clip's look passes (P4-07), made from its live look when the preview has one and from the plan's fixed look otherwise.
@@ -107,7 +110,7 @@ internal class Media3CompositionBuilder(
 
     fun build(): Composition {
         // With overlays or transitions, the video is several sequences composited in a fixed order (OverlaySequences); without, just the main one.
-        val overlays = if (plan.compositesSequences) OverlaySequences(plan, uriByMedia, frame, frameRate, liveGains, liveKeys, liveMasks, liveLooks, lutTables) else null
+        val overlays = if (plan.compositesSequences) OverlaySequences(plan, uriByMedia, frame, frameRate, liveGains, liveKeys, liveMasks, liveLooks, lutTables, cutOutMasks) else null
         val main = mainVideoSequence()
         val videoSequences = overlays?.videoSequences(main, partnerLayer?.let(::partnerSequence), partnerLayer) ?: listOf(main)
         val composition = Composition.Builder(videoSequences + plan.audioLanes.map(::audioSequence))

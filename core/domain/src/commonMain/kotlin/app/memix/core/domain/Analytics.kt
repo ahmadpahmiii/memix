@@ -65,9 +65,23 @@ sealed interface AnalyticsEvent {
     }
 
     /** The segmenter finished (a success or a failure) on a photo; [durationMillis] counts a model download too (PM, 5 Nov 2026; spec P2-07 → Analytics). */
-    data class BgRemove(val editor: ProjectType, val success: Boolean, val durationMillis: Long) : AnalyticsEvent {
+    data class BgRemove(
+        val editor: ProjectType,
+        val success: Boolean,
+        val durationMillis: Long,
+        /** Video only (P4-13): why it ended without a cut: cancelled, no_person, unavailable, offline, memory, storage or thermal. */
+        val reason: String? = null,
+        /** Video only: the source range's length in whole seconds, never clip content. */
+        val clipSeconds: Int? = null,
+    ) : AnalyticsEvent {
         override val name = "bg_remove"
-        override val params = mapOf("editor" to editor.eventValue, "success" to success.toString(), "duration_ms" to durationMillis.toString())
+        override val params = buildMap {
+            put("editor", editor.eventValue)
+            put("success", success.toString())
+            put("duration_ms", durationMillis.toString())
+            if (reason != null) put("reason", reason)
+            if (clipSeconds != null) put("clip_s", clipSeconds.toString())
+        }
     }
 
     /** A cut-out was saved to My stickers (PM, 5 Nov 2026). */

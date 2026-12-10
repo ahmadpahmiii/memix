@@ -1,6 +1,8 @@
 package app.memix.engine.segmentation
 
+import app.memix.core.domain.cutout.CutOutCacheLayout
 import app.memix.core.domain.segmentation.Segmenter
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
@@ -14,6 +16,13 @@ actual val segmentationEngineModule = module {
             ioDispatcher = Dispatchers.IO,
             cpuDispatcher = Dispatchers.Default,
             logger = get(),
+            videoCutter = PersonVideoCutter(
+                context = androidContext(),
+                filesDir = androidContext().filesDir,
+                cacheRoot = File(androidContext().cacheDir, CutOutCacheLayout.ROOT_NAME),
+                cpuDispatcher = Dispatchers.Default,
+                logger = get(),
+            ),
         )
     }
 }

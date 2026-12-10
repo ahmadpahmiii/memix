@@ -575,4 +575,35 @@
     <string name="edit_replace_sticker">Ganti stiker</string>
     <string name="edit_transform_sticker">Ukuran dan rotasi</string>
     <string name="edit_position_sticker">Posisi</string>
+    <!-- P4-13a: video background removal (spec docs/ux/specs/P4-13-video-background-removal.md → Copy). The photo cut-out words are reused as they ship. -->
+    <string name="tool_remove_bg">Hapus BG</string>
+    <string name="cutout_failed_title">Tidak bisa menghapus latar belakang sekarang</string>
+    <string name="cutout_failed_body">Coba lagi sebentar lagi.</string>
+    <string name="cutout_offline_title">Hubungkan ke internet sekali saja</string>
+    <string name="cutout_offline_body">Memix perlu mengunduh alat potong saat pertama kali. Sambungkan lalu coba lagi. Fotomu tetap di ponselmu.</string>
+    <string name="cutout_retry">Coba lagi</string>
+    <string name="edit_remove_cutout">Hapus potongan</string>
+    <string name="cutout_video_title">Hapus latar belakang</string>
+    <string name="edit_remove_bg_video">Hapus latar belakang</string>
+    <string name="tool_remove_bg_video_click">Hapus latar belakang klip ini</string>
+    <string name="cutout_video_working">Menghapus latar %1$d%</string>
+    <string name="cutout_video_working_panel">Menghapus latar belakang… %1$d%</string>
+    <string name="cutout_video_working_hint">Kamu bisa terus mengedit. Frame yang belum selesai menampilkan aslinya.</string>
+    <string name="cutout_video_view">Tampilan</string>
+    <string name="cutout_video_view_checkerboard">Papan catur</string>
+    <string name="cutout_video_view_video">Di video</string>
+    <string name="cutout_view_note">Hanya menampilkan klip ini</string>
+    <string name="cutout_video_privacy">Berfungsi untuk orang. Berjalan di ponsel; videomu tidak pernah diunggah.</string>
+    <string name="cutout_video_main_hint">Latar sudah hilang. Taruh video di belakangnya, atau pilih warna di Kanvas.</string>
+    <string name="cutout_video_none_title">Kami tidak menemukan orang di klip ini</string>
+    <string name="cutout_video_none_body">Penghapus latar di video hanya untuk orang. Foto bisa memotong hewan dan benda.</string>
+    <string name="cutout_video_memory_title">Klip ini terlalu besar untuk dipotong sekarang</string>
+    <string name="cutout_video_memory_body">Tutup aplikasi lain, atau pangkas klipnya.</string>
+    <string name="explain_cutout_video_long">Penghapus latar maksimal %1$d detik. Pangkas klip dulu.</string>
+    <string name="explain_cutout_video_space">Ruang tidak cukup untuk menghapus latar. Kosongkan ruang lalu coba lagi.</string>
+    <string name="explain_export_cutout_busy">Tunggu penghapusan latar selesai, atau batalkan.</string>
+    <string name="cutout_video_redo">Mengulang pemotongan untuk klip ini.</string>
+    <string name="cutout_video_cool">Dijeda sampai ponsel dingin.</string>
+    <string name="a11y_cutout_video_ready">Latar klip dihapus</string>
+    <string name="a11y_state_cutout">Latar dihapus</string>
 </resources>

@@ -7,6 +7,7 @@ import app.memix.core.model.project.ChromaKey
 import app.memix.core.model.project.ClipFrameCatalog
 import app.memix.core.model.project.ClipGeometry
 import app.memix.core.model.project.ClipLook
+import app.memix.core.model.project.VideoCutOut
 import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.ItemLook
@@ -174,6 +175,9 @@ internal sealed interface PlanBackground {
      * bars a Fit clip leaves. [source] is the app's copy; a missing file draws black, like a gap.
      */
     data class Image(val source: MediaRef) : PlanBackground
+
+    /** The transparency pattern behind a cut-out clip shown alone (P4-13's Checkerboard view); never in an export. */
+    data object Checkerboard : PlanBackground
 }
 
 internal const val BLACK_ARGB = 0xFF000000
@@ -229,6 +233,8 @@ internal data class VisualClip(
     val mask: ClipMask? = null,
     /** The filter and adjustments (P4-07): after the key, on the clip's own picture, before Fit or Fill. Neutral is none. */
     val look: ClipLook = ClipLook.NONE,
+    /** The removed background (P4-13): its mask is read from the cache and multiplied into the clip's alpha first of all, on the file's own picture. Null is none. */
+    val cutOut: ClipCutOut? = null,
     /** The transitions this clip is drawn through (P4-08): the one at its end (as the outgoing picture) and the one at its start (as the incoming), in composition time. */
     val transitions: List<TransitionWindow> = emptyList(),
     /**
@@ -293,6 +299,8 @@ internal data class OverlayClip(
     val mask: ClipMask? = null,
     /** The filter and adjustments (P4-07): after the key and the scaling to the drawn size, before the mask. Neutral is none. */
     val look: ClipLook = ClipLook.NONE,
+    /** The removed background (P4-13), as [VisualClip.cutOut]. */
+    val cutOut: ClipCutOut? = null,
     /** How fast the clip plays (P4-09a), as [VisualClip.speed]; 1 for a photo. */
     val speed: Float = 1f,
     /** The speed curve (P4-09b), as [VisualClip.speedCurve]. */
@@ -416,3 +424,23 @@ internal data class AudioLane(
     val kind: TrackKind,
     val segments: List<AudioSegment>,
 )
+
+/**
+ * A clip's removed background as the engine draws it (P4-13). Kept apart from the clip's own source and trim because a reversed clip is swapped for a
+ * prepared copy of the file ([withReversedClips]) and the cut lives in the original file's own time: [sourcePath] and the range [trimInUs] to [trimOutUs] are the
+ * original's, [reversed] says the clip plays that range backward.
+ */
+internal data class ClipCutOut(
+    val settings: VideoCutOut,
+    /** The original file, relative to the files directory: the cache's key. */
+    val sourcePath: String,
+    val trimInUs: Long,
+    val trimOutUs: Long,
+    val reversed: Boolean,
+) {
+    /** The original file's time shown [offsetUs] after the clip starts, for a clip with [retime]; the same mapping as `MediaClip.sourceTimeAt`. */
+    fun sourceTimeAt(retime: Retime, offsetUs: Long): Long {
+        val span = retime.sourceOf(offsetUs.coerceAtLeast(0))
+        return if (reversed) trimOutUs - span else trimInUs + span
+    }
+}

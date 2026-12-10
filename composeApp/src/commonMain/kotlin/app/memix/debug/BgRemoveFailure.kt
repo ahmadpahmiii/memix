@@ -6,6 +6,12 @@ import app.memix.core.domain.segmentation.SegmentationFailure
 import app.memix.core.domain.segmentation.SegmentationOutcome
 import app.memix.core.domain.segmentation.SegmentationTimings
 import app.memix.core.domain.segmentation.Segmenter
+import app.memix.core.domain.segmentation.VideoCutOutCoverage
+import app.memix.core.domain.segmentation.VideoCutOutEvent
+import app.memix.core.domain.segmentation.VideoCutOutFailure
+import app.memix.core.domain.segmentation.VideoCutOutRequest
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.awaitCancellation
 
 /**
@@ -45,6 +51,21 @@ object BgRemoveFailure {
             "none" -> SegmentationOutcome.NothingFound(SegmentationTimings(0, 0, 0))
             else -> real.segmentImage(sourcePath)
         }
+
+        // The video cut (P4-13) ends the same way for the same words, plus `storage` and `thermal`: `none` finishes with no person in any frame.
+        override fun cutOutVideo(request: VideoCutOutRequest): Flow<VideoCutOutEvent> = when (kind) {
+            "unavailable" -> flowOf(VideoCutOutEvent.Failed(VideoCutOutFailure.UNAVAILABLE))
+            "offline" -> flowOf(VideoCutOutEvent.Failed(VideoCutOutFailure.OFFLINE))
+            "memory" -> flowOf(VideoCutOutEvent.Failed(VideoCutOutFailure.MEMORY))
+            "storage" -> flowOf(VideoCutOutEvent.Failed(VideoCutOutFailure.STORAGE))
+            "thermal" -> flowOf(VideoCutOutEvent.Failed(VideoCutOutFailure.THERMAL))
+            "none" -> flowOf(VideoCutOutEvent.Finished(personShare = 0f))
+            else -> real.cutOutVideo(request)
+        }
+
+        override suspend fun videoCutOutCoverage(request: VideoCutOutRequest): VideoCutOutCoverage = real.videoCutOutCoverage(request)
+
+        override suspend fun trimVideoCutOutCache(keepSourcePaths: Set<String>) = real.trimVideoCutOutCache(keepSourcePaths)
     }
 
     private const val SLOW_PROGRESS = 0.4f

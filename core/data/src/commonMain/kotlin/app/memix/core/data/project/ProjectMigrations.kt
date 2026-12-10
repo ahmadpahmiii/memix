@@ -93,4 +93,8 @@ internal val projectMigrations: List<ProjectMigration> = listOf(
     // them, which decodes as a fully solid sticker at its first frame: a sticker saved before looks as saved (none could be placed in a video before this ticket). The step
     // only moves the version on; the bump keeps an older build from opening a draft whose opacity and loop phase it would drop on the next save.
     ProjectMigration(fromVersion = 22) { json -> json },
+    // 23 → 24 (P4-13a): MediaClip gained the nullable "cutOut" (softness, edge size, steady edges, brush strokes, model version; null is none). Version-23 JSON has none, which
+    // decodes as null: a clip saved before has its background and looks as saved. The step only moves the version on; the bump keeps an older build from opening a draft whose
+    // cut-out settings it would drop on the next save.
+    ProjectMigration(fromVersion = 23) { json -> json },
 )

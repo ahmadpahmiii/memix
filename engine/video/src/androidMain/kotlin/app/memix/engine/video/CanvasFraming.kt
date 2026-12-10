@@ -55,11 +55,13 @@ internal class CanvasFraming(
     private val look: List<Effect> = emptyList(),
     /** The clip's framing (P4-16: its move, size and turn), when the clip is drawn framed: it runs after the mask, and the background goes behind the moved frame. */
     private val move: ClipFramingEffect? = null,
+    /** The clip's removed background (P4-13): the very first pass, on the file's own picture before the turns and crop; like a key it leaves transparent pixels, so the background goes behind the whole frame. */
+    private val cutOut: CutOutEffect? = null,
 ) {
     // The turns, mirrors and crop come first, before the key (spec P4-16 → How it draws); the picture's size the rest works on is the one after them.
     fun effects(): List<Effect> {
-        val geometry = geometryEffects(clip.geometry)
-        if (liveKey != null || liveMask != null || move != null) return geometry + layeredEffects(liveKey, liveMask)
+        val geometry = listOfNotNull(cutOut) + geometryEffects(clip.geometry)
+        if (liveKey != null || liveMask != null || move != null || cutOut != null) return geometry + layeredEffects(liveKey, liveMask)
         return geometry + look + framingEffects()
     }
 
@@ -73,6 +75,7 @@ internal class CanvasFraming(
             PlanBackground.Blur -> blurredFill(geometry)
             is PlanBackground.Color -> fittedOn(background.argb, geometry)
             is PlanBackground.Image -> fittedOnPicture(geometry)
+            PlanBackground.Checkerboard -> listOf(presentation(frame, Presentation.LAYOUT_SCALE_TO_FIT))
         }
     }
 
@@ -91,6 +94,7 @@ internal class CanvasFraming(
             is PlanBackground.Color -> BackdropEffect(background.argb, null)
             is PlanBackground.Image -> BackdropEffect(BLACK_ARGB, pictureBars?.whole())
             PlanBackground.Blur -> BackdropEffect(BLACK_ARGB, null)
+            PlanBackground.Checkerboard -> BackdropEffect(BLACK_ARGB, CheckerboardPicture.of(frame))
         }
         return listOfNotNull(key?.let(::ChromaKeyEffect)) + look + listOfNotNull(framing, mask?.let { MaskEffect(it, maskBoxPicture(picture)) }, move, backdrop)
     }

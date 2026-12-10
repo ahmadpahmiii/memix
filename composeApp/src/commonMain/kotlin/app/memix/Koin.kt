@@ -34,6 +34,7 @@ import app.memix.core.domain.region.ConfirmRegionUseCase
 import app.memix.core.domain.region.GetRegionSetupUseCase
 import app.memix.core.domain.region.ObserveRegionUseCase
 import app.memix.core.domain.segmentation.RemoveBackgroundUseCase
+import app.memix.core.domain.segmentation.VideoCutOutUseCase
 import app.memix.core.domain.sticker.DeleteStickerUseCase
 import app.memix.core.domain.sticker.CatalogStickerSource
 import app.memix.core.domain.sticker.CatalogStickerSources
@@ -121,6 +122,7 @@ import app.memix.feature.sounds.SoundsTabExit
 import app.memix.feature.sounds.SoundsViewModel
 import app.memix.feature.videoeditor.EditorCaptionRendering
 import app.memix.feature.videoeditor.EditorDebugEdit
+import app.memix.feature.videoeditor.EditorCutOut
 import app.memix.feature.videoeditor.EditorExport
 import app.memix.feature.videoeditor.EditorSounds
 import app.memix.feature.videoeditor.VideoEditorViewModel
@@ -264,6 +266,9 @@ private val appModule = module {
     factoryOf(::OpenResultPlayerUseCase)
     factoryOf(::ShareVideoUseCase)
     factoryOf(::EditorExport)
+    // Video background removal (P4-13): the use case and the analytics, handed to the editor together.
+    factoryOf(::VideoCutOutUseCase)
+    factoryOf(::EditorCutOut)
     factoryOf(::StickerSheetUseCases)
     // The photo export (P2-08) outlives the sheet too: a single in the app's scope, like the video's.
     single { ExportPhotoUseCase(get(), get(), get(), get(), get(), get(), get(appScope), Dispatchers.Main) }
@@ -323,6 +328,7 @@ private val appModule = module {
             voiceover = get(),
             captionRendering = get(),
             export = get(),
+            cutOutUseCases = get(),
             stickerUseCases = get(),
             importMedia = get(),
             updateDraftThumbnail = get(),

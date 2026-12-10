@@ -95,6 +95,7 @@ import app.memix.core.designsystem.component.ToastAction
 import app.memix.core.designsystem.component.coveredByModal
 import app.memix.core.domain.media.ImportMediaUseCase
 import app.memix.core.model.catalog.LocalizedText
+import app.memix.core.model.project.CutOutVideoCatalog
 import app.memix.core.model.project.Transform
 import app.memix.core.domain.video.PreviewSession
 import app.memix.core.ui.editor.CanvasFrame
@@ -125,6 +126,7 @@ import app.memix.feature.videoeditor.overlays.OverlayLayer
 import app.memix.feature.videoeditor.stickers.StickerLayer
 import app.memix.feature.videoeditor.stickers.StickerPictures
 import app.memix.feature.videoeditor.stickers.StickersSheetHost
+import app.memix.feature.videoeditor.cutout.CutOutPanel
 import app.memix.feature.videoeditor.greenscreen.GreenScreenPanel
 import app.memix.feature.videoeditor.greenscreen.PickLayer
 import app.memix.feature.videoeditor.effects.EffectPanel
@@ -365,6 +367,16 @@ import memix.feature.video_editor.generated.resources.explain_detach_reversed
 import memix.feature.video_editor.generated.resources.explain_freeze_failed
 import memix.feature.video_editor.generated.resources.explain_freeze_outside
 import memix.feature.video_editor.generated.resources.explain_reverse_long
+import memix.feature.video_editor.generated.resources.a11y_cutout_video_ready
+import memix.feature.video_editor.generated.resources.cutout_video_main_hint
+import memix.feature.video_editor.generated.resources.cutout_video_redo
+import memix.feature.video_editor.generated.resources.cutout_video_working
+import memix.feature.video_editor.generated.resources.cutout_view_note
+import memix.feature.video_editor.generated.resources.edit_remove_bg_video
+import memix.feature.video_editor.generated.resources.edit_remove_cutout
+import memix.feature.video_editor.generated.resources.explain_cutout_video_long
+import memix.feature.video_editor.generated.resources.explain_cutout_video_space
+import memix.feature.video_editor.generated.resources.explain_export_cutout_busy
 import memix.feature.video_editor.generated.resources.explain_reverse_space
 import memix.feature.video_editor.generated.resources.reverse_failed
 import memix.feature.video_editor.generated.resources.reverse_preparing
@@ -448,7 +460,7 @@ fun VideoEditorScreen(
     val lookTiles = rememberLookTiles(imageTools)
     val effectTiles = rememberEffectTiles(imageTools)
     val transitionTiles = rememberTransitionTiles(imageTools)
-    val panelOpen = state.volumePanel != null || state.audioEffects != null || state.voiceover != null || state.textPanel != null || state.canvasPanel != null || state.overlayPanel != null || state.clipPosition != null || state.greenScreen != null || state.maskPanel != null || state.lookPanel != null || state.effectPanel != null || state.transitionPanel != null || state.speedPanel != null || state.animatePanel != null || state.keyframeBar?.easingOpen == true
+    val panelOpen = state.volumePanel != null || state.audioEffects != null || state.voiceover != null || state.textPanel != null || state.canvasPanel != null || state.overlayPanel != null || state.clipPosition != null || state.greenScreen != null || state.cutOutPanel != null || state.maskPanel != null || state.lookPanel != null || state.effectPanel != null || state.transitionPanel != null || state.speedPanel != null || state.animatePanel != null || state.keyframeBar?.easingOpen == true
     val sheetOpen = state.sounds.isOpen || state.stickerSheet != null || state.effectsSheet != null || state.looksSheet != null || state.unsavedSheetOpen || state.exportSheet != null || importSheetShown(state.mediaImport)
     ReturnFocus(state.returnFocus, focusTargets)
     // Typing (spec P1-10 → Typing): the field's words live here, so only the field and the stand-in redraw per key.
@@ -502,7 +514,7 @@ fun VideoEditorScreen(
                 },
                 tools = {
                     Box(Modifier.coveredByModal(panelOpen), propagateMinConstraints = true) {
-                        ToolBarRegion(state.clipTools, state.reorder, state.keyframeBar, state.preview, state.timeline.isEmpty, hasVideoClip(state), selectedIsMissing(state), selectedIsReversed(state), selectedIsFill(state), selectedIsAnimated(state), focusTargets, onIntent)
+                        ToolBarRegion(state.clipTools, state.reorder, state.keyframeBar, state.preview, state.timeline.isEmpty, hasVideoClip(state), selectedIsMissing(state), selectedIsReversed(state), selectedIsFill(state), selectedIsAnimated(state), selectedIsCutOut(state), focusTargets, onIntent)
                     }
                 },
                 panel = {
@@ -515,6 +527,7 @@ fun VideoEditorScreen(
                     TextPanels(state.textPanel, panelCaption?.style, panelCaption?.let { caption -> { timeUs: Long -> caption.atTime(timeUs).transform } }, panelPlayhead, panelCaption != null && (panelCaption.keyframes.isNotEmpty() || state.keyframeBar?.itemId == panelCaption.itemId), onIntent, Modifier.fillMaxSize())
                     EasingPanel(state.keyframeBar, onIntent, Modifier.fillMaxSize())
                     GreenScreenPanel(state.greenScreen, onIntent, Modifier.fillMaxSize())
+                    CutOutPanel(state.cutOutPanel, onIntent, Modifier.fillMaxSize())
                     MaskPanel(state.maskPanel, onIntent, Modifier.fillMaxSize())
                     LookPanel(state.lookPanel, lookTiles, onIntent, Modifier.fillMaxSize())
                     EffectPanel(state.effectPanel, onIntent, Modifier.fillMaxSize())
@@ -642,6 +655,8 @@ private fun selectedIsMissing(state: VideoEditorUiState): Boolean {
 }
 
 /** The selected clip plays backward: the Reverse tool is on (P4-10). */
+private fun selectedIsCutOut(state: VideoEditorUiState): Boolean = state.selectedItemId?.let { state.timeline.item(it)?.cutOut } == true
+
 private fun selectedIsReversed(state: VideoEditorUiState): Boolean = state.selectedItemId?.let { state.timeline.item(it)?.reversed } == true
 
 /** The selected main clip fills the canvas: its Fill or Fit tool then reads Fit (P4-16). */
@@ -1212,6 +1227,15 @@ private fun StageMessages(
             var lastPercent by remember { mutableIntStateOf(0) }
             if (reversing != null) lastPercent = reversing
             FadingToast(if (reversing != null && banner == null && shownToast == null && !updatingShown) ReversingStatus else null) { Toast(stringResource(Res.string.reverse_preparing, lastPercent), announce = false) }
+            // "Removing background 40%" (spec P4-13 → Status in the stage's one slot): after a second of work, only while the panel is closed, under the Reverse line; spoken every quarter by the editor.
+            val removing = state.cutOutPercent
+            var lastRemovedPercent by remember { mutableIntStateOf(0) }
+            if (removing != null) lastRemovedPercent = removing
+            val slotFree = banner == null && shownToast == null && !updatingShown && reversing == null
+            FadingToast(if (removing != null && state.cutOutPanel == null && slotFree) CutOutStatus else null) { Toast(stringResource(Res.string.cutout_video_working, lastRemovedPercent), announce = false) }
+            // The Checkerboard view shows this clip alone: a quiet note says so, in the same slot, under every other message.
+            val alone = state.cutOutPanel?.takeIf { it.phase == CutOutPhase.Ready && it.view == CutOutView.CHECKERBOARD }
+            FadingToast(if (alone != null && slotFree && removing == null) CutOutViewNote else null) { Toast(stringResource(Res.string.cutout_view_note), announce = false) }
         }
         // A new node per toast, so the same text twice ("Undo: Trim") is announced twice.
         if (toast != null && toast.isSpokenOnly) key(toast.id) { SpokenOnly(toastText(toast.message)) }
@@ -1260,7 +1284,7 @@ private fun ToastTimer(toast: EditorToast, onTimedOut: (id: Long) -> Unit) {
     val accessibilityManager = LocalAccessibilityManager.current
     LaunchedEffect(toast.id) {
         val baseMillis = when (toast.message) {
-            is ToastMessage.Undone, is ToastMessage.Redone, is ToastMessage.Edited, ToastMessage.FreezeAdded, ToastMessage.ReverseReady, is ToastMessage.ReverseProgress, is ToastMessage.ReorderPosition, is ToastMessage.SoundAdded,
+            is ToastMessage.Undone, is ToastMessage.Redone, is ToastMessage.Edited, ToastMessage.FreezeAdded, ToastMessage.ReverseReady, is ToastMessage.ReverseProgress, ToastMessage.CutOutReady, is ToastMessage.CutOutProgress, is ToastMessage.ReorderPosition, is ToastMessage.SoundAdded,
             is ToastMessage.MediaAdded, ToastMessage.OverlayAdded, ToastMessage.EffectAdded, ToastMessage.LookApplied, is ToastMessage.OverlayOpacity, is ToastMessage.OverlayLayer, ToastMessage.NothingToReset, ToastMessage.CropApplied, ToastMessage.AudioEffectsReset, is ToastMessage.VoiceoverAdded, is ToastMessage.TextAdded, is ToastMessage.StickerAdded, is ToastMessage.TextTransformed, is ToastMessage.TextPositioned, is ToastMessage.MaskStepped, is ToastMessage.KeyframeAdded, is ToastMessage.KeyframePicked, ToastMessage.GreenScreenPicked, ToastMessage.KeyframeRemoved, is ToastMessage.EasingChanged,
             -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.RatioStepped, ToastMessage.ExportStopped, ToastMessage.BackgroundImageSet, ToastMessage.BackgroundImageRemoved -> WHAT_HAPPENED_TOAST_MILLIS
@@ -1269,7 +1293,7 @@ private fun ToastTimer(toast: EditorToast, onTimedOut: (id: Long) -> Unit) {
             is ToastMessage.ExportShapeCantDo,
             -> EXPLANATION_TOAST_MILLIS
             // An unexpected move, so it stays as long as an explanation.
-            ToastMessage.KeyframesOn, ToastMessage.MissingMedia, ToastMessage.MissingOverlay, ToastMessage.OverlaysSkipped, is ToastMessage.Explain, is ToastMessage.ReplaceTooShort, ToastMessage.LayersMoved, ToastMessage.SoundMovedLane, ToastMessage.SpeedMovedLane, is ToastMessage.SoundPastEnd, is ToastMessage.BackgroundMissing -> EXPLANATION_TOAST_MILLIS
+            ToastMessage.KeyframesOn, ToastMessage.MissingMedia, ToastMessage.MissingOverlay, ToastMessage.OverlaysSkipped, is ToastMessage.Explain, is ToastMessage.ReplaceTooShort, ToastMessage.CutOutMainHint, ToastMessage.CutOutRedo, ToastMessage.LayersMoved, ToastMessage.SoundMovedLane, ToastMessage.SpeedMovedLane, is ToastMessage.SoundPastEnd, is ToastMessage.BackgroundMissing -> EXPLANATION_TOAST_MILLIS
         }
         delay(recommendedTimeoutMillis(accessibilityManager, baseMillis))
         onTimedOut(toast.id)
@@ -1297,6 +1321,10 @@ private fun Modifier.spokenAs(text: String?): Modifier = if (text == null) this 
 private fun toastText(message: ToastMessage): String = when (message) {
     ToastMessage.FreezeAdded -> stringResource(Res.string.a11y_freeze_added)
     ToastMessage.ReverseReady -> stringResource(Res.string.a11y_reverse_ready)
+    ToastMessage.CutOutReady -> stringResource(Res.string.a11y_cutout_video_ready)
+    is ToastMessage.CutOutProgress -> stringResource(Res.string.cutout_video_working, message.percent)
+    ToastMessage.CutOutMainHint -> stringResource(Res.string.cutout_video_main_hint)
+    ToastMessage.CutOutRedo -> stringResource(Res.string.cutout_video_redo)
     is ToastMessage.ReverseProgress -> stringResource(Res.string.reverse_preparing, message.percent)
     is ToastMessage.Undone -> stringResource(UiRes.string.editor_undo_toast, editName(message.edit))
     is ToastMessage.Redone -> stringResource(UiRes.string.editor_redo_toast, editName(message.edit))
@@ -1399,6 +1427,8 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.POSITION_STICKER -> Res.string.edit_position_sticker
         VideoEdit.TRANSFORM_STICKER -> Res.string.edit_transform_sticker
         VideoEdit.STICKER_OPACITY -> UiRes.string.edit_layer_opacity
+        VideoEdit.CLIP_CUTOUT -> Res.string.edit_remove_bg_video
+        VideoEdit.CLIP_CUTOUT_OFF -> Res.string.edit_remove_cutout
         VideoEdit.GREEN_SCREEN -> Res.string.tool_green_screen
         VideoEdit.GREEN_SCREEN_OFF -> Res.string.edit_green_screen_off
         VideoEdit.MASK, VideoEdit.MASK_ADJUST -> Res.string.tool_mask
@@ -1444,8 +1474,17 @@ private fun editName(edit: VideoEdit): String = stringResource(
 )
 
 @Composable
-private fun explanationText(explanation: Explanation): String = stringResource(
+private fun explanationText(explanation: Explanation): String {
+    // The one explanation that names a number: the 60 seconds of source Remove BG works on.
+    if (explanation == Explanation.CUTOUT_LONG) return stringResource(Res.string.explain_cutout_video_long, CutOutVideoCatalog.MAX_SOURCE_SECONDS)
+    return stringResource(explanationResource(explanation))
+}
+
+private fun explanationResource(explanation: Explanation): StringResource =
     when (explanation) {
+        Explanation.CUTOUT_LONG -> Res.string.explain_cutout_video_long
+        Explanation.CUTOUT_SPACE -> Res.string.explain_cutout_video_space
+        Explanation.EXPORT_CUTOUT_BUSY -> Res.string.explain_export_cutout_busy
         Explanation.SPLIT_OUTSIDE -> Res.string.explain_split
         Explanation.STICKER_ANIMATED_MAX -> Res.string.explain_sticker_animated_max
         Explanation.KEYFRAME_MAX -> Res.string.explain_keyframe_max
@@ -1516,8 +1555,7 @@ private fun explanationText(explanation: Explanation): String = stringResource(
         Explanation.EXPORT_EMPTY -> Res.string.explain_export_empty
         Explanation.EXPORT_NO_SHAPE -> Res.string.explain_export_no_shape
         Explanation.EXPORT_NO_SPACE -> Res.string.explain_export_no_space
-    },
-)
+    }
 
 @Composable
 private fun TransportRow(state: VideoEditorUiState, onIntent: (VideoEditorIntent) -> Unit) {
@@ -1623,6 +1661,10 @@ private val NoPosition: StateFlow<Long> = MutableStateFlow(0L)
 private object PreviewUpdating
 
 /** The same for "Reversing 40%" (P4-10). */
+private object CutOutStatus
+
+private object CutOutViewNote
+
 private object ReversingStatus
 
 /** The timeline's share of the space it splits with the stage (spec P1-04 → Layout). */

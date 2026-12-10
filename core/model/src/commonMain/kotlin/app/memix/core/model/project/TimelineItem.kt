@@ -82,6 +82,11 @@ data class MediaClip(
     val reversed: Boolean = false,
     /** Set on a clip that holds one frame of its video (P4-10): a photo clip with a marker, see [FreezeSource]. */
     val freeze: FreezeSource? = null,
+    /**
+     * The clip's removed background (P4-13, schema 24): the settings only; the cut is cached per source frame outside the project. Null is none. Video clips on the
+     * main track and overlays; Split and Duplicate copy it, Replace drops it (the cut belongs to the old file).
+     */
+    val cutOut: VideoCutOut? = null,
 ) : TimelineItem {
     /** How much of the source plays, µs: the part between the trim points. */
     val sourceSpanUs: Long get() = trimOutUs - trimInUs

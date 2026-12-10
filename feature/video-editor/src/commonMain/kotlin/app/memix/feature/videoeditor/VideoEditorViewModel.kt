@@ -125,6 +125,7 @@ class VideoEditorViewModel(
     voiceover: EditorVoiceover,
     private val captionRendering: EditorCaptionRendering,
     private val export: EditorExport,
+    cutOutUseCases: EditorCutOut,
     stickerUseCases: StickerSheetUseCases,
     importMedia: ImportMediaUseCase,
     private val updateDraftThumbnail: UpdateDraftThumbnailUseCase,
@@ -173,6 +174,7 @@ class VideoEditorViewModel(
     private val stickerSheet = StickerSheetControl(host, projectId, stickerUseCases)
     private val keyframes = KeyframeControl(host)
     private val greenScreen = GreenScreenControl(host, startThumbnails, decodeDispatcher)
+    private val cutOut = CutOutControl(host, cutOutUseCases)
     private val masks = MaskControl(host)
     private val looks = LookControl(host, startThumbnails, decodeDispatcher)
     private val effects = EffectControl(host, startThumbnails, decodeDispatcher)
@@ -192,11 +194,14 @@ class VideoEditorViewModel(
         addCloseable(AutoCloseable { preview?.close() })
         addCloseable(AutoCloseable { voiceoverControl.release() })
         addCloseable(greenScreen)
+        addCloseable(cutOut)
         addCloseable(looks)
         addCloseable(effects)
         addCloseable(transitions)
         addCloseable(textAnimation)
         viewModelScope.launch { state.map { it.lookPanel == null }.distinctUntilChanged().collect { gone -> if (gone) looks.release() } }
+        // However the Remove background panel closes (Done, back, a selection that moved), the stage shows the whole composition again.
+        viewModelScope.launch { state.map { it.cutOutPanel == null }.distinctUntilChanged().collect { gone -> if (gone) preview?.showOnlyClip(null) } }
         // The selected main clip is built movable, so its first drag on the stage is drawn live (P4-16).
         viewModelScope.launch { state.map { it.selectedMainClipId() }.distinctUntilChanged().collect { preview?.armClipFraming(it) } }
         viewModelScope.launch { loadStarterSounds() }
@@ -384,6 +389,12 @@ class VideoEditorViewModel(
             is VideoEditorIntent.OverlayTapped -> tapOverlay(intent.itemId)
             is VideoEditorIntent.OverlayGestureStarted -> overlays.startGesture(intent.itemId)
             is VideoEditorIntent.OverlayGestureEnded -> overlays.endGesture(intent.itemId, intent.transform)
+            VideoEditorIntent.CutOutTool -> cutOut.open()
+            VideoEditorIntent.CutOutMainTool -> cutOut.openFromMainBar()
+            VideoEditorIntent.CloseCutOut -> cutOut.closePanel()
+            VideoEditorIntent.RemoveCutOut -> cutOut.removeCutOut()
+            is VideoEditorIntent.CutOutViewSelected -> cutOut.selectView(intent.view)
+            VideoEditorIntent.CutOutRetry -> cutOut.retry()
             VideoEditorIntent.GreenScreenTool -> greenScreen.open()
             VideoEditorIntent.CloseGreenScreen -> greenScreen.closePanel()
             VideoEditorIntent.GreenScreenOff -> greenScreen.turnOff()
@@ -485,6 +496,8 @@ class VideoEditorViewModel(
             VideoEditorIntent.RemoveBackgroundImage -> canvasPanel.removeBackgroundImage()
             is VideoEditorIntent.BackgroundImageUnreadable -> showUnreadableBackground(intent.path)
             VideoEditorIntent.ExportTool -> {
+                // A background removal still working holds the export back: it explains instead of opening the sheet (spec P4-13 → Export while working).
+                if (cutOut.blocksExport()) return showToast(ToastMessage.Explain(Explanation.EXPORT_CUTOUT_BUSY))
                 // Typing commits first, so the export has the words (spec P1-12 → Export from other editor states).
                 captions.commitEntry()
                 exportSheet.open()
@@ -552,6 +565,7 @@ class VideoEditorViewModel(
                 clipPosition = it.clipPosition?.takeIf { panel -> project.mainClip(panel.itemId) != null }?.let { panel -> panel.copy(keyed = project.hasKeyframes(panel.itemId)) },
                 // Follows the project, so an undo shows in the sliders; closes with its key (Undo of the opening step, Turn off) or its clip.
                 greenScreen = greenScreen.syncedWith(it.greenScreen, project),
+                cutOutPanel = cutOut.syncedWith(it.cutOutPanel, project),
                 maskPanel = masks.syncedWith(it.maskPanel, project, overlayUis),
                 lookPanel = looks.syncedWith(it.lookPanel, project),
                 effectPanel = effects.syncedWith(it.effectPanel, project),
@@ -571,6 +585,7 @@ class VideoEditorViewModel(
             ).withSelection(it.selectedItemId, project)
         }
         canvasPanel.onCanvasChanged(project.canvas)
+        cutOut.onProject(project)
         textAnimation.onProjectShown()
         overlays.dropStandInOf { itemId -> project.overlayClip(itemId) == null }
         stickers.dropStandInOf { itemId -> project.stickerItem(itemId) == null }
@@ -713,6 +728,7 @@ class VideoEditorViewModel(
             state.value.clipCrop != null -> clipFrame.cropClosed()
             state.value.clipPosition != null -> clipFrame.closePosition()
             state.value.textPanel != null -> captions.closePanel()
+            state.value.cutOutPanel != null -> cutOut.closePanel()
             state.value.greenScreen != null -> greenScreen.closePanel()
             state.value.maskPanel != null -> masks.close()
             state.value.lookPanel != null -> looks.closePanel()
@@ -1274,6 +1290,8 @@ internal fun VideoEditorUiState.withSelection(itemId: String?, project: Project?
     // The main clip's Position panel belongs to it, like the overlay's.
     val clipPositionOpen = clipPosition?.takeIf { itemId != null && itemId == selectedItemId }
     val green = greenScreen?.takeIf { itemId != null && itemId == selectedItemId }
+    // The Remove background panel belongs to its clip; its work goes on when the selection moves, the panel does not.
+    val cutOutOpen = cutOutPanel?.takeIf { itemId != null && itemId == it.itemId }
     val maskOpen = maskPanel?.takeIf { itemId != null && itemId == selectedItemId }
     // The every-clip Filters panel belongs to no clip, so it stays when the selection moves; a clip's own closes with its selection.
     val lookOpen = lookPanel?.takeIf { it.isAllClips || (itemId != null && itemId == it.itemId) }
@@ -1288,12 +1306,12 @@ internal fun VideoEditorUiState.withSelection(itemId: String?, project: Project?
     // The caption's Animate panel and Looks sheet belong to it.
     val animateOpen = animatePanel?.takeIf { itemId != null && itemId == it.itemId }
     val looksOpen = looksSheet?.takeIf { itemId != null && itemId == it.itemId }
-    val track = itemId?.let(timeline::trackOf) ?: return copy(selectedItemId = null, clipTools = null, trimRanges = null, textPanel = null, overlayPanel = null, clipPosition = null, greenScreen = null, maskPanel = null, lookPanel = lookPanel?.takeIf { it.isAllClips }, effectPanel = null, transitionPanel = null, speedPanel = null, animatePanel = null, looksSheet = null, keyframeBar = null)
+    val track = itemId?.let(timeline::trackOf) ?: return copy(selectedItemId = null, clipTools = null, trimRanges = null, textPanel = null, overlayPanel = null, clipPosition = null, greenScreen = null, cutOutPanel = null, maskPanel = null, lookPanel = lookPanel?.takeIf { it.isAllClips }, effectPanel = null, transitionPanel = null, speedPanel = null, animatePanel = null, looksSheet = null, keyframeBar = null)
     val start = project?.trimRange(itemId, TrimEdge.START)
     val end = project?.trimRange(itemId, TrimEdge.END)
     val ranges = if (start != null && end != null) TrimRanges(start, end) else null
     val mediaKind = timeline.item(itemId)?.media?.kind
-    return copy(selectedItemId = itemId, clipTools = clipToolsFor(track.kind, mediaKind, frozen = timeline.item(itemId)?.frozen == true), trimRanges = ranges, textPanel = panel, overlayPanel = overlay, clipPosition = clipPositionOpen, greenScreen = green, maskPanel = maskOpen, lookPanel = lookOpen, effectPanel = effectOpen, transitionPanel = transitionOpen, speedPanel = speedOpen, animatePanel = animateOpen, looksSheet = looksOpen, keyframeBar = keyframes)
+    return copy(selectedItemId = itemId, clipTools = clipToolsFor(track.kind, mediaKind, frozen = timeline.item(itemId)?.frozen == true), trimRanges = ranges, textPanel = panel, overlayPanel = overlay, clipPosition = clipPositionOpen, greenScreen = green, cutOutPanel = cutOutOpen, maskPanel = maskOpen, lookPanel = lookOpen, effectPanel = effectOpen, transitionPanel = transitionOpen, speedPanel = speedOpen, animatePanel = animateOpen, looksSheet = looksOpen, keyframeBar = keyframes)
 }
 
 /** The selected item when it is a main clip (the one the stage can move), else null. */

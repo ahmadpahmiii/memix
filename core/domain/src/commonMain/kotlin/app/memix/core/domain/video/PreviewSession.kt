@@ -114,6 +114,16 @@ interface PreviewSession : AutoCloseable {
     fun armClipFraming(itemId: String?)
 
     /**
+     * The Remove background panel's Checkerboard view (P4-13): the preview shows only video clip [itemId], at its own time, over a checkerboard, so the cut can be
+     * judged; every other layer, caption and sound is left out. Null shows the whole composition again. A view aid: never exported, never in the project. It builds a
+     * new composition when it changes (the editor keeps the playhead).
+     */
+    fun showOnlyClip(itemId: String?)
+
+    /** Draws the frame at the playhead again, paused or playing: for pictures the engine reads from outside the project, such as a removed background's cut that has grown (P4-13). */
+    fun redrawFrame()
+
+    /**
      * While an Intensity or Adjust slider drags (P4-07): draws clip [itemId] with [look] at once, paused or playing. The first drag on a clip
      * the composition draws without a look (or without that filter) builds a new composition once, with the look in it; later moves are live.
      * The [update] that commits the change draws the same look by itself.

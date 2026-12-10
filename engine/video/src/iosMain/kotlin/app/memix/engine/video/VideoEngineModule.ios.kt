@@ -175,6 +175,10 @@ private class UnavailablePreviewSession : PreviewSession {
     override fun previewMask(itemId: String, mask: ClipMask) = Unit
     override fun previewClipFraming(itemId: String, framing: Transform?) = Unit
     override fun armClipFraming(itemId: String?) = Unit
+
+    override fun showOnlyClip(itemId: String?) = Unit
+
+    override fun redrawFrame() = Unit
     // TODO(P7-04): the AVFoundation compositor draws the look (filter and adjustments) from the same ClipLook; until then a video shows no look on iOS.
     override fun previewLook(itemId: String, look: ClipLook) = Unit
     // TODO(P7-04): the 15 effects of P4-06a as Core Image / Metal passes after the compositor, from EffectMath's numbers and the references in

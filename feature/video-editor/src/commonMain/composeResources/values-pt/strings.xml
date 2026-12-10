@@ -575,4 +575,35 @@
     <string name="edit_replace_sticker">Substituir figurinha</string>
     <string name="edit_transform_sticker">Tamanho e rotação</string>
     <string name="edit_position_sticker">Posição</string>
+    <!-- P4-13a: video background removal (spec docs/ux/specs/P4-13-video-background-removal.md → Copy). The photo cut-out words are reused as they ship. -->
+    <string name="tool_remove_bg">Remover fundo</string>
+    <string name="cutout_failed_title">Não dá para remover o fundo agora</string>
+    <string name="cutout_failed_body">Tente de novo daqui a pouco.</string>
+    <string name="cutout_offline_title">Conecte-se à internet uma vez</string>
+    <string name="cutout_offline_body">O Memix precisa baixar a ferramenta de recorte na primeira vez. Conecte-se e tente de novo. Sua foto fica no seu celular.</string>
+    <string name="cutout_retry">Tentar de novo</string>
+    <string name="edit_remove_cutout">Remover recorte</string>
+    <string name="cutout_video_title">Remover o fundo</string>
+    <string name="edit_remove_bg_video">Remover o fundo</string>
+    <string name="tool_remove_bg_video_click">Remover o fundo deste clipe</string>
+    <string name="cutout_video_working">Removendo o fundo %1$d%</string>
+    <string name="cutout_video_working_panel">Removendo o fundo… %1$d%</string>
+    <string name="cutout_video_working_hint">Você pode continuar editando. Os quadros pendentes mostram o original.</string>
+    <string name="cutout_video_view">Visualização</string>
+    <string name="cutout_video_view_checkerboard">Xadrez</string>
+    <string name="cutout_video_view_video">No vídeo</string>
+    <string name="cutout_view_note">Mostrando só este clipe</string>
+    <string name="cutout_video_privacy">Funciona com pessoas. Roda no seu celular; seu vídeo nunca é enviado.</string>
+    <string name="cutout_video_main_hint">O fundo sumiu. Coloque um vídeo atrás ou escolha uma cor em Tela.</string>
+    <string name="cutout_video_none_title">Não encontramos nenhuma pessoa neste clipe</string>
+    <string name="cutout_video_none_body">No vídeo só funciona com pessoas. Fotos podem recortar pets e objetos.</string>
+    <string name="cutout_video_memory_title">Este clipe é grande demais para recortar agora</string>
+    <string name="cutout_video_memory_body">Feche outros apps ou apare o clipe.</string>
+    <string name="explain_cutout_video_long">Remover o fundo funciona até %1$d segundos. Apare o clipe antes.</string>
+    <string name="explain_cutout_video_space">Sem espaço para remover o fundo. Libere espaço e tente de novo.</string>
+    <string name="explain_export_cutout_busy">Espere a remoção do fundo terminar, ou cancele.</string>
+    <string name="cutout_video_redo">Refazendo o recorte deste clipe.</string>
+    <string name="cutout_video_cool">Em pausa até o celular esfriar.</string>
+    <string name="a11y_cutout_video_ready">Fundo do clipe removido</string>
+    <string name="a11y_state_cutout">Sem fundo</string>
 </resources>

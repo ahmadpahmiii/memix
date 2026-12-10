@@ -297,6 +297,7 @@ internal class TimelinePainter(
         }
         drawKeyframeBadge(row, item, left, right)
         drawRetimeChip(row, item, left, right)
+        drawCutOutChip(row, item, left, right)
     }
 
     private fun DrawScope.drawBand(row: LaneRow, zeroX: Float, endX: Float) {
@@ -748,6 +749,20 @@ internal class TimelinePainter(
         if (label != null) drawText(label, color = MemixColors.text, topLeft = Offset(x, topLeft.y + (height - label.size.height) / 2))
     }
 
+    /**
+     * The cue on a clip with a removed background (spec P4-13 → The cue on the clip): the `cutout` icon in `text` on `scrim` at the clip's bottom-right, `space-1` inside,
+     * on a clip 56 dp wide or more (the retime chip takes the bottom-left). A cue, not a control. 13a draws the icon only; the percent while the work runs is shown by the panel and the stage banner.
+     */
+    private fun DrawScope.drawCutOutChip(row: LaneRow, item: ItemUi, left: Float, right: Float) {
+        if (!item.cutOut || right - left < retimeMinClipWidthPx) return
+        val chipSize = retimeIconPx + 2 * badgeInsetPx
+        val topLeft = Offset(right - badgeInsetPx - chipSize, row.itemTopPx + row.itemHeightPx - badgeInsetPx - chipSize)
+        // Clear of the trim handle of a selected clip after this one, and of the retime chip.
+        if (topLeft.x < max(left, 0f) + handleWidthPx + badgeInsetPx) return
+        drawRoundRect(MemixColors.scrim, topLeft, Size(chipSize, chipSize), CornerRadius(cornerPx))
+        translate(topLeft.x + badgeInsetPx, topLeft.y + badgeInsetPx) { with(retimeIcons.cutOut) { draw(Size(retimeIconPx, retimeIconPx), colorFilter = ColorFilter.tint(MemixColors.text)) } }
+    }
+
     /** The cue on an animated caption (spec P4-11): the `animate` glyph in `on-track`, centered in the item's height, ending [rightEdge] minus a gap. Output only. */
     private fun DrawScope.drawAnimationCue(row: LaneRow, rightEdge: Float) {
         translate(rightEdge - badgeInsetPx - cueIconPx, row.itemTopPx + (row.itemHeightPx - cueIconPx) / 2) {
@@ -808,7 +823,7 @@ internal class TimelinePainter(
 
 /** The painters of the retime chip's icons (P4-10; the speed dial is a curve's, P4-09b). */
 @Stable
-internal class RetimeIcons(val reverse: Painter, val freeze: Painter, val speed: Painter)
+internal class RetimeIcons(val reverse: Painter, val freeze: Painter, val speed: Painter, val cutOut: Painter)
 
 /** Well above what fits on one screen, so scrolling never re-measures, yet a long project's labels aren't all kept. */
 private const val MAX_CACHED_RULER_LABELS = 64

@@ -575,4 +575,35 @@
     <string name="edit_replace_sticker">स्टिकर बदलें</string>
     <string name="edit_transform_sticker">आकार और घुमाव</string>
     <string name="edit_position_sticker">स्थिति</string>
+    <!-- P4-13a: video background removal (spec docs/ux/specs/P4-13-video-background-removal.md → Copy). The photo cut-out words are reused as they ship. -->
+    <string name="tool_remove_bg">बैकग्राउंड हटाएं</string>
+    <string name="cutout_failed_title">अभी बैकग्राउंड नहीं हटा सकते</string>
+    <string name="cutout_failed_body">कृपया थोड़ी देर में फिर कोशिश करें।</string>
+    <string name="cutout_offline_title">एक बार इंटरनेट से जुड़ें</string>
+    <string name="cutout_offline_body">पहली बार Memix को कटआउट टूल डाउनलोड करना होगा। इंटरनेट जोड़कर फिर कोशिश करें। आपकी फ़ोटो आपके फ़ोन पर ही रहती है।</string>
+    <string name="cutout_retry">फिर कोशिश करें</string>
+    <string name="edit_remove_cutout">कटआउट हटाएं</string>
+    <string name="cutout_video_title">बैकग्राउंड हटाएं</string>
+    <string name="edit_remove_bg_video">बैकग्राउंड हटाएं</string>
+    <string name="tool_remove_bg_video_click">इस क्लिप का बैकग्राउंड हटाएं</string>
+    <string name="cutout_video_working">बैकग्राउंड हटा रहे हैं %1$d%</string>
+    <string name="cutout_video_working_panel">बैकग्राउंड हटा रहे हैं… %1$d%</string>
+    <string name="cutout_video_working_hint">आप एडिट करते रह सकते हैं। जो फ़्रेम बाकी हैं वे अपने असली रूप में दिखेंगे।</string>
+    <string name="cutout_video_view">दृश्य</string>
+    <string name="cutout_video_view_checkerboard">चेकरबोर्ड</string>
+    <string name="cutout_video_view_video">वीडियो में</string>
+    <string name="cutout_view_note">सिर्फ़ यह क्लिप दिख रही है</string>
+    <string name="cutout_video_privacy">लोगों पर काम करता है। आपके फ़ोन पर चलता है; वीडियो कभी अपलोड नहीं होता।</string>
+    <string name="cutout_video_main_hint">बैकग्राउंड हट गया। पीछे वीडियो रखें या कैनवास में रंग चुनें।</string>
+    <string name="cutout_video_none_title">इस क्लिप में कोई व्यक्ति नहीं मिला</string>
+    <string name="cutout_video_none_body">वीडियो में यह सिर्फ़ लोगों पर काम करता है। फ़ोटो में पालतू जानवर और चीज़ें भी कट सकती हैं।</string>
+    <string name="cutout_video_memory_title">यह क्लिप अभी कटने के लिए बहुत बड़ी है</string>
+    <string name="cutout_video_memory_body">दूसरे ऐप बंद करें या क्लिप छोटी करें।</string>
+    <string name="explain_cutout_video_long">बैकग्राउंड हटाना %1$d सेकंड तक चलता है। पहले क्लिप छोटी करें।</string>
+    <string name="explain_cutout_video_space">बैकग्राउंड हटाने की जगह नहीं है। जगह खाली करके फिर कोशिश करें।</string>
+    <string name="explain_export_cutout_busy">बैकग्राउंड हटने तक रुकें, या उसे रद्द करें।</string>
+    <string name="cutout_video_redo">इस क्लिप का कट-आउट फिर से बना रहे हैं।</string>
+    <string name="cutout_video_cool">फ़ोन ठंडा होने तक रुका है।</string>
+    <string name="a11y_cutout_video_ready">क्लिप का बैकग्राउंड हट गया</string>
+    <string name="a11y_state_cutout">बैकग्राउंड हटा</string>
 </resources>

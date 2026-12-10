@@ -37,3 +37,14 @@
 # Crashlytics: line numbers and file names in crash stack traces. R8 drops both unless they are kept, and the
 # uploaded mapping file can only translate what is still there. The default rules above don't keep them.
 -keepattributes SourceFile,LineNumberTable
+
+# MediaPipe Tasks Vision 0.10.35 (P4-13a, background removal in video): the native library (libmediapipe_tasks_jni.so) looks up its Java classes, methods and
+# fields by name through JNI, and neither the tasks-vision nor the tasks-core AAR ships consumer rules (read from the AARs, 10 Dec 2026). R8 would rename them and the
+# first segmentation would fail in native code. This keeps only the library's own packages, not the app's. Not yet run on a phone: the benchmark build check is in
+# docs/qa/phase-4/engineer-hand-checks.md -> P4-13a; if the cut works in debug and fails in benchmark, start here.
+-keep class com.google.mediapipe.** { *; }
+# The three classes R8 found missing under the rule above (bundleRelease, 10 Dec 2026). The AARs reference them but do not ship them: an AutoValue annotation that is compile-time
+# only, and two graph-profiling protos (`GraphProfiler`, `Graph.loadBinaryGraphTemplate`) that the Image Segmenter never calls.
+-dontwarn com.google.auto.value.extension.memoized.Memoized
+-dontwarn com.google.mediapipe.proto.CalculatorProfileProto$CalculatorProfile
+-dontwarn com.google.mediapipe.proto.GraphTemplateProto$CalculatorGraphTemplate

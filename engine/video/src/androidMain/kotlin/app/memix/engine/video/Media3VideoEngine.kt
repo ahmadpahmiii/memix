@@ -28,6 +28,7 @@ import app.memix.engine.video.reverse.ReverseCopyMaker
 import app.memix.engine.video.reverse.ReverseException
 import app.memix.engine.video.reverse.ReversedClips
 import app.memix.engine.video.reverse.ReversedCopies
+import app.memix.core.domain.cutout.CutOutCacheLayout
 import java.io.File
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
@@ -154,6 +155,7 @@ internal class Media3VideoEngine(
                     frameSizePx = settings.frameSize,
                     backgroundFile = backgroundFile,
                     lutTables = lutTables,
+                    cutOutMasks = CutOutMaskSource(File(context.cacheDir, CutOutCacheLayout.ROOT_NAME)),
                 ).build()
             }
             val result = transformerExport.run(

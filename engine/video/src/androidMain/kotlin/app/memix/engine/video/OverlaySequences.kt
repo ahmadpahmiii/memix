@@ -42,6 +42,8 @@ internal class OverlaySequences(
     /** The preview's live look per overlay with one; an overlay not listed gets its own fixed look. */
     private val liveLooks: Map<String, LiveLook> = emptyMap(),
     private val lutTables: LutTables? = null,
+    /** Where the removed backgrounds' cut is read from (P4-13); null draws every overlay whole. */
+    private val cutOutMasks: CutOutMaskSource? = null,
 ) {
     private val layersTopFirst: List<OverlayLayer> = plan.overlays.asReversed()
 
@@ -81,16 +83,19 @@ internal class OverlaySequences(
     private fun layerSequence(layer: OverlayLayer): EditedMediaItemSequence {
         val trackTypes = if (layer.hasAudio) setOf(C.TRACK_TYPE_VIDEO, C.TRACK_TYPE_AUDIO) else setOf(C.TRACK_TYPE_VIDEO)
         val sequence = EditedMediaItemSequence.Builder(trackTypes)
+        var startUs = 0L
         for (segment in layer.segments) {
             when (segment) {
                 is Gap -> sequence.addGap(segment.durationUs)
-                is OverlayClip -> sequence.addItem(clipItem(segment))
+                is OverlayClip -> sequence.addItem(clipItem(segment, startUs))
             }
+            startUs += segment.durationUs
         }
         return sequence.build()
     }
 
-    private fun clipItem(clip: OverlayClip): EditedMediaItem {
+    // [startUs] is where the clip starts in its layer's sequence: the time its effects see for the clip's first frame.
+    private fun clipItem(clip: OverlayClip, startUs: Long): EditedMediaItem {
         val mediaItem = MediaItem.Builder().setUri(uriByMedia.getValue(clip.source))
         if (clip.isStill) mediaItem.setImageDurationMs(roundedMs(clip.durationUs)) else mediaItem.setClippingConfiguration(clipping(clip.trimInUs, clip.trimOutUs))
         // The turns, mirrors and crop run first (P4-16), then the key (spec P4-04 → Pipeline position); its alpha then reaches the compositor.
@@ -103,7 +108,7 @@ internal class OverlaySequences(
             .setFrameRate(frameRate)
             .setClipSpeed(clip.speed, clip.retime)
             // The look and the mask come after the scaling: its numbers are fractions of the box, so it costs a pass over the drawn size, not the video's.
-            .setEffects(Effects(audioProcessors, geometryEffects(clip.geometry) + keyEffects(clip) + scaled + lookEffects(clip) + maskEffects(clip)))
+            .setEffects(Effects(audioProcessors, cutOutEffects(clip, startUs) + geometryEffects(clip.geometry) + keyEffects(clip) + scaled + lookEffects(clip) + maskEffects(clip)))
         if (!clip.isStill) item.setSourceDuration(clip.source, clip.trimOutUs)
         return item.build()
     }
@@ -115,6 +120,10 @@ internal class OverlaySequences(
         if (clip.look.isNeutral) return emptyList()
         return lookEffectsOf(liveLooks[clip.itemId] ?: LiveLook(clip.look), tables)
     }
+
+    // The removed background (P4-13) runs first, on the file's own picture, before the turns and crop.
+    private fun cutOutEffects(clip: OverlayClip, startUs: Long): List<Effect> =
+        clip.cutOut?.let { cutOutEffectOf(it, clip.retime, startUs, cutOutMasks) }?.let(::listOf).orEmpty()
 
     private fun maskEffects(clip: OverlayClip): List<Effect> =
         clip.mask?.let { listOf(MaskEffect(liveMasks[clip.itemId] ?: LiveMask(it))) }.orEmpty()

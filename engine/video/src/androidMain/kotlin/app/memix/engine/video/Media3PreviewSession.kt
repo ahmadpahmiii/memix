@@ -40,6 +40,7 @@ import app.memix.core.model.project.CanvasBackground
 import app.memix.core.model.project.Transform
 import app.memix.core.model.project.Track
 import app.memix.core.model.project.TrackKind
+import app.memix.core.domain.cutout.CutOutCacheLayout
 import java.io.File
 import app.memix.core.model.project.VideoTimeline
 import kotlinx.coroutines.CoroutineDispatcher
@@ -159,6 +160,9 @@ internal class Media3PreviewSession(
     private var shownFramings: Map<String, LiveFraming> = emptyMap()
     @Volatile
     private var armedFramingId: String? = null
+
+    // The clip the Remove background panel shows alone over a checkerboard (P4-13); null shows the whole composition.
+    private var onlyClipId: String? = null
 
     // A paused frame redrawn for a moving finger: one seek at a time, and the newest place once it is done (a finger moves faster than a frame is drawn).
     private var framingSeekPending = false
@@ -466,6 +470,19 @@ internal class Media3PreviewSession(
         if (isMainClip && lookRebuildGate.request()) startLookRebuild()
     }
 
+    override fun showOnlyClip(itemId: String?) {
+        if (closed || onlyClipId == itemId) return
+        onlyClipId = itemId
+        // A new composition without (or with only) that clip; the position stays, as for any rebuild.
+        startLookRebuild()
+    }
+
+    // Playing, the next frame draws the new picture by itself; a seek then would only stutter it.
+    override fun redrawFrame() {
+        if (closed || playerShowsTrim || mutablePlayback.value.isPlaying) return
+        mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
+    }
+
     override fun previewLook(itemId: String, look: ClipLook) {
         if (closed) return
         requestedLiveLooks[itemId] = look
@@ -520,7 +537,7 @@ internal class Media3PreviewSession(
         val overlayIds = plan.overlays.flatMap { it.segments }.filterIsInstance<OverlayClip>().map { it.itemId }.toSet()
         // Reversed clips play their prepared copy, or hold their first frame until it is ready (P4-10). A trim drag shows the whole source and has none.
         val reversed = if (trimPreview) ReversedPlan(plan, resolved.uriByMedia, null, emptyList()) else reversedClips.forPreview(this, plan, resolved.uriByMedia)
-        val playablePlan = reversed.plan.withGapsFor(unplayable).withMovableClip(armedFramingId)
+        val playablePlan = reversed.plan.withGapsFor(unplayable).withMovableClip(armedFramingId).let { shown -> onlyClipId?.let(shown::withOnlyClip) ?: shown }
         return try {
             val onsetLog = if (measureSoundOnsets) listOf(SoundOnsetLog(playablePlan.soundStartsUs.toLongArray(), logger)) else emptyList()
             val volumes = itemsWithSoundOf(playablePlan)
@@ -555,6 +572,7 @@ internal class Media3PreviewSession(
                 liveLooks = liveLooks,
                 liveFramings = liveFramings,
                 lutTables = lutTables,
+                cutOutMasks = CutOutMaskSource(File(context.cacheDir, CutOutCacheLayout.ROOT_NAME)),
                 liveEffects = liveEffects,
                 heldFrames = resolved.heldFrames,
                 captionOverlay = captions,
