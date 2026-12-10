@@ -6,6 +6,9 @@ import kotlin.math.roundToInt
 enum class PhotoExportFormat(val label: String, val mimeType: String, val fileExtension: String, val eventValue: String) {
     JPG("JPG", "image/jpeg", "jpg", "jpg"),
     PNG("PNG", "image/png", "png", "png"),
+
+    /** Only offered when a visible layer is animated (P4-12b); no quality, no Copy. */
+    GIF("GIF", "image/gif", "gif", "gif"),
 }
 
 /**
@@ -17,9 +20,15 @@ object PhotoExportCatalog {
     /** First use of the sheet: JPG, because chats recompress anyway and its files are a fraction of a PNG's (delegated, 5 Nov 2026). */
     val DEFAULT_FORMAT = PhotoExportFormat.JPG
 
-    /** The canvas's shorter side, in pixels, that an export offers: 1x and 2x of the canvas size. */
+    /** The canvas's shorter side, in pixels, that a JPG or PNG export offers: 1x and 2x of the canvas size. */
     val SHORT_SIDES_PX: List<Int> = listOf(1080, 2160)
     const val DEFAULT_SHORT_SIDE_PX = 1080
+
+    /** The sizes [format] offers: a GIF is smaller, since chat apps refuse big ones. */
+    fun shortSidesFor(format: PhotoExportFormat): List<Int> = if (format == PhotoExportFormat.GIF) StickerAnimationCatalog.GIF_SHORT_SIDES_PX else SHORT_SIDES_PX
+
+    fun defaultShortSideFor(format: PhotoExportFormat): Int =
+        if (format == PhotoExportFormat.GIF) StickerAnimationCatalog.GIF_DEFAULT_SHORT_SIDE_PX else DEFAULT_SHORT_SIDE_PX
 
     const val QUALITY_MIN = 50
     const val QUALITY_MAX = 100
@@ -31,6 +40,12 @@ object PhotoExportCatalog {
 
     /** Estimated megabytes per megapixel of output for a PNG; a meme's flat colors and text compress well, photos do not. */
     private const val PNG_MB_PER_MEGAPIXEL = 2.2
+
+    /**
+     * Estimated megabytes per megapixel of pixels a GIF actually codes: the whole first frame, then only the area the animated stickers cover in each later frame
+     * (the file keeps what didn't change). An assumption until this phone has exported once.
+     */
+    private const val GIF_MB_PER_CODED_MEGAPIXEL = 0.6
 
     /** Estimated megabytes per megapixel of output for a JPG, by quality (an assumption until this phone has exported once). */
     private val jpgMbPerMegapixel: Map<Int, Double> = mapOf(
@@ -49,7 +64,7 @@ object PhotoExportCatalog {
      * 70 to 80, 85 to 90, 95, 100), so one export teaches the neighbours. PNG has no quality and one band.
      */
     fun qualityBandOf(format: PhotoExportFormat, quality: Int): Int = when {
-        format == PhotoExportFormat.PNG -> 0
+        format != PhotoExportFormat.JPG -> 0
         quality <= 65 -> 1
         quality <= 80 -> 2
         quality <= 90 -> 3
@@ -60,6 +75,7 @@ object PhotoExportCatalog {
     /** The table's guess in megabytes per megapixel of output for [format] at [quality] (ignored for PNG). */
     fun estimateMbPerMegapixel(format: PhotoExportFormat, quality: Int): Double = when (format) {
         PhotoExportFormat.PNG -> PNG_MB_PER_MEGAPIXEL
+        PhotoExportFormat.GIF -> GIF_MB_PER_CODED_MEGAPIXEL
         PhotoExportFormat.JPG -> jpgMbPerMegapixel.getValue(snappedQuality(quality))
     }
 

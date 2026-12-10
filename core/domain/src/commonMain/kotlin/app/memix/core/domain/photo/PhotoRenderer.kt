@@ -11,7 +11,7 @@ enum class PhotoExportAction(val eventValue: String) {
     COPY("copy"),
 }
 
-/** What the sheet chose: the file [format], the JPG [quality] (ignored for PNG) and the canvas's shorter side in pixels. */
+/** What the sheet chose: the file [format], the JPG [quality] (ignored for PNG and GIF) and the canvas's shorter side in pixels (480 or 720 for a GIF). */
 data class PhotoExportSettings(val format: PhotoExportFormat, val quality: Int, val shortSidePx: Int)
 
 /** Where a rendered picture goes. */
@@ -47,9 +47,10 @@ interface PhotoRenderer {
     /**
      * Renders [project] as [request] says. Runs off the main thread and cancels at once: a partial file is deleted.
      * Failures come back as [PhotoRenderOutcome.Failed] (a full disk, a size the phone can't make, a picture that
-     * can't be read); only cancellation is thrown.
+     * can't be read); only cancellation is thrown. A GIF calls [onProgress] with 0 to 1 as its frames are done (never backward, from any thread);
+     * a JPG or PNG doesn't.
      */
-    suspend fun render(project: Project, request: PhotoRenderRequest): PhotoRenderOutcome
+    suspend fun render(project: Project, request: PhotoRenderRequest, onProgress: (Float) -> Unit = {}): PhotoRenderOutcome
 
     /** Deletes the clipboard copies earlier runs left in the cache. Call at start-up, never while a copy is being made. */
     suspend fun deleteOldCopies()

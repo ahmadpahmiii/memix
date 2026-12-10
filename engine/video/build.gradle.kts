@@ -13,6 +13,8 @@ kotlin {
     }
     // Media3 renders on Android; iOS gets AVFoundation in Phase 7 (P7-03 to P7-05).
     sourceSets.androidMain.dependencies {
+        // The GIF and WebP decoders the sticker overlay draws from (P4-12a; shared with the photo editor since P4-12b).
+        implementation(projects.engine.animation)
         implementation(libs.media3.transformer)
         implementation(libs.media3.effect)
         implementation(libs.media3.common)

@@ -54,9 +54,11 @@ class ExportPhotoUseCase(
     /** Starts [action] on [project] with [settings]. False when an export is already running. */
     fun start(project: Project, settings: PhotoExportSettings, action: PhotoExportAction): Boolean {
         if (state.value is PhotoExportState.Running) return false
+        // A GIF has no Copy: clipboard GIFs are patchy across chat apps, so Share on the Exported screen is the route (spec P4-12 → Export: GIF).
+        if (settings.format == PhotoExportFormat.GIF && action == PhotoExportAction.COPY) return false
         val job = PhotoExportJob(project, settings, action)
         val quality = settings.quality.takeIf { settings.format == PhotoExportFormat.JPG }
-        analytics.log(AnalyticsEvent.PhotoExportStart(settings.format, settings.shortSidePx, action, quality))
+        analytics.log(AnalyticsEvent.PhotoExportStart(settings.format, settings.shortSidePx, action, quality, job.gifLengthSeconds()))
         pictureWritten = false
         mutableState.value = PhotoExportState.Running(job)
         appScope.launch(mainDispatcher) { preferences.saveLastSettings(settings) }
@@ -96,7 +98,11 @@ class ExportPhotoUseCase(
         val started = TimeSource.Monotonic.markNow()
         val destination = if (job.action == PhotoExportAction.SAVE) PhotoDestination.GALLERY else PhotoDestination.CLIPBOARD_FILE
         // A cancel throws out of here; cancel() has already said how it ended, and the renderer has deleted the partial file.
-        val outcome = renderer.render(job.project, PhotoRenderRequest(job.settings, destination))
+        val outcome = renderer.render(job.project, PhotoRenderRequest(job.settings, destination)) { progress ->
+            // Only a GIF reports (a JPG or PNG takes a second): the bar is determinate, and never goes backward.
+            val now = mutableState.value
+            if (now is PhotoExportState.Running && now.job === job && progress > (now.progress ?: 0f)) mutableState.value = now.copy(progress = progress)
+        }
         pictureWritten = true
         running = null
         when (outcome) {
@@ -110,17 +116,31 @@ class ExportPhotoUseCase(
             return fail(job, ExportError.UNKNOWN)
         }
         logEstimateAgainstActual(job, photo, tookMs)
-        analytics.log(AnalyticsEvent.ExportComplete(ProjectType.PHOTO, tookMs, photo.sizeBytes / BYTES_PER_MB, photo.format.eventValue))
-        measuredMbPerMegapixel(photo.sizeBytes, photo.pixelSize)?.let { preferences.saveMeasuredMbPerMegapixel(photo.format, job.settings.quality, it) }
+        analytics.log(completeEventOf(job, photo, tookMs))
+        learnedRateOf(job, photo)?.let { preferences.saveMeasuredMbPerMegapixel(photo.format, job.settings.quality, it) }
         // Saves and copies count alike, photo and video together, toward P5-03's "1 interstitial per 3 exports"; no ad shows here.
         exportPreferences.countFinishedExport()
         mutableState.value = if (job.action == PhotoExportAction.SAVE) PhotoExportState.Saved(job, photo) else PhotoExportState.Copied(job, photo)
     }
 
+    private fun completeEventOf(job: PhotoExportJob, photo: RenderedPhoto, tookMs: Long): AnalyticsEvent {
+        val sizeMb = photo.sizeBytes / BYTES_PER_MB
+        if (photo.format != PhotoExportFormat.GIF) return AnalyticsEvent.ExportComplete(ProjectType.PHOTO, tookMs, sizeMb, photo.format.eventValue)
+        return AnalyticsEvent.ExportComplete(ProjectType.PHOTO, tookMs, sizeMb, photo.format.eventValue, job.settings.shortSidePx, job.gifLengthSeconds())
+    }
+
+    // The megabytes per megapixel this file teaches: a GIF's per megapixel it coded, the others' per megapixel of output.
+    private fun learnedRateOf(job: PhotoExportJob, photo: RenderedPhoto): Double? {
+        if (photo.format != PhotoExportFormat.GIF) return measuredMbPerMegapixel(photo.sizeBytes, photo.pixelSize)
+        val plan = job.project.gifPlan() ?: return null
+        return measuredGifMbPerCodedMegapixel(photo.sizeBytes, plan, photo.pixelSize)
+    }
+
     // So the table in design/tokens.json can be tuned (spec → Estimate).
     private suspend fun logEstimateAgainstActual(job: PhotoExportJob, photo: RenderedPhoto, tookMs: Long) {
         val measured = preferences.measuredMbPerMegapixel(photo.format, job.settings.quality)
-        val estimate = estimatePhotoBytes(photo.format, job.settings.quality, photo.pixelSize, measured)
+        val plan = job.project.gifPlan()
+        val estimate = if (photo.format == PhotoExportFormat.GIF && plan != null) estimateGifBytes(plan, photo.pixelSize, measured) else estimatePhotoBytes(photo.format, job.settings.quality, photo.pixelSize, measured)
         logger.debug(
             TAG,
             "${job.action.eventValue}: ${photo.format.label} q${job.settings.quality} ${photo.pixelSize.widthPx} x ${photo.pixelSize.heightPx}, " +
@@ -140,13 +160,22 @@ class ExportPhotoUseCase(
 }
 
 /** What one export was asked to make: the draft as it was at the tap, with the settings and the action. */
-data class PhotoExportJob(val project: Project, val settings: PhotoExportSettings, val action: PhotoExportAction)
+data class PhotoExportJob(val project: Project, val settings: PhotoExportSettings, val action: PhotoExportAction) {
+    /** The GIF's length in whole seconds for the analytics events; null for JPG and PNG. */
+    fun gifLengthSeconds(): Long? = if (settings.format == PhotoExportFormat.GIF) project.gifPlan()?.let { (it.lengthUs + HALF_SECOND_US) / MICROS_PER_SECOND } else null
+
+    private companion object {
+        const val HALF_SECOND_US = 500_000L
+        const val MICROS_PER_SECOND = 1_000_000L
+    }
+}
 
 /** Where the photo export stands (spec P2-08 → States). */
 sealed interface PhotoExportState {
     data object Idle : PhotoExportState
 
-    data class Running(val job: PhotoExportJob) : PhotoExportState
+    /** [progress] 0 to 1 while a GIF is made (the bar is determinate); null for a JPG or PNG, which take a second. */
+    data class Running(val job: PhotoExportJob, val progress: Float? = null) : PhotoExportState
 
     /** In the gallery: the Exported screen shows [photo]. */
     data class Saved(val job: PhotoExportJob, val photo: RenderedPhoto) : PhotoExportState
@@ -167,10 +196,11 @@ class PhotoExportSheetFactsUseCase(
     /** The last settings, or JPG 90 at 1080 the first time; a remembered quality is pulled onto the slider's grid. */
     suspend fun lastSettings(): PhotoExportSettings {
         val last = preferences.lastSettings()
+        val format = last?.format ?: PhotoExportCatalog.DEFAULT_FORMAT
         return PhotoExportSettings(
-            format = last?.format ?: PhotoExportCatalog.DEFAULT_FORMAT,
+            format = format,
             quality = PhotoExportCatalog.snappedQuality(last?.quality ?: PhotoExportCatalog.DEFAULT_QUALITY),
-            shortSidePx = last?.shortSidePx?.takeIf { it in PhotoExportCatalog.SHORT_SIDES_PX } ?: PhotoExportCatalog.DEFAULT_SHORT_SIDE_PX,
+            shortSidePx = last?.shortSidePx?.takeIf { it in PhotoExportCatalog.shortSidesFor(format) } ?: PhotoExportCatalog.defaultShortSideFor(format),
         )
     }
 

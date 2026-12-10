@@ -1,4 +1,4 @@
-package app.memix.engine.video.sticker
+package app.memix.engine.animation
 
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -15,7 +15,7 @@ import kotlin.math.roundToInt
  * One sticker's picture for the engine: a still, or an animation whose frame is chosen by the caller from the item's timeline time (see [frameAt]). Opened once when the
  * overlay is built, closed when it is released. Not thread-safe: the GL thread draws with it.
  */
-internal class StickerPicture private constructor(
+class StickerPicture private constructor(
     /** The picture's size in pixels as drawn: the file's own size, or the size a still was decoded at. */
     val widthPx: Int,
     val heightPx: Int,

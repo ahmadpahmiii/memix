@@ -1,4 +1,4 @@
-package app.memix.engine.video.sticker
+package app.memix.engine.animation
 
 /**
  * The GIF flavor of LZW: codes grow from `minCodeSize + 1` bits as the table fills, a clear code resets the table and an end code stops. Written from the GIF89a

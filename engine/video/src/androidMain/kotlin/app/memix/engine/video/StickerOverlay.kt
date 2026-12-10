@@ -11,7 +11,7 @@ import androidx.media3.effect.CanvasOverlay
 import app.memix.core.model.project.ItemLook
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.stickerSizeAtScaleOne
-import app.memix.engine.video.sticker.StickerPicture
+import app.memix.engine.animation.StickerPicture
 import java.io.File
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.ExecutorService

@@ -54,6 +54,30 @@ object StickerAnimationCatalog {
     /** A sticker at 0% would be invisible but still selectable; with keyframes it may fade to nothing ([KeyframeCatalog.OPACITY_RANGE]). */
     val OPACITY_RANGE: ClosedFloatingPointRange<Float> = 0.1f..1f
 
+    /** The photo GIF export's frame rate (spec → Export: GIF). */
+    const val GIF_FPS = 20
+
+    /** Every GIF frame's delay in centiseconds: 1 / [GIF_FPS] s, above the 2 cs that browsers clamp. */
+    const val GIF_FRAME_DELAY_CS = 5
+
+    /** The canvas's shorter side the GIF offers, in pixels; 1080 would be huge and chat apps refuse it. */
+    val GIF_SHORT_SIDES_PX: List<Int> = listOf(480, 720)
+    const val GIF_DEFAULT_SHORT_SIDE_PX = 480
+
+    /** The longest a GIF plays before it repeats; a longer loop is cut here. */
+    const val GIF_MAX_LENGTH_US = 10_000_000L
+
+    /** A GIF estimated over this many bytes gets the "some chat apps refuse it" notice. */
+    const val GIF_BIG_BYTES = 10_000_000L
+
+    private const val GIF_FRAME_US = 1_000_000L / GIF_FPS
+
+    /** How many frames a GIF of a loop [loopUs] long has: the loop in whole frames (at least one), cut at [GIF_MAX_LENGTH_US]. */
+    fun gifFrameCount(loopUs: Long): Int = ((minOf(loopUs, GIF_MAX_LENGTH_US) + GIF_FRAME_US / 2) / GIF_FRAME_US).toInt().coerceAtLeast(1)
+
+    /** The time of GIF frame [index], µs from the start: frames are one [GIF_FPS]th apart, so they don't drift. */
+    fun gifFrameTimeUs(index: Int): Long = index * GIF_FRAME_US
+
     /** A frame delay shorter than this is one the file did not mean (GIFs write 0 and 1 centisecond); it counts as [DEFAULT_FRAME_DELAY_US], like browsers show it. */
     const val SHORT_FRAME_DELAY_US = 20_000L
 

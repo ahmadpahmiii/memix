@@ -141,7 +141,7 @@ sealed interface AnalyticsEvent {
      * A photo Save to gallery or Copy began (spec P2-08 → Analytics). [resolution] is the canvas's shorter side in pixels
      * (`1080`, `2160`); [quality] is sent for JPG only. `action` and `quality` are additions to the PRD's list (PM, 5 Nov 2026).
      */
-    data class PhotoExportStart(val format: PhotoExportFormat, val shortSidePx: Int, val action: PhotoExportAction, val quality: Int?) : AnalyticsEvent {
+    data class PhotoExportStart(val format: PhotoExportFormat, val shortSidePx: Int, val action: PhotoExportAction, val quality: Int?, val gifLengthSeconds: Long? = null) : AnalyticsEvent {
         override val name = "export_start"
         override val params = buildMap {
             put("editor", ProjectType.PHOTO.eventValue)
@@ -149,19 +149,30 @@ sealed interface AnalyticsEvent {
             put("resolution", shortSidePx.toString())
             put("action", action.eventValue)
             if (quality != null) put("quality", quality.toString())
+            if (gifLengthSeconds != null) put("length_s", gifLengthSeconds.toString())
         }
     }
 
     /** The file is in the gallery (or on the clipboard): [timeMs] from start to done, [sizeMb] its size; [format] is `mp4` for video. */
-    data class ExportComplete(val editor: ProjectType, val timeMs: Long, val sizeMb: Double, val format: String = MP4) : AnalyticsEvent {
+    data class ExportComplete(
+        val editor: ProjectType,
+        val timeMs: Long,
+        val sizeMb: Double,
+        val format: String = MP4,
+        /** A photo GIF's size (480 or 720) and length, which its start event has too (P4-12b); null for the others. */
+        val resolution: Int? = null,
+        val lengthSeconds: Long? = null,
+    ) : AnalyticsEvent {
         override val name = "export_complete"
-        override val params = mapOf(
-            "editor" to editor.eventValue,
-            "format" to format,
-            "time_ms" to timeMs.toString(),
+        override val params = buildMap {
+            put("editor", editor.eventValue)
+            put("format", format)
+            put("time_ms", timeMs.toString())
             // One decimal, as the sheet shows sizes.
-            "size_mb" to ((sizeMb * TENTHS).roundToLong() / TENTHS).toString(),
-        )
+            put("size_mb", ((sizeMb * TENTHS).roundToLong() / TENTHS).toString())
+            if (resolution != null) put("resolution", resolution.toString())
+            if (lengthSeconds != null) put("length_s", lengthSeconds.toString())
+        }
     }
 
     /** The export failed; [errorCode] is one of `ExportError`'s values (spec P1-12 → Analytics). */

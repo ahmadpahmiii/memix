@@ -1,4 +1,4 @@
-package app.memix.engine.video.sticker
+package app.memix.engine.animation
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
