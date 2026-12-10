@@ -16,6 +16,7 @@ import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
 import app.memix.engine.photo.gif.GifOutput
 import app.memix.engine.photo.gif.GifSceneEncoder
+import java.io.BufferedOutputStream
 import java.io.FilterOutputStream
 import java.io.IOException
 import java.io.OutputStream
@@ -37,7 +38,10 @@ internal class AndroidPhotoRenderer(
     private val sceneRenderer: PhotoSceneRenderer,
     private val ioDispatcher: CoroutineDispatcher,
     private val logger: Logger,
+    cpuDispatcher: CoroutineDispatcher,
 ) : PhotoRenderer {
+    private val gifEncoder = GifSceneEncoder(sceneRenderer, cpuDispatcher)
+
     override suspend fun render(project: Project, request: PhotoRenderRequest, onProgress: (Float) -> Unit): PhotoRenderOutcome {
         var written: PictureTarget? = null
         try {
@@ -81,8 +85,6 @@ internal class AndroidPhotoRenderer(
         }
     }
 
-    private val gifEncoder = GifSceneEncoder(sceneRenderer)
-
     override suspend fun deleteOldCopies() = withContext(ioDispatcher) {
         CacheFileTarget.deleteAll(context.cacheDir, COPIES_FOLDER)
         GalleryPictureTarget.discardUnfinished(context)
@@ -96,7 +98,7 @@ internal class AndroidPhotoRenderer(
 
     // The GIF is written as it is made, frame by frame; a write error is an IOException the caller maps (a full disk is ENOSPC).
     private suspend fun writeGif(project: Project, output: PixelSize, watermark: Boolean, target: PictureTarget, onProgress: (Float) -> Unit) {
-        java.io.BufferedOutputStream(target.openStream(), GIF_BUFFER_BYTES).use { stream ->
+        BufferedOutputStream(target.openStream(), GIF_BUFFER_BYTES).use { stream ->
             gifEncoder.encode(project, output, watermark, GifOutput { bytes, offset, length -> stream.write(bytes, offset, length) }, onProgress)
         }
     }

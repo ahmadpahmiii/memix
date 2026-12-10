@@ -29,14 +29,14 @@ internal class GifPalette(
     /** The entries as 0xRRGGBB, at most [MAX_COLORS]. */
     val colors: IntArray,
     /** Set when [colors] are all the colors there are: a color's own entry, found without a search. */
-    private val exactIndexOf: Map<Int, Int>?,
+    private val exactIndexOf: ColorIndex?,
 ) {
     // The nearest entry by 15-bit bin, filled on first use; -1 = not yet known.
     private val nearestByBin = ShortArray(BINS) { -1 }
 
     /** The entry nearest the color (0 to 255 per channel). An exact palette answers a color it holds from its own table. */
     fun indexOf(red: Int, green: Int, blue: Int): Int {
-        exactIndexOf?.get((red shl 16) or (green shl 8) or blue)?.let { return it }
+        exactIndexOf?.get((red shl 16) or (green shl 8) or blue)?.let { if (it != ColorIndex.ABSENT) return it }
         val bin = binOf(red, green, blue)
         val known = nearestByBin[bin].toInt()
         if (known >= 0) return known

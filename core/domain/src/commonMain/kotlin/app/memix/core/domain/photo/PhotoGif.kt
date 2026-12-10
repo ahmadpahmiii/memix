@@ -25,6 +25,10 @@ fun Project.animatedStickerLayers(): List<StickerLayer> =
 /** Whether the canvas holds something that moves: the GIF segment and the Pause / Play control show only then. */
 fun Project.hasAnimatedLayer(): Boolean = animatedStickerLayers().isNotEmpty()
 
+/** Whether the edit from [before] to [after] takes the canvas from at most four moving stickers to more: Show and Duplicate included (spec P4-12 → Limits). Hidden ones don't count. */
+fun movesTooManyStickers(before: Project, after: Project): Boolean =
+    after.animatedStickerLayers().size > StickerAnimationCatalog.MAX_MOVING_AT_ONCE && before.animatedStickerLayers().size <= StickerAnimationCatalog.MAX_MOVING_AT_ONCE
+
 private fun StickerLayer.isAnimated(): Boolean = (source.animation?.frameCount ?: 0) > 1
 
 /** How a GIF of a draft is cut: [frameCount] frames [StickerAnimationCatalog.GIF_FPS] apart, [lengthUs] long, [cut] when the longest loop was over the cap. */

@@ -244,6 +244,6 @@
     <string name="photo_export_gif_big">यह GIF बड़ा है और कुछ चैट ऐप 10 MB से बड़ी फ़ाइलें नहीं लेते। 480 px चुनें।</string>
     <string name="photo_export_gif_making">GIF बन रहा है… %1$d%</string>
     <string name="photo_export_gif_facts">%1$s · %2$s · %3$s</string>
-    <string name="photo_export_gif_seconds">%1$s से</string>
+    <string name="photo_export_gif_seconds">%1$s सेकंड</string>
     <string name="explain_sticker_animated_max">एक साथ चार चलते स्टिकर ही हो सकते हैं। पहले एक हटाएं।</string>
 </resources>

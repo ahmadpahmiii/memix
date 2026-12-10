@@ -7,6 +7,7 @@ Design-system and token changes made in the repo. Items marked **sync to design 
 | Date | Change | Contrast / notes | Sync to design canvas |
 | --- | --- | --- | --- |
 | 2026-10-07 | v2 palette "neutral chrome, one blue" | All text ≥ 4.5:1 | Done |
+| 2026-12-10 | `stickerAnimation.gifExport.colors` (256) replaced by `paletteEntries` 256 + `maxRealColors` 255 (P4-12b review: index 255 is "same as the frame before"). Copy "Up to 256 colors" unchanged. Content constant, no color change. | No contrast impact. | Sync to design canvas |
 | 2026-11-18 | `speed.curve` (P4-09b review): `audioCrossfadeMs` removed (joins get a level dip, Media3 cannot crossfade); added `mergeNeighborsWithinRatio` 1.15, `audioJoin`, `graph` content constants, `maxLengthEditBehavior`. Spec P4-09-speed amended. No color change. | No contrast impact. | Sync to design canvas |
 | 2026-10-07 | Icons: Memix-drawn set replaces the proposed Lucide (owner's decision). Grammar: 24px grid, 2px flat-cap strokes, mitred joins, one solid core. | Icons always come with a visible or screen-reader label. | Sync to design canvas |
 | 2026-10-07 | Dials recorded: ENERGY 2 / RHYTHM 2 / MOTION 2. | | Sync to design canvas |

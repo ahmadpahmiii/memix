@@ -20,6 +20,7 @@ internal class GifFrameQuantizer(private val width: Int, private val height: Int
     private val previousRgb = IntArray(pixelCount)
     private val indices = ByteArray(pixelCount)
     private var hasPrevious = false
+    private val changed = BooleanArray(pixelCount)
 
     // Error carried to the next pixel of this row and to the next row, in 1/16ths of a level, one set per channel.
     private var errorHere = IntArray((width + 2) * 3)
@@ -34,7 +35,7 @@ internal class GifFrameQuantizer(private val width: Int, private val height: Int
         var minY = height
         var maxX = -1
         var maxY = -1
-        val changed = BooleanArray(pixelCount)
+        changed.fill(false)
         for (y in 0 until height) {
             for (x in 0 until width) {
                 val at = y * width + x
@@ -63,7 +64,7 @@ internal class GifFrameQuantizer(private val width: Int, private val height: Int
         hasPrevious = true
         // Nothing changed: a 1 x 1 transparent pixel keeps the frame's delay in the file.
         if (maxX < 0) return QuantizedFrame(0, 0, 1, 1, byteArrayOf(TRANSPARENT_INDEX.toByte()), hasTransparency = true)
-        return cut(changed, minX, minY, maxX, maxY, first)
+        return cut(minX, minY, maxX, maxY, first)
     }
 
     // The pixel's palette index once the error from its neighbors is added.
@@ -90,7 +91,7 @@ internal class GifFrameQuantizer(private val width: Int, private val height: Int
         }
     }
 
-    private fun cut(changed: BooleanArray, minX: Int, minY: Int, maxX: Int, maxY: Int, first: Boolean): QuantizedFrame {
+    private fun cut(minX: Int, minY: Int, maxX: Int, maxY: Int, first: Boolean): QuantizedFrame {
         val cutWidth = maxX - minX + 1
         val cutHeight = maxY - minY + 1
         val out = ByteArray(cutWidth * cutHeight)

@@ -43,6 +43,10 @@ import app.memix.core.ui.scene.SavedPictureSource
 import app.memix.core.designsystem.MemixTheme
 import app.memix.core.model.project.PhotoExportFormat
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -160,7 +164,8 @@ private fun LoopingPicture(location: String, pictures: SavedPictureSource, longS
     }
     val animationsOff = MemixTheme.reduceMotion
     var playing by remember { mutableStateOf(!animationsOff) }
-    var frame by remember(location) { mutableStateOf<ImageBitmap?>(null) }
+    // Read in the draw lambda below, so a new frame redraws the picture and recomposes nothing.
+    val frame = remember(location) { mutableStateOf<ImageBitmap?>(null) }
     val isPlaying = rememberUpdatedState(playing)
     LaunchedEffect(animation, longSidePx) {
         val opened = animation ?: return@LaunchedEffect
@@ -176,7 +181,7 @@ private fun LoopingPicture(location: String, pictures: SavedPictureSource, longS
             val index = opened.timeline.frameAtLoopPosition(elapsedBeforeUs + (resumedAt?.elapsedNow()?.inWholeMicroseconds ?: 0L))
             if (index != shownIndex) {
                 opened.frame(index, longSidePx)?.let {
-                    frame = it.image
+                    frame.value = it.image
                     shownIndex = index
                 }
             }
@@ -184,7 +189,11 @@ private fun LoopingPicture(location: String, pictures: SavedPictureSource, longS
         }
     }
     val action = stringResource(if (playing) Res.string.a11y_gif_pause else Res.string.a11y_gif_play)
-    val shown = frame ?: firstFrame
-    val tap = shape.clickable(interactionSource = null, indication = null, onClickLabel = action, role = Role.Button) { playing = !playing }
-    if (shown != null) Image(shown, contentDescription = null, modifier = tap, contentScale = ContentScale.Fit) else Box(tap)
+    val tap = shape
+        .clickable(interactionSource = null, indication = null, onClickLabel = action, role = Role.Button) { playing = !playing }
+        .drawBehind {
+            val shown = frame.value ?: firstFrame ?: return@drawBehind
+            drawImage(shown, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.Medium)
+        }
+    Box(tap)
 }

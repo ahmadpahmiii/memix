@@ -10,7 +10,7 @@ internal class GifPaletteBuilder {
     private val sumRed = LongArray(binCount())
     private val sumGreen = LongArray(binCount())
     private val sumBlue = LongArray(binCount())
-    private var distinct: HashSet<Int>? = HashSet()
+    private var distinct: ColorIndex? = ColorIndex()
 
     /** Counts every pixel of [argb] (alpha is ignored: frames are flattened onto the canvas). */
     fun addFrame(argb: IntArray) {
@@ -29,17 +29,21 @@ internal class GifPaletteBuilder {
 
     private fun trackDistinct(rgb: Int) {
         val seen = distinct ?: return
-        seen.add(rgb)
-        if (seen.size > MAX_COLORS) distinct = null
+        if (rgb in seen) return
+        if (seen.size >= MAX_COLORS) {
+            distinct = null
+            return
+        }
+        seen.put(rgb, seen.size)
     }
 
     /** The palette for everything added so far; a single entry (black) when nothing was added. */
     fun build(): GifPalette {
-        distinct?.let { colors ->
-            val sorted = colors.sorted()
-            val table = if (sorted.isEmpty()) intArrayOf(0) else sorted.toIntArray()
-            val indexOfColor = HashMap<Int, Int>()
-            table.forEachIndexed { index, rgb -> indexOfColor[rgb] = index }
+        distinct?.let { seen ->
+            // The seen colors, each with its own entry, so a flat image comes back unchanged.
+            val table = seen.sortedColors().let { if (it.isEmpty()) intArrayOf(0) else it }
+            val indexOfColor = ColorIndex()
+            table.forEachIndexed { index, color -> indexOfColor.put(color, index) }
             return GifPalette(table, indexOfColor)
         }
         return GifPalette(medianCut(), null)

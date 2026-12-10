@@ -30,11 +30,16 @@ internal class AndroidAnimatedPicture(
 
     override suspend fun frame(index: Int, maxLongSidePx: Int): SceneBitmap? = withContext(ioDispatcher) {
         decoding.withLock {
-            if (closed) return@withLock null
-            val whole = picture.frame(index.coerceIn(0, timeline.frameCount - 1)) ?: return@withLock null
-            val copy = scaledCopy(whole, maxLongSidePx) ?: return@withLock null
-            SceneBitmap(copy.asImageBitmap(), sourceSize)
-        }.also { if (closed) closeDecoder() }
+            try {
+                if (closed) return@withLock null
+                val whole = picture.frame(index.coerceIn(0, timeline.frameCount - 1)) ?: return@withLock null
+                val copy = scaledCopy(whole, maxLongSidePx) ?: return@withLock null
+                SceneBitmap(copy.asImageBitmap(), sourceSize)
+            } finally {
+                // A close that came during the decode (or a cancel of it) is finished here, inside the lock, so the decoder never leaks and is never closed under a decode.
+                if (closed) closeDecoderLocked()
+            }
+        }
     }
 
     // A copy no bigger than asked: the frame is only ever drawn at the size of the stage or the GIF.
@@ -53,17 +58,18 @@ internal class AndroidAnimatedPicture(
 
     override fun close() {
         closed = true
-        closeDecoder()
-    }
-
-    // A decode in flight holds the lock and closes the decoder itself when it is done, so the decoder is never closed under it.
-    private fun closeDecoder() {
+        // Busy: the decode in flight closes the decoder itself when it is done.
         if (!decoding.tryLock()) return
         try {
-            if (!decoderClosed) picture.close()
-            decoderClosed = true
+            closeDecoderLocked()
         } finally {
             decoding.unlock()
         }
+    }
+
+    private fun closeDecoderLocked() {
+        if (decoderClosed) return
+        decoderClosed = true
+        picture.close()
     }
 }

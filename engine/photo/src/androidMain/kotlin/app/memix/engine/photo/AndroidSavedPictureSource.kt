@@ -43,7 +43,11 @@ internal class AndroidSavedPictureSource(
     override suspend fun openAnimation(location: String): AnimatedPicture? = withContext(ioDispatcher) {
         try {
             // The whole file is read once: a GIF the app made is a few megabytes, and the decoder walks it by frame.
-            val bytes = context.contentResolver.openInputStream(Uri.parse(location))?.use { it.readBytes() } ?: return@withContext null
+            val uri = Uri.parse(location)
+            // A file over the guard is shown as its still first frame, not read whole into memory.
+            val length = context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: return@withContext null
+            if (length !in 1..MAX_OWN_GIF_BYTES) return@withContext null
+            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@withContext null
             val picture = StickerPicture.openOwnGif(bytes, MAX_OWN_GIF_LONG_SIDE_PX) ?: return@withContext null
             picture.timeline?.let { AndroidAnimatedPicture(picture, it, ioDispatcher) } ?: run {
                 picture.close()
@@ -66,6 +70,9 @@ internal class AndroidSavedPictureSource(
     private companion object {
         // A 720 px GIF of the tallest canvas is about 1300 px on its long side.
         const val MAX_OWN_GIF_LONG_SIDE_PX = 2048
+
+        // 200 frames of a 720 px canvas is a few megabytes to a few tens; over this the loop isn't worth the memory.
+        const val MAX_OWN_GIF_BYTES = 48L * 1024 * 1024
         const val TAG = "MemixPhotoExport"
     }
 }

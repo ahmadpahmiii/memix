@@ -36,6 +36,9 @@ internal class StickerAnimations(private val source: SceneImageSource, private v
 
     // Counts clock restarts, so a paused loop notices that the frame to show has changed.
     private var restarts by mutableIntStateOf(0)
+
+    // Counts growths of a sticker's drawn size, so a paused loop decodes its frame again at the new size (a pinch-enlarge must not leave it blurry).
+    private var enlargements by mutableIntStateOf(0)
     private val frames = mutableStateMapOf<String, SceneBitmap>()
     private val loops = HashMap<String, Loop>()
     private var elapsedBeforeUs = 0L
@@ -81,7 +84,10 @@ internal class StickerAnimations(private val source: SceneImageSource, private v
         for ((path, longSide) in wanted) {
             val running = loops[path]
             if (running != null) {
-                running.longSidePx = maxOf(running.longSidePx, longSide)
+                if (longSide > running.longSidePx) {
+                    running.longSidePx = longSide
+                    enlargements++
+                }
                 continue
             }
             val loop = Loop(longSide)
@@ -107,17 +113,25 @@ internal class StickerAnimations(private val source: SceneImageSource, private v
         val picture = source.openAnimation(path) ?: return
         try {
             var shownIndex = -1
+            var shownLongSidePx = 0
             while (currentCoroutineContext().isActive) {
                 val index = picture.timeline.frameAtLoopPosition(positionUs())
-                if (index != shownIndex) {
-                    picture.frame(index, loop.longSidePx)?.let {
+                if (index != shownIndex || loop.longSidePx > shownLongSidePx) {
+                    val wanted = loop.longSidePx
+                    picture.frame(index, wanted)?.let {
                         frames[path] = it
                         shownIndex = index
+                        shownLongSidePx = wanted
                     }
                 }
                 // One look per screen frame while playing; paused, the shown frame is the answer until the clock moves again.
                 val seenRestarts = restarts
-                if (playing) withFrameNanos { } else snapshotFlow { playing to restarts }.first { (isPlaying, count) -> isPlaying || count != seenRestarts }
+                val seenEnlargements = enlargements
+                if (playing) {
+                    withFrameNanos { }
+                } else {
+                    snapshotFlow { Triple(playing, restarts, enlargements) }.first { (isPlaying, restartCount, enlargementCount) -> isPlaying || restartCount != seenRestarts || enlargementCount != seenEnlargements }
+                }
             }
         } finally {
             picture.close()

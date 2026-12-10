@@ -19,7 +19,7 @@ actual val photoEngineModule = module {
         val filesDir = androidContext().filesDir
         PhotoSceneRenderer(get(), get(), get(), get(), isFilePresent = { path -> File(filesDir, path).exists() }, drawDispatcher = Dispatchers.Default)
     }
-    single<PhotoRenderer> { AndroidPhotoRenderer(androidContext(), get(), Dispatchers.IO, get()) }
+    single<PhotoRenderer> { AndroidPhotoRenderer(androidContext(), get(), Dispatchers.IO, get(), cpuDispatcher = Dispatchers.Default) }
     single<ScenePictureBaker> { AndroidScenePictureBaker(get(), Dispatchers.IO, get()) }
     single<StickerPackEncoder> { AndroidStickerPackEncoder(androidContext().filesDir, Dispatchers.Default, get()) }
     single<SavedPictureSource> { AndroidSavedPictureSource(androidContext(), Dispatchers.IO, get()) }

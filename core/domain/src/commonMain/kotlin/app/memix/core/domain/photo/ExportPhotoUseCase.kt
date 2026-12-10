@@ -17,6 +17,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -72,7 +73,8 @@ class ExportPhotoUseCase(
         if (pictureWritten) return
         running?.cancel()
         running = null
-        analytics.log(AnalyticsEvent.ExportCancel(ProjectType.PHOTO, progress = 0))
+        // A GIF knows how far it got; a JPG or PNG takes a second and says 0.
+        analytics.log(AnalyticsEvent.ExportCancel(ProjectType.PHOTO, progress = ((now.progress ?: 0f) * PERCENT).toInt()))
         mutableState.value = PhotoExportState.Cancelled(now.job)
     }
 
@@ -100,8 +102,8 @@ class ExportPhotoUseCase(
         // A cancel throws out of here; cancel() has already said how it ended, and the renderer has deleted the partial file.
         val outcome = renderer.render(job.project, PhotoRenderRequest(job.settings, destination)) { progress ->
             // Only a GIF reports (a JPG or PNG takes a second): the bar is determinate, and never goes backward.
-            val now = mutableState.value
-            if (now is PhotoExportState.Running && now.job === job && progress > (now.progress ?: 0f)) mutableState.value = now.copy(progress = progress)
+            // An atomic update, so a late tick can never overwrite Cancelled, Saved or Failed.
+            mutableState.update { now -> if (now is PhotoExportState.Running && now.job === job && progress > (now.progress ?: 0f)) now.copy(progress = progress) else now }
         }
         pictureWritten = true
         running = null
@@ -156,6 +158,7 @@ class ExportPhotoUseCase(
     private companion object {
         const val TAG = "MemixPhotoExport"
         const val BYTES_PER_MB = 1_000_000.0
+        const val PERCENT = 100
     }
 }
 

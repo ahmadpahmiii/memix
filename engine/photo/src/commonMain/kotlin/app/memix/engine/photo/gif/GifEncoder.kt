@@ -49,10 +49,21 @@ internal class GifEncoder(
         write(header)
     }
 
-    /** Adds the frame [argb] (`width * height` pixels, alpha ignored). */
-    fun addFrame(argb: IntArray) {
+    /** Adds the frame [argb] (`width * height` pixels, alpha ignored): [quantize] then [write]. */
+    fun addFrame(argb: IntArray) = write(quantize(argb))
+
+    /**
+     * The CPU-heavy half of a frame: reduces [argb] to the palette and keeps what changed. Frames must be quantized in order, one at a time; a caller may run this on a
+     * compute thread and [write] on an I/O thread.
+     */
+    fun quantize(argb: IntArray): QuantizedFrame {
         check(begun && !finished) { "Frames go between begin and finish" }
-        val frame = quantizer.quantize(argb)
+        return quantizer.quantize(argb)
+    }
+
+    /** Writes a frame made by [quantize]. */
+    fun write(frame: QuantizedFrame) {
+        check(begun && !finished) { "Frames go between begin and finish" }
         val block = ByteBuilder()
         // Graphic control extension: disposal 1 (leave in place), transparent color flag when some pixels are as in the frame before.
         block.byte(0x21)

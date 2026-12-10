@@ -5,16 +5,17 @@ import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.StickerAnimationCatalog
 import app.memix.engine.photo.PhotoSceneRenderer
-import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 /**
  * Makes the photo editor's animated GIF (spec docs/ux/specs/P4-12-stickers-in-video.md → Export: GIF): the scene drawn by [PhotoSceneRenderer] for each of the
  * [StickerAnimationCatalog.GIF_FPS] frames a second, at the same times the editor's clock would show, so the file matches the canvas. Two passes over the scene, one frame in
  * memory at a time: a few sample frames build the file's one palette, then every frame is drawn, reduced to it and written. Checks for cancellation between frames.
  */
-internal class GifSceneEncoder(private val renderer: PhotoSceneRenderer) {
+internal class GifSceneEncoder(private val renderer: PhotoSceneRenderer, private val cpuDispatcher: CoroutineDispatcher) {
     /**
      * Writes [project]'s GIF at [output] pixels to [out], reporting 0 to 1 through [onProgress] (the sample pass is the first tenth). Throws
      * [IllegalArgumentException] when nothing is animated; cancellation and the renderer's errors pass through.
@@ -31,12 +32,11 @@ internal class GifSceneEncoder(private val renderer: PhotoSceneRenderer) {
                 currentCoroutineContext().ensureActive()
                 val frame = session.draw(StickerAnimationCatalog.gifFrameTimeUs(index))
                 frame.readPixels(pixels)
-                encoder.addFrame(pixels)
+                // Reducing a frame is the heavy part: on the compute pool, while the write stays on the caller's I/O thread.
+                encoder.write(withContext(cpuDispatcher) { encoder.quantize(pixels) })
                 onProgress(SAMPLE_SHARE + (1f - SAMPLE_SHARE) * (index + 1) / plan.frameCount)
             }
             encoder.finish()
-        } catch (e: CancellationException) {
-            throw e
         } finally {
             session.close()
         }
@@ -50,7 +50,7 @@ internal class GifSceneEncoder(private val renderer: PhotoSceneRenderer) {
             currentCoroutineContext().ensureActive()
             val index = sample * frameCount / samples
             session.draw(StickerAnimationCatalog.gifFrameTimeUs(index)).readPixels(pixels)
-            builder.addFrame(pixels)
+            withContext(cpuDispatcher) { builder.addFrame(pixels) }
             onProgress(SAMPLE_SHARE * (sample + 1) / samples)
         }
         return builder.build()

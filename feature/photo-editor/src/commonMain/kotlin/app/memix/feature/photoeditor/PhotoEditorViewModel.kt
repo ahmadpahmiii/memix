@@ -75,6 +75,7 @@ import app.memix.core.domain.segmentation.CutoutProgress as CutOutProgress
 import app.memix.core.domain.segmentation.CutoutResult as CutOutResult
 import app.memix.core.domain.segmentation.RemoveBackgroundUseCase
 import app.memix.core.domain.photo.animatedStickerLayers
+import app.memix.core.domain.photo.movesTooManyStickers
 import app.memix.core.domain.project.addStickerLayer
 import app.memix.core.model.project.StickerAnimationCatalog
 import app.memix.core.domain.sticker.SaveStickerUseCase
@@ -1413,6 +1414,13 @@ class PhotoEditorViewModel(
     /** Applies [change] as one [edit] step; false when it changed nothing (no step, no `tool_use`). */
     private fun commit(edit: PhotoEdit, value: String? = null, font: String? = null, filter: String? = null, loggedAs: List<EditorTool> = listOf(edit.tool), change: (Project) -> Project): Boolean {
         val session = editSession ?: return false
+        // No edit may take the canvas past four moving stickers (Show, Duplicate, a landing): the session's own rule for the video editor (EffectRefusal.MOVING_STICKERS).
+        currentProject()?.let { before ->
+            if (movesTooManyStickers(before, change(before))) {
+                showToast(PhotoToastMessage.Explain(PhotoExplanation.STICKER_ANIMATED_MAX))
+                return false
+            }
+        }
         val recorded = session.commit(edit.tool, font = font, value = value, filter = filter, loggedAs = loggedAs, edit = change)
         if (recorded) showEditState(session.state.value)
         return recorded
