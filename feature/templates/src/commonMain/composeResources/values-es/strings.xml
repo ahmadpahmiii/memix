@@ -2,5 +2,47 @@
 <resources>
     <string name="templates_title">Plantillas</string>
     <string name="templates_empty_title">Aún no hay plantillas</string>
-    <string name="templates_empty_body">La biblioteca de plantillas llega en una versión posterior.</string>
+    <string name="templates_empty_body">Cada mes llegan plantillas nuevas. Vuelve pronto.</string>
+    <string name="templates_tab_video">Vídeo</string>
+    <string name="templates_tab_photo">Foto</string>
+    <string name="templates_chip_trending">Tendencias</string>
+    <string name="templates_chip_all">Todas</string>
+    <string name="template_type_green_screen">Pantalla verde</string>
+    <string name="template_type_character">Personaje</string>
+    <string name="template_type_preset">Preajuste</string>
+    <string name="template_type_format">Formato</string>
+    <string name="template_type_photo">Foto</string>
+    <string name="templates_category_empty">Aún no hay nada. Prueba otra categoría.</string>
+    <string name="templates_offline_line">Sin conexión. Se muestra lo guardado.</string>
+    <string name="templates_offline_title">Sin conexión</string>
+    <string name="templates_offline_body">Conéctate para ver plantillas. Las que abriste antes siguen funcionando.</string>
+    <string name="templates_error_title">No se pudieron cargar las plantillas</string>
+    <string name="templates_error_body">Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="templates_retry">Reintentar</string>
+    <string name="templates_more_failed">No se pudieron cargar más.</string>
+    <string name="templates_gone_title">Esta plantilla no está disponible</string>
+    <string name="templates_gone_body">Se retiró. Elige otra en Plantillas.</string>
+    <string name="templates_preview_offline">La vista previa necesita internet.</string>
+    <string name="templates_credit">De %1$s</string>
+    <string name="templates_back_a11y">Atrás</string>
+    <string name="templates_loading_a11y">Cargando plantillas</string>
+    <string name="a11y_template_card">%1$s, %2$s, %3$s</string>
+    <string name="a11y_template_card_no_length">%1$s, %2$s</string>
+    <string name="a11y_template_preview_play">Reproducir vista previa</string>
+    <string name="a11y_template_preview_pause">Pausar vista previa</string>
+    <string name="a11y_template_sound_on">Activar sonido de la vista previa</string>
+    <string name="a11y_template_sound_off">Silenciar la vista previa</string>
+    <string name="a11y_template_preview">Vista previa de la plantilla</string>
+    <plurals name="templates_summary_clips">
+        <item quantity="one">%1$d clip</item>
+        <item quantity="other">%1$d clips</item>
+    </plurals>
+    <plurals name="templates_summary_captions">
+        <item quantity="one">%1$d texto</item>
+        <item quantity="other">%1$d textos</item>
+    </plurals>
+    <plurals name="templates_count">
+        <item quantity="one">%1$d plantilla</item>
+        <item quantity="other">%1$d plantillas</item>
+    </plurals>
 </resources>

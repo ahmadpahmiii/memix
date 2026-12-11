@@ -2,5 +2,47 @@
 <resources>
     <string name="templates_title">Templates</string>
     <string name="templates_empty_title">No templates yet</string>
-    <string name="templates_empty_body">The template library comes in a later build.</string>
+    <string name="templates_empty_body">New templates arrive every month. Check back soon.</string>
+    <string name="templates_tab_video">Video</string>
+    <string name="templates_tab_photo">Photo</string>
+    <string name="templates_chip_trending">Trending</string>
+    <string name="templates_chip_all">All</string>
+    <string name="template_type_green_screen">Green screen</string>
+    <string name="template_type_character">Character</string>
+    <string name="template_type_preset">Preset</string>
+    <string name="template_type_format">Format</string>
+    <string name="template_type_photo">Photo</string>
+    <string name="templates_category_empty">Nothing here yet. Try another category.</string>
+    <string name="templates_offline_line">You're offline. Showing what's saved.</string>
+    <string name="templates_offline_title">You're offline</string>
+    <string name="templates_offline_body">Connect to see templates. The ones you opened before still work.</string>
+    <string name="templates_error_title">Couldn't load templates</string>
+    <string name="templates_error_body">Check your connection and try again.</string>
+    <string name="templates_retry">Try again</string>
+    <string name="templates_more_failed">Couldn't load more.</string>
+    <string name="templates_gone_title">This template isn't available</string>
+    <string name="templates_gone_body">It was taken down. Pick another one from Templates.</string>
+    <string name="templates_preview_offline">Preview needs the internet.</string>
+    <string name="templates_credit">By %1$s</string>
+    <string name="templates_back_a11y">Back</string>
+    <string name="templates_loading_a11y">Loading templates</string>
+    <string name="a11y_template_card">%1$s, %2$s, %3$s</string>
+    <string name="a11y_template_card_no_length">%1$s, %2$s</string>
+    <string name="a11y_template_preview_play">Play preview</string>
+    <string name="a11y_template_preview_pause">Pause preview</string>
+    <string name="a11y_template_sound_on">Turn preview sound on</string>
+    <string name="a11y_template_sound_off">Turn preview sound off</string>
+    <string name="a11y_template_preview">Template preview</string>
+    <plurals name="templates_summary_clips">
+        <item quantity="one">%1$d clip</item>
+        <item quantity="other">%1$d clips</item>
+    </plurals>
+    <plurals name="templates_summary_captions">
+        <item quantity="one">%1$d caption</item>
+        <item quantity="other">%1$d captions</item>
+    </plurals>
+    <plurals name="templates_count">
+        <item quantity="one">%1$d template</item>
+        <item quantity="other">%1$d templates</item>
+    </plurals>
 </resources>

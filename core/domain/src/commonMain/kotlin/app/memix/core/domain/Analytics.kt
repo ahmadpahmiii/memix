@@ -8,6 +8,7 @@ import app.memix.core.domain.sound.SoundReportReason
 import app.memix.core.model.AppLanguage
 import app.memix.core.model.project.PhotoExportFormat
 import app.memix.core.model.project.ProjectType
+import app.memix.core.model.template.TemplateKind
 import kotlin.math.roundToLong
 
 /**
@@ -106,6 +107,12 @@ sealed interface AnalyticsEvent {
     data class SoundSearch(val results: Int, val offline: Boolean) : AnalyticsEvent {
         override val name = "sound_search"
         override val params = mapOf("results" to results.toString(), "offline" to offline.toString())
+    }
+
+    /** A card tap opened the Template screen (P4-05a). [kind] is the catalog kind (`video_preset` ... `photo_template`); the id is the catalog's, never user content. */
+    data class TemplateOpen(val templateId: String, val kind: TemplateKind) : AnalyticsEvent {
+        override val name = "template_open"
+        override val params = mapOf("template_id" to templateId, "type" to kind.wireName)
     }
 
     /** The first confirm of the Region sheet, at first launch (P3-11): the language and the region code the user ended with, not the phone's. */

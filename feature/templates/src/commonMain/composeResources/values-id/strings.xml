@@ -2,5 +2,44 @@
 <resources>
     <string name="templates_title">Template</string>
     <string name="templates_empty_title">Belum ada template</string>
-    <string name="templates_empty_body">Koleksi template hadir di build berikutnya.</string>
+    <string name="templates_empty_body">Template baru hadir tiap bulan. Cek lagi nanti.</string>
+    <string name="templates_tab_video">Video</string>
+    <string name="templates_tab_photo">Foto</string>
+    <string name="templates_chip_trending">Populer</string>
+    <string name="templates_chip_all">Semua</string>
+    <string name="template_type_green_screen">Layar hijau</string>
+    <string name="template_type_character">Karakter</string>
+    <string name="template_type_preset">Preset</string>
+    <string name="template_type_format">Format</string>
+    <string name="template_type_photo">Foto</string>
+    <string name="templates_category_empty">Belum ada. Coba kategori lain.</string>
+    <string name="templates_offline_line">Kamu offline. Menampilkan yang tersimpan.</string>
+    <string name="templates_offline_title">Kamu offline</string>
+    <string name="templates_offline_body">Sambungkan internet untuk melihat template. Yang pernah dibuka tetap bisa dipakai.</string>
+    <string name="templates_error_title">Template gagal dimuat</string>
+    <string name="templates_error_body">Periksa koneksi lalu coba lagi.</string>
+    <string name="templates_retry">Coba lagi</string>
+    <string name="templates_more_failed">Gagal memuat lagi.</string>
+    <string name="templates_gone_title">Template ini tidak tersedia</string>
+    <string name="templates_gone_body">Template ini sudah dihapus. Pilih yang lain di Template.</string>
+    <string name="templates_preview_offline">Pratinjau butuh internet.</string>
+    <string name="templates_credit">Oleh %1$s</string>
+    <string name="templates_back_a11y">Kembali</string>
+    <string name="templates_loading_a11y">Memuat template</string>
+    <string name="a11y_template_card">%1$s, %2$s, %3$s</string>
+    <string name="a11y_template_card_no_length">%1$s, %2$s</string>
+    <string name="a11y_template_preview_play">Putar pratinjau</string>
+    <string name="a11y_template_preview_pause">Jeda pratinjau</string>
+    <string name="a11y_template_sound_on">Nyalakan suara pratinjau</string>
+    <string name="a11y_template_sound_off">Matikan suara pratinjau</string>
+    <string name="a11y_template_preview">Pratinjau template</string>
+    <plurals name="templates_summary_clips">
+        <item quantity="other">%1$d klip</item>
+    </plurals>
+    <plurals name="templates_summary_captions">
+        <item quantity="other">%1$d teks</item>
+    </plurals>
+    <plurals name="templates_count">
+        <item quantity="other">%1$d template</item>
+    </plurals>
 </resources>

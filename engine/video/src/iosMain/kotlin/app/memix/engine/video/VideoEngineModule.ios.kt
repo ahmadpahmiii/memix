@@ -8,6 +8,9 @@ import app.memix.core.domain.mysound.SoundConversion
 import app.memix.core.domain.mysound.SoundImporter
 import app.memix.core.domain.mysound.SoundProbe
 import app.memix.core.domain.sound.SoundPlayer
+import app.memix.core.domain.template.TemplatePreviewPlayer
+import app.memix.core.domain.template.TemplatePreviewPlayers
+import app.memix.core.domain.template.TemplatePreviewState
 import app.memix.core.domain.text.CaptionBlockSize
 import app.memix.core.domain.text.CaptionMeasurer
 import app.memix.core.domain.video.AudioPeaks
@@ -53,9 +56,22 @@ actual val videoEngineModule = module {
     single<VideoEngine> { IosVideoEngine() }
     single<CaptionMeasurer> { EstimatedCaptionMeasurer }
     single<SoundImporter> { UnavailableSoundImporter }
+    single<TemplatePreviewPlayers> { UnavailableTemplatePreviewPlayers }
     single<VoiceRecorder> { UnavailableVoiceRecorder }
     // TODO(P7-04): draw photo text layers with the same Core Text layout; nothing draws captions on iOS until then.
     single<SceneCaptions> { NoSceneCaptions }
+}
+
+// TODO(P7-05): AVPlayer over the cached preview file, muted, three plays. Until then the Template screen keeps the poster and says the preview needs the internet.
+private object UnavailableTemplatePreviewPlayers : TemplatePreviewPlayers {
+    override fun open(url: String, startPlaying: Boolean): TemplatePreviewPlayer = object : TemplatePreviewPlayer {
+        override val state: StateFlow<TemplatePreviewState> = MutableStateFlow(TemplatePreviewState(failed = true))
+
+        override fun togglePlayback() = Unit
+        override fun pause() = Unit
+        override fun toggleMuted() = Unit
+        override fun close() = Unit
+    }
 }
 
 // TODO(P7-05): AVAudioEngine input tap into an AAC AVAssetWriter, timestamped with the same monotonic clock as the AVPlayer's. Until then recording says it failed.

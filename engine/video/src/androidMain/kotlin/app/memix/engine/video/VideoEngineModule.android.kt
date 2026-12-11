@@ -1,6 +1,7 @@
 package app.memix.engine.video
 
 import app.memix.core.domain.mysound.SoundImporter
+import app.memix.core.domain.template.TemplatePreviewPlayers
 import app.memix.core.domain.text.CaptionMeasurer
 import app.memix.core.domain.video.VideoEngine
 import app.memix.core.domain.voiceover.VoiceRecorder
@@ -29,4 +30,6 @@ actual val videoEngineModule = module {
     single<CaptionMeasurer> { get<AndroidCaptionRenderer>() }
     // The photo editor's text layers draw with the same renderer (P2-03).
     single<SceneCaptions> { AndroidSceneCaptions(get<AndroidCaptionRenderer>()) }
+    // The Template screen's muted looping preview (P4-05a); its own small player, never the editor's.
+    single<TemplatePreviewPlayers> { AndroidTemplatePreviewPlayers(androidContext(), logger = get()) }
 }

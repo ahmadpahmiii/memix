@@ -2,5 +2,47 @@
 <resources>
     <string name="templates_title">टेम्पलेट</string>
     <string name="templates_empty_title">अभी कोई टेम्पलेट नहीं</string>
-    <string name="templates_empty_body">टेम्पलेट लाइब्रेरी अगले बिल्ड में आएगी।</string>
+    <string name="templates_empty_body">हर महीने नए टेम्पलेट आते हैं। जल्द फिर देखें।</string>
+    <string name="templates_tab_video">वीडियो</string>
+    <string name="templates_tab_photo">फ़ोटो</string>
+    <string name="templates_chip_trending">ट्रेंडिंग</string>
+    <string name="templates_chip_all">सभी</string>
+    <string name="template_type_green_screen">ग्रीन स्क्रीन</string>
+    <string name="template_type_character">किरदार</string>
+    <string name="template_type_preset">प्रीसेट</string>
+    <string name="template_type_format">फ़ॉर्मेट</string>
+    <string name="template_type_photo">फ़ोटो</string>
+    <string name="templates_category_empty">यहाँ अभी कुछ नहीं है। दूसरी श्रेणी चुनें।</string>
+    <string name="templates_offline_line">आप ऑफ़लाइन हैं। सहेजे हुए दिखा रहे हैं।</string>
+    <string name="templates_offline_title">आप ऑफ़लाइन हैं</string>
+    <string name="templates_offline_body">टेम्पलेट देखने के लिए कनेक्ट करें। पहले खोले हुए चलते रहेंगे।</string>
+    <string name="templates_error_title">टेम्पलेट लोड नहीं हुए</string>
+    <string name="templates_error_body">कनेक्शन जाँचें और फिर कोशिश करें।</string>
+    <string name="templates_retry">फिर कोशिश करें</string>
+    <string name="templates_more_failed">और लोड नहीं हुए।</string>
+    <string name="templates_gone_title">यह टेम्पलेट उपलब्ध नहीं है</string>
+    <string name="templates_gone_body">इसे हटा दिया गया है। टेम्पलेट में से कोई और चुनें।</string>
+    <string name="templates_preview_offline">प्रीव्यू के लिए इंटरनेट चाहिए।</string>
+    <string name="templates_credit">%1$s द्वारा</string>
+    <string name="templates_back_a11y">वापस</string>
+    <string name="templates_loading_a11y">टेम्पलेट लोड हो रहे हैं</string>
+    <string name="a11y_template_card">%1$s, %2$s, %3$s</string>
+    <string name="a11y_template_card_no_length">%1$s, %2$s</string>
+    <string name="a11y_template_preview_play">प्रीव्यू चलाएं</string>
+    <string name="a11y_template_preview_pause">प्रीव्यू रोकें</string>
+    <string name="a11y_template_sound_on">प्रीव्यू की आवाज़ चालू करें</string>
+    <string name="a11y_template_sound_off">प्रीव्यू की आवाज़ बंद करें</string>
+    <string name="a11y_template_preview">टेम्पलेट प्रीव्यू</string>
+    <plurals name="templates_summary_clips">
+        <item quantity="one">%1$d क्लिप</item>
+        <item quantity="other">%1$d क्लिप</item>
+    </plurals>
+    <plurals name="templates_summary_captions">
+        <item quantity="one">%1$d कैप्शन</item>
+        <item quantity="other">%1$d कैप्शन</item>
+    </plurals>
+    <plurals name="templates_count">
+        <item quantity="one">%1$d टेम्पलेट</item>
+        <item quantity="other">%1$d टेम्पलेट</item>
+    </plurals>
 </resources>

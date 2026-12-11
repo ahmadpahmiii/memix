@@ -1,31 +1,293 @@
 package app.memix.feature.templates
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import app.memix.core.designsystem.DisplayText
+import app.memix.core.designsystem.Icon
+import app.memix.core.designsystem.MemixColors
+import app.memix.core.designsystem.MemixIcons
+import app.memix.core.designsystem.MemixShapes
+import app.memix.core.designsystem.MemixSpacing
+import app.memix.core.designsystem.MemixTheme
+import app.memix.core.designsystem.Text
+import app.memix.core.designsystem.component.Button
+import app.memix.core.designsystem.component.ButtonVariant
+import app.memix.core.designsystem.component.Chip
+import app.memix.core.designsystem.component.PHOTO_POSTER_RATIO
+import app.memix.core.designsystem.component.SegmentedTabs
+import app.memix.core.designsystem.component.TemplateCard
+import app.memix.core.designsystem.component.VIDEO_POSTER_RATIO
+import app.memix.core.model.template.TemplateSide
 import app.memix.core.ui.EmptyState
-import app.memix.core.ui.ScreenTitle
+import app.memix.core.ui.appLanguageCode
+import app.memix.core.ui.soundLengthText
+import app.memix.core.ui.spokenTime
+import kotlinx.collections.immutable.ImmutableList
 import memix.feature.templates.generated.resources.Res
+import memix.feature.templates.generated.resources.a11y_template_card
+import memix.feature.templates.generated.resources.a11y_template_card_no_length
+import memix.feature.templates.generated.resources.templates_category_empty
+import memix.feature.templates.generated.resources.templates_chip_all
+import memix.feature.templates.generated.resources.templates_chip_trending
+import memix.feature.templates.generated.resources.templates_count
 import memix.feature.templates.generated.resources.templates_empty_body
 import memix.feature.templates.generated.resources.templates_empty_title
+import memix.feature.templates.generated.resources.templates_error_body
+import memix.feature.templates.generated.resources.templates_error_title
+import memix.feature.templates.generated.resources.templates_loading_a11y
+import memix.feature.templates.generated.resources.templates_more_failed
+import memix.feature.templates.generated.resources.templates_offline_body
+import memix.feature.templates.generated.resources.templates_offline_line
+import memix.feature.templates.generated.resources.templates_offline_title
+import memix.feature.templates.generated.resources.templates_retry
+import memix.feature.templates.generated.resources.templates_tab_photo
+import memix.feature.templates.generated.resources.templates_tab_video
 import memix.feature.templates.generated.resources.templates_title
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-// Until the catalog is live the screen says so; search, tabs and chips arrive with the data.
+private const val COLUMNS = 2
+private const val PLACEHOLDER_ROWS = 3
+private const val ROWS_AHEAD_TO_LOAD = 2
+private const val MICROS_PER_MILLI = 1_000L
+
+// Items before the card rows: the heading, then the pinned switch and chips.
+private const val HEADER_ITEMS = 2
+
+/**
+ * The Templates tab (spec P4-05 → The Templates tab): the heading scrolls away, the Video/Photo switch and the chips stay pinned,
+ * the posters are two to a row. One lazy list of rows, so the pinned header is a real sticky header and only the rows on screen exist.
+ */
 @Composable
-fun TemplatesScreen(modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-        ScreenTitle(stringResource(Res.string.templates_title))
-        Box(Modifier.weight(1f).verticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
-            EmptyState(stringResource(Res.string.templates_empty_title), stringResource(Res.string.templates_empty_body))
+fun TemplatesScreen(state: TemplatesUiState, onIntent: (TemplatesIntent) -> Unit, modifier: Modifier = Modifier) {
+    val listState = rememberLazyListState()
+    val rows = remember(state.cards) { state.cards.chunked(COLUMNS) }
+    GridPaging(listState, rows.size, state.body, onLoadMore = { onIntent(TemplatesIntent.LoadMore) })
+    LaunchedEffect(state.scrollResets) {
+        // Back under the pinned header, not up to the heading.
+        if (listState.firstVisibleItemIndex > 1) listState.scrollToItem(1)
+    }
+    val photoSide = state.side == TemplateSide.PHOTO
+    LazyColumn(
+        modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
+        listState,
+    ) {
+        item(key = "heading", contentType = "heading") { Heading() }
+        stickyHeader(key = "controls", contentType = "controls") { Controls(state, onIntent) }
+        if (state.offlineLine) item(key = "offline", contentType = "line") { QuietLine(Res.string.templates_offline_line) }
+        when (state.body) {
+            TemplatesBody.WAITING -> Unit
+            TemplatesBody.PLACEHOLDERS -> placeholderRows(photoSide)
+            TemplatesBody.CARDS -> cardRows(rows, photoSide, state.footer, onIntent)
+            TemplatesBody.EMPTY_CATALOG -> item(key = "empty", contentType = "state") { EmptyCatalog() }
+            TemplatesBody.EMPTY_CATEGORY -> item(key = "empty-category", contentType = "line") { QuietLine(Res.string.templates_category_empty) }
+            TemplatesBody.OFFLINE -> item(key = "offline-state", contentType = "state") {
+                EmptyState(stringResource(Res.string.templates_offline_title), stringResource(Res.string.templates_offline_body))
+            }
+            TemplatesBody.FAILED -> item(key = "failed", contentType = "state") {
+                EmptyState(
+                    stringResource(Res.string.templates_error_title),
+                    stringResource(Res.string.templates_error_body),
+                    action = { Button(stringResource(Res.string.templates_retry), { onIntent(TemplatesIntent.Retry) }, variant = ButtonVariant.Primary) },
+                )
+            }
         }
+    }
+}
+
+/** Asks for the next page when the last card row is [ROWS_AHEAD_TO_LOAD] rows from the bottom of what is shown. */
+@Composable
+private fun GridPaging(listState: LazyListState, rowCount: Int, body: TemplatesBody, onLoadMore: () -> Unit) {
+    val currentOnLoadMore by rememberUpdatedState(onLoadMore)
+    LaunchedEffect(listState, rowCount, body) {
+        if (body != TemplatesBody.CARDS) return@LaunchedEffect
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
+            .collect { lastVisible -> if (lastVisible >= HEADER_ITEMS + rowCount - 1 - ROWS_AHEAD_TO_LOAD) currentOnLoadMore() }
+    }
+}
+
+@Composable
+private fun Heading() {
+    DisplayText(
+        stringResource(Res.string.templates_title),
+        Modifier.padding(horizontal = MemixSpacing.space4).padding(top = MemixSpacing.space5, bottom = MemixSpacing.space2).semantics { heading() },
+        style = MemixTheme.type.displayXl,
+    )
+}
+
+/** The pinned part: the Video/Photo switch over the chips, with the result count spoken when it changes. */
+@Composable
+private fun Controls(state: TemplatesUiState, onIntent: (TemplatesIntent) -> Unit) {
+    val language = appLanguageCode()
+    Column(Modifier.fillMaxWidth().background(MemixColors.canvas)) {
+        SegmentedTabs(
+            labels = listOf(stringResource(Res.string.templates_tab_video), stringResource(Res.string.templates_tab_photo)),
+            selectedIndex = if (state.side == TemplateSide.VIDEO) 0 else 1,
+            onSelect = { index -> onIntent(TemplatesIntent.SelectSide(if (index == 0) TemplateSide.VIDEO else TemplateSide.PHOTO)) },
+            modifier = Modifier.padding(horizontal = MemixSpacing.space4),
+        )
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()).selectableGroup().padding(horizontal = MemixSpacing.space4),
+            horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space3),
+        ) {
+            state.chips.forEach { chip ->
+                val label = when (chip) {
+                    TemplateChip.Trending -> stringResource(Res.string.templates_chip_trending)
+                    TemplateChip.All -> stringResource(Res.string.templates_chip_all)
+                    is TemplateChip.Category -> chip.name.inLanguage(language)
+                }
+                Chip(label, selected = chip == state.selected, onClick = { onIntent(TemplatesIntent.SelectChip(chip)) })
+            }
+        }
+        ResultCount(state.resultCount)
+    }
+}
+
+/** Spoken politely when a chip or side changes; draws nothing. */
+@Composable
+private fun ResultCount(count: Int?) {
+    if (count == null) return
+    val text = pluralStringResource(Res.plurals.templates_count, count, count)
+    Spacer(Modifier.fillMaxWidth().height(MemixSpacing.space2).semantics { liveRegion = LiveRegionMode.Polite; contentDescription = text })
+}
+
+@Composable
+private fun QuietLine(text: org.jetbrains.compose.resources.StringResource) {
+    Text(stringResource(text), MemixTheme.type.label, Modifier.padding(horizontal = MemixSpacing.space4, vertical = MemixSpacing.space3), color = MemixColors.textSecondary)
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.cardRows(
+    rows: List<List<TemplateCardUi>>,
+    photoSide: Boolean,
+    footer: TemplatesFooter,
+    onIntent: (TemplatesIntent) -> Unit,
+) {
+    items(rows.size, key = { rows[it].first().id }, contentType = { "cards" }) { index ->
+        CardRow(rows[index], photoSide, onIntent)
+    }
+    when (footer) {
+        TemplatesFooter.NONE -> Unit
+        TemplatesFooter.LOADING_MORE -> item(key = "more", contentType = "placeholders") { PlaceholderRow(photoSide) }
+        TemplatesFooter.MORE_FAILED -> item(key = "more-failed", contentType = "line") { MoreFailed(onIntent) }
+    }
+}
+
+@Composable
+private fun CardRow(cards: List<TemplateCardUi>, photoSide: Boolean, onIntent: (TemplatesIntent) -> Unit) {
+    // Equal-height cards in a row, so the surfaces line up when one name wraps to more lines.
+    Row(
+        Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = MemixSpacing.space4).padding(top = MemixSpacing.space3),
+        horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space3),
+    ) {
+        cards.forEach { card -> Card(card, photoSide, onIntent, Modifier.weight(1f).fillMaxHeight()) }
+        if (cards.size < COLUMNS) Spacer(Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun Card(card: TemplateCardUi, photoSide: Boolean, onIntent: (TemplatesIntent) -> Unit, modifier: Modifier) {
+    val name = card.name.inLanguage(appLanguageCode())
+    val typeLabel = templateKindLabel(card.kind)
+    val durationUs = card.durationMs?.let { it * MICROS_PER_MILLI }
+    val description = if (durationUs == null) {
+        stringResource(Res.string.a11y_template_card_no_length, name, typeLabel)
+    } else {
+        stringResource(Res.string.a11y_template_card, name, typeLabel, spokenTime(durationUs))
+    }
+    TemplateCard(
+        name = name,
+        typeLabel = typeLabel,
+        onClick = { onIntent(TemplatesIntent.OpenTemplate(card.id)) },
+        modifier = modifier,
+        posterRatio = if (photoSide) PHOTO_POSTER_RATIO else VIDEO_POSTER_RATIO,
+        durationLabel = durationUs?.let(::soundLengthText),
+        description = description,
+        thumbnail = { PosterImage(card.posterUrl, Modifier.fillMaxSize()) },
+    )
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.placeholderRows(photoSide: Boolean) {
+    item(key = "loading-status", contentType = "status") { LoadingStatus() }
+    items(PLACEHOLDER_ROWS, key = { "placeholder-$it" }, contentType = { "placeholders" }) { PlaceholderRow(photoSide) }
+}
+
+/** Two plain posters' worth of room; static, so nothing in the list moves while it waits. */
+@Composable
+private fun PlaceholderRow(photoSide: Boolean) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = MemixSpacing.space4).padding(top = MemixSpacing.space3),
+        horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space3),
+    ) {
+        repeat(COLUMNS) {
+            Box(
+                Modifier
+                    .weight(1f)
+                    .aspectRatio(if (photoSide) PHOTO_POSTER_RATIO else VIDEO_POSTER_RATIO)
+                    .clip(MemixShapes.radiusLg)
+                    .background(MemixColors.surfaceRaised),
+            )
+        }
+    }
+}
+
+/** Spoken only: the placeholders say nothing to a screen reader on their own. */
+@Composable
+private fun LoadingStatus() {
+    val text = stringResource(Res.string.templates_loading_a11y)
+    // Real bounds, nothing drawn: TalkBack ignores live regions on a node with no size.
+    Spacer(Modifier.fillMaxWidth().height(MemixSpacing.space1).semantics { liveRegion = LiveRegionMode.Polite; contentDescription = text })
+}
+
+@Composable
+private fun MoreFailed(onIntent: (TemplatesIntent) -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().padding(MemixSpacing.space4),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(MemixSpacing.space2),
+    ) {
+        Text(stringResource(Res.string.templates_more_failed), MemixTheme.type.label, color = MemixColors.textSecondary)
+        Button(stringResource(Res.string.templates_retry), { onIntent(TemplatesIntent.RetryMore) })
+    }
+}
+
+@Composable
+private fun EmptyCatalog() {
+    Column(Modifier.fillMaxWidth().padding(top = MemixSpacing.space10), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(MemixIcons.Templates, contentDescription = null, tint = MemixColors.textSecondary, size = MemixSpacing.space8)
+        EmptyState(stringResource(Res.string.templates_empty_title), stringResource(Res.string.templates_empty_body))
     }
 }

@@ -2,5 +2,47 @@
 <resources>
     <string name="templates_title">Modelos</string>
     <string name="templates_empty_title">Nenhum modelo ainda</string>
-    <string name="templates_empty_body">A biblioteca de modelos chega em uma versão futura.</string>
+    <string name="templates_empty_body">Todo mês chegam modelos novos. Volte logo.</string>
+    <string name="templates_tab_video">Vídeo</string>
+    <string name="templates_tab_photo">Foto</string>
+    <string name="templates_chip_trending">Em alta</string>
+    <string name="templates_chip_all">Todos</string>
+    <string name="template_type_green_screen">Tela verde</string>
+    <string name="template_type_character">Personagem</string>
+    <string name="template_type_preset">Predefinição</string>
+    <string name="template_type_format">Formato</string>
+    <string name="template_type_photo">Foto</string>
+    <string name="templates_category_empty">Nada aqui ainda. Tente outra categoria.</string>
+    <string name="templates_offline_line">Você está offline. Mostrando o que está salvo.</string>
+    <string name="templates_offline_title">Você está offline</string>
+    <string name="templates_offline_body">Conecte-se para ver modelos. Os que você abriu antes continuam funcionando.</string>
+    <string name="templates_error_title">Não foi possível carregar os modelos</string>
+    <string name="templates_error_body">Verifique sua conexão e tente de novo.</string>
+    <string name="templates_retry">Tentar de novo</string>
+    <string name="templates_more_failed">Não foi possível carregar mais.</string>
+    <string name="templates_gone_title">Este modelo não está disponível</string>
+    <string name="templates_gone_body">Ele foi removido. Escolha outro em Modelos.</string>
+    <string name="templates_preview_offline">A prévia precisa de internet.</string>
+    <string name="templates_credit">Por %1$s</string>
+    <string name="templates_back_a11y">Voltar</string>
+    <string name="templates_loading_a11y">Carregando modelos</string>
+    <string name="a11y_template_card">%1$s, %2$s, %3$s</string>
+    <string name="a11y_template_card_no_length">%1$s, %2$s</string>
+    <string name="a11y_template_preview_play">Reproduzir prévia</string>
+    <string name="a11y_template_preview_pause">Pausar prévia</string>
+    <string name="a11y_template_sound_on">Ativar som da prévia</string>
+    <string name="a11y_template_sound_off">Desativar som da prévia</string>
+    <string name="a11y_template_preview">Prévia do modelo</string>
+    <plurals name="templates_summary_clips">
+        <item quantity="one">%1$d clipe</item>
+        <item quantity="other">%1$d clipes</item>
+    </plurals>
+    <plurals name="templates_summary_captions">
+        <item quantity="one">%1$d legenda</item>
+        <item quantity="other">%1$d legendas</item>
+    </plurals>
+    <plurals name="templates_count">
+        <item quantity="one">%1$d modelo</item>
+        <item quantity="other">%1$d modelos</item>
+    </plurals>
 </resources>

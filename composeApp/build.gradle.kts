@@ -40,6 +40,9 @@ kotlin {
         implementation(project.dependencies.platform(libs.koin.bom))
         implementation(libs.koin.core)
         implementation(libs.koin.compose.viewmodel)
+        // Template posters (P4-05a): Coil's image loader is built here and fetches through Ktor (the engines come with :core:data).
+        implementation(libs.coil.compose)
+        implementation(libs.coil.network.ktor3)
     }
     // The composition root opens :core:data's database with each platform's driver (DatabaseDriverModule).
     sourceSets.androidMain.dependencies {
