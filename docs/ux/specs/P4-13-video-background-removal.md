@@ -28,6 +28,15 @@ Eleventh Phase 4 spec (written 18 Nov 2026). It reuses, and does not repeat:
 
 **Color roles:** no blue except the slider fills and the progress fill (`primary`). White is selection (the selected tab, segment, brush size). The checkerboard (cells 12 dp in `canvas` and `surface-raised`) and the cut-out result are content on the stage. No new color.
 
+## Amendments after the 13a review (10 Dec 2026)
+- **Model is bundled** (selfie segmenter, Apache-2.0): the Preparing and Offline states never show for video; the strings stay unused. Bar and Cancel are 13b; Undo cancels in 13a.
+- **Heat:** severe pauses ("Paused while the phone cools down."); **critical** fails the job with the "can't remove right now" card and `bg_remove` `reason: thermal`.
+- **Clip chip** shows the icon only in 13a; the percent on the chip moves to 13b (the panel and banner carry it).
+- **Phone full:** the toast carries the words only in 13a; the Free up space action is 13b.
+- **Checkerboard view** draws an overlay as a full-frame Fit clip; the pill shares the Toast slot in 13a and moves to the stage's top at 13b.
+- **Copy:** es `cutout_video_view_checkerboard` is "Cuadros" (not "Tablero").
+- **ToolPanel header (shared):** the action buttons wrap as separate items (FlowRow) at large font and a label never splits inside a word; applies to every panel with header actions.
+
 ## Decisions
 - **D1. A panel, not a screen.** The photo cut-out is a full-screen mode because it is a still. A video needs the timeline, the playhead and playback to judge a cut, so Remove background is a **ToolPanel** over the editor (the stage and transport stay live; the timeline is covered as for every panel). The Brush tab lives in the same panel; it paints on the stage above, which can be zoomed with two fingers (1× to 5×) exactly as P2-07.
 - **D2. People only.** The model finds people. The panel says so once, quietly (`cutout_video_people_only`), and the "nothing found" card repeats it with the way out ("Photos can cut out pets and objects").
