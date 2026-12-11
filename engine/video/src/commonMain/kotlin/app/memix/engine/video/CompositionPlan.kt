@@ -441,6 +441,8 @@ internal data class ClipCutOut(
     /** The original file's time shown [offsetUs] after the clip starts, for a clip with [retime]; the same mapping as `MediaClip.sourceTimeAt`. */
     fun sourceTimeAt(retime: Retime, offsetUs: Long): Long {
         val span = retime.sourceOf(offsetUs.coerceAtLeast(0))
-        return if (reversed) trimOutUs - span else trimInUs + span
+        val at = if (reversed) trimOutUs - span else trimInUs + span
+        // A reversed clip's first frame is the range's end, which is one past its last cut frame: held inside the range.
+        return at.coerceIn(trimInUs, maxOf(trimInUs, trimOutUs - 1))
     }
 }

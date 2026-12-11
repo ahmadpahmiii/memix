@@ -21,6 +21,7 @@ actual val segmentationEngineModule = module {
                 filesDir = androidContext().filesDir,
                 cacheRoot = File(androidContext().cacheDir, CutOutCacheLayout.ROOT_NAME),
                 cpuDispatcher = Dispatchers.Default,
+                cutDispatcher = Dispatchers.IO.limitedParallelism(1),
                 logger = get(),
             ),
         )

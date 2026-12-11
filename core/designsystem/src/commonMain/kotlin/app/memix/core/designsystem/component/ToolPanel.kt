@@ -144,9 +144,10 @@ fun ToolPanel(
                         itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(title, MemixTheme.type.title, titleModifier)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        // The actions and Done wrap among themselves, right-aligned, when a long label (Spanish at 200%) leaves them too little room.
+                        FlowRow(horizontalArrangement = Arrangement.End, itemVerticalAlignment = Alignment.CenterVertically) {
                             headerActions()
-                            Button(doneLabel, onDone, variant = ButtonVariant.Ghost)
+                            Button(doneLabel, onDone, variant = ButtonVariant.Ghost, singleLineLabel = true)
                         }
                     }
                 }

@@ -590,7 +590,7 @@
     <string name="cutout_video_working_panel">Quitando el fondo… %1$d%</string>
     <string name="cutout_video_working_hint">Puedes seguir editando. Los fotogramas pendientes muestran el original.</string>
     <string name="cutout_video_view">Vista</string>
-    <string name="cutout_video_view_checkerboard">Tablero</string>
+    <string name="cutout_video_view_checkerboard">Cuadros</string>
     <string name="cutout_video_view_video">En el vídeo</string>
     <string name="cutout_view_note">Solo se muestra este clip</string>
     <string name="cutout_video_privacy">Funciona con personas. Se ejecuta en tu teléfono; tu vídeo nunca se sube.</string>

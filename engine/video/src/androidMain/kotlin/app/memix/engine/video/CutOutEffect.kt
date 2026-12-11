@@ -89,6 +89,8 @@ private class CutOutProgram(
         // Rows of one byte: a width that isn't a multiple of 4 would otherwise skew each row.
         GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
         GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_LUMINANCE, mask.width, mask.height, 0, GLES20.GL_LUMINANCE, GLES20.GL_UNSIGNED_BYTE, buffer)
+        // Back to the default, so no later upload (Media3's own) reads its rows with this one's alignment.
+        GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, DEFAULT_UNPACK_ALIGNMENT)
         uploadedIndex = index
         return true
     }
@@ -120,6 +122,7 @@ private class CutOutProgram(
         const val VERTEX_COUNT = 4
         const val MASK_UNIT = 1
         const val NONE = -1
+        const val DEFAULT_UNPACK_ALIGNMENT = 4
 
         const val VERTEX_SHADER = """
 attribute vec4 aFramePosition;

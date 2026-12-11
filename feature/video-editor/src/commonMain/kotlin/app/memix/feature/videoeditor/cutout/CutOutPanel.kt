@@ -65,7 +65,7 @@ internal fun CutOutPanel(panel: CutOutPanelUi?, onIntent: (VideoEditorIntent) ->
         onDone = { onIntent(VideoEditorIntent.CloseCutOut) },
         modifier = modifier,
         headerActions = if (phase == CutOutPhase.Ready) {
-            { Button(stringResource(Res.string.edit_remove_cutout), { onIntent(VideoEditorIntent.RemoveCutOut) }, variant = ButtonVariant.Quiet) }
+            { Button(stringResource(Res.string.edit_remove_cutout), { onIntent(VideoEditorIntent.RemoveCutOut) }, variant = ButtonVariant.Quiet, singleLineLabel = true) }
         } else {
             null
         },

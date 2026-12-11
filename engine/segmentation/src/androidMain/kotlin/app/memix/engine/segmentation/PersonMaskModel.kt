@@ -34,9 +34,23 @@ internal class PersonMaskModel(context: Context) : AutoCloseable {
      * The selfie model has one class, so its only confidence mask is the person; a model with a background class first has the person last: [last] reads both.
      */
     fun maskOf(frame: Bitmap, timestampMs: Long): CutOutMask? {
-        val result = segmenter.segmentForVideo(BitmapImageBuilder(frame).build(), timestampMs)
-        val masks = result.confidenceMasks().orElse(null) ?: return null
-        val person = masks.lastOrNull() ?: return null
+        // Both the input image and the masks hold native memory; closed every frame, not left to the garbage collector.
+        val input = BitmapImageBuilder(frame).build()
+        try {
+            val result = segmenter.segmentForVideo(input, timestampMs)
+            val masks = result.confidenceMasks().orElse(null) ?: return null
+            try {
+                val person = masks.lastOrNull() ?: return null
+                return alphaOf(person)
+            } finally {
+                masks.forEach { it.close() }
+            }
+        } finally {
+            input.close()
+        }
+    }
+
+    private fun alphaOf(person: com.google.mediapipe.framework.image.MPImage): CutOutMask? {
         val confidence = ByteBufferExtractor.extract(person).order(ByteOrder.nativeOrder()).asFloatBuffer()
         val width = person.width
         val height = person.height

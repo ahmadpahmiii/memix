@@ -128,6 +128,24 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
         }
     }
 
+    /**
+     * The Export tap's guard: true when Export must wait. Besides the work in progress ([blocksExport]) it asks the cache itself, so a cache the system cleared
+     * since the cut finished starts the redo (with its toast) now instead of exporting the whole picture.
+     */
+    suspend fun mustWaitBeforeExport(): Boolean {
+        if (blocksExport()) return true
+        val project = host.currentProject() ?: return false
+        var lost = false
+        for (clip in project.cutOutClips()) {
+            val request = use.cutOut.requestFor(clip) ?: continue
+            if (use.cutOut.coverage(request).isComplete) continue
+            cut.remove(clip.id)
+            launchCut(clip.id, request, announceRedo = true)
+            lost = true
+        }
+        return lost
+    }
+
     /** The panel's clip lost its cut-out (an undo, Remove cut-out) or is gone: the panel closes, the view returns to the composition. */
     fun syncedWith(panel: CutOutPanelUi?, project: Project): CutOutPanelUi? {
         val shown = panel ?: return null
@@ -172,7 +190,10 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
         stop(itemId)
         val startedAt = TimeSource.Monotonic.markNow()
         // Started lazily, after it is in [running]: a cut that answers at once (a finished cache) must find its own entry.
+        // The cache is cut back to its size limit before the work grows it; this clip's folder and every other cut-out clip's of the open project stay (spec → Space).
+        val keep = host.currentProject()?.cutOutClips().orEmpty().mapNotNull { use.cutOut.requestFor(it)?.sourcePath }.toSet() + request.sourcePath
         val job = host.scope.launch(start = CoroutineStart.LAZY) {
+            use.cutOut.trimCache(keep)
             // The "redoing" toast says so only when work is really needed: an intact cache finishes at once and needs no words.
             if (announceRedo && !use.cutOut.coverage(request).isComplete) host.showToast(ToastMessage.CutOutRedo)
             var redrawnAt = 0f

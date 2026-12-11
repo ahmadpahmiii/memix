@@ -21,6 +21,7 @@ fun Text(
     // MiddleEllipsis keeps a file name's extension visible; it needs maxLines = 1.
     overflow: TextOverflow = TextOverflow.Ellipsis,
     minLines: Int = 1,
+    softWrap: Boolean = true,
 ) {
     BasicText(
         text = text,
@@ -29,6 +30,7 @@ fun Text(
         overflow = overflow,
         maxLines = maxLines,
         minLines = minLines,
+        softWrap = softWrap,
     )
 }
 

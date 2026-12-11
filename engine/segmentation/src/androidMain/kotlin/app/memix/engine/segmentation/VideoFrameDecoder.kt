@@ -95,24 +95,36 @@ internal class VideoFrameDecoder(private val file: File, private val longSidePx:
         val scale = minOf(1f, longSidePx.toFloat() / max(displayWidth, displayHeight))
         val outWidth = max(1, (displayWidth * scale).roundToInt())
         val outHeight = max(1, (displayHeight * scale).roundToInt())
-        val (yPlane, uPlane, vPlane) = image.planes
+        val planes = image.planes
+        // The plane buffers and strides are read once, not per pixel: this loop runs 37,000 times a frame.
+        val yBuffer = planes[0].buffer
+        val yRow = planes[0].rowStride
+        val yStep = planes[0].pixelStride
+        val uBuffer = planes[1].buffer
+        val uRow = planes[1].rowStride
+        val uStep = planes[1].pixelStride
+        val vBuffer = planes[2].buffer
+        val vRow = planes[2].rowStride
+        val vStep = planes[2].pixelStride
         val pixels = IntArray(outWidth * outHeight)
         for (ty in 0 until outHeight) {
             val v = (ty + HALF) / outHeight
             for (tx in 0 until outWidth) {
                 val u = (tx + HALF) / outWidth
-                val (fx, fy) = when (turn) {
-                    QUARTER -> v to (1f - u)
-                    HALF_TURN -> (1f - u) to (1f - v)
-                    THREE_QUARTERS -> (1f - v) to u
-                    else -> u to v
+                // The turn picks which of u and v runs across and down the coded picture; plain floats, nothing allocated per pixel.
+                val fx: Float
+                val fy: Float
+                when (turn) {
+                    QUARTER -> { fx = v; fy = 1f - u }
+                    HALF_TURN -> { fx = 1f - u; fy = 1f - v }
+                    THREE_QUARTERS -> { fx = 1f - v; fy = u }
+                    else -> { fx = u; fy = v }
                 }
                 val x = crop.left + (fx * codedWidth).toInt().coerceIn(0, codedWidth - 1)
                 val y = crop.top + (fy * codedHeight).toInt().coerceIn(0, codedHeight - 1)
-                val luma = yPlane.buffer.get(y * yPlane.rowStride + x * yPlane.pixelStride).toInt() and BYTE
-                val chromaAt = (y / 2) * uPlane.rowStride + (x / 2) * uPlane.pixelStride
-                val blue = (uPlane.buffer.get(chromaAt).toInt() and BYTE) - CHROMA_CENTER
-                val red = (vPlane.buffer.get((y / 2) * vPlane.rowStride + (x / 2) * vPlane.pixelStride).toInt() and BYTE) - CHROMA_CENTER
+                val luma = yBuffer.get(y * yRow + x * yStep).toInt() and BYTE
+                val blue = (uBuffer.get((y / 2) * uRow + (x / 2) * uStep).toInt() and BYTE) - CHROMA_CENTER
+                val red = (vBuffer.get((y / 2) * vRow + (x / 2) * vStep).toInt() and BYTE) - CHROMA_CENTER
                 pixels[ty * outWidth + tx] = argb(luma, blue, red)
             }
         }

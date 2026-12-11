@@ -495,9 +495,9 @@ class VideoEditorViewModel(
             VideoEditorIntent.PickBackgroundImage -> requestPick(MediaPickRequest.Background)
             VideoEditorIntent.RemoveBackgroundImage -> canvasPanel.removeBackgroundImage()
             is VideoEditorIntent.BackgroundImageUnreadable -> showUnreadableBackground(intent.path)
-            VideoEditorIntent.ExportTool -> {
-                // A background removal still working holds the export back: it explains instead of opening the sheet (spec P4-13 → Export while working).
-                if (cutOut.blocksExport()) return showToast(ToastMessage.Explain(Explanation.EXPORT_CUTOUT_BUSY))
+            VideoEditorIntent.ExportTool -> viewModelScope.launch {
+                // A background removal still working, or whose cache was lost, holds the export back: it explains instead of opening the sheet (spec P4-13 → Export while working).
+                if (cutOut.mustWaitBeforeExport()) return@launch showToast(ToastMessage.Explain(Explanation.EXPORT_CUTOUT_BUSY))
                 // Typing commits first, so the export has the words (spec P1-12 → Export from other editor states).
                 captions.commitEntry()
                 exportSheet.open()

@@ -18,6 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
 /**
@@ -32,10 +33,12 @@ internal class PersonVideoCutter(
     private val filesDir: File,
     private val cacheRoot: File,
     private val cpuDispatcher: CoroutineDispatcher,
+    /** The cut's own thread: it blocks for minutes on a decoder, so it must not take one of the shared Default threads; one clip is cut at a time. */
+    private val cutDispatcher: CoroutineDispatcher,
     private val logger: Logger,
 ) {
     fun cut(request: VideoCutOutRequest): Flow<VideoCutOutEvent> = channelFlow {
-        val event = withContext(cpuDispatcher) { runCatchingFailures { this@channelFlow.cutRange(request) } }
+        val event = withContext(cutDispatcher) { runCatchingFailures { this@channelFlow.cutRange(request) } }
         send(event)
     }
 
@@ -78,7 +81,9 @@ internal class PersonVideoCutter(
                 frame.recycle()
                 return@forEachFrame false
             }
-            if (!files.has(index)) {
+            if (files.has(index)) {
+                writer.skipCached(index)
+            } else {
                 val mask = model.maskOf(frame, index * MS_PER_FRAME_NUMERATOR / CutOutVideoCatalog.FRAME_RATE)
                 if (mask != null) writer.put(index, mask, mask.holdsPerson(CutOutVideoCatalog.PERSON_FRAME_SHARE))
             }
@@ -91,7 +96,8 @@ internal class PersonVideoCutter(
             }
             index < range.last
         }
-        writer.finish()
+        // On a failure the frames still waiting are left unwritten, so a resume cuts them again.
+        if (failure == null) writer.finish()
         return failure ?: if (files.coverage(range).isComplete) null else VideoCutOutFailure.UNREADABLE
     }
 
@@ -103,11 +109,14 @@ internal class PersonVideoCutter(
             if (power.currentThermalStatus >= PowerManager.THERMAL_STATUS_EMERGENCY) return VideoCutOutFailure.THERMAL
             if (!told) {
                 told = true
-                trySend(VideoCutOutEvent.CoolingDown)
+                // send, not trySend: the editor must hear it (the channel is buffered, so this doesn't wait).
+                runBlocking { send(VideoCutOutEvent.CoolingDown) }
             }
-            // Blocking wait on the worker thread: the cut is paused anyway, and a cancel interrupts it.
-            Thread.sleep(COOL_POLL_MS)
-            ensureActive()
+            // Waits in short slices on the worker thread, so a cancel lands within a slice.
+            repeat(COOL_SLICES) {
+                Thread.sleep(COOL_SLICE_MS)
+                ensureActive()
+            }
         }
         return null
     }
@@ -122,8 +131,8 @@ internal class PersonVideoCutter(
     } catch (e: IOException) {
         logger.error(TAG, "io failure", e)
         VideoCutOutEvent.Failed(if (e.isNoSpace()) VideoCutOutFailure.STORAGE else VideoCutOutFailure.UNREADABLE)
-    } catch (e: UnsatisfiedLinkError) {
-        logger.error(TAG, "native library", e)
+    } catch (e: LinkageError) {
+        logger.error(TAG, "native library or class linkage", e)
         VideoCutOutEvent.Failed(VideoCutOutFailure.UNAVAILABLE)
     } catch (e: RuntimeException) {
         // MediaPipe and MediaCodec report their failures as runtime exceptions of their own.
@@ -148,6 +157,7 @@ internal class PersonVideoCutter(
         const val MIN_FREE_BYTES = 64L * 1024 * 1024
         const val PERCENT = 100
         const val MS_PER_FRAME_NUMERATOR = 1000L
-        const val COOL_POLL_MS = 2_000L
+        const val COOL_SLICE_MS = 100L
+        const val COOL_SLICES = 20
     }
 }
