@@ -7,22 +7,17 @@ import app.memix.core.domain.Logger
 import app.memix.core.model.catalog.LibrarySound
 import app.memix.core.model.catalog.LocalizedText
 import app.memix.core.model.catalog.SoundCategory
-import io.github.jan.supabase.exceptions.HttpRequestException
-import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.contentLength
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.readRemaining
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.io.IOException
 import kotlinx.io.readByteArray
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -33,8 +28,6 @@ private const val MICROS_PER_MILLI = 1_000L
 
 /** A waveform file is under 1 KB today; anything past this is refused unread. */
 private const val MAX_WAVEFORM_BYTES = 64 * 1024L
-private const val HTTP_TOO_MANY_REQUESTS = 429
-private const val FIRST_SERVER_ERROR = 500
 private const val TAG = "SoundCatalog"
 private const val SOUND_COLUMNS =
     "id,title,category_id,tags,file_path,duration_ms,waveform_path,source_url,license_type,credit"
@@ -47,7 +40,7 @@ internal class SupabaseSoundCatalogRemote(
     private val source: SupabaseClientSource,
     private val logger: Logger,
 ) : SoundCatalogRemote {
-    private var loggedIncompleteConfig = false
+    private val gate = CatalogGate(source, logger, TAG)
     private val client get() = source.client
     private val http by lazy {
         HttpClient {
@@ -58,7 +51,7 @@ internal class SupabaseSoundCatalogRemote(
         }
     }
 
-    override suspend fun categories(): List<SoundCategory> = reachable {
+    override suspend fun categories(): List<SoundCategory> = gate.reachable {
         client.from("categories")
             .select(Columns.list("id", "name", "sort")) {
                 filter {
@@ -71,7 +64,7 @@ internal class SupabaseSoundCatalogRemote(
             .map { SoundCategory(id = it.id, name = LocalizedText(it.name), sort = it.sort) }
     }
 
-    override suspend fun sounds(regionTag: String, categoryId: String?, offset: Int, limit: Int): List<RemoteSound> = reachable {
+    override suspend fun sounds(regionTag: String, categoryId: String?, offset: Int, limit: Int): List<RemoteSound> = gate.reachable {
         client.from("sounds")
             .select(Columns.raw(SOUND_COLUMNS)) {
                 filter {
@@ -86,7 +79,7 @@ internal class SupabaseSoundCatalogRemote(
             .map(SoundRow::toRemoteSound)
     }
 
-    override suspend fun trendingRanks(month: String, regionTags: List<String>): List<TrendingRank> = reachable {
+    override suspend fun trendingRanks(month: String, regionTags: List<String>): List<TrendingRank> = gate.reachable {
         client.from("trending")
             .select(Columns.list("region", "rank", "item_id")) {
                 filter {
@@ -100,7 +93,7 @@ internal class SupabaseSoundCatalogRemote(
             .map { TrendingRank(regionTag = it.region, rank = it.rank, soundId = it.itemId) }
     }
 
-    override suspend fun soundsByIds(ids: List<String>): List<RemoteSound> = reachable {
+    override suspend fun soundsByIds(ids: List<String>): List<RemoteSound> = gate.reachable {
         if (ids.isEmpty()) return@reachable emptyList()
         client.from("sounds")
             .select(Columns.raw(SOUND_COLUMNS)) {
@@ -113,7 +106,7 @@ internal class SupabaseSoundCatalogRemote(
             .map(SoundRow::toRemoteSound)
     }
 
-    override suspend fun search(query: String, regionTag: String, offset: Int, limit: Int): List<RemoteSound> = reachable {
+    override suspend fun search(query: String, regionTag: String, offset: Int, limit: Int): List<RemoteSound> = gate.reachable {
         val parameters = buildJsonObject {
             put("q", query)
             put("region", regionTag)
@@ -125,42 +118,12 @@ internal class SupabaseSoundCatalogRemote(
 
     // Refuses a file over MAX_WAVEFORM_BYTES by its Content-Length, and reads at most one byte more than the limit when
     // the server does not say, so a wrong file never fills memory.
-    override suspend fun fetchText(url: String): String? = reachable {
+    override suspend fun fetchText(url: String): String? = gate.reachable {
         http.prepareGet(url).execute { response ->
             val declared = response.contentLength()
             if (!response.status.isSuccess() || (declared != null && declared > MAX_WAVEFORM_BYTES)) return@execute null
             val bytes = response.bodyAsChannel().readRemaining(MAX_WAVEFORM_BYTES + 1).readByteArray()
             if (bytes.size > MAX_WAVEFORM_BYTES) null else bytes.decodeToString()
-        }
-    }
-
-    // Turns "no network" in all its forms into one exception the repository maps to Offline. Everything else (a bad
-    // response, a server error) passes through and is reported as unexpected.
-    private suspend fun <T> reachable(call: suspend () -> T): T {
-        if (!source.isConfigured) {
-            if (!loggedIncompleteConfig) {
-                loggedIncompleteConfig = true
-                logger.debug(TAG, "No usable Supabase settings in this build (memix.supabase.* in local.properties): serving the saved catalog only")
-            }
-            throw CatalogUnreachableException("This build has no Supabase settings.")
-        }
-        return try {
-            call()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: HttpRequestException) {
-            throw CatalogUnreachableException("Catalog request failed", e)
-        } catch (e: HttpRequestTimeoutException) {
-            throw CatalogUnreachableException("Catalog request timed out", e)
-        } catch (e: IOException) {
-            throw CatalogUnreachableException("Catalog request failed", e)
-        } catch (e: RestException) {
-            // A paused free-plan project, an overloaded server or rate limiting: the catalog is not there right now.
-            // Other 4xx answers are our own mistakes and stay unexpected.
-            if (e.statusCode >= FIRST_SERVER_ERROR || e.statusCode == HTTP_TOO_MANY_REQUESTS) {
-                throw CatalogUnreachableException("Catalog answered ${e.statusCode}", e)
-            }
-            throw e
         }
     }
 }

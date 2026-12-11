@@ -8,4 +8,9 @@ internal object CatalogRefreshRules {
     val soundPage = 6.hours
     val trending = 6.hours
     val removedCheck = 24.hours
+
+    // Templates (P4-05a): the lists as sounds, one template's row a day.
+    val templatePage = 6.hours
+    val templateTrending = 6.hours
+    val templateDetail = 24.hours
 }

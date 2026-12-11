@@ -1,0 +1,44 @@
+-- Version 6 to 7 (P4-05a): the phone's copy of the template catalog. Same definitions as Templates.sq. New tables only, so
+-- drafts, the saved sound catalog, favorites, recents, downloaded sounds, reports and My sounds are untouched.
+
+CREATE TABLE template_category (
+    id TEXT NOT NULL PRIMARY KEY,
+    -- {"en": "Reactions", "id": ...}
+    name_json TEXT NOT NULL,
+    sort INTEGER NOT NULL
+);
+
+-- One row per template the phone has seen, replaced as a whole when the catalog sends it again. spec_json is the catalog's
+-- `preset` text as received (re-read on every open, so a newer app can use fields an older one ignored).
+CREATE TABLE template (
+    id TEXT NOT NULL PRIMARY KEY,
+    kind TEXT NOT NULL,
+    title_json TEXT NOT NULL,
+    category_id TEXT NOT NULL,
+    poster_path TEXT,
+    preview_path TEXT NOT NULL,
+    -- ["templates/2026/12/<id>-video.mp4", ...]
+    asset_paths_json TEXT NOT NULL,
+    spec_json TEXT NOT NULL,
+    license_type TEXT NOT NULL,
+    source_url TEXT NOT NULL,
+    credit TEXT,
+    fetched_at_epoch_us INTEGER NOT NULL
+);
+
+-- The templates of one list in order, 30 per page. feed_key names the list ("latest:video:ID:all", "trending:photo:global").
+CREATE TABLE template_feed_entry (
+    feed_key TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    template_id TEXT NOT NULL,
+    PRIMARY KEY (feed_key, position)
+);
+
+-- One row per page that arrived: when, and whether it was the last. Pages are the unit of the 6 hour refresh rule.
+CREATE TABLE template_feed_page (
+    feed_key TEXT NOT NULL,
+    page_index INTEGER NOT NULL,
+    fetched_at_epoch_us INTEGER NOT NULL,
+    is_last INTEGER NOT NULL,
+    PRIMARY KEY (feed_key, page_index)
+);

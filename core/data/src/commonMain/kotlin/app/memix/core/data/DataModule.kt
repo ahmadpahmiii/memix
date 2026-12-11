@@ -15,6 +15,11 @@ import app.memix.core.data.report.SqlDelightSoundReports
 import app.memix.core.data.report.SupabaseSoundReportRemote
 import app.memix.core.data.settings.SettingsExportPreferences
 import app.memix.core.data.sound.FileSoundDownloads
+import app.memix.core.data.template.FixtureTemplateCatalogRemote
+import app.memix.core.data.template.SqlDelightTemplateRepository
+import app.memix.core.data.template.SupabaseTemplateCatalogRemote
+import app.memix.core.data.template.TemplateCatalogRemote
+import app.memix.core.data.template.TemplateFixtures
 import app.memix.core.data.sound.KtorSoundFileSource
 import app.memix.core.data.stickerpack.FileStickerPackRepository
 import app.memix.core.data.settings.SettingsPhotoExportPreferences
@@ -33,6 +38,7 @@ import app.memix.core.domain.sound.SoundCollectionsRepository
 import app.memix.core.domain.sound.SoundDownloads
 import app.memix.core.domain.sound.SoundReports
 import app.memix.core.domain.stickerpack.StickerPackRepository
+import app.memix.core.domain.template.TemplateRepository
 import app.memix.core.domain.video.ExportPreferences
 import app.memix.core.model.project.Project
 import kotlinx.coroutines.Dispatchers
@@ -72,6 +78,19 @@ val dataModule = module {
         SqlDelightSoundCatalogRepository(
             database = lazy { get<MemixDatabase>() },
             remote = SupabaseSoundCatalogRemote(get(), logger = get()),
+            appConfig = get(),
+            clock = get(),
+            ioDispatcher = Dispatchers.IO,
+            logger = get(),
+        )
+    }
+    // The template catalog (P4-05a). In builds with hand checks a bound TemplateFixtures stands in while the catalog has no rows.
+    single<TemplateRepository> {
+        val live: TemplateCatalogRemote = SupabaseTemplateCatalogRemote(get(), logger = get())
+        val fixtures = getOrNull<TemplateFixtures>()
+        SqlDelightTemplateRepository(
+            database = lazy { get<MemixDatabase>() },
+            remote = if (fixtures == null) live else FixtureTemplateCatalogRemote(live, fixtures),
             appConfig = get(),
             clock = get(),
             ioDispatcher = Dispatchers.IO,

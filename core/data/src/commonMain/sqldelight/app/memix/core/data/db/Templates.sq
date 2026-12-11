@@ -1,0 +1,97 @@
+-- The phone's copy of the online template catalog (P4-05a), so the Templates tab and a template's preview open at once and
+-- work offline. Same pattern as Catalog.sq; the category refresh time is a row of catalog_stamp ("template_categories").
+-- Changing a table: edit it here and add migrations/<current database version>.sqm.
+
+CREATE TABLE template_category (
+    id TEXT NOT NULL PRIMARY KEY,
+    -- {"en": "Reactions", "id": ...}
+    name_json TEXT NOT NULL,
+    sort INTEGER NOT NULL
+);
+
+-- One row per template the phone has seen, replaced as a whole when the catalog sends it again. spec_json is the catalog's
+-- `preset` text as received (re-read on every open, so a newer app can use fields an older one ignored).
+CREATE TABLE template (
+    id TEXT NOT NULL PRIMARY KEY,
+    kind TEXT NOT NULL,
+    title_json TEXT NOT NULL,
+    category_id TEXT NOT NULL,
+    poster_path TEXT,
+    preview_path TEXT NOT NULL,
+    -- ["templates/2026/12/<id>-video.mp4", ...]
+    asset_paths_json TEXT NOT NULL,
+    spec_json TEXT NOT NULL,
+    license_type TEXT NOT NULL,
+    source_url TEXT NOT NULL,
+    credit TEXT,
+    fetched_at_epoch_us INTEGER NOT NULL
+);
+
+-- The templates of one list in order, 30 per page. feed_key names the list ("latest:video:ID:all", "trending:photo:global").
+CREATE TABLE template_feed_entry (
+    feed_key TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    template_id TEXT NOT NULL,
+    PRIMARY KEY (feed_key, position)
+);
+
+-- One row per page that arrived: when, and whether it was the last. Pages are the unit of the 6 hour refresh rule.
+CREATE TABLE template_feed_page (
+    feed_key TEXT NOT NULL,
+    page_index INTEGER NOT NULL,
+    fetched_at_epoch_us INTEGER NOT NULL,
+    is_last INTEGER NOT NULL,
+    PRIMARY KEY (feed_key, page_index)
+);
+
+selectTemplateCategories:
+SELECT id, name_json, sort FROM template_category ORDER BY sort, id;
+
+deleteTemplateCategories:
+DELETE FROM template_category;
+
+insertTemplateCategory:
+INSERT OR REPLACE INTO template_category(id, name_json, sort) VALUES (:id, :nameJson, :sort);
+
+insertTemplate:
+INSERT OR REPLACE INTO template(
+    id, kind, title_json, category_id, poster_path, preview_path, asset_paths_json, spec_json, license_type, source_url, credit,
+    fetched_at_epoch_us
+)
+VALUES (
+    :id, :kind, :titleJson, :categoryId, :posterPath, :previewPath, :assetPathsJson, :specJson, :licenseType, :sourceUrl, :credit,
+    :fetchedAtEpochUs
+);
+
+-- The list in feed order. A template that left the table is simply missing (the inner join), never a crash.
+selectFeedTemplates:
+SELECT template.id, template.kind, template.title_json, template.category_id, template.poster_path, template.preview_path,
+       template.asset_paths_json, template.spec_json, template.license_type, template.source_url, template.credit
+FROM template_feed_entry
+JOIN template ON template.id = template_feed_entry.template_id
+WHERE template_feed_entry.feed_key = :feedKey
+ORDER BY template_feed_entry.position;
+
+selectTemplate:
+SELECT id, kind, title_json, category_id, poster_path, preview_path, asset_paths_json, spec_json, license_type, source_url, credit
+FROM template
+WHERE id = :id;
+
+selectTemplateFetchedAt:
+SELECT fetched_at_epoch_us FROM template WHERE id = :id;
+
+selectTemplateFeedPages:
+SELECT page_index, fetched_at_epoch_us, is_last FROM template_feed_page WHERE feed_key = :feedKey ORDER BY page_index;
+
+deleteTemplateFeedEntriesFrom:
+DELETE FROM template_feed_entry WHERE feed_key = :feedKey AND position >= :fromPosition;
+
+deleteTemplateFeedPagesFrom:
+DELETE FROM template_feed_page WHERE feed_key = :feedKey AND page_index >= :fromPageIndex;
+
+insertTemplateFeedEntry:
+INSERT OR REPLACE INTO template_feed_entry(feed_key, position, template_id) VALUES (:feedKey, :position, :templateId);
+
+insertTemplateFeedPage:
+INSERT OR REPLACE INTO template_feed_page(feed_key, page_index, fetched_at_epoch_us, is_last)
+VALUES (:feedKey, :pageIndex, :fetchedAtEpochUs, :isLast);

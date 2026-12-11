@@ -629,3 +629,22 @@ Spec `docs/ux/specs/P4-13-video-background-removal.md` (the 13b part and "Amendm
 
 ### 3. Known limits
 No pinch zoom in the Brush tab. The guided step is a conservative heuristic (colors one and a half mask pixels each side of the edge), unverified on a device. Frames not cut yet show the original, strokes included. The spoken clip description doesn't carry the percent while working (the polite announcements every 25% do). Strokes are not live: a stroke lands with the project (a short rebuild).
+
+## P4-05a · Templates: backend and data layer (owner steps)
+
+Spec `docs/ux/specs/P4-05-templates.md`. Notes: `docs/TECHNICAL_DESIGN.md` → Backend (Template preset) and Template catalog (P4-05a). Nothing here is applied to the live project from a cloud session. The screen is built by the next ticket step; until then the data layer is checked on the desktop only.
+
+### 1. Owner steps (project `drnhpnixnewqjfmrchrr`; confirm the ref first)
+1. **Apply the migration** `supabase/migrations/20261201100000_templates_poster_and_preset.sql` in the SQL editor (after `20261111120000_api_role_grants.sql`; rename the local file to the version Supabase assigns, as for the earlier ones). Check: `select column_name from information_schema.columns where table_name = 'templates' and column_name = 'poster_path'` returns a row; `select conname from pg_constraint where conrelid = 'public.templates'::regclass and conname like 'templates_%'` lists `templates_preset_shape`, `templates_active_has_poster`, `templates_poster_is_webp`, `templates_preview_is_mp4`. If the table already holds rows, `alter table public.templates validate constraint <name>` for each once the rows are fixed.
+2. **Add the template categories** in the dashboard (`categories`, `kind = template`, English name required, the other four optional, ids `template_video_<x>` or `template_photo_<x>` so the chips know their side; P4-15 chooses the list).
+3. **Upload each template's files** to the public bucket `media` with `scripts/media/upload_media.py` (keys are immutable; one year cache header): `templates/<yyyy>/<mm>/<id>-poster.webp` (WebP still, 9:16 for video, 4:5 for photo, at most 60 KB), `templates/<yyyy>/<mm>/<id>-preview.mp4` (muted, 3 to 6 s, at most 2 MB; check with `ffprobe`), and the files for `asset_paths`. Then insert the row (`poster_path`, `preview_path`, `asset_paths`, `preset` as in the design, license fields filled; CC-BY needs `credit`).
+4. **Check as anon** (publishable key, from `.env` or the app's `local.properties`; do not paste it anywhere): `GET /rest/v1/templates?select=id,poster_path,preview_path&limit=3` returns the active rows; the same request for a row set to `is_active = false` (set it, request, set it back) returns nothing; `PATCH`, `DELETE` and `POST` on `templates` answer 401 or 403 (`42501`); `GET /storage/v1/object/public/media/<poster_path>` answers 200 with a `Cache-Control` of a year. Paste the requests (without the key) into the ticket's QA notes.
+
+### 2. Checks on the phone, once the Templates screen exists (debug build, then a build with `memix.supabase.*` set)
+1. **Fixtures.** Debug build with no Supabase settings: the Templates tab lists the two fixtures (Video and Photo sides, one each); their posters are plain rectangles and the preview says it needs the internet (the files do not exist). With the settings and an empty `templates` table the same.
+2. **Real rows.** After step 1 above, with real rows: pull to refresh; the fixtures disappear and the rows show with posters; open one: the preview plays.
+3. **Offline.** Airplane mode, restart: the list and an opened template still show from the cache; a category not opened before shows the offline line.
+4. **Takedown.** Set one row `is_active = false`; after the next refresh (force with pull to refresh) it leaves the list; a Template screen opened before stays usable.
+5. **Newer preset.** Set one row's `preset.version` to 2 (the constraint allows it): the app must not list it and nothing else changes.
+6. **Language.** Slot labels and sample captions follow the app language; a language missing from the row falls back to English.
+

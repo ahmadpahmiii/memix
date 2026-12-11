@@ -1,6 +1,8 @@
 package app.memix
 
 import app.memix.core.data.dataModule
+import app.memix.core.data.template.DebugTemplateFixtures
+import app.memix.core.data.template.TemplateFixtures
 import app.memix.core.designsystem.readCaptionFontFile
 import app.memix.core.domain.RefreshAppConfigUseCase
 import app.memix.core.domain.catalog.CheckRemovedSoundsUseCase
@@ -10,6 +12,12 @@ import app.memix.core.domain.catalog.ObserveRemovedSoundIdsUseCase
 import app.memix.core.domain.catalog.ObserveSoundCategoriesUseCase
 import app.memix.core.domain.catalog.ObserveSoundFeedUseCase
 import app.memix.core.domain.catalog.RefreshSoundCategoriesUseCase
+import app.memix.core.domain.template.LoadTemplateFeedPageUseCase
+import app.memix.core.domain.template.ObserveTemplateCategoriesUseCase
+import app.memix.core.domain.template.ObserveTemplateFeedUseCase
+import app.memix.core.domain.template.ObserveTemplateUseCase
+import app.memix.core.domain.template.RefreshTemplateCategoriesUseCase
+import app.memix.core.domain.template.RefreshTemplateUseCase
 import app.memix.core.domain.catalog.SearchSoundsUseCase
 import app.memix.core.domain.drafts.DeleteDraftUseCase
 import app.memix.core.domain.drafts.DescribeEditTimeUseCase
@@ -208,6 +216,13 @@ private val appModule = module {
     // The online sound catalog (P3-01); the Sounds screen (P3-02) and the picker (P3-05) use these.
     factoryOf(::ObserveSoundCategoriesUseCase)
     factoryOf(::RefreshSoundCategoriesUseCase)
+    // Templates (P4-05a): the Templates tab and the Template screen call these only.
+    factoryOf(::ObserveTemplateCategoriesUseCase)
+    factoryOf(::RefreshTemplateCategoriesUseCase)
+    factoryOf(::ObserveTemplateFeedUseCase)
+    factoryOf(::LoadTemplateFeedPageUseCase)
+    factoryOf(::ObserveTemplateUseCase)
+    factoryOf(::RefreshTemplateUseCase)
     factoryOf(::ObserveSoundFeedUseCase)
     factoryOf(::LoadSoundFeedPageUseCase)
     factoryOf(::SearchSoundsUseCase)
@@ -346,6 +361,8 @@ private val appModule = module {
 // the plain ones.
 private val handCheckModule = module {
     single<EditorDebugEdit> { DebugEdits.shortenLastClip }
+    // Templates that show while the catalog has no rows (P4-05a); P4-05b swaps in the three original fixtures.
+    single<TemplateFixtures> { DebugTemplateFixtures() }
     factory { RemoveBackgroundUseCase(BgRemoveFailure.around(get()), get()) }
     factory { SaveGalleryProjectUseCase(SaveProjectUseCase(ImportSaveFailure.around(get()), get()), get(), get(), get(), get(), get(), get()) }
     factory { StartEditSessionUseCase(SaveProjectUseCase(EditorSaveDiffLog.around(get(), get()), get()), get(), get(), get(appScope)) }

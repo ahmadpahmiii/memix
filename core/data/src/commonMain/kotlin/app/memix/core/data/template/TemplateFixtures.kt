@@ -1,0 +1,142 @@
+package app.memix.core.data.template
+
+import app.memix.core.data.catalog.CatalogUnreachableException
+import app.memix.core.model.catalog.LocalizedText
+import app.memix.core.model.template.CaptionSlotSpec
+import app.memix.core.model.template.EffectCueSpec
+import app.memix.core.model.template.MediaSlotSpec
+import app.memix.core.model.template.SlotMedia
+import app.memix.core.model.template.Template
+import app.memix.core.model.template.TemplateCategory
+import app.memix.core.model.template.TemplateKind
+import app.memix.core.model.template.TemplateSpec
+
+/**
+ * Templates that exist only in builds with the hand-check hooks (`initKoin(handChecks = true)`: debug and benchmark; the
+ * binding is in `handCheckModule`), so the Templates screen and the slot fill can be run with no live catalog rows
+ * (spec P4-05 → Scope; P4-15a's loader names the same mechanism). Release builds bind nothing and never see them.
+ *
+ * A fixture shows only when the catalog has nothing to say: the live answer is empty, or this build has no Supabase
+ * settings. A network failure is not covered up, so the offline states stay testable in a build that has the settings.
+ */
+interface TemplateFixtures {
+    val categories: List<TemplateCategory>
+    val templates: List<Template>
+}
+
+/**
+ * The shape of a fixture, with the paths a real row would have (`fixtures/...`), which no bucket serves: posters then
+ * show as plain rectangles and previews as "needs the internet". P4-05b replaces these two with the three original
+ * fixture templates and uploads their files; keep each row's license fields filled (`own`, `own:fixture`).
+ */
+class DebugTemplateFixtures : TemplateFixtures {
+    override val categories: List<TemplateCategory> = listOf(
+        TemplateCategory("template_video_fixture", LocalizedText(mapOf("en" to "Fixtures")), sort = 10),
+        TemplateCategory("template_photo_fixture", LocalizedText(mapOf("en" to "Fixtures")), sort = 10),
+    )
+
+    override val templates: List<Template> = listOf(
+        Template(
+            id = "00000000-0000-4000-8000-0000000f0001",
+            kind = TemplateKind.VIDEO_PRESET,
+            title = LocalizedText(mapOf("en" to "Fixture: two clips and a caption")),
+            categoryId = "template_video_fixture",
+            posterPath = "fixtures/templates/two-clips-poster.webp",
+            previewPath = "fixtures/templates/two-clips-preview.mp4",
+            assetPaths = emptyList(),
+            spec = TemplateSpec(
+                version = 1,
+                durationMs = 5_000,
+                mediaSlots = listOf(
+                    MediaSlotSpec("clip1", mapOf("en" to "Your reaction"), SlotMedia.ANY, lengthMs = 2_000),
+                    MediaSlotSpec("clip2", mapOf("en" to "The moment"), SlotMedia.VIDEO, lengthMs = 3_000),
+                ),
+                captionSlots = listOf(
+                    CaptionSlotSpec("top", mapOf("en" to "Top text"), mapOf("en" to "When you hear the plan")),
+                ),
+                effects = listOf(EffectCueSpec("zoom_punch", atMs = 2_000, durationMs = 300)),
+            ),
+            licenseType = "own",
+            sourceUrl = "own:fixture",
+            credit = null,
+        ),
+        Template(
+            id = "00000000-0000-4000-8000-0000000f0002",
+            kind = TemplateKind.PHOTO_TEMPLATE,
+            title = LocalizedText(mapOf("en" to "Fixture: a photo to caption")),
+            categoryId = "template_photo_fixture",
+            posterPath = "fixtures/templates/photo-caption-poster.webp",
+            previewPath = "fixtures/templates/photo-caption-preview.mp4",
+            assetPaths = listOf("fixtures/templates/photo-caption-picture.webp"),
+            spec = TemplateSpec(
+                version = 1,
+                captionSlots = listOf(
+                    CaptionSlotSpec("top", mapOf("en" to "Top text"), mapOf("en" to "Me looking at the bill"), centerY = 0.12f),
+                    CaptionSlotSpec("bottom", mapOf("en" to "Bottom text"), mapOf("en" to "Also me")),
+                ),
+            ),
+            licenseType = "own",
+            sourceUrl = "own:fixture",
+            credit = null,
+        ),
+    )
+}
+
+private const val FIXTURE_TRENDING_COUNT = 3
+
+/** [live] with [fixtures] standing in when the catalog is empty or this build has no catalog settings. */
+internal class FixtureTemplateCatalogRemote(
+    private val live: TemplateCatalogRemote,
+    private val fixtures: TemplateFixtures,
+) : TemplateCatalogRemote {
+    override val isConfigured: Boolean get() = live.isConfigured
+
+    override suspend fun categories(): List<TemplateCategory> =
+        liveOrFixture(live = { live.categories() }, fixture = { fixtures.categories })
+
+    override suspend fun templates(
+        kinds: List<TemplateKind>,
+        regionTags: List<String>,
+        categoryId: String?,
+        offset: Int,
+        limit: Int,
+    ): RemotePage {
+        val fixturePage = {
+            val matching = fixtures.templates.filter { it.kind in kinds && (categoryId == null || it.categoryId == categoryId) }
+            val page = matching.drop(offset).take(limit)
+            RemotePage(page, rawCount = page.size)
+        }
+        return try {
+            val answer = live.templates(kinds, regionTags, categoryId, offset, limit)
+            if (answer.rawCount == 0 && offset == 0) fixturePage() else answer
+        } catch (e: CatalogUnreachableException) {
+            if (live.isConfigured) throw e else fixturePage()
+        }
+    }
+
+    override suspend fun trendingRanks(month: String, regionTags: List<String>): List<TemplateRank> =
+        liveOrFixture(
+            live = { live.trendingRanks(month, regionTags) },
+            fixture = {
+                fixtures.templates.take(FIXTURE_TRENDING_COUNT)
+                    .mapIndexed { index, template -> TemplateRank("global", index + 1, template.id) }
+            },
+        )
+
+    override suspend fun templatesByIds(ids: List<String>, kinds: List<TemplateKind>?): List<Template> {
+        val fromFixtures = { fixtures.templates.filter { it.id in ids && (kinds == null || it.kind in kinds) } }
+        val answer = try {
+            live.templatesByIds(ids, kinds)
+        } catch (e: CatalogUnreachableException) {
+            if (live.isConfigured) throw e else return fromFixtures()
+        }
+        // Fixture ids never exist in the catalog, so a fixture is added when its id was asked for and the catalog lacks it.
+        return answer + fromFixtures().filter { fixture -> answer.none { it.id == fixture.id } }
+    }
+
+    private suspend fun <T> liveOrFixture(live: suspend () -> List<T>, fixture: () -> List<T>): List<T> = try {
+        live().ifEmpty(fixture)
+    } catch (e: CatalogUnreachableException) {
+        if (this.live.isConfigured) throw e else fixture()
+    }
+}
