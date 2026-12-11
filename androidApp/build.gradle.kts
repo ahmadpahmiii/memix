@@ -57,6 +57,8 @@ android {
             matchingFallbacks += listOf("release")
         }
     }
+    // The three fixture templates' pictures and clips (P4-05b) ship in debug and benchmark builds only, never in release.
+    sourceSets.getByName("benchmark").assets.srcDir("src/debug/assets")
     // Play would send a phone only the languages in its system settings, but Android 13+ lets people pick another
     // language for one app (res/xml/locales_config.xml). Keeping every language in the base split keeps the export
     // notification's strings (res/values-xx in :platform:services) in that language too.

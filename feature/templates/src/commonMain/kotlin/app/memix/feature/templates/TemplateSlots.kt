@@ -20,6 +20,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -190,17 +193,21 @@ private fun SlotThumb(slot: MediaSlotUi) {
             Icon(MemixIcons.Create, contentDescription = null, tint = MemixColors.textSecondary)
         }
         slot.clipDurationUs?.let { duration ->
-            Text(
-                soundLengthText(duration),
-                MemixTheme.type.timecode,
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(MemixSpacing.space1)
-                    .clip(MemixShapes.radiusSm)
-                    .background(MemixColors.scrim)
-                    .padding(horizontal = MemixSpacing.space1),
-                maxLines = 1,
-            )
+            // A badge on a fixed-size picture: it keeps its size at large font settings, where it would not fit (the row's own text scales).
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1f)) {
+                Text(
+                    soundLengthText(duration),
+                    MemixTheme.type.timecode,
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(MemixSpacing.space1)
+                        .clip(MemixShapes.radiusSm)
+                        .background(MemixColors.scrim)
+                        .padding(horizontal = MemixSpacing.space1),
+                    maxLines = 1,
+                )
+            }
         }
     }
 }

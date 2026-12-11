@@ -674,3 +674,32 @@ Spec `docs/ux/specs/P4-05-templates.md`; notes in `docs/TECHNICAL_DESIGN.md` →
 - A failed refresh with rows on screen and a non-offline error is silent (no toast).
 - At 200% font the Hindi heading still leaves a gap of about 50 dp above the switch (the Latin headings are fixed); the card badge wraps to two lines.
 - iOS: the preview is a stub (poster and "needs the internet"); not compiled here (no macOS).
+
+## P4-05b · Templates: slot fill and Open in editor
+
+Spec `docs/ux/specs/P4-05-templates.md`; notes in `docs/TECHNICAL_DESIGN.md` -> Slot fill and Open in editor. Built in a cloud session with no emulator: only the JVM harness and desktop renders (`docs/ux/reviews/P4-05b/`). Debug build, no Supabase settings (the three fixture templates show). Push two short test videos first (one over 3 s, one under 3 s) and one photo to the gallery.
+
+### A user fills a 2-slot preset and exports it
+1. `adb shell am start -n app.memix/.android.MainActivity --es memix.openTemplates list`, Video side: open "Fixture: two clips and a caption".
+2. Under "Your clips" two empty rows ("Your reaction", "The moment"); under "Your text" one empty field. Tap Open in editor: a toast "Add a clip for every slot" shows and the page scrolls to the first empty row.
+3. Tap row 1, pick the longer video: the import sheet shows, then the row shows its first frame, its length and "Tap to change", with the note "Only the first 3 s are used". Row 2: pick the shorter video: note "This clip is shorter than the slot. It holds its last frame."
+4. Type a caption (counter appears from 80 characters; stops at 100). Leave it empty once to check that no caption is added.
+5. Tap Open in editor: the button shows the busy look briefly, the video editor opens paused at 0:00 on the result with the toast "Press play to see your meme. Everything is editable." Check: clip 1 is 3 s, clip 2 follows (held last frame to 6 s), the caption spans the 6 s at the top, a Record scratch sound at 1.2 s (starter pack must be installed), a zoom punch at 3 s. Play it.
+6. Edit something (move the caption), then Export; open the exported file with ffprobe/the gallery: 6 s long, the caption visible, the sound audible. Back from the editor goes to the Templates list, not the Template screen.
+7. `adb logcat -s MemixAnalytics`: `project_create` with `editor=video source=template template_id=00000000-0000-4000-8000-0000000f0001`.
+
+### More checks
+8. Green-screen fixture: pick one clip, Open in editor: the clip is the main video, the template's green clip is an overlay with its green removed. Photo fixture: pick a photo, title and subtitle fields (capitals keyboard), Open in editor: photo editor with the Demotivational format and the typed text; an empty subtitle adds no text layer.
+9. Busy button: needs a template with a hosted asset (the green-screen overlay is local, so it never shows "Getting the template... N%"). With a real catalog row and the network off, tap Open in editor on a filled preset whose asset is not saved: the toast says to connect; turn the network on and tap again.
+10. Picker: cancel it (the row stays); pick a corrupt or unsupported file (the row says it could not be used, plus the import sheet's line); fill the phone's storage (the toast "Not enough space" and the Free up space action).
+11. Fill kept: fill slots, leave to the list, open the same template: the clips and captions are still there; force-stop: the fill is gone (check whether the leftover cleaner removed the unused `media/<id>` folder at the next start; not verified).
+12. TalkBack and 200% font (es and hi): rows read "label, number of count, state"; the duration badge keeps its size; nothing is cut off; the Open in editor bar stays above the keyboard while typing.
+13. Memory and smoothness (benchmark build, name the device): open and leave the Template screen five times, fill and open in editor: no leak (LeakCanary), the preview player is released when the editor opens; typing in the caption field does not drop frames (`dumpsys gfxinfo`).
+
+### Known limits
+- The clip is copied at the pick, not at Open in editor (spec said at open): a template left after picking keeps copies until the leftover cleaner runs at the next start.
+- No 500 MB trim of downloaded template files and no stall watchdog for a hung download (only the 120 s request timeout).
+- Sound cues resolve only to starter-pack sounds; others are skipped silently.
+- The Open in editor button uses the standard button height, not 56 dp.
+- iOS: the fixtures' files are not bundled (stub); not compiled here.
+
