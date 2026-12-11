@@ -63,7 +63,7 @@
     <string name="templates_slot_failed">वह फ़ाइल नहीं चली। कोई और चुनें।</string>
     <string name="templates_fill_missing">पहले सभी क्लिप स्लॉट भरें।</string>
     <string name="templates_open_editor">एडिटर में खोलें</string>
-    <string name="templates_getting">टेम्पलेट ला रहे हैं… %1$d%%</string>
+    <string name="templates_getting">टेम्पलेट ला रहे हैं… %1$d%</string>
     <string name="templates_offline_assets">यह टेम्पलेट डाउनलोड करने के लिए एक बार इंटरनेट से जुड़ें।</string>
     <string name="templates_assets_failed">यह टेम्पलेट नहीं आ सका। कनेक्शन जाँचकर फिर कोशिश करें।</string>
     <string name="templates_open_failed">यह टेम्पलेट नहीं खुल सका। फिर कोशिश करें।</string>

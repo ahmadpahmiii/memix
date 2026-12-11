@@ -129,7 +129,9 @@ private fun SlotHeading(text: String) {
 private fun MediaSlotRow(slot: MediaSlotUi, index: Int, count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val language = appLanguageCode()
     val label = slot.label.inLanguage(language)
-    val state = stringResource(if (slot.filled) Res.string.a11y_slot_filled else Res.string.a11y_slot_empty)
+    val filledOrEmpty = stringResource(if (slot.filled) Res.string.a11y_slot_filled else Res.string.a11y_slot_empty)
+    // A picked video's length is part of what TalkBack says, since the badge on the picture is hidden from it.
+    val state = slot.clipDurationUs?.let { "$filledOrEmpty, ${soundLengthText(it)}" } ?: filledOrEmpty
     val spoken = stringResource(Res.string.a11y_template_slot, label, index + 1, count, state)
     val interactionSource = remember { MutableInteractionSource() }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space1)) {

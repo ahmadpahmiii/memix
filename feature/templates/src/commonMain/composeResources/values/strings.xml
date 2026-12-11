@@ -63,11 +63,11 @@
     <string name="templates_slot_failed">That file didn't work. Pick another one.</string>
     <string name="templates_fill_missing">Fill every clip slot first.</string>
     <string name="templates_open_editor">Open in editor</string>
-    <string name="templates_getting">Getting the template… %1$d%%</string>
+    <string name="templates_getting">Getting the template… %1$d%</string>
     <string name="templates_offline_assets">Connect to the internet once to download this template.</string>
     <string name="templates_assets_failed">Couldn't get this template. Check your connection and try again.</string>
     <string name="templates_open_failed">Couldn't open this template. Try again.</string>
-    <string name="templates_storage_full">Not enough space. Free some and try again.</string>
+    <string name="templates_storage_full">Not enough space. Free up some space and try again.</string>
     <string name="a11y_template_ready">Template ready</string>
     <string name="a11y_template_slot">%1$s, slot %2$d of %3$d, %4$s</string>
     <string name="a11y_slot_empty">Empty</string>

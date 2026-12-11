@@ -23,6 +23,10 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 
+// TODO(L-10): trim the downloaded template files to the 500 MB LRU limit of the sound cache (spec P4-05 → Offline). The sound cache's LRU needs a
+// table with last-used times (`SoundFiles.sq`, a migration); MediaFiles has no modification time, so there is nothing to order by yet. Until then the
+// files are small (16 MB cap each, a template has a few) and a project never depends on them: Open in editor links or copies them into its own folder.
+
 private const val TAG = "TemplateAssets"
 
 /** A template's video is a few MB at most; anything bigger is not a template file. */

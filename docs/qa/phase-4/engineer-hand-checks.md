@@ -695,10 +695,14 @@ Spec `docs/ux/specs/P4-05-templates.md`; notes in `docs/TECHNICAL_DESIGN.md` -> 
 11. Fill kept: fill slots, leave to the list, open the same template: the clips and captions are still there; force-stop: the fill is gone (check whether the leftover cleaner removed the unused `media/<id>` folder at the next start; not verified).
 12. TalkBack and 200% font (es and hi): rows read "label, number of count, state"; the duration badge keeps its size; nothing is cut off; the Open in editor bar stays above the keyboard while typing.
 13. Memory and smoothness (benchmark build, name the device): open and leave the Template screen five times, fill and open in editor: no leak (LeakCanary), the preview player is released when the editor opens; typing in the caption field does not drop frames (`dumpsys gfxinfo`).
+14. Back while Open in editor runs (fill the preset, tap it, press Back at once, repeat 5 times): no crash; `adb shell run-as app.memix ls files/media` shows no folder of an unsaved project left after the next start; when the open did finish, the draft appears once in Drafts and a second open of the template starts with empty slots.
+15. Fill template A, then fill a slot of template B: A's copies are deleted (`ls files/media/<A project id>` gone), and A shows empty slots again when reopened.
+16. Open and leave the Template screen with its files already downloaded (or after a catalog refresh): the button never flashes "Getting the template... 0%".
+17. Hindi, filled row: the gap before the danda in the "Only the first 3 s are used" note looks like a font-fallback problem; compare on the phone (design review note 2). TalkBack reads a filled video row with its length.
 
 ### Known limits
 - The clip is copied at the pick, not at Open in editor (spec said at open): a template left after picking keeps copies until the leftover cleaner runs at the next start.
-- No 500 MB trim of downloaded template files and no stall watchdog for a hung download (only the 120 s request timeout).
+- No 500 MB trim of downloaded template files (`TODO(L-10)`) and no stall watchdog for a hung download (only the 120 s request timeout).
 - Sound cues resolve only to starter-pack sounds; others are skipped silently.
 - The Open in editor button uses the standard button height, not 56 dp.
 - iOS: the fixtures' files are not bundled (stub); not compiled here.

@@ -63,11 +63,11 @@
     <string name="templates_slot_failed">Esse arquivo não funcionou. Escolha outro.</string>
     <string name="templates_fill_missing">Preencha todos os espaços primeiro.</string>
     <string name="templates_open_editor">Abrir no editor</string>
-    <string name="templates_getting">Baixando o modelo… %1$d%%</string>
+    <string name="templates_getting">Baixando o modelo… %1$d%</string>
     <string name="templates_offline_assets">Conecte-se à internet uma vez para baixar este modelo.</string>
     <string name="templates_assets_failed">Não foi possível baixar este modelo. Verifique sua conexão e tente de novo.</string>
     <string name="templates_open_failed">Não foi possível abrir este modelo. Tente de novo.</string>
-    <string name="templates_storage_full">Sem espaço suficiente. Libere um pouco e tente de novo.</string>
+    <string name="templates_storage_full">Sem espaço suficiente. Libere espaço e tente de novo.</string>
     <string name="a11y_template_ready">Modelo pronto</string>
     <string name="a11y_template_slot">%1$s, espaço %2$d de %3$d, %4$s</string>
     <string name="a11y_slot_empty">Vazio</string>

@@ -59,11 +59,11 @@
     <string name="templates_slot_failed">File itu tidak bisa dipakai. Pilih yang lain.</string>
     <string name="templates_fill_missing">Isi semua slot klip dulu.</string>
     <string name="templates_open_editor">Buka di editor</string>
-    <string name="templates_getting">Mengambil template… %1$d%%</string>
+    <string name="templates_getting">Mengambil template… %1$d%</string>
     <string name="templates_offline_assets">Sambungkan internet sekali untuk mengunduh template ini.</string>
     <string name="templates_assets_failed">Template gagal diambil. Periksa koneksi lalu coba lagi.</string>
     <string name="templates_open_failed">Template gagal dibuka. Coba lagi.</string>
-    <string name="templates_storage_full">Ruang tidak cukup. Kosongkan sebagian lalu coba lagi.</string>
+    <string name="templates_storage_full">Ruang tidak cukup. Kosongkan sedikit ruang lalu coba lagi.</string>
     <string name="a11y_template_ready">Template siap</string>
     <string name="a11y_template_slot">%1$s, slot %2$d dari %3$d, %4$s</string>
     <string name="a11y_slot_empty">Kosong</string>

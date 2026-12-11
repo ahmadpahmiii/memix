@@ -57,7 +57,8 @@ import kotlin.uuid.Uuid
  */
 
 private const val MICROS_PER_MILLI = 1_000L
-private const val ONE_FRAME_US = 33_333L
+/** One frame at 30 fps, the shortest a template caption or held still lasts. */
+internal const val ONE_FRAME_US = 33_333L
 
 /** What [buildProjectFromTemplate] puts together, all of it already on the phone and measured. */
 class TemplateBuildParts(
@@ -107,7 +108,7 @@ private fun buildVideo(template: Template, base: Project, parts: TemplateBuildPa
         val sound = parts.cueSounds[index] ?: return@forEachIndexed
         project = project.withCue(sound, cue.atMs * MICROS_PER_MILLI, cue.volume, lengthUs)
     }
-    spec.effects.forEach { cue -> project = project.withEffect(cue.effectId, cue.atMs * MICROS_PER_MILLI, cue.durationMs?.times(MICROS_PER_MILLI)) }
+    spec.effects.forEach { cue -> project = project.withEffect(cue.effectId, cue.atMs * MICROS_PER_MILLI, cue.durationMs?.times(MICROS_PER_MILLI), lengthUs) }
     spec.captionSlots.forEach { slot -> project = project.withCaption(slot, parts.captions[slot.id], lengthUs) }
     return project
 }
@@ -175,9 +176,10 @@ private fun Project.withCue(sound: MediaRef, atUs: Long, volume: Float, lengthUs
 }
 
 // An effect the build does not draw, or one a fourth overlap or the flash rule would refuse, is left out like any refused edit.
-private fun Project.withEffect(effectId: String, atUs: Long, durationUs: Long?): Project {
+private fun Project.withEffect(effectId: String, atUs: Long, durationUs: Long?, lengthUs: Long): Project {
+    if (atUs >= lengthUs) return this
     val def = EffectCatalog.of(effectId)?.takeIf { it.isBuilt } ?: return this
-    val item = EffectItem(Uuid.random().toString(), atUs, durationUs ?: def.defaultDurationUs, def.id, def.defaultIntensity)
+    val item = EffectItem(Uuid.random().toString(), atUs, (durationUs ?: def.defaultDurationUs).coerceAtMost(lengthUs - atUs), def.id, def.defaultIntensity)
     val added = withItemOnFreeLane(item, TrackKind.EFFECT, tracks().filter { it.kind == TrackKind.EFFECT }, Uuid.random().toString())
     return if (effectRefusal(this, added) == null) added else this
 }
@@ -187,7 +189,7 @@ private fun Project.withCaption(slot: CaptionSlotSpec, typed: String?, lengthUs:
     if (text.isEmpty() || lengthUs <= 0) return this
     val startUs = (slot.startMs * MICROS_PER_MILLI).coerceIn(0L, (lengthUs - ONE_FRAME_US).coerceAtLeast(0L))
     val untilEndUs = lengthUs - startUs
-    val durationUs = slot.durationMs?.times(MICROS_PER_MILLI)?.coerceIn(ONE_FRAME_US, untilEndUs) ?: untilEndUs
+    val durationUs = slot.durationMs?.times(MICROS_PER_MILLI)?.coerceIn(minOf(ONE_FRAME_US, untilEndUs), untilEndUs) ?: untilEndUs
     val item = TextItem(
         id = Uuid.random().toString(),
         startUs = startUs,
@@ -223,10 +225,10 @@ private fun buildPhoto(template: Template, base: Project, parts: TemplateBuildPa
 // Panels: every photo is a cell, in slot order; any other format is the photo's own layout (photoFormat null is plain).
 private fun photoFormatOf(id: String?, photos: List<MediaRef>): PhotoFormat? = when (id) {
     null -> null
-    "classic" -> ClassicFormat
-    "caption_bar" -> CaptionBarFormat
-    "demotivational" -> DemotivationalFormat
-    "bubbles" -> BubblesFormat
+    TemplateCatalog.PHOTO_FORMAT_CLASSIC -> ClassicFormat
+    TemplateCatalog.PHOTO_FORMAT_CAPTION_BAR -> CaptionBarFormat
+    TemplateCatalog.PHOTO_FORMAT_DEMOTIVATIONAL -> DemotivationalFormat
+    TemplateCatalog.PHOTO_FORMAT_BUBBLES -> BubblesFormat
     else -> PanelLayouts.of(id)?.let { layout -> panelsFormatOf(layout, photos.map { PanelCell(source = it) }) }
 }
 

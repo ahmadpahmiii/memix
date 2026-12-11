@@ -29,6 +29,8 @@ import app.memix.core.model.project.ProjectType
 import app.memix.core.model.template.Template
 import app.memix.core.model.template.TemplateKind
 import app.memix.core.model.template.TemplateSide
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 private const val TAG = "OpenTemplate"
 
@@ -57,27 +59,41 @@ class OpenTemplateInEditorUseCase(
     private val saveProject: SaveProjectUseCase,
     private val updateThumbnail: UpdateDraftThumbnailUseCase,
     private val leftoverCleaner: LeftoverMediaCleaner,
+    private val fills: TemplateFills,
     private val analytics: Analytics,
     private val logger: Logger,
 ) {
     suspend operator fun invoke(template: Template, fill: TemplateFill): Outcome<OpenedTemplate> {
         val spec = template.spec
         if (spec.mediaSlots.any { fill.media[it.id] == null }) return Outcome.Failure(AppError.NotFound)
-        // The launch cleanup deletes folders of unsaved projects, which this one is until it is saved.
-        leftoverCleaner.awaitDone()
-        val made = mutableListOf<MediaRef>()
-        val parts = when (val result = makeParts(template, fill, made)) {
-            is Outcome.Failure -> return result.also { deleteOwnFiles(made) }
-            is Outcome.Success -> result.value
-        }
-        val project = buildProjectFromTemplate(template, emptyProject(template, fill.projectId), parts)
-        return when (val saved = saveProject(project)) {
-            is Outcome.Failure -> saved.also { deleteOwnFiles(made) }
-            is Outcome.Success -> {
-                analytics.log(AnalyticsEvent.ProjectCreate(editor = project.type, source = ProjectSource.TEMPLATE, templateId = template.id))
-                updateThumbnail(project)
-                Outcome.Success(OpenedTemplate(project.id, project.type))
+        fills.beginOpen(template.id)
+        // Paths of every file made for the project besides the user's clips; a failure or a cancel (Back while it runs) deletes them.
+        val made = mutableListOf<String>()
+        var saved = false
+        try {
+            // The launch cleanup deletes folders of unsaved projects, which this one is until it is saved.
+            leftoverCleaner.awaitDone()
+            val parts = when (val result = makeParts(template, fill, made)) {
+                is Outcome.Failure -> return result
+                is Outcome.Success -> result.value
             }
+            val project = buildProjectFromTemplate(template, emptyProject(template, fill.projectId), parts)
+            // Saving and letting go of the fill are one step: a cancel between them would leave a saved project whose id the next open reuses, overwriting the user's edits.
+            return withContext(NonCancellable) {
+                when (val result = saveProject(project)) {
+                    is Outcome.Failure -> result
+                    is Outcome.Success -> {
+                        saved = true
+                        fills.finish(template.id)
+                        analytics.log(AnalyticsEvent.ProjectCreate(editor = project.type, source = ProjectSource.TEMPLATE, templateId = template.id))
+                        updateThumbnail(project)
+                        Outcome.Success(OpenedTemplate(project.id, project.type))
+                    }
+                }
+            }
+        } finally {
+            fills.endOpen(template.id)
+            if (!saved) withContext(NonCancellable) { mediaFiles.delete(made) }
         }
     }
 
@@ -87,10 +103,10 @@ class OpenTemplateInEditorUseCase(
     }
 
     // Every file the project will own besides the user's clips; [made] collects them so a failure can delete them.
-    private suspend fun makeParts(template: Template, fill: TemplateFill, made: MutableList<MediaRef>): Outcome<TemplateBuildParts> {
-        val mainAsset = when (val copied = copyMainAsset(template, fill.projectId)) {
+    private suspend fun makeParts(template: Template, fill: TemplateFill, made: MutableList<String>): Outcome<TemplateBuildParts> {
+        val mainAsset = when (val copied = copyMainAsset(template, fill.projectId, made)) {
             is Outcome.Failure -> return copied
-            is Outcome.Success -> copied.value?.also(made::add)
+            is Outcome.Success -> copied.value
         }
         val cueSounds = placeCueSounds(template, fill.projectId, made) ?: return Outcome.Failure(AppError.StorageFull)
         val holds = makeHoldPictures(template, fill, made) ?: return Outcome.Failure(AppError.StorageFull)
@@ -98,12 +114,13 @@ class OpenTemplateInEditorUseCase(
     }
 
     // The template's video (green screen, character) or ready picture is the first of its files; the other kinds build from the user's media alone.
-    private suspend fun copyMainAsset(template: Template, projectId: String): Outcome<MediaRef?> {
+    private suspend fun copyMainAsset(template: Template, projectId: String, made: MutableList<String>): Outcome<MediaRef?> {
         if (template.kind == TemplateKind.VIDEO_PRESET || template.kind == TemplateKind.PHOTO_FORMAT) return Outcome.Success(null)
         val assetPath = template.assetPaths.firstOrNull() ?: return Outcome.Failure(AppError.NotFound)
         val source = assets.fileOf(template, assetPath) ?: return Outcome.Failure(AppError.NotFound)
         val kind = kindOfFile(source) ?: return Outcome.Failure(AppError.NotFound)
         val destination = MediaPaths.newCopy(projectId, kind, source.substringAfterLast('.', ""))
+        made += destination
         // A hard link costs nothing; copying is for file systems that refuse it. The cache may be trimmed later: the link keeps the file whole.
         if (!mediaFiles.link(source, destination)) {
             when (mediaFiles.copyFile(source, destination) { }) {
@@ -123,7 +140,7 @@ class OpenTemplateInEditorUseCase(
     }
 
     // A cue is a starter-pack or downloaded library sound by its catalog id; one the phone does not have is skipped. Null: the phone is full.
-    private suspend fun placeCueSounds(template: Template, projectId: String, made: MutableList<MediaRef>): Map<Int, MediaRef>? {
+    private suspend fun placeCueSounds(template: Template, projectId: String, made: MutableList<String>): Map<Int, MediaRef>? {
         if (template.spec.soundCues.isEmpty()) return emptyMap()
         val known = soundLibrary.starterSounds().associateBy { it.id }
         val placed = HashMap<Int, MediaRef>()
@@ -134,7 +151,7 @@ class OpenTemplateInEditorUseCase(
             when (val file = placeSound(projectId, picked)) {
                 is Outcome.Success -> {
                     placed[index] = file.value
-                    if (!prepared.bundled) made += file.value
+                    if (!prepared.bundled) file.value.cachedCopyPath?.let(made::add)
                 }
                 is Outcome.Failure -> if (file.error == AppError.StorageFull) return null else logger.debug(TAG, "Sound cue $index skipped")
             }
@@ -143,7 +160,7 @@ class OpenTemplateInEditorUseCase(
     }
 
     // A still of the last frame for every clip shorter than its slot. Null: the phone is full.
-    private suspend fun makeHoldPictures(template: Template, fill: TemplateFill, made: MutableList<MediaRef>): Map<String, MediaRef>? {
+    private suspend fun makeHoldPictures(template: Template, fill: TemplateFill, made: MutableList<String>): Map<String, MediaRef>? {
         val pictures = HashMap<String, MediaRef>()
         for (slot in template.spec.mediaSlots) {
             val clip = fill.media[slot.id] ?: continue
@@ -152,15 +169,13 @@ class OpenTemplateInEditorUseCase(
             when (val picture = readFreezePicture(fill.projectId, clip, lastFrameUs)) {
                 is Outcome.Success -> {
                     pictures[slot.id] = picture.value
-                    made += picture.value
+                    picture.value.cachedCopyPath?.let(made::add)
                 }
                 is Outcome.Failure -> if (picture.error == AppError.StorageFull) return null else logger.debug(TAG, "No still for slot ${slot.id}: the clip plays on its own")
             }
         }
         return pictures
     }
-
-    private suspend fun deleteOwnFiles(files: List<MediaRef>) = mediaFiles.delete(files.mapNotNull { it.cachedCopyPath })
 
     private fun kindOfFile(path: String): MediaKind? = when (path.substringAfterLast('.', "").lowercase()) {
         "mp4", "mov", "webm", "mkv", "3gp" -> MediaKind.VIDEO
@@ -170,6 +185,5 @@ class OpenTemplateInEditorUseCase(
 
     private companion object {
         const val ORIGIN_PREFIX = "template/"
-        const val ONE_FRAME_US = 33_333L
     }
 }

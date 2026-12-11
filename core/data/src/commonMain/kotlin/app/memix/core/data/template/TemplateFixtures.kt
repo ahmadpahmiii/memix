@@ -9,6 +9,7 @@ import app.memix.core.model.template.MediaSlotSpec
 import app.memix.core.model.template.SlotMedia
 import app.memix.core.model.template.SoundCueSpec
 import app.memix.core.model.template.Template
+import app.memix.core.model.template.TemplateCatalog
 import app.memix.core.model.template.TemplateCategory
 import app.memix.core.model.template.TemplateKind
 import app.memix.core.model.template.TemplateSpec
@@ -138,7 +139,7 @@ class DebugTemplateFixtures(private val files: TemplateFixtureFiles) : TemplateF
                         sample = words("It looked better in the ad", "Di iklan terlihat lebih bagus", "Se veía mejor en el anuncio", "Parecia melhor no anúncio", "विज्ञापन में बेहतर दिखता था"),
                     ),
                 ),
-                photoFormat = "demotivational",
+                photoFormat = TemplateCatalog.PHOTO_FORMAT_DEMOTIVATIONAL,
             ),
             licenseType = "own",
             sourceUrl = "own:fixture",

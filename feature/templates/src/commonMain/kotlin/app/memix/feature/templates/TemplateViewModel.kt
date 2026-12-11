@@ -12,6 +12,7 @@ import app.memix.core.domain.template.PrepareTemplateAssetsUseCase
 import app.memix.core.domain.template.ReadSlotThumbnailUseCase
 import app.memix.core.domain.template.RefreshTemplateUseCase
 import app.memix.core.domain.template.TemplateAssetsState
+import app.memix.core.domain.template.TemplateFill
 import app.memix.core.domain.template.TemplateFills
 import app.memix.core.domain.template.TemplatePreviewPlayer
 import app.memix.core.domain.template.slotNoteOf
@@ -164,7 +165,10 @@ class TemplateViewModel(
     // Starts when the template is first known (and again when its files' list changes after a refresh): ready at once offline when they are on the phone.
     private fun prepareAssetsFor(template: Template?) {
         template ?: return
-        if (assetsFor?.assetPaths == template.assetPaths && assetsFor?.assetUrls == template.assetUrls && assetsJob?.isActive == true) return
+        val sameFiles = assetsFor?.assetPaths == template.assetPaths && assetsFor?.assetUrls == template.assetUrls
+        // A row re-emitted with the same files must not restart a running or finished download; only a failure that was not for lack of network tries again.
+        val failedOnline = (assets as? TemplateAssetsState.Failed)?.offline == false
+        if (sameFiles && assetsFor != null && !failedOnline) return
         startAssets(template)
     }
 
@@ -277,7 +281,6 @@ class TemplateViewModel(
         viewModelScope.launch {
             when (val opened = openInEditor(template, fill)) {
                 is Outcome.Success -> {
-                    fills.finish(templateId)
                     mutableEvents.send(TemplateEvent.OpenEditor(opened.value.projectId, opened.value.type))
                 }
                 is Outcome.Failure -> {
@@ -310,12 +313,12 @@ class TemplateViewModel(
             else -> TemplateStatus.FAILED
         }
         updateState { it.copy(status = status, detail = template?.toDetail(), slots = template?.toSlots() ?: TemplateSlotsUi(), button = buttonUi(template)) }
-        template?.let { fills.of(templateId).media.forEach { (slotId, media) -> loadThumbnail(slotId, media) } }
+        template?.let { fills.peek(templateId)?.media?.forEach { (slotId, media) -> loadThumbnail(slotId, media) } }
     }
 
     private fun buttonUi(template: Template?): OpenButtonUi {
-        val fill = fills.of(templateId)
-        val slotsFilled = template?.spec?.mediaSlots?.all { fill.media[it.id] != null } == true
+        val fill = fills.peek(templateId)
+        val slotsFilled = template?.spec?.mediaSlots?.all { fill?.media?.get(it.id) != null } == true
         val files = assets
         return when {
             opening -> OpenButtonUi(OpenButtonLook.OPENING)
@@ -327,7 +330,7 @@ class TemplateViewModel(
     }
 
     private fun Template.toSlots(): TemplateSlotsUi {
-        val fill = fills.of(templateId)
+        val fill = fills.peek(templateId) ?: TemplateFill(projectId = "")
         val media = spec.mediaSlots.map { slot ->
             val picked = fill.media[slot.id]
             MediaSlotUi(

@@ -63,11 +63,11 @@
     <string name="templates_slot_failed">Ese archivo no funcionó. Elige otro.</string>
     <string name="templates_fill_missing">Rellena todos los huecos de clips primero.</string>
     <string name="templates_open_editor">Abrir en el editor</string>
-    <string name="templates_getting">Obteniendo la plantilla… %1$d%%</string>
+    <string name="templates_getting">Obteniendo la plantilla… %1$d%</string>
     <string name="templates_offline_assets">Conéctate a internet una vez para descargar esta plantilla.</string>
     <string name="templates_assets_failed">No se pudo obtener esta plantilla. Revisa tu conexión e inténtalo de nuevo.</string>
     <string name="templates_open_failed">No se pudo abrir esta plantilla. Inténtalo de nuevo.</string>
-    <string name="templates_storage_full">No hay espacio suficiente. Libera algo e inténtalo de nuevo.</string>
+    <string name="templates_storage_full">No hay espacio suficiente. Libera espacio e inténtalo de nuevo.</string>
     <string name="a11y_template_ready">Plantilla lista</string>
     <string name="a11y_template_slot">%1$s, hueco %2$d de %3$d, %4$s</string>
     <string name="a11y_slot_empty">Vacío</string>

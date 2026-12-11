@@ -12,6 +12,12 @@ import app.memix.core.model.project.PhotoFormatCatalog
  * labels and sample words are catalog content, never here.
  */
 object TemplateCatalog {
+    /** The preset's `photoFormat` ids (a panels layout id such as `cols-2` is also allowed). */
+    const val PHOTO_FORMAT_CLASSIC = "classic"
+    const val PHOTO_FORMAT_CAPTION_BAR = "caption_bar"
+    const val PHOTO_FORMAT_DEMOTIVATIONAL = "demotivational"
+    const val PHOTO_FORMAT_BUBBLES = "bubbles"
+
     /** The longest caption a slot takes: the template's boxes are fixed, so the words are held to what they fit. */
     const val CAPTION_MAX_CHARACTERS = 100
 
