@@ -232,6 +232,18 @@ Translator notes:
 
 - No event for chips, the switch, picks or typing. The catalog id is a fixed catalog value, never user content; no file names, captions or paths ever. Analytics stay off until consent (P5-01).
 
+## 05a build review amendments (11 Dec 2026)
+Decisions from the design review of P4-05a (`docs/ux/reviews/P4-05a/REVIEW.md`); they override the text above where they differ.
+- **Gone state (new row in States):** a template removed from the catalog and not cached, opened by id: Back bar, then centered Anton title `templates_gone_title` "This template isn't available" and `text-secondary` body `templates_gone_body` "It was removed. Pick another one in Templates." (body 50 chars). No button: Back is the way out.
+- **Heading at large font:** one line, auto-fit down to 0.6 of `display-xl`, never broken inside a word (the Spanish "PLANTILLAS" at 200%); Hindi trims the empty line space under its last line.
+- **Badges:** a wrapping row, the type word first and never ellipsized (up to two lines), the duration after it.
+- **Chips come from data:** only categories with at least one template on the current side; the line `templates_category_empty` stays as the safety net (a chip list a little stale).
+- **Photo slot count:** the summary says "1 photo" when every media slot is a photo (`templates_summary_photos`), else "clips".
+- **Chip or switch change:** the grid swaps at once (the 200 ms cross-fade is dropped for 05a; low value, hard in a lazy grid).
+- **Failed refresh with rows on screen:** silent (the cached list stays; the offline line covers no-network). **Trending chip:** appears once Trending has settled (no pop-in and switch).
+- **Extra strings accepted:** back label, loading status, more-failed, gone title and body, the result-count plural, the preview region label, the card label without a length.
+- **05a ends after the facts** (no button, no slots); confirmed.
+
 ## QA compares
 Use the three debug fixture templates (a 2-slot preset, a green screen overlay, a photo format; names in P4-15a), a 360 × 640 and a 360 × 800 phone, and airplane mode. Screenshots in `docs/ux/reviews/P4-05a/` and `P4-05b/`.
 1. **The tab:** Video and Photo, the chips (Trending first, or All when empty), the card grid with badges and duration; the loading placeholders (slow network); the empty catalog; the failed state with Try again; airplane mode with a warm cache.
