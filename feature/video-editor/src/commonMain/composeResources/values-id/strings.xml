@@ -606,4 +606,22 @@
     <string name="cutout_video_cool">Dijeda sampai ponsel dingin.</string>
     <string name="a11y_cutout_video_ready">Latar klip dihapus</string>
     <string name="a11y_state_cutout">Latar dihapus</string>
+    <string name="cutout_video_edges">Tepi</string>
+    <string name="cutout_video_brush">Kuas</string>
+    <string name="cutout_video_softness">Kelembutan tepi</string>
+    <string name="cutout_video_edge_size">Ukuran tepi</string>
+    <string name="cutout_video_steady">Tepi stabil</string>
+    <string name="cutout_video_brush_hint">Goresan berlaku untuk seluruh klip. Paling cocok jika kamera diam.</string>
+    <string name="cutout_video_brush_size">Ukuran kuas</string>
+    <string name="cutout_video_size_thin">Tipis</string>
+    <string name="cutout_video_size_fine">Halus</string>
+    <string name="cutout_video_size_medium">Sedang</string>
+    <string name="cutout_video_size_thick">Tebal</string>
+    <string name="cutout_video_size_heavy">Ekstra</string>
+    <string name="cutout_video_erase">Hapus</string>
+    <string name="cutout_video_restore">Pulihkan</string>
+    <string name="cutout_video_full">Klip ini sudah penuh goresan kuas.</string>
+    <string name="export_cutout_note">Klip dengan latar yang dihapus butuh waktu ekspor lebih lama.</string>
+    <string name="edit_cutout_edges">Tepi potongan</string>
+    <string name="edit_cutout_brush">Kuas potongan</string>
 </resources>

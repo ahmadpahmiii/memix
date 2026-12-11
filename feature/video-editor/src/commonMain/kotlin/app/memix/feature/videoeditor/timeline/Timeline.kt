@@ -71,6 +71,7 @@ import app.memix.feature.videoeditor.OriginalAudioUi
 import app.memix.feature.videoeditor.ReorderUi
 import app.memix.feature.videoeditor.VideoEditorIntent
 import kotlin.math.abs
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentSetOf
 import kotlin.math.max
 import kotlin.math.min
@@ -126,6 +127,7 @@ internal fun Timeline(
     thumbnails: TimelineThumbnails?,
     waveforms: TimelineWaveforms?,
     originalAudio: OriginalAudioUi?,
+    cutOutPercents: ImmutableMap<String, Int>,
     addSoundPillFocus: FocusRequester,
     addMediaTileFocus: FocusRequester,
     onIntent: (VideoEditorIntent) -> Unit,
@@ -133,7 +135,7 @@ internal fun Timeline(
 ) {
     // Time always runs left to right, whatever the language (spec → Structure).
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        TimelineContent(timeline, selectedItemId, keyframeBar, trimRanges, reorder, landed, revealed, preview, thumbnails, waveforms, originalAudio, addSoundPillFocus, addMediaTileFocus, onIntent, modifier)
+        TimelineContent(timeline, selectedItemId, keyframeBar, trimRanges, reorder, landed, revealed, preview, thumbnails, waveforms, originalAudio, cutOutPercents, addSoundPillFocus, addMediaTileFocus, onIntent, modifier)
     }
 }
 
@@ -158,6 +160,7 @@ private fun TimelineContent(
     thumbnails: TimelineThumbnails?,
     waveforms: TimelineWaveforms?,
     originalAudio: OriginalAudioUi?,
+    cutOutPercents: ImmutableMap<String, Int>,
     addSoundPillFocus: FocusRequester,
     addMediaTileFocus: FocusRequester,
     onIntent: (VideoEditorIntent) -> Unit,
@@ -334,6 +337,7 @@ private fun TimelineContent(
                             thumbnails?.version
                             waveforms?.version
                             val playheadUs = state.playheadUs
+                            painter.cutOutPercents = cutOutPercents
                             val pxPerUs = pxPerUs(state.dpPerSecond, density.density)
                             val missingSources = thumbnails?.missingSources.orEmpty()
                             val trim = state.trim

@@ -606,4 +606,22 @@
     <string name="cutout_video_cool">Em pausa até o celular esfriar.</string>
     <string name="a11y_cutout_video_ready">Fundo do clipe removido</string>
     <string name="a11y_state_cutout">Sem fundo</string>
+    <string name="cutout_video_edges">Bordas</string>
+    <string name="cutout_video_brush">Pincel</string>
+    <string name="cutout_video_softness">Suavidade da borda</string>
+    <string name="cutout_video_edge_size">Tamanho da borda</string>
+    <string name="cutout_video_steady">Bordas estáveis</string>
+    <string name="cutout_video_brush_hint">Os traços valem para o clipe todo. Funcionam melhor com a câmera parada.</string>
+    <string name="cutout_video_brush_size">Tamanho do pincel</string>
+    <string name="cutout_video_size_thin">Mínimo</string>
+    <string name="cutout_video_size_fine">Fino</string>
+    <string name="cutout_video_size_medium">Médio</string>
+    <string name="cutout_video_size_thick">Grosso</string>
+    <string name="cutout_video_size_heavy">Máximo</string>
+    <string name="cutout_video_erase">Apagar</string>
+    <string name="cutout_video_restore">Restaurar</string>
+    <string name="cutout_video_full">Este clipe já tem todos os traços que cabem.</string>
+    <string name="export_cutout_note">Clipes sem fundo demoram mais para exportar.</string>
+    <string name="edit_cutout_edges">Bordas do recorte</string>
+    <string name="edit_cutout_brush">Pincel do recorte</string>
 </resources>

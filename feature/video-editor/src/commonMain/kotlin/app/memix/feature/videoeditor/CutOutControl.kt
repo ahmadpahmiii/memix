@@ -2,7 +2,12 @@ package app.memix.feature.videoeditor
 
 import app.memix.core.domain.Analytics
 import app.memix.core.domain.AnalyticsEvent
+import app.memix.core.domain.project.BrushUnits
+import app.memix.core.domain.project.CutOutPathAdd
 import app.memix.core.domain.project.CutOutRefusal
+import app.memix.core.domain.project.addClipCutOutPath
+import app.memix.core.domain.project.cutOutBrushUnits
+import app.memix.core.domain.project.setClipCutOutEdges
 import app.memix.core.domain.project.cutOutClip
 import app.memix.core.domain.project.cutOutClips
 import app.memix.core.domain.project.cutOutRefusal
@@ -15,12 +20,15 @@ import app.memix.core.domain.segmentation.VideoCutOutProgress
 import app.memix.core.domain.segmentation.VideoCutOutRequest
 import app.memix.core.domain.segmentation.VideoCutOutUseCase
 import app.memix.core.model.project.CutOutVideoCatalog
+import app.memix.core.model.project.VideoCutOut
 import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.ProjectType
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
+import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -46,6 +54,10 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
     private val cut = mutableMapOf<String, VideoCutOutRequest>()
 
     private val mainHintShown = mutableSetOf<String>()
+    private var edgeDragging = false
+
+    // The slider value the preview draws live, kept after the release until the project holds a different one (an undo): the rebuild the commit causes would otherwise flash the old look.
+    private var liveEdges: Pair<String, VideoCutOut>? = null
     private var statusTimer: Job? = null
     private var statusShown = false
     private var lastSpokenQuarter = 0
@@ -98,12 +110,82 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
         begin(panel.itemId)
     }
 
+    /** Cancel on the working panel: the cut stops within a second and the clip is as before. Frames already cut stay in the cache. */
+    fun cancel() {
+        val panel = host.uiState.cutOutPanel ?: return
+        val run = running[panel.itemId]
+        if (run != null) log(run.startedAt, run.request, success = false, reason = REASON_CANCELLED)
+        stop(panel.itemId)
+        host.preview?.showOnlyClip(null)
+        host.commit(VideoEdit.CLIP_CUTOUT, pausesPlayback = false, loggedAs = emptyList()) { it.removeClipCutOut(panel.itemId) }
+        host.updateUiState { it.copy(cutOutPanel = null) }
+        host.returnFocusTo(FocusTarget.CUTOUT_TOOL)
+    }
+
+    fun selectTab(tab: CutOutTab) {
+        val panel = host.uiState.cutOutPanel ?: return
+        if (panel.tab != tab) host.updateUiState { it.copy(cutOutPanel = panel.copy(tab = tab)) }
+    }
+
+    /** An Edges slider moves: the panel and the stage follow at once, the project waits for the release. */
+    fun moveEdge(edge: CutOutEdge, value: Float) {
+        val panel = host.uiState.cutOutPanel ?: return
+        val settings = CutOutVideoCatalog.clean(
+            when (edge) {
+                CutOutEdge.SOFTNESS -> panel.settings.copy(softness = value)
+                CutOutEdge.EDGE_SIZE -> panel.settings.copy(edgeSize = value.roundToInt())
+                CutOutEdge.STEADY -> panel.settings.copy(steady = value)
+            },
+        )
+        if (settings == panel.settings) return
+        edgeDragging = true
+        liveEdges = panel.itemId to settings
+        host.preview?.previewCutOut(panel.itemId, settings)
+        host.updateUiState { it.copy(cutOutPanel = panel.copy(settings = settings)) }
+    }
+
+    /** The thumb is up: one step "Cut-out edges"; the live value is dropped once the project holds it. */
+    fun releaseEdge(edge: CutOutEdge) {
+        val panel = host.uiState.cutOutPanel ?: return
+        val s = panel.settings
+        host.commit(VideoEdit.CLIP_CUTOUT_EDGES, pausesPlayback = false, value = edge.analyticsValue) { it.setClipCutOutEdges(panel.itemId, s.softness, s.edgeSize, s.steady) }
+        edgeDragging = false
+    }
+
+    fun setBrushMode(erasing: Boolean) {
+        val panel = host.uiState.cutOutPanel ?: return
+        host.updateUiState { it.copy(cutOutPanel = panel.copy(erasing = erasing)) }
+    }
+
+    fun setBrushSize(index: Int) {
+        val panel = host.uiState.cutOutPanel ?: return
+        host.updateUiState { it.copy(cutOutPanel = panel.copy(brushSizeIndex = index)) }
+    }
+
+    /** A finished brush path becomes one step "Cut-out brush"; at the point cap a toast says so (the last stroke is cut off or dropped). */
+    fun addPath(xs: FloatArray, ys: FloatArray, count: Int) {
+        val panel = host.uiState.cutOutPanel ?: return
+        var outcome = CutOutPathAdd.NOTHING
+        host.commit(VideoEdit.CLIP_CUTOUT_BRUSH, pausesPlayback = false) { project ->
+            val result = project.addClipCutOutPath(panel.itemId, panel.erasing, panel.brushSizeIndex, xs, ys, count)
+            outcome = result.outcome
+            result.project
+        }
+        if (outcome != CutOutPathAdd.WHOLE) host.showToast(ToastMessage.Explain(Explanation.CUTOUT_BRUSH_FULL))
+    }
+
     /**
      * The project changed (an edit, undo or redo, or it just opened): stops cuts the project no longer asks for, and starts the ones it does and the cache doesn't
      * have, which is the cache-lost rule too (spec → Working, cancelling, resuming).
      */
     fun onProject(project: Project) {
         val wanted = project.cutOutClips().associateBy { it.id }
+        liveEdges?.let { (itemId, live) ->
+            if (wanted[itemId]?.cutOut != live) {
+                host.preview?.previewCutOut(itemId, null)
+                liveEdges = null
+            }
+        }
         for (itemId in running.keys.toList()) {
             val request = wanted[itemId]?.let(use.cutOut::requestFor)
             if (request == null || request != running.getValue(itemId).request) stop(itemId)
@@ -155,7 +237,17 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
             host.preview?.showOnlyClip(null)
             return null
         }
-        return shown
+        val settings = clip.cutOut
+        // The sliders' own values win while a thumb is down (the project still holds the old ones until the release).
+        return if (settings != null && settings != shown.settings && !edgeDragging) shown.copy(settings = settings) else shown
+    }
+
+    // Handed to the brush layer once, so it reads points under the finger itself and the editor doesn't recompose at pointer rate.
+    private val brushUnits: (Float, Float) -> BrushUnits? = { fx, fy ->
+        val panel = host.uiState.cutOutPanel
+        val project = host.currentProject()
+        if (panel == null || project == null) null
+        else project.cutOutBrushUnits(panel.itemId, host.currentPositionUs(), panel.view == CutOutView.CHECKERBOARD && panel.phase == CutOutPhase.Ready, fx, fy)
     }
 
     override fun close() {
@@ -172,7 +264,7 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
         if (project.cutOutRefusal(itemId) == CutOutRefusal.TOO_LONG) return host.showToast(ToastMessage.Explain(Explanation.CUTOUT_LONG))
         val request = use.cutOut.requestFor(clip) ?: return
         showAtPlayhead(clip)
-        host.updateUiState { it.copy(cutOutPanel = CutOutPanelUi(itemId, phaseOf(itemId, request), CutOutView.CHECKERBOARD)) }
+        host.updateUiState { it.copy(cutOutPanel = CutOutPanelUi(itemId, phaseOf(itemId, request), CutOutView.CHECKERBOARD, clip.cutOut ?: VideoCutOut(), unitsAt = brushUnits)) }
         if (clip.cutOut == null && !host.commit(VideoEdit.CLIP_CUTOUT, pausesPlayback = false) { it.startClipCutOut(itemId) }) {
             return host.updateUiState { it.copy(cutOutPanel = null) }
         }
@@ -226,11 +318,13 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
 
     private fun stop(itemId: String) {
         running.remove(itemId)?.job?.cancel()
+        publishChips()
         if (running.isEmpty()) endStatus()
     }
 
     private fun finish(itemId: String, request: VideoCutOutRequest, startedAt: TimeSource.Monotonic.ValueTimeMark) {
         running.remove(itemId)
+        publishChips()
         cut[itemId] = request
         log(startedAt, request, success = true, reason = null)
         host.preview?.redrawFrame()
@@ -268,6 +362,7 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
         explain: Explanation? = null,
     ) {
         running.remove(itemId)
+        publishChips()
         log(startedAt, request, success = false, reason = reason)
         host.preview?.showOnlyClip(null)
         host.commit(VideoEdit.CLIP_CUTOUT, pausesPlayback = false, loggedAs = emptyList()) { it.removeClipCutOut(itemId) }
@@ -290,6 +385,7 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
             val panel = state.cutOutPanel?.takeIf { it.itemId == itemId && it.phase !is CutOutPhase.Failed }
             state.copy(cutOutPanel = panel?.copy(phase = if (run.cooling) CutOutPhase.Cooling else CutOutPhase.Working(percentOf(run.fraction))) ?: state.cutOutPanel)
         }
+        publishChips()
         publishStatus()
     }
 
@@ -308,6 +404,12 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
         val percent = running.values.minOfOrNull { percentOf(it.fraction) }
         host.updateUiState { it.copy(cutOutPercent = percent) }
         if (percent != null) speakEveryQuarter(percent)
+    }
+
+    // The clip chips show their own percent the moment the work starts, not after the banner's second (spec amendments: the percent on the chip).
+    private fun publishChips() {
+        val chips = running.mapValues { percentOf(it.value.fraction) }.toImmutableMap()
+        host.updateUiState { if (it.cutOutPercents == chips) it else it.copy(cutOutPercents = chips) }
     }
 
     private fun speakEveryQuarter(percent: Int) {
@@ -364,6 +466,7 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
 
         /** The paused frame is drawn again each time the cut grows by this share, so the person appears as frames finish. */
         const val REDRAW_EVERY = 0.1f
+        const val REASON_CANCELLED = "cancelled"
         const val REASON_NO_PERSON = "no_person"
         const val REASON_UNAVAILABLE = "unavailable"
         const val REASON_OFFLINE = "offline"

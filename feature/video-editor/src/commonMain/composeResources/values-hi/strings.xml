@@ -606,4 +606,22 @@
     <string name="cutout_video_cool">फ़ोन ठंडा होने तक रुका है।</string>
     <string name="a11y_cutout_video_ready">क्लिप का बैकग्राउंड हट गया</string>
     <string name="a11y_state_cutout">बैकग्राउंड हटा</string>
+    <string name="cutout_video_edges">किनारे</string>
+    <string name="cutout_video_brush">ब्रश</string>
+    <string name="cutout_video_softness">किनारे की कोमलता</string>
+    <string name="cutout_video_edge_size">किनारे का आकार</string>
+    <string name="cutout_video_steady">स्थिर किनारे</string>
+    <string name="cutout_video_brush_hint">ब्रश पूरी क्लिप पर लागू होते हैं। कैमरा स्थिर हो तो सबसे अच्छा चलता है।</string>
+    <string name="cutout_video_brush_size">ब्रश का आकार</string>
+    <string name="cutout_video_size_thin">अति पतला</string>
+    <string name="cutout_video_size_fine">पतला</string>
+    <string name="cutout_video_size_medium">मध्यम</string>
+    <string name="cutout_video_size_thick">मोटा</string>
+    <string name="cutout_video_size_heavy">अति मोटा</string>
+    <string name="cutout_video_erase">मिटाएं</string>
+    <string name="cutout_video_restore">वापस लाएं</string>
+    <string name="cutout_video_full">इस क्लिप में ब्रश स्ट्रोक की सीमा पूरी हो गई है।</string>
+    <string name="export_cutout_note">जिन क्लिप का बैकग्राउंड हटा है उन्हें एक्सपोर्ट में ज़्यादा समय लगता है।</string>
+    <string name="edit_cutout_edges">कट-आउट के किनारे</string>
+    <string name="edit_cutout_brush">कट-आउट ब्रश</string>
 </resources>

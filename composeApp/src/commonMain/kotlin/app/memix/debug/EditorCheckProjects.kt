@@ -19,7 +19,11 @@ import app.memix.core.model.project.ChromaKeyCatalog
 import app.memix.core.model.project.CanvasRatio
 import app.memix.core.model.project.CaptionStyle
 import app.memix.core.model.project.ClipMask
+import app.memix.core.model.project.ClipGeometry
 import app.memix.core.model.project.CropRect
+import app.memix.core.model.project.CutOutCatalog
+import app.memix.core.model.project.Stroke
+import app.memix.core.model.project.StrokeMode
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.mirroredAcross
 import app.memix.core.model.project.turnedRight
@@ -152,6 +156,8 @@ internal class EditorCheckProjects : KoinComponent {
         CUTOUT_EMPTY -> cutOutCheck(CUTOUT_EMPTY, cutOutEmptyClip, cutOut = null)
         CUTOUT_LONG -> project(CUTOUT_LONG, mainClips = listOf(MediaClip("cutout-long-a", startUs = 0, source = reverseLongClip, trimInUs = 0, trimOutUs = 61_000_000)))
         CUTOUT_OVERLAY -> cutOutOverlay()
+        CUTOUT_REFINED -> cutOutCheck(CUTOUT_REFINED, cutOutClip, cutOut = refinedCutOut)
+        CUTOUT_FRAMED -> cutOutFramed()
         else -> null
     }
 
@@ -694,6 +700,26 @@ internal class EditorCheckProjects : KoinComponent {
         return project(CUTOUT_OVERLAY, listOf(MediaClip("cutout-base", 0, clip1080pMeasured, trimInUs = 0, trimOutUs = 10_000_000)), listOf(layer))
     }
 
+    /**
+     * The P4-13b scenes (steps in docs/qa/phase-4/engineer-hand-checks.md → P4-13b), from the same `cutout-check.mp4`: `cutout-refined` has the setting in the draft with no cache (the cache is
+     * made on open) and every refine at its far end (Edge softness 0, Edge size +3, Steady edges 100%) with an Erase and a Restore stroke, so one export reads all four parts of the refine;
+     * `cutout-framed` is a clip turned a quarter and cropped, so a stroke painted on the stage has to land in the file's own picture through the turn and the crop.
+     */
+    private val refinedCutOut = VideoCutOut(
+        softness = 0f,
+        edgeSize = 3,
+        steady = 1f,
+        strokes = listOf(
+            Stroke(StrokeMode.ERASE, null, CutOutCatalog.BRUSH_SIZES[3], listOf(-200, -300, 200, -300)),
+            Stroke(StrokeMode.DRAW, null, CutOutCatalog.BRUSH_SIZES[2], listOf(0, 100, 0, 250)),
+        ),
+    )
+
+    private fun cutOutFramed(): Project {
+        val framed = MediaClip("$CUTOUT_FRAMED-a", startUs = 0, source = cutOutClip, trimInUs = 0, trimOutUs = 10_000_000, cutOut = VideoCutOut(), edit = ClipGeometry(quarterTurns = 1, crop = CropRect(0.1f, 0.1f, 0.9f, 0.9f)).toEdit())
+        return project(CUTOUT_FRAMED, mainClips = listOf(framed))
+    }
+
     private fun speedPlain(): Project = project(SPEED_PLAIN, mainClips = listOf(MediaClip("speed-plain", startUs = 0, source = speedClip, trimInUs = 0, trimOutUs = 10_000_000)))
 
     /**
@@ -861,6 +887,8 @@ internal class EditorCheckProjects : KoinComponent {
         const val CUTOUT_EMPTY = "cutout-empty"
         const val CUTOUT_LONG = "cutout-long"
         const val CUTOUT_OVERLAY = "cutout-overlay"
+        const val CUTOUT_REFINED = "cutout-refined"
+        const val CUTOUT_FRAMED = "cutout-framed"
         const val STICKER_CHECK = "sticker-check"
         const val STICKER_LOOP_CHECK = "sticker-loop-check"
         const val PHOTO_GIF_CHECK = "photo-gif-check"
@@ -869,7 +897,7 @@ internal class EditorCheckProjects : KoinComponent {
         private val NAMES = listOf(
             EXPORT_CHECK, PREVIEW_CHECK, PREVIEW_ERROR, MISSING_MEDIA, EMPTY, TIMELINE_CHECK, TIMELINE_TRACKS, HOUR_LONG, SOUND_SYNC, TEXT_CHECK,
             TEXT_SHADOW_CHECK, CANVAS_CHECK, CANVAS_IMAGE_CHECK, OVERLAY_CHECK, OVERLAY_PERF, KEYFRAME_CHECK, GREENSCREEN_CHECK, GREENSCREEN_MAIN, MASK_CHECK, MASK_MAIN, FILTERS_CHECK, FILTERS_MIXED, EFFECTS_CHECK, STACK_TWO, STACK_TWO_REVERSE,
-            TRANSITIONS_CHECK, TRANSITIONS_HOLD, TRANSITIONS_PHOTOS, TRANSITIONS_SET, SPEED_CHECK, SPEED_PLAIN, SPEED_OVERLAY, SPEED_CURVE_CHECK, REVERSE_CHECK, REVERSE_PLAIN, REVERSE_LONG, FRAMING_CHECK, TEXT_ANIM_CHECK, CUTOUT_CHECK, CUTOUT_DONE, CUTOUT_LEAVES, CUTOUT_EMPTY, CUTOUT_LONG, CUTOUT_OVERLAY, STICKER_CHECK, STICKER_LOOP_CHECK, PHOTO_GIF_CHECK,
+            TRANSITIONS_CHECK, TRANSITIONS_HOLD, TRANSITIONS_PHOTOS, TRANSITIONS_SET, SPEED_CHECK, SPEED_PLAIN, SPEED_OVERLAY, SPEED_CURVE_CHECK, REVERSE_CHECK, REVERSE_PLAIN, REVERSE_LONG, FRAMING_CHECK, TEXT_ANIM_CHECK, CUTOUT_CHECK, CUTOUT_DONE, CUTOUT_LEAVES, CUTOUT_EMPTY, CUTOUT_LONG, CUTOUT_OVERLAY, CUTOUT_REFINED, CUTOUT_FRAMED, STICKER_CHECK, STICKER_LOOP_CHECK, PHOTO_GIF_CHECK,
         ) + PhotoCheckProjects.NAMES
         private const val SOUND_SYNC_PHOTOS = 4
         private const val TIMELINE_CHECK_CLIPS = 20

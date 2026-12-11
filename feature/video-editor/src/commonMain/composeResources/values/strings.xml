@@ -609,4 +609,22 @@
     <string name="cutout_video_cool">Paused while the phone cools down.</string>
     <string name="a11y_cutout_video_ready">Background removed from the clip</string>
     <string name="a11y_state_cutout">Background removed</string>
+    <string name="cutout_video_edges">Edges</string>
+    <string name="cutout_video_brush">Brush</string>
+    <string name="cutout_video_softness">Edge softness</string>
+    <string name="cutout_video_edge_size">Edge size</string>
+    <string name="cutout_video_steady">Steady edges</string>
+    <string name="cutout_video_brush_hint">Strokes apply to the whole clip. They work best when the camera stays still.</string>
+    <string name="cutout_video_brush_size">Brush size</string>
+    <string name="cutout_video_size_thin">Thin</string>
+    <string name="cutout_video_size_fine">Fine</string>
+    <string name="cutout_video_size_medium">Medium</string>
+    <string name="cutout_video_size_thick">Thick</string>
+    <string name="cutout_video_size_heavy">Heavy</string>
+    <string name="cutout_video_erase">Erase</string>
+    <string name="cutout_video_restore">Restore</string>
+    <string name="cutout_video_full">This clip has as many brush strokes as it can hold.</string>
+    <string name="export_cutout_note">Clips with a removed background take longer to export.</string>
+    <string name="edit_cutout_edges">Cut-out edges</string>
+    <string name="edit_cutout_brush">Cut-out brush</string>
 </resources>

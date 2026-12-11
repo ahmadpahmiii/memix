@@ -755,13 +755,24 @@ internal class TimelinePainter(
      */
     private fun DrawScope.drawCutOutChip(row: LaneRow, item: ItemUi, left: Float, right: Float) {
         if (!item.cutOut || right - left < retimeMinClipWidthPx) return
-        val chipSize = retimeIconPx + 2 * badgeInsetPx
-        val topLeft = Offset(right - badgeInsetPx - chipSize, row.itemTopPx + row.itemHeightPx - badgeInsetPx - chipSize)
+        // While the cut runs the chip reads its percent instead of the icon (spec P4-13 amendments); the text is measured once per whole percent.
+        val label = cutOutPercents[item.id]?.let { percent -> percentLabels.getOrPut(percent) { textMeasurer.measure("$percent%", rulerStyle, softWrap = false, maxLines = 1) } }
+        val chipWidth = (label?.size?.width?.toFloat() ?: retimeIconPx) + 2 * badgeInsetPx
+        val chipHeight = max(label?.size?.height?.toFloat() ?: 0f, retimeIconPx) + 2 * badgeInsetPx
+        val topLeft = Offset(right - badgeInsetPx - chipWidth, row.itemTopPx + row.itemHeightPx - badgeInsetPx - chipHeight)
         // Clear of the trim handle of a selected clip after this one, and of the retime chip.
         if (topLeft.x < max(left, 0f) + handleWidthPx + badgeInsetPx) return
-        drawRoundRect(MemixColors.scrim, topLeft, Size(chipSize, chipSize), CornerRadius(cornerPx))
-        translate(topLeft.x + badgeInsetPx, topLeft.y + badgeInsetPx) { with(retimeIcons.cutOut) { draw(Size(retimeIconPx, retimeIconPx), colorFilter = ColorFilter.tint(MemixColors.text)) } }
+        drawRoundRect(MemixColors.scrim, topLeft, Size(chipWidth, chipHeight), CornerRadius(cornerPx))
+        if (label != null) {
+            drawText(label, color = MemixColors.text, topLeft = Offset(topLeft.x + badgeInsetPx, topLeft.y + (chipHeight - label.size.height) / 2))
+            return
+        }
+        translate(topLeft.x + badgeInsetPx, topLeft.y + (chipHeight - retimeIconPx) / 2) { with(retimeIcons.cutOut) { draw(Size(retimeIconPx, retimeIconPx), colorFilter = ColorFilter.tint(MemixColors.text)) } }
     }
+
+    /** The percent of each clip whose cut is running, set before each draw (a chip reads it instead of the icon). */
+    var cutOutPercents: Map<String, Int> = emptyMap()
+    private val percentLabels = HashMap<Int, TextLayoutResult>()
 
     /** The cue on an animated caption (spec P4-11): the `animate` glyph in `on-track`, centered in the item's height, ending [rightEdge] minus a gap. Output only. */
     private fun DrawScope.drawAnimationCue(row: LaneRow, rightEdge: Float) {

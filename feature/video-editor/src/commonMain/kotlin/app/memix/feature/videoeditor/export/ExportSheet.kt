@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.padding
 import app.memix.core.designsystem.MemixColors
 import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixTheme
@@ -46,6 +47,7 @@ import memix.feature.video_editor.generated.resources.export_lowered_notice
 import memix.feature.video_editor.generated.resources.export_missing_media
 import memix.feature.video_editor.generated.resources.export_no_space
 import memix.feature.video_editor.generated.resources.export_resolution
+import memix.feature.video_editor.generated.resources.export_cutout_note
 import memix.feature.video_editor.generated.resources.export_start
 import memix.feature.video_editor.generated.resources.export_watermark_body
 import memix.core.ui.generated.resources.export_title
@@ -61,6 +63,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun ExportSheet(
     sheet: ExportSheetUi?,
     missingMedia: Boolean,
+    hasCutOut: Boolean,
     onIntent: (VideoEditorIntent) -> Unit,
     onFreeUpSpace: ((Long) -> Unit)?,
 ) {
@@ -84,6 +87,8 @@ internal fun ExportSheet(
             // One Column without spacing: a hidden notice takes no room, a shown one brings its own gap (spec → Spacing).
             Column {
                 FactsLine(shown)
+                // A removed background costs time (spec P4-13 → Export): one quiet line, as the facts line's neighbor.
+                if (hasCutOut) Text(stringResource(Res.string.export_cutout_note), MemixTheme.type.label, color = MemixColors.textSecondary, modifier = Modifier.padding(top = MemixSpacing.space2))
                 Notices(shown, missingMedia, onFreeUpSpace)
             }
         }

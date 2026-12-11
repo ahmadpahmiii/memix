@@ -70,7 +70,9 @@ import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.lifecycle.Lifecycle
@@ -80,6 +82,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import app.memix.core.designsystem.MemixColors
 import app.memix.core.designsystem.MemixIcons
+import app.memix.core.designsystem.MemixShapes
 import app.memix.core.designsystem.MemixSize
 import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixStroke
@@ -126,6 +129,7 @@ import app.memix.feature.videoeditor.overlays.OverlayLayer
 import app.memix.feature.videoeditor.stickers.StickerLayer
 import app.memix.feature.videoeditor.stickers.StickerPictures
 import app.memix.feature.videoeditor.stickers.StickersSheetHost
+import app.memix.feature.videoeditor.cutout.BrushLayer
 import app.memix.feature.videoeditor.cutout.CutOutPanel
 import app.memix.feature.videoeditor.greenscreen.GreenScreenPanel
 import app.memix.feature.videoeditor.greenscreen.PickLayer
@@ -371,6 +375,8 @@ import memix.feature.video_editor.generated.resources.a11y_cutout_video_ready
 import memix.feature.video_editor.generated.resources.cutout_video_main_hint
 import memix.feature.video_editor.generated.resources.cutout_video_redo
 import memix.feature.video_editor.generated.resources.cutout_video_working
+import memix.core.ui.generated.resources.import_free_up_space
+import memix.feature.video_editor.generated.resources.cutout_video_full
 import memix.feature.video_editor.generated.resources.cutout_view_note
 import memix.feature.video_editor.generated.resources.edit_remove_bg_video
 import memix.feature.video_editor.generated.resources.edit_cutout_brush
@@ -508,6 +514,7 @@ fun VideoEditorScreen(
                             state.thumbnails,
                             state.waveforms,
                             state.originalAudio,
+                            state.cutOutPercents,
                             focusTargets.addSoundPill,
                             focusTargets.addMediaTile,
                             onIntent,
@@ -558,7 +565,7 @@ fun VideoEditorScreen(
             onLeave = { onIntent(VideoEditorIntent.LeaveAnyway) },
             onFreeUpSpace = freeUpSpaceForSave.takeIf { state.canFreeUpSpace },
         )
-        ExportSheet(state.exportSheet, state.missingMedia, onIntent, onFreeUpSpace.takeIf { state.canFreeUpSpace })
+        ExportSheet(state.exportSheet, state.missingMedia, state.timeline.tracks.any { track -> track.items.any { it.cutOut } }, onIntent, onFreeUpSpace.takeIf { state.canFreeUpSpace })
     }
 }
 
@@ -890,15 +897,21 @@ private fun PreviewStage(
             )
             // The eyedropper (spec P4-04 → Pick mode) takes every touch on the preview, over the clips and captions.
             state.greenScreen?.takeIf { it.picking }?.let { PickLayer(frame, it.colorAt, onIntent) }
+            // The brush (spec P4-13 → Brush tab): while the Brush tab of a ready cut-out is open, one finger paints over the clips and captions.
+            state.cutOutPanel?.takeIf { it.tab == CutOutTab.BRUSH && it.phase == CutOutPhase.Ready }?.let { BrushLayer(frame, it, onIntent) }
             // The mask's frame and handles, over the clips and captions, only while its panel is open and a shape is picked.
             state.maskPanel?.let { MaskStage(it, canvas, frame, playheadUs, state.canPlay, onIntent) }
             FrameMessage(state.stage, frame, onRetry = { onIntent(VideoEditorIntent.RetryPreview) })
         }
+        // The Checkerboard view shows this clip alone: a quiet pill at the stage's top says so, above the toasts (spec P4-13 amendments).
+        val alone = state.cutOutPanel?.takeIf { it.phase == CutOutPhase.Ready && it.view == CutOutView.CHECKERBOARD }
+        val pillHeight = with(LocalDensity.current) { MemixTheme.type.label.lineHeight.toDp() } + MemixSpacing.space1 * 2
+        FadingToast(alone) { ViewNote(Modifier.align(Alignment.TopCenter).padding(top = MemixSpacing.space2)) }
         StageMessages(
             state,
             onIntent,
             onFreeUpSpace,
-            Modifier.align(Alignment.TopCenter).semantics { traversalIndex = -1f },
+            Modifier.align(Alignment.TopCenter).padding(top = if (alone != null) pillHeight + MemixSpacing.space2 else 0.dp).semantics { traversalIndex = -1f },
         )
     }
 }
@@ -1213,7 +1226,12 @@ private fun StageMessages(
                     onDismiss = { onIntent(VideoEditorIntent.DismissSaveBanner) },
                 )
             }
-            FadingToast(shownToast) { shown -> Toast(toastText(shown.message), Modifier.spokenAs(spokenText(shown.message))) }
+            val freeUpLabel = stringResource(UiRes.string.import_free_up_space)
+            FadingToast(shownToast) { shown ->
+                // A full phone offers the way out right on the toast (spec P4-13 amendments: Free up space), where the phone has a storage screen to open.
+                val freeUp = ToastAction(freeUpLabel) { onFreeUpSpace() }.takeIf { state.canFreeUpSpace && (shown.message as? ToastMessage.Explain)?.explanation == Explanation.CUTOUT_SPACE }
+                Toast(toastText(shown.message), Modifier.spokenAs(spokenText(shown.message)), action = freeUp)
+            }
             FadingToast((noteShown && shownToast == null).takeIf { it }) {
                 Toast(
                     stringResource(Res.string.make_video_note),
@@ -1235,9 +1253,6 @@ private fun StageMessages(
             if (removing != null) lastRemovedPercent = removing
             val slotFree = banner == null && shownToast == null && !updatingShown && reversing == null
             FadingToast(if (removing != null && state.cutOutPanel == null && slotFree) CutOutStatus else null) { Toast(stringResource(Res.string.cutout_video_working, lastRemovedPercent), announce = false) }
-            // The Checkerboard view shows this clip alone: a quiet note says so, in the same slot, under every other message.
-            val alone = state.cutOutPanel?.takeIf { it.phase == CutOutPhase.Ready && it.view == CutOutView.CHECKERBOARD }
-            FadingToast(if (alone != null && slotFree && removing == null) CutOutViewNote else null) { Toast(stringResource(Res.string.cutout_view_note), announce = false) }
         }
         // A new node per toast, so the same text twice ("Undo: Trim") is announced twice.
         if (toast != null && toast.isSpokenOnly) key(toast.id) { SpokenOnly(toastText(toast.message)) }
@@ -1488,6 +1503,7 @@ private fun explanationResource(explanation: Explanation): StringResource =
     when (explanation) {
         Explanation.CUTOUT_LONG -> Res.string.explain_cutout_video_long
         Explanation.CUTOUT_SPACE -> Res.string.explain_cutout_video_space
+        Explanation.CUTOUT_BRUSH_FULL -> Res.string.cutout_video_full
         Explanation.EXPORT_CUTOUT_BUSY -> Res.string.explain_export_cutout_busy
         Explanation.SPLIT_OUTSIDE -> Res.string.explain_split
         Explanation.STICKER_ANIMATED_MAX -> Res.string.explain_sticker_animated_max
@@ -1681,3 +1697,14 @@ private const val MICROS_PER_TENTH = 100_000L
 
 // EditorLayout's slots, in order: stage, transport, timeline, tools, panel, entry bar.
 private const val ENTRY_BAR_SLOT = 5
+
+// The pill: `surface-raised`, `radius-full`, `label` text (spec P4-13 → The Remove background panel, View). Output only.
+@Composable
+private fun ViewNote(modifier: Modifier = Modifier) {
+    Text(
+        stringResource(Res.string.cutout_view_note),
+        MemixTheme.type.label,
+        color = MemixColors.text,
+        modifier = modifier.clip(MemixShapes.radiusFull).background(MemixColors.surfaceRaised).padding(horizontal = MemixSpacing.space3, vertical = MemixSpacing.space1),
+    )
+}

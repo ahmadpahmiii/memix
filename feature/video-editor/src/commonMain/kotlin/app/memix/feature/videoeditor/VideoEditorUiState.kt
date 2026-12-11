@@ -6,7 +6,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
+import app.memix.core.domain.project.BrushUnits
 import app.memix.core.domain.project.LaneTarget
+import app.memix.core.model.project.CutOutCatalog
+import app.memix.core.model.project.VideoCutOut
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentMapOf
 import app.memix.core.domain.project.MediaPlace
 import app.memix.core.domain.project.TrimEdge
 import app.memix.core.domain.video.ExportChoice
@@ -214,6 +219,8 @@ data class VideoEditorUiState(
     val cutOutPanel: CutOutPanelUi? = null,
     /** How far the background removal is, 0 to 100, once it has taken a second and while its panel is closed ("Removing background 40%"); null otherwise. */
     val cutOutPercent: Int? = null,
+    /** The percent of each clip whose cut is running, for the clip chips (P4-13b). */
+    val cutOutPercents: ImmutableMap<String, Int> = persistentMapOf(),
     /** "Your latest changes aren't saved": leaving while saving fails. */
     val unsavedSheetOpen: Boolean = false,
     /** The editor is done; the app closes the screen. */
@@ -366,7 +373,24 @@ data class GreenScreenUi(
  * never saved, never exported.
  */
 @Immutable
-data class CutOutPanelUi(val itemId: String, val phase: CutOutPhase, val view: CutOutView = CutOutView.CHECKERBOARD)
+data class CutOutPanelUi(
+    val itemId: String,
+    val phase: CutOutPhase,
+    val view: CutOutView = CutOutView.CHECKERBOARD,
+    /** The Edges sliders' values: the clip's settings, moved live while a thumb is down (P4-13b). */
+    val settings: VideoCutOut = VideoCutOut(),
+    val tab: CutOutTab = CutOutTab.EDGES,
+    val erasing: Boolean = true,
+    val brushSizeIndex: Int = CutOutCatalog.DEFAULT_BRUSH_INDEX,
+    /** Where a stage point lands in the clip's picture, in brush units; read by the brush layer under the finger so a move never recomposes the editor. */
+    val unitsAt: ((Float, Float) -> BrushUnits?)? = null,
+)
+
+/** The Remove background panel's tabs (P4-13b). */
+enum class CutOutTab { EDGES, BRUSH }
+
+/** The three Edges sliders; the analytics `value` of `cutout_adjust` is [analyticsValue]. */
+enum class CutOutEdge(val analyticsValue: String) { SOFTNESS("softness"), EDGE_SIZE("edge_size"), STEADY("steady") }
 
 /** What the Remove background panel shows. */
 sealed interface CutOutPhase {
@@ -688,6 +712,7 @@ enum class Explanation {
     /** Remove BG on a clip whose trimmed source is over 60 s; the phone has no room for the cut; Export while a background removal is unfinished (P4-13). */
     CUTOUT_LONG,
     CUTOUT_SPACE,
+    CUTOUT_BRUSH_FULL,
     EXPORT_CUTOUT_BUSY,
 
     /** Reverse on a clip whose trimmed source is over 60 s; the phone is full; the copy couldn't be made (the flag is switched off again) (P4-10). */
@@ -1486,6 +1511,24 @@ sealed interface VideoEditorIntent {
 
     /** Try again on a failure card. */
     data object CutOutRetry : VideoEditorIntent
+
+    /** Cancel on the working panel: stops the cut and takes "Remove background" back (P4-13b). */
+    data object CutOutCancel : VideoEditorIntent
+
+    data class CutOutTabSelected(val tab: CutOutTab) : VideoEditorIntent
+
+    /** An Edges slider moved (live, no step); [value] is 0 to 1 for Edge softness and Steady edges, -5 to 5 for Edge size. */
+    data class CutOutEdgeMoved(val edge: CutOutEdge, val value: Float) : VideoEditorIntent
+
+    /** The thumb of an Edges slider was released: one undo step "Cut-out edges". */
+    data class CutOutEdgeReleased(val edge: CutOutEdge) : VideoEditorIntent
+
+    data class CutOutBrushMode(val erasing: Boolean) : VideoEditorIntent
+
+    data class CutOutBrushSize(val index: Int) : VideoEditorIntent
+
+    /** A finished brush path: [count] points of [xs] and [ys] in brush units; one undo step "Cut-out brush". */
+    class CutOutPath(val xs: FloatArray, val ys: FloatArray, val count: Int) : VideoEditorIntent
 
     /** Done, system back or Escape on the Green screen panel (in pick mode the first back ends the mode). */
     data object CloseGreenScreen : VideoEditorIntent
