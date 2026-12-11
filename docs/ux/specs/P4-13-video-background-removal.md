@@ -37,6 +37,17 @@ Eleventh Phase 4 spec (written 18 Nov 2026). It reuses, and does not repeat:
 - **Copy:** es `cutout_video_view_checkerboard` is "Cuadros" (not "Tablero").
 - **ToolPanel header (shared):** the action buttons wrap as separate items (FlowRow) at large font and a label never splits inside a word; applies to every panel with header actions.
 
+## Amendments after the 13b review (11 Dec 2026)
+- **No pinch zoom or Fit button in the Brush tab (v1).** The preview is a SurfaceView that Compose can't scale. Accepted; the five sizes (Thin first) and Undo are the precision route. An engine-side preview crop is a post-launch proposal for the PM, not a 13b change. Two fingers do nothing in the Brush tab.
+- **Order:** the Tabs sit above the View choice (as Speed). View applies to both tabs.
+- **Live brush path:** `selection` white at 50% alpha for Erase and Restore alike, a transient guide only (never exported). QA checks it on a light clip.
+- **Cancel:** a full-width Secondary button (48 dp) under the bar, hint below it.
+- **Cancel is a new step.** It removes the cut-out as one step ("Remove cut-out", `edit_remove_cutout`) instead of rewinding history, so edits made while it worked survive. The "Cancelled" row otherwise stands.
+- **Edge size readout** uses a true minus ("+2", "−3"); TalkBack must speak "minus 3" (QA check).
+- **Chip percent** shows from the first moment of work (no 1 s delay; only the stage banner waits 1 s).
+- **Clip's spoken description:** the working percent lives in the panel and banner live regions only; the description gets `a11y_state_cutout` once ready. `a11y_state_cutout_working` is dropped.
+- **Brush cap toast** is its own key `cutout_video_full` (the photo's "Apply it and edit again" doesn't fit a clip). New copy in the review file; shown when a stroke is cut off or refused.
+
 ## Decisions
 - **D1. A panel, not a screen.** The photo cut-out is a full-screen mode because it is a still. A video needs the timeline, the playhead and playback to judge a cut, so Remove background is a **ToolPanel** over the editor (the stage and transport stay live; the timeline is covered as for every panel). The Brush tab lives in the same panel; it paints on the stage above, which can be zoomed with two fingers (1× to 5×) exactly as P2-07.
 - **D2. People only.** The model finds people. The panel says so once, quietly (`cutout_video_people_only`), and the "nothing found" card repeats it with the way out ("Photos can cut out pets and objects").
