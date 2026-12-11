@@ -76,10 +76,10 @@ object CutOutField {
 
     /**
      * The export's guided step (CPU twin of the shader): from the picture's color [inside] and [outside] the edge (a texel or so each side of it) and the color [here] of
-     * the pixel, how far (a share of the shorter side, at most [CutOutVideoCatalog.GUIDE_SHIFT_SHARE]) the edge should move at this pixel: positive when the pixel is
+     * the pixel, how far (a share of the shorter side, at most [CutOutVideoCatalog.GUIDE_SHIFT_SHARE]) the edge should move at this pixel ([maxShiftShare] from [CutOutVideoCatalog.guideShiftShareOf]): positive when the pixel is
      * more like the inside. Colors are red, green and blue, 0 to 1. Zero where the two sides look alike (a green shirt against a green wall) or the pixel is far from the edge.
      */
-    fun guidedShiftShare(inside: FloatArray, outside: FloatArray, here: FloatArray, distanceTexels: Float): Float {
+    fun guidedShiftShare(inside: FloatArray, outside: FloatArray, here: FloatArray, distanceTexels: Float, maxShiftShare: Float = CutOutVideoCatalog.GUIDE_SHIFT_SHARE): Float {
         var along = 0f
         var span = 0f
         for (channel in 0 until CHANNELS) {
@@ -87,10 +87,10 @@ object CutOutField {
             along += (here[channel] - outside[channel]) * spread
             span += spread * spread
         }
-        val trust = smoothstep(GUIDE_SPAN_FROM, GUIDE_SPAN_TO, span)
-        val near = 1f - smoothstep(GUIDE_BAND_FROM, GUIDE_BAND_TO, abs(distanceTexels))
+        val trust = smoothstep(CutOutVideoCatalog.GUIDE_SPAN_FROM, CutOutVideoCatalog.GUIDE_SPAN_TO, span)
+        val near = 1f - smoothstep(CutOutVideoCatalog.GUIDE_BAND_FROM_TEXELS, CutOutVideoCatalog.GUIDE_BAND_TO_TEXELS, abs(distanceTexels))
         val like = if (span <= 0f) HALF_LIKE else (along / span).coerceIn(0f, 1f)
-        return (like * 2f - 1f) * trust * near * CutOutVideoCatalog.GUIDE_SHIFT_SHARE
+        return (like * 2f - 1f) * trust * near * maxShiftShare
     }
 
     private fun smoothstep(from: Float, to: Float, x: Float): Float {
@@ -161,8 +161,4 @@ object CutOutField {
 
     private const val CHANNELS = 3
     private const val HALF_LIKE = 0.5f
-    private const val GUIDE_SPAN_FROM = 0.02f
-    private const val GUIDE_SPAN_TO = 0.08f
-    private const val GUIDE_BAND_FROM = 1.0f
-    private const val GUIDE_BAND_TO = 1.5f
 }

@@ -620,7 +620,7 @@
     <string name="cutout_video_size_heavy">Enorme</string>
     <string name="cutout_video_erase">Borrar</string>
     <string name="cutout_video_restore">Restaurar</string>
-    <string name="cutout_video_full">Este clip ya tiene todos los trazos que admite.</string>
+    <string name="cutout_video_full">Se alcanzó el límite de trazos de este clip. Deshaz un trazo para pintar más.</string>
     <string name="export_cutout_note">Los clips sin fondo tardan más en exportarse.</string>
     <string name="edit_cutout_edges">Bordes del recorte</string>
     <string name="edit_cutout_brush">Pincel del recorte</string>

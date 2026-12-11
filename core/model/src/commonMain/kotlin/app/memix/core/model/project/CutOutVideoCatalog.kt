@@ -87,6 +87,21 @@ object CutOutVideoCatalog {
      */
     const val GUIDE_SHIFT_SHARE = 0.003f
 
+    /** The band, as a share of the shorter side (6 px at 1080), outside which the export must match the preview (spec → How it is cut: What matches). */
+    const val MATCH_BAND_SHARE = 6f / 1080f
+
+    /**
+     * How far the export's guided step may move the edge for [softness]: [GUIDE_SHIFT_SHARE], less as the ramp widens so that half the ramp plus the shift stays inside
+     * [MATCH_BAND_SHARE] (nothing from about 70% softness up, where the preview's own ramp already fills the band). The ramp, not the shift, is what reaches pixels outside the band.
+     */
+    fun guideShiftShareOf(softness: Float): Float = (MATCH_BAND_SHARE - halfRampShareOf(softness)).coerceIn(0f, GUIDE_SHIFT_SHARE)
+
+    /** The guide's trust ramps (the spread of the two sides' colors, squared) and its reach from the edge, in mask texels: the shader and [app.memix.core.domain.cutout.CutOutField.guidedShiftShare] read these. The guide is off past [GUIDE_BAND_TO_TEXELS], so an Edge size of 4 or more (0.8% of the shorter side, over one mask texel on a 16:9 clip) leaves the band the guide works in. */
+    const val GUIDE_SPAN_FROM = 0.02f
+    const val GUIDE_SPAN_TO = 0.08f
+    const val GUIDE_BAND_FROM_TEXELS = 1.0f
+    const val GUIDE_BAND_TO_TEXELS = 1.5f
+
     /** The guided step looks for the picture's inside and outside colors this many mask texels each side of the edge. */
     const val GUIDE_REACH_TEXELS = 1.5f
 

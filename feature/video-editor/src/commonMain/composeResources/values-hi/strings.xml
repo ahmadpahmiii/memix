@@ -620,7 +620,7 @@
     <string name="cutout_video_size_heavy">अति मोटा</string>
     <string name="cutout_video_erase">मिटाएं</string>
     <string name="cutout_video_restore">वापस लाएं</string>
-    <string name="cutout_video_full">इस क्लिप में ब्रश स्ट्रोक की सीमा पूरी हो गई है।</string>
+    <string name="cutout_video_full">इस क्लिप की ब्रश सीमा पूरी हो गई है। और ब्रश करने के लिए एक स्ट्रोक पूर्ववत करें।</string>
     <string name="export_cutout_note">जिन क्लिप का बैकग्राउंड हटा है उन्हें एक्सपोर्ट में ज़्यादा समय लगता है।</string>
     <string name="edit_cutout_edges">कट-आउट के किनारे</string>
     <string name="edit_cutout_brush">कट-आउट ब्रश</string>

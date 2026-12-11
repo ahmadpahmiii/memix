@@ -92,7 +92,9 @@ private class LiveStroke {
         count = 0
         val a = unitsAt?.invoke(0.5f, 0.5f)
         val b = unitsAt?.invoke(0.6f, 0.5f)
-        pixelsPerUnit = if (a != null && b != null && abs(b.x - a.x) > EPSILON) 0.1f * frame.width / abs(b.x - a.x) else 0f
+        // The two stage points are 0.1 of the frame apart across; a turned or rotated clip puts that step on both axes of the picture, so the whole distance counts.
+        val unitsApart = if (a != null && b != null) hypot(b.x - a.x, b.y - a.y) else 0f
+        pixelsPerUnit = if (unitsApart > EPSILON) 0.1f * frame.width / unitsApart else 0f
         add(at, frame, unitsAt)
     }
 

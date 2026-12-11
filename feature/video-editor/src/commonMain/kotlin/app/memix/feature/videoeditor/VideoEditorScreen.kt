@@ -462,6 +462,7 @@ fun VideoEditorScreen(
     }
     // A save needs little room; ask for the import's headroom, so the next import fits too (spec P1-04 → Saving).
     val freeUpSpaceForSave = remember(onFreeUpSpace) { { onFreeUpSpace(ImportMediaUseCase.HEADROOM_BYTES) } }
+    val hasCutOut = remember(state.timeline) { state.timeline.tracks.any { track -> track.items.any { it.cutOut } } }
     val focusTargets = remember { EditorFocusTargets() }
     val backgroundThumbnails = rememberBackgroundThumbnails(imageSource, state.canvas?.background, onIntent)
     val stickerPictures = remember(imageSource) { StickerPictures(imageSource) }
@@ -565,7 +566,7 @@ fun VideoEditorScreen(
             onLeave = { onIntent(VideoEditorIntent.LeaveAnyway) },
             onFreeUpSpace = freeUpSpaceForSave.takeIf { state.canFreeUpSpace },
         )
-        ExportSheet(state.exportSheet, state.missingMedia, state.timeline.tracks.any { track -> track.items.any { it.cutOut } }, onIntent, onFreeUpSpace.takeIf { state.canFreeUpSpace })
+        ExportSheet(state.exportSheet, state.missingMedia, hasCutOut, onIntent, onFreeUpSpace.takeIf { state.canFreeUpSpace })
     }
 }
 

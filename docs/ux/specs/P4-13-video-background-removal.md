@@ -77,7 +77,7 @@ Board: none for video (`RemoveBackground.dc.html` is the photo screen). Everythi
 ### The Remove background panel (ToolPanel)
 Title row: **Remove background** (`title`, heading), **Remove cut-out** (Quiet; absent until a cut-out exists and during Preparing), **Done** (Ghost); the two buttons wrap under the title at large font. Remove cut-out applies at once as **one step "Remove cut-out"**, closes the panel, and the clip is whole again.
 
-**While it works (13a: the text status only; 13b: this block):** at the top of the content, the status line "Removing the background… 40%" (`cutout_video_working_panel`, `body` `text`), a **determinate ProgressBar** under it (`primary`, `rail-height`), and **Cancel** (Secondary). **Cancel** stops the work and undoes the "Remove background" step (the clip is as before; nothing is kept in the project; the finished frames stay in the cache). The tabs and sliders are not shown until the cut is ready (nothing to adjust yet); the stage plays the **frames already cut and the original after them** (an honest progress: a playhead past the finished point shows the clip as it was), and the status line says so once: "You can keep editing. Frames not done yet show the original." (`cutout_video_working_hint`, `label` `text-secondary`).
+**While it works (13a: the text status only; 13b: this block):** at the top of the content, the status line "Removing the background… 40%" (`cutout_video_working_panel`, `body` `text`), a **determinate ProgressBar** under it (`primary`, `rail-height`), and **Cancel** (Secondary). **Cancel** stops the work and removes the cut-out as a new step "Remove cut-out" (the clip is whole again; edits made while it worked survive; no cut-out settings are kept in the project; the finished frames stay in the cache). The tabs and sliders are not shown until the cut is ready (nothing to adjust yet); the stage plays the **frames already cut and the original after them** (an honest progress: a playhead past the finished point shows the clip as it was), and the status line says so once: "You can keep editing. Frames not done yet show the original." (`cutout_video_working_hint`, `label` `text-secondary`).
 
 **Ready (13a: the View choice and the hint only; 13b adds the tabs):**
 1. **View**, a **SegmentedChoice** "Checkerboard · In video" (label "View"; default **Checkerboard**, remembered for the visit): Checkerboard shows **only this clip** over the checkerboard (the rest of the composition and the captions are hidden in the view), with a quiet pill at the stage's top "Showing this clip only" (`cutout_view_note`, `surface-raised`, `radius-full`, `label`); In video shows the composition as it will export. View is a preview aid: never exported, never in the project.
@@ -108,7 +108,7 @@ Part of every draft's look, so fixed; also in `design/tokens.json` → `cutoutVi
 
 ### Working, cancelling, resuming
 - **Start:** the tap commits **one undo step "Remove background"** (the setting exists at once, so Undo, Cancel and Export see it) and starts the work. The work is off the main thread and never blocks editing or playback of other clips.
-- **Cancel, Undo, Delete of the clip:** stop the work at once (within 1 s) and, for Cancel and Undo, take the step back. The cache keeps the finished frames (the next try continues from there).
+- **Cancel, Undo, Delete of the clip:** stop the work at once (within 1 s) and, for Undo, take the step back; Cancel removes the cut-out as a new step "Remove cut-out" (edits made while it worked survive). The cache keeps the finished frames (the next try continues from there).
 - **Export while working:** the Export button explains instead of opening the sheet: "Wait for the background removal to finish, or cancel it." (`explain_export_cutout_busy`), as the photo editor does for a busy cut-out (P2-08). While it works, the export is never silently missing the cut.
 - **Cache lost** (the system cleared it, a draft restored on another phone): when the project opens or the clip comes into the timeline, the work starts again with the same status and the same Export rule; one toast "Redoing the cut-out for this clip." (`cutout_video_redo`).
 - **Heat and battery:** the screen is kept on while working in the foreground; if the phone is hot (thermal status severe or worse) the work pauses and the status reads "Paused while the phone cools down." (`cutout_video_cool`), then continues by itself.
@@ -135,7 +135,7 @@ Part of every draft's look, so fixed; also in `design/tokens.json` → `cutoutVi
 | Range over 60 s | Toast; nothing changes | `explain_cutout_video_long` |
 | Phone full | Toast with Free up space; step undone | `explain_cutout_video_space` |
 | Phone hot | The status line reads paused; resumes alone | `cutout_video_cool` |
-| Cancelled | Step undone; panel closes; the chip goes | none |
+| Cancelled | Cut-out removed as a new step "Remove cut-out" (other edits kept); panel closes; the chip goes | none |
 | Export while working | Export explains; no sheet | `explain_export_cutout_busy` |
 | Cache lost | Work restarts with a toast; chip shows the percent | `cutout_video_redo` |
 | Brush cap reached (13b) | Toast | `cutout_full` (P2-07) |
@@ -149,7 +149,7 @@ Part of every draft's look, so fixed; also in `design/tokens.json` → `cutoutVi
 **Every failure card has a way out** (Try again, or the message says what to do) and none is a dead end; every failure undoes the step so the clip is never left half-cut.
 
 ## Interactions
-- **Remove BG tap:** one step, work starts, panel opens. **Done:** closes; work continues. **Cancel:** stops and undoes. **Remove cut-out:** one step.
+- **Remove BG tap:** one step, work starts, panel opens. **Done:** closes; work continues. **Cancel:** stops and removes the cut-out as a new step. **Remove cut-out:** one step.
 - **View choice:** immediate, no step. **Sliders:** drag shows the stage live at the preview resolution and applies on release (one step); keyboard and TalkBack steps land on the grid (softness and steady 10%, edge size 1); double-tap resets. **Brush:** one stroke, one step; two fingers zoom; Undo works as everywhere.
 - **Stage taps** play or pause as everywhere (a tap in the Brush tab paints only when it is a drag; a tap is play or pause). **Keyboard (basic, P1):** Tab reaches the tool, tabs, controls; Enter activates; painting needs a pointer (the essential exception); Escape is back.
 - **Haptics:** SegmentTick at the softness 0 snap; nothing else.

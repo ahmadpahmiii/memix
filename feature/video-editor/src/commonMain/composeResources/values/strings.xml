@@ -623,7 +623,7 @@
     <string name="cutout_video_size_heavy">Heavy</string>
     <string name="cutout_video_erase">Erase</string>
     <string name="cutout_video_restore">Restore</string>
-    <string name="cutout_video_full">This clip has as many brush strokes as it can hold.</string>
+    <string name="cutout_video_full">Brush limit reached for this clip. Undo a stroke to paint more.</string>
     <string name="export_cutout_note">Clips with a removed background take longer to export.</string>
     <string name="edit_cutout_edges">Cut-out edges</string>
     <string name="edit_cutout_brush">Cut-out brush</string>

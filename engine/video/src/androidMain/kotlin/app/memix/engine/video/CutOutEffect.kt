@@ -51,6 +51,8 @@ private class CutOutProgram(
     private val program = GlProgram(VERTEX_SHADER, FRAGMENT_SHADER)
     private var fieldTexture = 0
     private var uploadedVersion = NONE
+    private var fieldWidth = 0
+    private var fieldHeight = 0
     private var strokeTexture = 0
     private var strokesTried = false
     private val ramp = FloatArray(RAMP_VALUES)
@@ -81,6 +83,7 @@ private class CutOutProgram(
             ramp[2] = if (shown) CutOutField.texelShareOf(refiner.width, refiner.height) else 0f
             ramp[3] = CutOutVideoCatalog.FIELD_RANGE_TEXELS
             program.setFloatsUniform("uRamp", ramp)
+            program.setFloatUniform("uGuideShift", CutOutVideoCatalog.guideShiftShareOf(settings.softness))
             texel[0] = if (shown) 1f / refiner.width else 0f
             texel[1] = if (shown) 1f / refiner.height else 0f
             program.setFloatsUniform("uTexel", texel)
@@ -103,7 +106,14 @@ private class CutOutProgram(
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, fieldTexture)
         // Rows of one byte: a width that isn't a multiple of 4 would otherwise skew each row.
         GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
-        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_LUMINANCE, refiner.width, refiner.height, 0, GLES20.GL_LUMINANCE, GLES20.GL_UNSIGNED_BYTE, refiner.bytes)
+        // The first upload (or a mask of another size) makes the storage; the rest only write into it.
+        if (refiner.width == fieldWidth && refiner.height == fieldHeight) {
+            GLES20.glTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, refiner.width, refiner.height, GLES20.GL_LUMINANCE, GLES20.GL_UNSIGNED_BYTE, refiner.bytes)
+        } else {
+            GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_LUMINANCE, refiner.width, refiner.height, 0, GLES20.GL_LUMINANCE, GLES20.GL_UNSIGNED_BYTE, refiner.bytes)
+            fieldWidth = refiner.width
+            fieldHeight = refiner.height
+        }
         // Back to the default, so no later upload (Media3's own) reads its rows with this one's alignment.
         GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, DEFAULT_UNPACK_ALIGNMENT)
         uploadedVersion = refiner.version
@@ -117,11 +127,14 @@ private class CutOutProgram(
         if (strokesTried || picture == null || cutOut.settings.strokes.isEmpty()) return false
         strokesTried = true
         val bitmap = CutOutStrokes.draw(cutOut.settings.strokes, picture)
-        strokeTexture = createTexture(STROKE_UNIT)
-        GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + STROKE_UNIT)
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, strokeTexture)
-        GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
-        bitmap.recycle()
+        try {
+            strokeTexture = createTexture(STROKE_UNIT)
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + STROKE_UNIT)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, strokeTexture)
+            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
+        } finally {
+            bitmap.recycle()
+        }
         return true
     }
 
@@ -176,6 +189,7 @@ uniform sampler2D uStrokeSampler;
 uniform float uMaskOn;
 uniform float uStrokesOn;
 uniform float uGuided;
+uniform float uGuideShift;
 uniform vec4 uRamp;
 uniform vec2 uTexel;
 varying vec2 vTexSamplingCoord;
@@ -196,9 +210,9 @@ float guidedShift(vec2 maskUv, float texels, vec3 here) {
   vec3 spread = inside - outside;
   float span = dot(spread, spread);
   float like = span <= 0.0 ? 0.5 : clamp(dot(here - outside, spread) / span, 0.0, 1.0);
-  float trust = smoothstep(0.02, 0.08, span);
-  float near = 1.0 - smoothstep(1.0, 1.5, abs(texels));
-  return (like * 2.0 - 1.0) * trust * near * ${CutOutVideoCatalog.GUIDE_SHIFT_SHARE};
+  float trust = smoothstep(${CutOutVideoCatalog.GUIDE_SPAN_FROM}, ${CutOutVideoCatalog.GUIDE_SPAN_TO}, span);
+  float near = 1.0 - smoothstep(${CutOutVideoCatalog.GUIDE_BAND_FROM_TEXELS}, ${CutOutVideoCatalog.GUIDE_BAND_TO_TEXELS}, abs(texels));
+  return (like * 2.0 - 1.0) * trust * near * uGuideShift;
 }
 
 void main() {
@@ -206,7 +220,7 @@ void main() {
   vec2 maskUv = vec2(vTexSamplingCoord.x, 1.0 - vTexSamplingCoord.y);
   float texels = texelsAt(maskUv);
   float shifted = texels * uRamp.z + uRamp.y;
-  if (uGuided > 0.5 && abs(texels) < 1.5) shifted += guidedShift(maskUv, texels, src.rgb);
+  if (uGuided > 0.5 && uGuideShift > 0.0 && abs(texels) < ${CutOutVideoCatalog.GUIDE_BAND_TO_TEXELS}) shifted += guidedShift(maskUv, texels, src.rgb);
   float t = clamp((shifted + uRamp.x) / (2.0 * uRamp.x), 0.0, 1.0);
   float kept = t * t * (3.0 - 2.0 * t);
   if (uStrokesOn > 0.5) {

@@ -620,7 +620,7 @@
     <string name="cutout_video_size_heavy">Ekstra</string>
     <string name="cutout_video_erase">Hapus</string>
     <string name="cutout_video_restore">Pulihkan</string>
-    <string name="cutout_video_full">Klip ini sudah penuh goresan kuas.</string>
+    <string name="cutout_video_full">Batas goresan klip ini tercapai. Urungkan satu goresan untuk melukis lagi.</string>
     <string name="export_cutout_note">Klip dengan latar yang dihapus butuh waktu ekspor lebih lama.</string>
     <string name="edit_cutout_edges">Tepi potongan</string>
     <string name="edit_cutout_brush">Kuas potongan</string>

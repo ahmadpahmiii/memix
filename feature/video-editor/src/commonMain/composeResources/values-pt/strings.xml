@@ -620,7 +620,7 @@
     <string name="cutout_video_size_heavy">Máximo</string>
     <string name="cutout_video_erase">Apagar</string>
     <string name="cutout_video_restore">Restaurar</string>
-    <string name="cutout_video_full">Este clipe já tem todos os traços que cabem.</string>
+    <string name="cutout_video_full">Limite de traços deste clipe atingido. Desfaça um traço para pintar mais.</string>
     <string name="export_cutout_note">Clipes sem fundo demoram mais para exportar.</string>
     <string name="edit_cutout_edges">Bordas do recorte</string>
     <string name="edit_cutout_brush">Pincel do recorte</string>

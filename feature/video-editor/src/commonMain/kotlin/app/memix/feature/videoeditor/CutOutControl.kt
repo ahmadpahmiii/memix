@@ -117,7 +117,7 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
         if (run != null) log(run.startedAt, run.request, success = false, reason = REASON_CANCELLED)
         stop(panel.itemId)
         host.preview?.showOnlyClip(null)
-        host.commit(VideoEdit.CLIP_CUTOUT, pausesPlayback = false, loggedAs = emptyList()) { it.removeClipCutOut(panel.itemId) }
+        host.commit(VideoEdit.CLIP_CUTOUT_OFF, pausesPlayback = false, loggedAs = emptyList()) { it.removeClipCutOut(panel.itemId) }
         host.updateUiState { it.copy(cutOutPanel = null) }
         host.returnFocusTo(FocusTarget.CUTOUT_TOOL)
     }
@@ -171,7 +171,9 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
             outcome = result.outcome
             result.project
         }
-        if (outcome != CutOutPathAdd.WHOLE) host.showToast(ToastMessage.Explain(Explanation.CUTOUT_BRUSH_FULL))
+        // A path that adds nothing says "full" only when the cut-out is still there and the path had points (not after a removal mid-stroke or an empty touch).
+        val stillCut = host.currentProject()?.cutOutClip(panel.itemId)?.cutOut != null
+        if (outcome == CutOutPathAdd.CUT_OFF || (outcome == CutOutPathAdd.NOTHING && count > 0 && stillCut)) host.showToast(ToastMessage.Explain(Explanation.CUTOUT_BRUSH_FULL))
     }
 
     /**
