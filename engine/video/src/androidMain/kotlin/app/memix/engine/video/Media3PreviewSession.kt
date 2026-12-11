@@ -38,6 +38,7 @@ import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.CanvasBackground
 import app.memix.core.model.project.Transform
+import app.memix.core.model.project.VideoCutOut
 import app.memix.core.model.project.Track
 import app.memix.core.model.project.TrackKind
 import app.memix.core.domain.cutout.CutOutCacheLayout
@@ -148,6 +149,8 @@ internal class Media3PreviewSession(
 
     // The green screen sliders' newest key (P4-04): kept for a composition still being built, and written to the shown one's shaders.
     private var requestedLiveKey: Pair<String, ChromaKey>? = null
+    // The removed backgrounds' cache and live settings, one for the session so a slider's live value survives the rebuilds a project change makes (P4-13b).
+    private val cutOutSource = CutOutMaskSource(File(context.cacheDir, CutOutCacheLayout.ROOT_NAME))
     private var shownKeys: Map<String, LiveChromaKey> = emptyMap()
 
     // The same for the mask's live moves (P4-03b).
@@ -422,6 +425,13 @@ internal class Media3PreviewSession(
         if (!playerShowsTrim && !mutablePlayback.value.isPlaying) mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
     }
 
+    override fun previewCutOut(itemId: String, settings: VideoCutOut?) {
+        if (closed) return
+        cutOutSource.preview(itemId, settings)
+        // Playing, the next frame draws it; paused, a seek to where it is draws the frame again through the shader.
+        if (!playerShowsTrim && !mutablePlayback.value.isPlaying) mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
+    }
+
     override fun previewMask(itemId: String, mask: ClipMask) {
         if (closed) return
         requestedLiveMask = itemId to mask
@@ -572,7 +582,7 @@ internal class Media3PreviewSession(
                 liveLooks = liveLooks,
                 liveFramings = liveFramings,
                 lutTables = lutTables,
-                cutOutMasks = CutOutMaskSource(File(context.cacheDir, CutOutCacheLayout.ROOT_NAME)),
+                cutOutMasks = cutOutSource,
                 liveEffects = liveEffects,
                 heldFrames = resolved.heldFrames,
                 captionOverlay = captions,

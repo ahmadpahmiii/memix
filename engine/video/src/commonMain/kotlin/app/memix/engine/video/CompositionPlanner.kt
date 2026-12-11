@@ -128,7 +128,7 @@ internal object CompositionPlanner {
     private fun MediaClip.cutOutPlan(playedInUs: Long, playedOutUs: Long, backward: Boolean): ClipCutOut? {
         val settings = cutOut?.takeIf { source.kind == MediaKind.VIDEO && freeze == null } ?: return null
         val path = source.cachedCopyPath ?: return null
-        return ClipCutOut(settings, path, playedInUs, playedOutUs, backward)
+        return ClipCutOut(id, source.pixelSize, settings, path, playedInUs, playedOutUs, backward)
     }
 
     // Only a video file plays backward; a photo and a frozen frame have no direction.

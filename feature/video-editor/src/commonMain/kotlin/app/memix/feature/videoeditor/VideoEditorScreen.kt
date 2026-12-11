@@ -373,6 +373,8 @@ import memix.feature.video_editor.generated.resources.cutout_video_redo
 import memix.feature.video_editor.generated.resources.cutout_video_working
 import memix.feature.video_editor.generated.resources.cutout_view_note
 import memix.feature.video_editor.generated.resources.edit_remove_bg_video
+import memix.feature.video_editor.generated.resources.edit_cutout_brush
+import memix.feature.video_editor.generated.resources.edit_cutout_edges
 import memix.feature.video_editor.generated.resources.edit_remove_cutout
 import memix.feature.video_editor.generated.resources.explain_cutout_video_long
 import memix.feature.video_editor.generated.resources.explain_cutout_video_space
@@ -1429,6 +1431,8 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.STICKER_OPACITY -> UiRes.string.edit_layer_opacity
         VideoEdit.CLIP_CUTOUT -> Res.string.edit_remove_bg_video
         VideoEdit.CLIP_CUTOUT_OFF -> Res.string.edit_remove_cutout
+        VideoEdit.CLIP_CUTOUT_EDGES -> Res.string.edit_cutout_edges
+        VideoEdit.CLIP_CUTOUT_BRUSH -> Res.string.edit_cutout_brush
         VideoEdit.GREEN_SCREEN -> Res.string.tool_green_screen
         VideoEdit.GREEN_SCREEN_OFF -> Res.string.edit_green_screen_off
         VideoEdit.MASK, VideoEdit.MASK_ADJUST -> Res.string.tool_mask

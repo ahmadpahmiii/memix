@@ -431,6 +431,9 @@ internal data class AudioLane(
  * original's, [reversed] says the clip plays that range backward.
  */
 internal data class ClipCutOut(
+    val itemId: String,
+    /** The file's own picture size (before any turn or crop), which the brush strokes' units are relative to; null when unknown (no strokes are drawn). */
+    val pictureSize: PixelSize?,
     val settings: VideoCutOut,
     /** The original file, relative to the files directory: the cache's key. */
     val sourcePath: String,

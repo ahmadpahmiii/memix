@@ -37,6 +37,7 @@ import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.ClipGeometry
 import app.memix.core.model.project.Transform
+import app.memix.core.model.project.VideoCutOut
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
 import app.memix.core.ui.scene.NoSceneCaptions
@@ -179,6 +180,8 @@ private class UnavailablePreviewSession : PreviewSession {
     override fun showOnlyClip(itemId: String?) = Unit
 
     override fun redrawFrame() = Unit
+
+    override fun previewCutOut(itemId: String, settings: VideoCutOut?) = Unit
     // TODO(P7-04): the AVFoundation compositor draws the look (filter and adjustments) from the same ClipLook; until then a video shows no look on iOS.
     override fun previewLook(itemId: String, look: ClipLook) = Unit
     // TODO(P7-04): the 15 effects of P4-06a as Core Image / Metal passes after the compositor, from EffectMath's numbers and the references in

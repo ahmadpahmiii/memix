@@ -4,14 +4,27 @@ import app.memix.core.domain.cutout.CutOutCacheLayout
 import app.memix.core.domain.cutout.CutOutMask
 import app.memix.core.domain.cutout.CutOutMaskCodec
 import app.memix.core.model.project.Retime
+import app.memix.core.model.project.VideoCutOut
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Where the preview and the export read the cut of a removed background from (P4-13): the app cache folder `:engine:segmentation` writes, laid out by
  * [CutOutCacheLayout] in `:core:domain`, which both modules read so they never depend on each other.
  */
-internal class CutOutMaskSource(private val cacheRoot: File) {
+internal class CutOutMaskSource(private val cacheRoot: File, val guided: Boolean = false) {
+    // The preview's live settings per clip (P4-13b): a slider moves the cut without a rebuild, as LiveChromaKey does for a key. The GL thread reads, the main thread writes.
+    private val live = ConcurrentHashMap<String, VideoCutOut>()
+
+    /** The settings the effect of clip [itemId] draws with: the live ones while a slider moves, else the plan's [fixed] ones. */
+    fun settingsOf(itemId: String, fixed: VideoCutOut): VideoCutOut = live[itemId] ?: fixed
+
+    /** Sets (or, with null, clears) the live settings of clip [itemId]. */
+    fun preview(itemId: String, settings: VideoCutOut?) {
+        if (settings == null) live.remove(itemId) else live[itemId] = settings
+    }
+
     /** A reader for the original file at [sourcePath] (relative to the files directory), cut with [modelVersion]. One per effect: it holds a few decoded frames. */
     fun readerFor(sourcePath: String, modelVersion: Int): CutOutMaskReader = CutOutMaskReader(File(cacheRoot, CutOutCacheLayout.folderName(sourcePath, modelVersion)))
 }
@@ -40,11 +53,12 @@ internal class CutOutMaskReader(private val folder: File) {
     }
 
     private companion object {
-        const val RECENT_FRAMES = 6
+        // The steadiest setting reads nine frames around the one drawn, and playback moves on by one.
+        const val RECENT_FRAMES = 12
         const val LOAD_FACTOR = 0.75f
     }
 }
 
 /** The effect that draws [cutOut] for a clip starting [startUs] into its sequence, or null when no cache is wired in (an engine built without one). */
 internal fun cutOutEffectOf(cutOut: ClipCutOut, retime: Retime, startUs: Long, source: CutOutMaskSource?): CutOutEffect? =
-    source?.let { CutOutEffect(cutOut, retime, startUs, it.readerFor(cutOut.sourcePath, cutOut.settings.modelVersion)) }
+    source?.let { CutOutEffect(cutOut, retime, startUs, it.readerFor(cutOut.sourcePath, cutOut.settings.modelVersion), it) }

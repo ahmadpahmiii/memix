@@ -58,6 +58,8 @@ enum class VideoEdit(val tool: EditorTool) {
     STICKER_OPACITY(EditorTool.STICKER_OPACITY),
     CLIP_CUTOUT(EditorTool.REMOVE_BG),
     CLIP_CUTOUT_OFF(EditorTool.CLEAR_CUTOUT),
+    CLIP_CUTOUT_EDGES(EditorTool.CUTOUT_ADJUST),
+    CLIP_CUTOUT_BRUSH(EditorTool.CUTOUT_BRUSH),
     GREEN_SCREEN(EditorTool.GREEN_SCREEN),
     GREEN_SCREEN_OFF(EditorTool.GREEN_SCREEN_OFF),
     MASK(EditorTool.MASK),

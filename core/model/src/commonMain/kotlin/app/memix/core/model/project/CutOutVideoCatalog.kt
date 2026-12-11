@@ -1,5 +1,7 @@
 package app.memix.core.model.project
 
+import kotlin.math.roundToInt
+
 /**
  * The fixed rules of video background removal (P4-13; spec → How it is cut, design/tokens.json → cutoutVideo). Content values, never read
  * through MemixTheme. Part of every saved draft's look: changing a number after the closed test needs a schema bump (CLAUDE.md rule 6).
@@ -64,18 +66,32 @@ object CutOutVideoCatalog {
     /** The alpha ramp across the edge, as a share of the shorter side, for [softness] 0 to 1. */
     fun rampOf(softness: Float): Float = RAMP_MIN_SHARE + (RAMP_MAX_SHARE - RAMP_MIN_SHARE) * softness.coerceIn(0f, 1f)
 
+    /** Half the width of the alpha ramp across the edge, as a share of the shorter side, for [softness] 0 to 1. */
+    fun halfRampShareOf(softness: Float): Float = rampOf(softness) / 2
+
+    /** How far the edge moves for an Edge size of [steps] (negative shrinks, positive grows), as a share of the shorter side. */
+    fun edgeShiftShareOf(steps: Int): Float = steps.coerceIn(-EDGE_STEP_RANGE, EDGE_STEP_RANGE) * EDGE_STEP_SHARE
+
+    /** How many neighboring frames each side the cut is averaged over for [steady] 0 to 1: 0 to [MAX_STEADY_FRAMES] (spec → How it is cut). */
+    fun steadyRadiusOf(steady: Float): Int = (steady.coerceIn(0f, 1f) * MAX_STEADY_FRAMES).roundToInt()
+
+    /** The most neighboring frames, each side, that Steady edges averages. */
+    const val MAX_STEADY_FRAMES = 4
+
+    /** The distance field the refine reads (P4-13b) is kept for this many mask texels each side of the edge; farther is "inside" or "outside". */
+    const val FIELD_RANGE_TEXELS = 6f
+
     /**
-     * The mask value (0 to 1) where the cut edge sits, for an Edge size of [steps] (negative shrinks, positive grows). P4-13a draws the edge in mask values on the
-     * model's 256-pixel answer: one step moves the threshold by [EDGE_THRESHOLD_STEP]. P4-13b replaces this with the spec's distance ramp at the output size.
+     * The export's guided step (spec → Export: the cut is upsampled with an edge-aware filter against the full-resolution frame) may move the edge by at most this
+     * share of the shorter side, which is inside the 6 px band (at 1080) where the export is allowed to differ from the preview.
      */
-    fun thresholdOf(steps: Int): Float = 0.5f - steps.coerceIn(-EDGE_STEP_RANGE, EDGE_STEP_RANGE) * EDGE_THRESHOLD_STEP
+    const val GUIDE_SHIFT_SHARE = 0.003f
 
-    /** Half the width, in mask values, of the soft edge for [softness] 0 to 1: a narrow hard edge at 0, a wide feather at 1. */
-    fun halfRampOf(softness: Float): Float = HALF_RAMP_MIN + (HALF_RAMP_MAX - HALF_RAMP_MIN) * softness.coerceIn(0f, 1f)
+    /** The guided step looks for the picture's inside and outside colors this many mask texels each side of the edge. */
+    const val GUIDE_REACH_TEXELS = 1.5f
 
-    private const val EDGE_THRESHOLD_STEP = 0.04f
-    private const val HALF_RAMP_MIN = 0.02f
-    private const val HALF_RAMP_MAX = 0.25f
+    /** The brush's cap on points over a whole clip (spec → How it is cut: Limits). */
+    const val MAX_STROKE_POINTS = 2_000
 
     /** [VideoCutOut] held to its ranges. */
     fun clean(cutOut: VideoCutOut): VideoCutOut = cutOut.copy(

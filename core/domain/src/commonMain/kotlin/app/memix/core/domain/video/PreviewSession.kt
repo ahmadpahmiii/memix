@@ -8,6 +8,7 @@ import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.Transform
+import app.memix.core.model.project.VideoCutOut
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -122,6 +123,13 @@ interface PreviewSession : AutoCloseable {
 
     /** Draws the frame at the playhead again, paused or playing: for pictures the engine reads from outside the project, such as a removed background's cut that has grown (P4-13). */
     fun redrawFrame()
+
+    /**
+     * Shows clip [itemId]'s removed background with [settings] while an Edge softness, Edge size or Steady edges slider moves, without rebuilding the composition (P4-13b);
+     * null puts the project's own settings back. The project changes on release, so the preview of the drag and of the result is the same effect. Brush strokes are
+     * not live: a stroke lands with the project.
+     */
+    fun previewCutOut(itemId: String, settings: VideoCutOut?)
 
     /**
      * While an Intensity or Adjust slider drags (P4-07): draws clip [itemId] with [look] at once, paused or playing. The first drag on a clip

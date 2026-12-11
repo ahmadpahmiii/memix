@@ -11,6 +11,7 @@ import app.memix.core.model.project.Project
 import app.memix.core.model.project.SpeedCatalog
 import app.memix.core.model.project.TrackKind
 import app.memix.core.model.project.FrameFit
+import app.memix.core.model.project.Transform
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
@@ -32,9 +33,29 @@ fun Project.picturePointAt(itemId: String, atUs: Long, canvasFx: Float, canvasFy
     val x = canvasFx * canvasSize.widthPx
     val y = canvasFy * canvasSize.heightPx
     val onOverlay = findItem(itemId)?.track?.kind == TrackKind.OVERLAY
-    val point = if (onOverlay) overlayPicturePoint(clip, atUs, canvasSize, x, y) else mainPicturePoint(clip, atUs, picture, canvasSize, x, y)
+    val point = if (onOverlay) overlayPicturePoint(clip, atUs, canvasSize, x, y) else mainPicturePoint(picture, canvasSize, x, y, lookOf(clip.id, atUs)?.transform ?: clip.transform, clip.fit)
     // The point is in the picture the clip draws (turned, mirrored and cropped); the frame the editor reads colors from is the file's own.
     return point?.takeIf { it.u in 0f..1f && it.v in 0f..1f }?.let { clip.geometry.toSourcePoint(it) }
+}
+
+/**
+ * Where a stage point lands in the file's own picture for the cut-out brush (P4-13b): like [picturePointAt] but with [alone] (the panel's Checkerboard view, where an
+ * overlay is drawn as a full-frame Fit clip) and with a margin: a point up to a tenth of the picture outside it still counts, so a stroke can start or end off the
+ * edge and cover it. Null when the clip is gone or its picture size isn't known.
+ */
+fun Project.brushPointAt(itemId: String, atUs: Long, alone: Boolean, canvasFx: Float, canvasFy: Float): PicturePoint? {
+    val clip = keyableClip(itemId) ?: return null
+    val picture = clip.shownSize ?: return null
+    val canvasSize = PixelSize(canvas.widthPx, canvas.heightPx)
+    val x = canvasFx * canvasSize.widthPx
+    val y = canvasFy * canvasSize.heightPx
+    val onOverlay = findItem(itemId)?.track?.kind == TrackKind.OVERLAY
+    val point = when {
+        onOverlay && alone -> mainPicturePoint(picture, canvasSize, x, y, Transform(), FrameFit.FIT)
+        onOverlay -> overlayPicturePoint(clip, atUs, canvasSize, x, y)
+        else -> mainPicturePoint(picture, canvasSize, x, y, lookOf(clip.id, atUs)?.transform ?: clip.transform, clip.fit)
+    }
+    return point?.takeIf { it.u in -BRUSH_MARGIN..1f + BRUSH_MARGIN && it.v in -BRUSH_MARGIN..1f + BRUSH_MARGIN }?.let { clip.geometry.toSourcePoint(it) }
 }
 
 /** The point [shown] (in the cropped, mirrored and turned picture) back in the file's own picture: the crop, the mirrors and the turns undone in reverse order. */
@@ -72,9 +93,8 @@ private fun Project.overlayPicturePoint(clip: MediaClip, atUs: Long, canvas: Pix
     return PicturePoint(localX / width + HALF, localY / height + HALF)
 }
 
-private fun Project.mainPicturePoint(clip: MediaClip, atUs: Long, picture: PixelSize, canvas: PixelSize, stageX: Float, stageY: Float): PicturePoint {
+private fun mainPicturePoint(picture: PixelSize, canvas: PixelSize, stageX: Float, stageY: Float, framing: Transform, fit: FrameFit): PicturePoint {
     // Undo the framing first (the clip's move, size and turn about the frame's center, P4-16), then the clip's own Fit or Fill.
-    val framing = lookOf(clip.id, atUs)?.transform ?: clip.transform
     val dx = stageX - framing.centerX * canvas.widthPx
     val dy = stageY - framing.centerY * canvas.heightPx
     val radians = framing.rotationDegrees * DEGREES_TO_RADIANS
@@ -82,12 +102,13 @@ private fun Project.mainPicturePoint(clip: MediaClip, atUs: Long, picture: Pixel
     val y = canvas.heightPx / 2f + (-dx * sin(radians) + dy * cos(radians)) / framing.scale
     val across = canvas.widthPx.toFloat() / picture.widthPx
     val down = canvas.heightPx.toFloat() / picture.heightPx
-    val scale = if (clip.fit == FrameFit.FILL || hasSameShape(picture, canvas)) max(across, down) else min(across, down)
+    val scale = if (fit == FrameFit.FILL || hasSameShape(picture, canvas)) max(across, down) else min(across, down)
     val width = picture.widthPx * scale
     val height = picture.heightPx * scale
     return PicturePoint((x - (canvas.widthPx - width) / 2) / width, (y - (canvas.heightPx - height) / 2) / height)
 }
 
 private const val QUARTER_TURNS = 4
+private const val BRUSH_MARGIN = 0.1f
 private const val HALF = 0.5f
 private const val DEGREES_TO_RADIANS = (kotlin.math.PI / 180.0).toFloat()

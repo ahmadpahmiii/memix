@@ -462,6 +462,13 @@ enum class EditorTool(val eventValue: String?) {
     DELETE_STICKER("delete_sticker"),
     CLEAR_CUTOUT("clear_cutout"),
 
+    /**
+     * P4-13b (spec docs/ux/specs/P4-13-video-background-removal.md → Analytics), `editor: "video"`, once per committed step: `cutout_adjust` on a slider release of the video
+     * cut-out's Edges tab (`value` = `softness`, `edge_size` or `steady`), `cutout_brush` on a committed brush stroke. The tap that starts a cut-out is `remove_bg`.
+     */
+    CUTOUT_ADJUST("cutout_adjust"),
+    CUTOUT_BRUSH("cutout_brush"),
+
     /** P2-09 (PM, 5 Nov 2026): the pack builder opens; Add or Update in WhatsApp is tapped and the pack is ready. Names, emojis and counts send nothing. */
     MAKE_PACK("make_pack"),
     ADD_TO_WHATSAPP("add_to_whatsapp"),

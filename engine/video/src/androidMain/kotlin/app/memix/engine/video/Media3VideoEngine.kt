@@ -155,7 +155,8 @@ internal class Media3VideoEngine(
                     frameSizePx = settings.frameSize,
                     backgroundFile = backgroundFile,
                     lutTables = lutTables,
-                    cutOutMasks = CutOutMaskSource(File(context.cacheDir, CutOutCacheLayout.ROOT_NAME)),
+                    // The export alone adds the guided step against the full-resolution frame (P4-13b).
+                    cutOutMasks = CutOutMaskSource(File(context.cacheDir, CutOutCacheLayout.ROOT_NAME), guided = true),
                 ).build()
             }
             val result = transformerExport.run(
