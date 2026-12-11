@@ -279,6 +279,7 @@ class VideoEditorViewModel(
                 noteWaitsForSheet = true
                 soundTools.openSheet(FocusTarget.MEME_SOUNDS_TOOL)
             }
+            VideoEditorIntent.ArrivedFromTemplate -> showToast(ToastMessage.Explain(Explanation.TEMPLATE_HINT))
             VideoEditorIntent.ArrivedWithSound -> soundTools.showStartingSound()
             VideoEditorIntent.ArrivedWithoutSound -> showToast(ToastMessage.Explain(Explanation.SOUND_MISSING))
             VideoEditorIntent.CloseSoundsSheet -> {

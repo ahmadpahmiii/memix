@@ -50,4 +50,27 @@
         <item quantity="one">%1$d template</item>
         <item quantity="other">%1$d templates</item>
     </plurals>
+    <string name="templates_slots_clips">Your clips</string>
+    <string name="templates_slots_photo">Your photo</string>
+    <string name="templates_slots_text">Your text</string>
+    <string name="templates_slot_kind_video">Video</string>
+    <string name="templates_slot_kind_photo">Photo</string>
+    <string name="templates_slot_kind_any">Video or photo</string>
+    <string name="templates_slot_meta">%1$s · %2$s</string>
+    <string name="templates_slot_change">Tap to change</string>
+    <string name="templates_slot_short">This clip is shorter than the slot. It holds its last frame.</string>
+    <string name="templates_slot_long">Only the first %1$s is used. You can trim it in the editor.</string>
+    <string name="templates_slot_failed">That file didn't work. Pick another one.</string>
+    <string name="templates_fill_missing">Fill every clip slot first.</string>
+    <string name="templates_open_editor">Open in editor</string>
+    <string name="templates_getting">Getting the template… %1$d%%</string>
+    <string name="templates_offline_assets">Connect to the internet once to download this template.</string>
+    <string name="templates_assets_failed">Couldn't get this template. Check your connection and try again.</string>
+    <string name="templates_open_failed">Couldn't open this template. Try again.</string>
+    <string name="templates_storage_full">Not enough space. Free some and try again.</string>
+    <string name="a11y_template_ready">Template ready</string>
+    <string name="a11y_template_slot">%1$s, slot %2$d of %3$d, %4$s</string>
+    <string name="a11y_slot_empty">Empty</string>
+    <string name="a11y_slot_filled">Filled</string>
+    <string name="a11y_template_caption_field">%1$s, %2$d of %3$d characters</string>
 </resources>

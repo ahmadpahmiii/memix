@@ -28,9 +28,10 @@ sealed interface AnalyticsEvent {
     val params: Map<String, String>
 
     /** A project starts: logged when a new project is first saved with something in it. */
-    data class ProjectCreate(val editor: ProjectType, val source: ProjectSource) : AnalyticsEvent {
+    data class ProjectCreate(val editor: ProjectType, val source: ProjectSource, val templateId: String? = null) : AnalyticsEvent {
         override val name = "project_create"
-        override val params = mapOf("editor" to editor.eventValue, "source" to source.eventValue)
+        // The catalog id of the template (P4-05b), a fixed catalog value; never a name, caption or path.
+        override val params = mapOf("editor" to editor.eventValue, "source" to source.eventValue) + listOfNotNull(templateId?.let { "template_id" to it })
     }
 
     /**

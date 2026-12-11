@@ -29,6 +29,11 @@ data class TemplateSpec(
     val effects: List<EffectCueSpec> = emptyList(),
     /** Green screen keying of the template's own video (`video_overlay`, `video_cutout`); null: none. */
     val keying: KeyingSpec? = null,
+    /**
+     * The photo editor's format a photo template starts in: `classic`, `caption_bar`, `demotivational`, `bubbles`, or the id of a panels
+     * layout (`cols-2`, `grid-4`, ...), where every photo slot becomes a cell. Null: plain. Read only by the photo kinds.
+     */
+    val photoFormat: String? = null,
 ) {
     val durationUs: Long? get() = durationMs?.let { it * MICROS_PER_MILLI }
 
@@ -80,7 +85,7 @@ data class CaptionSlotSpec(
     fun sampleFor(languageCode: String): String = LocalizedText(sample).inLanguage(languageCode)
 
     companion object {
-        const val DEFAULT_MAX_LENGTH = 80
+        const val DEFAULT_MAX_LENGTH = TemplateCatalog.CAPTION_MAX_CHARACTERS
     }
 }
 

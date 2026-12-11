@@ -52,6 +52,8 @@ internal class SqlDelightTemplateRepository(
     private val clock: Clock,
     private val ioDispatcher: CoroutineDispatcher,
     private val logger: Logger,
+    /** Debug and benchmark builds only: the fixtures' files are on the phone, so their addresses are local ones. */
+    private val fixtures: TemplateFixtures? = null,
 ) : TemplateRepository {
     // Opening the database file is disk I/O, so it waits for the first call, which runs on ioDispatcher.
     private val db by lazy { database.value }
@@ -203,7 +205,7 @@ internal class SqlDelightTemplateRepository(
         toTemplateOrNull(
             id, kind, titleJson, categoryId, posterPath, previewPath, assetPathsJson, specJson, licenseType, sourceUrl, credit,
             mediaBaseUrl = appConfig.mediaBaseUrl,
-        ),
+        )?.withFixtureAddresses(fixtures),
     )
 
     private fun contentOf(feed: TemplateFeed, templates: List<Template>, pages: List<SelectTemplateFeedPages>): TemplateFeedContent {

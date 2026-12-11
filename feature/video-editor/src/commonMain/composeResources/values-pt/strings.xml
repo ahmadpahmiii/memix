@@ -141,6 +141,7 @@
     <string name="make_video_note_ok">Entendi</string>
     <string name="picker_overhang_toast">O final deste som passa do fim do seu vídeo, então não será ouvido. Corte-o ou mova-o para antes.</string>
     <string name="use_sound_missing_toast">O som não veio junto. Adicione-o em Sons de memes.</string>
+    <string name="templates_editor_hint">Toque em reproduzir para ver seu meme. Tudo é editável.</string>
     <string name="a11y_sound_added_unnamed">Som adicionado em %1$s</string>
     <!-- P3-08 voiceover (spec docs/ux/specs/P3-08-voiceover.md → Copy). Machine-drafted until P5-06. -->
     <string name="tool_voiceover">Narração</string>

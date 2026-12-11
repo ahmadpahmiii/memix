@@ -17,7 +17,12 @@ import app.memix.core.domain.template.ObserveTemplateCategoriesUseCase
 import app.memix.core.domain.template.ObserveTemplateFeedUseCase
 import app.memix.core.domain.template.LogTemplateOpenUseCase
 import app.memix.core.domain.template.ObserveTemplateUseCase
+import app.memix.core.domain.template.OpenTemplateInEditorUseCase
 import app.memix.core.domain.template.OpenTemplatePreviewUseCase
+import app.memix.core.domain.template.PrepareTemplateAssetsUseCase
+import app.memix.core.domain.template.ReadSlotThumbnailUseCase
+import app.memix.core.domain.template.TemplateFillFiles
+import app.memix.core.domain.template.TemplateFills
 import app.memix.core.domain.template.RefreshTemplateCategoriesUseCase
 import app.memix.core.domain.template.RefreshTemplateUseCase
 import app.memix.core.domain.catalog.SearchSoundsUseCase
@@ -29,6 +34,7 @@ import app.memix.core.domain.drafts.RenameDraftUseCase
 import app.memix.core.domain.drafts.UpdateDraftThumbnailUseCase
 import app.memix.core.domain.media.ImportMediaUseCase
 import app.memix.core.domain.media.LeftoverMediaCleaner
+import app.memix.core.domain.media.MediaFiles
 import app.memix.core.domain.media.SaveGalleryPhotoProjectUseCase
 import app.memix.core.domain.media.SaveGalleryProjectUseCase
 import app.memix.core.domain.project.CreatePhotoProjectUseCase
@@ -115,6 +121,7 @@ import app.memix.debug.BgRemoveFailure
 import app.memix.debug.DebugEdits
 import app.memix.debug.EditorSaveDiffLog
 import app.memix.debug.ImportSaveFailure
+import app.memix.debug.templateFixtureFiles
 import app.memix.engine.photo.photoEngineModule
 import app.memix.engine.segmentation.segmentationEngineModule
 import app.memix.engine.video.HAND_CHECKS_PROPERTY
@@ -228,6 +235,11 @@ private val appModule = module {
     factoryOf(::ObserveTemplateUseCase)
     factoryOf(::RefreshTemplateUseCase)
     factoryOf(::OpenTemplatePreviewUseCase)
+    // Slot fill and Open in editor (P4-05b). The fills outlive the screen: leaving a template and coming back restores them.
+    single { TemplateFills(TemplateFillFiles { media -> get<MediaFiles>().delete(listOfNotNull(media.cachedCopyPath)) }) }
+    factoryOf(::PrepareTemplateAssetsUseCase)
+    factoryOf(::ReadSlotThumbnailUseCase)
+    factoryOf(::OpenTemplateInEditorUseCase)
     factoryOf(::LogTemplateOpenUseCase)
     factoryOf(::ObserveSoundFeedUseCase)
     factoryOf(::LoadSoundFeedPageUseCase)
@@ -300,7 +312,19 @@ private val appModule = module {
     factoryOf(::VideoMemeNoteUseCase)
     viewModelOf(::HomeViewModel)
     viewModelOf(::TemplatesViewModel)
-    viewModel { (templateId: String) -> TemplateViewModel(templateId, get(), get(), get()) }
+    viewModel { (templateId: String) ->
+        TemplateViewModel(
+            templateId = templateId,
+            observeTemplate = get(),
+            refreshTemplate = get(),
+            openPreview = get(),
+            importMedia = get(),
+            fills = get(),
+            prepareAssets = get(),
+            readThumbnail = get(),
+            openInEditor = get(),
+        )
+    }
     viewModelOf(::RegionSheetViewModel)
     singleOf(::SoundsTabExit)
     // The last tab the editor's sound picker showed this run (P3-05).
@@ -369,8 +393,8 @@ private val appModule = module {
 // the plain ones.
 private val handCheckModule = module {
     single<EditorDebugEdit> { DebugEdits.shortenLastClip }
-    // Templates that show while the catalog has no rows (P4-05a); P4-05b swaps in the three original fixtures.
-    single<TemplateFixtures> { DebugTemplateFixtures() }
+    // Templates that show while the catalog has no rows (P4-05a): the three original fixtures of P4-05b, their files bundled in the debug app.
+    single<TemplateFixtures> { DebugTemplateFixtures(templateFixtureFiles()) }
     factory { RemoveBackgroundUseCase(BgRemoveFailure.around(get()), get()) }
     factory { SaveGalleryProjectUseCase(SaveProjectUseCase(ImportSaveFailure.around(get()), get()), get(), get(), get(), get(), get(), get()) }
     factory { StartEditSessionUseCase(SaveProjectUseCase(EditorSaveDiffLog.around(get(), get()), get()), get(), get(), get(appScope)) }

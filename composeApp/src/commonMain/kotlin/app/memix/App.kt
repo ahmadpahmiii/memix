@@ -111,6 +111,8 @@ import app.memix.feature.sounds.TrendingSoundsSection
 import app.memix.feature.sounds.SoundsTabExit
 import app.memix.feature.sounds.SoundsUiState
 import app.memix.feature.sounds.SoundsViewModel
+import app.memix.feature.mediaimport.ImportIntent
+import app.memix.feature.templates.TemplateIntent
 import app.memix.feature.templates.TemplateScreen
 import app.memix.feature.templates.TemplateViewModel
 import app.memix.feature.templates.TemplatesEvent
@@ -232,13 +234,26 @@ fun App(isDebugBuild: Boolean, debugEditorProject: String? = null, debugTemplate
                         route.projectId,
                         route.madeFromPhoto,
                         route.startingSound,
+                        route.fromTemplate,
                         onClose = { navController.popBackStack() },
                         onCouldntOpen = { editorCouldntOpenCount++ },
                         onOpenExport = { navController.navigate(ExportRoute) },
                     )
                 }
                 fullScreen<TemplateRoute>(reduceMotion) { entry ->
-                    TemplateDestination(entry.toRoute<TemplateRoute>().templateId, reduceMotion, onClose = { navController.popBackStack() })
+                    TemplateDestination(
+                        entry.toRoute<TemplateRoute>().templateId,
+                        reduceMotion,
+                        onClose = { navController.popBackStack() },
+                        // The editor replaces the template screen, so Back from the editor goes to the list (spec P4-05 → Open in editor).
+                        onOpenEditor = { projectId, type ->
+                            val destination: Any = when (type) {
+                                ProjectType.VIDEO -> VideoEditorRoute(projectId, fromTemplate = true)
+                                ProjectType.PHOTO -> PhotoEditorRoute(projectId)
+                            }
+                            navController.navigate(destination) { popUpTo<TemplateRoute> { inclusive = true } }
+                        },
+                    )
                 }
                 fullScreen<ExportRoute>(reduceMotion) {
                     ExportDestination(
@@ -549,15 +564,22 @@ private fun TabsNavHost(
 
 /** The Template screen (P4-05a) with the engine's picture for its preview player plugged in. */
 @Composable
-private fun TemplateDestination(templateId: String, reduceMotion: Boolean, onClose: () -> Unit) {
+private fun TemplateDestination(templateId: String, reduceMotion: Boolean, onClose: () -> Unit, onOpenEditor: (String, ProjectType) -> Unit) {
     val viewModel = koinViewModel<TemplateViewModel> { parametersOf(templateId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val freeUpSpace = rememberFreeUpSpaceLauncher()
+    TemplatePickers(state.pickRequest, viewModel::onIntent)
     TemplateScreen(
         state = state,
         preview = viewModel.preview,
+        events = viewModel.events,
         reduceMotion = reduceMotion,
         onIntent = viewModel::onIntent,
         onBack = onClose,
+        onOpenEditor = onOpenEditor,
+        onFreeUpSpace = { requestedBytes ->
+            if (!freeUpSpace.launch(requestedBytes)) viewModel.onIntent(TemplateIntent.Import(ImportIntent.FreeUpSpaceUnavailable))
+        },
         previewSurface = { player, modifier -> TemplatePreviewSurface(player, modifier) },
     )
 }
@@ -567,7 +589,7 @@ private fun TemplateDestination(templateId: String, reduceMotion: Boolean, onClo
  * and Replace (P1-16) plugged in.
  */
 @Composable
-private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, startingSound: StartingSound, onClose: () -> Unit, onCouldntOpen: () -> Unit, onOpenExport: () -> Unit) {
+private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, startingSound: StartingSound, fromTemplate: Boolean, onClose: () -> Unit, onCouldntOpen: () -> Unit, onOpenExport: () -> Unit) {
     val viewModel = koinViewModel<VideoEditorViewModel> { parametersOf(projectId) }
     // The engine's caption renderer, which its stand-in draws with (P1-10).
     val captionMeasurer = koinInject<CaptionMeasurer>()
@@ -598,6 +620,7 @@ private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, st
         currentOnClose()
     }
     if (madeFromPhoto) AfterEditorArrival(state.stage != StageContent.OPENING) { viewModel.onIntent(VideoEditorIntent.ArrivedFromPhoto) }
+    if (fromTemplate) AfterEditorArrival(state.stage != StageContent.OPENING) { viewModel.onIntent(VideoEditorIntent.ArrivedFromTemplate) }
     // At most one of these three runs: a draft made from a photo and one made by a Use are different arrivals, and each is once per editor.
     when (startingSound) {
         StartingSound.NONE -> Unit

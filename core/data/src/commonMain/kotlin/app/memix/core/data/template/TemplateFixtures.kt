@@ -4,8 +4,10 @@ import app.memix.core.data.catalog.CatalogUnreachableException
 import app.memix.core.model.catalog.LocalizedText
 import app.memix.core.model.template.CaptionSlotSpec
 import app.memix.core.model.template.EffectCueSpec
+import app.memix.core.model.template.KeyingSpec
 import app.memix.core.model.template.MediaSlotSpec
 import app.memix.core.model.template.SlotMedia
+import app.memix.core.model.template.SoundCueSpec
 import app.memix.core.model.template.Template
 import app.memix.core.model.template.TemplateCategory
 import app.memix.core.model.template.TemplateKind
@@ -22,64 +24,147 @@ import app.memix.core.model.template.TemplateSpec
 interface TemplateFixtures {
     val categories: List<TemplateCategory>
     val templates: List<Template>
+
+    /**
+     * The phone's file for a fixture [path] (`fixtures/templates/...`), relative to the app's files directory, once the files are in place
+     * (the first call puts them there); null for a path that is not a fixture file or on a platform that has none.
+     */
+    suspend fun localFile(path: String): String?
+
+    /** The address of fixture [path] for the poster and preview players, or null; the live rows' addresses are built from `media_base_url` instead. */
+    fun addressOf(path: String): String?
 }
 
+/** The phone's side of the fixtures: where their files are written and how a player reaches them. Implemented in the composition root. */
+interface TemplateFixtureFiles {
+    /** Writes every fixture file that is missing; false where the platform has none. */
+    suspend fun prepare(): Boolean
+
+    /** The folder of the files, relative to the app's files directory. */
+    val folder: String
+
+    /** The `file:` address of [folder], without a trailing slash. */
+    val urlRoot: String
+}
+
+private val FIXTURE_NAME_ROOT = "fixtures/templates/"
+
 /**
- * The shape of a fixture, with the paths a real row would have (`fixtures/...`), which no bucket serves: posters then
- * show as plain rectangles and previews as "needs the internet". P4-05b replaces these two with the three original
- * fixture templates and uploads their files; keep each row's license fields filled (`own`, `own:fixture`).
+ * The three original fixture templates of P4-05b, every word and file the team's own work (license `own`, `own:fixture`):
+ * a 2-slot preset (two clips, a caption, a sound cue at 1.2 s and a zoom punch at the cut, 6 s), a green screen overlay (the template's
+ * video has a flat green area) and a photo format with one photo slot and two captions. Their poster, preview and overlay files are
+ * bundled in the debug app and written to `files/debug-media/templates/` on first use ([TemplateFixtureFiles]).
  */
-class DebugTemplateFixtures : TemplateFixtures {
+class DebugTemplateFixtures(private val files: TemplateFixtureFiles) : TemplateFixtures {
     override val categories: List<TemplateCategory> = listOf(
-        TemplateCategory("template_video_fixture", LocalizedText(mapOf("en" to "Fixtures")), sort = 10),
-        TemplateCategory("template_photo_fixture", LocalizedText(mapOf("en" to "Fixtures")), sort = 10),
+        TemplateCategory("template_video_fixture", text("Fixtures", "Fixture", "Fixtures", "Fixtures", "फ़िक्स्चर"), sort = 10),
+        TemplateCategory("template_photo_fixture", text("Fixtures", "Fixture", "Fixtures", "Fixtures", "फ़िक्स्चर"), sort = 10),
     )
 
     override val templates: List<Template> = listOf(
         Template(
-            id = "00000000-0000-4000-8000-0000000f0001",
+            id = TWO_CLIPS_ID,
             kind = TemplateKind.VIDEO_PRESET,
-            title = LocalizedText(mapOf("en" to "Fixture: two clips and a caption")),
+            title = text("Fixture: two clips and a caption", "Fixture: dua klip dan teks", "Fixture: dos clips y un texto", "Fixture: dois clipes e uma legenda", "फ़िक्स्चर: दो क्लिप और एक कैप्शन"),
             categoryId = "template_video_fixture",
-            posterPath = "fixtures/templates/two-clips-poster.webp",
-            previewPath = "fixtures/templates/two-clips-preview.mp4",
+            posterPath = "${FIXTURE_NAME_ROOT}two-clips-poster.webp",
+            previewPath = "${FIXTURE_NAME_ROOT}two-clips-preview.mp4",
             assetPaths = emptyList(),
             spec = TemplateSpec(
                 version = 1,
-                durationMs = 5_000,
+                durationMs = 6_000,
                 mediaSlots = listOf(
-                    MediaSlotSpec("clip1", mapOf("en" to "Your reaction"), SlotMedia.ANY, lengthMs = 2_000),
-                    MediaSlotSpec("clip2", mapOf("en" to "The moment"), SlotMedia.VIDEO, lengthMs = 3_000),
+                    MediaSlotSpec("clip1", words("Your reaction", "Reaksimu", "Tu reacción", "Sua reação", "आपका रिएक्शन"), SlotMedia.ANY, lengthMs = 3_000),
+                    MediaSlotSpec("clip2", words("The moment", "Momennya", "El momento", "O momento", "वह पल"), SlotMedia.VIDEO, lengthMs = 3_000),
                 ),
                 captionSlots = listOf(
-                    CaptionSlotSpec("top", mapOf("en" to "Top text"), mapOf("en" to "When you hear the plan")),
+                    CaptionSlotSpec(
+                        "top",
+                        label = words("Top text", "Teks atas", "Texto de arriba", "Texto de cima", "ऊपर का टेक्स्ट"),
+                        sample = words("When you hear the plan", "Saat dengar rencananya", "Cuando oyes el plan", "Quando você ouve o plano", "जब आप प्लान सुनते हैं"),
+                        centerY = 0.15f,
+                        styleId = "classic",
+                    ),
                 ),
-                effects = listOf(EffectCueSpec("zoom_punch", atMs = 2_000, durationMs = 300)),
+                soundCues = listOf(SoundCueSpec(soundId = RECORD_SCRATCH_ID, atMs = 1_200)),
+                effects = listOf(EffectCueSpec("zoom_punch", atMs = 3_000)),
             ),
             licenseType = "own",
             sourceUrl = "own:fixture",
             credit = null,
         ),
         Template(
-            id = "00000000-0000-4000-8000-0000000f0002",
-            kind = TemplateKind.PHOTO_TEMPLATE,
-            title = LocalizedText(mapOf("en" to "Fixture: a photo to caption")),
-            categoryId = "template_photo_fixture",
-            posterPath = "fixtures/templates/photo-caption-poster.webp",
-            previewPath = "fixtures/templates/photo-caption-preview.mp4",
-            assetPaths = listOf("fixtures/templates/photo-caption-picture.webp"),
+            id = GREEN_SCREEN_ID,
+            kind = TemplateKind.VIDEO_OVERLAY,
+            title = text("Fixture: green screen frame", "Fixture: bingkai layar hijau", "Fixture: marco de pantalla verde", "Fixture: moldura de tela verde", "फ़िक्स्चर: ग्रीन स्क्रीन फ़्रेम"),
+            categoryId = "template_video_fixture",
+            posterPath = "${FIXTURE_NAME_ROOT}green-screen-poster.webp",
+            previewPath = "${FIXTURE_NAME_ROOT}green-screen-preview.mp4",
+            assetPaths = listOf("${FIXTURE_NAME_ROOT}green-screen-overlay.mp4"),
             spec = TemplateSpec(
                 version = 1,
-                captionSlots = listOf(
-                    CaptionSlotSpec("top", mapOf("en" to "Top text"), mapOf("en" to "Me looking at the bill"), centerY = 0.12f),
-                    CaptionSlotSpec("bottom", mapOf("en" to "Bottom text"), mapOf("en" to "Also me")),
+                durationMs = 4_000,
+                mediaSlots = listOf(
+                    MediaSlotSpec("clip", words("Your clip", "Klipmu", "Tu clip", "Seu clipe", "आपकी क्लिप"), SlotMedia.ANY, lengthMs = null),
                 ),
+                keying = KeyingSpec(color = "#00B140", strength = 0.5f, softness = 0.1f),
+            ),
+            licenseType = "own",
+            sourceUrl = "own:fixture",
+            credit = null,
+        ),
+        Template(
+            id = PHOTO_FORMAT_ID,
+            kind = TemplateKind.PHOTO_FORMAT,
+            title = text("Fixture: a poster with two captions", "Fixture: poster dengan dua teks", "Fixture: un póster con dos textos", "Fixture: um pôster com duas legendas", "फ़िक्स्चर: दो कैप्शन वाला पोस्टर"),
+            categoryId = "template_photo_fixture",
+            posterPath = "${FIXTURE_NAME_ROOT}photo-format-poster.webp",
+            previewPath = "${FIXTURE_NAME_ROOT}photo-format-preview.mp4",
+            assetPaths = emptyList(),
+            spec = TemplateSpec(
+                version = 1,
+                mediaSlots = listOf(
+                    MediaSlotSpec("photo", words("Your photo", "Fotomu", "Tu foto", "Sua foto", "आपकी फ़ोटो"), SlotMedia.PHOTO),
+                ),
+                captionSlots = listOf(
+                    CaptionSlotSpec(
+                        "title",
+                        label = words("Title", "Judul", "Título", "Título", "शीर्षक"),
+                        sample = words("DISAPPOINTMENT", "KEKECEWAAN", "DECEPCIÓN", "DECEPÇÃO", "निराशा"),
+                    ),
+                    CaptionSlotSpec(
+                        "subtitle",
+                        label = words("Subtitle", "Subjudul", "Subtítulo", "Subtítulo", "उपशीर्षक"),
+                        sample = words("It looked better in the ad", "Di iklan terlihat lebih bagus", "Se veía mejor en el anuncio", "Parecia melhor no anúncio", "विज्ञापन में बेहतर दिखता था"),
+                    ),
+                ),
+                photoFormat = "demotivational",
             ),
             licenseType = "own",
             sourceUrl = "own:fixture",
             credit = null,
         ),
     )
+
+    override suspend fun localFile(path: String): String? {
+        if (!path.startsWith(FIXTURE_NAME_ROOT) || !files.prepare()) return null
+        return "${files.folder}/${path.removePrefix(FIXTURE_NAME_ROOT)}"
+    }
+
+    override fun addressOf(path: String): String? =
+        if (path.startsWith(FIXTURE_NAME_ROOT)) "${files.urlRoot}/${path.removePrefix(FIXTURE_NAME_ROOT)}" else null
+
+    private companion object {
+        const val TWO_CLIPS_ID = "00000000-0000-4000-8000-0000000f0001"
+        const val GREEN_SCREEN_ID = "00000000-0000-4000-8000-0000000f0002"
+        const val PHOTO_FORMAT_ID = "00000000-0000-4000-8000-0000000f0003"
+
+        // The bundled starter pack's "Record scratch" (platform:services manifest).
+        const val RECORD_SCRATCH_ID = "c639dab2-ac87-5e0d-8dc7-29ffe2ab038d"
+
+        fun words(en: String, id: String, es: String, pt: String, hi: String) = mapOf("en" to en, "id" to id, "es" to es, "pt" to pt, "hi" to hi)
+        fun text(en: String, id: String, es: String, pt: String, hi: String) = LocalizedText(words(en, id, es, pt, hi))
+    }
 }
 
 private const val FIXTURE_TRENDING_COUNT = 3

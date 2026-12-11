@@ -141,6 +141,7 @@
     <string name="make_video_note_ok">Entendido</string>
     <string name="picker_overhang_toast">El final de este sonido pasa del final de tu video, así que no se oirá. Recórtalo o muévelo antes.</string>
     <string name="use_sound_missing_toast">El sonido no se incluyó. Añádelo desde Sonidos de memes.</string>
+    <string name="templates_editor_hint">Dale a reproducir para ver tu meme. Todo se puede editar.</string>
     <string name="a11y_sound_added_unnamed">Sonido añadido en %1$s</string>
     <!-- P3-08 voiceover (spec docs/ux/specs/P3-08-voiceover.md → Copy). Machine-drafted until P5-06. -->
     <string name="tool_voiceover">Voz en off</string>

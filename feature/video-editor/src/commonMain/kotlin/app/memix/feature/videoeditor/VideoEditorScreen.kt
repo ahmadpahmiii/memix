@@ -412,6 +412,7 @@ import memix.feature.video_editor.generated.resources.keyframe_on
 import memix.feature.video_editor.generated.resources.keyframe_remove
 import memix.feature.video_editor.generated.resources.toast_export_fps_lowered
 import memix.feature.video_editor.generated.resources.toast_export_res_lowered
+import memix.feature.video_editor.generated.resources.templates_editor_hint
 import memix.feature.video_editor.generated.resources.use_sound_missing_toast
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -1523,6 +1524,7 @@ private fun explanationResource(explanation: Explanation): StringResource =
         Explanation.SOUND_UNREADABLE -> Res.string.explain_sound_unreadable
         Explanation.SOUND_NO_SPACE -> UiRes.string.sound_dl_storage_toast
         Explanation.SOUND_MISSING -> Res.string.use_sound_missing_toast
+        Explanation.TEMPLATE_HINT -> Res.string.templates_editor_hint
         Explanation.REPLACE_DETACHED -> Res.string.explain_replace_detached
         Explanation.NO_SOUND -> Res.string.explain_no_sound
         Explanation.DETACH_SPEED -> Res.string.explain_detach_speed

@@ -15,6 +15,7 @@ import app.memix.core.data.report.SqlDelightSoundReports
 import app.memix.core.data.report.SupabaseSoundReportRemote
 import app.memix.core.data.settings.SettingsExportPreferences
 import app.memix.core.data.sound.FileSoundDownloads
+import app.memix.core.data.template.FileTemplateAssets
 import app.memix.core.data.template.FixtureTemplateCatalogRemote
 import app.memix.core.data.template.SqlDelightTemplateRepository
 import app.memix.core.data.template.SupabaseTemplateCatalogRemote
@@ -38,6 +39,7 @@ import app.memix.core.domain.sound.SoundCollectionsRepository
 import app.memix.core.domain.sound.SoundDownloads
 import app.memix.core.domain.sound.SoundReports
 import app.memix.core.domain.stickerpack.StickerPackRepository
+import app.memix.core.domain.template.TemplateAssets
 import app.memix.core.domain.template.TemplateRepository
 import app.memix.core.domain.video.ExportPreferences
 import app.memix.core.model.project.Project
@@ -95,6 +97,19 @@ val dataModule = module {
             clock = get(),
             ioDispatcher = Dispatchers.IO,
             logger = get(),
+            fixtures = fixtures,
+        )
+    }
+    // The files a template builds its project from, downloaded on the Template screen (P4-05b); fixtures are already on the phone.
+    single<TemplateAssets> {
+        FileTemplateAssets(
+            source = KtorSoundFileSource(),
+            mediaFiles = get(),
+            appConfig = get(),
+            network = get(),
+            fixtures = getOrNull<TemplateFixtures>(),
+            logger = get(),
+            ioDispatcher = Dispatchers.IO,
         )
     }
     // Reports of library sounds (P3-10) and the phone's memory of them.

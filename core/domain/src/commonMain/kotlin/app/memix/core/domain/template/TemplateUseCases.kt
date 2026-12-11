@@ -40,3 +40,8 @@ class ObserveTemplateUseCase(private val repository: TemplateRepository) {
 class RefreshTemplateUseCase(private val repository: TemplateRepository) {
     suspend operator fun invoke(id: String, force: Boolean = false): Outcome<Unit> = repository.refreshTemplate(id, force)
 }
+
+/** Gets the files of a template onto the phone for Open in editor: ready at once when they are there, else a download with its progress. */
+class PrepareTemplateAssetsUseCase(private val assets: TemplateAssets) {
+    operator fun invoke(template: Template): Flow<TemplateAssetsState> = assets.prepare(template)
+}

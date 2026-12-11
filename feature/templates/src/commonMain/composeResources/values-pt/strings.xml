@@ -50,4 +50,27 @@
         <item quantity="one">%1$d modelo</item>
         <item quantity="other">%1$d modelos</item>
     </plurals>
+    <string name="templates_slots_clips">Seus clipes</string>
+    <string name="templates_slots_photo">Sua foto</string>
+    <string name="templates_slots_text">Seu texto</string>
+    <string name="templates_slot_kind_video">Vídeo</string>
+    <string name="templates_slot_kind_photo">Foto</string>
+    <string name="templates_slot_kind_any">Vídeo ou foto</string>
+    <string name="templates_slot_meta">%1$s · %2$s</string>
+    <string name="templates_slot_change">Toque para trocar</string>
+    <string name="templates_slot_short">Este clipe é mais curto que o espaço. Fica no último quadro.</string>
+    <string name="templates_slot_long">Só os primeiros %1$s são usados. Você pode aparar no editor.</string>
+    <string name="templates_slot_failed">Esse arquivo não funcionou. Escolha outro.</string>
+    <string name="templates_fill_missing">Preencha todos os espaços primeiro.</string>
+    <string name="templates_open_editor">Abrir no editor</string>
+    <string name="templates_getting">Baixando o modelo… %1$d%%</string>
+    <string name="templates_offline_assets">Conecte-se à internet uma vez para baixar este modelo.</string>
+    <string name="templates_assets_failed">Não foi possível baixar este modelo. Verifique sua conexão e tente de novo.</string>
+    <string name="templates_open_failed">Não foi possível abrir este modelo. Tente de novo.</string>
+    <string name="templates_storage_full">Sem espaço suficiente. Libere um pouco e tente de novo.</string>
+    <string name="a11y_template_ready">Modelo pronto</string>
+    <string name="a11y_template_slot">%1$s, espaço %2$d de %3$d, %4$s</string>
+    <string name="a11y_slot_empty">Vazio</string>
+    <string name="a11y_slot_filled">Preenchido</string>
+    <string name="a11y_template_caption_field">%1$s, %2$d de %3$d caracteres</string>
 </resources>

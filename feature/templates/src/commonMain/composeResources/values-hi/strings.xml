@@ -50,4 +50,27 @@
         <item quantity="one">%1$d टेम्पलेट</item>
         <item quantity="other">%1$d टेम्पलेट</item>
     </plurals>
+    <string name="templates_slots_clips">आपकी क्लिप</string>
+    <string name="templates_slots_photo">आपकी फ़ोटो</string>
+    <string name="templates_slots_text">आपका टेक्स्ट</string>
+    <string name="templates_slot_kind_video">वीडियो</string>
+    <string name="templates_slot_kind_photo">फ़ोटो</string>
+    <string name="templates_slot_kind_any">वीडियो या फ़ोटो</string>
+    <string name="templates_slot_meta">%1$s · %2$s</string>
+    <string name="templates_slot_change">बदलने के लिए टैप करें</string>
+    <string name="templates_slot_short">यह क्लिप स्लॉट से छोटी है। आख़िरी फ़्रेम रुका रहेगा।</string>
+    <string name="templates_slot_long">सिर्फ़ पहले %1$s इस्तेमाल होंगे। एडिटर में छोटा कर सकते हैं।</string>
+    <string name="templates_slot_failed">वह फ़ाइल नहीं चली। कोई और चुनें।</string>
+    <string name="templates_fill_missing">पहले सभी क्लिप स्लॉट भरें।</string>
+    <string name="templates_open_editor">एडिटर में खोलें</string>
+    <string name="templates_getting">टेम्पलेट ला रहे हैं… %1$d%%</string>
+    <string name="templates_offline_assets">यह टेम्पलेट डाउनलोड करने के लिए एक बार इंटरनेट से जुड़ें।</string>
+    <string name="templates_assets_failed">यह टेम्पलेट नहीं आ सका। कनेक्शन जाँचकर फिर कोशिश करें।</string>
+    <string name="templates_open_failed">यह टेम्पलेट नहीं खुल सका। फिर कोशिश करें।</string>
+    <string name="templates_storage_full">जगह कम है। कुछ जगह खाली करें और फिर कोशिश करें।</string>
+    <string name="a11y_template_ready">टेम्पलेट तैयार</string>
+    <string name="a11y_template_slot">%1$s, स्लॉट %2$d / %3$d, %4$s</string>
+    <string name="a11y_slot_empty">खाली</string>
+    <string name="a11y_slot_filled">भरा</string>
+    <string name="a11y_template_caption_field">%1$s, %2$d / %3$d अक्षर</string>
 </resources>

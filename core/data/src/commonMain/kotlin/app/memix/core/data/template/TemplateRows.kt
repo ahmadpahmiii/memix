@@ -93,6 +93,14 @@ internal fun Template.withMediaUrls(mediaBaseUrl: String): Template = copy(
     assetUrls = assetPaths.map { mediaUrl(mediaBaseUrl, it) },
 )
 
+/** A fixture's files are on the phone: its poster and preview play from there, whatever `media_base_url` says (debug builds). */
+internal fun Template.withFixtureAddresses(fixtures: TemplateFixtures?): Template {
+    fixtures ?: return this
+    val poster = posterPath?.let(fixtures::addressOf)
+    val preview = fixtures.addressOf(previewPath)
+    return copy(posterUrl = poster ?: posterUrl, previewUrl = preview ?: previewUrl)
+}
+
 internal fun textMapToJson(text: Map<String, String>): String = templateJson.encodeToString(textMapSerializer, text)
 
 internal fun pathsToJson(paths: List<String>): String = templateJson.encodeToString(pathsSerializer, paths)

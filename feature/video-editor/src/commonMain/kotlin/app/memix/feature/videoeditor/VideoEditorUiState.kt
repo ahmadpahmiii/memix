@@ -619,6 +619,9 @@ enum class Explanation {
 
     /** The editor opened from a Use flow without the sound that was meant to come along (P3-15). */
     SOUND_MISSING,
+
+    /** The editor opened from a template (P4-05b): the result waits paused at 0:00, and this says to press play. */
+    TEMPLATE_HINT,
     REPLACE_DETACHED,
 
     /** Volume or Detach audio on a video with no sound track (P1-09). */
@@ -927,6 +930,9 @@ class EditorPreview internal constructor(internal val session: PreviewSession) {
 sealed interface VideoEditorIntent {
     /** The editor made from a photo (Make it a video meme) has finished arriving: the Meme sounds sheet opens by itself. */
     data object ArrivedFromPhoto : VideoEditorIntent
+
+    /** The editor opened from the Template screen (P4-05b) and has arrived: a toast says to press play. */
+    data object ArrivedFromTemplate : VideoEditorIntent
 
     /** The editor opened from the Sounds tab's Use flow (P3-15) and has arrived: its sound at 0:00 bonks once and the phone ticks. */
     data object ArrivedWithSound : VideoEditorIntent

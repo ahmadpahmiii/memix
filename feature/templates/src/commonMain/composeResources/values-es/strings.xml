@@ -50,4 +50,27 @@
         <item quantity="one">%1$d plantilla</item>
         <item quantity="other">%1$d plantillas</item>
     </plurals>
+    <string name="templates_slots_clips">Tus clips</string>
+    <string name="templates_slots_photo">Tu foto</string>
+    <string name="templates_slots_text">Tu texto</string>
+    <string name="templates_slot_kind_video">Vídeo</string>
+    <string name="templates_slot_kind_photo">Foto</string>
+    <string name="templates_slot_kind_any">Vídeo o foto</string>
+    <string name="templates_slot_meta">%1$s · %2$s</string>
+    <string name="templates_slot_change">Toca para cambiar</string>
+    <string name="templates_slot_short">Este clip es más corto que el hueco. Se queda en el último fotograma.</string>
+    <string name="templates_slot_long">Solo se usan los primeros %1$s. Puedes recortarlo en el editor.</string>
+    <string name="templates_slot_failed">Ese archivo no funcionó. Elige otro.</string>
+    <string name="templates_fill_missing">Rellena todos los huecos de clips primero.</string>
+    <string name="templates_open_editor">Abrir en el editor</string>
+    <string name="templates_getting">Obteniendo la plantilla… %1$d%%</string>
+    <string name="templates_offline_assets">Conéctate a internet una vez para descargar esta plantilla.</string>
+    <string name="templates_assets_failed">No se pudo obtener esta plantilla. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="templates_open_failed">No se pudo abrir esta plantilla. Inténtalo de nuevo.</string>
+    <string name="templates_storage_full">No hay espacio suficiente. Libera algo e inténtalo de nuevo.</string>
+    <string name="a11y_template_ready">Plantilla lista</string>
+    <string name="a11y_template_slot">%1$s, hueco %2$d de %3$d, %4$s</string>
+    <string name="a11y_slot_empty">Vacío</string>
+    <string name="a11y_slot_filled">Lleno</string>
+    <string name="a11y_template_caption_field">%1$s, %2$d de %3$d caracteres</string>
 </resources>

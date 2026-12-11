@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,6 +28,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,10 +56,16 @@ import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.Text
 import app.memix.core.designsystem.component.Button
 import app.memix.core.designsystem.component.ButtonVariant
+import app.memix.core.designsystem.component.FadingToast
 import app.memix.core.designsystem.component.IconButton
+import app.memix.core.designsystem.component.Toast
 import app.memix.core.domain.template.TemplatePreviewPlayer
 import app.memix.core.domain.template.TemplatePreviewState
+import app.memix.core.model.project.ProjectType
 import app.memix.core.model.template.TemplateSide
+import app.memix.feature.mediaimport.ImportWording
+import app.memix.feature.mediaimport.ProjectImportSheet
+import kotlinx.coroutines.flow.Flow
 import app.memix.core.ui.EmptyState
 import app.memix.core.ui.appLanguageCode
 import app.memix.core.ui.soundLengthText
@@ -81,6 +90,10 @@ import memix.feature.templates.generated.resources.templates_summary_captions
 import memix.feature.templates.generated.resources.templates_summary_clips
 import memix.feature.templates.generated.resources.templates_summary_photos
 import memix.feature.templates.generated.resources.templates_gone_action
+import memix.feature.templates.generated.resources.templates_fill_missing
+import memix.feature.templates.generated.resources.templates_offline_assets
+import memix.feature.templates.generated.resources.templates_open_failed
+import memix.feature.templates.generated.resources.templates_storage_full
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -91,16 +104,20 @@ private const val VIDEO_RATIO = 9f / 16f
 private const val PHOTO_RATIO = 4f / 5f
 
 /**
- * The Template screen, 05a part (spec P4-05 → The Template screen): the muted looping preview, the facts and the credit. The slot area
- * and the Open in editor button are P4-05b. [previewSurface] is the engine's picture of the player, handed in by the composition root.
+ * The Template screen (spec P4-05 → The Template screen): the muted looping preview and the facts, then the slots the user fills and the pinned
+ * Open in editor button. [previewSurface] is the engine's picture of the player, handed in by the composition root, which also opens the system
+ * picker for [TemplateUiState.pickRequest] and the phone's storage screen ([onFreeUpSpace]). [events] brings the editor's opening ([onOpenEditor]).
  */
 @Composable
 fun TemplateScreen(
     state: TemplateUiState,
     preview: StateFlow<TemplatePreviewPlayer?>,
+    events: Flow<TemplateEvent>,
     reduceMotion: Boolean,
     onIntent: (TemplateIntent) -> Unit,
     onBack: () -> Unit,
+    onOpenEditor: (projectId: String, type: ProjectType) -> Unit,
+    onFreeUpSpace: (requestedBytes: Long) -> Unit,
     previewSurface: @Composable (TemplatePreviewPlayer, Modifier) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -110,15 +127,49 @@ fun TemplateScreen(
     LaunchedEffect(detail?.previewUrl, reduceMotion) {
         if (detail?.previewUrl != null) onIntent(TemplateIntent.StartPreview(startPlaying = !reduceMotion))
     }
-    Column(modifier.fillMaxSize().background(MemixColors.canvas).windowInsetsPadding(WindowInsets.statusBars)) {
-        TopBar(detail?.name?.inLanguage(appLanguageCode()).orEmpty(), onBack)
-        if (detail != null) {
-            Ready(detail, preview, onIntent, previewSurface)
-        } else {
-            Unavailable(state.status, onIntent, onBack)
+    val requesters = remember(state.slots.media.map { it.id }) { state.slots.media.associate { it.id to BringIntoViewRequester() } }
+    val currentOnOpenEditor by rememberUpdatedState(onOpenEditor)
+    LaunchedEffect(events, requesters) {
+        events.collect { event ->
+            when (event) {
+                is TemplateEvent.OpenEditor -> currentOnOpenEditor(event.projectId, event.type)
+                is TemplateEvent.ScrollToSlot -> requesters[event.slotId]?.bringIntoView()
+            }
+        }
+    }
+    Box(modifier.fillMaxSize().background(MemixColors.canvas).windowInsetsPadding(WindowInsets.statusBars)) {
+        Column(Modifier.fillMaxSize()) {
+            TopBar(detail?.name?.inLanguage(appLanguageCode()).orEmpty(), onBack)
+            if (detail != null) {
+                Ready(detail, state, requesters, preview, onIntent, previewSurface)
+            } else {
+                Unavailable(state.status, onIntent, onBack)
+            }
+        }
+        FadingToast(state.toast, Modifier.align(Alignment.TopCenter).padding(top = MemixSize.navRowHeight, start = MemixSpacing.space4, end = MemixSpacing.space4)) { toast ->
+            Toast(templateToastText(toast))
+        }
+        state.importUi?.let { importUi ->
+            ProjectImportSheet(
+                importUi,
+                ImportWording.MEDIA,
+                onIntent = { onIntent(TemplateIntent.Import(it)) },
+                onPickAgain = { onIntent(TemplateIntent.PickAgain) },
+                onFreeUpSpace = onFreeUpSpace,
+            )
         }
     }
 }
+
+@Composable
+private fun templateToastText(toast: TemplateToast): String = stringResource(
+    when (toast) {
+        TemplateToast.FILL_MISSING -> Res.string.templates_fill_missing
+        TemplateToast.OFFLINE_ASSETS -> Res.string.templates_offline_assets
+        TemplateToast.OPEN_FAILED -> Res.string.templates_open_failed
+        TemplateToast.STORAGE_FULL -> Res.string.templates_storage_full
+    },
+)
 
 @Composable
 private fun TopBar(title: String, onBack: () -> Unit) {
@@ -131,18 +182,28 @@ private fun TopBar(title: String, onBack: () -> Unit) {
 @Composable
 private fun Ready(
     detail: TemplateDetailUi,
+    state: TemplateUiState,
+    requesters: Map<String, BringIntoViewRequester>,
     preview: StateFlow<TemplatePreviewPlayer?>,
     onIntent: (TemplateIntent) -> Unit,
     previewSurface: @Composable (TemplatePreviewPlayer, Modifier) -> Unit,
 ) {
-    // The scrolling column has no height of its own, so the band's share is taken from the viewport out here (plus the top bar: the spec's 45% is of the window).
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val bandMaxHeight = (maxHeight + MemixSize.navRowHeight) * PREVIEW_MAX_HEIGHT_SHARE
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            val player by preview.collectAsStateWithLifecycle()
-            PreviewBand(detail, player, bandMaxHeight, onIntent, previewSurface)
-            Facts(detail)
+    // The page above the bar rides over the keyboard (the bar stays pinned above it); a focused field scrolls into view by itself.
+    Column(Modifier.fillMaxSize().imePadding()) {
+        // The scrolling column has no height of its own, so the band's share is taken from the viewport out here (plus the top bar: the spec's 45% is of the window).
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val bandMaxHeight = (maxHeight + MemixSize.navRowHeight) * PREVIEW_MAX_HEIGHT_SHARE
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                val player by preview.collectAsStateWithLifecycle()
+                PreviewBand(detail, player, bandMaxHeight, onIntent, previewSurface)
+                Facts(detail)
+                Column(Modifier.padding(horizontal = MemixSpacing.space4), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space4)) {
+                    MediaSlotArea(state.slots, requesters, onPick = { onIntent(TemplateIntent.PickSlot(it)) })
+                    CaptionSlotArea(state.slots, onCaption = { slotId, text -> onIntent(TemplateIntent.CaptionChanged(slotId, text)) })
+                }
+            }
         }
+        OpenBar(state.button, onClick = { onIntent(TemplateIntent.OpenInEditor) })
     }
 }
 

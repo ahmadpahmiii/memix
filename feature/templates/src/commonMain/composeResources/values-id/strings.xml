@@ -46,4 +46,27 @@
     <plurals name="templates_count">
         <item quantity="other">%1$d template</item>
     </plurals>
+    <string name="templates_slots_clips">Klipmu</string>
+    <string name="templates_slots_photo">Fotomu</string>
+    <string name="templates_slots_text">Teksmu</string>
+    <string name="templates_slot_kind_video">Video</string>
+    <string name="templates_slot_kind_photo">Foto</string>
+    <string name="templates_slot_kind_any">Video atau foto</string>
+    <string name="templates_slot_meta">%1$s · %2$s</string>
+    <string name="templates_slot_change">Ketuk untuk ganti</string>
+    <string name="templates_slot_short">Klip ini lebih pendek dari slot. Frame terakhir ditahan.</string>
+    <string name="templates_slot_long">Hanya %1$s pertama yang dipakai. Bisa dipangkas di editor.</string>
+    <string name="templates_slot_failed">File itu tidak bisa dipakai. Pilih yang lain.</string>
+    <string name="templates_fill_missing">Isi semua slot klip dulu.</string>
+    <string name="templates_open_editor">Buka di editor</string>
+    <string name="templates_getting">Mengambil template… %1$d%%</string>
+    <string name="templates_offline_assets">Sambungkan internet sekali untuk mengunduh template ini.</string>
+    <string name="templates_assets_failed">Template gagal diambil. Periksa koneksi lalu coba lagi.</string>
+    <string name="templates_open_failed">Template gagal dibuka. Coba lagi.</string>
+    <string name="templates_storage_full">Ruang tidak cukup. Kosongkan sebagian lalu coba lagi.</string>
+    <string name="a11y_template_ready">Template siap</string>
+    <string name="a11y_template_slot">%1$s, slot %2$d dari %3$d, %4$s</string>
+    <string name="a11y_slot_empty">Kosong</string>
+    <string name="a11y_slot_filled">Terisi</string>
+    <string name="a11y_template_caption_field">%1$s, %2$d dari %3$d karakter</string>
 </resources>
