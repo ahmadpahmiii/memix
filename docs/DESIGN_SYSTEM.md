@@ -454,7 +454,7 @@ Fixed sizes used across screens (dp on Android).
 | `sound-disc-size` | `MemixSize.soundDiscSize` | `40px` | Visible diameter of a sound's play disc (SoundRow) and of the Sounds loading rows' placeholder disc, inside a `touch-target` square so the tap area stays 48px. |
 | `sound-add-size` | `MemixSize.soundAddSize` | `36px` | Visible side of a SoundRow's blue add block (`radius-md`, `on-primary` plus), inside a `touch-target` square so the tap area stays 48px. Pairs with `sound-disc-size`. |
 | `layer-thumb-size` | `MemixSize.layerThumbSize` | `40px` | Square thumbnail at the start of a LayerRow in the photo editor's Layers panel (P2-01), `radius-sm`, the layer's picture fitted inside. The row is at least this plus `space-2` above and below, 56px. |
-| `pack-row-height` | `MemixSize.packRowHeight` | `72px` | Minimum height of a row on the WhatsApp Packs screen (P2-09): tray 48px, name and count; grows with text at large font. |
+| `pack-row-height` | `MemixSize.packRowHeight` | `72px` | Minimum height of a row on the WhatsApp Packs screen (P2-09) and of a clip-slot row on the Template screen (P4-05b): a 48 to 56px thumbnail, name and a second line; grows with text at large font. |
 | `emoji-row-height` | `MemixSize.emojiRowHeight` | `64px` | Minimum height of a sticker row in the Emojis sheet's list pane (P2-09). |
 | `pack-tray-size` | `MemixSize.packTraySize` | `96px` | The pack's tray picture on the Added screen (P2-09), `surface-raised`, `radius-lg`. |
 | `grid-tile-min` | `MemixSize.gridTileMin` | `96px` | Minimum sticker tile width in the Stickers sheet and the pack builder grids (3 columns at 360 dp); never below `touch-target`. |
