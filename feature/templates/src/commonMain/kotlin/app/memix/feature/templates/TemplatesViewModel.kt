@@ -54,6 +54,11 @@ class TemplatesViewModel(
     private var trendingJob: Job? = null
     private var categoriesJob: Job? = null
 
+    /** The side's All list, always watched, so a category chip with no template on this side can be left out. */
+    private var everything = TemplateFeedContent.NotLoaded
+    private var everythingSettled = false
+    private var everythingJob: Job? = null
+
     private var activeFeed: TemplateFeed.Latest? = null
     private var latest = TemplateFeedContent.NotLoaded
     private var latestFailure: AppError? = null
@@ -112,12 +117,15 @@ class TemplatesViewModel(
         val side = state.value.side
         categoriesJob?.cancel()
         trendingJob?.cancel()
+        everythingJob?.cancel()
         feedJob?.cancel()
         moreJob?.cancel()
         categories = emptyList()
         trending = TemplateFeedContent.NotLoaded
         trendingSettled = false
         trendingOffline = false
+        everything = TemplateFeedContent.NotLoaded
+        everythingSettled = false
         activeFeed = null
         resetLatest()
         lastResultCount = null
@@ -126,6 +134,14 @@ class TemplatesViewModel(
         categoriesJob = viewModelScope.launch {
             launch { observeCategories(side).collect { categories = it; render() } }
             refreshCategories(force)
+        }
+        val everythingFeed = TemplateFeed.Latest(side, regionCode)
+        everythingJob = viewModelScope.launch {
+            launch { observeFeed(everythingFeed).collect { everything = it; if (it.loadedPages > 0) everythingSettled = true; render() } }
+            loadFeedPage(everythingFeed, pageIndex = 0, force = force)
+            // Offline and never saved: no way to know which categories are empty, so they all show.
+            everythingSettled = true
+            render()
         }
         val trendingFeed = TemplateFeed.Trending(side, regionCode)
         trendingJob = viewModelScope.launch {
@@ -255,7 +271,7 @@ class TemplatesViewModel(
         }
         // Spoken once per chip or side: later pages joining the list say nothing.
         if (loaded && lastResultCount == null) lastResultCount = content.templates.size
-        val chips = if (trendingSettled) chipRow(side).toImmutableList() else persistentListOf()
+        val chips = if (trendingSettled && everythingSettled) chipRow(side).toImmutableList() else persistentListOf()
         val cards = content.templates.map { it.toCard() }.toImmutableList()
         val footer = when {
             loadingMore -> TemplatesFooter.LOADING_MORE
@@ -271,7 +287,10 @@ class TemplatesViewModel(
     private fun chipRow(side: TemplateSide): List<TemplateChip> = buildList {
         if (trending.templates.isNotEmpty()) add(TemplateChip.Trending)
         add(TemplateChip.All)
-        categories.filter { it.isFor(side) }.forEach { add(TemplateChip.Category(it.id, it.name)) }
+        // A category with no template on this side is left out once the whole All list is known (spec: chips come from the data).
+        val present = everything.templates.mapTo(HashSet()) { it.categoryId }
+        val allKnown = everything.endReached
+        categories.filter { it.isFor(side) && (!allKnown || it.id in present) }.forEach { add(TemplateChip.Category(it.id, it.name)) }
     }
 
     private fun Template.toCard() = TemplateCardUi(

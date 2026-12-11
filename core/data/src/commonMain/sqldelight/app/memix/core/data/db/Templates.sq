@@ -77,6 +77,9 @@ SELECT id, kind, title_json, category_id, poster_path, preview_path, asset_paths
 FROM template
 WHERE id = :id;
 
+touchTemplate:
+UPDATE template SET fetched_at_epoch_us = :fetchedAtEpochUs WHERE id = :id;
+
 selectTemplateFetchedAt:
 SELECT fetched_at_epoch_us FROM template WHERE id = :id;
 

@@ -7,6 +7,7 @@ import app.memix.core.domain.template.ObserveTemplateUseCase
 import app.memix.core.domain.template.OpenTemplatePreviewUseCase
 import app.memix.core.domain.template.RefreshTemplateUseCase
 import app.memix.core.domain.template.TemplatePreviewPlayer
+import app.memix.core.model.template.SlotMedia
 import app.memix.core.model.template.Template
 import app.memix.core.ui.MemixViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +33,8 @@ class TemplateViewModel(
     private var saved: Template? = null
     private var refreshFailure: AppError? = null
     private var startPlayingWanted: Boolean? = null
+    private var previewStopped = false
+    private var resumeAtMs = 0L
 
     init {
         addCloseable(AutoCloseable { mutablePreview.value?.close() })
@@ -53,7 +56,8 @@ class TemplateViewModel(
             }
             TemplateIntent.TogglePreview -> mutablePreview.value?.togglePlayback()
             TemplateIntent.ToggleSound -> mutablePreview.value?.toggleMuted()
-            TemplateIntent.PausePreview -> mutablePreview.value?.pause()
+            TemplateIntent.StopPreview -> stopPreview()
+            TemplateIntent.ResumePreview -> resumePreview()
             TemplateIntent.Retry -> refresh(force = true)
         }
     }
@@ -68,8 +72,23 @@ class TemplateViewModel(
     private fun openPreviewIfWanted() {
         val startPlaying = startPlayingWanted ?: return
         val url = saved?.previewUrl ?: return
-        if (mutablePreview.value != null) return
+        if (mutablePreview.value != null || previewStopped) return
         mutablePreview.value = openPreview(url, startPlaying)
+    }
+
+    private fun stopPreview() {
+        val player = mutablePreview.value ?: return
+        resumeAtMs = player.positionMs()
+        player.close()
+        mutablePreview.value = null
+        previewStopped = true
+    }
+
+    private fun resumePreview() {
+        if (!previewStopped) return
+        previewStopped = false
+        val url = saved?.previewUrl ?: return
+        mutablePreview.value = openPreview(url, startPlaying = false, startPositionMs = resumeAtMs)
     }
 
     private fun render() {
@@ -90,6 +109,7 @@ class TemplateViewModel(
         kind = kind,
         durationMs = spec.durationMs,
         clipCount = spec.mediaSlots.size,
+        photoSlotsOnly = spec.mediaSlots.isNotEmpty() && spec.mediaSlots.all { it.accepts == SlotMedia.PHOTO },
         captionCount = spec.captionSlots.size,
         credit = credit,
         posterUrl = posterUrl,

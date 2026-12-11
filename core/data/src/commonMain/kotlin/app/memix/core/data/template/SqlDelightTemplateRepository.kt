@@ -122,8 +122,12 @@ internal class SqlDelightTemplateRepository(
         val savedAt = queries.selectTemplateFetchedAt(id).executeAsOneOrNull()
         if (!force && isFresh(savedAt, CatalogRefreshRules.templateDetail)) return@runOnIo Outcome.Success(Unit)
         val found = remote.templatesByIds(listOf(id), kinds = null).firstOrNull { it.id == id }
-            // Not listed any more (switched off, or a version this app can't read): the saved copy stays as it is.
-            ?: return@runOnIo Outcome.Failure(AppError.NotFound)
+            // Not listed any more (switched off, or a version this app can't read): the saved copy stays as it is, and is
+            // stamped now so a refresh that is not forced doesn't ask the network again on every open.
+            ?: run {
+                queries.touchTemplate(clock.nowEpochUs(), id)
+                return@runOnIo Outcome.Failure(AppError.NotFound)
+            }
         insertTemplate(found)
         Outcome.Success(Unit)
     }
@@ -204,7 +208,8 @@ internal class SqlDelightTemplateRepository(
 
     private fun contentOf(feed: TemplateFeed, templates: List<Template>, pages: List<SelectTemplateFeedPages>): TemplateFeedContent {
         // Trending is filtered here, from its one saved list, so the chips work offline and need no request.
-        val shown = if (feed is TemplateFeed.Trending && feed.categoryId != null) templates.filter { it.categoryId == feed.categoryId } else templates
+        val unique = templates.distinctBy { it.id }
+        val shown = if (feed is TemplateFeed.Trending && feed.categoryId != null) unique.filter { it.categoryId == feed.categoryId } else unique
         return TemplateFeedContent(templates = shown, loadedPages = pages.size, endReached = pages.lastOrNull()?.is_last == 1L)
     }
 

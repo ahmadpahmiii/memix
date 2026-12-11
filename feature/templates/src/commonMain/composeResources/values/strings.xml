@@ -21,7 +21,8 @@
     <string name="templates_retry">Try again</string>
     <string name="templates_more_failed">Couldn't load more.</string>
     <string name="templates_gone_title">This template isn't available</string>
-    <string name="templates_gone_body">It was taken down. Pick another one from Templates.</string>
+    <string name="templates_gone_body">It was removed. Pick another one in Templates.</string>
+    <string name="templates_gone_action">See templates</string>
     <string name="templates_preview_offline">Preview needs the internet.</string>
     <string name="templates_credit">By %1$s</string>
     <string name="templates_back_a11y">Back</string>
@@ -40,6 +41,10 @@
     <plurals name="templates_summary_captions">
         <item quantity="one">%1$d caption</item>
         <item quantity="other">%1$d captions</item>
+    </plurals>
+    <plurals name="templates_summary_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
     </plurals>
     <plurals name="templates_count">
         <item quantity="one">%1$d template</item>

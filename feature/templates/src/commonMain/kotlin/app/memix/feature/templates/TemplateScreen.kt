@@ -79,6 +79,8 @@ import memix.feature.templates.generated.resources.templates_preview_offline
 import memix.feature.templates.generated.resources.templates_retry
 import memix.feature.templates.generated.resources.templates_summary_captions
 import memix.feature.templates.generated.resources.templates_summary_clips
+import memix.feature.templates.generated.resources.templates_summary_photos
+import memix.feature.templates.generated.resources.templates_gone_action
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -103,7 +105,8 @@ fun TemplateScreen(
     modifier: Modifier = Modifier,
 ) {
     val detail = state.detail
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { onIntent(TemplateIntent.PausePreview) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { onIntent(TemplateIntent.StopPreview) }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { onIntent(TemplateIntent.ResumePreview) }
     LaunchedEffect(detail?.previewUrl, reduceMotion) {
         if (detail?.previewUrl != null) onIntent(TemplateIntent.StartPreview(startPlaying = !reduceMotion))
     }
@@ -112,7 +115,7 @@ fun TemplateScreen(
         if (detail != null) {
             Ready(detail, preview, onIntent, previewSurface)
         } else {
-            Unavailable(state.status, onIntent)
+            Unavailable(state.status, onIntent, onBack)
         }
     }
 }
@@ -228,7 +231,11 @@ private fun Facts(detail: TemplateDetailUi) {
     Column(Modifier.fillMaxWidth().padding(MemixSpacing.space4), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space2)) {
         Text(detail.name.inLanguage(appLanguageCode()), MemixTheme.type.titleL)
         val typeWord = templateKindLabel(detail.kind)
-        val clips = if (detail.clipCount > 0) pluralStringResource(Res.plurals.templates_summary_clips, detail.clipCount, detail.clipCount) else null
+        val clips = when {
+            detail.clipCount == 0 -> null
+            detail.photoSlotsOnly -> pluralStringResource(Res.plurals.templates_summary_photos, detail.clipCount, detail.clipCount)
+            else -> pluralStringResource(Res.plurals.templates_summary_clips, detail.clipCount, detail.clipCount)
+        }
         val captions = if (detail.captionCount > 0) pluralStringResource(Res.plurals.templates_summary_captions, detail.captionCount, detail.captionCount) else null
         val duration = detail.durationMs?.let { soundLengthText(it * MICROS_PER_MILLI) }
         val labelStyle = MemixTheme.type.label.copy(color = MemixColors.textSecondary)
@@ -251,13 +258,17 @@ private fun Facts(detail: TemplateDetailUi) {
 }
 
 @Composable
-private fun Unavailable(status: TemplateStatus, onIntent: (TemplateIntent) -> Unit) {
+private fun Unavailable(status: TemplateStatus, onIntent: (TemplateIntent) -> Unit, onBack: () -> Unit) {
     val retry: @Composable () -> Unit = {
         Button(stringResource(Res.string.templates_retry), { onIntent(TemplateIntent.Retry) }, variant = ButtonVariant.Primary)
     }
     when (status) {
         TemplateStatus.LOADING, TemplateStatus.READY -> Unit
-        TemplateStatus.GONE -> EmptyState(stringResource(Res.string.templates_gone_title), stringResource(Res.string.templates_gone_body))
+        TemplateStatus.GONE -> EmptyState(
+            stringResource(Res.string.templates_gone_title),
+            stringResource(Res.string.templates_gone_body),
+            action = { Button(stringResource(Res.string.templates_gone_action), onBack, variant = ButtonVariant.Primary) },
+        )
         TemplateStatus.OFFLINE -> EmptyState(stringResource(Res.string.templates_offline_title), stringResource(Res.string.templates_offline_body), action = retry)
         TemplateStatus.FAILED -> EmptyState(stringResource(Res.string.templates_error_title), stringResource(Res.string.templates_error_body), action = retry)
     }

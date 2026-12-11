@@ -21,7 +21,8 @@
     <string name="templates_retry">फिर कोशिश करें</string>
     <string name="templates_more_failed">और लोड नहीं हुए।</string>
     <string name="templates_gone_title">यह टेम्पलेट उपलब्ध नहीं है</string>
-    <string name="templates_gone_body">इसे हटा दिया गया है। टेम्पलेट में से कोई और चुनें।</string>
+    <string name="templates_gone_body">इसे हटा दिया गया है। टेम्पलेट टैब से कोई और चुनें।</string>
+    <string name="templates_gone_action">टेम्पलेट देखें</string>
     <string name="templates_preview_offline">प्रीव्यू के लिए इंटरनेट चाहिए।</string>
     <string name="templates_credit">%1$s द्वारा</string>
     <string name="templates_back_a11y">वापस</string>
@@ -40,6 +41,10 @@
     <plurals name="templates_summary_captions">
         <item quantity="one">%1$d कैप्शन</item>
         <item quantity="other">%1$d कैप्शन</item>
+    </plurals>
+    <plurals name="templates_summary_photos">
+        <item quantity="one">%1$d फ़ोटो</item>
+        <item quantity="other">%1$d फ़ोटो</item>
     </plurals>
     <plurals name="templates_count">
         <item quantity="one">%1$d टेम्पलेट</item>

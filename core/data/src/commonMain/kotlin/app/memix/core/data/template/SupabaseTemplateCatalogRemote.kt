@@ -65,6 +65,8 @@ internal class SupabaseTemplateCatalogRemote(
                     if (categoryId != null) eq("category_id", categoryId)
                 }
                 order("created_at", Order.DESCENDING)
+                // A tiebreaker: rows made in one batch share created_at, and page boundaries must not move between requests.
+                order("id", Order.ASCENDING)
                 range(offset.toLong() until (offset + limit).toLong())
             }
             .decodeList<JsonObject>()

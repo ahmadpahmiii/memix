@@ -27,6 +27,9 @@ interface TemplatePreviewPlayer : AutoCloseable {
 
     fun toggleMuted()
 
+    /** Where it is in the file, so a player released while the screen is covered can come back to the same place. */
+    fun positionMs(): Long
+
     companion object {
         /** Loops before it pauses on the first frame (WCAG 2.2.2: moving content has a stop). */
         const val LOOP_COUNT = 3
@@ -35,11 +38,12 @@ interface TemplatePreviewPlayer : AutoCloseable {
 
 /** Platform side of the preview. The file is read through a cache on the phone, so a preview played once plays offline. */
 interface TemplatePreviewPlayers {
-    /** Opens [url] muted; starts playing at once when [startPlaying], else waits paused on the first frame. */
-    fun open(url: String, startPlaying: Boolean): TemplatePreviewPlayer
+    /** Opens [url] muted at [startPositionMs]; starts playing at once when [startPlaying], else waits paused on that frame. */
+    fun open(url: String, startPlaying: Boolean, startPositionMs: Long = 0L): TemplatePreviewPlayer
 }
 
 /** Opens the preview player of one template; the caller closes it. */
 class OpenTemplatePreviewUseCase(private val players: TemplatePreviewPlayers) {
-    operator fun invoke(url: String, startPlaying: Boolean): TemplatePreviewPlayer = players.open(url, startPlaying)
+    operator fun invoke(url: String, startPlaying: Boolean, startPositionMs: Long = 0L): TemplatePreviewPlayer =
+        players.open(url, startPlaying, startPositionMs)
 }

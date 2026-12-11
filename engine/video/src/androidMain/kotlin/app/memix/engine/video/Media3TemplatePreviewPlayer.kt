@@ -38,8 +38,8 @@ internal class AndroidTemplatePreviewPlayers(private val context: Context, priva
         CacheDataSource.Factory().setCache(cache).setUpstreamDataSourceFactory(DefaultHttpDataSource.Factory())
     }
 
-    override fun open(url: String, startPlaying: Boolean): TemplatePreviewPlayer =
-        Media3TemplatePreviewPlayer(context, url, startPlaying, DataSource.Factory { cachedDataSources.createDataSource() }, logger)
+    override fun open(url: String, startPlaying: Boolean, startPositionMs: Long): TemplatePreviewPlayer =
+        Media3TemplatePreviewPlayer(context, url, startPlaying, startPositionMs, DataSource.Factory { cachedDataSources.createDataSource() }, logger)
 
     private companion object {
         const val CACHE_FOLDER = "template-previews"
@@ -54,6 +54,7 @@ internal class Media3TemplatePreviewPlayer(
     context: Context,
     url: String,
     startPlaying: Boolean,
+    startPositionMs: Long,
     dataSources: DataSource.Factory,
     private val logger: Logger,
 ) : TemplatePreviewPlayer {
@@ -84,7 +85,7 @@ internal class Media3TemplatePreviewPlayer(
     init {
         player.volume = 0f
         player.addListener(listener)
-        player.setMediaItem(MediaItem.fromUri(Uri.parse(url)))
+        player.setMediaItem(MediaItem.fromUri(Uri.parse(url)), startPositionMs)
         player.playWhenReady = startPlaying
         player.prepare()
     }
@@ -96,6 +97,8 @@ internal class Media3TemplatePreviewPlayer(
     }
 
     override fun pause() = player.pause()
+
+    override fun positionMs(): Long = player.currentPosition
 
     override fun toggleMuted() {
         val muted = !mutableState.value.muted

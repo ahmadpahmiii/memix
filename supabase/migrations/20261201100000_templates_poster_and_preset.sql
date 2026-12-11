@@ -63,6 +63,8 @@ language sql immutable set search_path = '' as $$
              and (jsonb_typeof(slot -> 'sample') is distinct from 'object' or coalesce(not (slot -> 'sample' ? 'en'), true)))
     ), false);
 $$;
+-- Only the table constraint calls it; nobody needs to run it through the API.
+revoke execute on function public.template_preset_valid(jsonb) from public, anon, authenticated;
 
 alter table public.templates
   add constraint templates_preset_shape check (public.template_preset_valid(preset)) not valid,

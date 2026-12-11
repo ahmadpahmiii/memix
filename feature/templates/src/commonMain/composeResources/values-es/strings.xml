@@ -22,6 +22,7 @@
     <string name="templates_more_failed">No se pudieron cargar más.</string>
     <string name="templates_gone_title">Esta plantilla no está disponible</string>
     <string name="templates_gone_body">Se retiró. Elige otra en Plantillas.</string>
+    <string name="templates_gone_action">Ver plantillas</string>
     <string name="templates_preview_offline">La vista previa necesita internet.</string>
     <string name="templates_credit">De %1$s</string>
     <string name="templates_back_a11y">Atrás</string>
@@ -40,6 +41,10 @@
     <plurals name="templates_summary_captions">
         <item quantity="one">%1$d texto</item>
         <item quantity="other">%1$d textos</item>
+    </plurals>
+    <plurals name="templates_summary_photos">
+        <item quantity="one">%1$d foto</item>
+        <item quantity="other">%1$d fotos</item>
     </plurals>
     <plurals name="templates_count">
         <item quantity="one">%1$d plantilla</item>

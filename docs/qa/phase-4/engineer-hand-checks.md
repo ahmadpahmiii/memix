@@ -663,10 +663,14 @@ Spec `docs/ux/specs/P4-05-templates.md`; notes in `docs/TECHNICAL_DESIGN.md` →
 8. **Memory.** LeakCanary and the profiler: switch sides and chips, open and close five templates: the preview player is released each time (no ExoPlayer left), memory flat. The R8 release build runs Coil and Ktor (posters load): not verified in this session.
 9. **TalkBack and 200% font.** Heading, switch, chips ("Trending, selected"), cards read "name, type, length"; the result count is spoken when a chip changes; Spanish and Hindi at 200%: nothing is cut off apart from the notes under Known limits.
 10. **Analytics.** `adb logcat -s MemixAnalytics` (debug): a card tap logs `template_open {template_id, type}` once.
+11. **Offline posters under R8 (benchmark build, for the End-of-build QA list).** Load a real poster online (a real catalog row), go offline, force-stop, reopen the tab: the poster still shows. This also proves Coil and Ktor survive R8.
+12. **Preview player release.** Open a template, press Home (or open the editor over it): the ExoPlayer is released at once (no decoder held; `adb shell dumpsys media.codec` shows none from Memix); back to the screen: it returns paused at the same place.
+13. **Chips from data.** Photo side with no photo templates in a category: that chip is not shown; with more than 30 templates every category with one shows.
+14. **TalkBack card.** A card is read once ("name, type, length"), not name and badge words again.
 
 ### Known limits
 - The grid does not cross-fade when a chip changes (spec Motion: 200 ms); it swaps at once.
 - A category chip stays even if it has no templates (the CMS decides the list); the empty-category line covers it.
 - A failed refresh with rows on screen and a non-offline error is silent (no toast).
-- At 200% font the type badge on a narrow card ends in an ellipsis ("Green..." ) and the Spanish heading "PLANTILLAS" breaks mid-word: for the designer.
+- At 200% font the Hindi heading still leaves a gap of about 50 dp above the switch (the Latin headings are fixed); the card badge wraps to two lines.
 - iOS: the preview is a stub (poster and "needs the internet"); not compiled here (no macOS).

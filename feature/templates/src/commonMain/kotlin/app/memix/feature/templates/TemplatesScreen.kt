@@ -29,6 +29,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.text.toUpperCase
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -36,7 +44,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import app.memix.core.designsystem.DisplayText
 import app.memix.core.designsystem.Icon
 import app.memix.core.designsystem.MemixColors
 import app.memix.core.designsystem.MemixIcons
@@ -81,12 +88,14 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val COLUMNS = 2
+private const val HEADING_MIN_SCALE = 0.6f
+private const val HEADING_SCALE_STEP = 0.1f
 private const val PLACEHOLDER_ROWS = 3
 private const val ROWS_AHEAD_TO_LOAD = 2
 private const val MICROS_PER_MILLI = 1_000L
 
-// Items before the card rows: the heading, then the pinned switch and chips.
-private const val HEADER_ITEMS = 2
+// Items before the card rows: the heading and the pinned switch and chips, plus the offline line when it shows.
+private const val BASE_HEADER_ITEMS = 2
 
 /**
  * The Templates tab (spec P4-05 → The Templates tab): the heading scrolls away, the Video/Photo switch and the chips stay pinned,
@@ -96,7 +105,7 @@ private const val HEADER_ITEMS = 2
 fun TemplatesScreen(state: TemplatesUiState, onIntent: (TemplatesIntent) -> Unit, modifier: Modifier = Modifier) {
     val listState = rememberLazyListState()
     val rows = remember(state.cards) { state.cards.chunked(COLUMNS) }
-    GridPaging(listState, rows.size, state.body, onLoadMore = { onIntent(TemplatesIntent.LoadMore) })
+    GridPaging(listState, rows.size, BASE_HEADER_ITEMS + if (state.offlineLine) 1 else 0, state.body, onLoadMore = { onIntent(TemplatesIntent.LoadMore) })
     LaunchedEffect(state.scrollResets) {
         // Back under the pinned header, not up to the heading.
         if (listState.firstVisibleItemIndex > 1) listState.scrollToItem(1)
@@ -131,21 +140,46 @@ fun TemplatesScreen(state: TemplatesUiState, onIntent: (TemplatesIntent) -> Unit
 
 /** Asks for the next page when the last card row is [ROWS_AHEAD_TO_LOAD] rows from the bottom of what is shown. */
 @Composable
-private fun GridPaging(listState: LazyListState, rowCount: Int, body: TemplatesBody, onLoadMore: () -> Unit) {
+private fun GridPaging(listState: LazyListState, rowCount: Int, headerItems: Int, body: TemplatesBody, onLoadMore: () -> Unit) {
     val currentOnLoadMore by rememberUpdatedState(onLoadMore)
-    LaunchedEffect(listState, rowCount, body) {
+    LaunchedEffect(listState, rowCount, headerItems, body) {
         if (body != TemplatesBody.CARDS) return@LaunchedEffect
         snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
-            .collect { lastVisible -> if (lastVisible >= HEADER_ITEMS + rowCount - 1 - ROWS_AHEAD_TO_LOAD) currentOnLoadMore() }
+            .collect { lastVisible -> if (lastVisible >= headerItems + rowCount - 1 - ROWS_AHEAD_TO_LOAD) currentOnLoadMore() }
     }
 }
 
 @Composable
 private fun Heading() {
-    DisplayText(
+    FittedHeading(
         stringResource(Res.string.templates_title),
         Modifier.padding(horizontal = MemixSpacing.space4).padding(top = MemixSpacing.space5, bottom = MemixSpacing.space2).semantics { heading() },
-        style = MemixTheme.type.displayXl,
+    )
+}
+
+/**
+ * The display-xl heading on one line. When the scaled size doesn't fit (a long word at 200% font) it shrinks in steps down to
+ * [HEADING_MIN_SCALE] and only then may wrap, at a space, never inside a word. Hindi trims the empty line space under its last line.
+ */
+@Composable
+private fun FittedHeading(text: String, modifier: Modifier) {
+    val style = MemixTheme.type.displayXl
+    var scale by remember(text, style) { mutableFloatStateOf(1f) }
+    val wraps = scale <= HEADING_MIN_SCALE
+    val trimmed = if (appLanguageCode() == "hi") LineHeightStyle(LineHeightStyle.Alignment.Top, LineHeightStyle.Trim.LastLineBottom) else null
+    BasicText(
+        text.toUpperCase(LocalLocale.current),
+        modifier,
+        style = style.copy(
+            color = MemixColors.text,
+            fontSize = style.fontSize * scale,
+            lineHeight = if (style.lineHeight.isSpecified) style.lineHeight * scale else style.lineHeight,
+            lineHeightStyle = trimmed ?: style.lineHeightStyle,
+        ),
+        maxLines = if (wraps) Int.MAX_VALUE else 1,
+        softWrap = wraps,
+        overflow = TextOverflow.Clip,
+        onTextLayout = { layout -> if (!wraps && layout.didOverflowWidth) scale = maxOf(HEADING_MIN_SCALE, scale - HEADING_SCALE_STEP) },
     )
 }
 
@@ -196,7 +230,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.cardRows(
     footer: TemplatesFooter,
     onIntent: (TemplatesIntent) -> Unit,
 ) {
-    items(rows.size, key = { rows[it].first().id }, contentType = { "cards" }) { index ->
+    items(rows.size, key = { index -> "${index}:${rows[index].joinToString(",") { it.id }}" }, contentType = { "cards" }) { index ->
         CardRow(rows[index], photoSide, onIntent)
     }
     when (footer) {

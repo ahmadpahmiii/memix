@@ -64,12 +64,13 @@ actual val videoEngineModule = module {
 
 // TODO(P7-05): AVPlayer over the cached preview file, muted, three plays. Until then the Template screen keeps the poster and says the preview needs the internet.
 private object UnavailableTemplatePreviewPlayers : TemplatePreviewPlayers {
-    override fun open(url: String, startPlaying: Boolean): TemplatePreviewPlayer = object : TemplatePreviewPlayer {
+    override fun open(url: String, startPlaying: Boolean, startPositionMs: Long): TemplatePreviewPlayer = object : TemplatePreviewPlayer {
         override val state: StateFlow<TemplatePreviewState> = MutableStateFlow(TemplatePreviewState(failed = true))
 
         override fun togglePlayback() = Unit
         override fun pause() = Unit
         override fun toggleMuted() = Unit
+        override fun positionMs(): Long = 0L
         override fun close() = Unit
     }
 }

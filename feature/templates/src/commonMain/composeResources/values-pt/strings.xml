@@ -22,6 +22,7 @@
     <string name="templates_more_failed">Não foi possível carregar mais.</string>
     <string name="templates_gone_title">Este modelo não está disponível</string>
     <string name="templates_gone_body">Ele foi removido. Escolha outro em Modelos.</string>
+    <string name="templates_gone_action">Ver modelos</string>
     <string name="templates_preview_offline">A prévia precisa de internet.</string>
     <string name="templates_credit">Por %1$s</string>
     <string name="templates_back_a11y">Voltar</string>
@@ -40,6 +41,10 @@
     <plurals name="templates_summary_captions">
         <item quantity="one">%1$d legenda</item>
         <item quantity="other">%1$d legendas</item>
+    </plurals>
+    <plurals name="templates_summary_photos">
+        <item quantity="one">%1$d foto</item>
+        <item quantity="other">%1$d fotos</item>
     </plurals>
     <plurals name="templates_count">
         <item quantity="one">%1$d modelo</item>

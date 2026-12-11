@@ -22,6 +22,7 @@
     <string name="templates_more_failed">Gagal memuat lagi.</string>
     <string name="templates_gone_title">Template ini tidak tersedia</string>
     <string name="templates_gone_body">Template ini sudah dihapus. Pilih yang lain di Template.</string>
+    <string name="templates_gone_action">Lihat template</string>
     <string name="templates_preview_offline">Pratinjau butuh internet.</string>
     <string name="templates_credit">Oleh %1$s</string>
     <string name="templates_back_a11y">Kembali</string>
@@ -38,6 +39,9 @@
     </plurals>
     <plurals name="templates_summary_captions">
         <item quantity="other">%1$d teks</item>
+    </plurals>
+    <plurals name="templates_summary_photos">
+        <item quantity="other">%1$d foto</item>
     </plurals>
     <plurals name="templates_count">
         <item quantity="other">%1$d template</item>

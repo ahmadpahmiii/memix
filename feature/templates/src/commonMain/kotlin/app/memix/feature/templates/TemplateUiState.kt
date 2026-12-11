@@ -24,6 +24,8 @@ data class TemplateDetailUi(
     val kind: TemplateKind,
     val durationMs: Long?,
     val clipCount: Int,
+    /** Every media slot takes photos only, so the summary says photos, not clips. */
+    val photoSlotsOnly: Boolean,
     val captionCount: Int,
     /** The attribution the license asks for; null when it asks for none (the screen then shows no credit line). */
     val credit: String?,
@@ -45,7 +47,10 @@ sealed interface TemplateIntent {
     data object TogglePreview : TemplateIntent
     data object ToggleSound : TemplateIntent
 
-    /** The app left the screen: the preview pauses. */
-    data object PausePreview : TemplateIntent
+    /** The screen is covered or the app left: the player is released (a hardware decoder is not held while nobody looks). */
+    data object StopPreview : TemplateIntent
+
+    /** The screen is visible again: the player comes back, paused, at the place it left. */
+    data object ResumePreview : TemplateIntent
     data object Retry : TemplateIntent
 }
