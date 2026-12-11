@@ -15,7 +15,9 @@ import app.memix.core.domain.catalog.RefreshSoundCategoriesUseCase
 import app.memix.core.domain.template.LoadTemplateFeedPageUseCase
 import app.memix.core.domain.template.ObserveTemplateCategoriesUseCase
 import app.memix.core.domain.template.ObserveTemplateFeedUseCase
+import app.memix.core.domain.template.LogTemplateOpenUseCase
 import app.memix.core.domain.template.ObserveTemplateUseCase
+import app.memix.core.domain.template.OpenTemplatePreviewUseCase
 import app.memix.core.domain.template.RefreshTemplateCategoriesUseCase
 import app.memix.core.domain.template.RefreshTemplateUseCase
 import app.memix.core.domain.catalog.SearchSoundsUseCase
@@ -137,6 +139,8 @@ import app.memix.feature.videoeditor.VideoEditorViewModel
 import app.memix.core.domain.sticker.StickerSheetUseCases
 import app.memix.feature.photoeditor.PhotoEditorViewModel
 import app.memix.feature.stickerpack.StickerPackViewModel
+import app.memix.feature.templates.TemplateViewModel
+import app.memix.feature.templates.TemplatesViewModel
 import app.memix.feature.mediaimport.MediaImportViewModel
 import app.memix.feature.mediaimport.PhotoMemeImportViewModel
 import app.memix.platform.services.platformServicesModule
@@ -223,6 +227,8 @@ private val appModule = module {
     factoryOf(::LoadTemplateFeedPageUseCase)
     factoryOf(::ObserveTemplateUseCase)
     factoryOf(::RefreshTemplateUseCase)
+    factoryOf(::OpenTemplatePreviewUseCase)
+    factoryOf(::LogTemplateOpenUseCase)
     factoryOf(::ObserveSoundFeedUseCase)
     factoryOf(::LoadSoundFeedPageUseCase)
     factoryOf(::SearchSoundsUseCase)
@@ -293,6 +299,8 @@ private val appModule = module {
     factoryOf(::MakeVideoMemeUseCase)
     factoryOf(::VideoMemeNoteUseCase)
     viewModelOf(::HomeViewModel)
+    viewModelOf(::TemplatesViewModel)
+    viewModel { (templateId: String) -> TemplateViewModel(templateId, get(), get(), get()) }
     viewModelOf(::RegionSheetViewModel)
     singleOf(::SoundsTabExit)
     // The last tab the editor's sound picker showed this run (P3-05).

@@ -33,3 +33,5 @@ import kotlinx.serialization.Serializable
  * canvas has a photo, which decides the action of the "you need 3 stickers" state.
  */
 @Serializable data class StickerPacksRoute(val hasImage: Boolean)
+/** The Template screen (P4-05a): the preview and facts of one catalog template, pushed over the tabs. [templateId] is the catalog id. */
+@Serializable data class TemplateRoute(val templateId: String)

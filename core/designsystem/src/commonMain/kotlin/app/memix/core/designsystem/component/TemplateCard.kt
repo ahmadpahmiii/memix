@@ -3,9 +3,11 @@ package app.memix.core.designsystem.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -59,20 +61,26 @@ fun TemplateCard(
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(posterRatio).background(MemixColors.surfaceRaised)) {
             thumbnail?.invoke(this)
-            PosterChip(typeLabel, Modifier.align(Alignment.BottomStart))
-            if (durationLabel != null) PosterChip(durationLabel, Modifier.align(Alignment.BottomEnd), timecode = true)
+            // The length is measured first and the badge takes what is left, so at 200% text the two never overlap.
+            Row(
+                Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(MemixSpacing.space2),
+                horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space1),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Box(Modifier.weight(1f)) { PosterChip(typeLabel) }
+                if (durationLabel != null) PosterChip(durationLabel, timecode = true)
+            }
         }
         Text(name, MemixTheme.type.label, Modifier.padding(MemixSpacing.space2), maxLines = 3)
     }
 }
 
 @Composable
-private fun PosterChip(text: String, modifier: Modifier, timecode: Boolean = false) {
+private fun PosterChip(text: String, timecode: Boolean = false) {
     Text(
         text,
         if (timecode) MemixTheme.type.timecode else MemixTheme.type.caption,
-        modifier
-            .padding(MemixSpacing.space2)
+        Modifier
             .clip(MemixShapes.radiusSm)
             .background(MemixColors.scrim)
             .padding(horizontal = MemixSpacing.space2, vertical = MemixSpacing.space1),

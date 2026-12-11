@@ -648,3 +648,25 @@ Spec `docs/ux/specs/P4-05-templates.md`. Notes: `docs/TECHNICAL_DESIGN.md` → B
 5. **Newer preset.** Set one row's `preset.version` to 2 (the constraint allows it): the app must not list it and nothing else changes.
 6. **Language.** Slot labels and sample captions follow the app language; a language missing from the row falls back to English.
 
+
+## P4-05a · Templates: the tab and the Template screen (UI)
+
+Spec `docs/ux/specs/P4-05-templates.md`; notes in `docs/TECHNICAL_DESIGN.md` → Template catalog (P4-05a), UI half. Built in a cloud session with no emulator: only the desktop renders (`docs/ux/reviews/P4-05a/`) and a JVM harness of the ViewModels (24 checks) were run. Everything below is still to do on the emulator or the phone (debug build, or `installBenchmark` for 7 and 8). The pull to refresh the data-layer notes above mention does not exist: the spec has none; the lists refresh on open (6 h rule) and by Try again.
+
+1. **Open.** `adb shell am start -n app.memix/.android.MainActivity --es memix.openTemplates list` (debug build, no Supabase settings): the Templates tab shows, Video side, All chip (the fixtures have no trending). A normal tap on the Templates item gives the same.
+2. **Tab states.** Switch to Photo (4:5 cards) and back; the Video chip you picked is kept. Cards show the type word, and the length on video cards. A card pressed steps to a lighter gray. The heading scrolls away, the switch and chips stay.
+3. **Paging.** Against a catalog with over 30 rows (a real project, or temporarily seed rows): scroll: the next 30 arrive when the last row is two rows away; at the end nothing more loads. Airplane mode mid-scroll: "Couldn't load more." with Try again.
+4. **Offline.** Open Video and Photo online, open a template (let its preview play once), airplane mode, force-stop, reopen: list, posters and chips show within 1 s with "You're offline. Showing what's saved."; open the card: the poster and the preview (from the cache) play. A template never opened online says "Preview needs the internet." under its poster. A cold install in airplane mode: the centered offline state; online again: Try again recovers.
+5. **Template screen.** Card tap: pushes over the tabs with no bottom nav; the preview is muted, plays three times, then pauses on its first frame; tap the picture or the control to pause and resume; the sound control toggles (and states "Turn preview sound on" in TalkBack); the app to the background pauses it. With "Remove animations" on in the phone's settings it opens paused on the poster. Facts: type word, length (`0:06`), "2 clips · 1 caption", and "By ..." only when the row has a credit. Back (top-left and system) returns to the tab with scroll, side and chip as they were.
+6. **Takedown.** Set a row `is_active = false` and refresh: it leaves the list; an open Template screen keeps working. Open a template id that was never saved (`--es memix.openTemplates <id>`) after takedown: "This template isn't available".
+7. **Smoothness (benchmark build; name the device).** With 60 templates: scroll the grid with `adb shell input swipe` then `dumpsys gfxinfo app.memix` (janky frames under 5%); no frame drops when a poster arrives.
+8. **Memory.** LeakCanary and the profiler: switch sides and chips, open and close five templates: the preview player is released each time (no ExoPlayer left), memory flat. The R8 release build runs Coil and Ktor (posters load): not verified in this session.
+9. **TalkBack and 200% font.** Heading, switch, chips ("Trending, selected"), cards read "name, type, length"; the result count is spoken when a chip changes; Spanish and Hindi at 200%: nothing is cut off apart from the notes under Known limits.
+10. **Analytics.** `adb logcat -s MemixAnalytics` (debug): a card tap logs `template_open {template_id, type}` once.
+
+### Known limits
+- The grid does not cross-fade when a chip changes (spec Motion: 200 ms); it swaps at once.
+- A category chip stays even if it has no templates (the CMS decides the list); the empty-category line covers it.
+- A failed refresh with rows on screen and a non-offline error is silent (no toast).
+- At 200% font the type badge on a narrow card ends in an ellipsis ("Green..." ) and the Spanish heading "PLANTILLAS" breaks mid-word: for the designer.
+- iOS: the preview is a stub (poster and "needs the internet"); not compiled here (no macOS).

@@ -243,7 +243,7 @@ private fun CardSection() = Section("EntryCard and TemplateCard") {
         EntryCard("Photo meme", "Captions, panels, cut-outs", MemixIcons.Photo, emphasized = false, onClick = {}, modifier = Modifier.weight(1f).fillMaxHeight())
     }
     Row(horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space3)) {
-        TemplateCard("Template name", "Preset", {}, Modifier.weight(1f))
+        TemplateCard("Template name", "Preset", {}, Modifier.weight(1f), durationLabel = "0:06")
         TemplateCard("Template name that runs long", "Green screen", {}, Modifier.weight(1f))
     }
 }

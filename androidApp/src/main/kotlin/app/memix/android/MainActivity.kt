@@ -91,6 +91,8 @@ class MainActivity : ComponentActivity() {
         // Debug and benchmark builds (P3-08): --el memix.voiceoverOffsetUs <µs> moves every voiceover take later on the timeline (negative: earlier)
         // for the clap test; each take's offsets are logged under the tag MemixVoiceover. Steps in docs/qa/phase-3/engineer-hand-checks.md → P3-08.
         if (handChecks && intent.hasExtra("memix.voiceoverOffsetUs")) VoiceoverOffset.arm(intent.getLongExtra("memix.voiceoverOffsetUs", 0L))
-        setContent { App(isDebugBuild, debugEditorProject = editorCheck) }
+        // Debug and benchmark builds (P4-05a): --es memix.openTemplates list opens the Templates tab; --es memix.openTemplates <template id> opens that template.
+        val templatesCheck = if (handChecks && savedInstanceState == null) intent.getStringExtra("memix.openTemplates") else null
+        setContent { App(isDebugBuild, debugEditorProject = editorCheck, debugTemplates = templatesCheck) }
     }
 }

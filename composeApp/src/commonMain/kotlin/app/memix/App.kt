@@ -111,7 +111,13 @@ import app.memix.feature.sounds.TrendingSoundsSection
 import app.memix.feature.sounds.SoundsTabExit
 import app.memix.feature.sounds.SoundsUiState
 import app.memix.feature.sounds.SoundsViewModel
+import app.memix.feature.templates.TemplateScreen
+import app.memix.feature.templates.TemplateViewModel
+import app.memix.feature.templates.TemplatesEvent
 import app.memix.feature.templates.TemplatesScreen
+import app.memix.feature.templates.TemplatesViewModel
+import app.memix.engine.video.TemplatePreviewSurface
+import coil3.compose.setSingletonImageLoaderFactory
 import app.memix.feature.videoeditor.StageContent
 import app.memix.feature.videoeditor.VideoEditorIntent
 import app.memix.feature.videoeditor.MicrophoneHooks
@@ -134,15 +140,20 @@ import org.koin.compose.viewmodel.koinViewModel
 import kotlin.uuid.Uuid
 import org.koin.core.parameter.parametersOf
 
+private const val DEBUG_TEMPLATES_LIST = "list"
+
 private val tabRoutes = listOf(HomeRoute, TemplatesRoute, SoundsRoute, DraftsRoute)
 
 /**
  * The app's root. [isDebugBuild] unlocks the component catalog (long-press on the Home wordmark).
  * [debugEditorProject] (debug and benchmark builds, from an adb extra) opens one of the hand-check projects in the
- * video editor once, at start.
+ * video editor once, at start. [debugTemplates] (same builds, `memix.openTemplates`): `list` opens the Templates tab, any other value
+ * opens that template's screen.
  */
 @Composable
-fun App(isDebugBuild: Boolean, debugEditorProject: String? = null) {
+fun App(isDebugBuild: Boolean, debugEditorProject: String? = null, debugTemplates: String? = null) {
+    // Template posters are fetched and kept on the phone by one image loader (P4-05a).
+    setSingletonImageLoaderFactory { context -> memixImageLoader(context) }
     val refreshAppConfig = koinInject<RefreshAppConfigUseCase>()
     LaunchedEffect(Unit) { refreshAppConfig() }
     // The clipboard copies of earlier runs go at the start (spec P2-08 → Copy).
@@ -177,6 +188,9 @@ fun App(isDebugBuild: Boolean, debugEditorProject: String? = null) {
                 }
             }
         }
+        if (debugTemplates != null && debugTemplates != DEBUG_TEMPLATES_LIST) {
+            LaunchedEffect(debugTemplates) { navController.navigate(TemplateRoute(debugTemplates)) }
+        }
         val reduceMotion = MemixTheme.reduceMotion
         Box(Modifier.fillMaxSize()) {
             NavHost(
@@ -198,6 +212,8 @@ fun App(isDebugBuild: Boolean, debugEditorProject: String? = null) {
                         photoMemeImport = photoMemeImport,
                         onOpenBlankCanvas = { navController.navigate(PhotoEditorRoute(Uuid.random().toString(), blank = true)) },
                         onOpenCatalog = { navController.navigate(CatalogRoute) },
+                        openTemplatesTab = debugTemplates == DEBUG_TEMPLATES_LIST,
+                        onOpenTemplate = { templateId -> navController.navigate(TemplateRoute(templateId)) },
                         onOpenDraft = { draftId, type ->
                             // Start of the PRD's "open an editor" time; the engine logs "Preview opened" under the same tag.
                             logger.debug(OPEN_TIMING_TAG, "Draft opened from the drafts list")
@@ -220,6 +236,9 @@ fun App(isDebugBuild: Boolean, debugEditorProject: String? = null) {
                         onCouldntOpen = { editorCouldntOpenCount++ },
                         onOpenExport = { navController.navigate(ExportRoute) },
                     )
+                }
+                fullScreen<TemplateRoute>(reduceMotion) { entry ->
+                    TemplateDestination(entry.toRoute<TemplateRoute>().templateId, reduceMotion, onClose = { navController.popBackStack() })
                 }
                 fullScreen<ExportRoute>(reduceMotion) {
                     ExportDestination(
@@ -298,11 +317,15 @@ private fun MainShell(
     photoMemeImport: MemeImport,
     onOpenBlankCanvas: () -> Unit,
     onOpenCatalog: () -> Unit,
+    openTemplatesTab: Boolean,
+    onOpenTemplate: (templateId: String) -> Unit,
     onOpenDraft: (draftId: String, type: ProjectType) -> Unit,
     editorCouldntOpenCount: Long,
     onEditorCouldntOpenShown: () -> Unit,
 ) {
     val tabsController = rememberNavController()
+    // Debug hook `memix.openTemplates list`.
+    if (openTemplatesTab) LaunchedEffect(Unit) { tabsController.navigateToTab(TemplatesRoute) }
     val backStackEntry by tabsController.currentBackStackEntryAsState()
     val currentTab = tabRoutes.firstOrNull { route -> backStackEntry?.destination?.hasRoute(route::class) == true } ?: HomeRoute
     // The Drafts tab's ViewModel lives with the tabs, so its sheets and toast can sit over the bottom nav (P1-14). Its
@@ -389,6 +412,7 @@ private fun MainShell(
                     },
                     onOpenDraft = onOpenDraft,
                     onOpenCatalog = if (isDebugBuild) onOpenCatalog else null,
+                    onOpenTemplate = onOpenTemplate,
                     modifier = Modifier.fillMaxSize(),
                 )
                 // Above the bottom nav (spec P1-14 → States: Deleted).
@@ -481,6 +505,7 @@ private fun TabsNavHost(
     onStartPhotoMeme: () -> Unit,
     onOpenDraft: (draftId: String, type: ProjectType) -> Unit,
     onOpenCatalog: (() -> Unit)?,
+    onOpenTemplate: (templateId: String) -> Unit,
     modifier: Modifier,
 ) {
     NavHost(
@@ -505,7 +530,14 @@ private fun TabsNavHost(
                 onOpenCatalog = onOpenCatalog,
             )
         }
-        composable<TemplatesRoute> { TemplatesScreen() }
+        composable<TemplatesRoute> {
+            val viewModel = koinViewModel<TemplatesViewModel>()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            LaunchedEffect(viewModel) {
+                viewModel.events.collect { event -> if (event is TemplatesEvent.OpenTemplate) onOpenTemplate(event.id) }
+            }
+            TemplatesScreen(state, viewModel::onIntent)
+        }
         composable<SoundsRoute> {
             SoundsScreen(state = sounds.value, onIntent = onSoundsIntent, clock = soundsClock, onFreeUpSpace = onFreeUpSpace, onOpenRegion = onOpenRegion, pickers = mySoundPickers)
         }
@@ -513,6 +545,21 @@ private fun TabsNavHost(
             DraftsScreen(drafts.value, onDraftsIntent, onMakeMeme = onOpenCreate, onOpenDraft = onOpenDraft)
         }
     }
+}
+
+/** The Template screen (P4-05a) with the engine's picture for its preview player plugged in. */
+@Composable
+private fun TemplateDestination(templateId: String, reduceMotion: Boolean, onClose: () -> Unit) {
+    val viewModel = koinViewModel<TemplateViewModel> { parametersOf(templateId) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    TemplateScreen(
+        state = state,
+        preview = viewModel.preview,
+        reduceMotion = reduceMotion,
+        onIntent = viewModel::onIntent,
+        onBack = onClose,
+        previewSurface = { player, modifier -> TemplatePreviewSurface(player, modifier) },
+    )
 }
 
 /**
