@@ -62,6 +62,7 @@ import memix.feature.video_editor.generated.resources.a11y_effect_node
 import memix.feature.video_editor.generated.resources.effects_change_title
 import memix.feature.video_editor.generated.resources.tool_intensity
 import memix.feature.video_editor.generated.resources.a11y_back_1s
+import memix.feature.video_editor.generated.resources.a11y_beat_add_here
 import memix.feature.video_editor.generated.resources.a11y_clip_media
 import memix.feature.video_editor.generated.resources.tool_green_screen
 import memix.feature.video_editor.generated.resources.a11y_state_adjusted
@@ -199,7 +200,8 @@ private fun rememberPlayheadActions(controller: TimelineController): List<Custom
     val back = stringResource(Res.string.a11y_back_1s)
     val start = stringResource(Res.string.a11y_go_start)
     val end = stringResource(Res.string.a11y_go_end)
-    return remember(controller, forward, back, start, end) {
+    val addBeat = stringResource(Res.string.a11y_beat_add_here)
+    return remember(controller, forward, back, start, end, addBeat) {
         val state = controller.state
         listOf(
             CustomAccessibilityAction(forward) {
@@ -216,6 +218,11 @@ private fun rememberPlayheadActions(controller: TimelineController): List<Custom
             },
             CustomAccessibilityAction(end) {
                 controller.seekNow(controller.timeline.lengthUs)
+                true
+            },
+            // The route to a beat marker that needs no rhythm (spec P4-14 → Accessibility).
+            CustomAccessibilityAction(addBeat) {
+                controller.onIntent(VideoEditorIntent.BeatAddHere)
                 true
             },
         )

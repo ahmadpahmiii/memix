@@ -262,4 +262,8 @@
     <string name="a11y_sticker_tile_animated">एनिमेटेड स्टिकर %1$d / %2$d</string>
     <!-- Stickers sheet, first tab (P4-12a). -->
     <string name="stickers_tab_mine">मेरे स्टिकर</string>
+    <string name="quick_caption_top_hint">ऊपर का टेक्स्ट</string>
+    <string name="quick_caption_bottom_hint">नीचे का टेक्स्ट</string>
+    <string name="quick_caption_next">आगे</string>
+    <string name="quick_caption_skip">छोड़ें</string>
 </resources>

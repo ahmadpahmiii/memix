@@ -173,6 +173,7 @@ class VideoEditorViewModel(
     private val stickers = StickerControl(host)
     private val stickerSheet = StickerSheetControl(host, projectId, stickerUseCases)
     private val keyframes = KeyframeControl(host)
+    private val beats = BeatControl(host)
     private val greenScreen = GreenScreenControl(host, startThumbnails, decodeDispatcher)
     private val cutOut = CutOutControl(host, cutOutUseCases)
     private val masks = MaskControl(host)
@@ -291,6 +292,7 @@ class VideoEditorViewModel(
                 viewModelScope.launch { videoMemeNote.dismissed() }
             }
             VideoEditorIntent.SoundUnplayable -> showToast(ToastMessage.Explain(Explanation.SOUND_UNREADABLE))
+            VideoEditorIntent.ToggleSoundZoom -> soundTools.toggleZoom()
             is VideoEditorIntent.AddSound -> {
                 soundTools.add(intent.sound)
                 showVideoMemeNoteOnce()
@@ -343,6 +345,16 @@ class VideoEditorViewModel(
             VideoEditorIntent.ToggleOriginalAudio -> originalAudio.toggleMute()
             is VideoEditorIntent.DetachAudioSelected -> originalAudio.detachSelected(intent.fileMissing)
             VideoEditorIntent.TextTool -> captions.startNew()
+            VideoEditorIntent.QuickCaptionTool -> captions.startQuick()
+            VideoEditorIntent.BeatsTool -> beats.open()
+            VideoEditorIntent.CloseBeatBar -> beats.close()
+            VideoEditorIntent.BeatTap, VideoEditorIntent.BeatAddHere -> beats.tap()
+            VideoEditorIntent.BeatPrevious -> beats.previous()
+            VideoEditorIntent.BeatNext -> beats.next()
+            VideoEditorIntent.BeatRemove -> beats.remove()
+            VideoEditorIntent.BeatClear -> beats.clearAll()
+            is VideoEditorIntent.BeatSelect -> beats.select(intent.timeUs)
+            VideoEditorIntent.TextEntryNext -> captions.advanceQuick()
             VideoEditorIntent.EditTextSelected -> captions.editSelected()
             is VideoEditorIntent.TextEntryChanged -> captions.changeEntry(intent.text)
             VideoEditorIntent.TextEntryDone -> captions.commitEntry()
@@ -562,6 +574,7 @@ class VideoEditorViewModel(
                 pictureOutOfShape = isOutOfShape(shownCanvasSize, project),
                 lengthUs = project.videoLengthUs(),
                 timeline = timeline,
+                selectedBeatUs = it.selectedBeatUs?.takeIf { us -> us in project.beatMarkersUs },
                 reorder = it.reorder?.takeIf { reorder -> reorder.originalOrder.toSet() == clipIds },
                 volumePanel = it.volumePanel?.takeIf { panel -> timeline.item(panel.itemId) != null },
                 overlays = overlayUis,
@@ -753,6 +766,7 @@ class VideoEditorViewModel(
             state.value.voiceover != null -> voiceoverControl.close()
             state.value.canvasPanel != null -> canvasPanel.close()
             state.value.reorder != null -> updateState { it.copy(reorder = null) }
+            state.value.beatBarOpen -> beats.close()
             state.value.keyframeBar != null -> keyframes.close()
             state.value.selectedItemId != null -> updateState { it.withSelection(null, null) }
             else -> requestClose()
@@ -1015,6 +1029,17 @@ class VideoEditorViewModel(
 
         override fun commit(edit: VideoEdit, pausesPlayback: Boolean, font: String?, value: String?, filter: String?, packId: String?, loggedAs: List<EditorTool>?, change: (Project) -> Project) =
             this@VideoEditorViewModel.commit(edit, pausesPlayback, font, value, filter, packId, loggedAs, change)
+
+        override fun amendLastStep(expected: Project, change: (Project) -> Project): Boolean {
+            val session = editSession ?: return false
+            if (!session.amendLastStep(expected, change)) return false
+            showEditState(session.state.value)
+            return true
+        }
+
+        override fun logRun(tool: EditorTool, value: String?, count: Int) {
+            editSession?.logRun(tool, value, count)
+        }
 
         override fun routesThroughKeyframes(itemId: String) = keyframes.routes(itemId)
 

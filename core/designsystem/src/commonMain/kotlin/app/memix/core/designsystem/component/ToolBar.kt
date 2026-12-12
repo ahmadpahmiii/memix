@@ -95,13 +95,13 @@ class ToolBarClose(val contentDescription: String, val onClick: () -> Unit)
  * The editors' bottom tool bar (`design/system/components/ToolBar/README.md`): a `surface` bar at least
  * `toolbar-height` tall under a `hairline`, with [tools] left-aligned in a row that scrolls sideways when they
  * overflow. With [close] it's in clip mode: a 48 dp back button and a divider lead the tools. When [scrollResetKey]
- * changes the row scrolls back to its first tool.
+ * changes the row scrolls back to its first tool. [leading] is a custom first item of the scrolling row (the beat bar's Tap beat pad, P4-14).
  *
  * Each tool is `tool-item-width` wide with its label in `caption`, never cut; at large font sizes a tool widens only
  * when a word can't break, and the bar grows taller instead of cutting labels.
  */
 @Composable
-fun ToolBar(tools: ImmutableList<ToolBarItem>, modifier: Modifier = Modifier, close: ToolBarClose? = null, scrollResetKey: Any = Unit) {
+fun ToolBar(tools: ImmutableList<ToolBarItem>, modifier: Modifier = Modifier, close: ToolBarClose? = null, scrollResetKey: Any = Unit, leading: (@Composable () -> Unit)? = null) {
     val scroll = rememberScrollState()
     // A bar whose tools reorder under the user's finger starts again from its first tool (instant, no animation).
     LaunchedEffect(scrollResetKey) { scroll.scrollTo(0) }
@@ -118,6 +118,7 @@ fun ToolBar(tools: ImmutableList<ToolBarItem>, modifier: Modifier = Modifier, cl
             Box(Modifier.width(MemixStroke.strokeHairline).height(MemixSpacing.space6).background(MemixColors.hairline))
         }
         Row(Modifier.horizontalScroll(scroll).padding(horizontal = MemixSpacing.space1)) {
+            leading?.invoke()
             tools.forEach { tool -> ToolButton(tool) }
         }
     }

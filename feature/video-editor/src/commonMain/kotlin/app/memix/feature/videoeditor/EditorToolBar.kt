@@ -40,6 +40,7 @@ import app.memix.core.designsystem.component.ToolBar
 import app.memix.core.designsystem.component.ToolBarClose
 import app.memix.core.designsystem.component.ToolBarItem
 import app.memix.core.designsystem.component.ToolTone
+import app.memix.feature.videoeditor.beats.BeatBar
 import app.memix.feature.videoeditor.keyframes.KeyframeBar
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -100,6 +101,10 @@ import memix.feature.video_editor.generated.resources.tool_animate_click
 import memix.feature.video_editor.generated.resources.tool_animate_click_on
 import memix.feature.video_editor.generated.resources.tool_looks
 import memix.feature.video_editor.generated.resources.tool_looks_click
+import memix.feature.video_editor.generated.resources.tool_beats
+import memix.feature.video_editor.generated.resources.tool_beats_click
+import memix.feature.video_editor.generated.resources.tool_quick_caption
+import memix.feature.video_editor.generated.resources.tool_quick_caption_click
 import memix.feature.video_editor.generated.resources.tool_keyframes
 import memix.feature.video_editor.generated.resources.tool_keyframes_click
 import memix.feature.video_editor.generated.resources.tool_layer_order
@@ -127,6 +132,7 @@ internal fun ToolBarRegion(
     clipTools: ClipTools?,
     reorder: ReorderUi?,
     keyframeBar: KeyframeBarUi?,
+    beatBarOpen: Boolean,
     preview: EditorPreview?,
     isEmpty: Boolean,
     hasVideoClip: Boolean,
@@ -164,6 +170,7 @@ internal fun ToolBarRegion(
     ) {
         val mode = when {
             reordering -> ToolBarMode.Reorder
+            beatBarOpen -> ToolBarMode.Beats
             keyframeBar != null -> ToolBarMode.Keyframes
             else -> clipTools?.let(ToolBarMode::Clip) ?: ToolBarMode.Main
         }
@@ -180,6 +187,7 @@ internal fun ToolBarRegion(
                 }
                 // The bar reads the newest state, so the markers and the playhead answer stay current while it fades.
                 ToolBarMode.Keyframes -> keyframeBar?.let { KeyframeBar(it, clipTools, preview, focusTargets, onIntent) }
+                ToolBarMode.Beats -> BeatBar(onIntent)
                 ToolBarMode.Reorder -> {
                     ReorderBar(onIntent, moveEarlierFocus)
                     FocusOnce(focusAfterSwap == FocusAfterSwap.MOVE_EARLIER, moveEarlierFocus) { focusAfterSwap = FocusAfterSwap.NONE }
@@ -209,6 +217,8 @@ private sealed interface ToolBarMode {
     data object Reorder : ToolBarMode
 
     data object Keyframes : ToolBarMode
+
+    data object Beats : ToolBarMode
 }
 
 /**
@@ -246,6 +256,10 @@ private fun rememberMainTools(isEmpty: Boolean, hasVideoClip: Boolean, focus: Ed
     val memeSounds = stringResource(Res.string.tool_meme_sounds)
     val text = stringResource(UiRes.string.tool_text)
     val addMedia = stringResource(Res.string.tool_add_media)
+    val quickCaption = stringResource(Res.string.tool_quick_caption)
+    val quickCaptionClickLabel = stringResource(Res.string.tool_quick_caption_click)
+    val beats = stringResource(Res.string.tool_beats)
+    val beatsClickLabel = stringResource(Res.string.tool_beats_click)
     val voiceover = stringResource(Res.string.tool_voiceover)
     val overlay = stringResource(Res.string.tool_overlay)
     val overlayClickLabel = stringResource(Res.string.tool_overlay_click)
@@ -259,16 +273,19 @@ private fun rememberMainTools(isEmpty: Boolean, hasVideoClip: Boolean, focus: Ed
     val cutOutClickLabel = stringResource(Res.string.tool_remove_bg_video_click)
     val speed = stringResource(Res.string.tool_speed)
     val speedClickLabel = stringResource(Res.string.tool_speed_click)
-    return remember(isEmpty, hasVideoClip, cutOut, cutOutClickLabel, edit, memeSounds, text, addMedia, voiceover, overlay, overlayClickLabel, stickers, stickersClickLabel, filters, filtersClickLabel, effects, effectsClickLabel, speed, speedClickLabel, focus, onIntent) {
+    return remember(quickCaption, quickCaptionClickLabel, beats, beatsClickLabel, isEmpty, hasVideoClip, cutOut, cutOutClickLabel, edit, memeSounds, text, addMedia, voiceover, overlay, overlayClickLabel, stickers, stickersClickLabel, filters, filtersClickLabel, effects, effectsClickLabel, speed, speedClickLabel, focus, onIntent) {
         val addMediaTool = ToolBarItem(addMedia, MemixIcons.Create, { onIntent(VideoEditorIntent.AddMediaTool) }, focusRequester = focus.addMediaTool)
         if (isEmpty) return@remember persistentListOf(addMediaTool)
         listOfNotNull(
             ToolBarItem(edit, MemixIcons.Edit, { onIntent(VideoEditorIntent.EditTool) }),
             ToolBarItem(memeSounds, MemixIcons.Sounds, { onIntent(VideoEditorIntent.MemeSoundsTool) }, ToolTone.MemeSound, focusRequester = focus.memeSoundsTool),
             ToolBarItem(text, MemixIcons.Text, { onIntent(VideoEditorIntent.TextTool) }, focusRequester = focus.textTool),
+            // Top & bottom right after Text, Beats right after Voiceover (spec P4-14 → Entry and layout).
+            ToolBarItem(quickCaption, MemixIcons.CaptionBars, { onIntent(VideoEditorIntent.QuickCaptionTool) }, clickLabel = quickCaptionClickLabel, focusRequester = focus.quickCaptionTool),
             addMediaTool,
             ToolBarItem(overlay, MemixIcons.Overlay, { onIntent(VideoEditorIntent.AddOverlayTool) }, clickLabel = overlayClickLabel, focusRequester = focus.overlayTool),
             ToolBarItem(voiceover, MemixIcons.Mic, { onIntent(VideoEditorIntent.VoiceoverTool) }, focusRequester = focus.voiceoverTool),
+            ToolBarItem(beats, MemixIcons.Beats, { onIntent(VideoEditorIntent.BeatsTool) }, clickLabel = beatsClickLabel, focusRequester = focus.beatsTool),
             // Stickers (P4-12a) come right after Voiceover, before Effects (spec P4-12 → Entry and exit); the final order is set in P4-07.
             ToolBarItem(stickers, MemixIcons.Sticker, { onIntent(VideoEditorIntent.StickersTool) }, clickLabel = stickersClickLabel, focusRequester = focus.stickersTool),
             ToolBarItem(effects, MemixIcons.Effects, { onIntent(VideoEditorIntent.EffectsTool) }, clickLabel = effectsClickLabel, focusRequester = focus.effectsTool),
@@ -464,6 +481,8 @@ internal class EditorFocusTargets {
     val audioEffectsTool = FocusRequester()
     val voiceoverTool = FocusRequester()
     val textTool = FocusRequester()
+    val quickCaptionTool = FocusRequester()
+    val beatsTool = FocusRequester()
     val styleTool = FocusRequester()
     val positionTool = FocusRequester()
     val selectedCaption = FocusRequester()
@@ -494,6 +513,8 @@ internal class EditorFocusTargets {
     fun moveTo(target: FocusTarget) {
         when (target) {
             FocusTarget.TEXT_TOOL -> textTool
+            FocusTarget.QUICK_CAPTION_TOOL -> quickCaptionTool
+            FocusTarget.BEATS_TOOL -> beatsTool
             FocusTarget.STYLE_TOOL -> styleTool
             FocusTarget.POSITION_TOOL -> positionTool
             FocusTarget.SELECTED_CAPTION -> selectedCaption

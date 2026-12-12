@@ -145,4 +145,6 @@
     <string name="home_sounds_loading">ट्रेंडिंग साउंड लोड हो रहे हैं</string>
     <string name="home_sounds_error">ट्रेंडिंग साउंड लोड नहीं हुए।</string>
     <string name="home_sounds_offline">आप ऑफ़लाइन हैं। ऑनलाइन होने पर ट्रेंडिंग साउंड दिखेंगे।</string>
+    <string name="picker_zoom_toggle">+ ज़ूम</string>
+    <string name="a11y_picker_zoom_toggle">हर साउंड के साथ ज़ूम पंच जोड़ें</string>
 </resources>

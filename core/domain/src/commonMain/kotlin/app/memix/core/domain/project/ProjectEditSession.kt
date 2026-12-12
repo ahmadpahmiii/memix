@@ -92,6 +92,12 @@ class ProjectEditSession internal constructor(
         return changeHistory { history -> history.amend(edit(history.current)) }
     }
 
+    /** Logs `tool_use` once for a run of [amendLastStep] edits that has ended: [count] is the edits in it, [value] its kind (spec P4-14 → Analytics). */
+    fun logRun(tool: EditorTool, value: String?, count: Int) {
+        if (tool.eventValue == null) return
+        analytics.log(AnalyticsEvent.ToolUse(editor = mutableState.value.project.type, tool = tool, value = value, count = count))
+    }
+
     /** What the last [commit] had to do to the transitions to make them fit (the editor's toast), when it recorded a step. */
     var lastTransitionSettling: TransitionSettling = TransitionSettling.NOTHING
         private set

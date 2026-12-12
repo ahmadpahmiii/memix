@@ -149,6 +149,21 @@ import app.memix.feature.videoeditor.masks.MaskStage
 import app.memix.feature.videoeditor.overlays.OverlayPanels
 import memix.core.ui.generated.resources.edit_layer_opacity
 import memix.core.ui.generated.resources.edit_transform_layer
+import memix.feature.video_editor.generated.resources.a11y_sound_zoom_added
+import memix.feature.video_editor.generated.resources.a11y_sound_zoom_added_unnamed
+import memix.feature.video_editor.generated.resources.a11y_quick_caption_added
+import memix.feature.video_editor.generated.resources.edit_sound_zoom
+import memix.feature.video_editor.generated.resources.edit_quick_caption
+import memix.feature.video_editor.generated.resources.edit_beat_markers
+import memix.feature.video_editor.generated.resources.edit_beat_remove
+import memix.feature.video_editor.generated.resources.edit_beat_clear
+import memix.feature.video_editor.generated.resources.explain_beat_max
+import memix.feature.video_editor.generated.resources.explain_zoom_skipped
+import memix.feature.video_editor.generated.resources.explain_beat_none_prev
+import memix.feature.video_editor.generated.resources.explain_beat_none_next
+import memix.feature.video_editor.generated.resources.explain_beat_remove_none
+import memix.feature.video_editor.generated.resources.beat_hint_first
+import app.memix.core.model.project.MemeShortcutCatalog
 import memix.feature.video_editor.generated.resources.edit_add_overlay
 import memix.feature.video_editor.generated.resources.edit_add_sticker
 import memix.feature.video_editor.generated.resources.edit_position_sticker
@@ -508,6 +523,8 @@ fun VideoEditorScreen(
                             state.timeline,
                             state.selectedItemId,
                             state.keyframeBar,
+                            state.beatBarOpen,
+                            state.selectedBeatUs,
                             state.trimRanges,
                             state.reorder,
                             state.landed,
@@ -525,7 +542,7 @@ fun VideoEditorScreen(
                 },
                 tools = {
                     Box(Modifier.coveredByModal(panelOpen), propagateMinConstraints = true) {
-                        ToolBarRegion(state.clipTools, state.reorder, state.keyframeBar, state.preview, state.timeline.isEmpty, hasVideoClip(state), selectedIsMissing(state), selectedIsReversed(state), selectedIsFill(state), selectedIsAnimated(state), selectedIsCutOut(state), focusTargets, onIntent)
+                        ToolBarRegion(state.clipTools, state.reorder, state.keyframeBar, state.beatBarOpen, state.preview, state.timeline.isEmpty, hasVideoClip(state), selectedIsMissing(state), selectedIsReversed(state), selectedIsFill(state), selectedIsAnimated(state), selectedIsCutOut(state), focusTargets, onIntent)
                     }
                 },
                 panel = {
@@ -549,14 +566,14 @@ fun VideoEditorScreen(
                     ClipPositionPanel(state.clipPosition, { timeUs -> selectedClipTransform(state, timeUs) }, panelPlayhead, onIntent, Modifier.fillMaxSize())
                     CanvasPanel(state.canvasPanel, state.canvas, backgroundThumbnails, onIntent, Modifier.fillMaxSize())
                 },
-                entryBar = entry?.let { { TextEntryBar(it, entryField, onChanged = { text -> onIntent(VideoEditorIntent.TextEntryChanged(text)) }, onDone = { onIntent(VideoEditorIntent.TextEntryDone) }) } },
+                entryBar = entry?.let { { TextEntryBar(it, entryField, onChanged = { text -> onIntent(VideoEditorIntent.TextEntryChanged(text)) }, onDone = { onIntent(VideoEditorIntent.TextEntryDone) }, onNext = { onIntent(VideoEditorIntent.TextEntryNext) }) } },
                 timelineMinHeight = timelineMinHeight(),
                 // While typing, the layout ends at the keyboard: the entry bar rides on it.
                 modifier = Modifier.weight(1f).then(if (entry != null) Modifier.windowInsetsPadding(WindowInsets.ime) else Modifier),
             )
         }
         ClipCropOverlay(state.clipCrop, onIntent, Modifier.fillMaxSize())
-        MemeSoundsSheet(state.sounds, soundPicker, onIntent)
+        MemeSoundsSheet(state.sounds, !state.timeline.isEmpty, soundPicker, onIntent)
         EffectsSheet(state.effectsSheet, effectTiles, onIntent)
         StickersSheetHost(state.stickerSheet, imageSource, onIntent)
         LooksSheet(state.looksSheet, captions, onIntent)
@@ -1303,7 +1320,7 @@ private fun ToastTimer(toast: EditorToast, onTimedOut: (id: Long) -> Unit) {
     val accessibilityManager = LocalAccessibilityManager.current
     LaunchedEffect(toast.id) {
         val baseMillis = when (toast.message) {
-            is ToastMessage.Undone, is ToastMessage.Redone, is ToastMessage.Edited, ToastMessage.FreezeAdded, ToastMessage.ReverseReady, is ToastMessage.ReverseProgress, ToastMessage.CutOutReady, is ToastMessage.CutOutProgress, is ToastMessage.ReorderPosition, is ToastMessage.SoundAdded,
+            is ToastMessage.Undone, is ToastMessage.Redone, is ToastMessage.Edited, ToastMessage.FreezeAdded, ToastMessage.ReverseReady, is ToastMessage.ReverseProgress, ToastMessage.CutOutReady, is ToastMessage.CutOutProgress, is ToastMessage.ReorderPosition, is ToastMessage.SoundAdded, is ToastMessage.SoundZoomAdded, ToastMessage.QuickCaptionAdded,
             is ToastMessage.MediaAdded, ToastMessage.OverlayAdded, ToastMessage.EffectAdded, ToastMessage.LookApplied, is ToastMessage.OverlayOpacity, is ToastMessage.OverlayLayer, ToastMessage.NothingToReset, ToastMessage.CropApplied, ToastMessage.AudioEffectsReset, is ToastMessage.VoiceoverAdded, is ToastMessage.TextAdded, is ToastMessage.StickerAdded, is ToastMessage.TextTransformed, is ToastMessage.TextPositioned, is ToastMessage.MaskStepped, is ToastMessage.KeyframeAdded, is ToastMessage.KeyframePicked, ToastMessage.GreenScreenPicked, ToastMessage.KeyframeRemoved, is ToastMessage.EasingChanged,
             -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.RatioStepped, ToastMessage.ExportStopped, ToastMessage.BackgroundImageSet, ToastMessage.BackgroundImageRemoved -> WHAT_HAPPENED_TOAST_MILLIS
@@ -1332,6 +1349,13 @@ private fun soundAddedText(title: LocalizedText?, atUs: Long): String {
     val name = title?.inLanguage(appLanguageCode()).orEmpty()
     return if (name.isBlank()) stringResource(Res.string.a11y_sound_added_unnamed, spokenTime(atUs))
     else stringResource(Res.string.a11y_sound_added, name, spokenTime(atUs))
+}
+
+@Composable
+private fun soundZoomAddedText(title: LocalizedText?, atUs: Long): String {
+    val name = title?.inLanguage(appLanguageCode()).orEmpty()
+    return if (name.isBlank()) stringResource(Res.string.a11y_sound_zoom_added_unnamed, spokenTime(atUs))
+    else stringResource(Res.string.a11y_sound_zoom_added, name, spokenTime(atUs))
 }
 
 private fun Modifier.spokenAs(text: String?): Modifier = if (text == null) this else semantics { contentDescription = text }
@@ -1367,9 +1391,11 @@ private fun toastText(message: ToastMessage): String = when (message) {
     is ToastMessage.Edited -> stringResource(UiRes.string.a11y_edit_on_item, editName(message.edit), spokenName(message.item))
     is ToastMessage.ReorderPosition -> stringResource(Res.string.a11y_reorder_position, message.position, message.count)
     is ToastMessage.SoundAdded -> soundAddedText(message.title, message.atUs)
+    is ToastMessage.SoundZoomAdded -> soundZoomAddedText(message.title, message.atUs)
     is ToastMessage.MediaAdded -> pluralStringResource(Res.plurals.a11y_media_added, message.count, message.count)
     is ToastMessage.VoiceoverAdded -> stringResource(Res.string.a11y_voiceover_added, spokenTime(message.atUs), spokenTime(message.lengthUs))
     is ToastMessage.TextAdded -> stringResource(Res.string.a11y_text_added, spokenTime(message.atUs))
+    ToastMessage.QuickCaptionAdded -> stringResource(Res.string.a11y_quick_caption_added)
     is ToastMessage.StickerAdded -> stringResource(Res.string.a11y_sticker_added_at, spokenTime(message.atUs))
     is ToastMessage.TextPositioned -> stringResource(UiRes.string.a11y_text_position, message.acrossPercent, message.downPercent)
     is ToastMessage.TextTransformed -> stringResource(
@@ -1422,6 +1448,11 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.VOICE -> Res.string.edit_fx_voice
         VideoEdit.RESET_EFFECTS -> Res.string.edit_fx_reset
         VideoEdit.ADD_SOUND -> Res.string.edit_add_sound
+        VideoEdit.ADD_SOUND_ZOOM -> Res.string.edit_sound_zoom
+        VideoEdit.QUICK_CAPTION -> Res.string.edit_quick_caption
+        VideoEdit.BEAT_MARKERS -> Res.string.edit_beat_markers
+        VideoEdit.BEAT_REMOVE -> Res.string.edit_beat_remove
+        VideoEdit.BEAT_CLEAR -> Res.string.edit_beat_clear
         VideoEdit.ADD_MEDIA -> Res.string.edit_add_media
         VideoEdit.REPLACE -> Res.string.edit_replace
         VideoEdit.MUTE_ORIGINAL -> Res.string.edit_mute_original
@@ -1497,6 +1528,7 @@ private fun editName(edit: VideoEdit): String = stringResource(
 @Composable
 private fun explanationText(explanation: Explanation): String {
     // The one explanation that names a number: the 60 seconds of source Remove BG works on.
+    if (explanation == Explanation.BEAT_MAX) return stringResource(Res.string.explain_beat_max, MemeShortcutCatalog.BEAT_MARKERS_MAX)
     if (explanation == Explanation.CUTOUT_LONG) return stringResource(Res.string.explain_cutout_video_long, CutOutVideoCatalog.MAX_SOURCE_SECONDS)
     return stringResource(explanationResource(explanation))
 }
@@ -1549,6 +1581,12 @@ private fun explanationResource(explanation: Explanation): StringResource =
         Explanation.CLIP_FIT_KEYED -> Res.string.explain_fit_keyed
         Explanation.CROP_FRAME_FAILED -> Res.string.explain_crop_frame_failed
         Explanation.EFFECT_MAX -> Res.string.explain_effect_max
+        Explanation.ZOOM_SKIPPED -> Res.string.explain_zoom_skipped
+        Explanation.BEAT_NONE_PREVIOUS -> Res.string.explain_beat_none_prev
+        Explanation.BEAT_NONE_NEXT -> Res.string.explain_beat_none_next
+        Explanation.BEAT_REMOVE_NONE -> Res.string.explain_beat_remove_none
+        Explanation.BEAT_MAX -> Res.string.explain_beat_max
+        Explanation.BEAT_HINT -> Res.string.beat_hint_first
         Explanation.EFFECT_FLASH -> Res.string.explain_effect_flash
         Explanation.TRANSITION_LAST -> Res.string.explain_transition_last
         Explanation.TRANSITION_SHORT -> Res.string.explain_transition_short

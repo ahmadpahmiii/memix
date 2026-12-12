@@ -16,4 +16,13 @@ data class TextEntryUi(
     val initialText: String,
     val style: CaptionStyle,
     val transform: Transform,
+    /** Set while Top & bottom is typed (P4-14): which of its two lines the field holds, and the top line once it is done. Null for every other entry. */
+    val quick: QuickCaptionEntry? = null,
 )
+
+/** The two typing steps of Top & bottom (spec P4-14 → Top and bottom text). */
+enum class QuickCaptionStep { TOP, BOTTOM }
+
+/** Where Top & bottom is: [step], and the words of the top line when the field now holds the bottom one ([topText] is empty after a Skip). */
+@Immutable
+data class QuickCaptionEntry(val step: QuickCaptionStep, val topText: String = "")

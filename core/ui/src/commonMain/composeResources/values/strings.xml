@@ -265,4 +265,8 @@
     <string name="a11y_sticker_tile_animated">Animated sticker %1$d of %2$d</string>
     <!-- Stickers sheet, first tab (P4-12a). -->
     <string name="stickers_tab_mine">My stickers</string>
+    <string name="quick_caption_top_hint">Top text</string>
+    <string name="quick_caption_bottom_hint">Bottom text</string>
+    <string name="quick_caption_next">Next</string>
+    <string name="quick_caption_skip">Skip</string>
 </resources>

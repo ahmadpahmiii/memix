@@ -145,4 +145,6 @@
     <string name="home_sounds_loading">Memuat suara tren</string>
     <string name="home_sounds_error">Suara tren tidak bisa dimuat.</string>
     <string name="home_sounds_offline">Kamu offline. Suara tren muncul saat kembali online.</string>
+    <string name="picker_zoom_toggle">+ Zoom</string>
+    <string name="a11y_picker_zoom_toggle">Tambah zoom kilat di setiap suara</string>
 </resources>

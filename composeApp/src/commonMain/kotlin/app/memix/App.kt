@@ -645,8 +645,8 @@ private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, st
         imageTools = imageTools,
         captions = sceneCaptions,
         microphone = microphone,
-        soundPicker = { visible, title, onDismiss, onPick, onUnplayable ->
-            EditorSoundPicker(soundPicker, visible, title, mySoundPickers, onDismiss, onPick, onUnplayable) {
+        soundPicker = { visible, title, onDismiss, onPick, onUnplayable, zoomOn, onToggleZoom ->
+            EditorSoundPicker(soundPicker, visible, title, mySoundPickers, onDismiss, onPick, onUnplayable, zoomOn, onToggleZoom) {
                 if (!freeUpSpace.launch(SOUND_SPACE_REQUEST_BYTES)) soundPicker.onIntent(SoundsIntent.FreeUpSpaceUnavailable)
             }
         },
@@ -670,6 +670,8 @@ private fun EditorSoundPicker(
     onDismiss: () -> Unit,
     onPick: (PickedSound) -> Unit,
     onUnplayable: () -> Unit,
+    zoomOn: Boolean?,
+    onToggleZoom: () -> Unit,
     onFreeUpSpace: () -> Unit,
 ) {
     val state = picker.state.collectAsStateWithLifecycle()
@@ -677,7 +679,7 @@ private fun EditorSoundPicker(
     val currentOnUnplayable by rememberUpdatedState(onUnplayable)
     LaunchedEffect(picker) { picker.picks.collect { currentOnPick(it) } }
     LaunchedEffect(picker) { picker.unplayable.collect { currentOnUnplayable() } }
-    SoundPickerSheet(visible, title, state, picker.clock, picker::onIntent, onDismiss, onFreeUpSpace, pickers = pickers)
+    SoundPickerSheet(visible, title, state, picker.clock, picker::onIntent, onDismiss, onFreeUpSpace, pickers = pickers, zoomOn = zoomOn, onToggleZoom = onToggleZoom)
 }
 
 /**

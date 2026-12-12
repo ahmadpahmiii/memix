@@ -27,6 +27,7 @@ import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixStroke
 import app.memix.core.model.project.CaptionStyle
 import app.memix.core.model.project.Transform
+import app.memix.core.model.project.MemeShortcutCatalog
 import app.memix.core.ui.text.TextEntryUi
 import app.memix.core.ui.layers.CanvasFrameRect
 import app.memix.core.ui.layers.LayerBox
@@ -126,7 +127,10 @@ private fun BoxScope.TypingStandIn(
 ) {
     val text = entryText()
     val block = remember(text, entry.style, canvas) { measure.blockOf(text, entry.style, canvas.widthPx, canvas.heightPx) }
+    // Step 2 of Top & bottom: the top line stays on the stage while the bottom one is typed.
+    val top = entry.quick?.topText.orEmpty()
     FrameSized(frame) {
+        if (top.isNotEmpty()) standInSlot(top, entry.style, { TopLineTransform }, canvas.widthPx, canvas.heightPx, Modifier.fillMaxSize())
         if (text.isNotEmpty()) standInSlot(text, entry.style, { entry.transform }, canvas.widthPx, canvas.heightPx, Modifier.fillMaxSize())
     }
     val targetPx = with(LocalDensity.current) { MemixSize.touchTarget.toPx() }
@@ -215,3 +219,5 @@ private fun FrameSized(frame: CanvasFrameRect, content: @Composable BoxScope.() 
     )
 }
 
+
+private val TopLineTransform = Transform(centerX = 0.5f, centerY = MemeShortcutCatalog.TOP_CAPTION_CENTER_Y)

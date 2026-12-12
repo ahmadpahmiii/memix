@@ -45,6 +45,8 @@ data class TimelineUi(
     val lengthUs: Long,
     /** The main video track first, then overlays, text, stickers, meme sounds, audio, effects; empty ones left out. */
     val tracks: ImmutableList<TrackUi>,
+    /** The project's beat markers (P4-14), µs, sorted: drawn on the ruler and snapped to. */
+    val beatMarkersUs: ImmutableList<Long> = persistentListOf(),
 ) {
     /** True when there's nothing on the main video track (the defensive empty project, P1-04). */
     val isEmpty: Boolean get() = tracks.firstOrNull()?.items.isNullOrEmpty()
@@ -199,7 +201,7 @@ internal fun timelineUiOf(project: Project, soundTitles: Map<String, LocalizedTe
         .sortedBy { it.kind.ordinal }
         .filter { it.kind == TrackKind.MAIN_VIDEO || it.items.isNotEmpty() }
         .map { trackUiOf(it, soundTitles) }
-    return TimelineUi(lengthUs = project.videoLengthUs(), tracks = tracks.toImmutableList())
+    return TimelineUi(lengthUs = project.videoLengthUs(), tracks = tracks.toImmutableList(), beatMarkersUs = project.beatMarkersUs.toImmutableList())
 }
 
 private fun trackUiOf(track: Track, soundTitles: Map<String, LocalizedText>): TrackUi {

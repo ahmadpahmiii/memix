@@ -146,4 +146,6 @@
     <string name="home_sounds_loading">Loading trending sounds</string>
     <string name="home_sounds_error">Couldn't load trending sounds.</string>
     <string name="home_sounds_offline">You're offline. Trending sounds show up when you're back online.</string>
+    <string name="picker_zoom_toggle">+ Zoom</string>
+    <string name="a11y_picker_zoom_toggle">Add a zoom punch with each sound</string>
 </resources>

@@ -15,6 +15,8 @@ import memix.core.designsystem.generated.resources.ic_looks
 import memix.core.designsystem.generated.resources.ic_arrow
 import memix.core.designsystem.generated.resources.ic_arrow_back
 import memix.core.designsystem.generated.resources.ic_arrow_left
+import memix.core.designsystem.generated.resources.ic_beats
+import memix.core.designsystem.generated.resources.ic_caption_bars
 import memix.core.designsystem.generated.resources.ic_easing
 import memix.core.designsystem.generated.resources.ic_eyedropper
 import memix.core.designsystem.generated.resources.ic_green_screen
@@ -106,6 +108,8 @@ object MemixIcons {
     val ArrowBack = Res.drawable.ic_arrow_back
     val ArrowLeft = Res.drawable.ic_arrow_left
     val Keyframe = Res.drawable.ic_keyframe
+    val CaptionBars = Res.drawable.ic_caption_bars
+    val Beats = Res.drawable.ic_beats
     val GreenScreen = Res.drawable.ic_green_screen
     val Mask = Res.drawable.ic_mask
     val Eyedropper = Res.drawable.ic_eyedropper

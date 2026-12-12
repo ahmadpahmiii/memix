@@ -38,6 +38,15 @@ internal interface EditorHost {
      */
     fun commit(edit: VideoEdit, pausesPlayback: Boolean = true, font: String? = null, value: String? = null, filter: String? = null, packId: String? = null, loggedAs: List<EditorTool>? = null, change: (Project) -> Project): Boolean
 
+    /**
+     * Folds [change] into the undo step that made [expected] (the project [currentProject] returned after the run's last edit), so a run of small edits is one step.
+     * False and nothing changed when something else was edited since; the caller then starts a new step with [commit]. Logs nothing: see [logRun].
+     */
+    fun amendLastStep(expected: Project, change: (Project) -> Project): Boolean
+
+    /** Logs the `tool_use` of an ended run of [amendLastStep] edits: [count] edits of kind [value]. */
+    fun logRun(tool: EditorTool, value: String?, count: Int)
+
     /** Whether every edit of [itemId] is a keyframe edit now: it has keyframes, or its keyframe bar is open (spec P4-02b → Auto-keying). */
     fun routesThroughKeyframes(itemId: String): Boolean
 

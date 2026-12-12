@@ -13,4 +13,5 @@
     <string name="sound_a11y_cancel_download">%1$s का डाउनलोड रद्द करें</string>
     <string name="sound_a11y_retry">फिर से कोशिश करें: %1$s डाउनलोड करें</string>
     <string name="sound_a11y_use">%1$s को नए वीडियो मीम में इस्तेमाल करें</string>
+    <string name="sound_add_zoom">%1$s और ज़ूम वीडियो में जोड़ें</string>
 </resources>

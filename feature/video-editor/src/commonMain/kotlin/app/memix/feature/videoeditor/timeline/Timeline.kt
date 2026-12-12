@@ -119,6 +119,8 @@ internal fun Timeline(
     timeline: TimelineUi,
     selectedItemId: String?,
     keyframeBar: KeyframeBarUi?,
+    beatBarOpen: Boolean,
+    selectedBeatUs: Long?,
     trimRanges: TrimRanges?,
     reorder: ReorderUi?,
     landed: LandedItems?,
@@ -135,7 +137,7 @@ internal fun Timeline(
 ) {
     // Time always runs left to right, whatever the language (spec → Structure).
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        TimelineContent(timeline, selectedItemId, keyframeBar, trimRanges, reorder, landed, revealed, preview, thumbnails, waveforms, originalAudio, cutOutPercents, addSoundPillFocus, addMediaTileFocus, onIntent, modifier)
+        TimelineContent(timeline, selectedItemId, keyframeBar, beatBarOpen, selectedBeatUs, trimRanges, reorder, landed, revealed, preview, thumbnails, waveforms, originalAudio, cutOutPercents, addSoundPillFocus, addMediaTileFocus, onIntent, modifier)
     }
 }
 
@@ -152,6 +154,8 @@ private fun TimelineContent(
     timeline: TimelineUi,
     selectedItemId: String?,
     keyframeBar: KeyframeBarUi?,
+    beatBarOpen: Boolean,
+    selectedBeatUs: Long?,
     trimRanges: TrimRanges?,
     reorder: ReorderUi?,
     landed: LandedItems?,
@@ -323,7 +327,10 @@ private fun TimelineContent(
                     .fillMaxWidth()
                     .height(rulerHeight)
                     .drawBehind {
-                        with(painter) { drawRuler(state.playheadUs, pxPerUs(state.dpPerSecond, density.density), labelSpacingPx) }
+                        with(painter) {
+                            drawRuler(state.playheadUs, pxPerUs(state.dpPerSecond, density.density), labelSpacingPx)
+                            drawBeatMarkers(timeline.beatMarkersUs, selectedBeatUs, state.playheadUs, pxPerUs(state.dpPerSecond, density.density))
+                        }
                     },
             )
             Box(Modifier.fillMaxWidth().weight(1f).onSizeChanged { lanesViewportPx = it.height }.verticalScroll(laneScroll)) {
@@ -345,6 +352,7 @@ private fun TimelineContent(
                             // In reorder mode the main clips are tiles, drawn over the wash in the layer above.
                             val strip = state.reorder
                             with(painter) {
+                                if (beatBarOpen) drawBeatLines(timeline.beatMarkersUs, playheadUs, pxPerUs, size.height)
                                 drawLanes(timeline, lanes, playheadUs, pxPerUs, thumbnails, waveforms, missingSources, trim, move, motion, hideMainClips = strip != null)
                             }
                             // The cue stays out of reorder mode and of a trim or a carry, where the cut is not at rest.
@@ -684,7 +692,11 @@ private fun onTap(controller: TimelineController, painter: TimelinePainter, lane
     val centerPx = state.widthPx / 2f
     val (x, y) = hit.offset
     if (y < hit.rulerHeightPx) {
-        if (pxPerUs > 0f) controller.seekAnimated(timeAt(x, state.playheadUs, centerPx, pxPerUs))
+        if (pxPerUs <= 0f) return
+        // A beat marker's triangle has a touch-target wide target on the ruler: it selects the marker and moves the playhead onto it (spec P4-14).
+        val marker = controller.timeline.beatMarkersUs.minByOrNull { abs(xOf(it, state.playheadUs, centerPx, pxPerUs) - x) }
+        if (marker != null && abs(xOf(marker, state.playheadUs, centerPx, pxPerUs) - x) <= controller.edgeZonePx / 2) return controller.onIntent(VideoEditorIntent.BeatSelect(marker))
+        controller.seekAnimated(timeAt(x, state.playheadUs, centerPx, pxPerUs))
         return
     }
     val laneY = y - hit.rulerHeightPx + hit.laneScrollPx

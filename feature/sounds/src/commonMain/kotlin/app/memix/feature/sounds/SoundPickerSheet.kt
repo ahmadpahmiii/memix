@@ -17,7 +17,9 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
+import app.memix.core.designsystem.component.LocalAddsZoom
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -83,6 +85,8 @@ fun SoundPickerSheet(
     onFreeUpSpace: () -> Unit,
     modifier: Modifier = Modifier,
     pickers: MySoundPickers = MySoundPickers.None,
+    zoomOn: Boolean? = null,
+    onToggleZoom: () -> Unit = {},
 ) {
     val currentOnIntent by rememberUpdatedState(onIntent)
     var searchFocused by remember { mutableStateOf(false) }
@@ -104,6 +108,9 @@ fun SoundPickerSheet(
     val titleFocus = remember { FocusRequester() }
     ReportTitleFocus(reportOpen, titleFocus)
     val name = details?.nameIn(language)
+    // The "+ Zoom" switch lives in the list pane's title row, only where the editor offers it (spec P4-14).
+    val showsZoomSwitch = zoomOn != null && details == null && !reportOpen && importUi == null
+    val wrapsZoomSwitch = LocalDensity.current.fontScale >= ZOOM_SWITCH_WRAPS_FROM_FONT_SCALE
     // The import pane keeps its last content while it cross-fades out.
     var lastImport by remember { mutableStateOf(importUi) }
     SideEffect { if (importUi != null) lastImport = importUi }
@@ -144,7 +151,7 @@ fun SoundPickerSheet(
             },
             titleMaxLines = TITLE_MAX_LINES,
             titleFocus = titleFocus,
-            titleTrailing = details?.takeUnless { reportOpen || importUi != null || it.mine != null }?.let { shown ->
+            titleTrailing = if (showsZoomSwitch && !wrapsZoomSwitch) ({ PickerZoomSwitch(zoomOn == true, onToggleZoom) }) else details?.takeUnless { reportOpen || importUi != null || it.mine != null }?.let { shown ->
                 {
                     val isFavorite by remember(state, shown.id) { derivedStateOf { shown.id in state.value.favoriteIds } }
                     SoundFavoriteHeart(name.orEmpty(), isFavorite, { on ->
@@ -154,7 +161,11 @@ fun SoundPickerSheet(
                 }
             },
         ) {
-            PickerPanes(state, clock, onIntent, onFreeUpSpace, pickers, shownImport) { searchFocused = it }
+            // From 150% font the switch no longer fits beside the title: it drops under it (spec P4-14 → Entry and layout).
+            if (showsZoomSwitch && wrapsZoomSwitch) PickerZoomSwitch(zoomOn == true, onToggleZoom)
+            CompositionLocalProvider(LocalAddsZoom provides (zoomOn == true)) {
+                PickerPanes(state, clock, onIntent, onFreeUpSpace, pickers, shownImport) { searchFocused = it }
+            }
         }
         val toast by remember(state) { derivedStateOf { state.value.toast.takeIf { visible } } }
         ReportSentHaptic(toast)
@@ -353,3 +364,5 @@ private val PickerMinHeight: Dp =
 
 private const val PICKER_MIN_ROWS = 3
 
+
+private const val ZOOM_SWITCH_WRAPS_FROM_FONT_SCALE = 1.5f

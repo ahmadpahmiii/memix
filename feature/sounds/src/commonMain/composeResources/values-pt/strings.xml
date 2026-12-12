@@ -146,4 +146,6 @@
     <string name="home_sounds_loading">Carregando sons em alta</string>
     <string name="home_sounds_error">Não foi possível carregar os sons em alta.</string>
     <string name="home_sounds_offline">Você está offline. Os sons em alta aparecem quando a conexão voltar.</string>
+    <string name="picker_zoom_toggle">+ Zoom</string>
+    <string name="a11y_picker_zoom_toggle">Adicionar um zoom de impacto a cada som</string>
 </resources>

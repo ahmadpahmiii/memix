@@ -53,6 +53,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import memix.core.ui.generated.resources.Res
 import memix.core.ui.generated.resources.panel_done
+import memix.core.ui.generated.resources.quick_caption_bottom_hint
+import memix.core.ui.generated.resources.quick_caption_next
+import memix.core.ui.generated.resources.quick_caption_skip
+import memix.core.ui.generated.resources.quick_caption_top_hint
 import memix.core.ui.generated.resources.text_entry_count
 import memix.core.ui.generated.resources.text_entry_count_a11y
 import memix.core.ui.generated.resources.text_entry_hint
@@ -66,7 +70,7 @@ import org.jetbrains.compose.resources.stringResource
  * characters. Every way out commits: Done here, back and Escape through the editor, and the keyboard going away.
  */
 @Composable
-fun TextEntryBar(entry: TextEntryUi, field: TextFieldState, onChanged: (String) -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
+fun TextEntryBar(entry: TextEntryUi, field: TextFieldState, onChanged: (String) -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier, onNext: () -> Unit = onDone) {
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val currentOnChanged by rememberUpdatedState(onChanged)
@@ -79,7 +83,12 @@ fun TextEntryBar(entry: TextEntryUi, field: TextFieldState, onChanged: (String) 
         snapshotFlow { field.text.toString() }.drop(1).collect { currentOnChanged(it) }
     }
     CommitWhenKeyboardGoes { currentOnDone() }
-    val label = stringResource(Res.string.text_entry_label)
+    val quick = entry.quick
+    val label = when (quick?.step) {
+        QuickCaptionStep.TOP -> stringResource(Res.string.quick_caption_top_hint)
+        QuickCaptionStep.BOTTOM -> stringResource(Res.string.quick_caption_bottom_hint)
+        null -> stringResource(Res.string.text_entry_label)
+    }
     val count = field.text.toString().graphemeCount()
     Column(
         modifier
@@ -109,12 +118,16 @@ fun TextEntryBar(entry: TextEntryUi, field: TextFieldState, onChanged: (String) 
                 lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = MAX_FIELD_LINES),
                 decorator = { innerField ->
                     Box(Modifier.padding(MemixSpacing.space3), contentAlignment = Alignment.CenterStart) {
-                        if (field.text.isEmpty()) Text(stringResource(Res.string.text_entry_hint), MemixTheme.type.body, color = MemixColors.textMuted)
+                        if (field.text.isEmpty()) Text(if (quick != null) label else stringResource(Res.string.text_entry_hint), MemixTheme.type.body, color = MemixColors.textMuted)
                         innerField()
                     }
                 },
             )
-            Button(stringResource(Res.string.panel_done), onDone, variant = ButtonVariant.Ghost)
+            when {
+                quick?.step == QuickCaptionStep.TOP ->
+                    Button(stringResource(if (field.text.isEmpty()) Res.string.quick_caption_skip else Res.string.quick_caption_next), onNext, variant = ButtonVariant.Ghost)
+                else -> Button(stringResource(Res.string.panel_done), onDone, variant = ButtonVariant.Ghost)
+            }
         }
         if (count >= COUNTER_FROM) Counter(count)
     }

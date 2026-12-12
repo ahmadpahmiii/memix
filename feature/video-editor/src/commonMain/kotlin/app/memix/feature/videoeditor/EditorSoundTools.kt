@@ -3,7 +3,12 @@ package app.memix.feature.videoeditor
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.project.OVERHANG_NOTICE_US
+import app.memix.core.domain.EditorTool
+import app.memix.core.domain.project.SoundZoomIds
 import app.memix.core.domain.project.addSound
+import app.memix.core.domain.project.addSoundWithZoom
+import app.memix.core.domain.project.effectRefusal
+import app.memix.core.model.project.MemeShortcutCatalog
 import app.memix.core.domain.project.unheardTailUs
 import app.memix.core.domain.project.videoLengthUs
 import app.memix.core.domain.sound.PickedSound
@@ -57,6 +62,11 @@ internal class EditorSoundTools(private val sounds: EditorSounds, private val ho
         host.preview?.pause()
         playheadAtOpenUs = host.currentPositionUs()
         host.updateUiState { it.copy(sounds = it.sounds.copy(isOpen = true)) }
+    }
+
+    /** The "+ Zoom" switch (P4-14): a setting of the sheet, never an undo step, kept until the editor closes. */
+    fun toggleZoom() {
+        host.updateUiState { it.copy(sounds = it.sounds.copy(zoomOn = !it.sounds.zoomOn)) }
     }
 
     /** Close, scrim, drag, back or Escape: nothing is added, and focus goes back to the opener. */
@@ -119,7 +129,8 @@ internal class EditorSoundTools(private val sounds: EditorSounds, private val ho
         titles = titles + (picked.soundId to picked.title)
         closeSheet()
         host.preview?.pause()
-        if (!host.commit(VideoEdit.ADD_SOUND) { it.addSound(file, clipId, playheadAtOpenUs, newTrackId = host.newId()) }) return
+        val result = commitSound(file, clipId)
+        if (result == SoundLanding.NONE) return
         sounds.logEvents.added(picked.eventSoundId, picked.tab, ProjectType.VIDEO)
         // A My sound has its own tab and never joins Recently used (spec P3-07).
         if (!picked.isMine) host.scope.launch { sounds.recordRecent(picked.soundId) }
@@ -127,9 +138,40 @@ internal class EditorSoundTools(private val sounds: EditorSounds, private val ho
         val landed = host.newLanding(persistentSetOf(clipId), isSound = true)
         host.updateUiState { it.withSelection(clipId, host.currentProject()).copy(landed = landed) }
         val startUs = host.uiState.timeline.item(clipId)?.startUs ?: playheadAtOpenUs
-        announceLanding(picked.title.takeIf { it.byLanguage.values.any(String::isNotBlank) }, startUs, file.durationUs ?: 0L)
+        val name = picked.title.takeIf { it.byLanguage.values.any(String::isNotBlank) }
+        if (result == SoundLanding.SOUND_AND_ZOOM) host.showToast(ToastMessage.SoundZoomAdded(name, startUs), spokenOnly = true) else announceLanding(name, startUs, file.durationUs ?: 0L)
+        // After the landing's own line, so the reason is the one that stays on screen.
+        if (result == SoundLanding.ZOOM_REFUSED) host.showToast(ToastMessage.Explain(Explanation.ZOOM_SKIPPED))
         // The new sound's tools are up; focus goes to its Volume tool (spec P1-06 → Accessibility).
         host.returnFocusTo(FocusTarget.VOLUME_TOOL)
+    }
+
+    private enum class SoundLanding { NONE, SOUND, SOUND_AND_ZOOM, ZOOM_REFUSED }
+
+    /**
+     * Lands the sound, with its zoom punch in the same step when the switch is on (spec P4-14 → What a tap on Add does). Three overlapping effects refuse
+     * the zoom and the sound lands alone ([SoundLanding.ZOOM_REFUSED]).
+     */
+    private fun commitSound(file: MediaRef, clipId: String): SoundLanding {
+        val project = host.currentProject() ?: return SoundLanding.NONE
+        val wantsZoom = host.uiState.sounds.zoomOn && !host.uiState.timeline.isEmpty
+        var refused = false
+        if (wantsZoom) {
+            val ids = SoundZoomIds(clipId, host.newId(), soundTrackId = host.newId(), effectTrackId = host.newId())
+            val both = project.addSoundWithZoom(file, ids, playheadAtOpenUs)
+            if (both !== project && effectRefusal(project, both) == null) {
+                // The zoom's own effect_add goes with the step (its value is the effect id), as P4-06 says.
+                val recorded = host.commit(VideoEdit.ADD_SOUND_ZOOM, value = MemeShortcutCatalog.ZOOM_EFFECT_ID, loggedAs = listOf(EditorTool.SOUND_ZOOM, EditorTool.EFFECT_ADD)) { both }
+                return if (recorded) SoundLanding.SOUND_AND_ZOOM else SoundLanding.NONE
+            }
+            refused = both !== project
+        }
+        val recorded = host.commit(VideoEdit.ADD_SOUND) { it.addSound(file, clipId, playheadAtOpenUs, newTrackId = host.newId()) }
+        return when {
+            !recorded -> SoundLanding.NONE
+            refused -> SoundLanding.ZOOM_REFUSED
+            else -> SoundLanding.SOUND
+        }
     }
 
     // A sound that runs past the end of the video lands where the user chose; more than half a second that nobody hears gets a

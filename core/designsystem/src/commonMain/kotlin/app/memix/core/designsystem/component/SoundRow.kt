@@ -46,6 +46,7 @@ import app.memix.core.designsystem.pressedColor
 import memix.core.designsystem.generated.resources.Res
 import memix.core.designsystem.generated.resources.sound_a11y_cancel_download
 import memix.core.designsystem.generated.resources.sound_a11y_use
+import memix.core.designsystem.generated.resources.sound_add_zoom
 import memix.core.designsystem.generated.resources.sound_a11y_retry
 import memix.core.designsystem.generated.resources.sound_action_details
 import memix.core.designsystem.generated.resources.sound_action_favorite
@@ -163,13 +164,23 @@ private fun MetaLine(meta: String, look: SoundRowLook) {
     Text(meta, MemixTheme.type.label, if (announces) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier, color = color)
 }
 
+/** True inside the video editor's sound picker while its "+ Zoom" switch is on: the Add block's spoken name says "and zoom" (P4-14). */
+val LocalAddsZoom = androidx.compose.runtime.compositionLocalOf { false }
+
 /** The Add block, or an empty slot of its size when it can't be used, so names don't jump when the connection returns. */
 @Composable
 private fun AddSlot(name: String, look: SoundRowLook, inProgress: Boolean, usesInNewMeme: Boolean, onAdd: () -> Unit) {
     when {
         look.isDisabled -> Box(Modifier.size(MemixSize.touchTarget))
         else -> AddSoundButton(
-            stringResource(if (usesInNewMeme) Res.string.sound_a11y_use else Res.string.sound_add, name),
+            stringResource(
+                when {
+                    usesInNewMeme -> Res.string.sound_a11y_use
+                    LocalAddsZoom.current -> Res.string.sound_add_zoom
+                    else -> Res.string.sound_add
+                },
+                name,
+            ),
             onAdd,
             enabled = !inProgress && look != SoundRowLook.DOWNLOADING && look != SoundRowLook.FAILED_STORAGE,
         )

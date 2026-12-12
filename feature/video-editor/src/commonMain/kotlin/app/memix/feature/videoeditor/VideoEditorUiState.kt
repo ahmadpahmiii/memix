@@ -189,6 +189,10 @@ data class VideoEditorUiState(
     val overlayFrames: OverlayFrames? = null,
     /** The keyframe bar of the selected item (P4-02b), or null when it isn't open; it replaces the tool bar. */
     val keyframeBar: KeyframeBarUi? = null,
+    /** The beat bar (P4-14) is open: it replaces the tool bar, and the timeline draws a line behind the items at every marker. */
+    val beatBarOpen: Boolean = false,
+    /** The selected beat marker (P4-14): Remove acts on it, the ruler draws it larger and white. A time in [Project.beatMarkersUs], or null. */
+    val selectedBeatUs: Long? = null,
     /** The thumbnail tiles of the timeline's strips, once the draft has opened. Compared by identity. */
     val thumbnails: TimelineThumbnails? = null,
     /** The waveforms of the timeline's sounds, once the draft has opened. Compared by identity. */
@@ -336,7 +340,7 @@ enum class ClipTools {
  * in `:feature:sounds`; the editor only opens it and lands the sound it hands over.
  */
 @Immutable
-data class SoundsSheetUi(val isOpen: Boolean = false)
+data class SoundsSheetUi(val isOpen: Boolean = false, val zoomOn: Boolean = false)
 
 /**
  * The Volume panel of item [itemId]: [volume] follows the slider while it moves (1 = 100%). [isVideoClip]: a main video
@@ -544,6 +548,8 @@ enum class FocusTarget {
 
     /** The Text tool on the main tool bar (P1-10): after typing a blank new caption. */
     TEXT_TOOL,
+    QUICK_CAPTION_TOOL,
+    BEATS_TOOL,
 
     /** The selected caption's Style and Position tools, after their panels close. */
     STYLE_TOOL,
@@ -739,6 +745,18 @@ enum class Explanation {
     EFFECT_MAX,
     EFFECT_FLASH,
 
+    /** Sound + zoom (P4-14): the sound landed, three effects already overlap so there is no zoom. */
+    ZOOM_SKIPPED,
+
+    /** Beat markers (P4-14): Previous and Next with none that way, Remove with nothing selected, the 500 limit. */
+    BEAT_NONE_PREVIOUS,
+    BEAT_NONE_NEXT,
+    BEAT_REMOVE_NONE,
+    BEAT_MAX,
+
+    /** The first time the beat bar opens in a visit (P4-14): how to use it. */
+    BEAT_HINT,
+
     /** A fifth animated sticker at one moment: an add, move, trim, duplicate or split into an overlap is refused (P4-12a). */
     STICKER_ANIMATED_MAX,
 
@@ -854,6 +872,12 @@ sealed interface ToastMessage {
 
     /** After a meme sound lands, for screen readers only: "Boom added at 3.2 seconds" ([atUs] is where it starts). A sound with no known [title] is "Sound added at 3.2 seconds". */
     data class SoundAdded(val title: LocalizedText?, val atUs: Long) : ToastMessage
+
+    /** After Sound + zoom landed both items, for screen readers only: "Boom and zoom added at 3.2 seconds" (P4-14). */
+    data object QuickCaptionAdded : ToastMessage
+
+    /** After Sound + zoom landed both items, for screen readers only: "Boom and zoom added at 3.2 seconds" (P4-14). */
+    data class SoundZoomAdded(val title: LocalizedText?, val atUs: Long) : ToastMessage
 
     /** After a library sound landed with more than half a second past the end of the video: shown as the trim-or-move toast, spoken with the name and time (P3-05). */
     data class SoundPastEnd(val title: LocalizedText?, val atUs: Long) : ToastMessage
@@ -1058,6 +1082,9 @@ sealed interface VideoEditorIntent {
     /** The picker's sound would not play (a damaged file): the editor shows its "won't play" toast above the sheet's scrim. */
     data object SoundUnplayable : VideoEditorIntent
 
+    /** The "+ Zoom" switch in the picker's title row (P4-14): with it on, Add places the sound and a zoom punch. Kept for the editor visit only. */
+    data object ToggleSoundZoom : VideoEditorIntent
+
     /** The picker handed over a sound with its file ready (a row's Add block, or "Add to video"): it lands at the playhead. */
     data class AddSound(val sound: PickedSound) : VideoEditorIntent
 
@@ -1198,6 +1225,35 @@ sealed interface VideoEditorIntent {
 
     /** The Text tool: typing a new caption starts (spec P1-10 → Main tool bar). */
     data object TextTool : VideoEditorIntent
+
+    /** The Top & bottom tool (P4-14): typing the top line, then the bottom line, of a caption pair that spans the clip under the playhead. */
+    data object QuickCaptionTool : VideoEditorIntent
+
+    /** The Beats tool: opens the beat bar (P4-14). */
+    data object BeatsTool : VideoEditorIntent
+
+    /** Close in the beat bar. */
+    data object CloseBeatBar : VideoEditorIntent
+
+    /** The Tap beat pad went down (or Enter on it): a marker at the playhead as it is now. */
+    data object BeatTap : VideoEditorIntent
+
+    data object BeatPrevious : VideoEditorIntent
+
+    data object BeatNext : VideoEditorIntent
+
+    data object BeatRemove : VideoEditorIntent
+
+    data object BeatClear : VideoEditorIntent
+
+    /** A tap on a marker's triangle on the ruler, or its Select action: selects it and moves the playhead to it. */
+    data class BeatSelect(val timeUs: Long) : VideoEditorIntent
+
+    /** The playhead's "Add beat marker here" action (the route that needs no rhythm). */
+    data object BeatAddHere : VideoEditorIntent
+
+    /** Next or Skip on the top line of Top & bottom: the bottom line comes next. */
+    data object TextEntryNext : VideoEditorIntent
 
     /** Edit text on the selected caption, or a tap on it on the preview: typing its words starts. */
     data object EditTextSelected : VideoEditorIntent

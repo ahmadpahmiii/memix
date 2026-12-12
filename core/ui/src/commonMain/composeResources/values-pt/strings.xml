@@ -262,4 +262,8 @@
     <string name="a11y_sticker_tile_animated">Figurinha animada %1$d de %2$d</string>
     <!-- Stickers sheet, first tab (P4-12a). -->
     <string name="stickers_tab_mine">Minhas figurinhas</string>
+    <string name="quick_caption_top_hint">Texto de cima</string>
+    <string name="quick_caption_bottom_hint">Texto de baixo</string>
+    <string name="quick_caption_next">Avançar</string>
+    <string name="quick_caption_skip">Pular</string>
 </resources>

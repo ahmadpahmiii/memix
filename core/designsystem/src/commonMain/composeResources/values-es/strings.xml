@@ -13,4 +13,5 @@
     <string name="sound_a11y_cancel_download">Cancelar la descarga de %1$s</string>
     <string name="sound_a11y_retry">Reintentar: descargar %1$s</string>
     <string name="sound_a11y_use">Usar %1$s en un meme de video nuevo</string>
+    <string name="sound_add_zoom">Añadir %1$s y zoom al vídeo</string>
 </resources>

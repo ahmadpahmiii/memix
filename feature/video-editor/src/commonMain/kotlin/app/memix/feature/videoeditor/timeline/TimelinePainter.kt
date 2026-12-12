@@ -106,6 +106,8 @@ internal class TimelinePainter(
 
     private val markerSizePx = with(density) { MemixSize.keyframeMarkerSize.toPx() }
     private val markerSelectedSizePx = with(density) { MemixSize.keyframeMarkerSizeSelected.toPx() }
+    private val beatMarkerPx = with(density) { MemixSize.beatMarkerSize.toPx() }
+    private val beatMarkerSelectedPx = with(density) { MemixSize.beatMarkerSizeSelected.toPx() }
     private val markerBandPx = with(density) { MemixSize.trackHeight.toPx() }
     private val markerLinePx = with(density) { MemixStroke.strokeHairline.toPx() }
     private val badgeMinClipWidthPx = with(density) { MemixSpacing.space8.toPx() }
@@ -120,6 +122,7 @@ internal class TimelinePainter(
     private val retimeIconPx = cueIconPx
     private val cueCorner = CornerRadius(cornerPx)
     private val diamondPath = Path()
+    private val beatPath = Path()
     private val itemPath = Path()
     private val place = ItemPlace()
     private val layerPaint = Paint()
@@ -156,6 +159,43 @@ internal class TimelinePainter(
             drawLine(MemixColors.textMuted, Offset(x, size.height - tickHeightPx), Offset(x, size.height), tickWidthPx)
             if (isMajor) drawText(rulerLabelLayout(tickUs), color = MemixColors.textMuted, topLeft = Offset(x + rulerLabelInsetPx, rulerLabelInsetPx))
             tickUs += tickEveryUs
+        }
+    }
+
+    /**
+     * The beat markers (P4-14) on the ruler: a solid triangle pointing down, standing on the ruler's baseline, `text-secondary`; the selected one ([selectedUs]) is
+     * larger and white, so selection is never color alone. Only those on screen are drawn.
+     */
+    fun DrawScope.drawBeatMarkers(markersUs: List<Long>, selectedUs: Long?, playheadUs: Long, pxPerUs: Float) {
+        if (pxPerUs <= 0f || markersUs.isEmpty()) return
+        val centerPx = size.width / 2
+        val firstUs = timeAt(-beatMarkerSelectedPx, playheadUs, centerPx, pxPerUs)
+        val lastUs = timeAt(size.width + beatMarkerSelectedPx, playheadUs, centerPx, pxPerUs)
+        for (timeUs in markersUs) {
+            if (timeUs < firstUs || timeUs > lastUs) continue
+            val selected = timeUs == selectedUs
+            val width = if (selected) beatMarkerSelectedPx else beatMarkerPx
+            val height = width * BEAT_MARKER_HEIGHT_SHARE
+            val x = xOf(timeUs, playheadUs, centerPx, pxPerUs)
+            beatPath.reset()
+            beatPath.moveTo(x - width / 2, size.height - height)
+            beatPath.lineTo(x + width / 2, size.height - height)
+            beatPath.lineTo(x, size.height)
+            beatPath.close()
+            drawPath(beatPath, if (selected) MemixColors.selection else MemixColors.textSecondary)
+        }
+    }
+
+    /** While the beat bar is open: a `stroke-hairline` line down the lanes at each marker, behind the items, so they can be lined up by eye (P4-14). */
+    fun DrawScope.drawBeatLines(markersUs: List<Long>, playheadUs: Long, pxPerUs: Float, bottomPx: Float) {
+        if (pxPerUs <= 0f) return
+        val centerPx = size.width / 2
+        val firstUs = timeAt(0f, playheadUs, centerPx, pxPerUs)
+        val lastUs = timeAt(size.width, playheadUs, centerPx, pxPerUs)
+        for (timeUs in markersUs) {
+            if (timeUs < firstUs || timeUs > lastUs) continue
+            val x = xOf(timeUs, playheadUs, centerPx, pxPerUs)
+            drawLine(MemixColors.hairline, Offset(x, 0f), Offset(x, bottomPx), tickWidthPx)
         }
     }
 
@@ -838,6 +878,9 @@ internal class RetimeIcons(val reverse: Painter, val freeze: Painter, val speed:
 
 /** Well above what fits on one screen, so scrolling never re-measures, yet a long project's labels aren't all kept. */
 private const val MAX_CACHED_RULER_LABELS = 64
+
+// A beat marker's triangle is 8 wide and 6 tall, 12 and 9 when selected (design/tokens.json).
+private const val BEAT_MARKER_HEIGHT_SHARE = 0.75f
 private const val MAX_CACHED_ITEM_LABELS = 256
 
 internal fun trackColorOf(kind: TrackKind): Color = when (kind) {

@@ -78,6 +78,10 @@ object MemixSize {
     val keyframeMarkerSize = 10.dp
     val keyframeMarkerSizeSelected = 14.dp
 
+    /** A beat marker's downward triangle on the ruler, as its width (its height is three quarters of it); the selected one is larger (P4-14). */
+    val beatMarkerSize = 8.dp
+    val beatMarkerSizeSelected = 12.dp
+
     /** The white scale-and-rotate handle on a selected caption on the preview; its target is still [touchTarget]. */
     val canvasHandleSize = 24.dp
     /** A censor's edge handle: a white bar 20 dp long and 6 dp thick in the middle of each edge (P2-05). */

@@ -146,4 +146,6 @@
     <string name="home_sounds_loading">Cargando sonidos en tendencia</string>
     <string name="home_sounds_error">No se pudieron cargar los sonidos en tendencia.</string>
     <string name="home_sounds_offline">Sin conexión. Los sonidos en tendencia aparecen al volver a estar en línea.</string>
+    <string name="picker_zoom_toggle">+ Zoom</string>
+    <string name="a11y_picker_zoom_toggle">Añadir un zoom de impacto con cada sonido</string>
 </resources>

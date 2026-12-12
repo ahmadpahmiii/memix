@@ -861,10 +861,11 @@ private fun sameComposition(before: Project, after: Project): Boolean =
         effectSpansOf(before).isEmpty() == effectSpansOf(after).isEmpty() &&
         stickerClipsOf(before).isEmpty() == stickerClipsOf(after).isEmpty()
 
-// The effects pass and the sticker overlay read their items live, so effect and sticker items are not part of what a composition is built from.
+// The effects pass and the sticker overlay read their items live, so effect and sticker items are not part of what a composition is built from; neither are
+// beat markers (P4-14), which no engine draws: tapping one in during playback must not rebuild the player.
 private fun Project.withoutLiveItems(): Project {
-    val timeline = video ?: return this
-    return copy(video = timeline.copy(tracks = timeline.tracks.filter { it.kind != TrackKind.EFFECT && it.kind != TrackKind.STICKER }))
+    val timeline = video ?: return copy(beatMarkersUs = emptyList())
+    return copy(video = timeline.copy(tracks = timeline.tracks.filter { it.kind != TrackKind.EFFECT && it.kind != TrackKind.STICKER }), beatMarkersUs = emptyList())
 }
 
 /**

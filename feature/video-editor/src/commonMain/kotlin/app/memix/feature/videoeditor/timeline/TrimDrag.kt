@@ -131,13 +131,14 @@ internal class TrimDrag(
 
 /**
  * What a trimmed edge snaps to (spec P1-06 → Snapping), without the playhead, which moves and is checked on each move:
- * 0:00, the end of the video, every boundary between main clips, and the start and end of every other item except
- * [draggedItemId].
+ * 0:00, the end of the video, every boundary between main clips, the start and end of every other item except
+ * [draggedItemId], and every beat marker (P4-14).
  */
 internal fun snapTargetsFor(timeline: TimelineUi, draggedItemId: String): LongArray {
     val targets = ArrayList<Long>()
     targets += 0L
     targets += timeline.lengthUs
+    targets += timeline.beatMarkersUs
     for (track in timeline.tracks) {
         for (item in track.items) {
             if (item.id == draggedItemId) continue

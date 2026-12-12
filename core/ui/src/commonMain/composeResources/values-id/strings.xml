@@ -261,4 +261,8 @@
     <string name="a11y_sticker_tile_animated">Stiker bergerak %1$d dari %2$d</string>
     <!-- Stickers sheet, first tab (P4-12a). -->
     <string name="stickers_tab_mine">Stikerku</string>
+    <string name="quick_caption_top_hint">Teks atas</string>
+    <string name="quick_caption_bottom_hint">Teks bawah</string>
+    <string name="quick_caption_next">Lanjut</string>
+    <string name="quick_caption_skip">Lewati</string>
 </resources>
