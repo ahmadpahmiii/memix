@@ -39,7 +39,6 @@ internal class BeatControl(private val host: EditorHost) {
             hintShown = true
             host.showToast(ToastMessage.Explain(Explanation.BEAT_HINT))
         }
-        host.returnFocusTo(FocusTarget.BEATS_TOOL)
     }
 
     fun close() {

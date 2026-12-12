@@ -707,3 +707,31 @@ Spec `docs/ux/specs/P4-05-templates.md`; notes in `docs/TECHNICAL_DESIGN.md` -> 
 - The Open in editor button uses the standard button height, not 56 dp.
 - iOS: the fixtures' files are not bundled (stub); not compiled here.
 
+
+## P4-14 · Meme shortcuts: Sound + zoom, Top & bottom, Beat markers
+
+Spec `docs/ux/specs/P4-14-meme-shortcuts.md`. Debug draft `shortcuts-check` (`memix.openEditor` hook, as the other scenes): a 12 s click-track clip, a 3 s clip and a photo, and three effects over 6.0 to 7.0 s (for the refusal). Make the clip on the desktop and push it to `files/debug-media/shortcuts-check.mp4` (1080 x 1920, 30 fps, a tick every 0.5 s with the beat number burned in):
+
+```
+ffmpeg -f lavfi -i "color=c=0x202020:s=1080x1920:r=30:d=12" -f lavfi -i "sine=f=1000:d=0.03,apad=whole_dur=0.5,aloop=loop=-1:size=2e9" -t 12 \
+  -vf "drawtext=text='%{eif\:floor(t/0.5)+1\:d}':fontsize=400:fontcolor=white:x=(w-tw)/2:y=(h-th)/2" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest shortcuts-check.mp4
+```
+
+Check list (benchmark build for 11 to 13; name the device):
+1. **Done when, Sound + zoom in one tap:** open `shortcuts-check`, Meme sounds, switch **+ Zoom** on, Add on a starter sound: one tap lands a meme sound at the playhead and a `zoom_punch` effect (600 ms, 70%) whose start equals the sound's; the effects lane slides in; both bonk; one Undo removes both, one Redo puts both back; Undo reads "Undo: Add sound and zoom". Logcat `Analytics`: `sound_zoom`, `effect_add value=zoom_punch`, `sound_add`.
+2. The switch is off after leaving and reopening the editor, and stays on while the sheet is closed and reopened in one visit; hidden in an empty project; at font 200% it sits under the title; spoken "Add a zoom punch with each sound, switch, on" and a row's Add reads "Add X and zoom to video".
+3. **Refusal:** playhead at 6.5 s, switch on, Add: the sound lands alone, the message "Sound added. Three effects already overlap here, so there is no zoom." shows, one step "Add sound" only.
+4. A library sound not on the phone: the sound and the zoom land after the download; a failed download lands neither; a sound at the very end moves early and its zoom starts at the moved start.
+5. **Top & bottom:** tool after Text (absent in an empty project); playhead in the 3 s clip: type, Next, type, Done. Both captions span 12 to 15 s on two text lanes at 0.25 and 0.75, the bottom selected, one Undo removes both. Skip the top: only the bottom. Both blank: nothing, no step. Back at step 1 commits the top only; Back at step 2 commits both. Classic font asks the keyboard for caps; the top caption stays on the stage during step 2. Playhead past the end: the last clip. Spanish ("Siguiente") and Hindi at 200%.
+6. **Beats:** Beats tool after Voiceover opens the bar (the first time in a visit shows the 4 s hint). Play, tap the pad on 20 beats: 20 markers, none lost, triangles on the ruler as they land, one SegmentTick per tap; a tap within 100 ms of one adds nothing; the run is one Undo ("Undo: Beat markers"); paused tap adds one step each; Previous and Next jump in order and select (white, larger triangle); Remove takes the selected one or the one under the playhead; Clear all is one step; 500 markers then the toast; markers survive force-stop and reopen; an old draft opens with none.
+7. Hairlines run through the lanes only while the bar is open. Drag a sound's end or start within `space-2` of a marker: it snaps with one SegmentTick. A tap on a triangle selects it and moves the playhead (no undo step). TalkBack: the playhead's action "Add beat marker here" adds one.
+8. **Tap offset (QA measures it on the owner's phone):** play `shortcuts-check` and tap the pad on each tick for 40 beats (the owner taps); read the markers with `adb shell run-as app.memix cat` of the saved draft's `beatMarkersUs` (or step the ruler), subtract the nearest k x 0.5 s, and take the median error. `MemeShortcutCatalog.BEAT_TAP_OFFSET_US` ships at 0; set it only if the median is over 40 ms (a positive value moves markers earlier). Record the number and the device.
+9. **Smoothness:** 500 markers, scroll and zoom the timeline: no visible lag, under 5% janky frames (`dumpsys gfxinfo`); the pad adds no visible lag during playback at 30 fps; tapping a marker in during playback does not rebuild the player (no stall).
+10. **Leaks (LeakCanary):** open the picker, toggle the switch, land, undo; tap along 30 beats, Clear all, close; Top & bottom five times; repeat the whole sequence five times.
+
+### Known limits (P4-14)
+- Marker nodes for TalkBack (one per marker) and the "N beat markers added" announcement are not built; Previous, Next, the pad and the playhead action are the screen-reader routes.
+- The playhead does not snap to markers while the timeline is scrubbed by a finger; trims, moves and handles do.
+- The IME action key (Next, Done) of Top & bottom is not set: the field is multi-line, so Enter is a new line and the Next, Skip or Done button is the way on.
+- Markers do not follow a main-clip edit (by design) and are not drawn dimmed past the end of the video.
+- Device numbers (tap offset, janky frames) are measured by QA; none was taken here.

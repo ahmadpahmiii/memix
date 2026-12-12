@@ -150,6 +150,7 @@ internal class EditorCheckProjects : KoinComponent {
         SPEED_CURVE_CHECK -> speedCurveCheck()
         FRAMING_CHECK -> framingCheck()
         TEXT_ANIM_CHECK -> textAnimCheck()
+        SHORTCUTS_CHECK -> shortcutsCheck()
         CUTOUT_CHECK -> cutOutCheck(CUTOUT_CHECK, cutOutClip, cutOut = null)
         CUTOUT_DONE -> cutOutCheck(CUTOUT_DONE, cutOutClip, cutOut = VideoCutOut())
         CUTOUT_LEAVES -> cutOutCheck(CUTOUT_LEAVES, cutOutLeavesClip, cutOut = null)
@@ -684,6 +685,24 @@ internal class EditorCheckProjects : KoinComponent {
         )
     }
 
+    /**
+     * The P4-14 scene (spec docs/ux/specs/P4-14-meme-shortcuts.md → QA compares; steps in docs/qa/phase-4/engineer-hand-checks.md → P4-14): a 12 s clip with a 120 BPM click
+     * track (a beat every 0.5 s with the beat number burned in; the ffmpeg command is in the hand checks), then a 3 s clip and a photo (so Top & bottom has three clips to
+     * span), and three effects over 6.0 to 7.0 s on three lanes, so a Sound + zoom landing at 6.5 s shows the refusal. The first marker pair is not pre-placed: tap them in.
+     */
+    private fun shortcutsCheck(): Project {
+        fun effect(id: String, effectId: String) = Track("sc-$id", TrackKind.EFFECT, listOf(EffectItem(id, startUs = 6_000_000, durationUs = 1_000_000, effectId = effectId, intensity = 0.5f)))
+        return project(
+            SHORTCUTS_CHECK,
+            mainClips = listOf(
+                MediaClip("sc-click", startUs = 0, source = shortcutsClip, trimInUs = 0, trimOutUs = 12_000_000),
+                MediaClip("sc-short", startUs = 12_000_000, source = maskGrid, trimInUs = 0, trimOutUs = 3_000_000),
+                MediaClip("sc-photo", startUs = 15_000_000, source = photoMeasured, trimInUs = 0, trimOutUs = 3_000_000),
+            ),
+            extraTracks = listOf(effect("sc-fx-1", "mono"), effect("sc-fx-2", "film_grain"), effect("sc-fx-3", "shake")),
+        )
+    }
+
     // The whole clip at 1x: the checker sets the speed by hand (tiles, slider, Sound), exports, and compares the length and the tone.
     /**
      * The P4-13a scenes (spec docs/ux/specs/P4-13-video-background-removal.md → QA compares; steps in docs/qa/phase-4/engineer-hand-checks.md → P4-13a), from the clips
@@ -881,6 +900,7 @@ internal class EditorCheckProjects : KoinComponent {
         const val SPEED_CURVE_CHECK = "speed-curve-check"
         const val FRAMING_CHECK = "framing-check"
         const val TEXT_ANIM_CHECK = "text-anim-check"
+        const val SHORTCUTS_CHECK = "shortcuts-check"
         const val CUTOUT_CHECK = "cutout-check"
         const val CUTOUT_DONE = "cutout-done"
         const val CUTOUT_LEAVES = "cutout-leaves"
@@ -897,7 +917,7 @@ internal class EditorCheckProjects : KoinComponent {
         private val NAMES = listOf(
             EXPORT_CHECK, PREVIEW_CHECK, PREVIEW_ERROR, MISSING_MEDIA, EMPTY, TIMELINE_CHECK, TIMELINE_TRACKS, HOUR_LONG, SOUND_SYNC, TEXT_CHECK,
             TEXT_SHADOW_CHECK, CANVAS_CHECK, CANVAS_IMAGE_CHECK, OVERLAY_CHECK, OVERLAY_PERF, KEYFRAME_CHECK, GREENSCREEN_CHECK, GREENSCREEN_MAIN, MASK_CHECK, MASK_MAIN, FILTERS_CHECK, FILTERS_MIXED, EFFECTS_CHECK, STACK_TWO, STACK_TWO_REVERSE,
-            TRANSITIONS_CHECK, TRANSITIONS_HOLD, TRANSITIONS_PHOTOS, TRANSITIONS_SET, SPEED_CHECK, SPEED_PLAIN, SPEED_OVERLAY, SPEED_CURVE_CHECK, REVERSE_CHECK, REVERSE_PLAIN, REVERSE_LONG, FRAMING_CHECK, TEXT_ANIM_CHECK, CUTOUT_CHECK, CUTOUT_DONE, CUTOUT_LEAVES, CUTOUT_EMPTY, CUTOUT_LONG, CUTOUT_OVERLAY, CUTOUT_REFINED, CUTOUT_FRAMED, STICKER_CHECK, STICKER_LOOP_CHECK, PHOTO_GIF_CHECK,
+            TRANSITIONS_CHECK, TRANSITIONS_HOLD, TRANSITIONS_PHOTOS, TRANSITIONS_SET, SPEED_CHECK, SPEED_PLAIN, SPEED_OVERLAY, SPEED_CURVE_CHECK, REVERSE_CHECK, REVERSE_PLAIN, REVERSE_LONG, FRAMING_CHECK, TEXT_ANIM_CHECK, SHORTCUTS_CHECK, CUTOUT_CHECK, CUTOUT_DONE, CUTOUT_LEAVES, CUTOUT_EMPTY, CUTOUT_LONG, CUTOUT_OVERLAY, CUTOUT_REFINED, CUTOUT_FRAMED, STICKER_CHECK, STICKER_LOOP_CHECK, PHOTO_GIF_CHECK,
         ) + PhotoCheckProjects.NAMES
         private const val SOUND_SYNC_PHOTOS = 4
         private const val TIMELINE_CHECK_CLIPS = 20
@@ -931,6 +951,8 @@ internal class EditorCheckProjects : KoinComponent {
         private val toneMeasured = MediaRef(
             MediaOrigin.CatalogItem("debug-tone-1k"), MediaKind.AUDIO, cachedCopyPath = "${ExportCheckProject.MEDIA_DIR}/tone-1k.m4a", durationUs = 10_000_000,
         )
+        // The 12 s click-track clip of P4-14 (desktop-made; the ffmpeg command is in the hand checks): 1080 x 1920 with the beat number burned in and a tick every 0.5 s.
+        private val shortcutsClip = media("shortcuts-check.mp4", MediaKind.VIDEO).copy(durationUs = 12_000_000, pixelSize = PixelSize(1080, 1920), hasAudio = true)
         // The 4 s effects scene of P4-06a (desktop-made; the ffmpeg command is in the hand checks), measured like the others.
         private val effectsClip = media("effects-check.mp4", MediaKind.VIDEO).copy(durationUs = 4_000_000, pixelSize = PixelSize(1080, 1920), hasAudio = false)
         // The 6 s transition scene clips of P4-08 (desktop-made; the ffmpeg commands are in the hand checks): 1080 x 1920, each with its own tone.
