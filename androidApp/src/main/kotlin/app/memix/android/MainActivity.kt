@@ -19,6 +19,7 @@ import app.memix.debug.PhotoExportCheck
 import app.memix.debug.SceneRender
 import app.memix.debug.SegmentCheck
 import app.memix.debug.VoiceoverOffset
+import app.memix.platform.services.ConsentDebug
 import app.memix.platform.services.LanguageOverride
 import kotlinx.coroutines.launch
 
@@ -93,6 +94,12 @@ class MainActivity : ComponentActivity() {
         if (handChecks && intent.hasExtra("memix.voiceoverOffsetUs")) VoiceoverOffset.arm(intent.getLongExtra("memix.voiceoverOffsetUs", 0L))
         // Debug and benchmark builds (P4-05a): --es memix.openTemplates list opens the Templates tab; --es memix.openTemplates <template id> opens that template.
         val templatesCheck = if (handChecks && savedInstanceState == null) intent.getStringExtra("memix.openTemplates") else null
+        // Debug and benchmark builds (P5-01): --es memix.consentGeography eea|not_eea|regulated_us|other|off makes Google's consent check see that
+        // region (kept until `off`, so a launch from the icon keeps it); --ez memix.consentReset true clears the saved answer first. Release builds
+        // never arm it. Steps in docs/qa/phase-5/engineer-hand-checks.md -> P5-01. Logcat tags MemixAds and MemixAnalytics.
+        if (handChecks) {
+            ConsentDebug.arm(this, intent.getStringExtra("memix.consentGeography"), reset = savedInstanceState == null && intent.getBooleanExtra("memix.consentReset", false))
+        }
         setContent { App(isDebugBuild, debugEditorProject = editorCheck, debugTemplates = templatesCheck) }
     }
 }

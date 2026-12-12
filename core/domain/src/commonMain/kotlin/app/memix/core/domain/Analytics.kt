@@ -15,11 +15,17 @@ import kotlin.math.roundToLong
  * Product analytics (Firebase Analytics on Android). Implemented in :platform:services.
  *
  * Events carry no personal data: no file names, URIs, text the user typed or ids of their media. Collection
- * follows the user's consent choice, which the platform side enforces (off until P5-01), so callers log every
+ * follows the user's consent choice ([app.memix.core.domain.consent.ConsentGate] switches it, P5-01), so callers log every
  * event and never check consent themselves. Safe to call from any thread; it never blocks.
  */
 interface Analytics {
     fun log(event: AnalyticsEvent)
+
+    /**
+     * Turns collection on or off (P5-01). Off by default until the consent gate decides ([app.memix.core.domain.consent.ConsentGate]);
+     * while off, [log] does nothing visible. Crash reports are separate and stay on.
+     */
+    fun setCollectionEnabled(enabled: Boolean)
 }
 
 /** The events and parameters listed in PRD → Metrics and analytics; names and values are the PRD's, exactly. */

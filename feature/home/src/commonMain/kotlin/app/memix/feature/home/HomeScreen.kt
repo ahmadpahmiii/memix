@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -42,6 +43,7 @@ import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.Text
 import app.memix.core.designsystem.component.EntryCard
+import app.memix.core.designsystem.component.IconButton
 import app.memix.core.designsystem.focusRing
 import app.memix.core.designsystem.pressedColor
 import app.memix.core.model.Region
@@ -50,6 +52,7 @@ import memix.feature.home.generated.resources.entry_photo_body
 import memix.feature.home.generated.resources.entry_photo_title
 import memix.feature.home.generated.resources.entry_video_body
 import memix.feature.home.generated.resources.entry_video_title
+import memix.feature.home.generated.resources.home_about_a11y
 import memix.feature.home.generated.resources.home_hero
 import memix.feature.home.generated.resources.home_region_a11y
 import memix.feature.home.generated.resources.home_region_change
@@ -61,7 +64,7 @@ import org.jetbrains.compose.resources.stringResource
 private const val STACK_CARDS_FONT_SCALE = 1.5f
 
 /**
- * [onStartVideoMeme] opens the gallery picker (P1-02). [onOpenRegion] opens the Region sheet (P3-11). [trendingSounds] is the
+ * [onStartVideoMeme] opens the gallery picker (P1-02). [onOpenRegion] opens the Region sheet (P3-11). [onOpenAbout] opens the About sheet (P5-01). [trendingSounds] is the
  * "Trending sounds" section (P3-14): the app fills it, so this module needs no dependency on the sounds feature; it is drawn under
  * the entry cards and draws nothing when there is nothing to show. [onOpenCatalog] is non-null only in debug builds; it opens the
  * component catalog on a long-press of the wordmark.
@@ -74,12 +77,13 @@ fun HomeScreen(
     onStartVideoMeme: () -> Unit,
     onStartPhotoMeme: () -> Unit,
     onOpenRegion: () -> Unit,
+    onOpenAbout: () -> Unit,
     trendingSounds: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     onOpenCatalog: (() -> Unit)? = null,
 ) {
     Column(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).verticalScroll(rememberScrollState())) {
-        TopRow(state.region, onOpenRegion, onOpenCatalog, Modifier.padding(horizontal = MemixSpacing.space4).padding(top = MemixSpacing.space5))
+        TopRow(state.region, onOpenRegion, onOpenAbout, onOpenCatalog, Modifier.padding(horizontal = MemixSpacing.space4).padding(top = MemixSpacing.space5))
         DisplayText(
             stringResource(Res.string.home_hero),
             Modifier.padding(horizontal = MemixSpacing.space4).padding(top = MemixSpacing.space5).semantics { heading() },
@@ -121,14 +125,42 @@ private fun EntryCards(onStartVideoMeme: () -> Unit, onStartPhotoMeme: () -> Uni
     }
 }
 
+/**
+ * The wordmark, the region button and the About button (spec P5-01 → Layout). In one row when they all fit; otherwise the
+ * region button drops to its own row under the wordmark, start-aligned, all at once and never piece by piece. The wordmark and
+ * the About button never move or shrink.
+ */
 @Composable
-private fun TopRow(region: Region, onOpenRegion: () -> Unit, onOpenCatalog: (() -> Unit)?, modifier: Modifier = Modifier) {
+private fun TopRow(region: Region, onOpenRegion: () -> Unit, onOpenAbout: () -> Unit, onOpenCatalog: (() -> Unit)?, modifier: Modifier = Modifier) {
     val debugGesture = if (onOpenCatalog == null) Modifier else Modifier.pointerInput(Unit) {
         detectTapGestures(onLongPress = { onOpenCatalog() })
     }
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(Res.string.wordmark), MemixTheme.type.wordmark, debugGesture)
-        RegionButton(regionName(region), onOpenRegion, Modifier.weight(1f, fill = false))
+    val aboutLabel = stringResource(Res.string.home_about_a11y)
+    val gap = with(LocalDensity.current) { MemixSpacing.space1.roundToPx() }
+    Layout(
+        content = {
+            Text(stringResource(Res.string.wordmark), MemixTheme.type.wordmark, debugGesture)
+            RegionButton(regionName(region), onOpenRegion)
+            IconButton(MemixIcons.More, aboutLabel, onOpenAbout, tint = MemixColors.textSecondary)
+        },
+        modifier = modifier.fillMaxWidth(),
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val wordmark = measurables[0].measure(loose)
+        val regionButton = measurables[1].measure(loose)
+        val about = measurables[2].measure(loose)
+        val oneRow = wordmark.width + gap + regionButton.width + gap + about.width <= constraints.maxWidth
+        val topHeight = maxOf(wordmark.height, about.height, if (oneRow) regionButton.height else 0)
+        val height = if (oneRow) topHeight else topHeight + regionButton.height
+        layout(constraints.maxWidth, height) {
+            wordmark.placeRelative(0, (topHeight - wordmark.height) / 2)
+            about.placeRelative(constraints.maxWidth - about.width, (topHeight - about.height) / 2)
+            if (oneRow) {
+                regionButton.placeRelative(constraints.maxWidth - about.width - gap - regionButton.width, (topHeight - regionButton.height) / 2)
+            } else {
+                regionButton.placeRelative(0, topHeight)
+            }
+        }
     }
 }
 

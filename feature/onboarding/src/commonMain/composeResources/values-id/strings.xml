@@ -10,4 +10,5 @@
     <string name="region_continue">Lanjut</string>
     <string name="region_save">Simpan</string>
     <string name="region_changed_a11y">Wilayah diatur ke %1$s</string>
+    <string name="region_first_privacy">Memix mengumpulkan statistik penggunaan anonim. Kamu bisa mematikannya di Tentang Memix.</string>
 </resources>

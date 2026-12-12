@@ -1,6 +1,7 @@
 package app.memix.platform.services
 
 import android.annotation.SuppressLint
+import android.app.Application
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -13,6 +14,8 @@ import app.memix.core.domain.AppConfig
 import app.memix.core.domain.AppError
 import app.memix.core.domain.DeviceRegion
 import app.memix.core.domain.Logger
+import app.memix.core.domain.consent.Ads
+import app.memix.core.domain.consent.AdsConsent
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.drafts.LocalCalendar
 import app.memix.core.domain.media.MediaFiles
@@ -47,6 +50,10 @@ actual val platformServicesModule = module {
     single<Logger> { AndroidLogger() }
     single<AppConfig> { FirebaseAppConfig(androidContext()) }
     single<Analytics> { FirebaseAnalyticsLogger(androidContext()) }
+    // Registered at start so the consent form never misses the first activity; the consent SDK and the ad SDK only run when the gate asks.
+    single(createdAtStart = true) { CurrentActivity(androidContext() as Application) }
+    single<AdsConsent> { AndroidAdsConsent(androidContext(), get()) }
+    single<Ads> { AndroidAds(androidContext(), get(), Dispatchers.IO) }
     single<MediaFiles> { AndroidMediaFiles(androidContext(), Dispatchers.IO, get()) }
     single<MediaInspector> { AndroidMediaInspector(androidContext(), Dispatchers.IO, get()) }
     single<SoundLibrary> { BundledSoundLibrary(get(), get(), Dispatchers.IO) }
@@ -85,7 +92,7 @@ private class AndroidLogger : Logger {
 }
 
 /**
- * Firebase Analytics. The manifest keeps collection off until the consent flow turns it on (P5-01, P5-04); until then
+ * Firebase Analytics. The manifest keeps collection off until the consent gate turns it on (P5-01, P5-04); until then
  * Firebase doesn't collect what is logged here. Debug builds also print each event to logcat (tag MemixAnalytics), so
  * a hand check can see it fire while collection is off; events carry no personal data.
  */
@@ -106,6 +113,12 @@ private class FirebaseAnalyticsLogger(private val context: Context) : Analytics 
         if (isDebugBuild) Log.d(ANALYTICS_TAG, "${event.name} ${event.params}")
     }
 
+    // Crashlytics has its own switch and stays on: the "Share usage statistics" switch covers analytics only (spec P5-01).
+    override fun setCollectionEnabled(enabled: Boolean) {
+        firebase.setAnalyticsCollectionEnabled(enabled)
+        if (isDebugBuild) Log.d(ANALYTICS_TAG, "collection ${if (enabled) "on" else "off"}")
+    }
+
     private companion object {
         const val ANALYTICS_TAG = "MemixAnalytics"
     }
@@ -113,7 +126,7 @@ private class FirebaseAnalyticsLogger(private val context: Context) : Analytics 
 
 private class FirebaseAppConfig(private val context: Context) : AppConfig {
     private val remoteConfig = FirebaseRemoteConfig.getInstance().apply {
-        setDefaultsAsync(mapOf(MEDIA_BASE_URL to ""))
+        setDefaultsAsync(mapOf(MEDIA_BASE_URL to "", PRIVACY_POLICY_URL to ""))
     }
 
     override suspend fun refresh(): Outcome<Unit> = try {
@@ -131,6 +144,18 @@ private class FirebaseAppConfig(private val context: Context) : AppConfig {
     // local.properties (memix.media.baseUrl), which androidApp's manifest carries as meta-data, keeps media loading.
     override val mediaBaseUrl: String
         get() = remoteConfig.getString(MEDIA_BASE_URL).trim().ifEmpty { buildTimeMediaBaseUrl }
+
+    override val privacyPolicyUrl: String
+        get() = remoteConfig.getString(PRIVACY_POLICY_URL).trim().ifEmpty { buildTimeValue(PRIVACY_POLICY_URL_META_DATA) }
+
+    override val versionLabel: String by lazy {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        "${info.versionName.orEmpty()} (${info.longVersionCode})"
+    }
+
+    override val rewardedAdUnitId: String get() = buildTimeValue(REWARDED_AD_UNIT_META_DATA)
+
+    override val interstitialAdUnitId: String get() = buildTimeValue(INTERSTITIAL_AD_UNIT_META_DATA)
 
     override val supabaseUrl: String get() = buildTimeValue(SUPABASE_URL_META_DATA)
 
@@ -154,6 +179,10 @@ private class FirebaseAppConfig(private val context: Context) : AppConfig {
 
     private companion object {
         const val MEDIA_BASE_URL = "media_base_url"
+        const val PRIVACY_POLICY_URL = "privacy_policy_url"
+        const val PRIVACY_POLICY_URL_META_DATA = "app.memix.privacy_policy_url"
+        const val REWARDED_AD_UNIT_META_DATA = "app.memix.admob_rewarded_id"
+        const val INTERSTITIAL_AD_UNIT_META_DATA = "app.memix.admob_interstitial_id"
         const val MEDIA_BASE_URL_META_DATA = "app.memix.media_base_url"
         const val SUPABASE_URL_META_DATA = "app.memix.supabase_url"
         const val SUPABASE_PUBLISHABLE_KEY_META_DATA = "app.memix.supabase_publishable_key"

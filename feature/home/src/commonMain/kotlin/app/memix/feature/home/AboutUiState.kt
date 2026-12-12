@@ -1,0 +1,41 @@
+package app.memix.feature.home
+
+import androidx.compose.runtime.Immutable
+
+/** The About sheet's privacy row (spec P5-01): Google's form where consent applies, else the usage statistics switch. */
+sealed interface PrivacyRowUi {
+    /** [opening] is true once the form has taken over 300 ms to appear: the subtitle says "Opening…" and taps are ignored. */
+    data class Choices(val opening: Boolean = false) : PrivacyRowUi
+
+    data class Switch(val on: Boolean) : PrivacyRowUi
+}
+
+/** The one-line messages the sheet shows for a few seconds. */
+enum class AboutToast { PrivacyChoicesFailed, LinkFailed }
+
+/**
+ * The About sheet. [privacyPolicyUrl] is null until a policy is published (the row is then not drawn). [versionLabel] is
+ * "1.0.0 (123)". The fields below [visible] keep their last content while the sheet slides away.
+ */
+@Immutable
+data class AboutUiState(
+    val visible: Boolean = false,
+    val privacy: PrivacyRowUi = PrivacyRowUi.Choices(),
+    val privacyPolicyUrl: String? = null,
+    val versionLabel: String = "",
+    val toast: AboutToast? = null,
+)
+
+sealed interface AboutIntent {
+    /** From Home's About button. */
+    data object Open : AboutIntent
+
+    /** Close, a scrim tap, a drag down, back and Escape. */
+    data object Dismiss : AboutIntent
+    data class SetUsageStatistics(val enabled: Boolean) : AboutIntent
+    data object OpenPrivacyChoices : AboutIntent
+
+    /** The phone had nothing to open the privacy policy link with. */
+    data object PolicyLinkFailed : AboutIntent
+    data object ToastShown : AboutIntent
+}

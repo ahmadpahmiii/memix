@@ -10,6 +10,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,9 +41,20 @@ import app.memix.core.designsystem.focusRing
 private val TrackWidth = 52.dp
 private val TrackHeight = 32.dp
 
-/** The whole row is the touch target. The thumb carries the state, so the track never needs an outline. */
+/**
+ * The whole row is the touch target. The thumb carries the state, so the track never needs an outline. [supportingText] adds
+ * a quieter line under the label (the About sheet's "Anonymous. Helps us..."); it is read with the label. A caller that gives
+ * the row a fill puts it in [modifier] and the inner space in [contentPadding], so the padding stays inside the touch target.
+ */
 @Composable
-fun Toggle(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+fun Toggle(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    supportingText: String? = null,
+    contentPadding: PaddingValues = PaddingValues(),
+) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val reduceMotion = MemixTheme.reduceMotion
@@ -59,11 +72,15 @@ fun Toggle(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, 
             .fillMaxWidth()
             .focusRing(interactionSource, MemixShapes.radiusMd)
             .defaultMinSize(minHeight = MemixSize.touchTarget)
-            .toggleable(checked, interactionSource, indication = null, role = Role.Switch, onValueChange = onCheckedChange),
+            .toggleable(checked, interactionSource, indication = null, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(contentPadding),
         horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, MemixTheme.type.body, Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Text(label, MemixTheme.type.body)
+            if (supportingText != null) Text(supportingText, MemixTheme.type.label, color = MemixColors.textSecondary)
+        }
         Box(
             Modifier
                 .size(TrackWidth, TrackHeight)

@@ -17,4 +17,17 @@ interface AppConfig {
 
     /** The Supabase publishable key, the only key the app ships (docs/CREDENTIALS.md); empty when the build has none. */
     val supabasePublishableKey: String
+
+    /**
+     * The privacy policy page (P5-01): the Remote Config value `privacy_policy_url`, else the build's `memix.privacy.policyUrl`;
+     * empty until the owner has published one, and the About sheet then leaves the row out.
+     */
+    val privacyPolicyUrl: String
+
+    /** "1.0.0 (123)": the build's version name and code, for the About sheet. */
+    val versionLabel: String
+
+    /** The build's AdMob rewarded and interstitial unit ids: Google's public test units in debug and benchmark builds (P5-02, P5-03). */
+    val rewardedAdUnitId: String
+    val interstitialAdUnitId: String
 }

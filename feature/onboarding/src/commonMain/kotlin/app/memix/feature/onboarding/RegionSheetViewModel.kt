@@ -2,6 +2,8 @@ package app.memix.feature.onboarding
 
 import androidx.lifecycle.viewModelScope
 import app.memix.core.designsystem.MemixMotion
+import app.memix.core.domain.consent.AwaitConsentUseCase
+import app.memix.core.domain.consent.ObserveAnalyticsNoticeUseCase
 import app.memix.core.domain.region.ConfirmRegionUseCase
 import app.memix.core.domain.region.GetRegionSetupUseCase
 import app.memix.core.domain.region.RegionChoice
@@ -22,6 +24,8 @@ import kotlinx.coroutines.launch
 class RegionSheetViewModel(
     private val getSetup: GetRegionSetupUseCase,
     private val confirmRegion: ConfirmRegionUseCase,
+    private val awaitConsent: AwaitConsentUseCase,
+    observeAnalyticsNotice: ObserveAnalyticsNoticeUseCase,
 ) : MemixViewModel<RegionSheetUiState, RegionSheetIntent>(RegionSheetUiState()) {
     private var languageWhenOpened = AppLanguage.Default
     private var confirming = false
@@ -31,8 +35,12 @@ class RegionSheetViewModel(
         // The first-launch step: shown once, before the person has confirmed anything (spec P3-11 → Entry and exit).
         setupJob = viewModelScope.launch {
             val setup = getSetup()
-            if (setup.firstRun) show(setup)
+            if (!setup.firstRun) return@launch
+            // Google's consent form comes first where the law asks for it; waits at most 3 s, so the two never stack (spec P5-01).
+            awaitConsent()
+            show(setup)
         }
+        viewModelScope.launch { observeAnalyticsNotice().collect { shown -> updateState { it.copy(showsAnalyticsNotice = shown) } } }
     }
 
     override fun onIntent(intent: RegionSheetIntent) = when (intent) {
@@ -53,6 +61,7 @@ class RegionSheetViewModel(
         languageWhenOpened = setup.language
         updateState {
             RegionSheetUiState(
+                showsAnalyticsNotice = it.showsAnalyticsNotice,
                 visible = true,
                 firstRun = setup.firstRun,
                 regions = setup.regions.toImmutableList(),

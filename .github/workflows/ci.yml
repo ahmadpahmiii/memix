@@ -48,8 +48,8 @@ jobs:
       # Release build (R8): the bundle the owner signs and uploads by hand, built unsigned (CI holds no keystore), so a
       # missing keep rule or a release-only error fails here and not on the owner's phone. The Crashlytics mapping upload
       # is off (-Pmemix.mappingUpload=none) because the Firebase config above is a placeholder. Not uploaded anywhere.
-      # -Pmemix.catalogConfig=none: CI holds no Supabase settings, and a release build refuses to build without them otherwise.
-      - run: ./gradlew :androidApp:bundleRelease -Pmemix.mappingUpload=none -Pmemix.catalogConfig=none --console=plain
+      # -Pmemix.catalogConfig=none and -Pmemix.adsConfig=none: CI holds no Supabase settings and no AdMob ids, and a release build refuses to build without them otherwise.
+      - run: ./gradlew :androidApp:bundleRelease -Pmemix.mappingUpload=none -Pmemix.catalogConfig=none -Pmemix.adsConfig=none --console=plain
 
   ios:
     name: iOS framework compile

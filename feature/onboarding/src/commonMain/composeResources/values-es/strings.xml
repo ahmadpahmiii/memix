@@ -10,4 +10,5 @@
     <string name="region_continue">Continuar</string>
     <string name="region_save">Guardar</string>
     <string name="region_changed_a11y">Región cambiada a %1$s</string>
+    <string name="region_first_privacy">Memix recopila estadísticas de uso anónimas. Puedes desactivarlas en Acerca de Memix.</string>
 </resources>

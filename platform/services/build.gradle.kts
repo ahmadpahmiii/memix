@@ -19,5 +19,8 @@ kotlin {
         implementation(libs.firebase.analytics)
         implementation(libs.firebase.crashlytics)
         implementation(libs.firebase.config)
+        // AdMob and the consent forms (P5-01). Nothing in them runs until the consent gate asks.
+        implementation(libs.play.services.ads)
+        implementation(libs.user.messaging.platform)
     }
 }

@@ -26,6 +26,8 @@ data class RegionSheetUiState(
     val languageNote: String? = null,
     /** The region just saved (a later Save), spoken politely once; null otherwise. */
     val announcedRegionName: String? = null,
+    /** First run outside the consent regions: the one-line note that anonymous statistics are on and where to turn them off (spec P5-01). */
+    val showsAnalyticsNotice: Boolean = false,
 )
 
 sealed interface RegionSheetIntent {

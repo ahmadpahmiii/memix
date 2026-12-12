@@ -5,6 +5,11 @@ import app.memix.core.domain.AnalyticsEvent
 import app.memix.core.domain.AppConfig
 import app.memix.core.domain.DeviceRegion
 import app.memix.core.domain.Logger
+import app.memix.core.domain.consent.Ads
+import app.memix.core.domain.consent.AdsConsent
+import app.memix.core.domain.consent.ConsentState
+import app.memix.core.domain.consent.ConsentStatus
+import app.memix.core.domain.consent.PrivacyOptionsRequirement
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.drafts.LocalCalendar
 import app.memix.core.domain.media.MediaFiles
@@ -39,6 +44,8 @@ actual val platformServicesModule = module {
     single<Logger> { IosLogger() }
     single<AppConfig> { DefaultAppConfig() }
     single<Analytics> { NoAnalytics() }
+    single<AdsConsent> { NoAdsConsent() }
+    single<Ads> { NoAds() }
     single<MediaFiles> { NoMediaFiles() }
     single<MediaInspector> { NoMediaInspector() }
     single<SoundLibrary> { BundledSoundLibrary(get(), get(), Dispatchers.Default) }
@@ -92,6 +99,10 @@ private class IosLogger : Logger {
 private class DefaultAppConfig : AppConfig {
     override suspend fun refresh(): Outcome<Unit> = Outcome.Success(Unit)
     override val mediaBaseUrl: String = ""
+    override val privacyPolicyUrl: String = ""
+    override val versionLabel: String = ""
+    override val rewardedAdUnitId: String = ""
+    override val interstitialAdUnitId: String = ""
 
     // TODO(P7-08): read the Supabase settings from the iOS build configuration; until then the catalog serves from the phone only.
     override val supabaseUrl: String = ""
@@ -101,6 +112,25 @@ private class DefaultAppConfig : AppConfig {
 // TODO(P7-08): Firebase Analytics on iOS; until then nothing is logged.
 private class NoAnalytics : Analytics {
     override fun log(event: AnalyticsEvent) = Unit
+
+    override fun setCollectionEnabled(enabled: Boolean) = Unit
+}
+
+// TODO(P7-08): AdMob with UMP and the tracking prompt on iOS. Until then iOS reports "no consent region" so the About sheet shows the
+// statistics switch, and never starts an ad SDK.
+private class NoAdsConsent : AdsConsent {
+    override val state: StateFlow<ConsentState> = MutableStateFlow(ConsentState(ConsentStatus.NotRequired, canRequestAds = false, PrivacyOptionsRequirement.NotRequired))
+
+    override suspend fun updateInfo(): Outcome<Unit> = Outcome.Success(Unit)
+
+    override suspend fun showFormIfRequired(): Outcome<Unit> = Outcome.Success(Unit)
+
+    override suspend fun showPrivacyOptions(): Outcome<Unit> = Outcome.Success(Unit)
+}
+
+// TODO(P7-08): Google Mobile Ads on iOS.
+private class NoAds : Ads {
+    override suspend fun initialize() = Unit
 }
 
 // TODO(P7-05): iOS exports run as a background task (beginBackgroundTask). Until then nothing exports on iOS.

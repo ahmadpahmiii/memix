@@ -8,4 +8,19 @@
     <string name="region_global">Global</string>
     <string name="home_region_a11y">Wilayah: %1$s</string>
     <string name="home_region_change">Ubah wilayah</string>
+    <string name="home_about_a11y">Tentang Memix dan privasi</string>
+    <string name="about_title">Tentang Memix</string>
+    <string name="about_group_privacy">Privasi</string>
+    <string name="about_privacy_choices">Pilihan privasi</string>
+    <string name="about_privacy_choices_body">Ubah persetujuan iklan dan data</string>
+    <string name="about_privacy_opening">Membuka…</string>
+    <string name="about_privacy_failed">Pilihan privasi tidak bisa dibuka. Periksa koneksimu, lalu coba lagi.</string>
+    <string name="about_analytics_title">Bagikan statistik penggunaan</string>
+    <string name="about_analytics_body">Anonim. Membantu kami memperbaiki dan meningkatkan Memix. Tanpa akun atau data pribadi.</string>
+    <string name="about_privacy_policy">Kebijakan privasi</string>
+    <string name="about_open_browser_a11y">Buka di browser</string>
+    <string name="about_link_failed">Tautan tidak bisa dibuka.</string>
+    <string name="about_credits">Kredit dan lisensi</string>
+    <string name="about_credits_body">Suara, font, dan perangkat lunak sumber terbuka</string>
+    <string name="about_version">Versi %1$s</string>
 </resources>

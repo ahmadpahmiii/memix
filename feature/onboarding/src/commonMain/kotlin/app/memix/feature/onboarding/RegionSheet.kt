@@ -46,6 +46,7 @@ import memix.feature.onboarding.generated.resources.Res
 import memix.feature.onboarding.generated.resources.region_changed_a11y
 import memix.feature.onboarding.generated.resources.region_continue
 import memix.feature.onboarding.generated.resources.region_first_hint
+import memix.feature.onboarding.generated.resources.region_first_privacy
 import memix.feature.onboarding.generated.resources.region_heading_language
 import memix.feature.onboarding.generated.resources.region_heading_region
 import memix.feature.onboarding.generated.resources.region_note_language
@@ -76,7 +77,15 @@ fun RegionSheet(state: RegionSheetUiState, onIntent: (RegionSheetIntent) -> Unit
         ) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 if (state.firstRun) {
-                    Text(stringResource(Res.string.region_first_hint), MemixTheme.type.body, Modifier.padding(bottom = MemixSpacing.space4), color = MemixColors.textSecondary)
+                    Text(
+                        stringResource(Res.string.region_first_hint),
+                        MemixTheme.type.body,
+                        Modifier.padding(bottom = if (state.showsAnalyticsNotice) MemixSpacing.space2 else MemixSpacing.space4),
+                        color = MemixColors.textSecondary,
+                    )
+                    if (state.showsAnalyticsNotice) {
+                        Text(stringResource(Res.string.region_first_privacy), MemixTheme.type.body, Modifier.padding(bottom = MemixSpacing.space4), color = MemixColors.textSecondary)
+                    }
                 }
                 RegionGroup(state.regions, state.selectedRegionCode, state.regionNote) { onIntent(RegionSheetIntent.SelectRegion(it)) }
                 // Where the platform cannot switch the language (iOS until P7-02) the group is left out.

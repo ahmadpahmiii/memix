@@ -53,7 +53,16 @@
              and filing reports); empty when the properties are not set, and the catalog then serves from the phone only. -->
         <meta-data android:name="app.memix.supabase_url" android:value="${supabaseUrl}" />
         <meta-data android:name="app.memix.supabase_publishable_key" android:value="${supabasePublishableKey}" />
-        <!-- Analytics stays off until the consent flow turns it on (P5-01, P5-04). -->
+        <!-- AdMob (P5-01): the app id is required by the SDK's start-up check (a wrong one stops the app at launch, so
+             androidApp/build.gradle.kts checks it at build time). Debug and benchmark builds use Google's public test ids; release
+             reads memix.admob.* from local.properties. Nothing starts until the consent gate allows ad requests. -->
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${admobAppId}" />
+        <meta-data android:name="app.memix.admob_rewarded_id" android:value="${admobRewardedId}" />
+        <meta-data android:name="app.memix.admob_interstitial_id" android:value="${admobInterstitialId}" />
+        <!-- The privacy policy page: the fallback for Remote Config's privacy_policy_url (P5-01); memix.privacy.policyUrl from
+             local.properties, empty until the owner has published one. -->
+        <meta-data android:name="app.memix.privacy_policy_url" android:value="${privacyPolicyUrl}" />
+        <!-- Analytics stays off until the consent gate turns it on (P5-01, P5-04). -->
         <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
         <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" />
         <!-- adjustResize: the caption entry bar rides on the keyboard, which the editor reads as the IME inset (P1-10). -->

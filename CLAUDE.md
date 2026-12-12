@@ -104,7 +104,7 @@ Run from the repo root. The Gradle daemon runs on JDK 21 (`gradle/gradle-daemon-
 ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 # iOS framework compiles (needs macOS)
 ./gradlew :androidApp:installDebug                        # install on the running emulator/phone for hand checks
 ./gradlew :androidApp:installBenchmark                    # release code (R8-minified) signed with the debug key, for fps, cold-start and device checks (never uploaded)
-./gradlew :androidApp:bundleRelease -Pmemix.mappingUpload=none -Pmemix.catalogConfig=none  # unsigned release bundle: runs R8 as CI does (the catalog flag skips the release check for memix.supabase.* in local.properties); the owner signs and uploads from Android Studio (see the play-release skill)
+./gradlew :androidApp:bundleRelease -Pmemix.mappingUpload=none -Pmemix.catalogConfig=none -Pmemix.adsConfig=none  # unsigned release bundle: runs R8 as CI does (the catalog flag skips the release check for memix.supabase.* in local.properties, the ads flag the one for memix.admob.appId); the owner signs and uploads from Android Studio (see the play-release skill)
 xcodebuild -project iosApp/iosApp.xcodeproj -target iosApp -sdk iphonesimulator -arch arm64 SYMROOT="$PWD/iosApp/build" build  # iOS app for the simulator
 ```
 

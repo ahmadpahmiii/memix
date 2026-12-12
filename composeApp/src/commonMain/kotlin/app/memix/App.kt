@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -55,6 +56,8 @@ import app.memix.core.ui.scene.ImageToolRenderer
 import app.memix.core.ui.scene.SceneImageSource
 import app.memix.core.domain.Logger
 import app.memix.core.domain.RefreshAppConfigUseCase
+import app.memix.core.domain.consent.SetConsentFormAllowedUseCase
+import app.memix.core.domain.consent.StartConsentUseCase
 import app.memix.core.domain.sound.PickedSound
 import app.memix.core.domain.sound.StartingSound
 import app.memix.core.domain.text.CaptionMeasurer
@@ -82,6 +85,10 @@ import app.memix.feature.drafts.DraftsSheets
 import app.memix.feature.drafts.DraftsToastHost
 import app.memix.feature.drafts.DraftsUiState
 import app.memix.feature.drafts.DraftsViewModel
+import app.memix.feature.home.AboutIntent
+import app.memix.feature.home.AboutSheet
+import app.memix.feature.home.AboutUiState
+import app.memix.feature.home.AboutViewModel
 import app.memix.feature.home.HomeScreen
 import app.memix.feature.home.HomeViewModel
 import app.memix.feature.onboarding.RegionSheet
@@ -158,6 +165,9 @@ fun App(isDebugBuild: Boolean, debugEditorProject: String? = null, debugTemplate
     setSingletonImageLoaderFactory { context -> memixImageLoader(context) }
     val refreshAppConfig = koinInject<RefreshAppConfigUseCase>()
     LaunchedEffect(Unit) { refreshAppConfig() }
+    // Consent first (P5-01): Home is already on screen; the check, Google's form where required, the ad SDK and the analytics switch start here.
+    val startConsent = koinInject<StartConsentUseCase>()
+    LaunchedEffect(Unit) { startConsent() }
     // The clipboard copies of earlier runs go at the start (spec P2-08 → Copy).
     val exportPhoto = koinInject<ExportPhotoUseCase>()
     LaunchedEffect(Unit) { exportPhoto.deleteOldCopies() }
@@ -361,6 +371,10 @@ private fun MainShell(
     // The Region sheet (P3-11): the first-launch step, then opened from the Local tab's header and Home's region button.
     val region = koinViewModel<RegionSheetViewModel>()
     val regionState by region.state.collectAsStateWithLifecycle()
+    // The About sheet (P5-01), opened from Home's About button.
+    val about = koinViewModel<AboutViewModel>()
+    val aboutState = about.state.collectAsStateWithLifecycle()
+    val aboutUp by remember { derivedStateOf { aboutState.value.visible } }
     val freeUpSpace = rememberFreeUpSpaceLauncher()
     // My sounds' two pickers (P3-07): the document picker for an audio file, the photo picker for one video.
     val mySoundPickers = rememberMySoundPickers { source, origin -> sounds.onIntent(SoundsIntent.MySoundPicked(source, origin)) }
@@ -393,8 +407,13 @@ private fun MainShell(
     // While a sheet or its scrim is up, the tabs and nav behind it are hidden from TalkBack and the keyboard (P1-08
     // review, F1). The scrim's own rule decides, so the hand-over from Create to the import stays covered throughout.
     val sheetUp = createSheetOpen || videoMemeImport.needsScrim || photoMemeImport.needsScrim
+    // Google's consent form shows only while Home has the screen to itself, so overlays never stack (spec P5-01 → Entry and exit).
+    val setConsentFormAllowed = koinInject<SetConsentFormAllowedUseCase>()
+    val consentFormAllowed = currentTab == HomeRoute && !(sheetUp || draftsSheetUp || soundDetailsUp || homeDetailsUp || regionState.visible || aboutUp)
+    LaunchedEffect(consentFormAllowed) { setConsentFormAllowed(consentFormAllowed) }
+    DisposableEffect(Unit) { onDispose { setConsentFormAllowed(false) } }
     Box(Modifier.fillMaxSize().background(MemixColors.canvas)) {
-        Column(Modifier.fillMaxSize().coveredByModal(sheetUp || draftsSheetUp || soundDetailsUp || homeDetailsUp || regionState.visible)) {
+        Column(Modifier.fillMaxSize().coveredByModal(sheetUp || draftsSheetUp || soundDetailsUp || homeDetailsUp || regionState.visible || aboutUp)) {
             Box(Modifier.weight(1f)) {
                 TabsNavHost(
                     tabsController,
@@ -412,6 +431,7 @@ private fun MainShell(
                         tabsController.navigateToTab(SoundsRoute)
                     },
                     onOpenRegion = { region.onIntent(RegionSheetIntent.Open) },
+                    onOpenAbout = { about.onIntent(AboutIntent.Open) },
                     mySoundPickers = mySoundPickers,
                     onFreeUpSpace = {
                         if (!freeUpSpace.launch(SOUND_SPACE_REQUEST_BYTES)) sounds.onIntent(SoundsIntent.FreeUpSpaceUnavailable)
@@ -480,6 +500,8 @@ private fun MainShell(
         SoundDetailsOver(soundsState, sounds.clock, sounds::onIntent)
         SoundDetailsOver(homeSoundsState, homeSounds.clock, homeSounds::onIntent)
         RegionSheet(regionState, region::onIntent)
+        // The Credits row appears with the Credits screen (P5-07).
+        AboutOver(aboutState, about::onIntent, onOpenCredits = null)
         MySoundImportSheet(soundsState, sounds::onIntent, mySoundPickers, onFreeUpSpace = { requestedBytes ->
             if (!freeUpSpace.launch(requestedBytes)) sounds.onIntent(SoundsIntent.FreeUpSpaceUnavailable)
         })
@@ -494,6 +516,11 @@ private fun DraftsToast(state: State<DraftsUiState>, onIntent: (DraftsIntent) ->
 @Composable
 private fun DraftsSheetsOver(state: State<DraftsUiState>, onIntent: (DraftsIntent) -> Unit, onFreeUpSpace: (Long) -> Unit) =
     DraftsSheets(state.value, onIntent, onFreeUpSpace)
+
+// The About state is read in this small scope, so opening the sheet or its toast redraws the sheet, not MainShell.
+@Composable
+private fun AboutOver(state: State<AboutUiState>, onIntent: (AboutIntent) -> Unit, onOpenCredits: (() -> Unit)?) =
+    AboutSheet(state.value, onIntent, onOpenCredits)
 
 // The Sounds state is read in this small scope, so a change to it redraws the sheet, not MainShell.
 @Composable
@@ -513,6 +540,7 @@ private fun TabsNavHost(
     onHomeSoundsIntent: (SoundsIntent) -> Unit,
     onSeeAllSounds: () -> Unit,
     onOpenRegion: () -> Unit,
+    onOpenAbout: () -> Unit,
     mySoundPickers: MySoundPickers,
     onFreeUpSpace: () -> Unit,
     onOpenCreate: () -> Unit,
@@ -541,6 +569,7 @@ private fun TabsNavHost(
                 onStartVideoMeme = onStartVideoMeme,
                 onStartPhotoMeme = onStartPhotoMeme,
                 onOpenRegion = onOpenRegion,
+                onOpenAbout = onOpenAbout,
                 trendingSounds = { TrendingSoundsSection(homeSounds, homeSoundsClock, onSeeAllSounds, onHomeSoundsIntent) },
                 onOpenCatalog = onOpenCatalog,
             )

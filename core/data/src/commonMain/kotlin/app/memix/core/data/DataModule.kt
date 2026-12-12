@@ -26,6 +26,7 @@ import app.memix.core.data.sound.KtorSoundFileSource
 import app.memix.core.data.stickerpack.FileStickerPackRepository
 import app.memix.core.data.settings.SettingsPhotoExportPreferences
 import app.memix.core.data.settings.SettingsRegionPreferences
+import app.memix.core.data.settings.SettingsUsageStatistics
 import app.memix.core.data.settings.SettingsVideoMemeNotePreferences
 import app.memix.core.data.settings.SettingsVoiceoverPreferences
 import app.memix.core.domain.AppConfig
@@ -34,6 +35,7 @@ import app.memix.core.domain.mysound.MySoundsRepository
 import app.memix.core.domain.photo.PhotoExportPreferences
 import app.memix.core.domain.photo.VideoMemeNotePreferences
 import app.memix.core.domain.voiceover.VoiceoverPreferences
+import app.memix.core.domain.consent.UsageStatistics
 import app.memix.core.domain.region.RegionPreferences
 import app.memix.core.domain.project.ProjectRepository
 import app.memix.core.domain.sound.SoundCollectionsRepository
@@ -62,6 +64,7 @@ val dataModule = module {
     single<VideoMemeNotePreferences> { SettingsVideoMemeNotePreferences(get(), Dispatchers.IO) }
     single<VoiceoverPreferences> { SettingsVoiceoverPreferences(get(), Dispatchers.IO) }
     single<RegionPreferences> { SettingsRegionPreferences(get(), Dispatchers.IO) }
+    single<UsageStatistics> { SettingsUsageStatistics(get()) }
     single<StickerPackRepository> { FileStickerPackRepository(get(), get()) }
     single { MemixDatabase(get()) }
     single<ProjectRepository> {

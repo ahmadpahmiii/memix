@@ -7,6 +7,15 @@ import app.memix.core.data.template.TemplateFixtures
 import app.memix.core.designsystem.readCaptionFontFile
 import app.memix.core.domain.RefreshAppConfigUseCase
 import app.memix.core.domain.catalog.CheckRemovedSoundsUseCase
+import app.memix.core.domain.consent.AwaitConsentUseCase
+import app.memix.core.domain.consent.ConsentGate
+import app.memix.core.domain.consent.GetAboutInfoUseCase
+import app.memix.core.domain.consent.ObserveAnalyticsNoticeUseCase
+import app.memix.core.domain.consent.ObservePrivacyEntryUseCase
+import app.memix.core.domain.consent.OpenPrivacyChoicesUseCase
+import app.memix.core.domain.consent.SetConsentFormAllowedUseCase
+import app.memix.core.domain.consent.SetUsageStatisticsUseCase
+import app.memix.core.domain.consent.StartConsentUseCase
 import app.memix.core.domain.catalog.LoadSoundFeedPageUseCase
 import app.memix.core.domain.catalog.LoadWaveformUseCase
 import app.memix.core.domain.catalog.ObserveRemovedSoundIdsUseCase
@@ -129,6 +138,7 @@ import app.memix.engine.video.HAND_CHECKS_PROPERTY
 import app.memix.engine.video.videoEngineModule
 import app.memix.feature.drafts.DraftsViewModel
 import app.memix.feature.export.ExportViewModel
+import app.memix.feature.home.AboutViewModel
 import app.memix.feature.home.HomeViewModel
 import app.memix.feature.onboarding.RegionSheetViewModel
 import app.memix.feature.sounds.SoundPickerMemory
@@ -174,6 +184,16 @@ private val appModule = module {
     factoryOf(::ObserveRegionUseCase)
     factoryOf(::GetRegionSetupUseCase)
     factoryOf(::ConfirmRegionUseCase)
+    // Consent, ads and the analytics switch (P5-01): one gate for the process, in the app's scope.
+    single { ConsentGate(get(), get(), get(), get(), get(), get(appScope)) }
+    factoryOf(::StartConsentUseCase)
+    factoryOf(::SetConsentFormAllowedUseCase)
+    factoryOf(::AwaitConsentUseCase)
+    factoryOf(::ObserveAnalyticsNoticeUseCase)
+    factoryOf(::ObservePrivacyEntryUseCase)
+    factoryOf(::SetUsageStatisticsUseCase)
+    factoryOf(::OpenPrivacyChoicesUseCase)
+    factoryOf(::GetAboutInfoUseCase)
     factoryOf(::RefreshAppConfigUseCase)
     factoryOf(::CreateVideoProjectUseCase)
     factoryOf(::CreatePhotoProjectUseCase)
@@ -312,6 +332,7 @@ private val appModule = module {
     factoryOf(::MakeVideoMemeUseCase)
     factoryOf(::VideoMemeNoteUseCase)
     viewModelOf(::HomeViewModel)
+    viewModelOf(::AboutViewModel)
     viewModelOf(::TemplatesViewModel)
     viewModel { (templateId: String) ->
         TemplateViewModel(

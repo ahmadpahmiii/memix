@@ -10,4 +10,5 @@
     <string name="region_continue">Continue</string>
     <string name="region_save">Save</string>
     <string name="region_changed_a11y">Region set to %1$s</string>
+    <string name="region_first_privacy">Memix collects anonymous usage statistics. You can turn this off under About Memix.</string>
 </resources>

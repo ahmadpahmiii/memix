@@ -8,4 +8,19 @@
     <string name="region_global">Global</string>
     <string name="home_region_a11y">Región: %1$s</string>
     <string name="home_region_change">Cambiar región</string>
+    <string name="home_about_a11y">Acerca de Memix y privacidad</string>
+    <string name="about_title">Acerca de Memix</string>
+    <string name="about_group_privacy">Privacidad</string>
+    <string name="about_privacy_choices">Opciones de privacidad</string>
+    <string name="about_privacy_choices_body">Cambia tu consentimiento de anuncios y datos</string>
+    <string name="about_privacy_opening">Abriendo…</string>
+    <string name="about_privacy_failed">No se pudieron abrir las opciones de privacidad. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="about_analytics_title">Compartir estadísticas de uso</string>
+    <string name="about_analytics_body">Anónimas. Nos ayudan a corregir y mejorar Memix. Sin cuenta ni datos personales.</string>
+    <string name="about_privacy_policy">Política de privacidad</string>
+    <string name="about_open_browser_a11y">Abrir en el navegador</string>
+    <string name="about_link_failed">No se pudo abrir el enlace.</string>
+    <string name="about_credits">Créditos y licencias</string>
+    <string name="about_credits_body">Sonidos, fuentes y software de código abierto</string>
+    <string name="about_version">Versión %1$s</string>
 </resources>

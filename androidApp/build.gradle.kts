@@ -128,16 +128,76 @@ val checkCatalogConfigIsSet = tasks.register("checkCatalogConfigIsSet") {
         }
     }
 }
-tasks.configureEach {
-    if (name == "preBuild") dependsOn(checkSupabaseKeyIsPublic)
-    if (name == "preReleaseBuild") dependsOn(checkCatalogConfigIsSet)
+
+// AdMob ids (P5-01, docs/CREDENTIALS.md). Debug and benchmark builds always use Google's public test ids, so a phone you test on
+// never sends traffic to the real ad units. The release variant reads memix.admob.appId (and the two unit ids, used from P5-02)
+// from local.properties.
+//   - Every variant: a set id must have AdMob's shape, because the SDK stops the app at launch on a malformed app id.
+//   - The release variant also needs memix.admob.appId, and it must not be Google's test id, unless -Pmemix.adsConfig=none is
+//     passed (CI's setting: it only checks R8 and uploads nothing; the bundle then carries the test ids). The owner's Play bundle
+//     is built without the flag.
+val testAdMobAppId = "ca-app-pub-3940256099942544~3347511713"
+val testRewardedUnitId = "ca-app-pub-3940256099942544/5224354917"
+val testInterstitialUnitId = "ca-app-pub-3940256099942544/1033173712"
+val admobAppIdSetting = localProperty("memix.admob.appId")
+val admobRewardedIdSetting = localProperty("memix.admob.rewardedId")
+val admobInterstitialIdSetting = localProperty("memix.admob.interstitialId")
+val adsConfigNone = providers.gradleProperty("memix.adsConfig").map { choice ->
+    if (choice != "none") throw GradleException("memix.adsConfig must be none, not '$choice'.")
+    true
+}.orElse(false)
+
+val checkAdMobIdsAreWellFormed = tasks.register("checkAdMobIdsAreWellFormed") {
+    val appId = admobAppIdSetting
+    val unitIds = listOf("memix.admob.rewardedId" to admobRewardedIdSetting, "memix.admob.interstitialId" to admobInterstitialIdSetting)
+    doLast {
+        if (appId.get().isNotEmpty() && !Regex("ca-app-pub-\\d{16}~\\d{10}").matches(appId.get())) {
+            throw GradleException("memix.admob.appId in local.properties is not an AdMob app id (ca-app-pub-<16 digits>~<10 digits>). See docs/CREDENTIALS.md.")
+        }
+        unitIds.forEach { (name, id) ->
+            if (id.get().isNotEmpty() && !Regex("ca-app-pub-\\d{16}/\\d{10}").matches(id.get())) {
+                throw GradleException("$name in local.properties is not an AdMob ad unit id (ca-app-pub-<16 digits>/<10 digits>). See docs/CREDENTIALS.md.")
+            }
+        }
+    }
 }
+val checkAdMobConfigIsSet = tasks.register("checkAdMobConfigIsSet") {
+    val appId = admobAppIdSetting
+    val skip = adsConfigNone
+    doLast {
+        if (skip.get()) return@doLast
+        if (appId.get().isEmpty()) {
+            throw GradleException(
+                "The release build has no AdMob app id: set memix.admob.appId in local.properties, or pass -Pmemix.adsConfig=none " +
+                    "for a build that is never uploaded (CI).",
+            )
+        }
+        if (appId.get() == testAdMobAppId) {
+            throw GradleException("memix.admob.appId is Google's public test app id. A release build needs the real one (docs/CREDENTIALS.md).")
+        }
+    }
+}
+tasks.configureEach {
+    if (name == "preBuild") dependsOn(checkSupabaseKeyIsPublic, checkAdMobIdsAreWellFormed)
+    if (name == "preReleaseBuild") dependsOn(checkCatalogConfigIsSet, checkAdMobConfigIsSet)
+}
+
+// The setting for the release variant, Google's test id otherwise (and for a release build that is never uploaded).
+fun adMobId(real: Boolean, setting: Provider<String>, testId: String): Provider<String> =
+    setting.map { value -> if (real && value.isNotEmpty()) value else testId }
 
 androidComponents {
     onVariants { variant ->
         variant.manifestPlaceholders.put("mediaBaseUrl", localProperty("memix.media.baseUrl"))
         variant.manifestPlaceholders.put("supabaseUrl", localProperty("memix.supabase.url"))
         variant.manifestPlaceholders.put("supabasePublishableKey", localProperty("memix.supabase.publishableKey"))
+        variant.manifestPlaceholders.put("privacyPolicyUrl", localProperty("memix.privacy.policyUrl"))
+        // Only the release variant reads the real ids; a release build without them stops at checkAdMobConfigIsSet (or, with
+        // -Pmemix.adsConfig=none, carries Google's test ids).
+        val usesRealAdIds = variant.buildType == "release"
+        variant.manifestPlaceholders.put("admobAppId", adMobId(usesRealAdIds, admobAppIdSetting, testAdMobAppId))
+        variant.manifestPlaceholders.put("admobRewardedId", adMobId(usesRealAdIds, admobRewardedIdSetting, testRewardedUnitId))
+        variant.manifestPlaceholders.put("admobInterstitialId", adMobId(usesRealAdIds, admobInterstitialIdSetting, testInterstitialUnitId))
     }
     onVariants(selector().withBuildType("release")) { variant ->
         variant.outputs.forEach { output -> output.versionCode.set(releaseVersionCode) }
