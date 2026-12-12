@@ -6,6 +6,7 @@ Design-system and token changes made in the repo. Items marked **sync to design 
 
 | Date | Change | Contrast / notes | Sync to design canvas |
 | --- | --- | --- | --- |
+| 2026-12-12 | P4-14 review: three size tokens added, `chip-height` 36px, `beat-pad-width` 120px, `beat-pad-height` 56px (the built code hardcoded these; Kotlin request to the principal mobile engineer). No color change. | No contrast impact. | Sync to design canvas |
 | 2026-10-07 | v2 palette "neutral chrome, one blue" | All text ≥ 4.5:1 | Done |
 | 2026-12-11 | P4-05a review: `templates.tab` and `templates.templateScreen` content rules added to `tokens.json` (chips from data, heading auto-fit, wrapping badges, photo slot noun, gone state); TemplateCard README rewritten to the built card. Spec P4-05 amended. No color or size change. | No contrast impact. | Sync to design canvas |
 | 2026-12-10 | `stickerAnimation.gifExport.colors` (256) replaced by `paletteEntries` 256 + `maxRealColors` 255 (P4-12b review: index 255 is "same as the frame before"). Copy "Up to 256 colors" unchanged. Content constant, no color change. | No contrast impact. | Sync to design canvas |

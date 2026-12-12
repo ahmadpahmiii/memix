@@ -301,6 +301,14 @@ Each is decided in the spec as recommended, so the build can go on. Answer in sh
 2. **Later, no ticket:** "place a sound on every marker", beat-synced cuts and auto beat detection (PRD: not in v1), a "Zoom" action on an already placed sound's bar.
 3. **Analytics ids** above (`sound_zoom`, `quick_caption`, `beat_marker`, `beat_remove`, `beat_clear`).
 
+## Amendments from the design review (12 Dec 2026)
+- **Beat hint** is a toast, not a stage slot (accepted); it should stay about 4 s (`BEAT_HINT_MS`).
+- **Opening the beat bar pauses playback; Back closes the bar first** (accepted; the hint says "Play the video").
+- **Top & bottom field is multi-line**: Enter is a new line and the button (Next, Skip, Done) moves on; no IME action key (accepted; replaces "the keyboard's action key is Next / Done").
+- **Zoom-skipped** shows after the landing's spoken line (accepted).
+- **Spoken confirmation of a beat marker** is required: `a11y_beat_added_at` (paused add) and `a11y_beats_added` at the end of a run. Per-marker nodes may follow in a later ticket if Previous, Next and the playhead action are kept.
+- **Tokens added:** `chip-height`, `beat-pad-width`, `beat-pad-height`.
+
 ## Evidence
 | Claim | Strength | Source |
 | --- | --- | --- |

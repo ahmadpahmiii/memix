@@ -471,6 +471,9 @@ Fixed sizes used across screens (dp on Android).
 | `keyframe-marker-size-selected` | `MemixSize.keyframeMarkerSizeSelected` | `14px` | The selected keyframe's diamond (P4-02b): `selection` white on `surface-raised` 14:1; the size changes too, so selection is never color alone. |
 | `beat-marker-size` | `MemixSize.beatMarkerSize` | `8px` | Width of a beat marker's solid downward triangle on the timeline ruler (P4-14; height 6px). `text-secondary` on `canvas` 5.7:1. Target `touch-target` wide on the ruler row (documented exception; Previous, Next and the playhead actions are equal routes). |
 | `beat-marker-size-selected` | `MemixSize.beatMarkerSizeSelected` | `12px` | The selected beat marker's triangle (P4-14; height 9px): `selection` white on `canvas` 17.2:1; the size changes too, so selection is never color alone. |
+| `chip-height` | `MemixSize.chipHeight` | `36px` | Drawn height of a chip and of chip-look toggles (Chip, the + Zoom switch), inside a `touch-target` hit area (P4-14 review). |
+| `beat-pad-width` | `MemixSize.beatPadWidth` | `120px` | Minimum width of the Tap beat pad in the beat bar (P4-14 review). |
+| `beat-pad-height` | `MemixSize.beatPadHeight` | `56px` | Minimum height of the Tap beat pad (P4-14 review). |
 
 ### Motion
 
