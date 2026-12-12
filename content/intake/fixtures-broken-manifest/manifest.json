@@ -1,0 +1,30 @@
+{
+  "batch": "fixtures-broken-manifest",
+  "month": "2026/12",
+  "fixture": false,
+  "categories": [
+    {
+      "id": "template_photo_x",
+      "kind": "sticker",
+      "name": {
+        "en": "Kind and prefix disagree"
+      },
+      "sort": 1
+    },
+    {
+      "id": "template_video_y",
+      "kind": "template",
+      "name": {
+        "en": "Sort is text"
+      },
+      "sort": "high"
+    },
+    {
+      "id": "sticker_z",
+      "kind": "sticker",
+      "name": {
+        "fr": "no en"
+      }
+    }
+  ]
+}

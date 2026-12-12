@@ -1,0 +1,30 @@
+{
+  "type": "template",
+  "slug": "fixture-leak",
+  "kind": "video_preset",
+  "title": {
+    "en": "fixture-leak"
+  },
+  "category_id": "template_video_fixture",
+  "poster": "files/two-clips-poster.webp",
+  "preview": "files/photo-poster-preview.mp4",
+  "added_by": "fixture",
+  "tags": [
+    "fixture"
+  ],
+  "preset": {
+    "version": 1,
+    "mediaSlots": [
+      {
+        "id": "c",
+        "label": {
+          "en": "Clip"
+        }
+      }
+    ]
+  },
+  "source_url": "own:memix/fixtures/two-clips",
+  "license_type": "own",
+  "license_proof": "content/intake/fixtures-broken-manifest/proofs/original-work.md",
+  "credit": "Memix"
+}

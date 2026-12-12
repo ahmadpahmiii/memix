@@ -80,7 +80,9 @@ __pycache__/
 .claude/kmp-context/
 .claude/mobile-memory/
 
-# ---- Content intake scratch (P3-12): raw downloads and license screenshots stay local until uploaded
+# ---- Content intake scratch (P3-12): raw downloads and license screenshots stay local until uploaded.
+# `/intake/` is anchored to the repo root on purpose: an unanchored `intake/` also ignored content/intake/, where the committed
+# batches live (items, proofs, review.md, load.sql). Raw audio stays out through the content/intake/*/source/ and out/ lines below.
 scripts/out/
 /intake/
 

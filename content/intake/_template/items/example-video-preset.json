@@ -1,0 +1,53 @@
+{
+  "type": "template",
+  "slug": "example-video-preset",
+  "kind": "video_preset",
+  "title": {
+    "en": "TODO",
+    "id": "",
+    "es": "",
+    "pt": "",
+    "hi": ""
+  },
+  "category_id": "template_video_TODO",
+  "regions": [
+    "global"
+  ],
+  "tags": [],
+  "poster": "files/example-video-preset-poster.webp",
+  "preview": "files/example-video-preset-preview.mp4",
+  "assets": [],
+  "preset": {
+    "version": 1,
+    "durationMs": 6000,
+    "mediaSlots": [
+      {
+        "id": "clip",
+        "label": {
+          "en": "TODO"
+        },
+        "accepts": "any"
+      }
+    ],
+    "captionSlots": [
+      {
+        "id": "top",
+        "label": {
+          "en": "TODO"
+        },
+        "sample": {
+          "en": "TODO"
+        },
+        "styleId": "classic"
+      }
+    ],
+    "soundCues": [],
+    "effects": []
+  },
+  "source_url": "TODO",
+  "license_type": "TODO",
+  "license_proof": "TODO",
+  "credit": "TODO",
+  "added_by": "TODO",
+  "revision": 0
+}

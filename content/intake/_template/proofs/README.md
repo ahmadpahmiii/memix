@@ -1,0 +1,1 @@
+Put license proofs here: text snapshots (URL, license text, date, author) or cropped images with no account names, emails or browser tabs. No browser screenshots of logged-in pages. Keep the folder under about 20 MB; never commit raw originals. Or use an https URL as `license_proof`.

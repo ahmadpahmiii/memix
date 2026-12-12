@@ -1,0 +1,27 @@
+{
+  "type": "sticker_pack",
+  "slug": "example-sticker-pack",
+  "title": {
+    "en": "TODO",
+    "id": "",
+    "es": "",
+    "pt": "",
+    "hi": ""
+  },
+  "category_id": "sticker_TODO",
+  "regions": [
+    "global"
+  ],
+  "tags": [],
+  "cover": "files/example-cover.png",
+  "stickers": [
+    "files/example-1.png",
+    "files/example-2.gif"
+  ],
+  "source_url": "TODO",
+  "license_type": "TODO",
+  "license_proof": "TODO",
+  "credit": "TODO",
+  "added_by": "TODO",
+  "revision": 0
+}

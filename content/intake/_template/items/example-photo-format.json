@@ -1,0 +1,39 @@
+{
+  "type": "template",
+  "slug": "example-photo-format",
+  "kind": "photo_format",
+  "title": {
+    "en": "TODO",
+    "id": "",
+    "es": "",
+    "pt": "",
+    "hi": ""
+  },
+  "category_id": "template_photo_TODO",
+  "regions": [
+    "global"
+  ],
+  "tags": [],
+  "poster": "files/example-photo-format-poster.webp",
+  "preview": "files/example-photo-format-preview.mp4",
+  "assets": [],
+  "preset": {
+    "version": 1,
+    "mediaSlots": [
+      {
+        "id": "clip",
+        "label": {
+          "en": "TODO"
+        },
+        "accepts": "photo"
+      }
+    ],
+    "photoFormat": "classic"
+  },
+  "source_url": "TODO",
+  "license_type": "TODO",
+  "license_proof": "TODO",
+  "credit": "TODO",
+  "added_by": "TODO",
+  "revision": 0
+}

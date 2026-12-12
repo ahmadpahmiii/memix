@@ -43,6 +43,10 @@ Rules
 - A fixture folder ("fixture": true) is for tests: sql works (banner on top), load refuses it (load --dry-run still prints the plan), so fixtures never reach the live bucket.
 - Hook for later rules: RULE_HOOKS (below). L-05 (flash check, CC-BY credit line in the app, Report pack) is a proposal the owner has
   not approved, so no rule is registered.
+- Insert-only: load.sql is `on conflict do nothing`, and upload_media skips a key that exists without comparing contents. An edited item
+  needs a `revision` bump (new id, new keys); the old row is set inactive by hand.
+- Proofs are text snapshots (URL, license text, date, author) or cropped images with no account names, emails or browser tabs; no browser
+  screenshots of logged-in pages; keep a folder's files under about 20 MB and never commit raw originals.
 - Secrets: .env only, through upload_media.py, never printed. check, approve and sql need none; --dry-run sends nothing.
 """
 import argparse
@@ -50,6 +54,7 @@ import datetime
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import shutil
 import struct
@@ -325,7 +330,7 @@ def preset_problems(preset, kind):
     if not isinstance(preset, dict):
         return ["preset must be an object"]
     problems = []
-    if preset.get("version") != 1 or isinstance(preset.get("version"), bool):
+    if not (is_int(preset.get("version")) and preset["version"] == 1):
         problems.append("preset.version must be 1 (the newest version the app reads, TemplateSpec.SUPPORTED_VERSION)")
     duration = preset.get("durationMs")
     if duration is not None and not (is_int(duration) and 1 <= duration <= MAX_TIME):
@@ -535,7 +540,10 @@ def sha(path):
 # ---------------------------------------------------------------- items
 
 def item_id(item):
-    return sounds.row_id(item)
+    """Always derived (uuid5 of source_url, plus #r<revision>); a hand-set id is reported by evaluate, never used."""
+    revision = item.get("revision")
+    seed = str(item.get("source_url") or "") + (f"#r{revision}" if is_int(revision) and revision else "")
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, seed))
 
 
 def month_of(manifest):
@@ -627,10 +635,10 @@ def check_item(item, folder, manifest, declared_categories):
     return list(dict.fromkeys(problems)), warns, files, facts
 
 
-def canonical_hash(item, files):
-    """What the owner approved: the whole item, every file's bytes in order, and the proof file."""
+def canonical_hash(item, files, manifest):
+    """What the owner approved: the whole item, every file's bytes in order, the proof file, and the manifest's month and categories."""
     proof = sounds.proof_file(item.get("license_proof") or "")
-    parts = {"item": item, "files": [[role, sha(p)] for role in sorted(files) for p in files[role]],
+    parts = {"item": item, "month": manifest.get("month"), "categories": manifest.get("categories", []), "files": [[role, sha(p)] for role in sorted(files) for p in files[role]],
              "proof": sha(proof) if proof else None}
     return hashlib.sha256(json.dumps(parts, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
@@ -645,7 +653,7 @@ def load_folder(folder):
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     if not isinstance(manifest.get("batch"), str) or not sounds.SAFE_NAME.match(manifest["batch"]):
         sys.exit("manifest.json: 'batch' must use only letters, digits, _ and -")
-    if not isinstance(manifest.get("month"), str) or not sounds.MONTH.match(manifest["month"]):
+    if not isinstance(manifest.get("month"), str) or not re.fullmatch(r"[0-9]{4}/(0[1-9]|1[0-2])", manifest["month"]):
         sys.exit("manifest.json: 'month' must look like 2026/12")
     items = []
     for path in sorted((folder / "items").glob("*.json")):
@@ -656,13 +664,15 @@ def load_folder(folder):
                 item[name] = (item[name].strip() or None) if name == "credit" else item[name].strip()
         if isinstance(item.get("title"), dict):
             item["title"] = {k: sounds.unicodedata.normalize("NFC", v) if isinstance(v, str) else v for k, v in item["title"].items()}
+        if "id" in item:
+            item["_given_id"] = item["id"]
         item["id"] = item_id(item)
         items.append(item)
     return manifest, items
 
 
 def clean(item):
-    return {k: v for k, v in item.items() if k != "_file"}
+    return {k: v for k, v in item.items() if k not in ("_file", "_given_id")}
 
 
 def approvals_path(folder):
@@ -677,10 +687,25 @@ def read_approvals(folder):
 def evaluate(folder):
     """-> manifest, [(item, problems, warnings, files, facts)] with duplicate ids and missing categories folded in."""
     manifest, items = load_folder(folder)
-    declared = {c["id"] for c in manifest.get("categories", []) if isinstance(c, dict) and "id" in c}
+    categories = manifest.get("categories", [])
+    declared = {c["id"] for c in categories if isinstance(c, dict) and isinstance(c.get("id"), str)} if isinstance(categories, list) else set()
+    up = sounds.load_uploader()
     results, seen = [], {}
     for item in items:
         problems, warns, files, facts = check_item(clean(item), folder, manifest, declared)
+        if "_given_id" in item:
+            problems.append("id is derived from source_url (and revision); remove it from the item")
+        if not manifest.get("fixture") and (item.get("added_by") == "fixture" or "fixture" in (item.get("tags") if isinstance(item.get("tags"), list) else [])
+                                            or any(isinstance(item.get(f), str) and ("own:memix/fixtures" in item[f] or "content/intake/fixtures" in item[f])
+                                                   for f in ("source_url", "license_proof"))):
+            problems.append("this is fixture content (added_by, tag, source_url or proof says fixture) in a folder that is not a fixture set; it must never reach the live catalog")
+        if not problems:
+            for path, key in keys_of(clean(item), manifest, files):  # the same key rule upload_media applies, so sql and load refuse the same things
+                try:
+                    up.check_key(key, path)
+                except SystemExit as error:
+                    problems.append(str(error.code))
+                    break
         if item["id"] in seen:
             problems.append(f"same id as {seen[item['id']]} (same source_url); use another source or a 'revision'")
         seen[item["id"]] = item["_file"]
@@ -691,12 +716,21 @@ def evaluate(folder):
 
 
 def category_problems(manifest):
+    cats = manifest.get("categories", [])
+    if not isinstance(cats, list):
+        return ["manifest.json: categories must be a list"]
     problems = []
-    for cat in manifest.get("categories", []):
-        if not isinstance(cat, dict) or cat.get("kind") not in ("template", "sticker") or not isinstance(cat.get("id"), str) \
-                or not (TEMPLATE_CATEGORY["video"].match(cat["id"]) or TEMPLATE_CATEGORY["photo"].match(cat["id"]) or STICKER_CATEGORY.match(cat["id"])) \
-                or not str(((cat.get("name") or {}).get("en") if isinstance(cat.get("name"), dict) else "") or "").strip():
-            problems.append(f"categories entry {cat!r:.80} needs an id (template_video_*, template_photo_* or sticker_*), a kind (template or sticker) and name.en")
+    for cat in cats:
+        ok = isinstance(cat, dict) and isinstance(cat.get("id"), str) and cat.get("kind") in ("template", "sticker")
+        if ok:
+            prefix_ok = (TEMPLATE_CATEGORY["video"].match(cat["id"]) or TEMPLATE_CATEGORY["photo"].match(cat["id"])) if cat["kind"] == "template" \
+                else STICKER_CATEGORY.match(cat["id"])
+            ok = bool(prefix_ok) and isinstance(cat.get("name"), dict) and bool(str(cat["name"].get("en", "")).strip()) \
+                and all(isinstance(v, str) for v in cat["name"].values()) and not set(cat["name"]) - set(TITLE_LANGS) \
+                and (cat.get("sort", 0) == 0 or is_int(cat["sort"])) and not isinstance(cat.get("sort", 0), bool)
+        if not ok:
+            problems.append(f"categories entry {cat!r:.80}: needs an id (template_video_* or template_photo_* with kind template; sticker_* with kind sticker), "
+                            "name.en (languages en, id, es, pt, hi) and a whole-number sort")
     return problems
 
 
@@ -712,7 +746,7 @@ def md(text):
     return sounds.md(text)
 
 
-def table(results, approvals, folder):
+def table(results, approvals, folder, manifest):
     """The license table: every license field of every item, plus what the owner needs to open (proof, files)."""
     lines = ["| # | Type | id | Title (en) | source_url | license_type | license_proof | credit | Files | Status |",
              "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
@@ -723,7 +757,7 @@ def table(results, approvals, folder):
         n += 1
         count = sum(len(v) for v in files.values())
         size = sum(p.stat().st_size for v in files.values() for p in v)
-        approved = approvals.get(item["id"], {}).get("hash") == canonical_hash(clean(item), files) if not problems and files else False
+        approved = approvals.get(item["id"], {}).get("hash") == canonical_hash(clean(item), files, manifest) if not problems and files else False
         status = "REFUSED" if problems else ("approved" if approved else "pending")
         lines.append(f"| {n} | {item.get('kind', item.get('type'))} | {short(item)} | {md(title_of(item))} | {md(item.get('source_url'))} | "
                      f"{md(item.get('license_type'))} | {md(item.get('license_proof'))} | {md(item.get('credit'))} | {count} files, {size / 1024:.1f} KB | {status} |")
@@ -745,7 +779,7 @@ def cmd_check(args):
             print(f"ok      {label}")
         for w in warns:
             print(f"warning {label}: {w}")
-    lines = table(results, approvals, args.folder)
+    lines = table(results, approvals, args.folder, manifest)
     print("\n" + "\n".join(lines))
     head = [f"# Review table: {manifest['batch']}", "",
             f"{len(results) - refused} items pass, {refused} refused." + (" FIXTURES: original test art, never uploaded to the live bucket." if manifest.get("fixture") else ""),
@@ -791,7 +825,7 @@ def cmd_approve(args):
             skipped += 1
             print(f"NOT approved {short(item)} {title_of(item)}: {'; '.join(problems)}")
             continue
-        approvals[item["id"]] = {"by": args.by, "at": now, "hash": canonical_hash(clean(item), files)}
+        approvals[item["id"]] = {"by": args.by, "at": now, "hash": canonical_hash(clean(item), files, manifest)}
         print(f"approved {short(item)} {title_of(item)}")
     for item in pick(items, sounds.ids_arg(args.reject)):
         approvals.pop(item["id"], None)
@@ -810,13 +844,15 @@ def approved_items(folder, manifest, results, approvals):
                 failures += 1
                 print(f"REFUSED manifest.json: {'; '.join(problems)}")
             continue
-        if not problems and approvals.get(item["id"], {}).get("hash") != canonical_hash(clean(item), files):
+        if not problems and approvals.get(item["id"], {}).get("hash") != canonical_hash(clean(item), files, manifest):
             problems = ["not approved, or changed after it was approved; run approve"]
         if problems:
             failures += 1
             print(f"REFUSED {short(item)} {title_of(item)}: {'; '.join(problems)}")
             continue
         passing.append((item, files, facts))
+    if any(r[0].get("type") == "manifest" and r[1] for r in results):
+        return [], failures  # a damaged manifest means no SQL and no upload at all
     return passing, failures
 
 
@@ -851,7 +887,8 @@ def write_sql(manifest, passing):
     if manifest.get("fixture"):
         head += ["-- FIXTURES: original test art for the loader. For a local or throwaway database only; never run on the live project."]
     head += ["-- Apply AFTER the files are uploaded (load does that first): the rows are active as soon as they exist.",
-             "-- Idempotent (on conflict do nothing). Takedown: update public.templates|sticker_packs set is_active = false where id = '...';", "begin;"]
+             "-- INSERT-ONLY: every statement is `on conflict do nothing`, so re-running is safe but an edited item changes nothing. To change a loaded item,",
+             "-- bump its `revision` (new id, new keys, new row) and set the old row inactive. Takedown: update public.templates|sticker_packs set is_active = false where id = '...';", "begin;"]
     out = list(head)
     cats = manifest.get("categories", [])
     if cats:
@@ -959,7 +996,11 @@ def main():
     p.add_argument("--dry-run", action="store_true", help="plan the uploads and print the SQL; send nothing")
     args = parser.parse_args()
     args.folder = args.folder.resolve()
-    return args.fn(args)
+    try:
+        return args.fn(args)
+    except BrokenPipeError:  # piped into head: stop quietly
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        return 0
 
 
 if __name__ == "__main__":
