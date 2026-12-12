@@ -93,3 +93,10 @@ qa-out/
 # ---- Content intake (P3-12): downloaded sources and processed audio stay local; batch.json, proofs/, review.md and load.sql are committed
 content/intake/*/source/
 content/intake/*/out/
+# Template and sticker-pack batch media (P4-15b) stay local: the bucket holds them; only the records are committed
+# (items/, proofs/, approvals.json, review.md, load.sql). Delegated decision 12 Dec, owner reviews. The small test sets are kept.
+content/intake/*/files/
+!content/intake/fixtures/files/
+!content/intake/fixtures-broken/files/
+!content/intake/fixtures-broken-manifest/files/
+!content/intake/_template/files/
