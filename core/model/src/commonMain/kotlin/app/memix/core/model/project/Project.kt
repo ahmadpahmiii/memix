@@ -23,10 +23,15 @@ data class Project(
     val updatedAtEpochUs: Long,
     /** Older values only exist in saved JSON; loading migrates it to [CURRENT_SCHEMA_VERSION] first. */
     val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
+    /**
+     * Beat markers (P4-14): times on the timeline the editor snaps to and jumps between, µs, sorted, at most [MemeShortcutCatalog.BEAT_MARKERS_MAX], at least
+     * [MemeShortcutCatalog.BEAT_MARKER_MIN_GAP_US] apart. Fixed in time: no edit moves them. A photo project keeps none.
+     */
+    val beatMarkersUs: List<Long> = emptyList(),
 ) {
     companion object {
         /** Bump with a migration step in :core:data for any change to the saved shape (CLAUDE.md rule 6). */
-        const val CURRENT_SCHEMA_VERSION = 24
+        const val CURRENT_SCHEMA_VERSION = 25
     }
 }
 

@@ -41,7 +41,7 @@ sealed interface AnalyticsEvent {
      * (`9:16` … `16:9` or `custom`, never the custom numbers), `canvas_fit` (`fit`, `fill`) and `canvas_background`
      * (`blur`, `color`, never the color itself) (owner, 21 Oct 2026). [filter] is the filter id, sent only with `filter` (`none` when removed; owner, 2 Nov 2026). The photo editor sends `editor: photo` (P2-01).
      */
-    data class ToolUse(val editor: ProjectType, val tool: EditorTool, val font: String? = null, val value: String? = null, val filter: String? = null, val packId: String? = null) : AnalyticsEvent {
+    data class ToolUse(val editor: ProjectType, val tool: EditorTool, val font: String? = null, val value: String? = null, val filter: String? = null, val packId: String? = null, val count: Int? = null) : AnalyticsEvent {
         override val name = "tool_use"
         override val params = buildMap {
             put("editor", editor.eventValue)
@@ -50,6 +50,7 @@ sealed interface AnalyticsEvent {
             if (value != null) put("value", value)
             if (filter != null) put("filter", filter)
             if (packId != null) put("pack_id", packId)
+            if (count != null) put("count", count.toString())
         }
     }
 
@@ -348,6 +349,17 @@ enum class EditorTool(val eventValue: String?) {
     EFFECT_INTENSITY("effect_intensity"),
     EFFECT_DELETE("effect_delete"),
     EFFECT_MOVE("move"),
+
+    /**
+     * P4-14: meme shortcuts (spec docs/ux/specs/P4-14-meme-shortcuts.md → Analytics), once per committed step, `editor: "video"`. `sound_zoom` is an Add that landed the
+     * sound and its zoom (the zoom's own `effect_add` goes with it, `value` = the effect id); `quick_caption` sends `value` = `both`, `top` or `bottom` and `font`;
+     * `beat_marker` is a tap-along session or a paused add (`value` = `tap` or `paused`, `count` = the markers in the step), `beat_remove` and `beat_clear` have none.
+     */
+    SOUND_ZOOM("sound_zoom"),
+    QUICK_CAPTION("quick_caption"),
+    BEAT_MARKER("beat_marker"),
+    BEAT_REMOVE("beat_remove"),
+    BEAT_CLEAR("beat_clear"),
 
     /**
      * P4-08: transitions between main clips (spec docs/ux/specs/P4-08-transitions.md → Analytics), once per committed step, `editor: "video"`.

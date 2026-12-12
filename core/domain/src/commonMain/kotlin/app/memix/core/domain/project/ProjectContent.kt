@@ -56,3 +56,12 @@ private fun Project.mainVideoClips(): List<MediaClip> =
         .flatMap { it.items }
         .filterIsInstance<MediaClip>()
         .filter { it.durationUs > 0 }
+
+/**
+ * The main video clip playing at [atUs], or the last one when [atUs] is at or past the end of the video; null when there is none. A main-track clip
+ * ends where the next starts, so the end of one belongs to the next (spec P4-14 → Top and bottom text → What lands).
+ */
+fun Project.mainClipAtOrLast(atUs: Long): MediaClip? {
+    val clips = mainVideoClips().sortedBy { it.startUs }
+    return clips.firstOrNull { atUs >= it.startUs && atUs < it.startUs + it.durationUs } ?: clips.lastOrNull()
+}

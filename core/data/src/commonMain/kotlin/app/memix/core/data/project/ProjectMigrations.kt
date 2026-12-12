@@ -97,4 +97,7 @@ internal val projectMigrations: List<ProjectMigration> = listOf(
     // decodes as null: a clip saved before has its background and looks as saved. The step only moves the version on; the bump keeps an older build from opening a draft whose
     // cut-out settings it would drop on the next save.
     ProjectMigration(fromVersion = 23) { json -> json },
+    // 24 → 25 (P4-14): Project gained "beatMarkersUs" (a sorted list of times, empty by default). Version-24 JSON has none, which decodes as no markers: a draft saved
+    // before looks and snaps as saved. The step only moves the version on; the bump keeps an older build from opening a draft whose markers it would drop on the next save.
+    ProjectMigration(fromVersion = 24) { json -> json },
 )

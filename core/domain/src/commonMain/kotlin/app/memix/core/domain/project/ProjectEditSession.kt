@@ -82,6 +82,16 @@ class ProjectEditSession internal constructor(
         return recorded
     }
 
+    /**
+     * Folds [edit] into the step that made [expected] (the project the caller got from its last [commit] or [amendLastStep]), so a run of small edits stays one undo step.
+     * Returns false and changes nothing when the project is no longer [expected] (something else was edited, undone or redone since): the caller then starts a new step
+     * with [commit]. Logs nothing; the caller logs the run once, when it ends.
+     */
+    fun amendLastStep(expected: Project, edit: (Project) -> Project): Boolean {
+        if (mutableState.value.project !== expected) return false
+        return changeHistory { history -> history.amend(edit(history.current)) }
+    }
+
     /** What the last [commit] had to do to the transitions to make them fit (the editor's toast), when it recorded a step. */
     var lastTransitionSettling: TransitionSettling = TransitionSettling.NOTHING
         private set
