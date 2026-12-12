@@ -1,0 +1,33 @@
+{
+  "type": "sticker_pack",
+  "slug": "fixture-motion",
+  "title": {
+    "en": "Fixture motion",
+    "id": "Fixture gerak",
+    "es": "Fixture movimiento",
+    "pt": "Fixture movimento",
+    "hi": "फ़िक्स्चर मोशन"
+  },
+  "category_id": "sticker_fixture",
+  "regions": [
+    "global"
+  ],
+  "tags": [
+    "fixture"
+  ],
+  "cover": "files/stickers/cover-motion.png",
+  "stickers": [
+    "files/stickers/spinning-star-gif.gif",
+    "files/stickers/bouncing-ball-gif.gif",
+    "files/stickers/pulsing-heart-gif.gif",
+    "files/stickers/spinning-star-webp.webp",
+    "files/stickers/bouncing-ball-webp.webp",
+    "files/stickers/pulsing-heart-webp.webp"
+  ],
+  "source_url": "own:memix/fixtures/fixture-motion",
+  "license_type": "own",
+  "license_proof": "content/intake/fixtures/proofs/original-work.md",
+  "credit": "Memix",
+  "added_by": "fixture",
+  "revision": 0
+}

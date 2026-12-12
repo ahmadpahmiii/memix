@@ -1,0 +1,27 @@
+{
+  "type": "template",
+  "slug": "no-proof",
+  "kind": "video_preset",
+  "title": {
+    "en": "Missing proof and credit"
+  },
+  "category_id": "template_video_fixture",
+  "poster": "files/two-clips-poster.webp",
+  "preview": "files/photo-poster-preview.mp4",
+  "preset": {
+    "version": 1,
+    "mediaSlots": [
+      {
+        "id": "clip",
+        "label": {
+          "en": "Clip"
+        }
+      }
+    ]
+  },
+  "source_url": "own:memix/fixtures-broken/no-proof",
+  "license_type": "own",
+  "license_proof": null,
+  "credit": null,
+  "added_by": "fixture"
+}

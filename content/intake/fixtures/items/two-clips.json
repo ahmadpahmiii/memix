@@ -1,0 +1,91 @@
+{
+  "type": "template",
+  "slug": "two-clips",
+  "kind": "video_preset",
+  "title": {
+    "en": "Fixture: two clips and a caption",
+    "id": "Fixture: dua klip dan teks",
+    "es": "Fixture: dos clips y un texto",
+    "pt": "Fixture: dois clipes e uma legenda",
+    "hi": "फ़िक्स्चर: दो क्लिप और एक कैप्शन"
+  },
+  "category_id": "template_video_fixture",
+  "regions": [
+    "global"
+  ],
+  "tags": [
+    "fixture"
+  ],
+  "poster": "files/two-clips-poster.webp",
+  "preview": "files/two-clips-preview.mp4",
+  "assets": [],
+  "preset": {
+    "version": 1,
+    "durationMs": 6000,
+    "mediaSlots": [
+      {
+        "id": "clip1",
+        "label": {
+          "en": "Your reaction",
+          "id": "Reaksimu",
+          "es": "Tu reacción",
+          "pt": "Sua reação",
+          "hi": "आपका रिएक्शन"
+        },
+        "accepts": "any",
+        "lengthMs": 3000
+      },
+      {
+        "id": "clip2",
+        "label": {
+          "en": "The moment",
+          "id": "Momennya",
+          "es": "El momento",
+          "pt": "O momento",
+          "hi": "वह पल"
+        },
+        "accepts": "video",
+        "lengthMs": 3000
+      }
+    ],
+    "captionSlots": [
+      {
+        "id": "top",
+        "label": {
+          "en": "Top text",
+          "id": "Teks atas",
+          "es": "Texto de arriba",
+          "pt": "Texto de cima",
+          "hi": "ऊपर का टेक्स्ट"
+        },
+        "sample": {
+          "en": "When you hear the plan",
+          "id": "Saat dengar rencananya",
+          "es": "Cuando oyes el plan",
+          "pt": "Quando você ouve o plano",
+          "hi": "जब आप प्लान सुनते हैं"
+        },
+        "centerY": 0.15,
+        "styleId": "classic"
+      }
+    ],
+    "soundCues": [
+      {
+        "soundId": "c639dab2-ac87-5e0d-8dc7-29ffe2ab038d",
+        "atMs": 1200
+      }
+    ],
+    "effects": [
+      {
+        "effectId": "zoom_punch",
+        "atMs": 3000
+      }
+    ]
+  },
+  "source_url": "own:memix/fixtures/two-clips",
+  "license_type": "own",
+  "license_proof": "content/intake/fixtures/proofs/original-work.md",
+  "credit": "Memix",
+  "added_by": "fixture",
+  "revision": 0
+}

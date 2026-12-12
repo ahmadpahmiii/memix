@@ -1,0 +1,35 @@
+{
+  "type": "sticker_pack",
+  "slug": "fixture-reactions",
+  "title": {
+    "en": "Fixture reactions",
+    "id": "Fixture reaksi",
+    "es": "Fixture reacciones",
+    "pt": "Fixture reações",
+    "hi": "फ़िक्स्चर रिएक्शन"
+  },
+  "category_id": "sticker_fixture",
+  "regions": [
+    "global"
+  ],
+  "tags": [
+    "fixture"
+  ],
+  "cover": "files/stickers/cover-reactions.png",
+  "stickers": [
+    "files/stickers/thumbs.png",
+    "files/stickers/skull.png",
+    "files/stickers/heart.png",
+    "files/stickers/star.png",
+    "files/stickers/question.png",
+    "files/stickers/crown.png",
+    "files/stickers/tear.png",
+    "files/stickers/flame.png"
+  ],
+  "source_url": "own:memix/fixtures/fixture-reactions",
+  "license_type": "own",
+  "license_proof": "content/intake/fixtures/proofs/original-work.md",
+  "credit": "Memix",
+  "added_by": "fixture",
+  "revision": 0
+}

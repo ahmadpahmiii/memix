@@ -741,3 +741,36 @@ Check list (benchmark build for 11 to 13; name the device):
 - The IME action key of Top & bottom is not set: multi-line, no action key, the button moves on.
 - Markers do not follow a main-clip edit (by design) and are not drawn dimmed past the end of the video (polish, skipped).
 - Device numbers (tap offset, janky frames) are measured by QA; none was taken here.
+
+## P4-15a · Template and sticker-pack loader with original fixtures
+
+Script `scripts/media/intake_catalog.py`; notes in `docs/TECHNICAL_DESIGN.md` → CMS workflow; the skill `content-intake`. Nothing here touches the live project, and nothing here needs a phone: it is a desktop tool. Python 3.9+, ffmpeg and ffprobe (preview checks); Pillow only for `make_fixture_art.py`.
+
+### 1. Checks done on the desktop (cloud session, 12 Dec 2026)
+1. `python3 scripts/media/intake_catalog.py check content/intake/fixtures --dry-run`: 5 pass (3 templates, 2 packs); the table lists `source_url`, `license_type`, `license_proof` and `credit` for every item; nothing written.
+2. `check content/intake/fixtures-broken`: exit 1, all 5 items refused with the reasons: missing proof and credit; royalty-free plus a YouTube source; preset version 2, an unknown effect, a fractional time, a keying block on a preset kind, a bad photoFormat, a wrong category side; a 9:16 poster on a photo template and a preview with an audio track; a CC-BY credit that is only the title, a PNG named `.gif`, a GIF of 301 frames. `approve --all` and `sql` on it approve and write nothing.
+3. `approve content/intake/fixtures --all --by fixture`, then `sql content/intake/fixtures`: 5 items in `load.sql`. Editing an approved item (credit) makes `sql --dry-run` refuse it ("changed after it was approved").
+4. `load content/intake/fixtures` is refused (fixture); `load --dry-run` prints every upload (key, size, type, cache header, public URL) and the SQL without a network call. On a copy with `"fixture": false`, `load` with no `.env` stops at the missing `SUPABASE_URL` and `SUPABASE_SECRET_KEY` before any request.
+5. Local Postgres 16 (a throwaway cluster, API roles `anon` and `authenticated`, all migrations in order including `20261201100000` and `20261212100000`): the fixture `load.sql` applied twice (idempotent); 3 templates, 2 packs, 14 stickers, 3 categories; `template_preset_valid` true for all three presets; the bucket's `allowed_mime_types` includes `image/gif`; as `anon` the three tables read 3, 2 and 14 rows, an insert into `templates` answers `permission denied`, and a preset with a label that has no `en` is refused by `templates_preset_shape`.
+
+### 2. Owner steps for P4-15b (real content)
+1. Apply `supabase/migrations/20261212100000_media_bucket_allow_gif.sql` in the SQL editor of project `drnhpnixnewqjfmrchrr` (confirm the ref first), after the earlier unapplied migrations (`20261111120000`, `20261201100000`). Check: `select allowed_mime_types from storage.buckets where id = 'media'` lists `image/gif`.
+2. Make a folder `content/intake/<name>/` (copy `content/intake/fixtures/` as the pattern: `manifest.json` with `"fixture": false` and the `categories` of the batch, `items/*.json`, `files/`, `proofs/`). Each item needs its four license fields: `source_url`, `license_type` (CC0, CC-BY, own), `license_proof` (https URL or a file under `content/`), `credit`. Use no YouTube rips; items that need royalty-free or written licenses need your approval first.
+3. `python3 scripts/media/intake_catalog.py check content/intake/<name>` until it exits 0; read `review.md`, open every source and proof, look at the posters, previews and stickers.
+4. `approve content/intake/<name> --all` (or `--ids`), then `load content/intake/<name> --dry-run`, then `load content/intake/<name>` on the Mac that has `.env` (`SUPABASE_URL`, `SUPABASE_SECRET_KEY`); apply the written `load.sql` in the SQL editor. Template category ids must exist (the manifest's `categories` insert them).
+5. After the next catalog refresh, open a template and a pack in the app (the fixtures disappear from the Templates tab once live rows exist). Commit `items/`, `proofs/`, `approvals.json`, `review.md`, `load.sql`.
+
+### 3. Decisions for owner review
+- **"Show every license field"** is the loader's table (`review.md` and the printed table), not an app screen: the app reads only `license_type`, `source_url` and `credit` of a template row and never `license_proof`, and the P4-05 spec shows only the credit line. The debug build's in-code fixtures are unchanged.
+- **Accepted licenses** for templates and packs are the sound rule (CC0, CC-BY, own); royalty-free and licensed need your approval first.
+- **Credit is required on every item**, own work included ("Memix"); the database requires it only for CC-BY.
+- **Catalog size limits** that the app does not set: a sticker file up to 2 MB, a pack up to 40 stickers, a poster 240 to 1080 px wide.
+- **Preview and poster shapes** follow the migration comments: muted H.264 preview of 3 to 6 s and 2 MB; poster WebP 60 KB at 9:16 (video kinds) or 4:5 (photo kinds).
+- **L-05** is not approved and not built (flash check, CC-BY credit line in the app, Report pack); `RULE_HOOKS` in the script is where a flash check would go.
+
+### 4. Known limits
+- The preset checks mirror `template_preset_valid` and the app's `TemplateSpec` by hand; if either changes, the script's `preset_problems` must follow. Effect ids, style ids and photo formats are read from the app's own sources (`EffectCatalog.kt`, `TemplateCatalog.kt`); panels layout ids are a pattern (`cols|rows-2..6`, `grid-3..6`).
+- The animated WebP and GIF readers look at the headers and frame tables only; they do not decode pixels, so a file that parses but cannot be decoded by Android is not caught. The first real pack should be opened in the Stickers sheet once.
+- The debug assets bundled in the app (`androidApp/src/debug/assets/fixtures/templates/*-preview.mp4`) carry an AAC audio track and the photo fixture's poster is 9:16; the loader's own fixtures follow the migration rules (muted, 4:5). The app's bundled files were not changed.
+- No flash check, no scan of the picture content, and no cross-check that a sound cue's sound is live in the `sounds` table (a warning names sounds that are not starter sounds).
+- `fixture` folders are committed with their `load.sql`; do not apply it to the live project.

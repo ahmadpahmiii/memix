@@ -1,0 +1,83 @@
+{
+  "type": "template",
+  "slug": "photo-poster",
+  "kind": "photo_format",
+  "title": {
+    "en": "Fixture: a poster with two captions",
+    "id": "Fixture: poster dengan dua teks",
+    "es": "Fixture: un póster con dos textos",
+    "pt": "Fixture: um pôster com duas legendas",
+    "hi": "फ़िक्स्चर: दो कैप्शन वाला पोस्टर"
+  },
+  "category_id": "template_photo_fixture",
+  "regions": [
+    "global"
+  ],
+  "tags": [
+    "fixture"
+  ],
+  "poster": "files/photo-poster-poster.webp",
+  "preview": "files/photo-poster-preview.mp4",
+  "assets": [],
+  "preset": {
+    "version": 1,
+    "mediaSlots": [
+      {
+        "id": "photo",
+        "label": {
+          "en": "Your photo",
+          "id": "Fotomu",
+          "es": "Tu foto",
+          "pt": "Sua foto",
+          "hi": "आपकी फ़ोटो"
+        },
+        "accepts": "photo"
+      }
+    ],
+    "captionSlots": [
+      {
+        "id": "title",
+        "label": {
+          "en": "Title",
+          "id": "Judul",
+          "es": "Título",
+          "pt": "Título",
+          "hi": "शीर्षक"
+        },
+        "sample": {
+          "en": "DISAPPOINTMENT",
+          "id": "KEKECEWAAN",
+          "es": "DECEPCIÓN",
+          "pt": "DECEPÇÃO",
+          "hi": "निराशा"
+        },
+        "styleId": "title"
+      },
+      {
+        "id": "subtitle",
+        "label": {
+          "en": "Subtitle",
+          "id": "Subjudul",
+          "es": "Subtítulo",
+          "pt": "Subtítulo",
+          "hi": "उपशीर्षक"
+        },
+        "sample": {
+          "en": "It looked better in the ad",
+          "id": "Di iklan terlihat lebih bagus",
+          "es": "Se veía mejor en el anuncio",
+          "pt": "Parecia melhor no anúncio",
+          "hi": "विज्ञापन में बेहतर दिखता था"
+        },
+        "styleId": "subtitle"
+      }
+    ],
+    "photoFormat": "demotivational"
+  },
+  "source_url": "own:memix/fixtures/photo-poster",
+  "license_type": "own",
+  "license_proof": "content/intake/fixtures/proofs/original-work.md",
+  "credit": "Memix",
+  "added_by": "fixture",
+  "revision": 0
+}

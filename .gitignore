@@ -82,7 +82,7 @@ __pycache__/
 
 # ---- Content intake scratch (P3-12): raw downloads and license screenshots stay local until uploaded
 scripts/out/
-intake/
+/intake/
 
 # ---- Manual QA scratch (sample media and pulled exports)
 qa-media/

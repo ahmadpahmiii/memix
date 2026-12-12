@@ -20,7 +20,17 @@ Run `python3 scripts/media/intake_sounds.py <command> content/intake/<batch>`. T
 
 A changed file for a loaded sound gets `"revision": 1` on its row (new id, new key). The 10 starter sounds are already live; `intake_sounds.py starters <dir>` makes a waveform-only batch for them (waveform files plus `update … set waveform_path` SQL), so no row keeps a null waveform. Batches must live inside the repo (`content/intake/<name>`); `license_proof` is an https URL or a file under `content/`.
 
-Templates (`templates/`, `previews/`) and sticker packs (`stickers/`) follow the same upload and license steps by hand until a later ticket extends the script (it handles sounds only), with their own folders and a JSON `preset` for templates (slots, timings, sound cues, effects, text styles).
+## Templates and sticker packs (`scripts/media/intake_catalog.py`, P4-15a; the real load is P4-15b, owner-gated)
+
+Same license gate and hand-approval as sounds; one folder `content/intake/<name>/` with `manifest.json`, `items/*.json` (one template or pack each), `files/`, `proofs/`. The item format, limits and keys are in the script's docstring and `docs/TECHNICAL_DESIGN.md` → CMS workflow.
+
+1. Write the item JSON and put the files in `files/` and the proof in `proofs/` (https URL or a file under `content/`). All four license fields are required, credit included ("Memix" for own work). Accepted: CC0, CC-BY (credit names author and source), own. Refused: royalty-free and licensed (owner approval first), YouTube, unknown.
+2. `python3 scripts/media/intake_catalog.py check content/intake/<name>`: gates the license, the preset and every file, prints and writes the table (`review.md`) with `source_url`, `license_type`, `license_proof`, `credit` of each item. `--dry-run` writes nothing. Fix and repeat until it exits 0.
+3. The owner opens each source and proof, looks at poster, preview and stickers, then `approve content/intake/<name> --all` (or `--ids`, `--reject`). Editing an item or a file afterwards voids it.
+4. `load content/intake/<name> --dry-run`, then `load content/intake/<name>` (owner's Mac, `.env` with `SUPABASE_URL` and `SUPABASE_SECRET_KEY`): uploads, then writes `load.sql`; apply it in the SQL editor of project `drnhpnixnewqjfmrchrr`. `sql <dir>` writes the SQL alone, with no network (for a local Postgres check). Apply `20261212100000_media_bucket_allow_gif.sql` first if a pack has GIFs, and make sure the template categories exist (the manifest's `categories` list inserts them).
+5. Commit the items, proofs, `approvals.json`, `review.md` and `load.sql`.
+
+A folder with `"fixture": true` (`content/intake/fixtures/`, drawn by `scripts/media/make_fixture_art.py`) is test art: `sql` works, `load` refuses it. `content/intake/fixtures-broken/` must be refused by `check`. L-05 (flash check, CC-BY credit line, Report pack) is not approved and not built; a flash check goes in `RULE_HOOKS`.
 
 ## Monthly trending (1st of each month)
 

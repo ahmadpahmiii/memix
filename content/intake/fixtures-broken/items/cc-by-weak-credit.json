@@ -1,0 +1,18 @@
+{
+  "type": "sticker_pack",
+  "slug": "cc-by-weak-credit",
+  "title": {
+    "en": "Weak credit"
+  },
+  "category_id": null,
+  "cover": "files/heart-renamed.gif",
+  "stickers": [
+    "files/heart-renamed.gif",
+    "files/too-many-frames.gif"
+  ],
+  "source_url": "own:memix/fixtures-broken/cc-by",
+  "license_type": "CC-BY",
+  "license_proof": "https://example.org/license",
+  "credit": "Weak credit",
+  "added_by": "fixture"
+}

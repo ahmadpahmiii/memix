@@ -1,0 +1,10 @@
+{
+  "batch": "fixtures",
+  "month": "2026/12",
+  "fixture": true,
+  "categories": [
+    {"id": "template_video_fixture", "kind": "template", "name": {"en": "Fixtures", "id": "Fixture", "es": "Fixtures", "pt": "Fixtures", "hi": "फ़िक्स्चर"}, "sort": 10},
+    {"id": "template_photo_fixture", "kind": "template", "name": {"en": "Fixtures", "id": "Fixture", "es": "Fixtures", "pt": "Fixtures", "hi": "फ़िक्स्चर"}, "sort": 10},
+    {"id": "sticker_fixture", "kind": "sticker", "name": {"en": "Fixtures", "id": "Fixture", "es": "Fixtures", "pt": "Fixtures", "hi": "फ़िक्स्चर"}, "sort": 10}
+  ]
+}

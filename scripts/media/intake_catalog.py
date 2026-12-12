@@ -796,7 +796,8 @@ def cmd_approve(args):
     for item in pick(items, sounds.ids_arg(args.reject)):
         approvals.pop(item["id"], None)
         print(f"rejected {short(item)} {title_of(item)}")
-    approvals_path(args.folder).write_text(json.dumps(approvals, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    if approvals or approvals_path(args.folder).exists():
+        approvals_path(args.folder).write_text(json.dumps(approvals, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return 1 if skipped else 0
 
 
