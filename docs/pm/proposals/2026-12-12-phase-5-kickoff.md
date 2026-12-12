@@ -4,6 +4,8 @@
 
 Context: Phase 4's buildable tickets are all provisional accepts (P4-15b owner-gated, P4-03a deferred to a device spike). Phase 5 starts on `claude/friendly-brown-km8lwu` on 12 Dec, about 8 weeks before its 8 Feb plan; launch dates unchanged (Android ≈ 7 Mar 2027).
 
+**Update, 12 Dec:** the four decisions below were taken as recommended (A) under the 17 Nov working mode (5d607ad; owner reviews). The designer's specs (e8cfec1) make P5-01, P5-02, P5-05 and P5-07 Ready; their nine questions were decided as recommended (decision log, 12 Dec), with the crash-report rule flagged for a quick legal check.
+
 ## Ready check (12 Dec)
 
 Rule: Ready = "Done when" checkable by hand, every Need built (Phases 0 to 4 are built, provisional), size L or smaller, a UI spec exists or is requested now, no open question blocks it. No Phase 5 spec exists in `docs/ux/specs/`; the P1-12, P1-13 and P2-08 specs hold hooks (the watermark row's Remove, the interstitial's single place between Exporting and Exported, the Share button P5-05 replaces).
