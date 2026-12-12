@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import app.memix.core.designsystem.MemixColors
 import app.memix.core.designsystem.MemixShapes
 import app.memix.core.designsystem.MemixSize
@@ -37,7 +36,7 @@ fun Chip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifi
         Box(
             Modifier
                 .focusRing(interactionSource, MemixShapes.radiusFull)
-                .defaultMinSize(minHeight = 36.dp)
+                .defaultMinSize(minHeight = MemixSize.chipHeight)
                 .clip(MemixShapes.radiusFull)
                 .drawBehind { drawRect(container.value) }
                 .padding(horizontal = MemixSpacing.space4, vertical = MemixSpacing.space2),

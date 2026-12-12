@@ -650,4 +650,9 @@
     <string name="edit_beat_markers">Penanda beat</string>
     <string name="edit_beat_remove">Hapus penanda beat</string>
     <string name="edit_beat_clear">Hapus semua penanda beat</string>
+    <string name="a11y_beat_added_at">Penanda beat ditambahkan di %1$s</string>
+    <plurals name="a11y_beats_added">
+        <item quantity="one">%1$d penanda beat ditambahkan</item>
+        <item quantity="other">%1$d penanda beat ditambahkan</item>
+    </plurals>
 </resources>

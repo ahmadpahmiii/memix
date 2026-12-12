@@ -19,8 +19,10 @@ import kotlinx.coroutines.launch
 
 /**
  * Beat markers (spec P4-14 → Beat markers): the beat bar, Tap beat, Previous, Next, Remove and Clear all. A tap while the video plays joins a run that is one
- * undo step "Beat markers" ([EditorHost.amendLastStep]); the run ends when playback pauses, the bar closes, 3 s pass with no tap or anything else is edited. A tap
- * while paused is a step of its own. The marker time is the playhead at the moment the tap is handled, which is the touch-down: the pad sends its intent on press.
+ * undo step "Beat markers" ([EditorHost.amendLastStep]). The run ends, and its `beat_marker` event is logged with the count, when playback pauses, the bar closes, 3 s
+ * pass with no tap, anything else is committed, undone or redone, or the editor closes (the ViewModel calls [endRun] in each case). A tap
+ * while paused is a step of its own. The marker time is the player's own position read when the tap is handled (a fresh read of the playing player, not the slower published position), which is the
+ * touch-down: the pad sends its intent on press. [MemeShortcutCatalog.BEAT_TAP_OFFSET_US] stays 0: the latency of the screen and the touch is not measured yet (QA does it).
  */
 internal class BeatControl(private val host: EditorHost) {
     private var hintShown = false
@@ -28,6 +30,7 @@ internal class BeatControl(private val host: EditorHost) {
     // The project the run's last edit made, and how many markers the run holds; both reset when the run ends.
     private var runProject: Project? = null
     private var runCount = 0
+    private var runFirstUs = 0L
     private var idleJob: Job? = null
     private var pauseWatch: Job? = null
 
@@ -50,14 +53,17 @@ internal class BeatControl(private val host: EditorHost) {
     /** The pad went down (or Enter, or the playhead's action): a marker where the playhead is now. */
     fun tap() {
         val project = host.currentProject() ?: return
-        val timeUs = beatMarkerTimeOf(host.currentPositionUs())
+        val playing = host.preview?.playback?.value?.isPlaying == true
+        // While playing, the player's own clock: the published position lags it by a frame or two.
+        val positionUs = if (playing) host.preview?.sampleClock()?.positionUs ?: host.currentPositionUs() else host.currentPositionUs()
+        val timeUs = beatMarkerTimeOf(positionUs)
         when (project.beatMarkerRefusal(timeUs)) {
             BeatMarkerRefusal.FULL -> return host.showToast(ToastMessage.Explain(Explanation.BEAT_MAX))
             BeatMarkerRefusal.TOO_CLOSE, BeatMarkerRefusal.NOT_VIDEO -> return
             null -> Unit
         }
-        host.updateUiState { it.copy(selectedBeatUs = timeUs) }
-        if (host.preview?.playback?.value?.isPlaying == true) addToRun(timeUs) else addPaused(timeUs)
+        val added = if (playing) addToRun(timeUs) else addPaused(timeUs)
+        if (added) host.updateUiState { it.copy(selectedBeatUs = timeUs) }
     }
 
     fun previous() = jumpTo(host.currentProject()?.beatMarkerBefore(host.currentPositionUs()), Explanation.BEAT_NONE_PREVIOUS)
@@ -91,24 +97,32 @@ internal class BeatControl(private val host: EditorHost) {
         pauseWatch?.cancel()
         idleJob = null
         pauseWatch = null
-        if (runCount > 0) host.logRun(EditorTool.BEAT_MARKER, "tap", runCount)
+        if (runCount > 0) {
+            host.logRun(EditorTool.BEAT_MARKER, "tap", runCount)
+            // Spoken only: the triangles on the ruler already show it (spec P4-14 → Accessibility).
+            host.showToast(if (runCount == 1) ToastMessage.BeatAdded(runFirstUs) else ToastMessage.BeatsAdded(runCount), spokenOnly = true)
+        }
         runProject = null
         runCount = 0
     }
 
-    private fun addPaused(timeUs: Long) {
+    private fun addPaused(timeUs: Long): Boolean {
         endRun()
-        if (host.commit(VideoEdit.BEAT_MARKERS, pausesPlayback = false, loggedAs = emptyList()) { it.addBeatMarker(timeUs) }) host.logRun(EditorTool.BEAT_MARKER, "paused", 1)
+        if (!host.commit(VideoEdit.BEAT_MARKERS, pausesPlayback = false, loggedAs = emptyList()) { it.addBeatMarker(timeUs) }) return false
+        host.logRun(EditorTool.BEAT_MARKER, "paused", 1)
+        host.showToast(ToastMessage.BeatAdded(timeUs), spokenOnly = true)
+        return true
     }
 
-    private fun addToRun(timeUs: Long) {
+    private fun addToRun(timeUs: Long): Boolean {
         val open = runProject
         if (open != null && host.amendLastStep(open) { it.addBeatMarker(timeUs) }) {
             runCount++
         } else {
             endRun()
-            if (!host.commit(VideoEdit.BEAT_MARKERS, pausesPlayback = false, loggedAs = emptyList()) { it.addBeatMarker(timeUs) }) return
+            if (!host.commit(VideoEdit.BEAT_MARKERS, pausesPlayback = false, loggedAs = emptyList()) { it.addBeatMarker(timeUs) }) return false
             runCount = 1
+            runFirstUs = timeUs
             watchPause()
         }
         runProject = host.currentProject()
@@ -117,6 +131,7 @@ internal class BeatControl(private val host: EditorHost) {
             delay(MemeShortcutCatalog.BEAT_SESSION_IDLE_MS)
             endRun()
         }
+        return true
     }
 
     // Playback stopping ends the run, as the 3 s of quiet does.

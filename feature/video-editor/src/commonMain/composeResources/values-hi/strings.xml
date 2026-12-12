@@ -650,4 +650,9 @@
     <string name="edit_beat_markers">बीट मार्कर</string>
     <string name="edit_beat_remove">बीट मार्कर हटाएं</string>
     <string name="edit_beat_clear">बीट मार्कर साफ़ करें</string>
+    <string name="a11y_beat_added_at">बीट मार्कर %1$s पर जुड़ा</string>
+    <plurals name="a11y_beats_added">
+        <item quantity="one">%1$d बीट मार्कर जुड़ा</item>
+        <item quantity="other">%1$d बीट मार्कर जुड़े</item>
+    </plurals>
 </resources>

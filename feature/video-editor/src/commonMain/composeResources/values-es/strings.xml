@@ -650,4 +650,9 @@
     <string name="edit_beat_markers">Marcas de ritmo</string>
     <string name="edit_beat_remove">Quitar marca de ritmo</string>
     <string name="edit_beat_clear">Quitar marcas de ritmo</string>
+    <string name="a11y_beat_added_at">Marca de ritmo añadida en %1$s</string>
+    <plurals name="a11y_beats_added">
+        <item quantity="one">%1$d marca de ritmo añadida</item>
+        <item quantity="other">%1$d marcas de ritmo añadidas</item>
+    </plurals>
 </resources>

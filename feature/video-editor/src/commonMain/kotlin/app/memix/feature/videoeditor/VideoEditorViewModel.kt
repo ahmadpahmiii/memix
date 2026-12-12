@@ -192,6 +192,8 @@ class VideoEditorViewModel(
 
     init {
         updateState { it.copy(mediaImport = mediaImport.ui, captionMeasure = EditorCaptionMeasure(captionRendering.measure)) }
+        // First, so a tap-along run still in progress logs its event before anything is torn down.
+        addCloseable(AutoCloseable { beats.endRun() })
         addCloseable(AutoCloseable { preview?.close() })
         addCloseable(AutoCloseable { voiceoverControl.release() })
         addCloseable(greenScreen)
@@ -1139,6 +1141,8 @@ class VideoEditorViewModel(
         change: (Project) -> Project,
     ): Boolean {
         val session = editSession ?: return false
+        // Any other edit ends a tap-along run, so its event is logged when it happened (spec P4-14).
+        if (edit != VideoEdit.BEAT_MARKERS) beats.endRun()
         if (pausesPlayback) preview?.pause()
         // The session refuses edits that break the effect rules (three at once, three flashes a second); the toast says why.
         val recorded = session.commit(edit.tool, font, value, filter, packId, loggedAs = loggedAs ?: listOf(edit.tool), edit = change)
@@ -1171,6 +1175,7 @@ class VideoEditorViewModel(
     private fun undo() {
         val session = editSession ?: return
         val tool = session.state.value.takeIf { it.canUndo }?.undoTool ?: return
+        beats.endRun()
         preview?.pause()
         session.undo()
         VideoEdit.of(tool)?.let { showToast(ToastMessage.Undone(it)) }
@@ -1179,6 +1184,7 @@ class VideoEditorViewModel(
     private fun redo() {
         val session = editSession ?: return
         val tool = session.state.value.takeIf { it.canRedo }?.redoTool ?: return
+        beats.endRun()
         preview?.pause()
         session.redo()
         VideoEdit.of(tool)?.let { showToast(ToastMessage.Redone(it)) }

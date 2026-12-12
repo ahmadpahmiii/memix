@@ -28,7 +28,4 @@ object MemeShortcutCatalog {
 
     /** A tap-along session (one undo step) ends this long after the last tap, or sooner when playback pauses or the bar closes. */
     const val BEAT_SESSION_IDLE_MS = 3_000L
-
-    /** The first-time hint in the beat bar stays this long. */
-    const val BEAT_HINT_MS = 4_000L
 }

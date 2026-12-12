@@ -110,8 +110,9 @@ internal class CaptionControl(private val host: EditorHost) {
         host.updateUiState { it.copy(textEntry = null) }
         val text = entryText
         val itemId = entry.itemId
+        val quick = entry.quick
         when {
-            entry.quick != null -> addQuick(text, entry.quick!!, entry.style)
+            quick != null -> addQuick(text, quick, entry.style)
             itemId == null -> addNew(text, entry)
             else -> commitEdit(itemId, text)
         }

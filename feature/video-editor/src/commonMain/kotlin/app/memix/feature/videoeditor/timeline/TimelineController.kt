@@ -13,6 +13,7 @@ import app.memix.core.model.project.TrackKind
 import app.memix.feature.videoeditor.KeyframeBarUi
 import app.memix.feature.videoeditor.KeyframeMarkerUi
 import app.memix.feature.videoeditor.VideoEditorIntent
+import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -74,6 +75,7 @@ internal class TimelineController(val state: TimelineState, private val scope: C
     /** A finger landed: playback pauses, and an animated seek or zoom stops where it is. */
     fun onTouchDown() {
         state.isFingerDown = true
+        scrubRawUs = null
         zoomAnimation?.cancel()
         if (seekAnimation?.isActive == true) {
             seekAnimation?.cancel()
@@ -85,13 +87,46 @@ internal class TimelineController(val state: TimelineState, private val scope: C
 
     fun onTouchUp() {
         state.isFingerDown = false
+        scrubRawUs = null
+        scrubSnappedUs = NOT_SCRUB_SNAPPED
     }
 
     /** A drag or fling frame of [deltaPx]; returns what was used, so a fling stops at 0:00 and at the end. */
     fun scrollBy(deltaPx: Float): Float {
+        if (snapsScrub()) return scrubSnapped(deltaPx)
+        scrubRawUs = null
         val consumedPx = state.scrollBy(deltaPx, timeline.lengthUs, density)
         if (consumedPx != 0f) onIntent(VideoEditorIntent.ScrubTo(state.playheadUs))
         return consumedPx
+    }
+
+    // A finger scrubbing snaps the playhead to the same targets as a trim, while the project has beat markers (spec P4-14 → Snapping); a fling never snaps.
+    private fun snapsScrub(): Boolean = state.isFingerDown && timeline.beatMarkersUs.isNotEmpty() && pxPerUs(state.dpPerSecond, density) > 0f
+
+    // The finger's own time, which the snapped playhead may differ from: kept so a snap lets go once the finger has moved on.
+    private var scrubRawUs: Long? = null
+    private var scrubSnappedUs = NOT_SCRUB_SNAPPED
+    private var scrubTargets: Pair<TimelineUi, LongArray>? = null
+
+    private fun scrubSnapped(deltaPx: Float): Float {
+        val pxPerUs = pxPerUs(state.dpPerSecond, density)
+        val previousRawUs = scrubRawUs ?: state.playheadUs
+        val wantedUs = previousRawUs - (deltaPx / pxPerUs).roundToLong()
+        val rawUs = wantedUs.coerceIn(0, timeline.lengthUs.coerceAtLeast(0))
+        scrubRawUs = rawUs
+        val targets = scrubTargets?.takeIf { it.first === timeline }?.second ?: snapTargetsFor(timeline, "").also { scrubTargets = timeline to it }
+        val rangeUs = (snapDistancePx / pxPerUs).roundToLong()
+        val targetUs = nearestIn(targets, rawUs)?.takeIf { abs(it - rawUs) <= rangeUs }
+        // One tick per engagement, as for a trim.
+        if (targetUs != null && targetUs != scrubSnappedUs) haptics?.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        scrubSnappedUs = targetUs ?: NOT_SCRUB_SNAPPED
+        val shownUs = targetUs ?: rawUs
+        if (shownUs != state.playheadUs) {
+            state.playheadUs = shownUs
+            onIntent(VideoEditorIntent.ScrubTo(shownUs))
+        }
+        // Stops exactly at 0:00 and the end, so a fling that follows ends there.
+        return if (wantedUs == rawUs) deltaPx else (previousRawUs - rawUs) * pxPerUs
     }
 
     /** One pinch step: the scale follows the fingers; the time under the playhead stays put. Not while reordering. */
@@ -471,3 +506,4 @@ private const val NANOS_PER_SECOND = 1_000_000_000f
 
 /** Long enough for the editor to commit a trim and hand back the edited timeline. */
 private const val FRAMES_TO_WAIT_FOR_EDIT = 2
+private const val NOT_SCRUB_SNAPPED = Long.MIN_VALUE

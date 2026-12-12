@@ -37,12 +37,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import app.memix.core.designsystem.Icon
 import app.memix.core.designsystem.MemixColors
 import app.memix.core.designsystem.MemixIcons
 import app.memix.core.designsystem.MemixMotion
 import app.memix.core.designsystem.MemixShapes
+import app.memix.core.designsystem.MemixSize
 import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.Text
@@ -99,8 +99,8 @@ private fun TapBeatPad(onIntent: (VideoEditorIntent) -> Unit) {
         Modifier
             .padding(horizontal = MemixSpacing.space1)
             .focusRing(interactionSource, MemixShapes.radiusMd)
-            .widthIn(min = PAD_MIN_WIDTH)
-            .defaultMinSize(minHeight = PAD_HEIGHT)
+            .widthIn(min = MemixSize.beatPadWidth)
+            .defaultMinSize(minHeight = MemixSize.beatPadHeight)
             .clip(MemixShapes.radiusMd)
             .drawBehind { drawRect(fill) }
             .pointerInput(Unit) {
@@ -133,5 +133,3 @@ private fun TapBeatPad(onIntent: (VideoEditorIntent) -> Unit) {
     }
 }
 
-private val PAD_MIN_WIDTH = 120.dp
-private val PAD_HEIGHT = 56.dp

@@ -16,7 +16,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import app.memix.core.designsystem.Icon
 import app.memix.core.designsystem.MemixColors
 import app.memix.core.designsystem.MemixIcons
@@ -53,7 +52,7 @@ internal fun PickerZoomSwitch(on: Boolean, onToggle: () -> Unit, modifier: Modif
         Row(
             Modifier
                 .focusRing(interactionSource, MemixShapes.radiusFull)
-                .defaultMinSize(minHeight = 36.dp)
+                .defaultMinSize(minHeight = MemixSize.chipHeight)
                 .clip(MemixShapes.radiusFull)
                 .drawBehind { drawRect(container.value) }
                 .padding(horizontal = MemixSpacing.space3, vertical = MemixSpacing.space2),

@@ -650,4 +650,9 @@
     <string name="edit_beat_markers">Marcas de batida</string>
     <string name="edit_beat_remove">Remover marca de batida</string>
     <string name="edit_beat_clear">Limpar marcas de batida</string>
+    <string name="a11y_beat_added_at">Marca de batida adicionada em %1$s</string>
+    <plurals name="a11y_beats_added">
+        <item quantity="one">%1$d marca de batida adicionada</item>
+        <item quantity="other">%1$d marcas de batida adicionadas</item>
+    </plurals>
 </resources>

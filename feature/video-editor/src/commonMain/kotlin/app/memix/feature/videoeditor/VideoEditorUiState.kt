@@ -876,6 +876,12 @@ sealed interface ToastMessage {
     /** After Sound + zoom landed both items, for screen readers only: "Boom and zoom added at 3.2 seconds" (P4-14). */
     data object QuickCaptionAdded : ToastMessage
 
+    /** A beat marker landed at [atUs], for screen readers only (P4-14). */
+    data class BeatAdded(val atUs: Long) : ToastMessage
+
+    /** A tap-along run of [count] beat markers ended, for screen readers only. */
+    data class BeatsAdded(val count: Int) : ToastMessage
+
     /** After Sound + zoom landed both items, for screen readers only: "Boom and zoom added at 3.2 seconds" (P4-14). */
     data class SoundZoomAdded(val title: LocalizedText?, val atUs: Long) : ToastMessage
 

@@ -82,6 +82,13 @@ object MemixSize {
     val beatMarkerSize = 8.dp
     val beatMarkerSizeSelected = 12.dp
 
+    /** The drawn height of a chip and of the "+ Zoom" switch (its target is still [touchTarget]); `chip-height` in design/tokens.json. */
+    val chipHeight = 36.dp
+
+    /** The beat bar's Tap beat pad (P4-14): at least this wide and this tall; `beat-pad-width` and `beat-pad-height` in design/tokens.json. */
+    val beatPadWidth = 120.dp
+    val beatPadHeight = 56.dp
+
     /** The white scale-and-rotate handle on a selected caption on the preview; its target is still [touchTarget]. */
     val canvasHandleSize = 24.dp
     /** A censor's edge handle: a white bar 20 dp long and 6 dp thick in the middle of each edge (P2-05). */

@@ -653,4 +653,9 @@
     <string name="edit_beat_markers">Beat markers</string>
     <string name="edit_beat_remove">Remove beat marker</string>
     <string name="edit_beat_clear">Clear beat markers</string>
+    <string name="a11y_beat_added_at">Beat marker added at %1$s</string>
+    <plurals name="a11y_beats_added">
+        <item quantity="one">%1$d beat marker added</item>
+        <item quantity="other">%1$d beat markers added</item>
+    </plurals>
 </resources>

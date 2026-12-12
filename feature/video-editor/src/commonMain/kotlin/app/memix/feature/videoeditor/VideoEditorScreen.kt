@@ -150,6 +150,8 @@ import app.memix.feature.videoeditor.overlays.OverlayPanels
 import memix.core.ui.generated.resources.edit_layer_opacity
 import memix.core.ui.generated.resources.edit_transform_layer
 import memix.feature.video_editor.generated.resources.a11y_sound_zoom_added
+import memix.feature.video_editor.generated.resources.a11y_beat_added_at
+import memix.feature.video_editor.generated.resources.a11y_beats_added
 import memix.feature.video_editor.generated.resources.a11y_sound_zoom_added_unnamed
 import memix.feature.video_editor.generated.resources.a11y_quick_caption_added
 import memix.feature.video_editor.generated.resources.edit_sound_zoom
@@ -1320,7 +1322,7 @@ private fun ToastTimer(toast: EditorToast, onTimedOut: (id: Long) -> Unit) {
     val accessibilityManager = LocalAccessibilityManager.current
     LaunchedEffect(toast.id) {
         val baseMillis = when (toast.message) {
-            is ToastMessage.Undone, is ToastMessage.Redone, is ToastMessage.Edited, ToastMessage.FreezeAdded, ToastMessage.ReverseReady, is ToastMessage.ReverseProgress, ToastMessage.CutOutReady, is ToastMessage.CutOutProgress, is ToastMessage.ReorderPosition, is ToastMessage.SoundAdded, is ToastMessage.SoundZoomAdded, ToastMessage.QuickCaptionAdded,
+            is ToastMessage.Undone, is ToastMessage.Redone, is ToastMessage.Edited, ToastMessage.FreezeAdded, ToastMessage.ReverseReady, is ToastMessage.ReverseProgress, ToastMessage.CutOutReady, is ToastMessage.CutOutProgress, is ToastMessage.ReorderPosition, is ToastMessage.SoundAdded, is ToastMessage.SoundZoomAdded, ToastMessage.QuickCaptionAdded, is ToastMessage.BeatAdded, is ToastMessage.BeatsAdded,
             is ToastMessage.MediaAdded, ToastMessage.OverlayAdded, ToastMessage.EffectAdded, ToastMessage.LookApplied, is ToastMessage.OverlayOpacity, is ToastMessage.OverlayLayer, ToastMessage.NothingToReset, ToastMessage.CropApplied, ToastMessage.AudioEffectsReset, is ToastMessage.VoiceoverAdded, is ToastMessage.TextAdded, is ToastMessage.StickerAdded, is ToastMessage.TextTransformed, is ToastMessage.TextPositioned, is ToastMessage.MaskStepped, is ToastMessage.KeyframeAdded, is ToastMessage.KeyframePicked, ToastMessage.GreenScreenPicked, ToastMessage.KeyframeRemoved, is ToastMessage.EasingChanged,
             -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.RatioStepped, ToastMessage.ExportStopped, ToastMessage.BackgroundImageSet, ToastMessage.BackgroundImageRemoved -> WHAT_HAPPENED_TOAST_MILLIS
@@ -1396,6 +1398,8 @@ private fun toastText(message: ToastMessage): String = when (message) {
     is ToastMessage.VoiceoverAdded -> stringResource(Res.string.a11y_voiceover_added, spokenTime(message.atUs), spokenTime(message.lengthUs))
     is ToastMessage.TextAdded -> stringResource(Res.string.a11y_text_added, spokenTime(message.atUs))
     ToastMessage.QuickCaptionAdded -> stringResource(Res.string.a11y_quick_caption_added)
+    is ToastMessage.BeatAdded -> stringResource(Res.string.a11y_beat_added_at, spokenTime(message.atUs))
+    is ToastMessage.BeatsAdded -> pluralStringResource(Res.plurals.a11y_beats_added, message.count, message.count)
     is ToastMessage.StickerAdded -> stringResource(Res.string.a11y_sticker_added_at, spokenTime(message.atUs))
     is ToastMessage.TextPositioned -> stringResource(UiRes.string.a11y_text_position, message.acrossPercent, message.downPercent)
     is ToastMessage.TextTransformed -> stringResource(
