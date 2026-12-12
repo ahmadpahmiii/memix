@@ -30,6 +30,7 @@ import app.memix.core.model.template.Template
 import app.memix.core.model.template.TemplateKind
 import app.memix.core.model.template.TemplateSide
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.withContext
 
 private const val TAG = "OpenTemplate"
@@ -118,11 +119,12 @@ class OpenTemplateInEditorUseCase(
     private suspend fun copyMainAsset(template: Template, projectId: String, made: MutableList<String>): Outcome<MediaRef?> {
         if (template.kind == TemplateKind.VIDEO_PRESET || template.kind == TemplateKind.PHOTO_FORMAT) return Outcome.Success(null)
         val assetPath = template.assetPaths.firstOrNull() ?: return Outcome.Failure(AppError.NotFound)
-        val source = assets.fileOf(template, assetPath) ?: return Outcome.Failure(AppError.NotFound)
+        // Ready does not keep the files: a trim since then may have taken them, so fetch them once more before giving up.
+        val source = assets.fileOf(template, assetPath) ?: fetchAgain(template, assetPath) ?: return Outcome.Failure(AppError.NotFound)
         val kind = kindOfFile(source) ?: return Outcome.Failure(AppError.NotFound)
         val destination = MediaPaths.newCopy(projectId, kind, source.substringAfterLast('.', ""))
         made += destination
-        // A hard link costs nothing; copying is for file systems that refuse it. A trim after this removes the cache's name only: the project's link keeps the file whole.
+        // Link where the platform allows it (most phones refuse), else copy. Either way the project's file is independent of the cache: a trim never touches it.
         if (!mediaFiles.link(source, destination)) {
             when (mediaFiles.copyFile(source, destination) { }) {
                 CopyResult.COPIED -> Unit
@@ -138,6 +140,11 @@ class OpenTemplateInEditorUseCase(
         return Outcome.Success(
             MediaRef(MediaOrigin.CatalogItem("$ORIGIN_PREFIX${template.id}"), kind, destination, facts.durationUs, facts.pixelSize, facts.hasAudio),
         )
+    }
+
+    private suspend fun fetchAgain(template: Template, assetPath: String): String? {
+        if (assets.prepare(template).last() !is TemplateAssetsState.Ready) return null
+        return assets.fileOf(template, assetPath)
     }
 
     // A cue is a starter-pack or downloaded library sound by its catalog id; one the phone does not have is skipped. Null: the phone is full.

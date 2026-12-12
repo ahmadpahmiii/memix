@@ -1,7 +1,9 @@
 package app.memix.core.data.template
 
-import app.memix.core.data.db.MemixDatabase
 import app.memix.core.data.StalledException
+import app.memix.core.data.db.MemixDatabase
+import app.memix.core.data.sound.SoundFileSource
+import app.memix.core.data.sound.SoundFileUnavailableException
 import app.memix.core.data.withStallWatch
 import app.memix.core.domain.AppConfig
 import app.memix.core.domain.Logger
@@ -13,8 +15,6 @@ import app.memix.core.domain.sound.NetworkStatus
 import app.memix.core.domain.template.TemplateAssetPaths
 import app.memix.core.domain.template.TemplateAssets
 import app.memix.core.domain.template.TemplateAssetsState
-import app.memix.core.data.sound.SoundFileSource
-import app.memix.core.data.sound.SoundFileUnavailableException
 import app.memix.core.model.template.Template
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -65,12 +65,13 @@ internal class FileTemplateAssets(
     private val sweep = scope.launch { cache.sweep() }
 
     override fun prepare(template: Template): Flow<TemplateAssetsState> = channelFlow {
-        val missing = template.assetPaths.filter { localPath(template, it) == null }
-        if (missing.isEmpty()) return@channelFlow send(TemplateAssetsState.Ready)
-        send(TemplateAssetsState.Getting(fraction = 0f))
+        // Held before the files are looked at, so none of them goes between the look and the answer, Ready included.
+        sweep.join()
         cache.hold(template.id)
         try {
-            sweep.join()
+            val missing = template.assetPaths.filter { localPath(template, it) == null }
+            if (missing.isEmpty()) return@channelFlow send(TemplateAssetsState.Ready)
+            send(TemplateAssetsState.Getting(fraction = 0f))
             missing.forEachIndexed { index, assetPath ->
                 val failure = fetch(template, assetPath) { share -> trySend(TemplateAssetsState.Getting((index + share) / missing.size)) }
                 if (failure != null) return@channelFlow send(TemplateAssetsState.Failed(failure, offline = failure == DownloadFailure.NETWORK && !isOnline()))
@@ -83,9 +84,13 @@ internal class FileTemplateAssets(
         }
     }.flowOn(ioDispatcher)
 
-    override suspend fun fileOf(template: Template, assetPath: String): String? = withContext(ioDispatcher) { localPath(template, assetPath) }
+    override suspend fun fileOf(template: Template, assetPath: String): String? = withContext(ioDispatcher) {
+        sweep.join()
+        localPath(template, assetPath)
+    }
 
     override suspend fun <T> whileInUse(template: Template, block: suspend () -> T): T {
+        sweep.join()
         cache.hold(template.id)
         try {
             return block()

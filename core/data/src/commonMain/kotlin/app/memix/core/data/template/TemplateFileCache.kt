@@ -41,10 +41,15 @@ internal class TemplateFileCache(
     private val trimMutex = Mutex()
     private val holds = MutableStateFlow<Map<String, Int>>(emptyMap())
 
-    /** Protects the files of [templateId] from the trim until the matching [release]. Calls nest. */
-    fun hold(templateId: String) = holds.update {
-        val folder = TemplateAssetPaths.folderOf(templateId)
-        it + (folder to ((it[folder] ?: 0) + 1))
+    /**
+     * Protects the files of [templateId] from the trim until the matching [release]. Calls nest. Takes the trim's lock, so a hold can never
+     * land between the trim's check of the holds and its delete: a trim running now finishes first, a later one sees the hold.
+     */
+    suspend fun hold(templateId: String) = trimMutex.withLock {
+        holds.update {
+            val folder = TemplateAssetPaths.folderOf(templateId)
+            it + (folder to ((it[folder] ?: 0) + 1))
+        }
     }
 
     fun release(templateId: String) = holds.update {
@@ -70,13 +75,16 @@ internal class TemplateFileCache(
 
     /**
      * At launch, before any download writes: removes copies cut short by a crash, drops the rows of files that are gone, adopts the
-     * files that have no row, then trims. Run once per process; a download waits for it so its temporary file is never taken for a leftover.
+     * files that have no row, then trims. Run once per process. Callers that read or write files ([FileTemplateAssets]) join it first: that
+     * is what makes the row deletions and adoptions safe, since no download or use can race with them, and a temporary file in progress is
+     * never taken for a leftover.
      */
     suspend fun sweep() {
         guarded("sweep the template files") {
             mediaFiles.deleteUnfinishedCopies(TemplateAssetPaths.FOLDER)
-            queries.selectPaths().executeAsList().filter { mediaFiles.sizeOf(it) == null }.forEach { queries.deleteFile(it) }
-            val known = queries.selectPaths().executeAsList().toSet()
+            val (present, gone) = queries.selectPaths().executeAsList().partition { mediaFiles.sizeOf(it) != null }
+            gone.forEach { queries.deleteFile(it) }
+            val known = present.toSet()
             for (folder in mediaFiles.listFolders(TemplateAssetPaths.FOLDER)) {
                 val folderPath = "${TemplateAssetPaths.FOLDER}/$folder"
                 for (path in mediaFiles.listFiles(folderPath).filter { it !in known }) {

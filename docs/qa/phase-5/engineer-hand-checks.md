@@ -4,7 +4,7 @@ The engineers' checks for each ticket's "Done when", copied from their handoffs.
 
 ## L-10 · 500 MB trim and stall watchdog for downloaded template files
 
-Notes: `docs/TECHNICAL_DESIGN.md` -> Template catalog -> Assets. Built in a cloud session with no emulator: only the Gradle checks and a JVM harness (36 checks: trim order, use refresh, in-use protection, missing and orphan files, the stall rule). Needs a debug or benchmark build with a Supabase catalog that has at least 8 template rows with hosted files (the three fixture templates are local and never download). Hand-check builds trim at 24 MB, not 500 MB (`handCheckModule`); the release build trims at 500 MB.
+Notes: `docs/TECHNICAL_DESIGN.md` -> Template catalog -> Assets. Built in a cloud session with no emulator: only the Gradle checks and a JVM harness (39 checks: trim order, use refresh, in-use protection, missing and orphan files, the stall rule). Needs a debug or benchmark build with a Supabase catalog that has at least 8 template rows with hosted files (the three fixture templates are local and never download). Hand-check builds trim at 24 MB, not 500 MB (`handCheckModule`); the release build trims at 500 MB.
 
 Files are in `files/templates/<template id>/`. List them with `adb shell run-as app.memix ls -l files/templates/*` (debug build; the benchmark build is not debuggable, so use Device Explorer or compare free space).
 
@@ -23,10 +23,10 @@ Files are in `files/templates/<template id>/`. List them with `adb shell run-as 
 10. Back out of the Template screen mid-download: no toast, no row for the half file (`.part` files are removed at the next launch).
 
 ### Memory and smoothness (benchmark build, name the device)
-11. Opening the Template screen with 100 downloaded files: no visible lag from the launch sweep (it runs on the I/O thread); `adb shell dumpsys gfxinfo` janky frames under 5% while the first screen opens.
+11. Opening the Template screen with 100 downloaded files: no visible lag from the launch sweep (it runs on the I/O thread); `adb shell dumpsys gfxinfo` janky frames under 5% while the first screen opens. The benchmark build trims at 24 MB, so its trim cost is not representative of release (500 MB).
 
 ### Known limits
 - A stall is not retried by itself (an ordinary network error is, twice); the user's Try again is the retry. The sound downloads keep their own rule (15 s, retried twice).
 - The sweep runs when the first template files are asked for (the `TemplateAssets` singleton), not at app start, so a phone that never opens Templates never trims; the files only grow when Templates are opened.
-- A file removed between `fileOf` and a template's Open in editor copy is prevented by `whileInUse`; a trim at the very moment a `prepare` for the same template is cancelled can still make the next Open ask for the files again ("not on the phone").
+- If a trim takes a template's files after its screen showed Ready, Open in editor fetches them again once (a short wait); only a failed second fetch shows the existing error.
 - The hand-check builds trim at 24 MB; the benchmark build is one of them, so offline templates there are fewer than in a release build.
