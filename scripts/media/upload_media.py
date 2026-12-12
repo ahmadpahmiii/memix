@@ -31,7 +31,7 @@ MAX_BYTES = 10 * 1024 * 1024  # the bucket's file_size_limit
 KEY_PATTERN = re.compile(r"^(sounds|waveforms|templates|previews|stickers)/[A-Za-z0-9][A-Za-z0-9._/-]*$")
 CONTENT_TYPES = {  # must stay inside the bucket's allowed_mime_types
     ".m4a": "audio/mp4", ".aac": "audio/aac", ".mp3": "audio/mpeg", ".json": "application/json",
-    ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".mp4": "video/mp4",
+    ".webp": "image/webp", ".png": "image/png", ".gif": "image/gif", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".mp4": "video/mp4",
 }
 
 
