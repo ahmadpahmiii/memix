@@ -104,7 +104,8 @@ class OpenTemplateInEditorUseCase(
 
     // Every file the project will own besides the user's clips; [made] collects them so a failure can delete them.
     private suspend fun makeParts(template: Template, fill: TemplateFill, made: MutableList<String>): Outcome<TemplateBuildParts> {
-        val mainAsset = when (val copied = copyMainAsset(template, fill.projectId, made)) {
+        // The cache may be trimmed at any time, so its files are held until the copy is made.
+        val mainAsset = when (val copied = assets.whileInUse(template) { copyMainAsset(template, fill.projectId, made) }) {
             is Outcome.Failure -> return copied
             is Outcome.Success -> copied.value
         }
@@ -121,7 +122,7 @@ class OpenTemplateInEditorUseCase(
         val kind = kindOfFile(source) ?: return Outcome.Failure(AppError.NotFound)
         val destination = MediaPaths.newCopy(projectId, kind, source.substringAfterLast('.', ""))
         made += destination
-        // A hard link costs nothing; copying is for file systems that refuse it. The cache may be trimmed later: the link keeps the file whole.
+        // A hard link costs nothing; copying is for file systems that refuse it. A trim after this removes the cache's name only: the project's link keeps the file whole.
         if (!mediaFiles.link(source, destination)) {
             when (mediaFiles.copyFile(source, destination) { }) {
                 CopyResult.COPIED -> Unit

@@ -2,6 +2,7 @@ package app.memix
 
 import app.memix.core.data.dataModule
 import app.memix.core.data.template.DebugTemplateFixtures
+import app.memix.core.data.template.TemplateAssetRules
 import app.memix.core.data.template.TemplateFixtures
 import app.memix.core.designsystem.readCaptionFontFile
 import app.memix.core.domain.RefreshAppConfigUseCase
@@ -387,6 +388,8 @@ private val appModule = module {
     }
 }
 
+private const val HAND_CHECK_TEMPLATE_CACHE_BYTES = 24L * 1024 * 1024
+
 // Debug and benchmark builds: the editor's test edit for the P1-07 hand checks (TECHNICAL_DESIGN → Debug hand checks),
 // the import's save that can be made to fail once for the P1-02 N2 check, and the editor saves' change log for the
 // P1-16 Replace check. Loaded after appModule, so its SaveGalleryProjectUseCase and StartEditSessionUseCase replace
@@ -395,6 +398,8 @@ private val handCheckModule = module {
     single<EditorDebugEdit> { DebugEdits.shortenLastClip }
     // Templates that show while the catalog has no rows (P4-05a): the three original fixtures of P4-05b, their files bundled in the debug app.
     single<TemplateFixtures> { DebugTemplateFixtures(templateFixtureFiles()) }
+    // The downloaded template files are trimmed at 24 MB instead of 500 MB, so a few real templates show the trim (L-10 hand check).
+    single { TemplateAssetRules(cacheLimitBytes = HAND_CHECK_TEMPLATE_CACHE_BYTES) }
     factory { RemoveBackgroundUseCase(BgRemoveFailure.around(get()), get()) }
     factory { SaveGalleryProjectUseCase(SaveProjectUseCase(ImportSaveFailure.around(get()), get()), get(), get(), get(), get(), get(), get()) }
     factory { StartEditSessionUseCase(SaveProjectUseCase(EditorSaveDiffLog.around(get(), get()), get()), get(), get(), get(appScope)) }

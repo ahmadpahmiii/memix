@@ -4,6 +4,7 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.memix.core.data.db.MemixDatabase
 import app.memix.core.data.nowEpochUs
+import app.memix.core.data.withStallWatch
 import app.memix.core.domain.AppConfig
 import app.memix.core.domain.Logger
 import app.memix.core.domain.media.CopyResult
@@ -25,11 +26,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -211,7 +210,7 @@ internal class FileSoundDownloads(
     }
 
     private suspend fun fetchOnce(url: String, states: MutableStateFlow<DownloadState>): Fetched = try {
-        Fetched.Bytes(withStallWatch { sawBytes ->
+        Fetched.Bytes(withStallWatch(rules.stallTime) { sawBytes ->
             source.fetch(url, rules.maxFileBytes) { received, total ->
                 sawBytes(received)
                 states.value = DownloadState.Progress(total?.takeIf { it > 0 }?.let { (received.toFloat() / it).coerceIn(0f, 1f) })
@@ -225,25 +224,6 @@ internal class FileSoundDownloads(
         // The class only: a message can hold the address. A stall is also a network failure.
         logger.debug(TAG, "Attempt failed: ${e::class.simpleName}")
         Fetched.Failure(DownloadFailure.NETWORK)
-    }
-
-    private class StalledException : Exception("No bytes for too long")
-
-    // Runs [body] and fails it with StalledException when no bytes arrive for the stall time. Each report of progress
-    // restarts the wait (collectLatest cancels the old delay), and the first wait starts with the request.
-    private suspend fun <T> withStallWatch(body: suspend (sawBytes: (Long) -> Unit) -> T): T = coroutineScope {
-        val bytesSeen = MutableStateFlow(-1L)
-        val watchdog = launch {
-            bytesSeen.collectLatest {
-                delay(rules.stallTime)
-                throw StalledException()
-            }
-        }
-        try {
-            body { received -> bytesSeen.value = received }
-        } finally {
-            watchdog.cancel()
-        }
     }
 
     // Checks for room, writes the file whole, then records it. Returns the state to publish.

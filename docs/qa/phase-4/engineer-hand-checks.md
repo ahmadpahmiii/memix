@@ -702,7 +702,7 @@ Spec `docs/ux/specs/P4-05-templates.md`; notes in `docs/TECHNICAL_DESIGN.md` -> 
 
 ### Known limits
 - The clip is copied at the pick, not at Open in editor (spec said at open): a template left after picking keeps copies until the leftover cleaner runs at the next start.
-- No 500 MB trim of downloaded template files (`TODO(L-10)`) and no stall watchdog for a hung download (only the 120 s request timeout).
+- The 500 MB trim of downloaded template files and the stall watchdog came with L-10 (`docs/qa/phase-5/engineer-hand-checks.md`).
 - Sound cues resolve only to starter-pack sounds; others are skipped silently.
 - The Open in editor button uses the standard button height, not 56 dp.
 - iOS: the fixtures' files are not bundled (stub); not compiled here.

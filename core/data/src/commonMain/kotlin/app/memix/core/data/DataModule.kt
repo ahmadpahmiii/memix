@@ -16,6 +16,7 @@ import app.memix.core.data.report.SupabaseSoundReportRemote
 import app.memix.core.data.settings.SettingsExportPreferences
 import app.memix.core.data.sound.FileSoundDownloads
 import app.memix.core.data.template.FileTemplateAssets
+import app.memix.core.data.template.TemplateAssetRules
 import app.memix.core.data.template.FixtureTemplateCatalogRemote
 import app.memix.core.data.template.SqlDelightTemplateRepository
 import app.memix.core.data.template.SupabaseTemplateCatalogRemote
@@ -100,7 +101,7 @@ val dataModule = module {
             fixtures = fixtures,
         )
     }
-    // The files a template builds its project from, downloaded on the Template screen (P4-05b); fixtures are already on the phone.
+    // The files a template builds its project from, downloaded on the Template screen (P4-05b) and trimmed to 500 MB (L-10); fixtures are already on the phone.
     single<TemplateAssets> {
         FileTemplateAssets(
             source = KtorSoundFileSource(),
@@ -110,6 +111,10 @@ val dataModule = module {
             fixtures = getOrNull<TemplateFixtures>(),
             logger = get(),
             ioDispatcher = Dispatchers.IO,
+            database = lazy { get<MemixDatabase>() },
+            clock = get(),
+            // Builds with hand checks bind a small cache limit so a trim can be seen (composeApp handCheckModule).
+            rules = getOrNull<TemplateAssetRules>() ?: TemplateAssetRules(),
         )
     }
     // Reports of library sounds (P3-10) and the phone's memory of them.
