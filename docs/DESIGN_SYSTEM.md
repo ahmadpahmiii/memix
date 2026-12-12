@@ -474,6 +474,8 @@ Fixed sizes used across screens (dp on Android).
 | `chip-height` | `MemixSize.chipHeight` | `36px` | Drawn height of a chip and of chip-look toggles (Chip, the + Zoom switch), inside a `touch-target` hit area (P4-14 review). |
 | `beat-pad-width` | `MemixSize.beatPadWidth` | `120px` | Minimum width of the Tap beat pad in the beat bar (P4-14 review). |
 | `beat-pad-height` | `MemixSize.beatPadHeight` | `56px` | Minimum height of the Tap beat pad (P4-14 review). |
+| `share-tile-height` | `MemixSize.shareTileHeight` | `72px` | Minimum height of a share tile on the Exported screens (P5-05): the target app's icon over its name, `surface-raised`, `radius-md`, 3 columns (2 at large font); grows with text. |
+| `app-icon-size` | `MemixSize.appIconSize` | `32px` | Side of another app's own launcher icon on a share tile (P5-05), clipped to `radius-sm`; read from the phone, never shipped. Fallback: `share` icon at 24px. |
 
 ### Motion
 

@@ -44,7 +44,7 @@ Between Frame rate and the facts line (P1-12 → Layout item 4), as on the Expor
 - **Line under it:** "Small text in the top-left corner of your video" in `label` `text-secondary`.
 - Both wrap; nothing is cut.
 
-**P5-02 (for its spec, not built here):** the line becomes "Watch a short ad to remove it from this export", and a Quiet button "Remove" with the `play` icon in `primary` sits at the row's end, as on the board. After a completed ad, the row reads "No watermark on this export" with the `check` icon, for this export only.
+**P5-02 (specified in `P5-02-rewarded-watermark-row.md`, 12 Dec 2026; the lines below are the original note):** the line becomes "Watch a short ad to remove it from this export", and a Quiet button "Remove" with the `play` icon in `primary` sits at the row's end, as on the board. After a completed ad, the row reads "No watermark on this export" with the `check` icon, for this export only.
 
 ## States
 | State | What shows | Copy |
