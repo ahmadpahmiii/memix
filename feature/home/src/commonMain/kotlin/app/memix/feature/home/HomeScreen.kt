@@ -137,6 +137,8 @@ private fun TopRow(region: Region, onOpenRegion: () -> Unit, onOpenAbout: () -> 
     }
     val aboutLabel = stringResource(Res.string.home_about_a11y)
     val gap = with(LocalDensity.current) { MemixSpacing.space1.roundToPx() }
+    // The region button's padding gives it a 48 dp target; dropped under the wordmark it is pulled back so its globe lines up with the "M".
+    val droppedInset = with(LocalDensity.current) { MemixSpacing.space2.roundToPx() }
     Layout(
         content = {
             Text(stringResource(Res.string.wordmark), MemixTheme.type.wordmark, debugGesture)
@@ -158,7 +160,7 @@ private fun TopRow(region: Region, onOpenRegion: () -> Unit, onOpenAbout: () -> 
             if (oneRow) {
                 regionButton.placeRelative(constraints.maxWidth - about.width - gap - regionButton.width, (topHeight - regionButton.height) / 2)
             } else {
-                regionButton.placeRelative(0, topHeight)
+                regionButton.placeRelative(-droppedInset, topHeight)
             }
         }
     }

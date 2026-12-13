@@ -3,10 +3,12 @@ package app.memix.core.domain.consent
 import app.memix.core.domain.AppConfig
 import app.memix.core.domain.Outcome
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /** The longest a first-time person looks at an empty Home while the consent check runs (spec P5-01 → Entry and exit). */
 private val CONSENT_WAIT_CAP = 3.seconds
@@ -56,6 +58,9 @@ class OpenPrivacyChoicesUseCase(private val gate: ConsentGate) {
 /** What the About sheet shows besides the privacy row. [privacyPolicyUrl] is null until the owner has published one (the row is then not drawn). */
 data class AboutInfo(val privacyPolicyUrl: String?, val versionLabel: String)
 
-class GetAboutInfoUseCase(private val appConfig: AppConfig) {
-    operator fun invoke() = AboutInfo(appConfig.privacyPolicyUrl.ifBlank { null }, appConfig.versionLabel)
+/** Reads the policy URL and the version off the main thread. Only an `https://` address counts as a URL; anything else is "no URL yet". */
+class GetAboutInfoUseCase(private val appConfig: AppConfig, private val dispatcher: CoroutineDispatcher) {
+    suspend operator fun invoke(): AboutInfo = withContext(dispatcher) {
+        AboutInfo(appConfig.privacyPolicyUrl.trim().takeIf { it.startsWith("https://", ignoreCase = true) && it.length > "https://".length }, appConfig.versionLabel)
+    }
 }

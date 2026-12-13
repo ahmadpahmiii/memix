@@ -9,6 +9,7 @@ import app.memix.core.domain.consent.Ads
 import app.memix.core.domain.consent.AdsConsent
 import app.memix.core.domain.consent.ConsentState
 import app.memix.core.domain.consent.ConsentStatus
+import app.memix.core.domain.consent.FormEnd
 import app.memix.core.domain.consent.PrivacyOptionsRequirement
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.drafts.LocalCalendar
@@ -121,7 +122,13 @@ private class NoAnalytics : Analytics {
 private class NoAdsConsent : AdsConsent {
     override val state: StateFlow<ConsentState> = MutableStateFlow(ConsentState(ConsentStatus.NotRequired, canRequestAds = false, PrivacyOptionsRequirement.NotRequired))
 
+    override suspend fun loadSavedAnswer() = Unit
+
     override suspend fun updateInfo(): Outcome<Unit> = Outcome.Success(Unit)
+
+    override suspend fun loadForm(): Outcome<Unit> = Outcome.Success(Unit)
+
+    override suspend fun showLoadedForm(): Outcome<FormEnd> = Outcome.Success(FormEnd.Closed)
 
     override suspend fun showFormIfRequired(): Outcome<Unit> = Outcome.Success(Unit)
 

@@ -8,7 +8,7 @@ Spec: `docs/ux/specs/P5-01-consent-privacy-and-about.md`. Design notes: `docs/TE
 
 ### 0. What was checked without a device
 
-A JVM harness (not in the repo; it compiled `:core:model` and `:core:domain` and ran `ConsentGate` against fakes): 41 checks, all pass. Covered: the collection rule; a fast check outside the regions (no form, ads start once, collection on); a fast "required" (form first, the Region sheet waits past the cap until the form closes, ads only after the answer); a slow check (Region sheet rises at 3 s, form held until Continue); a form held while off Home; an offline check (settled, no ads, no form); the held `onboarding_complete` (sent once when allowed, dropped when the switch is off or consent is refused, sent at once when known from the last run); switch on/off following; a returning person's ads starting from the saved answer; the four Privacy choices paths; the About row and Region notice use cases. Built: `assembleDebug`, `lint`, `compileCommonMainKotlinMetadata`, `:core:data:verifySqlDelightMigration`, `bundleRelease` with the skip flags.
+A JVM harness (not in the repo; it compiled `:core:model` and `:core:domain` and ran `ConsentGate` against fakes): 53 checks, all pass. Covered (review fixes included: form load past the 3 s cap, an editor opened while the form loads, the form's screen destroyed during show, and the held event ordered after collection is on): the collection rule; a fast check outside the regions (no form, ads start once, collection on); a fast "required" (form first, the Region sheet waits past the cap until the form closes, ads only after the answer); a slow check (Region sheet rises at 3 s, form held until Continue); a form held while off Home; an offline check (settled, no ads, no form); the held `onboarding_complete` (sent once when allowed, dropped when the switch is off or consent is refused, sent at once when known from the last run); switch on/off following; a returning person's ads starting from the saved answer; the four Privacy choices paths; the About row and Region notice use cases. Built: `assembleDebug`, `lint`, `compileCommonMainKotlinMetadata`, `:core:data:verifySqlDelightMigration`, `bundleRelease` with the skip flags.
 
 ### 1. EEA form on a device (Done when)
 
@@ -46,9 +46,15 @@ No form. Region sheet shows both first-run lines (hint and `region_first_privacy
 
 With the reset hook, EEA geography, and the form left open: `adb logcat | grep -i -E "Ads|MemixAds|doubleclick|googlesyndication"` shows no GMA activity and no `MobileAds.initialize`. Optional proxy check: route the emulator through a proxy and confirm no request to `googleads.g.doubleclick.net` or `pagead2.googlesyndication.com` until the form is answered (the form's own traffic comes from `fundingchoicesmessages.google.com`). Release builds: confirm there is no ad request on the Export sheet before P5-02 exists.
 
+### 6. Review additions (13 Dec)
+
+Language switch at first run, EEA mode: reset hook + `--es memix.consentGeography eea`, then in the Region sheet (after the form) pick another language and Continue. The activity is recreated; if the form was still held it must show once on the new activity and the Region sheet must not hang or stack. Rotation (or dark-mode toggle) while the form is up: the form comes back once (reloaded) and Privacy choices in About still opens afterwards.
+Throttled network (Android Studio emulator network speed "GSM" or a slow hotspot): Home first, Region sheet at 3 s, the form shows after Continue; nothing is drawn while it loads. Tap "Video meme" while the form loads: the form must not appear over the picker or the editor; it shows when Home is back.
+Designer's 8 device states (`docs/ux/reviews/P5-01/REVIEW.md`, "States QA must see"): (1) `first-launch-eea` incl. throttled; (2) `first-launch-outside` with the Hindi notice; (3) `first-launch-offline`; (4) About outside (on then off), EEA, "Opening...", failed toast (check the toast shadow), bold switch title; (5) Home top row en 100%, es/pt/hi 200%, TalkBack name and focus return; (6) About hi and es at 200% scrolls, TalkBack order; (7) policy row absent without URL, present with an `https://` URL, opens the browser, failure toast; (8) 360 dp screenshots saved to `docs/ux/reviews/P5-01/`.
+
 ### Known limits
 - Consent regions: collection stays off until P5-04 (consent mode).
-- A form that takes long to load keeps the Region sheet waiting (no cap once the form is loading).
+- Once the form is on screen the Region sheet waits for it with no cap; while it only loads, the 3 s cap applies.
 - The ads SDK adds the `AD_ID` and ad-services permissions: declare advertising ID in Play Console.
 
 ### Desktop renders

@@ -64,7 +64,7 @@ val dataModule = module {
     single<VideoMemeNotePreferences> { SettingsVideoMemeNotePreferences(get(), Dispatchers.IO) }
     single<VoiceoverPreferences> { SettingsVoiceoverPreferences(get(), Dispatchers.IO) }
     single<RegionPreferences> { SettingsRegionPreferences(get(), Dispatchers.IO) }
-    single<UsageStatistics> { SettingsUsageStatistics(get()) }
+    single<UsageStatistics> { SettingsUsageStatistics(get(), Dispatchers.IO) }
     single<StickerPackRepository> { FileStickerPackRepository(get(), get()) }
     single { MemixDatabase(get()) }
     single<ProjectRepository> {

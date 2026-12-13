@@ -78,7 +78,7 @@ fun Toggle(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(label, MemixTheme.type.body)
+            Text(label, if (supportingText != null) MemixTheme.type.bodyStrong else MemixTheme.type.body)
             if (supportingText != null) Text(supportingText, MemixTheme.type.label, color = MemixColors.textSecondary)
         }
         Box(

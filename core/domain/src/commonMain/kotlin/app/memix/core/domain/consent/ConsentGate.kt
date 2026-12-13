@@ -10,10 +10,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -21,10 +19,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** Where the start-up consent check is (spec P5-01 → Entry and exit). */
 enum class ConsentPhase {
-    /** Asking the SDK for the status. Nothing is on screen. */
+    /** Asking the SDK for the status, or loading or holding the form. Nothing is on screen. */
     Checking,
 
-    /** Google's form is loading or showing: the Region sheet must not rise over it, however long it takes. */
+    /** Google's form is on screen: the Region sheet must not rise over it, however long it takes. (A form still loading, or waiting for Home, is `Checking`.) */
     FormShowing,
 
     /** The check is over (answered, not needed, closed or failed). */
@@ -34,9 +32,10 @@ enum class ConsentPhase {
 /**
  * The one place that decides when consent, ads and analytics start (P5-01). One per process, in the app's scope.
  *
- * - **Order at start:** Home is already on screen. [start] asks the SDK for the status; when a form is required it shows
- *   over Home as soon as [setFormAllowed] says nothing else is up, and the Region sheet waits ([awaitSettled], capped).
- *   A form that is not ready until after the cap is held until the Region sheet is gone, so two overlays never stack.
+ * - **Order at start:** Home is already on screen. [start] asks the SDK for the status; when a form is required it loads at
+ *   once and shows over Home as soon as [setFormAllowed] says nothing else is up, and the Region sheet waits ([awaitSettled],
+ *   capped). A form that is not ready until after the cap is held until the Region sheet is gone, and one that is ready
+ *   while Home is not free (an editor opened) waits for Home, so two overlays never stack and it never shows over an editor.
  * - **Ads:** [Ads.initialize] runs the first time the SDK says ads may be requested, never before.
  * - **Analytics:** collection follows [analyticsCollectionAllowed] and is switched whenever the SDK's answer or the
  *   statistics switch changes.
@@ -55,18 +54,22 @@ class ConsentGate(
 
     // One SDK call at a time (the start-up check, the About sheet's tap): the SDK keeps one form and one status.
     private val sdkCalls = Mutex()
-    private var started = false
+    private val started = MutableStateFlow(false)
 
     val state: StateFlow<ConsentState> get() = consent.state
     val phase: StateFlow<ConsentPhase> = phaseState.asStateFlow()
 
     /** Begins the start-up work once per process; later calls do nothing. Call it from the app's first composition. */
     fun start() {
-        if (started) return
-        started = true
-        scope.launch { keepAnalyticsCollectionInStep() }
-        scope.launch { startAdsWhenAllowed() }
-        scope.launch { checkAndShowForm() }
+        if (!started.compareAndSet(expect = false, update = true)) return
+        scope.launch {
+            // Everything that reads the phone's storage happens here, off the main thread, before the first collector looks.
+            statistics.load()
+            consent.loadSavedAnswer()
+            launch { keepAnalyticsCollectionInStep() }
+            launch { startAdsWhenAllowed() }
+            checkAndShowForm()
+        }
     }
 
     /** True while nothing else is on screen over Home: the app root sets it. Google's form only shows while it is true. */
@@ -107,7 +110,6 @@ class ConsentGate(
      */
     fun logWhenRegionKnown(event: AnalyticsEvent) {
         heldEvent.value = event
-        releaseHeldEventIfKnown()
     }
 
     private suspend fun checkAndShowForm() {
@@ -117,11 +119,31 @@ class ConsentGate(
         phaseState.value = ConsentPhase.Settled
     }
 
+    // The form loads at once, invisibly, however long that takes; it shows only while Home has the screen to itself. If its
+    // screen is destroyed while it is up (a language switch, a rotation) it is loaded again, once, on the new one.
     private suspend fun showFormOverHome() {
-        formAllowed.first { it }
-        phaseState.value = ConsentPhase.FormShowing
-        val shown = sdkCalls.withLock { consent.showFormIfRequired() }
-        if (shown is Outcome.Failure) logger.error(TAG, "Consent form failed: ${shown.error}")
+        repeat(MAX_FORM_ATTEMPTS) {
+            if (consent.state.value.status != ConsentStatus.Required) return
+            val loaded = sdkCalls.withLock { consent.loadForm() }
+            if (loaded is Outcome.Failure) return logger.error(TAG, "Consent form failed to load: ${loaded.error}")
+            val shown = showWhileHomeIsFree()
+            if (shown is Outcome.Failure) return logger.error(TAG, "Consent form failed: ${shown.error}")
+            if ((shown as Outcome.Success).value == FormEnd.Closed) return
+            phaseState.value = ConsentPhase.Checking
+        }
+    }
+
+    // Home's state can change between the wait and the call, so it is checked again once the SDK is ours.
+    private suspend fun showWhileHomeIsFree(): Outcome<FormEnd> {
+        while (true) {
+            formAllowed.first { it }
+            val shown = sdkCalls.withLock {
+                if (!formAllowed.value) return@withLock null
+                phaseState.value = ConsentPhase.FormShowing
+                consent.showLoadedForm()
+            }
+            if (shown != null) return shown
+        }
     }
 
     private suspend fun startAdsWhenAllowed() {
@@ -130,23 +152,21 @@ class ConsentGate(
     }
 
     private suspend fun keepAnalyticsCollectionInStep() {
-        combine(consent.state, statistics.enabled) { state, statisticsOn -> state to statisticsOn }
-            .distinctUntilChanged()
-            .collect { (state, statisticsOn) ->
-                analytics.setCollectionEnabled(analyticsCollectionAllowed(state, statisticsOn))
-                releaseHeldEventIfKnown()
+        var applied: Boolean? = null
+        combine(consent.state, statistics.enabled, heldEvent) { state, statisticsOn, held -> Triple(state, statisticsOn, held) }
+            .collect { (state, statisticsOn, held) ->
+                val allowed = analyticsCollectionAllowed(state, statisticsOn)
+                if (allowed != applied) {
+                    analytics.setCollectionEnabled(allowed)
+                    applied = allowed
+                }
+                // Only from here, after the switch above has run, so the held event is never sent into a collection that is still off.
+                if (held != null && state.status != ConsentStatus.Unknown && heldEvent.compareAndSet(held, null) && allowed) analytics.log(held)
             }
-    }
-
-    private fun releaseHeldEventIfKnown() {
-        val state = consent.state.value
-        if (state.status == ConsentStatus.Unknown) return
-        val taken = heldEvent.getAndUpdate { null }
-        // The collection switch above is already in step with this state, so a dropped event is dropped by us, not lost by Firebase.
-        if (analyticsCollectionAllowed(state, statistics.enabled.value)) taken?.let(analytics::log)
     }
 
     private companion object {
         const val TAG = "ConsentGate"
+        const val MAX_FORM_ATTEMPTS = 2
     }
 }

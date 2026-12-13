@@ -14,15 +14,37 @@ interface AdsConsent {
     /** The SDK's answer now. Starts from what the last run saved, so a returning person is known before any network call. */
     val state: StateFlow<ConsentState>
 
+    /**
+     * Reads what the last run saved into [state], off the main thread. Called once at start, so building this object costs the
+     * main thread nothing and a returning person is known before any network call.
+     */
+    suspend fun loadSavedAnswer()
+
     /** Asks the SDK for the current status (needs the network once; nothing is shown). Updates [state]. */
     suspend fun updateInfo(): Outcome<Unit>
 
-    /** Loads and shows the consent form when [state] says one is required; returns when it is closed. Shows nothing otherwise. */
+    /**
+     * Loads and shows the consent form when [state] says one is required; returns when it is closed. Used by the About sheet,
+     * which is itself on screen. The start-up check uses [loadForm] and [showLoadedForm] so it can wait for Home.
+     */
     suspend fun showFormIfRequired(): Outcome<Unit>
+
+    /** Loads the consent form without showing anything. Nothing is visible while it loads. */
+    suspend fun loadForm(): Outcome<Unit>
+
+    /**
+     * Shows the form from [loadForm] on the screen in front, waiting for one if the app has none yet, and returns when it is
+     * closed. [FormEnd.ScreenLost] when that screen was destroyed (a rotation, a language switch) while the form was up: the
+     * loaded form is then spent and the caller loads again.
+     */
+    suspend fun showLoadedForm(): Outcome<FormEnd>
 
     /** Shows the privacy options form (change the answer) and returns when it is closed. */
     suspend fun showPrivacyOptions(): Outcome<Unit>
 }
+
+/** How [AdsConsent.showLoadedForm] ended. */
+enum class FormEnd { Closed, ScreenLost }
 
 /**
  * The ad SDK itself (Google Mobile Ads on Android). Separate from consent so no ad code runs before [ConsentState.canRequestAds].

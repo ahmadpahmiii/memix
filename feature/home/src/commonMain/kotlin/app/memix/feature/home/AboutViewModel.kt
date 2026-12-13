@@ -47,8 +47,12 @@ class AboutViewModel(
     }
 
     private fun open() {
-        val info = getAboutInfo()
-        updateState { it.copy(visible = true, privacyPolicyUrl = info.privacyPolicyUrl, versionLabel = info.versionLabel) }
+        // The sheet rises at once; the policy row and the version line fill in a moment later (read off the main thread).
+        updateState { it.copy(visible = true) }
+        viewModelScope.launch {
+            val info = getAboutInfo()
+            updateState { it.copy(privacyPolicyUrl = info.privacyPolicyUrl, versionLabel = info.versionLabel) }
+        }
     }
 
     private fun openChoices() {

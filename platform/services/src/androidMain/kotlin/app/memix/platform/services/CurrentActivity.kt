@@ -3,26 +3,33 @@ package app.memix.platform.services
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
-import java.lang.ref.WeakReference
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.filterNotNull
 
 /**
  * The activity Google's consent forms show on (they need one). Registered when the app starts, so it never misses the first
- * activity; holds it weakly and forgets it when it is destroyed, so a rotation never leaves a stale screen behind.
+ * activity. It forgets an activity when it is destroyed, so a rotation or a language switch never leaves a stale screen
+ * behind, and it can tell a waiting call that its activity is gone ([awaitDestroyed]) so the call ends instead of hanging.
+ * Lifecycle callbacks arrive on the main thread; call everything here from there.
  */
 internal class CurrentActivity(application: Application) {
-    private var started: WeakReference<Activity>? = null
+    private val started = MutableStateFlow<Activity?>(null)
+    private val destroyed = MutableSharedFlow<Activity>(extraBufferCapacity = DESTROYED_BUFFER)
 
-    /** The most recently started activity, or null when none is on screen. Read on the main thread. */
-    val activity: Activity? get() = started?.get()?.takeUnless { it.isFinishing || it.isDestroyed }
+    /** The most recently started activity that is still alive, or null when none is on screen. */
+    val activity: Activity? get() = started.value?.takeUnless { it.isFinishing || it.isDestroyed }
 
     init {
         application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: Activity) {
-                started = WeakReference(activity)
+                started.value = activity
             }
 
             override fun onActivityDestroyed(activity: Activity) {
-                if (started?.get() === activity) started = null
+                if (started.value === activity) started.value = null
+                destroyed.tryEmit(activity)
             }
 
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
@@ -31,5 +38,18 @@ internal class CurrentActivity(application: Application) {
             override fun onActivityStopped(activity: Activity) = Unit
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
         })
+    }
+
+    /** The activity in front, waiting for the next one to start when there is none (the process is between two activities). */
+    suspend fun awaitActivity(): Activity = activity ?: started.filterNotNull().first { !it.isFinishing && !it.isDestroyed }
+
+    /** Returns when [activity] is destroyed (at once if it already is). */
+    suspend fun awaitDestroyed(activity: Activity) {
+        if (activity.isDestroyed) return
+        destroyed.first { it === activity }
+    }
+
+    private companion object {
+        const val DESTROYED_BUFFER = 8
     }
 }

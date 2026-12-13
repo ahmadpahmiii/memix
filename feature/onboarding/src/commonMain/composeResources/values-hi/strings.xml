@@ -10,5 +10,5 @@
     <string name="region_continue">जारी रखें</string>
     <string name="region_save">सेव करें</string>
     <string name="region_changed_a11y">क्षेत्र %1$s पर सेट हुआ</string>
-    <string name="region_first_privacy">Memix गुमनाम उपयोग के आँकड़े इकट्ठा करता है। इन्हें आप Memix के बारे में में बंद कर सकते हैं।</string>
+    <string name="region_first_privacy">Memix गुमनाम उपयोग के आँकड़े इकट्ठा करता है। इन्हें बंद करने के लिए “Memix के बारे में” खोलें।</string>
 </resources>

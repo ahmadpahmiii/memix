@@ -193,7 +193,7 @@ private val appModule = module {
     factoryOf(::ObservePrivacyEntryUseCase)
     factoryOf(::SetUsageStatisticsUseCase)
     factoryOf(::OpenPrivacyChoicesUseCase)
-    factoryOf(::GetAboutInfoUseCase)
+    factory { GetAboutInfoUseCase(get(), Dispatchers.Default) }
     factoryOf(::RefreshAppConfigUseCase)
     factoryOf(::CreateVideoProjectUseCase)
     factoryOf(::CreatePhotoProjectUseCase)

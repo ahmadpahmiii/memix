@@ -134,7 +134,8 @@ val checkCatalogConfigIsSet = tasks.register("checkCatalogConfigIsSet") {
 // from local.properties.
 //   - Every variant: a set id must have AdMob's shape, because the SDK stops the app at launch on a malformed app id.
 //   - The release variant also needs memix.admob.appId, and it must not be Google's test id, unless -Pmemix.adsConfig=none is
-//     passed (CI's setting: it only checks R8 and uploads nothing; the bundle then carries the test ids). The owner's Play bundle
+//     passed (CI's setting: it only checks R8 and uploads nothing; the flag also forces the test ids into the bundle, even when
+//     local.properties holds real ones). The owner's Play bundle
 //     is built without the flag.
 val testAdMobAppId = "ca-app-pub-3940256099942544~3347511713"
 val testRewardedUnitId = "ca-app-pub-3940256099942544/5224354917"
@@ -184,8 +185,10 @@ tasks.configureEach {
 }
 
 // The setting for the release variant, Google's test id otherwise (and for a release build that is never uploaded).
+// With -Pmemix.adsConfig=none the flag forces Google's test id even when local.properties holds a real one, so a bundle built
+// for CI's R8 check can never serve real ads.
 fun adMobId(real: Boolean, setting: Provider<String>, testId: String): Provider<String> =
-    setting.map { value -> if (real && value.isNotEmpty()) value else testId }
+    setting.zip(adsConfigNone) { value, forceTest -> if (real && !forceTest && value.isNotEmpty()) value else testId }
 
 androidComponents {
     onVariants { variant ->

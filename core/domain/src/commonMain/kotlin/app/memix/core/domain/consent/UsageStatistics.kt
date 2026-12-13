@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.StateFlow
 interface UsageStatistics {
     val enabled: StateFlow<Boolean>
 
+    /** Reads the saved value off the main thread. Called once at start; [enabled] is the default (on) until then. */
+    suspend fun load()
+
     fun setEnabled(enabled: Boolean)
 }
 
