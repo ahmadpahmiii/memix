@@ -105,8 +105,12 @@ class ExportViewModel(
     private fun showResult(done: ExportJobState.Done) {
         loadFrame(done.job.project)
         viewModelScope.launch {
-            showInterstitial()
-            revealResult(done)
+            // The result always appears, whatever the ad layer does.
+            try {
+                showInterstitial()
+            } finally {
+                revealResult(done)
+            }
             // The result is up, so this is no editor and no export: the next ad can load now.
             prepareInterstitial()
         }
@@ -163,7 +167,8 @@ class ExportViewModel(
         if (state.value.exit != null) return
         when (state.value.phase) {
             // A back gesture can be accidental, and a long export is worth one question (spec → Back while exporting).
-            is ExportPhase.Exporting -> updateState { it.copy(stopSheetOpen = true) }
+            // Once the job is Done only the ad (if due) is left: the file is saved, so there is nothing to stop.
+            is ExportPhase.Exporting -> if (export.state.value !is ExportJobState.Done) updateState { it.copy(stopSheetOpen = true) }
             is ExportPhase.Exported, is ExportPhase.Failed -> leave(ExportExit.EDITOR)
         }
     }

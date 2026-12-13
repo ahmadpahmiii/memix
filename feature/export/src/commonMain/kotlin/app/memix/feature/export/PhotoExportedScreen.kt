@@ -40,6 +40,10 @@ import app.memix.core.designsystem.component.ButtonVariant
 import app.memix.core.designsystem.component.IconButton
 import app.memix.core.ui.scene.AnimatedPicture
 import app.memix.core.ui.scene.SavedPictureSource
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import app.memix.core.designsystem.MemixMotion
 import app.memix.core.designsystem.MemixTheme
 import app.memix.core.model.project.PhotoExportFormat
 import androidx.compose.foundation.clickable
@@ -89,8 +93,8 @@ fun PhotoExportedScreen(
     }
     val titleFocus = remember { FocusRequester() }
     val haptics = LocalHapticFeedback.current
-    val saved = state.picture != null
-    // One Confirm when the file is saved and the screen shows (spec P1-12 → Haptics).
+    val saved = state.picture != null && state.revealed
+    // One Confirm when the file is saved and the screen shows, so after an interstitial has closed (spec P1-12 → Haptics).
     LaunchedEffect(saved) { if (saved) haptics.performHapticFeedback(HapticFeedbackType.Confirm) }
     BoxWithConstraints(modifier.fillMaxSize().background(MemixColors.canvas)) {
         val screenHeight = maxHeight
@@ -98,6 +102,13 @@ fun PhotoExportedScreen(
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(MemixSpacing.space4),
         ) {
             val picture = state.picture ?: return@BoxWithConstraints
+            // Decoded as soon as the file is known, so it is ready when an interstitial closes; nothing below is composed (announced, focused) before that.
+            val longSidePx = with(LocalDensity.current) { max(maxWidth.roundToPx(), maxHeight.roundToPx()) }
+            val decoded: ImageBitmap? by produceState<ImageBitmap?>(null, picture.location, longSidePx) {
+                value = pictures.decode(picture.location, longSidePx)
+            }
+            val fadeMs = if (MemixTheme.reduceMotion) MemixMotion.durationPress else MemixMotion.durationSheet
+            AnimatedVisibility(state.revealed, enter = fadeIn(tween(fadeMs))) {
             PictureScreen(
                 ScreenSizes(area = maxHeight, screen = screenHeight),
                 floor = RESULT_FLOOR,
@@ -107,7 +118,7 @@ fun PhotoExportedScreen(
                         IconButton(MemixIcons.Close, stringResource(Res.string.export_back_to_editor), { onIntent(PhotoExportedIntent.BackToEditor) })
                     }
                 },
-                picture = { SavedPicture(picture, pictures) },
+                picture = { SavedPicture(picture, pictures, decoded) },
             ) {
                 StatusPill(stringResource(Res.string.photo_export_saved, picture.format.label, "${picture.widthPx} × ${picture.heightPx}"))
                 val chooserTitle = stringResource(Res.string.export_share_sheet_title)
@@ -122,20 +133,18 @@ fun PhotoExportedScreen(
                     last = { Button(stringResource(Res.string.export_done), { onIntent(PhotoExportedIntent.Done) }, it, ButtonVariant.Primary) },
                 )
             }
+            }
         }
     }
 }
 
 // The saved file in the canvas shape, decoded at the size it is shown. Not a control: no press state, a description only.
 @Composable
-private fun SavedPicture(picture: SavedPictureUi, pictures: SavedPictureSource) {
+private fun SavedPicture(picture: SavedPictureUi, pictures: SavedPictureSource, decoded: ImageBitmap?) {
     val description = stringResource(Res.string.photo_export_result_a11y)
     val aspect = picture.aspectRatio
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val longSidePx = with(LocalDensity.current) { max(maxWidth.roundToPx(), maxHeight.roundToPx()) }
-        val decoded: ImageBitmap? by produceState<ImageBitmap?>(null, picture.location, longSidePx) {
-            value = pictures.decode(picture.location, longSidePx)
-        }
         val shape = Modifier
             .aspectRatio(aspect, matchHeightConstraintsFirst = maxWidth / maxHeight > aspect)
             .clip(MemixShapes.radiusLg)

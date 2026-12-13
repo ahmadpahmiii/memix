@@ -105,6 +105,7 @@ private class DefaultAppConfig : AppConfig {
     override val versionLabel: String = ""
     override val rewardedAdUnitId: String = ""
     override val interstitialAdUnitId: String = ""
+    // TODO(P7-08): Remote Config on iOS; until then the in-app default.
     override val interstitialRules: InterstitialRules = InterstitialRules.Default
 
     // TODO(P7-08): read the Supabase settings from the iOS build configuration; until then the catalog serves from the phone only.

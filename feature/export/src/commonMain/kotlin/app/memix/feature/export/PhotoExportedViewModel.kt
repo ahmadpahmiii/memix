@@ -47,10 +47,15 @@ class PhotoExportedViewModel(
     // The one place between the save and the Exported screen (P5-03): the screen holds back its picture while an interstitial that is
     // due comes up over it. A Copy never gets here (the person is about to switch to a chat app), though it counts as an export.
     private fun revealAfterInterstitial(saved: PhotoExportState.Saved) {
+        val photo = saved.photo
+        // The picture is known now, so the screen can decode it while an ad is up; it is shown (faded in) when the ad closes.
+        updateState { it.copy(picture = SavedPictureUi(photo.location, photo.format, photo.pixelSize.widthPx, photo.pixelSize.heightPx), revealed = false) }
         viewModelScope.launch {
-            showInterstitial()
-            val photo = saved.photo
-            updateState { it.copy(picture = SavedPictureUi(photo.location, photo.format, photo.pixelSize.widthPx, photo.pixelSize.heightPx)) }
+            try {
+                showInterstitial()
+            } finally {
+                updateState { it.copy(revealed = true) }
+            }
             prepareInterstitial()
         }
     }
@@ -72,6 +77,8 @@ class PhotoExportedViewModel(
 @Immutable
 data class PhotoExportedUiState(
     val picture: SavedPictureUi? = null,
+    /** False while an interstitial is up over the screen: the picture is decoded but nothing is drawn, announced or focused until it closes. */
+    val revealed: Boolean = false,
     /** Where the app goes now; the screen sends it to its caller once. Null while the screen stays. */
     val exit: ExportExit? = null,
 )

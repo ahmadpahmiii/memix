@@ -186,7 +186,8 @@ private class FirebaseAppConfig(private val context: Context) : AppConfig {
 
     override val interstitialAdUnitId: String get() = buildTimeValue(INTERSTITIAL_AD_UNIT_META_DATA)
 
-    // A key with no fetched and no default value reads as false or 0, which would switch the ad off: until the console has a value the in-app default stands.
+    // A key with no fetched and no default value reads as false or 0, which would switch the ad off. setDefaultsAsync above makes that
+    // case rare (a read before the defaults are applied), so this guard is mostly belt and braces: until the console has a value the in-app default stands.
     override val interstitialRules: InterstitialRules
         get() = InterstitialRules.of(
             enabled = valueOrNull(INTERSTITIAL_ENABLED) { it.asBoolean() } ?: InterstitialRules.Default.enabled,

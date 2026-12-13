@@ -17,6 +17,10 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -45,6 +49,7 @@ internal class AndroidAds(
     // Main thread only.
     private var loaded: LoadedInterstitial? = null
     private var loadingSinceMs: Long? = null
+    private var lastRequestId = 0
 
     override suspend fun initialize() {
         lock.withLock {
@@ -69,11 +74,17 @@ internal class AndroidAds(
             if (unitId.isEmpty()) return@withContext logger.debug(TAG, "interstitial: no unit id in this build, not loading")
             if (loaded != null || isLoading()) return@withContext
             loadingSinceMs = SystemClock.elapsedRealtime()
+            val request = ++lastRequestId
             logger.debug(TAG, "interstitial: loading")
-            InterstitialAd.load(context, unitId, AdRequest.Builder().build(), loadCallback())
+            InterstitialAd.load(context, unitId, AdRequest.Builder().build(), loadCallback(request))
         }
     }
 
+    /**
+     * True when the ad came up and was closed, or came up so late that it is handed over: the SDK cannot cancel a show, so an ad that did not
+     * appear within [SHOW_START_TIMEOUT] is counted as shown (it may still appear over the result; the person then closes it) rather
+     * than left to appear unmarked. False only when it clearly did not show (nothing loaded, app away, the SDK said it failed).
+     */
     override suspend fun showInterstitial(): Boolean = withContext(mainDispatcher) {
         dropExpiredInterstitial()
         val ready = loaded
@@ -106,25 +117,40 @@ internal class AndroidAds(
             }
         }
         try {
-            ready.ad.show(activity)
-            // The screen waits only for the ad to come up; once it is up, the person decides how long it stays.
-            val shown = withTimeoutOrNull(SHOW_START_TIMEOUT) { appeared.await() } ?: false
-            if (shown) closed.await() else logger.debug(TAG, "interstitial: did not come up in $SHOW_START_TIMEOUT, going on")
-            shown
+            coroutineScope {
+                // Our own screen coming back to the front also ends the wait, in case the dismissal callback never arrives.
+                val comesBack = launch(start = CoroutineStart.UNDISPATCHED) {
+                    activities.resumes.first { it.javaClass == activity.javaClass }
+                    closed.complete(Unit)
+                }
+                ready.ad.show(activity)
+                // The screen waits only for the ad to come up; once it is up, the person decides how long it stays (within a safety limit).
+                val appearedInTime = withTimeoutOrNull(SHOW_START_TIMEOUT) { appeared.await() }
+                when (appearedInTime) {
+                    null -> logger.debug(TAG, "interstitial: did not come up in $SHOW_START_TIMEOUT, handed over")
+                    true -> if (withTimeoutOrNull(MAX_AD_WAIT) { closed.await() } == null) logger.debug(TAG, "interstitial: never reported closed, going on")
+                    false -> Unit
+                }
+                comesBack.cancel()
+                appearedInTime != false
+            }
         } finally {
             // Drops the ad's hold on this code, and with it the activity the ad was shown over.
             ready.ad.fullScreenContentCallback = null
         }
     }
 
-    private fun loadCallback() = object : InterstitialAdLoadCallback() {
+    // A callback from a request that has been given up on (a newer one was started) is ignored: its ad is dropped, never kept.
+    private fun loadCallback(request: Int) = object : InterstitialAdLoadCallback() {
         override fun onAdLoaded(ad: InterstitialAd) {
+            if (request != lastRequestId) return logger.debug(TAG, "interstitial: late answer to an old request ignored")
             loadingSinceMs = null
             loaded = LoadedInterstitial(ad, SystemClock.elapsedRealtime())
             logger.debug(TAG, "interstitial: loaded")
         }
 
         override fun onAdFailedToLoad(error: LoadAdError) {
+            if (request != lastRequestId) return
             loadingSinceMs = null
             logger.debug(TAG, "interstitial: failed to load (${error.code}) ${error.message}")
         }
@@ -149,6 +175,7 @@ internal class AndroidAds(
     private companion object {
         const val TAG = "MemixAds"
         val SHOW_START_TIMEOUT = 2.seconds
+        val MAX_AD_WAIT = 10.minutes
         val LOAD_GIVE_UP = 1.minutes
         val AD_LIFETIME = 55.minutes
     }

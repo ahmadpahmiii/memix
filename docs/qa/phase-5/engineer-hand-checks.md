@@ -139,7 +139,7 @@ Design: `docs/TECHNICAL_DESIGN.md` -> Interstitial after export. No screen spec 
 
 ### 0. What was checked without a device
 
-A JVM harness (not in the repo; it compiled `:core:model` and `:core:domain` and ran `ExportInterstitial` against fakes for the ads layer, consent, settings and config): 41 checks, all pass. Covered: the pure rule; 12 clean exports (ads after 3, 6, 9, 12); failed and cancelled exports not counted; no ad loaded (skipped, not marked, due again on the next export); app in the background (skipped, ad kept); no consent (no load, no show); preload only when the next export would be due; config changes between exports (N 3 to 5, kill switch, N 2, N 300 held to 20); the counter reset; and the 10-export run below. Nothing here has run on a device or emulator yet (cloud checkout): the SDK, the full-screen ad and the screens are the owner's phone pass.
+A JVM harness (not in the repo; it compiled `:core:model` and `:core:domain` and ran `ExportInterstitial` against fakes for the ads layer, consent, settings and config): 52 checks, all pass. Covered: the pure rule; 12 clean exports (ads after 3, 6, 9, 12); failed and cancelled exports not counted; no ad loaded (skipped, not marked, due again on the next export); app in the background (skipped, ad kept); no consent (no load, no show); preload only when the next export would be due; config changes between exports (N 3 to 5, kill switch, N 2, N 300 held to 20); the counter reset; and the 10-export run below. Nothing here has run on a device or emulator yet (cloud checkout): the SDK, the full-screen ad and the screens are the owner's phone pass.
 
 ### 1. Set up
 
@@ -177,13 +177,19 @@ Run `--ez memix.adCountersReset true` before each, so counting starts at zero.
 - **No fill:** if the network answers with no ad, the same as offline (`failed to load (3) ...`). Not reproducible with Google's test unit; the offline run covers the same code path.
 - **Background during the show window:** start export 3 (an ad is due), press Home right away and wait for the notification "Saved". Back in Memix the Exported screen is there, no ad came up (logcat: `app not in front, skipping`), and the ad is kept: finish export 4 in front and it shows.
 - **Background during the ad:** at the ad, press Home, reopen Memix from the recents: the ad is still up; close it; Exported appears. Rotate once with the ad up: the same.
-- **Kill switch and cap from Remote Config:** in the Firebase console set `interstitial_enabled` false (publish), force-stop, start, wait a few seconds for the fetch (the app fetches at start; the default minimum fetch interval in a release build is 12 hours, debug builds can be tested after clearing the app's data), and run three exports: no ad, and logcat shows `not due (... enabled false)`. Set it true again and `interstitial_every_n_exports` to 5: the ads come after export 5 and 10.
+- **Kill switch and cap from Remote Config:** in the Firebase console set `interstitial_enabled` false (publish), force-stop, start, wait a few seconds for the fetch (the app fetches and activates at start; the next read sees the new value; a release build fetches at most every 12 hours, so test on a debug build after clearing the app's data), and run three exports: no ad, and logcat shows `not due (... enabled false)`. Set it true again and `interstitial_every_n_exports` to 5: the ads come after export 5 and 10.
 - **No ad in an editor:** while editing, in the Export sheet and on the Exporting screen of a first or second export, no ad appears. An ad never loads from an editor: logcat shows `loading` only after arriving on a tab or on a result screen.
 - **Consent:** in an EEA geography (`--es memix.consentGeography eea`) before answering the form, no `loading` line; after answering (consenting or not) lines appear. A "no" still gets a limited-ads sample ad.
+- **Cancel and back at the ad (video):** tap Cancel and press back as the ad opens (the job is Done): nothing happens, no "Stop exporting?" sheet.
+- **TalkBack:** with the ad up there is no second "100 percent" and no focus move on Memix's screen; focus lands on the Exported title only after the ad closes.
+- **Running export:** start a video export, press Home, reopen Memix: logcat shows no `loading` while it runs.
 - **Memory:** after 10 exports with 3 ads, LeakCanary reports no leaked activity (the ad and the activity are released).
 
 ### Known limits
 - No analytics event for interstitials: the PRD lists none (choice for the owner).
 - An ad that is due but not loaded (poor connection) is skipped, never waited for, so a phone with slow fill sees fewer than 1 ad in 3 exports.
 - The first export on a fresh install has no ad loaded anyway (nothing is requested before the first Home entry after consent).
-- A Remote Config change applies from the next app start (fetch at start).
+- A Remote Config change applies after the next app start that completes its fetch (activation applies to the next read; release builds fetch at most every 12 hours).
+
+### 4. Screenshots for the designer (`docs/ux/reviews/P5-03/`, QA items)
+(a) video Exporting at 100% with the sample ad over it; (b) video Exported right after the ad closes; (c) the photo screen at the ad's close moment (canvas only, no spinner), then the picture fading in (200 ms; 120 ms with reduce motion); (d) photo Exported with the picture; (e) offline: Exported appears at once with no spinner; (f) a failed photo save: the sheet's failure state unchanged, no ad, no empty screen.

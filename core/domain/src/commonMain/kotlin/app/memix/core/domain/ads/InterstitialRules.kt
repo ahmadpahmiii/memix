@@ -8,6 +8,10 @@ package app.memix.core.domain.ads
  * [enabled] is the kill switch. [everyNthExport] is "at most 1 per N exports", photo and video counted together.
  */
 data class InterstitialRules(val enabled: Boolean, val everyNthExport: Int) {
+    init {
+        require(everyNthExport in MIN_EVERY_NTH_EXPORT..MAX_EVERY_NTH_EXPORT) { "everyNthExport $everyNthExport is outside $MIN_EVERY_NTH_EXPORT..$MAX_EVERY_NTH_EXPORT" }
+    }
+
     companion object {
         /** The PRD's "1 per 3 exports", used until Remote Config says otherwise. */
         const val DEFAULT_EVERY_NTH_EXPORT = 3

@@ -5,6 +5,7 @@ import android.app.Application
 import android.os.Bundle
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.filterNotNull
 
@@ -18,6 +19,10 @@ internal class CurrentActivity(application: Application) {
     private val started = MutableStateFlow<Activity?>(null)
     private var resumed: Activity? = null
     private val destroyed = MutableSharedFlow<Activity>(extraBufferCapacity = DESTROYED_BUFFER)
+    private val resumedEvents = MutableSharedFlow<Activity>(extraBufferCapacity = DESTROYED_BUFFER)
+
+    /** Each activity that comes to the front, as it does: an ad that closes brings the app's own activity back, which ends the wait for it (P5-03). */
+    val resumes: SharedFlow<Activity> = resumedEvents
 
     /** The activity the person is looking at right now: resumed and not finishing. Null while the app is in the background or an ad, dialog activity or the share sheet has the screen. */
     val resumedActivity: Activity? get() = resumed?.takeUnless { it.isFinishing || it.isDestroyed }
@@ -40,6 +45,7 @@ internal class CurrentActivity(application: Application) {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
             override fun onActivityResumed(activity: Activity) {
                 resumed = activity
+                resumedEvents.tryEmit(activity)
             }
 
             override fun onActivityPaused(activity: Activity) {
