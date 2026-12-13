@@ -3,6 +3,7 @@ package app.memix.platform.services
 import app.memix.core.domain.Analytics
 import app.memix.core.domain.AnalyticsEvent
 import app.memix.core.domain.AppConfig
+import app.memix.core.domain.ads.InterstitialRules
 import app.memix.core.domain.DeviceRegion
 import app.memix.core.domain.Logger
 import app.memix.core.domain.consent.Ads
@@ -104,6 +105,7 @@ private class DefaultAppConfig : AppConfig {
     override val versionLabel: String = ""
     override val rewardedAdUnitId: String = ""
     override val interstitialAdUnitId: String = ""
+    override val interstitialRules: InterstitialRules = InterstitialRules.Default
 
     // TODO(P7-08): read the Supabase settings from the iOS build configuration; until then the catalog serves from the phone only.
     override val supabaseUrl: String = ""
@@ -138,6 +140,10 @@ private class NoAdsConsent : AdsConsent {
 // TODO(P7-08): Google Mobile Ads on iOS.
 private class NoAds : Ads {
     override suspend fun initialize() = Unit
+
+    override suspend fun preloadInterstitial() = Unit
+
+    override suspend fun showInterstitial(): Boolean = false
 }
 
 // TODO(P7-05): iOS exports run as a background task (beginBackgroundTask). Until then nothing exports on iOS.

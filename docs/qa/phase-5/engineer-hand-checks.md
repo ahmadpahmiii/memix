@@ -132,3 +132,58 @@ For `tool_use` set up a caption with the text "SECRET-TEXT-123", a sound search 
 - Events logged while collection is off are dropped, not queued, so the first seconds of an EEA person's first session are never seen.
 - The SDK's own automatic events (`first_open`, `session_start`, `screen_view`, `user_engagement`) follow the same switch.
 - Not verified against live Firebase: the "dropped, not queued" behavior and consent persistence are Google's guidance; step 3.1 is the check.
+
+## P5-03 · Interstitial after export
+
+Design: `docs/TECHNICAL_DESIGN.md` -> Interstitial after export. No screen spec (P1-12 reserved the place). Debug and benchmark builds use Google's public test interstitial, so the ad is a sample ad every time; the hooks do nothing in release.
+
+### 0. What was checked without a device
+
+A JVM harness (not in the repo; it compiled `:core:model` and `:core:domain` and ran `ExportInterstitial` against fakes for the ads layer, consent, settings and config): 41 checks, all pass. Covered: the pure rule; 12 clean exports (ads after 3, 6, 9, 12); failed and cancelled exports not counted; no ad loaded (skipped, not marked, due again on the next export); app in the background (skipped, ad kept); no consent (no load, no show); preload only when the next export would be due; config changes between exports (N 3 to 5, kill switch, N 2, N 300 held to 20); the counter reset; and the 10-export run below. Nothing here has run on a device or emulator yet (cloud checkout): the SDK, the full-screen ad and the screens are the owner's phone pass.
+
+### 1. Set up
+
+Release-like check needs the network and a debug or benchmark build (test ad unit). Consent must allow ads: outside the consent regions that is automatic.
+
+```sh
+adb shell am start -S -n app.memix/.android.MainActivity --ez memix.consentGeography off --ez memix.adCountersReset true
+adb logcat -s MemixAds:*
+```
+Logcat lines: `interstitial: loading`, `loaded`, `due at export N, shown` or `skipped (...)`, `not due (export N, last shown at M, every 3, enabled true)`.
+Use a short clip (3 to 5 s, 720p) so each export takes seconds. Between exports go back to Home (or tap Make another) and open the draft again; an editor open is not a place an ad loads.
+
+### 2. The 10-export run (Done when)
+
+Video exports, Share or Done after each, the ad closed with its X when it shows. Expect:
+
+| Export | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ad before the Exported screen | no | no | **yes** | no | no | **yes** | no | no | **yes** | no |
+
+1. Export 1: the Exported screen appears with no ad (and the notification permission dialog, the first time).
+2. Export 3: the Exporting screen stays at 100%, a sample interstitial comes up over it within about a second, and closing it shows Exported. Logcat: `interstitial: due at export 3, shown`.
+3. After the ad the Exported screen works as always: the video plays, Share works, Done goes Home.
+4. Count shown ads: 3 in 10 exports.
+
+### 3. Cap rules, one by one
+
+Run `--ez memix.adCountersReset true` before each, so counting starts at zero.
+- **Mix of photo and video:** photo Save, video, photo Save: the ad comes after the third. A photo Save shows the ad between the save and the Exported screen (the screen is empty for that moment, then the picture).
+- **Photo Copy:** counts, shows no ad. Copy, Copy, Save: the ad after the Save (third export). Copy as the third export: no ad; the next export, whatever it is, shows one (still due).
+- **Failed export:** make one fail (a full phone, or the debug failure hooks of P1-12) as export 2 and 3; they do not count. The ad still comes after the third finished export.
+- **Cancelled export:** cancel one at 40%; not counted, no ad, no interstitial on the Exporting screen's way out.
+- **First export ever:** a reset phone's first export, even a lone Save, never shows an ad (try it as a photo too).
+- **No ad ready (offline):** airplane mode from the Home tab, then exports 1 to 3: logcat shows `failed to load` or `nothing loaded, skipping`; the result screen opens with no wait and no spinner. Turn the network on, go Home (the tabs ask again) and export a fourth: the ad shows (due again, last shown still 0).
+- **No fill:** if the network answers with no ad, the same as offline (`failed to load (3) ...`). Not reproducible with Google's test unit; the offline run covers the same code path.
+- **Background during the show window:** start export 3 (an ad is due), press Home right away and wait for the notification "Saved". Back in Memix the Exported screen is there, no ad came up (logcat: `app not in front, skipping`), and the ad is kept: finish export 4 in front and it shows.
+- **Background during the ad:** at the ad, press Home, reopen Memix from the recents: the ad is still up; close it; Exported appears. Rotate once with the ad up: the same.
+- **Kill switch and cap from Remote Config:** in the Firebase console set `interstitial_enabled` false (publish), force-stop, start, wait a few seconds for the fetch (the app fetches at start; the default minimum fetch interval in a release build is 12 hours, debug builds can be tested after clearing the app's data), and run three exports: no ad, and logcat shows `not due (... enabled false)`. Set it true again and `interstitial_every_n_exports` to 5: the ads come after export 5 and 10.
+- **No ad in an editor:** while editing, in the Export sheet and on the Exporting screen of a first or second export, no ad appears. An ad never loads from an editor: logcat shows `loading` only after arriving on a tab or on a result screen.
+- **Consent:** in an EEA geography (`--es memix.consentGeography eea`) before answering the form, no `loading` line; after answering (consenting or not) lines appear. A "no" still gets a limited-ads sample ad.
+- **Memory:** after 10 exports with 3 ads, LeakCanary reports no leaked activity (the ad and the activity are released).
+
+### Known limits
+- No analytics event for interstitials: the PRD lists none (choice for the owner).
+- An ad that is due but not loaded (poor connection) is skipped, never waited for, so a phone with slow fill sees fewer than 1 ad in 3 exports.
+- The first export on a fresh install has no ad loaded anyway (nothing is requested before the first Home entry after consent).
+- A Remote Config change applies from the next app start (fetch at start).

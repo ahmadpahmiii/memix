@@ -1,5 +1,7 @@
 package app.memix.core.domain
 
+import app.memix.core.domain.ads.InterstitialRules
+
 /** Values the team changes without an app update (Firebase Remote Config). Implemented in :platform:services. */
 interface AppConfig {
     /** Fetches and activates the latest values. On failure the cached or default values stay in use. */
@@ -30,4 +32,10 @@ interface AppConfig {
     /** The build's AdMob rewarded and interstitial unit ids: Google's public test units in debug and benchmark builds (P5-02, P5-03). */
     val rewardedAdUnitId: String
     val interstitialAdUnitId: String
+
+    /**
+     * The interstitial's cap (P5-03): Remote Config `interstitial_enabled` (kill switch, default true) and `interstitial_every_n_exports`
+     * (default 3, held to 2..20), read when asked, so a refresh takes effect on the next export. Without a fetched value the in-app default applies.
+     */
+    val interstitialRules: InterstitialRules
 }

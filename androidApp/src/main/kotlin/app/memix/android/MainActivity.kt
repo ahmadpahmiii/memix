@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
 import app.memix.App
+import app.memix.debug.AdCountersReset
 import app.memix.debug.BgRemoveFailure
 import app.memix.debug.DraftsCheck
 import app.memix.debug.ExportCheck
@@ -100,6 +101,9 @@ class MainActivity : ComponentActivity() {
         if (handChecks) {
             ConsentDebug.arm(this, intent.getStringExtra("memix.consentGeography"), reset = savedInstanceState == null && intent.getBooleanExtra("memix.consentReset", false))
         }
+        // Debug and benchmark builds (P5-03): --ez memix.adCountersReset true forgets the finished-export count and the interstitials shown, for the 10-export
+        // hand check. Steps in docs/qa/phase-5/engineer-hand-checks.md -> P5-03. Logcat tag MemixAds.
+        if (handChecks && savedInstanceState == null && intent.getBooleanExtra("memix.adCountersReset", false)) lifecycleScope.launch { AdCountersReset().run() }
         setContent { App(isDebugBuild, debugEditorProject = editorCheck, debugTemplates = templatesCheck) }
     }
 }

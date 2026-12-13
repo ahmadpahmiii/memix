@@ -32,13 +32,16 @@ interface ExportPreferences {
     suspend fun saveUnfinishedExport(export: UnfinishedExport?)
 
     /**
-     * How many exports have finished on this phone, video saves and photo saves and copies together: the count P5-03's
-     * "1 interstitial per 3 exports, never on the first" reads.
+     * How many exports have finished on this phone, video saves and photo saves and copies together (never a cancelled or
+     * failed one): the count P5-03's "1 interstitial per 3 exports, never on the first" reads.
      */
     suspend fun finishedExportCount(): Int
 
     /** One more export finished. */
     suspend fun countFinishedExport()
+
+    /** Back to no exports (the debug counter reset for the interstitial hand check). */
+    suspend fun resetFinishedExportCount()
 }
 
 /** An export that was running: its draft and how far it got, whole percent. */

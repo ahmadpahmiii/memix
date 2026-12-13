@@ -2,6 +2,8 @@ package app.memix.feature.export
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
+import app.memix.core.domain.ads.PrepareInterstitialUseCase
+import app.memix.core.domain.ads.ShowInterstitialAfterExportUseCase
 import app.memix.core.domain.photo.ExportPhotoUseCase
 import app.memix.core.domain.photo.PhotoExportState
 import app.memix.core.domain.share.SharePictureUseCase
@@ -16,6 +18,8 @@ import kotlinx.coroutines.launch
 class PhotoExportedViewModel(
     private val export: ExportPhotoUseCase,
     private val share: SharePictureUseCase,
+    private val showInterstitial: ShowInterstitialAfterExportUseCase,
+    private val prepareInterstitial: PrepareInterstitialUseCase,
 ) : MemixViewModel<PhotoExportedUiState, PhotoExportedIntent>(PhotoExportedUiState()) {
     init {
         viewModelScope.launch { export.state.collect(::show) }
@@ -33,13 +37,21 @@ class PhotoExportedViewModel(
 
     private fun show(exportState: PhotoExportState) {
         when (exportState) {
-            is PhotoExportState.Saved -> updateState {
-                val photo = exportState.photo
-                it.copy(picture = SavedPictureUi(photo.location, photo.format, photo.pixelSize.widthPx, photo.pixelSize.heightPx))
-            }
+            is PhotoExportState.Saved -> revealAfterInterstitial(exportState)
             // Nothing saved to show (the app came back with no export): back to where it was.
             PhotoExportState.Idle -> if (this.state.value.exit == null && this.state.value.picture == null) updateState { it.copy(exit = ExportExit.EDITOR) }
             is PhotoExportState.Running, is PhotoExportState.Copied, is PhotoExportState.Failed, is PhotoExportState.Cancelled -> Unit
+        }
+    }
+
+    // The one place between the save and the Exported screen (P5-03): the screen holds back its picture while an interstitial that is
+    // due comes up over it. A Copy never gets here (the person is about to switch to a chat app), though it counts as an export.
+    private fun revealAfterInterstitial(saved: PhotoExportState.Saved) {
+        viewModelScope.launch {
+            showInterstitial()
+            val photo = saved.photo
+            updateState { it.copy(picture = SavedPictureUi(photo.location, photo.format, photo.pixelSize.widthPx, photo.pixelSize.heightPx)) }
+            prepareInterstitial()
         }
     }
 

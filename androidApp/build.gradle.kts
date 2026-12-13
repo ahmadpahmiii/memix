@@ -130,10 +130,10 @@ val checkCatalogConfigIsSet = tasks.register("checkCatalogConfigIsSet") {
 }
 
 // AdMob ids (P5-01, docs/CREDENTIALS.md). Debug and benchmark builds always use Google's public test ids, so a phone you test on
-// never sends traffic to the real ad units. The release variant reads memix.admob.appId (and the two unit ids, used from P5-02)
-// from local.properties.
+// never sends traffic to the real ad units. The release variant reads memix.admob.appId and the unit ids (interstitial from P5-03,
+// rewarded from P5-02) from local.properties.
 //   - Every variant: a set id must have AdMob's shape, because the SDK stops the app at launch on a malformed app id.
-//   - The release variant also needs memix.admob.appId, and it must not be Google's test id, unless -Pmemix.adsConfig=none is
+//   - The release variant also needs memix.admob.appId and memix.admob.interstitialId, and neither may be Google's test id, unless -Pmemix.adsConfig=none is
 //     passed (CI's setting: it only checks R8 and uploads nothing; the flag also forces the test ids into the bundle, even when
 //     local.properties holds real ones). The owner's Play bundle
 //     is built without the flag.
@@ -164,6 +164,11 @@ val checkAdMobIdsAreWellFormed = tasks.register("checkAdMobIdsAreWellFormed") {
 }
 val checkAdMobConfigIsSet = tasks.register("checkAdMobConfigIsSet") {
     val appId = admobAppIdSetting
+    // The ad units a release build cannot ship without, and Google's test unit each must not be. P5-03 adds the interstitial; P5-02
+    // adds the rewarded unit with one more pair here.
+    val requiredUnits = mapOf(
+        "memix.admob.interstitialId" to (admobInterstitialIdSetting to testInterstitialUnitId),
+    )
     val skip = adsConfigNone
     val testId = testAdMobAppId
     doLast {
@@ -176,6 +181,15 @@ val checkAdMobConfigIsSet = tasks.register("checkAdMobConfigIsSet") {
         }
         if (appId.get() == testId) {
             throw GradleException("memix.admob.appId is Google's public test app id. A release build needs the real one (docs/CREDENTIALS.md).")
+        }
+        requiredUnits.forEach { (name, setting) ->
+            val (unitId, testUnitId) = setting
+            if (unitId.get().isEmpty()) {
+                throw GradleException("The release build has no ad unit id: set $name in local.properties, or pass -Pmemix.adsConfig=none for a build that is never uploaded (CI).")
+            }
+            if (unitId.get() == testUnitId) {
+                throw GradleException("$name is Google's public test ad unit. A release build needs the real one (docs/CREDENTIALS.md).")
+            }
         }
     }
 }

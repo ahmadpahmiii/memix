@@ -14,6 +14,7 @@ import app.memix.core.data.mysound.SqlDelightMySounds
 import app.memix.core.data.report.SqlDelightSoundReports
 import app.memix.core.data.report.SupabaseSoundReportRemote
 import app.memix.core.data.settings.SettingsExportPreferences
+import app.memix.core.data.settings.SettingsInterstitialHistory
 import app.memix.core.data.sound.FileSoundDownloads
 import app.memix.core.data.template.FileTemplateAssets
 import app.memix.core.data.template.TemplateAssetRules
@@ -32,6 +33,7 @@ import app.memix.core.data.settings.SettingsVoiceoverPreferences
 import app.memix.core.domain.AppConfig
 import app.memix.core.domain.catalog.SoundCatalogRepository
 import app.memix.core.domain.mysound.MySoundsRepository
+import app.memix.core.domain.ads.InterstitialHistory
 import app.memix.core.domain.photo.PhotoExportPreferences
 import app.memix.core.domain.photo.VideoMemeNotePreferences
 import app.memix.core.domain.voiceover.VoiceoverPreferences
@@ -60,6 +62,7 @@ const val MEMIX_DATABASE_FILE = "memix.db"
  */
 val dataModule = module {
     single<ExportPreferences> { SettingsExportPreferences(get(), Dispatchers.IO) }
+    single<InterstitialHistory> { SettingsInterstitialHistory(get(), Dispatchers.IO) }
     single<PhotoExportPreferences> { SettingsPhotoExportPreferences(get(), Dispatchers.IO) }
     single<VideoMemeNotePreferences> { SettingsVideoMemeNotePreferences(get(), Dispatchers.IO) }
     single<VoiceoverPreferences> { SettingsVoiceoverPreferences(get(), Dispatchers.IO) }

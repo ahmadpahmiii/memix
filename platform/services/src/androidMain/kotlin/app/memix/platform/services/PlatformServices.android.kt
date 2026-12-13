@@ -11,6 +11,7 @@ import android.util.Log
 import app.memix.core.domain.Analytics
 import app.memix.core.domain.AnalyticsEvent
 import app.memix.core.domain.AppConfig
+import app.memix.core.domain.ads.InterstitialRules
 import app.memix.core.domain.AppError
 import app.memix.core.domain.DeviceRegion
 import app.memix.core.domain.Logger
@@ -36,6 +37,7 @@ import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.FirebaseAnalytics.ConsentStatus
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
+import com.google.firebase.remoteconfig.FirebaseRemoteConfigValue
 import java.io.IOException
 import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
@@ -55,7 +57,7 @@ actual val platformServicesModule = module {
     // Registered at start so the consent form never misses the first activity; the consent SDK and the ad SDK only run when the gate asks.
     single(createdAtStart = true) { CurrentActivity(androidContext() as Application) }
     single<AdsConsent> { AndroidAdsConsent(androidContext(), get()) }
-    single<Ads> { AndroidAds(androidContext(), get(), Dispatchers.IO) }
+    single<Ads> { AndroidAds(androidContext(), get(), get(), get(), Dispatchers.IO, Dispatchers.Main) }
     single<MediaFiles> { AndroidMediaFiles(androidContext(), Dispatchers.IO, get()) }
     single<MediaInspector> { AndroidMediaInspector(androidContext(), Dispatchers.IO, get()) }
     single<SoundLibrary> { BundledSoundLibrary(get(), get(), Dispatchers.IO) }
@@ -146,7 +148,14 @@ private class FirebaseAnalyticsLogger(private val context: Context) : Analytics 
 
 private class FirebaseAppConfig(private val context: Context) : AppConfig {
     private val remoteConfig = FirebaseRemoteConfig.getInstance().apply {
-        setDefaultsAsync(mapOf(MEDIA_BASE_URL to "", PRIVACY_POLICY_URL to ""))
+        setDefaultsAsync(
+            mapOf(
+                MEDIA_BASE_URL to "",
+                PRIVACY_POLICY_URL to "",
+                INTERSTITIAL_ENABLED to InterstitialRules.Default.enabled,
+                INTERSTITIAL_EVERY_N_EXPORTS to InterstitialRules.DEFAULT_EVERY_NTH_EXPORT.toLong(),
+            ),
+        )
     }
 
     override suspend fun refresh(): Outcome<Unit> = try {
@@ -177,6 +186,24 @@ private class FirebaseAppConfig(private val context: Context) : AppConfig {
 
     override val interstitialAdUnitId: String get() = buildTimeValue(INTERSTITIAL_AD_UNIT_META_DATA)
 
+    // A key with no fetched and no default value reads as false or 0, which would switch the ad off: until the console has a value the in-app default stands.
+    override val interstitialRules: InterstitialRules
+        get() = InterstitialRules.of(
+            enabled = valueOrNull(INTERSTITIAL_ENABLED) { it.asBoolean() } ?: InterstitialRules.Default.enabled,
+            everyNthExport = valueOrNull(INTERSTITIAL_EVERY_N_EXPORTS) { it.asLong() } ?: 0L,
+        )
+
+    private fun <T> valueOrNull(key: String, read: (FirebaseRemoteConfigValue) -> T): T? {
+        val value = remoteConfig.getValue(key)
+        if (value.source == FirebaseRemoteConfig.VALUE_SOURCE_STATIC) return null
+        // A console typo ("yes", "three") throws; the default stands then.
+        return try {
+            read(value)
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+    }
+
     override val supabaseUrl: String get() = buildTimeValue(SUPABASE_URL_META_DATA)
 
     override val supabasePublishableKey: String get() = buildTimeValue(SUPABASE_PUBLISHABLE_KEY_META_DATA)
@@ -200,6 +227,8 @@ private class FirebaseAppConfig(private val context: Context) : AppConfig {
     private companion object {
         const val MEDIA_BASE_URL = "media_base_url"
         const val PRIVACY_POLICY_URL = "privacy_policy_url"
+        const val INTERSTITIAL_ENABLED = "interstitial_enabled"
+        const val INTERSTITIAL_EVERY_N_EXPORTS = "interstitial_every_n_exports"
         const val PRIVACY_POLICY_URL_META_DATA = "app.memix.privacy_policy_url"
         const val REWARDED_AD_UNIT_META_DATA = "app.memix.admob_rewarded_id"
         const val INTERSTITIAL_AD_UNIT_META_DATA = "app.memix.admob_interstitial_id"

@@ -3,6 +3,8 @@ package app.memix.feature.export
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
 import app.memix.core.domain.Outcome
+import app.memix.core.domain.ads.PrepareInterstitialUseCase
+import app.memix.core.domain.ads.ShowInterstitialAfterExportUseCase
 import app.memix.core.domain.project.videoLengthUs
 import app.memix.core.domain.share.ShareVideoUseCase
 import app.memix.core.domain.video.ExportCapabilities
@@ -42,6 +44,8 @@ class ExportViewModel(
     private val share: ShareVideoUseCase,
     private val startThumbnails: StartThumbnailsUseCase,
     private val openResultPlayer: OpenResultPlayerUseCase,
+    private val showInterstitial: ShowInterstitialAfterExportUseCase,
+    private val prepareInterstitial: PrepareInterstitialUseCase,
 ) : MemixViewModel<ExportUiState, ExportIntent>(ExportUiState()) {
     private var askedPermission = false
     private var frameLoadedFor: String? = null
@@ -96,9 +100,19 @@ class ExportViewModel(
         }
     }
 
-    // The single place between Exporting and Exported: P5-03's interstitial hooks in here, when its rules allow.
+    // The single place between Exporting and Exported (spec P1-12 -> Interactions): the interstitial, when its rules allow, comes up
+    // here and the result appears when it is closed. With no ad due or ready the answer is immediate and nothing is waited for.
     private fun showResult(done: ExportJobState.Done) {
         loadFrame(done.job.project)
+        viewModelScope.launch {
+            showInterstitial()
+            revealResult(done)
+            // The result is up, so this is no editor and no export: the next ad can load now.
+            prepareInterstitial()
+        }
+    }
+
+    private fun revealResult(done: ExportJobState.Done) {
         showResultPlayer(done.video.location)
         updateState {
             it.copy(

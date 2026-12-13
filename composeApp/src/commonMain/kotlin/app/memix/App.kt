@@ -56,6 +56,7 @@ import app.memix.core.ui.scene.ImageToolRenderer
 import app.memix.core.ui.scene.SceneImageSource
 import app.memix.core.domain.Logger
 import app.memix.core.domain.RefreshAppConfigUseCase
+import app.memix.core.domain.ads.PrepareInterstitialUseCase
 import app.memix.core.domain.consent.SetConsentFormAllowedUseCase
 import app.memix.core.domain.consent.StartConsentUseCase
 import app.memix.core.domain.sound.PickedSound
@@ -412,6 +413,10 @@ private fun MainShell(
     val consentFormAllowed = currentTab == HomeRoute && !(sheetUp || draftsSheetUp || soundDetailsUp || homeDetailsUp || regionState.visible || aboutUp)
     LaunchedEffect(consentFormAllowed) { setConsentFormAllowed(consentFormAllowed) }
     DisposableEffect(Unit) { onDispose { setConsentFormAllowed(false) } }
+    // The tabs are on screen, so no editor and no export is running: the safe moment to ready the interstitial (P5-03). It loads only
+    // when the next export would show one, and only once consent allows ad requests; on a phone that has not agreed yet it does nothing.
+    val prepareInterstitial = koinInject<PrepareInterstitialUseCase>()
+    LaunchedEffect(Unit) { prepareInterstitial() }
     Box(Modifier.fillMaxSize().background(MemixColors.canvas)) {
         Column(Modifier.fillMaxSize().coveredByModal(sheetUp || draftsSheetUp || soundDetailsUp || homeDetailsUp || regionState.visible || aboutUp)) {
             Box(Modifier.weight(1f)) {

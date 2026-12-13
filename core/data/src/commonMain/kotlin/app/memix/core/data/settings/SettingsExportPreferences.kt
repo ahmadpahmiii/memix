@@ -57,6 +57,8 @@ internal class SettingsExportPreferences(
 
     override suspend fun countFinishedExport() = withContext(ioDispatcher) { settings.putInt(FINISHED_COUNT, settings.getInt(FINISHED_COUNT, 0) + 1) }
 
+    override suspend fun resetFinishedExportCount() = withContext(ioDispatcher) { settings.remove(FINISHED_COUNT) }
+
     // Keys are saved on phones: never rename them.
     private companion object {
         const val LAST_RESOLUTION = "export.lastResolution"

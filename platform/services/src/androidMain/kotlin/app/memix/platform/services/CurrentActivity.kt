@@ -16,7 +16,11 @@ import kotlinx.coroutines.flow.filterNotNull
  */
 internal class CurrentActivity(application: Application) {
     private val started = MutableStateFlow<Activity?>(null)
+    private var resumed: Activity? = null
     private val destroyed = MutableSharedFlow<Activity>(extraBufferCapacity = DESTROYED_BUFFER)
+
+    /** The activity the person is looking at right now: resumed and not finishing. Null while the app is in the background or an ad, dialog activity or the share sheet has the screen. */
+    val resumedActivity: Activity? get() = resumed?.takeUnless { it.isFinishing || it.isDestroyed }
 
     /** The most recently started activity that is still alive, or null when none is on screen. */
     val activity: Activity? get() = started.value?.takeUnless { it.isFinishing || it.isDestroyed }
@@ -29,12 +33,19 @@ internal class CurrentActivity(application: Application) {
 
             override fun onActivityDestroyed(activity: Activity) {
                 if (started.value === activity) started.value = null
+                if (resumed === activity) resumed = null
                 destroyed.tryEmit(activity)
             }
 
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
-            override fun onActivityResumed(activity: Activity) = Unit
-            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivityResumed(activity: Activity) {
+                resumed = activity
+            }
+
+            override fun onActivityPaused(activity: Activity) {
+                if (resumed === activity) resumed = null
+            }
+
             override fun onActivityStopped(activity: Activity) = Unit
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
         })

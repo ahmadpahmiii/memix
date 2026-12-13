@@ -7,6 +7,10 @@ import app.memix.core.data.template.TemplateFixtures
 import app.memix.core.designsystem.readCaptionFontFile
 import app.memix.core.domain.RefreshAppConfigUseCase
 import app.memix.core.domain.catalog.CheckRemovedSoundsUseCase
+import app.memix.core.domain.ads.ExportInterstitial
+import app.memix.core.domain.ads.PrepareInterstitialUseCase
+import app.memix.core.domain.ads.ResetAdCountersUseCase
+import app.memix.core.domain.ads.ShowInterstitialAfterExportUseCase
 import app.memix.core.domain.consent.AwaitConsentUseCase
 import app.memix.core.domain.consent.ConsentGate
 import app.memix.core.domain.consent.GetAboutInfoUseCase
@@ -189,6 +193,11 @@ private val appModule = module {
     factoryOf(::StartConsentUseCase)
     factoryOf(::SetConsentFormAllowedUseCase)
     factoryOf(::AwaitConsentUseCase)
+    // The interstitial after an export (P5-03): one decision-maker for the process; the result screens and the tabs use the thin use cases.
+    single { ExportInterstitial(get(), get(), get(), get(), get(), get()) }
+    factoryOf(::ShowInterstitialAfterExportUseCase)
+    factoryOf(::PrepareInterstitialUseCase)
+    factoryOf(::ResetAdCountersUseCase)
     factoryOf(::ObserveAnalyticsNoticeUseCase)
     factoryOf(::ObservePrivacyEntryUseCase)
     factoryOf(::SetUsageStatisticsUseCase)

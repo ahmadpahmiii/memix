@@ -48,9 +48,24 @@ enum class FormEnd { Closed, ScreenLost }
 
 /**
  * The ad SDK itself (Google Mobile Ads on Android). Separate from consent so no ad code runs before [ConsentState.canRequestAds].
- * P5-02 and P5-03 add the rewarded and interstitial calls here.
+ * P5-03 adds the interstitial calls; P5-02 adds the rewarded ones.
+ * Every ad call comes from a caller that has checked [ConsentState.canRequestAds]; nothing here asks consent again.
  */
 interface Ads {
     /** Starts the SDK once; later calls do nothing. Runs off the main thread. Called only after consent allows ads. */
     suspend fun initialize()
+
+    /**
+     * Asks for one interstitial (P5-03) unless one is already loaded or on its way, and returns at once: the answer arrives
+     * later and is kept for [showInterstitial]. A failed or empty answer is only logged; the next call asks again. Starts the
+     * SDK first when [initialize] has not finished. Never shows anything.
+     */
+    suspend fun preloadInterstitial()
+
+    /**
+     * Shows the loaded interstitial over the screen and returns when the person has closed it: true when it was shown.
+     * False at once when no unexpired ad is loaded, the app is not in front, or the ad could not start within a moment; the
+     * caller goes on and the loaded ad (if any) stays for later. One ad is shown once.
+     */
+    suspend fun showInterstitial(): Boolean
 }
