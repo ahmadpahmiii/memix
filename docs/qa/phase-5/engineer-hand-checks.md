@@ -66,7 +66,7 @@ Audit table (every PRD event, params, where it fires): `docs/qa/phase-5/analytic
 
 ### 0. What was checked without a device
 
-A JVM harness (not in the repo; it compiled `:core:model` and `:core:domain` and ran the real `ConsentGate` and `analyticsCollectionAllowed` against fakes): 29 checks, all pass. Rule table (outside the regions, unknown, form pending, accepted, each purpose missing, no TCF keys, switch off), the gate (held `onboarding_complete` sent after accept and after outside-region resolution, dropped after decline and with the switch off, collection on before the event, withdrawal and re-grant flip collection, a returning person is on at start), and Firebase's limits over 363 event shapes. Not run on a device or against Firebase.
+A JVM harness (not in the repo; it compiled `:core:model` and `:core:domain` and ran the real `ConsentGate` and `analyticsCollectionAllowed` against fakes): 36 checks, all pass. Rule table (outside the regions, unknown, form pending, accepted, each purpose missing, `gdprApplies` 0, GPP only, neither key family, switch off), the gate (held `onboarding_complete` sent after accept and after outside-region resolution, dropped after decline and with the switch off, collection on before the event, withdrawal and re-grant flip collection, a returning person is on at start), and Firebase's limits over 363 event shapes. Not run on a device or against Firebase.
 
 ### 1. Set up DebugView (once per phone or emulator)
 
@@ -105,6 +105,19 @@ Reset hook again with `eea`.
 2. Reset, then allow only purpose 1 (store and access) and decline the others: still off. Allow 1, 8 and 10 (measure content performance, develop and improve services): on.
 3. About -> Privacy choices: change the answer from yes to no: logcat `collection off` at once and DebugView goes quiet; change it back: on again.
 
+Withdrawal timing: with a full accept in place, open About -> Privacy choices, turn off only purpose 10 and confirm: logcat shows `collection off` within 1 s and DebugView goes quiet.
+
+### 4b. US state message (`regulated_us`)
+
+```sh
+adb shell am start -S -n app.memix/.android.MainActivity --es memix.consentGeography regulated_us --ez memix.consentReset true
+```
+Logcat prints `consent status=... keys=TCF|GPP|none` after every UMP call. Record the status and keys UMP gives. Expected: a US-state message answered gives `keys=GPP` (or `TCF` with `gdprApplies=false`) and `collection on`; the About switch then turns it off and on. If the log shows `keys=none` with status `Obtained`, collection stays off (fail closed): QA reports it and the owner decides. Also try `--es memix.consentGeography other`.
+
+### 4c. Saved answer at start
+
+With a full accept saved, force-stop, enable airplane mode and start: logcat shows `consent status=Obtained ...` and `collection on` before any network call (`loadSavedAnswer`), and events flow offline into the buffer of the SDK as normal. In the EEA after a decline the same start shows `collection off`.
+
 ### 5. Offline first launch, EEA
 
 Airplane mode, reset hook, `eea`: the status stays unknown; nothing in DebugView. Confirm the Region sheet: `onboarding_complete` is held. Network back, restart: form shows; accept; the held event is lost with the old process (known limit), later events flow.
@@ -115,7 +128,7 @@ For `tool_use` set up a caption with the text "SECRET-TEXT-123", a sound search 
 
 ### Known limits
 - A held `onboarding_complete` is kept in memory only: a person who closes the app before answering the form never sends it.
-- US states with a privacy notice but no TCF keys count as not consented, so analytics stay off there until the form is answered with TCF.
+- US-state messages (GPP keys) and `gdprApplies` 0 follow the switch. An answer with neither TCF nor GPP keys counts as no consent (fail closed); what UMP really writes for `regulated_us` is unconfirmed until step 4b runs.
 - Events logged while collection is off are dropped, not queued, so the first seconds of an EEA person's first session are never seen.
 - The SDK's own automatic events (`first_open`, `session_start`, `screen_view`, `user_engagement`) follow the same switch.
 - Not verified against live Firebase: the "dropped, not queued" behavior and consent persistence are Google's guidance; step 3.1 is the check.

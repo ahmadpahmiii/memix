@@ -66,3 +66,4 @@ Firebase limits (40-character names, 100-character values, 25 parameters, names 
 | --- | --- | --- |
 | Outside the consent regions (UMP `NOT_REQUIRED`) | No event until the status is known (a few hundred ms); `onboarding_complete` is held, then sent | On; the About switch turns it off at once |
 | EEA, UK, Switzerland (`REQUIRED`) | Nothing is sent. Events are dropped, not queued | Accept (purposes 1, 8 and 10): on, `onboarding_complete` sent. Decline: stays off, `onboarding_complete` dropped |
+| US state with a privacy message (GPP keys, no TCF purposes) | Nothing until the status is answered | On while the switch is on (decision 3A); the switch turns it off. If UMP leaves neither TCF nor GPP keys, off (fail closed) |

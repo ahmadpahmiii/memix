@@ -27,8 +27,13 @@ data class ConsentState(
     val status: ConsentStatus,
     val canRequestAds: Boolean,
     val privacyOptions: PrivacyOptionsRequirement,
-    /** What the form's answer said (P5-04); null when the SDK left no TCF keys (nothing answered yet, or a form that is not TCF). */
+    /**
+     * The IAB TCF keys the form left (P5-04): [TcfChoices.gdprApplies] true means a GDPR answer whose purposes decide analytics;
+     * false means the form said GDPR does not apply. Null when no `IABTCF_gdprApplies` key exists (nothing answered, or a US-state message).
+     */
     val tcf: TcfChoices? = null,
+    /** True when the form left IAB GPP keys (`IABGPP_HDR_GppString` or `IABGPP_GppSID`): a US-state privacy message, which has no TCF purposes. */
+    val usPrivacyMessage: Boolean = false,
 ) {
     /** True where no consent form applies, so analytics follow the "Share usage statistics" switch alone. */
     val isOutsideConsentRegions: Boolean get() = status == ConsentStatus.NotRequired

@@ -10,7 +10,6 @@ import android.os.Bundle
 import android.util.Log
 import app.memix.core.domain.Analytics
 import app.memix.core.domain.AnalyticsEvent
-import app.memix.core.domain.limitProblems
 import app.memix.core.domain.AppConfig
 import app.memix.core.domain.AppError
 import app.memix.core.domain.DeviceRegion
@@ -18,6 +17,7 @@ import app.memix.core.domain.Logger
 import app.memix.core.domain.consent.Ads
 import app.memix.core.domain.consent.AdsConsent
 import app.memix.core.domain.Outcome
+import app.memix.core.domain.limitProblems
 import app.memix.core.domain.drafts.LocalCalendar
 import app.memix.core.domain.media.MediaFiles
 import app.memix.core.domain.media.MediaInspector

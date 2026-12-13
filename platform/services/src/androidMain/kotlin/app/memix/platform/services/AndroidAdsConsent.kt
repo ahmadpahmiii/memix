@@ -2,6 +2,8 @@ package app.memix.platform.services
 
 import android.app.Activity
 import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.util.Log
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.consent.AdsConsent
@@ -137,29 +139,44 @@ internal class AndroidAdsConsent(
         mutableState.value = readState()
     }
 
-    private fun readState() = ConsentState(
-        status = when (information.consentStatus) {
-            ConsentInformation.ConsentStatus.NOT_REQUIRED -> ConsentStatus.NotRequired
-            ConsentInformation.ConsentStatus.REQUIRED -> ConsentStatus.Required
-            ConsentInformation.ConsentStatus.OBTAINED -> ConsentStatus.Obtained
-            else -> ConsentStatus.Unknown
-        },
-        canRequestAds = information.canRequestAds(),
-        privacyOptions = when (information.privacyOptionsRequirementStatus) {
-            PrivacyOptionsRequirementStatus.REQUIRED -> PrivacyOptionsRequirement.Required
-            PrivacyOptionsRequirementStatus.NOT_REQUIRED -> PrivacyOptionsRequirement.NotRequired
-            PrivacyOptionsRequirementStatus.UNKNOWN -> PrivacyOptionsRequirement.Unknown
-        },
-        tcf = readTcfChoices(),
-    )
+    private fun readState(): ConsentState {
+        val saved = savedPreferences()
+        val tcf = readTcfChoices(saved)
+        val usPrivacyMessage = GPP_KEYS.any { it in saved }
+        return ConsentState(
+            status = when (information.consentStatus) {
+                ConsentInformation.ConsentStatus.NOT_REQUIRED -> ConsentStatus.NotRequired
+                ConsentInformation.ConsentStatus.REQUIRED -> ConsentStatus.Required
+                ConsentInformation.ConsentStatus.OBTAINED -> ConsentStatus.Obtained
+                else -> ConsentStatus.Unknown
+            },
+            canRequestAds = information.canRequestAds(),
+            privacyOptions = when (information.privacyOptionsRequirementStatus) {
+                PrivacyOptionsRequirementStatus.REQUIRED -> PrivacyOptionsRequirement.Required
+                PrivacyOptionsRequirementStatus.NOT_REQUIRED -> PrivacyOptionsRequirement.NotRequired
+                PrivacyOptionsRequirementStatus.UNKNOWN -> PrivacyOptionsRequirement.Unknown
+            },
+            tcf = tcf,
+            usPrivacyMessage = usPrivacyMessage,
+        ).also(::logKeysForHandCheck)
+    }
 
-    // The form writes the IAB TCF keys into the app's default preferences (`<package>_preferences`, where Firebase reads them too).
-    // The file is already in memory once [loadSavedAnswer] has run, so this does no disk work on the main thread.
-    private fun readTcfChoices(): TcfChoices? {
-        val saved = context.getSharedPreferences("${context.packageName}_preferences", Context.MODE_PRIVATE).all
-        val purposes = saved[TCF_PURPOSE_CONSENTS] as? String ?: return null
-        val applies = (saved[TCF_GDPR_APPLIES] as? Number)?.toInt() == 1
-        return TcfChoices(gdprApplies = applies, purposeConsents = purposes)
+    // The form writes the IAB TCF and GPP keys into the app's default preferences (`<package>_preferences`, where Firebase reads
+    // them too). A small file, already in memory once [loadSavedAnswer] has run, so `.all` does no disk work on the main thread.
+    private fun savedPreferences(): Map<String, *> =
+        context.getSharedPreferences("${context.packageName}_preferences", Context.MODE_PRIVATE).all
+
+    // Null only when `IABTCF_gdprApplies` is absent; a form with no purposes (GDPR does not apply) gives an empty string.
+    private fun readTcfChoices(saved: Map<String, *>): TcfChoices? {
+        val applies = (saved[TCF_GDPR_APPLIES] as? Number)?.toInt() ?: return null
+        return TcfChoices(gdprApplies = applies == 1, purposeConsents = saved[TCF_PURPOSE_CONSENTS] as? String ?: "")
+    }
+
+    // Debug and benchmark builds: which key families the SDK left, so a hand check can see what the status rests on.
+    private fun logKeysForHandCheck(state: ConsentState) {
+        if ((context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) == 0) return
+        val keys = listOfNotNull("TCF".takeIf { state.tcf != null }, "GPP".takeIf { state.usPrivacyMessage }).ifEmpty { listOf("none") }
+        Log.d("MemixAnalytics", "consent status=${state.status} keys=${keys.joinToString("+")} gdprApplies=${state.tcf?.gdprApplies} purposes=${state.tcf?.purposeConsents}")
     }
 
     private fun FormError.asFailure(): Outcome.Failure = Outcome.Failure(
@@ -170,6 +187,8 @@ internal class AndroidAdsConsent(
         const val SCREEN_ATTEMPTS = 2
         const val TCF_PURPOSE_CONSENTS = "IABTCF_PurposeConsents"
         const val TCF_GDPR_APPLIES = "IABTCF_gdprApplies"
+        // The two GPP keys UMP 4.0.0 reads (class strings in its AAR); a US-state message writes these and no TCF purposes.
+        val GPP_KEYS = listOf("IABGPP_HDR_GppString", "IABGPP_GppSID")
         val NO_SCREEN = Outcome.Failure(AppError.Unexpected(IllegalStateException("No screen to show the consent form on")))
         val SCREEN_LOST = Outcome.Failure(AppError.Unexpected(IllegalStateException("The screen was closed during the consent call")))
         val NO_FORM = Outcome.Failure(AppError.Unexpected(IllegalStateException("No consent form is loaded")))
