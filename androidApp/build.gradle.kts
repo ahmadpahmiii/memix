@@ -164,6 +164,7 @@ val checkAdMobIdsAreWellFormed = tasks.register("checkAdMobIdsAreWellFormed") {
 val checkAdMobConfigIsSet = tasks.register("checkAdMobConfigIsSet") {
     val appId = admobAppIdSetting
     val skip = adsConfigNone
+    val testId = testAdMobAppId
     doLast {
         if (skip.get()) return@doLast
         if (appId.get().isEmpty()) {
@@ -172,7 +173,7 @@ val checkAdMobConfigIsSet = tasks.register("checkAdMobConfigIsSet") {
                     "for a build that is never uploaded (CI).",
             )
         }
-        if (appId.get() == testAdMobAppId) {
+        if (appId.get() == testId) {
             throw GradleException("memix.admob.appId is Google's public test app id. A release build needs the real one (docs/CREDENTIALS.md).")
         }
     }

@@ -1,32 +1,52 @@
 # Phase 5 · hand checks for the owner
 
-The engineers' checks for each ticket's "Done when", copied from their handoffs. Nothing here has run on a device yet (cloud checkout, no emulator): QA folds these into the phase-end pass.
+The engineers' checks for each ticket's "Done when". Nothing here has run on a device yet (cloud checkout, no emulator): QA folds these into the phase-end pass.
 
-## L-10 · 500 MB trim and stall watchdog for downloaded template files
+## P5-01 · AdMob, UMP consent, About sheet
 
-Notes: `docs/TECHNICAL_DESIGN.md` -> Template catalog -> Assets. Built in a cloud session with no emulator: only the Gradle checks and a JVM harness (39 checks: trim order, use refresh, in-use protection, missing and orphan files, the stall rule). Needs a debug or benchmark build with a Supabase catalog that has at least 8 template rows with hosted files (the three fixture templates are local and never download). Hand-check builds trim at 24 MB, not 500 MB (`handCheckModule`); the release build trims at 500 MB.
+Spec: `docs/ux/specs/P5-01-consent-privacy-and-about.md`. Design notes: `docs/TECHNICAL_DESIGN.md` -> Ads and consent. Debug and benchmark builds use Google's public test ids; the hooks below do nothing in release.
 
-Files are in `files/templates/<template id>/`. List them with `adb shell run-as app.memix ls -l files/templates/*` (debug build; the benchmark build is not debuggable, so use Device Explorer or compare free space).
+### 0. What was checked without a device
 
-### Done when: after opening templates past the limit, the oldest unused files go and the total stays under it
-1. Open templates one after the other on the Template screen (each starts its download as soon as it shows) until the total under `files/templates/` passes 24 MB. Expect: the folder of the template opened first is gone (or its files), the newest are there, the total is at most 24 MB.
-2. Open an early template again before the limit is passed, then go past it: the one you opened again stays, the next oldest goes (a use refreshes the order).
-3. Open Template A, fill its slots and tap Open in editor while other downloads run, then keep opening other templates: the draft from A opens and plays, and survives A's cache files being trimmed later (delete A's folder by hand with `rm -r` and reopen the draft: it still plays).
-4. Open a template whose files were trimmed: the button shows "Getting the template..." and the files come back; nothing is shown to the user about the trim.
-5. Delete one file by hand (`run-as app.memix rm files/templates/<id>/<file>`) and open that template: it downloads again; opening other templates afterwards does not remove more than the limit needs.
-6. Update-from-older-build check (needs an install of an earlier build with some downloaded templates): install this build over it; after the first Template screen the old files are kept while under the limit; once past the limit the old ones go first.
-7. Force-stop the app during a download and reopen the Template screen: no `.part` file is left in `files/templates/`.
+A JVM harness (not in the repo; it compiled `:core:model` and `:core:domain` and ran `ConsentGate` against fakes): 40 checks, all pass. Covered: the collection rule; a fast check outside the regions (no form, ads start once, collection on); a fast "required" (form first, the Region sheet waits past the cap until the form closes, ads only after the answer); a slow check (Region sheet rises at 3 s, form held until Continue); a form held while off Home; an offline check (settled, no ads, no form); the held `onboarding_complete` (sent once when allowed, dropped when the switch is off or consent is refused, sent at once when known from the last run); switch on/off following; a returning person's ads starting from the saved answer; the four Privacy choices paths; the About row and Region notice use cases. Built: `assembleDebug`, `lint`, `compileCommonMainKotlinMetadata`, `:core:data:verifySqlDelightMigration`, `bundleRelease` with the skip flags.
 
-### Done when: a download held with no data fails within about 20 s with the retry toast
-8. Open a template that downloads, then block data in a way that keeps the connection open (airplane mode on after the request started, or `adb shell svc wifi disable` mid-download; best: a proxy that accepts and sends nothing). Expect: the button keeps its busy look, then about 20 s after the last byte the retry toast shows (no automatic retry); Open in editor works once the network is back and the toast's Try again is tapped. Nothing waits for the 2 minute request timeout.
-9. A slow but steady download (throttle to ~50 KB/s) is not cut: bytes keep arriving, so the stall rule never fires.
-10. Back out of the Template screen mid-download: no toast, no row for the half file (`.part` files are removed at the next launch).
+### 1. EEA form on a device (Done when)
 
-### Memory and smoothness (benchmark build, name the device)
-11. Opening the Template screen with 100 downloaded files: no visible lag from the launch sweep (it runs on the I/O thread); `adb shell dumpsys gfxinfo` janky frames under 5% while the first screen opens. The benchmark build trims at 24 MB, so its trim cost is not representative of release (500 MB).
+```sh
+adb shell am start -S -n app.memix/.android.MainActivity --es memix.consentGeography eea --ez memix.consentReset true
+adb logcat -s MemixAds:* MemixAnalytics:* ConsentGate:*
+```
+1. Home appears at once; within about a second Google's form shows over it. The Region sheet is not visible behind or over it.
+2. Answer the form. The Region sheet rises (first launch) with only `region_first_hint` (no analytics line: inside a consent region). Continue.
+3. Logcat: `MemixAds: MobileAds.initialize` appears only after the form is answered with consent for ads (or after "Manage" with ads allowed); never before. `MemixAnalytics: collection off` stays (P5-04 turns consent mode on).
+4. Force-stop and start from the icon (no extras): the geography is kept, the form does not show again (answer saved).
+5. A real phone set to an EEA region (and a network there) shows the form with no extras.
+Needs the AdMob GDPR message published for the test app id, which Google's sample setup provides; if no form shows, check that the device logs `ConsentInformation` errors.
+
+### 2. Outside the regions
+
+```sh
+adb shell am start -S -n app.memix/.android.MainActivity --es memix.consentGeography off --ez memix.consentReset true
+```
+No form. Region sheet shows both first-run lines (hint and `region_first_privacy`). `MobileAds.initialize` logs once shortly after start. About (More icon on Home): the "Share usage statistics" switch, on. Turn it off: logcat `collection off` at once; turn it on: `collection on`. Restart: the switch keeps its value. `onboarding_complete` appears in `MemixAnalytics` once after Continue.
+
+### 3. About sheet
+
+- EEA geography: the privacy row is "Privacy choices"; tap opens Google's privacy options form over the sheet; closing returns to the sheet. Airplane mode then tap: toast "Couldn't open privacy choices..." for 6 s; "Opening..." only if it takes over 300 ms.
+- Policy row hidden until `memix.privacy.policyUrl` is set in `local.properties` (or Remote Config `privacy_policy_url`); then it opens the browser. Credits row is hidden until P5-07.
+- Version line matches the build (`0.1.0 (1)` in debug).
+- Home top row: at 200% font in Spanish or Portuguese the region button drops under the wordmark; the About button stays at the end of the wordmark row.
+- TalkBack: button "About Memix and privacy"; switch reads "Share usage statistics, ..., switch, on".
+
+### 4. Reset hook and offline
+
+`--ez memix.consentReset true` clears the saved answer: the form shows again (EEA geography). First launch in airplane mode (reset first): Region sheet within 3 s, no form; with the network back, the form on the next start.
+
+### 5. No ad request before consent
+
+With the reset hook, EEA geography, and the form left open: `adb logcat | grep -i -E "Ads|MemixAds|doubleclick|googlesyndication"` shows no GMA activity and no `MobileAds.initialize`. Optional proxy check: route the emulator through a proxy and confirm no request to `googleads.g.doubleclick.net` or `pagead2.googlesyndication.com` until the form is answered (the form's own traffic comes from `fundingchoicesmessages.google.com`). Release builds: confirm there is no ad request on the Export sheet before P5-02 exists.
 
 ### Known limits
-- A stall is not retried by itself (an ordinary network error is, twice); the user's Try again is the retry. The sound downloads keep their own rule (15 s, retried twice).
-- The sweep runs when the first template files are asked for (the `TemplateAssets` singleton), not at app start, so a phone that never opens Templates never trims; the files only grow when Templates are opened.
-- If a trim takes a template's files after its screen showed Ready, Open in editor fetches them again once (a short wait); only a failed second fetch shows the existing error.
-- The hand-check builds trim at 24 MB; the benchmark build is one of them, so offline templates there are fewer than in a release build.
+- Consent regions: collection stays off until P5-04 (consent mode).
+- A form that takes long to load keeps the Region sheet waiting (no cap once the form is loading).
+- The ads SDK adds the `AD_ID` and ad-services permissions: declare advertising ID in Play Console.
