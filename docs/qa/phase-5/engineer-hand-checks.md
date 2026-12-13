@@ -18,7 +18,7 @@ adb logcat -s MemixAds:* MemixAnalytics:* ConsentGate:*
 ```
 1. Home appears at once; within about a second Google's form shows over it. The Region sheet is not visible behind or over it.
 2. Answer the form. The Region sheet rises (first launch) with only `region_first_hint` (no analytics line: inside a consent region). Continue.
-3. Logcat: `MemixAds: MobileAds.initialize` appears only after the form is answered with consent for ads (or after "Manage" with ads allowed); never before. `MemixAnalytics: collection off` stays (P5-04 turns consent mode on).
+3. Logcat: `MemixAds: MobileAds.initialize` appears only after the form is answered with consent for ads (or after "Manage" with ads allowed); never before. `MemixAnalytics: collection off` until the answer; then see P5-04 below (accept turns it on).
 4. Force-stop and start from the icon (no extras): the geography is kept, the form does not show again (answer saved).
 5. A real phone set to an EEA region (and a network there) shows the form with no extras.
 Needs the AdMob GDPR message published for the test app id, which Google's sample setup provides; if no form shows, check that the device logs `ConsentInformation` errors.
@@ -53,9 +53,69 @@ Throttled network (Android Studio emulator network speed "GSM" or a slow hotspot
 Designer's 8 device states (`docs/ux/reviews/P5-01/REVIEW.md`, "States QA must see"): (1) `first-launch-eea` incl. throttled; (2) `first-launch-outside` with the Hindi notice; (3) `first-launch-offline`; (4) About outside (on then off), EEA, "Opening...", failed toast (check the toast shadow), bold switch title; (5) Home top row en 100%, es/pt/hi 200%, TalkBack name and focus return; (6) About hi and es at 200% scrolls, TalkBack order; (7) policy row absent without URL, present with an `https://` URL, opens the browser, failure toast; (8) 360 dp screenshots saved to `docs/ux/reviews/P5-01/`.
 
 ### Known limits
-- Consent regions: collection stays off until P5-04 (consent mode).
+- Consent regions: analytics follows the form's answer since P5-04 (section below).
 - Once the form is on screen the Region sheet waits for it with no cap; while it only loads, the 3 s cap applies.
 - The ads SDK adds the `AD_ID` and ad-services permissions: declare advertising ID in Play Console.
 
 ### Desktop renders
 `docs/ux/reviews/P5-01/` (360 dp wide at 3x, JVM render harness, not a device): About sheet (switch on and off, Privacy choices, Opening..., failed toast, no policy, Spanish and Hindi at 200%), Home top row (en 100%, es, pt, hi at 200%), Region sheet first run with and without the analytics line (en, es, hi, pt). Not covered by renders: Google's own form, TalkBack, the real device.
+
+## P5-04 · Every analytics event, consent mode
+
+Audit table (every PRD event, params, where it fires): `docs/qa/phase-5/analytics-audit.md`. Design: `docs/TECHNICAL_DESIGN.md` -> Analytics and consent mode. The application id is `app.memix` in every build type (no debug suffix).
+
+### 0. What was checked without a device
+
+A JVM harness (not in the repo; it compiled `:core:model` and `:core:domain` and ran the real `ConsentGate` and `analyticsCollectionAllowed` against fakes): 29 checks, all pass. Rule table (outside the regions, unknown, form pending, accepted, each purpose missing, no TCF keys, switch off), the gate (held `onboarding_complete` sent after accept and after outside-region resolution, dropped after decline and with the switch off, collection on before the event, withdrawal and re-grant flip collection, a returning person is on at start), and Firebase's limits over 363 event shapes. Not run on a device or against Firebase.
+
+### 1. Set up DebugView (once per phone or emulator)
+
+Needs the owner's real `androidApp/google-services.json` (the CI placeholder has fake values: events would go nowhere) and a debug or benchmark build.
+
+```sh
+./gradlew :androidApp:installDebug
+adb shell setprop debug.firebase.analytics.app app.memix
+adb logcat -s MemixAnalytics:*
+```
+Open Firebase console -> Analytics -> DebugView and pick the device. Turn it off afterwards with `adb shell setprop debug.firebase.analytics.app .none.`. Every event also prints in logcat as `MemixAnalytics: <name> {params}` even while collection is off; only DebugView shows what really reached Firebase. A line `MemixAnalytics: <event>: ...` with a warning level means a parameter broke a Firebase limit: report it.
+
+### 2. Outside the consent regions: every event reaches DebugView
+
+```sh
+adb shell am start -S -n app.memix/.android.MainActivity --es memix.consentGeography off --ez memix.consentReset true
+```
+1. Logcat shows `collection on` within a second of start. Confirm the Region sheet: DebugView shows `onboarding_complete` with `language` and `region` (it was held until the region was known).
+2. Walk the table in `analytics-audit.md` top to bottom, one event at a time (create a video meme from the gallery, add a sound, add text, Export, cancel one export, photo editor export, a template card tap, a sound search, report a sound, import a My sound, a sticker import, Share). Each should appear in DebugView with the params listed. Tick them off in the table.
+3. Open every event's params in DebugView: no caption text, file name, path, search text or note anywhere. `value`, `font`, `filter`, `sound_id` and `template_id` hold ids or fixed words only.
+4. About -> turn "Share usage statistics" off: logcat `collection off` at once; do a few edits: nothing new in DebugView. Turn it on: events resume.
+
+### 3. EEA, UK, Switzerland: accept
+
+```sh
+adb shell am start -S -n app.memix/.android.MainActivity --es memix.consentGeography eea --ez memix.consentReset true
+```
+1. Before answering Google's form: logcat `collection off`; DebugView shows nothing new (no `first_open`, no `session_start`, no events).
+2. Tap the consent button (all purposes): logcat `collection on`; the Region sheet rises, Continue: `onboarding_complete` appears in DebugView.
+3. Edit something and export: events appear. Force-stop and start again (no extras): `collection on` at start, events flow, the form does not return.
+
+### 4. EEA: decline and partial answers
+
+Reset hook again with `eea`.
+1. In the form choose "Manage options" and turn every purpose off (or use the decline button if the form has one), confirm. Logcat stays `collection off`. Region sheet Continue: no `onboarding_complete` in DebugView, ever. Edits and exports: nothing in DebugView.
+2. Reset, then allow only purpose 1 (store and access) and decline the others: still off. Allow 1, 8 and 10 (measure content performance, develop and improve services): on.
+3. About -> Privacy choices: change the answer from yes to no: logcat `collection off` at once and DebugView goes quiet; change it back: on again.
+
+### 5. Offline first launch, EEA
+
+Airplane mode, reset hook, `eea`: the status stays unknown; nothing in DebugView. Confirm the Region sheet: `onboarding_complete` is held. Network back, restart: form shows; accept; the held event is lost with the old process (known limit), later events flow.
+
+### 6. No personal data in params
+
+For `tool_use` set up a caption with the text "SECRET-TEXT-123", a sound search "SECRET-SEARCH", a My sound named "SECRET-NAME" and a report note "SECRET-NOTE". Search DebugView and `adb logcat -s MemixAnalytics:*` for "SECRET": no hit.
+
+### Known limits
+- A held `onboarding_complete` is kept in memory only: a person who closes the app before answering the form never sends it.
+- US states with a privacy notice but no TCF keys count as not consented, so analytics stay off there until the form is answered with TCF.
+- Events logged while collection is off are dropped, not queued, so the first seconds of an EEA person's first session are never seen.
+- The SDK's own automatic events (`first_open`, `session_start`, `screen_view`, `user_engagement`) follow the same switch.
+- Not verified against live Firebase: the "dropped, not queued" behavior and consent persistence are Google's guidance; step 3.1 is the check.

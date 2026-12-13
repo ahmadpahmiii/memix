@@ -58,7 +58,7 @@ Every value comes from a fixed list or a number; none from user input.
 | `time_ms`, `size_mb`, `length_s`, `duration_ms`, `fps`, `resolution`, `progress`, `count`, `results`, `clip_s` | numbers | No |
 | Typed captions, sound search text, report notes, file names, pack names | never put in a param | n/a |
 
-Firebase limits (40-character names, 100-character values, 25 parameters, names of letters, digits and `_`, no `firebase_`, `google_`, `ga_` prefix): checked by `limitProblems()` (`AnalyticsLimits.kt`) for every `EditorTool` value on both editors with worst-case values, every enum-backed value and the longest numbers. 25 distinct event names in total, far under Firebase's 500. Debug builds also run it on every event and print a warning with the tag `MemixAnalytics`; a warning there means a new event broke a limit.
+Firebase limits (40-character names, 100-character values, 25 parameters, names of letters, digits and `_`, no `firebase_`, `google_`, `ga_` prefix): checked by `limitProblems()` (`AnalyticsLimits.kt`) in a throwaway JVM harness (not in the repo) over 363 event shapes: every `EditorTool` value on both editors with worst-case parameters, every enum-backed value and the longest numbers. All pass. 18 distinct event names fire today (19 with `watermark_removed`), far under Firebase's 500. Not covered: the length of a catalog id (`sound_id`, `template_id`, `pack_id`) that arrives from the server; Firebase cuts a value at 100 characters. Debug builds also run it on every event and print a warning with the tag `MemixAnalytics`; a warning there means a new event broke a limit.
 
 ## What consent changes for QA
 
