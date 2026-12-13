@@ -8,7 +8,7 @@ Spec: `docs/ux/specs/P5-01-consent-privacy-and-about.md`. Design notes: `docs/TE
 
 ### 0. What was checked without a device
 
-A JVM harness (not in the repo; it compiled `:core:model` and `:core:domain` and ran `ConsentGate` against fakes): 40 checks, all pass. Covered: the collection rule; a fast check outside the regions (no form, ads start once, collection on); a fast "required" (form first, the Region sheet waits past the cap until the form closes, ads only after the answer); a slow check (Region sheet rises at 3 s, form held until Continue); a form held while off Home; an offline check (settled, no ads, no form); the held `onboarding_complete` (sent once when allowed, dropped when the switch is off or consent is refused, sent at once when known from the last run); switch on/off following; a returning person's ads starting from the saved answer; the four Privacy choices paths; the About row and Region notice use cases. Built: `assembleDebug`, `lint`, `compileCommonMainKotlinMetadata`, `:core:data:verifySqlDelightMigration`, `bundleRelease` with the skip flags.
+A JVM harness (not in the repo; it compiled `:core:model` and `:core:domain` and ran `ConsentGate` against fakes): 41 checks, all pass. Covered: the collection rule; a fast check outside the regions (no form, ads start once, collection on); a fast "required" (form first, the Region sheet waits past the cap until the form closes, ads only after the answer); a slow check (Region sheet rises at 3 s, form held until Continue); a form held while off Home; an offline check (settled, no ads, no form); the held `onboarding_complete` (sent once when allowed, dropped when the switch is off or consent is refused, sent at once when known from the last run); switch on/off following; a returning person's ads starting from the saved answer; the four Privacy choices paths; the About row and Region notice use cases. Built: `assembleDebug`, `lint`, `compileCommonMainKotlinMetadata`, `:core:data:verifySqlDelightMigration`, `bundleRelease` with the skip flags.
 
 ### 1. EEA form on a device (Done when)
 
@@ -50,3 +50,6 @@ With the reset hook, EEA geography, and the form left open: `adb logcat | grep -
 - Consent regions: collection stays off until P5-04 (consent mode).
 - A form that takes long to load keeps the Region sheet waiting (no cap once the form is loading).
 - The ads SDK adds the `AD_ID` and ad-services permissions: declare advertising ID in Play Console.
+
+### Desktop renders
+`docs/ux/reviews/P5-01/` (360 dp wide at 3x, JVM render harness, not a device): About sheet (switch on and off, Privacy choices, Opening..., failed toast, no policy, Spanish and Hindi at 200%), Home top row (en 100%, es, pt, hi at 200%), Region sheet first run with and without the analytics line (en, es, hi, pt). Not covered by renders: Google's own form, TalkBack, the real device.
