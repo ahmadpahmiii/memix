@@ -16,8 +16,16 @@ interface UsageStatistics {
 }
 
 /**
- * Whether analytics may collect: outside the consent regions the switch decides; inside them (or while the region is not
- * known) nothing is collected until P5-04 reads the person's answer into Firebase consent mode.
+ * Whether analytics may collect (spec P5-01 → Analytics, P5-04): never while the switch is off, whatever the region said.
+ * Outside the consent regions the switch alone decides (on by default). Inside them nothing is collected until the person
+ * has answered, and then only when the answer consented to analytics ([TcfChoices.grantsAnalytics]). An answer that left no
+ * TCF keys counts as no consent. While the region is not known nothing is collected.
  */
-fun analyticsCollectionAllowed(state: ConsentState, statisticsOn: Boolean): Boolean =
-    statisticsOn && state.isOutsideConsentRegions
+fun analyticsCollectionAllowed(state: ConsentState, statisticsOn: Boolean): Boolean {
+    if (!statisticsOn) return false
+    return when (state.status) {
+        ConsentStatus.NotRequired -> true
+        ConsentStatus.Obtained -> state.tcf?.let { !it.gdprApplies || it.grantsAnalytics } ?: false
+        ConsentStatus.Required, ConsentStatus.Unknown -> false
+    }
+}

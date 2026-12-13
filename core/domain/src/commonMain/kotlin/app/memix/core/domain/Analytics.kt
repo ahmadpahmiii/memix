@@ -14,16 +14,18 @@ import kotlin.math.roundToLong
 /**
  * Product analytics (Firebase Analytics on Android). Implemented in :platform:services.
  *
- * Events carry no personal data: no file names, URIs, text the user typed or ids of their media. Collection
- * follows the user's consent choice ([app.memix.core.domain.consent.ConsentGate] switches it, P5-01), so callers log every
+ * Events carry no personal data: no file names, URIs, text the user typed or ids of their media. Parameters stay within
+ * Firebase's limits (40-character names, 100-character values, 25 parameters: [limitProblems]). Collection follows the
+ * user's consent choice ([app.memix.core.domain.consent.ConsentGate] switches it, P5-01 and P5-04), so callers log every
  * event and never check consent themselves. Safe to call from any thread; it never blocks.
  */
 interface Analytics {
     fun log(event: AnalyticsEvent)
 
     /**
-     * Turns collection on or off (P5-01). Off by default until the consent gate decides ([app.memix.core.domain.consent.ConsentGate]);
-     * while off, [log] does nothing visible. Crash reports are separate and stay on.
+     * Turns collection on or off (P5-01, P5-04) as one decision: on grants the analytics consent and starts collecting, off
+     * denies it and stops. Off by default until the consent gate decides ([app.memix.core.domain.consent.ConsentGate]); while
+     * off, an event passed to [log] is dropped, not kept for later. Crash reports are separate and stay on.
      */
     fun setCollectionEnabled(enabled: Boolean)
 }

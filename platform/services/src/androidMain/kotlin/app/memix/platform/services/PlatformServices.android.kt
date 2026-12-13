@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.util.Log
 import app.memix.core.domain.Analytics
 import app.memix.core.domain.AnalyticsEvent
+import app.memix.core.domain.limitProblems
 import app.memix.core.domain.AppConfig
 import app.memix.core.domain.AppError
 import app.memix.core.domain.DeviceRegion
@@ -32,6 +33,7 @@ import app.memix.core.domain.video.ExportForeground
 import app.memix.core.model.AppLanguage
 import com.google.android.gms.tasks.Task
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.analytics.FirebaseAnalytics.ConsentStatus
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import java.io.IOException
@@ -92,9 +94,12 @@ private class AndroidLogger : Logger {
 }
 
 /**
- * Firebase Analytics. The manifest keeps collection off until the consent gate turns it on (P5-01, P5-04); until then
- * Firebase doesn't collect what is logged here. Debug builds also print each event to logcat (tag MemixAnalytics), so
- * a hand check can see it fire while collection is off; events carry no personal data.
+ * Firebase Analytics with Google consent mode (P5-04). The manifest starts with collection off and every consent type denied
+ * (`google_analytics_default_allow_*`), so nothing is collected before the consent gate decides. [setCollectionEnabled] then
+ * sets the analytics consent and the collection switch together. The three ad consent types are never set here: the SDK reads
+ * them from the TCF keys Google's form wrote, so they follow the form. Debug builds also print each event to logcat (tag
+ * MemixAnalytics), with any breach of Firebase's limits, so a hand check can see it fire while collection is off; events carry
+ * no personal data.
  */
 private class FirebaseAnalyticsLogger(private val context: Context) : Analytics {
     // Fetched on the first event, not when the import screen's ViewModel is built during app start.
@@ -110,13 +115,28 @@ private class FirebaseAnalyticsLogger(private val context: Context) : Analytics 
         val params = Bundle()
         event.params.forEach { (key, value) -> params.putString(key, value) }
         firebase.logEvent(event.name, params)
-        if (isDebugBuild) Log.d(ANALYTICS_TAG, "${event.name} ${event.params}")
+        if (isDebugBuild) logForHandCheck(event)
     }
 
     // Crashlytics has its own switch and stays on: the "Share usage statistics" switch covers analytics only (spec P5-01).
+    // Both calls queue on Firebase's own thread in this order: consent is granted before collection starts, and collection
+    // stops before consent is denied, so no event can fall between the two. With collection off an event is dropped, not
+    // kept (no pings leave the phone), which is why no event is logged before the answer.
     override fun setCollectionEnabled(enabled: Boolean) {
-        firebase.setAnalyticsCollectionEnabled(enabled)
+        val consent = mapOf(FirebaseAnalytics.ConsentType.ANALYTICS_STORAGE to if (enabled) ConsentStatus.GRANTED else ConsentStatus.DENIED)
+        if (enabled) {
+            firebase.setConsent(consent)
+            firebase.setAnalyticsCollectionEnabled(true)
+        } else {
+            firebase.setAnalyticsCollectionEnabled(false)
+            firebase.setConsent(consent)
+        }
         if (isDebugBuild) Log.d(ANALYTICS_TAG, "collection ${if (enabled) "on" else "off"}")
+    }
+
+    private fun logForHandCheck(event: AnalyticsEvent) {
+        Log.d(ANALYTICS_TAG, "${event.name} ${event.params}")
+        event.limitProblems().forEach { Log.w(ANALYTICS_TAG, "${event.name}: $it") }
     }
 
     private companion object {

@@ -38,7 +38,7 @@ enum class ConsentPhase {
  *   while Home is not free (an editor opened) waits for Home, so two overlays never stack and it never shows over an editor.
  * - **Ads:** [Ads.initialize] runs the first time the SDK says ads may be requested, never before.
  * - **Analytics:** collection follows [analyticsCollectionAllowed] and is switched whenever the SDK's answer or the
- *   statistics switch changes.
+ *   statistics switch changes. Inside the consent regions that is the person's answer to Google's form (P5-04).
  */
 class ConsentGate(
     private val consent: AdsConsent,
@@ -105,8 +105,9 @@ class ConsentGate(
     }
 
     /**
-     * Logs [event] now when the region is known; otherwise holds it (one event only, `onboarding_complete`) until the SDK
-     * answers, then sends it if analytics may collect and drops it if not (spec P5-01 → Analytics).
+     * Logs [event] now when the region is known and, inside a consent region, answered; otherwise holds it (one event only,
+     * `onboarding_complete`) until the answer comes, then sends it if analytics may collect and drops it if not (spec P5-01 →
+     * Analytics, P5-04). A held event that never gets an answer is lost with the process: it is not saved.
      */
     fun logWhenRegionKnown(event: AnalyticsEvent) {
         heldEvent.value = event
@@ -161,7 +162,7 @@ class ConsentGate(
                     applied = allowed
                 }
                 // Only from here, after the switch above has run, so the held event is never sent into a collection that is still off.
-                if (held != null && state.status != ConsentStatus.Unknown && heldEvent.compareAndSet(held, null) && allowed) analytics.log(held)
+                if (held != null && state.status.isAnswered && heldEvent.compareAndSet(held, null) && allowed) analytics.log(held)
             }
     }
 

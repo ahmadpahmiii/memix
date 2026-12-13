@@ -9,6 +9,7 @@ import app.memix.core.domain.consent.ConsentState
 import app.memix.core.domain.consent.ConsentStatus
 import app.memix.core.domain.consent.FormEnd
 import app.memix.core.domain.consent.PrivacyOptionsRequirement
+import app.memix.core.domain.consent.TcfChoices
 import com.google.android.ump.ConsentForm
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentInformation.PrivacyOptionsRequirementStatus
@@ -149,7 +150,17 @@ internal class AndroidAdsConsent(
             PrivacyOptionsRequirementStatus.NOT_REQUIRED -> PrivacyOptionsRequirement.NotRequired
             PrivacyOptionsRequirementStatus.UNKNOWN -> PrivacyOptionsRequirement.Unknown
         },
+        tcf = readTcfChoices(),
     )
+
+    // The form writes the IAB TCF keys into the app's default preferences (`<package>_preferences`, where Firebase reads them too).
+    // The file is already in memory once [loadSavedAnswer] has run, so this does no disk work on the main thread.
+    private fun readTcfChoices(): TcfChoices? {
+        val saved = context.getSharedPreferences("${context.packageName}_preferences", Context.MODE_PRIVATE).all
+        val purposes = saved[TCF_PURPOSE_CONSENTS] as? String ?: return null
+        val applies = (saved[TCF_GDPR_APPLIES] as? Number)?.toInt() == 1
+        return TcfChoices(gdprApplies = applies, purposeConsents = purposes)
+    }
 
     private fun FormError.asFailure(): Outcome.Failure = Outcome.Failure(
         if (errorCode == FormError.ErrorCode.INTERNET_ERROR) AppError.Offline else AppError.Unexpected(IllegalStateException("UMP $errorCode: $message")),
@@ -157,6 +168,8 @@ internal class AndroidAdsConsent(
 
     private companion object {
         const val SCREEN_ATTEMPTS = 2
+        const val TCF_PURPOSE_CONSENTS = "IABTCF_PurposeConsents"
+        const val TCF_GDPR_APPLIES = "IABTCF_gdprApplies"
         val NO_SCREEN = Outcome.Failure(AppError.Unexpected(IllegalStateException("No screen to show the consent form on")))
         val SCREEN_LOST = Outcome.Failure(AppError.Unexpected(IllegalStateException("The screen was closed during the consent call")))
         val NO_FORM = Outcome.Failure(AppError.Unexpected(IllegalStateException("No consent form is loaded")))
