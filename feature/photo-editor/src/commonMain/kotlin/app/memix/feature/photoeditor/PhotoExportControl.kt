@@ -112,8 +112,12 @@ internal class PhotoExportControl(
         if (!export.start(project, sheet.settings, action)) host.updateUiState { it.copy(exportSheet = sheet) }
     }
 
+    /** The editor is being left: an ad still loading must not come up later (P5-02). */
+    fun release() = watermark.sheetClosed()
+
     private fun close() {
         refreshing?.cancel()
+        watermark.sheetClosed()
         // Cancelling shows "Export stopped." from the use case's state; the sheet is gone either way.
         export.cancel()
         host.updateUiState { it.copy(exportSheet = null) }

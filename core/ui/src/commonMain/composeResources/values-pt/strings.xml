@@ -272,7 +272,7 @@
     <string name="watermark_ad_body_photo">Assista a um anúncio curto para removê-la desta imagem</string>
     <string name="watermark_remove">Remover</string>
     <string name="watermark_remove_a11y">Remover a marca d'água assistindo a um anúncio</string>
-    <string name="watermark_loading">Carregando anúncio…</string>
+    <string name="watermark_loading">Carregando…</string>
     <string name="watermark_done_title">Sem marca d'água nesta exportação</string>
     <string name="watermark_done_title_photo">Sem marca d'água nesta imagem</string>
     <string name="watermark_done_body">Só desta vez. A próxima exportação a terá novamente.</string>
@@ -280,5 +280,4 @@
     <string name="watermark_nofill">Nenhum anúncio disponível agora. Tente em um minuto ou exporte com a marca d'água.</string>
     <string name="watermark_offline">Você está offline. Conecte-se à internet para assistir a um anúncio ou exporte com a marca d'água.</string>
     <string name="watermark_retry">Tentar de novo</string>
-    <string name="watermark_removed_a11y">Marca d'água removida desta exportação</string>
 </resources>

@@ -196,6 +196,7 @@ class VideoEditorViewModel(
         addCloseable(AutoCloseable { beats.endRun() })
         addCloseable(AutoCloseable { preview?.close() })
         addCloseable(AutoCloseable { voiceoverControl.release() })
+        addCloseable(AutoCloseable { exportSheet.release() })
         addCloseable(greenScreen)
         addCloseable(cutOut)
         addCloseable(looks)

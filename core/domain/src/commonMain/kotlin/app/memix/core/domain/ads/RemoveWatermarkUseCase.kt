@@ -20,6 +20,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,14 +30,17 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The rewarded ad behind the Export sheets' "Remove" (P5-02): preloads when a sheet opens, shows on the person's tap, and holds
  * the reward in [WatermarkReward] until one export uses it. One per process, in the app's scope, so the ad outlives a rotation
  * and a reward earned just as the screen is rebuilt is never lost. Both editors read [state]; only one sheet is open at a time.
  *
- * Rules (spec P5-02 → Rules): the ad starts only from [remove]; never while an export runs; never at sheet open (only a silent
- * request); a request at most every [retryWindow]; the load is waited for at most [loadWait] after a tap.
+ * Rules (spec P5-02 → Rules): the ad starts only from [remove]; never at sheet open (only a silent request); a request at most every
+ * [retryWindow]; the load is waited for at most [loadWait] after a tap. Never while an export runs: an attempt that has not yet put the
+ * ad on screen (waiting out the retry window, the connection check, the consent form, the load) is cancelled when a video or photo
+ * export starts and by [sheetClosed]; once the ad is up it is left alone.
  * Calls come from the main thread. Ad-layer failures never throw out of here.
  */
 class RemoveWatermarkUseCase(
@@ -54,11 +59,23 @@ class RemoveWatermarkUseCase(
 ) {
     // What the last attempt left behind (Loading, ClosedEarly, ...); the reward overrides it with Done.
     private val attempt = MutableStateFlow(WatermarkAdState.Available)
+    private var attemptJob: Job? = null
     private var lastRequestAt: TimeMark? = null
+
+    // True from the moment the ad is handed to the screen: from then on it is not cancelled (its reward must land).
+    private var adUp = false
 
     /** The row's state: [WatermarkAdState.Done] while a reward is held, else how the last attempt ended. */
     val state: StateFlow<WatermarkAdState> = combine(reward.held, attempt) { held, last -> if (held) WatermarkAdState.Done else last }
         .stateIn(scope, SharingStarted.Eagerly, WatermarkAdState.Available)
+
+    init {
+        // An export starting ends an attempt that is still loading or asking, so no ad can come up over it.
+        scope.launch {
+            combine(videoExport.state, photoExport.state) { video, photo -> video is ExportJobState.Running || photo is PhotoExportState.Running }
+                .collect { running -> if (running) cancelAttemptBeforeAd() }
+        }
+    }
 
     /**
      * A sheet with the row opened: forgets an old "ended early" or "no ad" line and asks for an ad silently, so it is ready on
@@ -78,11 +95,25 @@ class RemoveWatermarkUseCase(
         }
     }
 
+    /** The sheet closed or the editor was left: an attempt that has not put the ad on screen yet ends, so it cannot come up later over something else. */
+    fun sheetClosed() = cancelAttemptBeforeAd()
+
     /** Remove, Try again: shows the ad. Does nothing while one attempt runs, while a reward is held or while an export runs. */
     fun remove(editor: ProjectType) {
         if (reward.held.value || isAttempting() || isExporting()) return
         attempt.value = WatermarkAdState.Loading
-        scope.launch { attempt.value = attemptRemoval(editor) }
+        adUp = false
+        attemptJob = scope.launch {
+            // A cancel has already put the row back to Available; nothing is written after it.
+            attempt.value = attemptRemoval(editor)
+        }
+    }
+
+    private fun cancelAttemptBeforeAd() {
+        if (adUp || !isAttempting()) return
+        logger.debug(TAG, "rewarded: attempt cancelled before the ad came up")
+        attemptJob?.cancel()
+        attempt.value = WatermarkAdState.Available
     }
 
     private suspend fun attemptRemoval(editor: ProjectType): WatermarkAdState {
@@ -92,23 +123,27 @@ class RemoveWatermarkUseCase(
             // The check is instant and says more than a failed request would (spec → Notes: Offline vs No fill).
             if (!network.observeOnline().first()) return WatermarkAdState.Offline
             if (!consentGate.askForAdsConsent()) return WatermarkAdState.NoFill
-            // The export may have started while the consent form or the connection check was up.
+            if (!ads.awaitRewardedAd(loadWait)) return WatermarkAdState.NoFill
+            // Last look before the screen is handed over: an export may have started while the ad loaded.
             if (isExporting()) return WatermarkAdState.Available
-            return when (ads.showRewarded(loadWait)) {
-                RewardedOutcome.Earned -> {
-                    reward.grant()
-                    analytics.log(AnalyticsEvent.WatermarkRemoved(editor))
-                    WatermarkAdState.Available
-                }
-                RewardedOutcome.ClosedEarly -> WatermarkAdState.ClosedEarly
-                RewardedOutcome.NoFill -> WatermarkAdState.NoFill
-            }
+            adUp = true
+            return withContext(NonCancellable) { showAndGrant(editor) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             logger.error(TAG, "rewarded: show failed", e)
             return WatermarkAdState.NoFill
         }
+    }
+
+    private suspend fun showAndGrant(editor: ProjectType): WatermarkAdState = when (ads.showRewarded()) {
+        RewardedOutcome.Earned -> {
+            reward.grant()
+            analytics.log(AnalyticsEvent.WatermarkRemoved(editor))
+            WatermarkAdState.Available
+        }
+        RewardedOutcome.ClosedEarly -> WatermarkAdState.ClosedEarly
+        RewardedOutcome.NoFill -> WatermarkAdState.NoFill
     }
 
     // Taps inside the window keep the "Loading ad…" label and wait for the rest of it, so a person tapping Try again cannot flood the SDK.

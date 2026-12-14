@@ -231,8 +231,17 @@ Same states with "picture" lines. Save and Copy each spend it: earn, Copy (toast
 - **Consent unanswered** (`--es memix.consentGeography eea` before answering): Remove shows Google's form first, then the ad; declining everything: the row looks like Available, the ad (limited) shows with no extra copy; closing the form with no answer: No fill.
 - **Reopen:** a Closed early or No fill line is gone when the sheet opens again; a silent request runs.
 
+### 5b. Ad must not come up over an export, two exports at once
+- **Remove, then Export within 2 s** (slow the network so Loading lasts a few seconds): tap Remove, then Export video (or Save, Copy). The Exporting screen or Saving state shows and no ad ever appears; logcat `attempt cancelled before the ad came up`. Back on the sheet afterwards the row is Available.
+- **Remove, then close the sheet or leave the editor** while it says Loading: no ad appears later over Home or another screen.
+- **Remove, then consent form up, then Export** (EEA, unanswered): same.
+- **Two exports at once:** earn the reward, start a video export, go back to the editor's photo draft (or the other way) and Save: only the first export is mark-free; the second has the mark. Cancel the first: the reward is back, and the next export is mark-free.
+
 ### 6. No ad anywhere else
 Nothing shows when the sheet opens, in the editor, on the Exporting screen or while a photo saves. `rewarded: loading` never appears while an export runs.
+
+### 7b. Designer's device states (docs/ux/reviews/P5-02/REVIEW.md)
+1. Available in video and photo ("picture"). 2. Loading ad on a slow network (TalkBack speaks it), then the ad, then Done with a 20 dp check. 3. Closed early. 4. No fill and Offline. 5. Done then export: no mark; the next has it; cancel keeps the reward. 6. TalkBack after the ad closes: where focus lands, and that Done reads the title and "Only this time..." line; if focus lands on nothing, add a focus requester on the Done column. 7. Photo Saving: row gone, Copy and Save do not jump. 8. es and hi at 200% font: row wrapped, button under the text and lined up with it, Export reachable. 9. No interstitial straight after a rewarded export; no ad anywhere else.
 
 ### 7. Debug hooks
 `--es memix.watermarkReward grant` and `clear` (debug and benchmark only): logcat `Watermark reward debug: grant, held true`.
@@ -242,7 +251,6 @@ Device shots to replace the desktop renders: Available (video and photo), Loadin
 
 ### Known limits
 - The Done title is not given accessibility focus when the ad closes (the live region announces it); no programmatic focus call exists in common Compose code.
-- The check icon is 16 dp (`icon-small`); the spec says 20 and no 20 dp token exists (designer).
 - An ad that shows later than 5 s after the tap counts as No fill and earns nothing.
 - The photo sheet's row disappears while Saving, so the sheet shortens for a second or two (as the spec says).
 - iOS: `NoAds` (TODO(P7-08)).

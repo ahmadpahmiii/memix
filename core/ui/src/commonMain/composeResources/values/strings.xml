@@ -283,5 +283,4 @@
     <string name="watermark_nofill">No ad is available right now. Try again in a minute, or export with the watermark.</string>
     <string name="watermark_offline">You're offline. Connect to the internet to watch an ad, or export with the watermark.</string>
     <string name="watermark_retry">Try again</string>
-    <string name="watermark_removed_a11y">Watermark removed from this export</string>
 </resources>

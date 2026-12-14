@@ -55,7 +55,6 @@ import memix.core.ui.generated.resources.watermark_nofill
 import memix.core.ui.generated.resources.watermark_offline
 import memix.core.ui.generated.resources.watermark_remove
 import memix.core.ui.generated.resources.watermark_remove_a11y
-import memix.core.ui.generated.resources.watermark_removed_a11y
 import memix.core.ui.generated.resources.watermark_retry
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -110,17 +109,13 @@ private fun RowText(state: WatermarkAdState, photo: Boolean) {
         },
     )
     val line = stringResource(lineOf(state, photo))
-    val removed = stringResource(Res.string.watermark_removed_a11y)
-    // One merged node, a polite live region: a state change is spoken without taking focus. Done says it plainly.
+    // One merged node, a polite live region: a state change is spoken without taking focus (title, then the line).
     Column(
-        Modifier.semantics(mergeDescendants = true) {
-            liveRegion = LiveRegionMode.Polite
-            if (done) contentDescription = removed
-        },
+        Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         verticalArrangement = Arrangement.spacedBy(MemixSpacing.space1),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space2), verticalAlignment = Alignment.CenterVertically) {
-            if (done) Icon(MemixIcons.Check, null, MemixColors.success, size = MemixSize.iconSmall)
+            if (done) Icon(MemixIcons.Check, null, MemixColors.success, size = MemixSize.iconMedium)
             Text(title, MemixTheme.type.bodyStrong)
         }
         Text(line, MemixTheme.type.label, color = MemixColors.textSecondary)
@@ -140,7 +135,11 @@ private fun lineOf(state: WatermarkAdState, photo: Boolean): StringResource = wh
 private fun actionOf(state: WatermarkAdState, photo: Boolean, onRemove: () -> Unit): (@Composable () -> Unit)? = when (state) {
     WatermarkAdState.Done -> null
     WatermarkAdState.Loading -> {
-        { Button(stringResource(Res.string.watermark_loading), onRemove, variant = ButtonVariant.Quiet, leadingIcon = MemixIcons.Play, busy = true) }
+        { Button(
+                stringResource(Res.string.watermark_loading), onRemove,
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                ButtonVariant.Quiet, MemixIcons.Play, busy = true,
+            ) }
     }
     WatermarkAdState.Available, WatermarkAdState.ClosedEarly -> {
         { RowButton(Res.string.watermark_remove, MemixIcons.Play, onRemove, spokenName = Res.string.watermark_remove_a11y) }
@@ -173,6 +172,7 @@ private fun TextBesideAction(text: @Composable () -> Unit, action: (@Composable 
     Layout({ text(); action() }, Modifier.fillMaxWidth()) { measurables, constraints ->
         val width = constraints.maxWidth
         val gapPx = gap.roundToPx()
+        val sidePaddingPx = MemixSpacing.space2.roundToPx()
         val button = measurables[1].measure(Constraints(maxWidth = width))
         val textWidthBeside = width - button.width - gapPx
         if (textWidthBeside >= width * MIN_TEXT_SHARE) {
@@ -186,7 +186,8 @@ private fun TextBesideAction(text: @Composable () -> Unit, action: (@Composable 
             val body = measurables[0].measure(Constraints(maxWidth = width))
             layout(width, body.height + button.height) {
                 body.place(0, 0)
-                button.place(0, body.height)
+                // The Quiet button's own side padding is taken back, so its icon lines up with the text above.
+                button.place(-sidePaddingPx, body.height)
             }
         }
     }

@@ -16,7 +16,7 @@ class WatermarkRewardHook : KoinComponent {
     fun run(action: String) {
         when (action) {
             "grant" -> reward.grant()
-            "clear" -> reward.spend()
+            "clear" -> reward.clear()
             else -> return logger.debug(TAG, "memix.watermarkReward: '$action' is not grant or clear")
         }
         logger.debug(TAG, "Watermark reward debug: $action, held ${reward.held.value}")

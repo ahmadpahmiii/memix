@@ -77,13 +77,20 @@ interface Ads {
     suspend fun preloadRewarded()
 
     /**
-     * Shows a rewarded ad over the screen, from the person's own tap, and returns when it is closed. When none is loaded it
-     * asks for one and waits at most [loadWait] for it to arrive. Never throws except for cancellation.
+     * Makes sure a rewarded ad is loaded: asks for one when none is loaded or on its way, and waits at most [loadWait] for it. True when one
+     * is ready for [showRewarded]. Shows nothing, so a caller may stop waiting (cancel) at any time.
+     */
+    suspend fun awaitRewardedAd(loadWait: Duration): Boolean
+
+    /**
+     * Shows the loaded rewarded ad over the screen, from the person's own tap, and returns when it is closed. Once called it is not
+     * to be cancelled: the ad is up. [RewardedOutcome.NoFill] at once when none is loaded or the app is not in front. Never throws except
+     * for cancellation.
      *
      * [RewardedOutcome.Earned] only when the SDK granted the reward before the ad closed; the SDK has no other "completed" signal.
      * One ad is shown once.
      */
-    suspend fun showRewarded(loadWait: Duration): RewardedOutcome
+    suspend fun showRewarded(): RewardedOutcome
 }
 
 /** How [Ads.showRewarded] ended. */

@@ -51,12 +51,12 @@ class ExportVideoUseCase(
      * Starts exporting [project] at [choice] into the gallery, from the user's tap. False when an export is already
      * running, or Android refused to keep it alive (then [state] says so).
      *
-     * The job goes out without the mark when a rewarded ad's reward is held at this moment (P5-02). The reward is spent only
-     * when this job finishes ([finishDone]); a failed or cancelled job leaves it, and Try again starts a new job that reads it again.
+     * The job goes out without the mark when it can claim a rewarded ad's reward at this moment (P5-02). The reward is spent only
+     * when this job finishes ([finishDone]); a failed or cancelled job gives the claim back ([releaseReward]), and Try again starts a new job that claims it again.
      */
     fun start(project: Project, choice: ExportChoice): Boolean {
         if (state.value is ExportJobState.Running) return false
-        val job = ExportJob(project, choice, watermark = !reward.held.value)
+        val job = ExportJob(project, choice, watermark = !reward.claim())
         if (!foreground.start(controls)) {
             fail(job, ExportError.SYSTEM_STOPPED)
             return false
@@ -75,6 +75,7 @@ class ExportVideoUseCase(
     fun cancel() {
         val now = state.value as? ExportJobState.Running ?: return
         endRunning()
+        releaseReward(now.job)
         analytics.log(AnalyticsEvent.ExportCancel(now.job.project.type, now.percent))
         foreground.finish(notice = null)
         mutableState.value = ExportJobState.Cancelled(now.job)
@@ -133,10 +134,16 @@ class ExportVideoUseCase(
     }
 
     private fun fail(job: ExportJob, error: ExportError, notice: ExportNotice = ExportNotice.Failed) {
+        releaseReward(job)
         analytics.log(AnalyticsEvent.ExportFail(job.project.type, error.eventValue))
         appScope.launch(mainDispatcher) { preferences.saveUnfinishedExport(null) }
         foreground.finish(notice)
         mutableState.value = ExportJobState.Failed(job, error)
+    }
+
+    // A job that did not finish gives its claim on the rewarded ad's reward back.
+    private fun releaseReward(job: ExportJob) {
+        if (!job.watermark) reward.release()
     }
 
     private fun endRunning() {

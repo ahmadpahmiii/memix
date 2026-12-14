@@ -2,7 +2,7 @@
 
 What QA checks in Firebase DebugView. Source of truth: `docs/PRD.md` -> Metrics and analytics. Code: `AnalyticsEvent` and `EditorTool` in `core/domain/.../Analytics.kt`; every event goes through a use case or a session in `:core:domain` except the few ViewModel calls marked "VM". Audited 13 Dec 2026 against head `f979e0c` plus P5-04.
 
-Result: **17 of the 18 PRD events fire at the PRD's moment with the PRD's parameters (already right, no code change needed); 0 events added, 0 mismatches fixed in code.** Two gaps, both owned by other tickets: the event `watermark_removed` (P5-02, no rewarded ad yet) and the `tool_use` id `blend` (P4-03a, deferred). Three places where the PRD is stale or loose (below). What P5-04 changed is the consent path (the carry-over): `onboarding_complete` now reaches Firebase inside the consent regions after an accepted form.
+Result: **17 of the 18 PRD events fire at the PRD's moment with the PRD's parameters (already right, no code change needed); 0 events added, 0 mismatches fixed in code.** One gap, owned by another ticket: the `tool_use` id `blend` (P4-03a, deferred). `watermark_removed` was the second; P5-02 (14 Dec) added it. Three places where the PRD is stale or loose (below). What P5-04 changed is the consent path (the carry-over): `onboarding_complete` now reaches Firebase inside the consent regions after an accepted form.
 
 DebugView steps are in `docs/qa/phase-5/engineer-hand-checks.md` -> P5-04.
 
@@ -24,7 +24,7 @@ DebugView steps are in `docs/qa/phase-5/engineer-hand-checks.md` -> P5-04.
 | `sticker_import` | success, format, reason on failure | `ImportStickerFileUseCase` (success and every refusal) | Yes |
 | `export_fail` | editor, error_code | `ExportVideoUseCase.fail`; `RecoverUnfinishedExportUseCase` (`process_death`); `ExportPhotoUseCase` | Yes |
 | `export_cancel` | editor, progress | `ExportVideoUseCase.cancel`; `RecoverUnfinishedExportUseCase` (user stopped the last run); `ExportPhotoUseCase` | Yes |
-| `watermark_removed` | editor | Nothing yet. The rewarded ad is **P5-02**, not built; its spec (`P5-02-rewarded-watermark-row.md`) says to log it on the reward callback with `editor` | **No (P5-02 adds it with the ad)** |
+| `watermark_removed` | editor | `AnalyticsEvent.WatermarkRemoved(editor)`, logged by `RemoveWatermarkUseCase` when the SDK grants the reward (once per ad; `editor` = `video` or `photo`). A reward later spent by an export fires nothing more | **Yes (P5-02, 14 Dec; device check in engineer-hand-checks.md -> P5-02)** |
 | `share_target` | target | `Sharer` (`more`); `StickerPackViewModel` (`whatsapp`, VM) | Yes. P5-05 adds the other targets |
 | `sound_report` | sound_id, reason | `ReportSoundUseCases`, only after a successful insert | Yes |
 | `region_change` | language, region | `ConfirmRegionUseCase` (not the first run, only when language or region changed) | Yes |
@@ -35,7 +35,6 @@ DebugView steps are in `docs/qa/phase-5/engineer-hand-checks.md` -> P5-04.
 
 | Gap | Owner | Why not fixed here |
 | --- | --- | --- |
-| `watermark_removed` never fires | P5-02 (rewarded ad) | There is no rewarded ad to fire it from. Adding an event class with no caller would be dead code. The P5-02 spec already lists it. |
 | `tool_use` `blend` never fires | P4-03a (blend modes), deferred to the owner | The blend feature does not exist. |
 
 ## PRD is stale or loose (the code is right; PM to update the PRD)

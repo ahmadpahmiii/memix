@@ -279,5 +279,4 @@
     <string name="watermark_nofill">Belum ada iklan saat ini. Coba lagi sebentar lagi, atau ekspor dengan watermark.</string>
     <string name="watermark_offline">Kamu sedang offline. Sambungkan ke internet untuk menonton iklan, atau ekspor dengan watermark.</string>
     <string name="watermark_retry">Coba lagi</string>
-    <string name="watermark_removed_a11y">Watermark dihapus dari ekspor ini</string>
 </resources>

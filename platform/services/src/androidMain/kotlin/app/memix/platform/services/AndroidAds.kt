@@ -102,38 +102,39 @@ internal class AndroidAds(
         withContext(mainDispatcher) { startRewardedLoad() }
     }
 
-    /**
-     * Waits for an ad when none is loaded yet, then shows it. [RewardedOutcome.Earned] only when the SDK's reward listener ran before the close;
-     * an ad that did not come up within [REWARDED_START_TIMEOUT] counts as [RewardedOutcome.NoFill] (a person who then does see it late
-     * earns nothing: the wait for it is over).
-     */
-    override suspend fun showRewarded(loadWait: Duration): RewardedOutcome {
+    override suspend fun awaitRewardedAd(loadWait: Duration): Boolean {
         initialize()
         return withContext(mainDispatcher) {
             startRewardedLoad()
             val answer = rewardeds.awaitAnswer(loadWait)
-            if (answer !is AdSlot.State.Ready) {
-                logger.debug(TAG, "rewarded: no ad within $loadWait (${answer::class.simpleName})")
-                return@withContext RewardedOutcome.NoFill
-            }
-            val activity = activities.resumedActivity
-            if (activity == null) {
-                logger.debug(TAG, "rewarded: app not in front, skipping")
-                return@withContext RewardedOutcome.NoFill
-            }
-            val ad = rewardeds.take() ?: return@withContext RewardedOutcome.NoFill
-            var earned = false
-            val end = activities.runFullScreenAd(
-                activity, "rewarded", logger, REWARDED_START_TIMEOUT,
-                { ad.fullScreenContentCallback = it },
-                { ad.show(activity) { earned = true } },
-            )
-            logger.debug(TAG, "rewarded: $end, ${if (earned) "reward earned" else "no reward"}")
-            when {
-                earned -> RewardedOutcome.Earned
-                end == AdShowEnd.Closed || end == AdShowEnd.NeverClosed -> RewardedOutcome.ClosedEarly
-                else -> RewardedOutcome.NoFill
-            }
+            if (answer !is AdSlot.State.Ready) logger.debug(TAG, "rewarded: no ad within $loadWait (${answer::class.simpleName})")
+            answer is AdSlot.State.Ready
+        }
+    }
+
+    /**
+     * [RewardedOutcome.Earned] only when the SDK's reward listener ran before the close; an ad that did not come up within
+     * [REWARDED_START_TIMEOUT] counts as [RewardedOutcome.NoFill] (a person who then does see it late earns nothing: the wait for it is over).
+     */
+    override suspend fun showRewarded(): RewardedOutcome = withContext(mainDispatcher) {
+        // Paused or stopped means the person left: the ad stays loaded for the next tap.
+        val activity = activities.resumedActivity
+        if (activity == null) {
+            logger.debug(TAG, "rewarded: app not in front, skipping")
+            return@withContext RewardedOutcome.NoFill
+        }
+        val ad = rewardeds.take() ?: return@withContext RewardedOutcome.NoFill
+        var earned = false
+        val end = activities.runFullScreenAd(
+            activity, "rewarded", logger, REWARDED_START_TIMEOUT,
+            { ad.fullScreenContentCallback = it },
+            { ad.show(activity) { earned = true } },
+        )
+        logger.debug(TAG, "rewarded: $end, ${if (earned) "reward earned" else "no reward"}")
+        when {
+            earned -> RewardedOutcome.Earned
+            end == AdShowEnd.Closed || end == AdShowEnd.NeverClosed -> RewardedOutcome.ClosedEarly
+            else -> RewardedOutcome.NoFill
         }
     }
 

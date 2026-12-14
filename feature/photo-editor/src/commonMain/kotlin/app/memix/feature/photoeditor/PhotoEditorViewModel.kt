@@ -283,6 +283,7 @@ class PhotoEditorViewModel(
 
     init {
         export.follow()
+        addCloseable(AutoCloseable { export.release() })
         updateState { it.copy(photoImport = ProjectImportUi(pick.state), captionMeasure = PhotoCaptionMeasure(measureCaption)) }
         viewModelScope.launch {
             // The caption fonts load first, so every text's box is measured with the real fonts.

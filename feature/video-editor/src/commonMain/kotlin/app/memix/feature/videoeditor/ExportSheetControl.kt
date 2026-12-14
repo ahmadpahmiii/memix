@@ -66,8 +66,12 @@ internal class ExportSheetControl(private val host: EditorHost, private val expo
 
     fun close() {
         refreshing?.cancel()
+        export.watermark.sheetClosed()
         host.updateUiState { it.copy(exportSheet = null) }
     }
+
+    /** The editor is being left: an ad still loading must not come up later (P5-02). */
+    fun release() = export.watermark.sheetClosed()
 
     /** Remove or Try again on the watermark row: the rewarded ad starts from this tap, never otherwise. */
     fun removeWatermark() {

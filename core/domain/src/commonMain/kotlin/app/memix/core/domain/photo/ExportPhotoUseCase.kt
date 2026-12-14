@@ -55,14 +55,14 @@ class ExportPhotoUseCase(
     val clipboardConfirmsItself: Boolean get() = clipboard.confirmsCopyItself
 
     /**
-     * Starts [action] on [project] with [settings]. False when an export is already running. A held rewarded-ad reward (P5-02) makes
-     * this one Save or Copy go out without the mark and is spent when it succeeds; a failed or cancelled one leaves it.
+     * Starts [action] on [project] with [settings]. False when an export is already running. A rewarded-ad reward it can claim (P5-02) makes
+     * this one Save or Copy go out without the mark and is spent when it succeeds; a failed or cancelled one gives the claim back.
      */
     fun start(project: Project, settings: PhotoExportSettings, action: PhotoExportAction): Boolean {
         if (state.value is PhotoExportState.Running) return false
         // A GIF has no Copy: clipboard GIFs are patchy across chat apps, so Share on the Exported screen is the route (spec P4-12 → Export: GIF).
         if (settings.format == PhotoExportFormat.GIF && action == PhotoExportAction.COPY) return false
-        val job = PhotoExportJob(project, settings, action, watermark = !reward.held.value)
+        val job = PhotoExportJob(project, settings, action, watermark = !reward.claim())
         val quality = settings.quality.takeIf { settings.format == PhotoExportFormat.JPG }
         analytics.log(AnalyticsEvent.PhotoExportStart(settings.format, settings.shortSidePx, action, quality, job.gifLengthSeconds()))
         pictureWritten = false
@@ -80,6 +80,7 @@ class ExportPhotoUseCase(
         running = null
         // A GIF knows how far it got; a JPG or PNG takes a second and says 0.
         analytics.log(AnalyticsEvent.ExportCancel(ProjectType.PHOTO, progress = ((now.progress ?: 0f) * PERCENT).toInt()))
+        if (!now.job.watermark) reward.release()
         mutableState.value = PhotoExportState.Cancelled(now.job)
     }
 
@@ -158,6 +159,7 @@ class ExportPhotoUseCase(
     }
 
     private fun fail(job: PhotoExportJob, error: ExportError) {
+        if (!job.watermark) reward.release()
         analytics.log(AnalyticsEvent.ExportFail(ProjectType.PHOTO, error.eventValue))
         mutableState.value = PhotoExportState.Failed(job, error)
     }
