@@ -193,3 +193,56 @@ Run `--ez memix.adCountersReset true` before each, so counting starts at zero.
 
 ### 4. Screenshots for the designer (`docs/ux/reviews/P5-03/`, QA items)
 (a) video Exporting at 100% with the sample ad over it; (b) video Exported right after the ad closes; (c) the photo screen at the ad's close moment (canvas only, no spinner), then the picture fading in (200 ms; 120 ms with reduce motion); (d) photo Exported with the picture; (e) offline: Exported appears at once with no spinner; (f) a failed photo save: the sheet's failure state unchanged, no ad, no empty screen.
+
+## P5-02 · Rewarded ad on the Export sheet
+
+Done when: a completed ad produces one watermark-free export. Spec: `docs/ux/specs/P5-02-rewarded-watermark-row.md`. Logcat tag `MemixAds`. Debug and benchmark builds serve Google's test rewarded unit.
+
+### 0. What was checked without a device
+- JVM harness (scratchpad, 37 checks, not in the repo): reward held from the tap into the job; spent only by the job that held it; failed, cancelled and Try-again exports; reward earned during a running export not spent by it; second grant does not stack; photo Copy spends it, a refused clipboard keeps it; every row state (Available, Loading, Done, Closed early, No fill, Offline); consent form first when unanswered, No fill when closed without consent; preload only after `canRequestAds`, never while a reward is held or an export runs; the 5 s retry window; one attempt at a time; no interstitial after a rewarded export and the cap unchanged; `watermark_removed {editor}` once per ad.
+- Desktop renders of every state at 100% and 200% in en, es, hi (and id, pt): `docs/ux/reviews/P5-02/`.
+- Not run: any ad on a device or emulator (cloud session). Everything below is for the device pass.
+
+### 1. Set up
+`adb install` a debug or benchmark build; the phone online. Open a video draft with a clip, and a photo draft. Optional: `adb shell am start -n app.memix/.MainActivity --es memix.watermarkReward clear` for a clean start.
+
+### 2. Video: one completed ad, one export (Done when)
+1. Export: the row reads "Memix watermark / Watch a short ad to remove it from this export" with a Quiet Remove (play icon); Export video is the only blue button. Logcat: `rewarded: loading`, `rewarded: loaded`; no ad is on screen.
+2. Tap Remove: the test ad takes the screen. Watch it to its end, close it. Back on the same sheet, same settings: "No watermark on this export" with a check, one Confirm tick, no button. Logcat `watermark_removed` in DebugView with `editor=video`.
+3. Close the sheet and open it again, then open another draft's sheet: still Done. Change resolution and frame rate: still Done.
+4. Export video: the exported file has no "Memix" mark (frame check with ffprobe or a gallery look). After it: the interstitial does not come up even if one is due (choice).
+5. Open the sheet again (or Try again / Export again from the result): Available, Remove offered, and the next export has the mark.
+
+### 3. The reward is kept or spent correctly
+- **Failed export keeps it:** earn it, make an export fail (full phone, or the P1-12 failure hooks), the row still says Done on the sheet, Try again exports without the mark and then spends it.
+- **Cancelled export keeps it:** earn it, start an export, Cancel at 40%: back in the editor the sheet shows Done; the next export has no mark.
+- **Process death loses it:** earn it, force-stop, reopen: Available again (accepted, one ad).
+- **No stacking:** while Done, Remove is not offered; `--es memix.watermarkReward grant` then the sheet shows Done as well.
+- **Interstitial:** do the 10-export run of P5-03 with a rewarded export in the middle: the rewarded ad is not counted, the export that used the reward counts, no interstitial follows that export, and a due one comes after the next.
+
+### 4. Photo editor
+Same states with "picture" lines. Save and Copy each spend it: earn, Copy (toast), open the sheet: Available; earn, Save: the picture in the gallery has no mark, the Exported screen opens, the next Save has it. A GIF Save is also mark-free with the reward. While Saving the row is not drawn.
+
+### 5. Every row state
+- **Loading:** slow network or just after the sheet opens, tap Remove at once: the button reads "Loading ad..." (grey, taps ignored), the ad comes up when ready, or after 8 s: No fill.
+- **Closed early:** close the test ad before its reward point: the early line and Remove again; a second tap shows a new ad (within 5 s the label shows Loading and waits).
+- **Offline:** airplane mode, Remove: "You're offline..." and Try again, no ad requested. Network back, Try again.
+- **No fill:** block the ad host or use a network that returns no ad: "No ad is available right now..." and Try again.
+- **Consent unanswered** (`--es memix.consentGeography eea` before answering): Remove shows Google's form first, then the ad; declining everything: the row looks like Available, the ad (limited) shows with no extra copy; closing the form with no answer: No fill.
+- **Reopen:** a Closed early or No fill line is gone when the sheet opens again; a silent request runs.
+
+### 6. No ad anywhere else
+Nothing shows when the sheet opens, in the editor, on the Exporting screen or while a photo saves. `rewarded: loading` never appears while an export runs.
+
+### 7. Debug hooks
+`--es memix.watermarkReward grant` and `clear` (debug and benchmark only): logcat `Watermark reward debug: grant, held true`.
+
+### 8. Screenshots for the designer (`docs/ux/reviews/P5-02/`)
+Device shots to replace the desktop renders: Available (video and photo), Loading, Done then the exported frame, Closed early, No fill, Offline, Hindi at 200%.
+
+### Known limits
+- The Done title is not given accessibility focus when the ad closes (the live region announces it); no programmatic focus call exists in common Compose code.
+- The check icon is 16 dp (`icon-small`); the spec says 20 and no 20 dp token exists (designer).
+- An ad that shows later than 5 s after the tap counts as No fill and earns nothing.
+- The photo sheet's row disappears while Saving, so the sheet shortens for a second or two (as the spec says).
+- iOS: `NoAds` (TODO(P7-08)).

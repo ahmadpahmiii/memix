@@ -192,4 +192,4 @@ private fun TextBesideAction(text: @Composable () -> Unit, action: (@Composable 
     }
 }
 
-private const val MIN_TEXT_SHARE = 0.5f
+private const val MIN_TEXT_SHARE = 0.6f

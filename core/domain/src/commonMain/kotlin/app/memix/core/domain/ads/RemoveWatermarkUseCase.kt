@@ -20,7 +20,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -55,7 +54,6 @@ class RemoveWatermarkUseCase(
 ) {
     // What the last attempt left behind (Loading, ClosedEarly, ...); the reward overrides it with Done.
     private val attempt = MutableStateFlow(WatermarkAdState.Available)
-    private var attemptJob: Job? = null
     private var lastRequestAt: TimeMark? = null
 
     /** The row's state: [WatermarkAdState.Done] while a reward is held, else how the last attempt ended. */
@@ -67,7 +65,7 @@ class RemoveWatermarkUseCase(
      * the tap. Only when consent allows ad requests and nothing is exporting; never shows anything.
      */
     fun sheetOpened() {
-        if (attemptJob?.isActive != true) attempt.value = WatermarkAdState.Available
+        if (!isAttempting()) attempt.value = WatermarkAdState.Available
         scope.launch {
             try {
                 if (reward.held.value || isExporting() || !consent.state.value.canRequestAds) return@launch
@@ -82,9 +80,9 @@ class RemoveWatermarkUseCase(
 
     /** Remove, Try again: shows the ad. Does nothing while one attempt runs, while a reward is held or while an export runs. */
     fun remove(editor: ProjectType) {
-        if (reward.held.value || attemptJob?.isActive == true || isExporting()) return
+        if (reward.held.value || isAttempting() || isExporting()) return
         attempt.value = WatermarkAdState.Loading
-        attemptJob = scope.launch { attempt.value = attemptRemoval(editor) }
+        scope.launch { attempt.value = attemptRemoval(editor) }
     }
 
     private suspend fun attemptRemoval(editor: ProjectType): WatermarkAdState {
@@ -119,6 +117,9 @@ class RemoveWatermarkUseCase(
         val remaining = retryWindow - last.elapsedNow()
         if (remaining.isPositive()) delay(remaining)
     }
+
+    // The state itself is the flag: it flips to Loading in the tap and to the result in one write, so a tap right after a result is never ignored.
+    private fun isAttempting(): Boolean = attempt.value == WatermarkAdState.Loading
 
     private fun isExporting(): Boolean =
         videoExport.state.value is ExportJobState.Running || photoExport.state.value is PhotoExportState.Running
