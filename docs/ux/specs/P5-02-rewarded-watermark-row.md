@@ -30,7 +30,7 @@ Read first, not repeated here: `P1-13-watermark.md` → Export sheet row (the co
 Board: `design/screens/Export.dc.html` (the watermark row with Remove). The row's container is P1-13's: `surface-raised`, `radius-md`, `space-3` padding, full width, one value step above the sheet.
 
 - **Title** (`body-strong`, `text`) and **line** (`label`, `text-secondary`), stacked, wrapping, never cut.
-- **Button** at the row's end, vertically centered: Quiet, `play` icon (20, `primary`) and the label, at least `touch-target` tall, `space-2` from the end padding. **When the text and button don't fit side by side** (long languages, 200% font), the button drops under the line, start-aligned. The row grows; nothing is cut.
+- **Button** at the row's end, vertically centered: Quiet, `play` icon (the Button's own icon size, `primary`) and the label, at least `touch-target` tall, `space-2` from the end padding. **When the text and button don't fit side by side** (long languages, 200% font), the button drops under the line, start-aligned. The row grows; nothing is cut.
 - The container itself still isn't a control: no press state on the row, only on the button.
 - Contrast: Quiet label `primary` on `surface-raised` 5.9:1; line `text-secondary` on `surface-raised` 5.7:1; title `text` on `surface-raised` 12.4:1.
 
@@ -40,7 +40,7 @@ Board: `design/screens/Export.dc.html` (the watermark row with Remove). The row'
 | **Available** (ad ready, or loading silently) | Title "Memix watermark"; line "Watch a short ad to remove it from this export"; Quiet **Remove** with `play` | `export_watermark_title`, `watermark_ad_body`, `watermark_remove` |
 | **Loading, after a tap** (the ad isn't ready yet) | The button's label reads "Loading ad…" in `text-secondary` (busy look: not dimmed art, a progress label like "Saving…"); taps ignored; the ad shows the moment it's ready. If it isn't ready in **8 s**, the No fill state | `watermark_loading` |
 | **Ad showing** | Google's ad over the app. The sheet is behind it, untouched | none |
-| **Done** (reward earned) | `check` (`success`, 20) before the title "No watermark on this export"; line "Only this time. Your next export has it again."; no button | `watermark_done_title`, `watermark_done_body` |
+| **Done** (reward earned) | `check` (`success`, `icon-medium` 20) before the title "No watermark on this export"; line "Only this time. Your next export has it again."; no button | `watermark_done_title`, `watermark_done_body` |
 | **Closed early** (no reward) | Back on the sheet: line "The ad ended early, so the watermark stays. Watch the whole ad to remove it."; **Remove** again (a new ad is requested) | `watermark_early`, `watermark_remove` |
 | **No fill** (no ad available, or it failed to show) | Line "No ad is available right now. Try again in a minute, or export with the watermark."; Quiet **Try again** with `rotate_right` (reused) | `watermark_nofill`, `watermark_retry` |
 | **Offline** | Line "You're offline. Connect to the internet to watch an ad, or export with the watermark."; **Try again** | `watermark_offline`, `watermark_retry` |
@@ -81,7 +81,7 @@ English source; id, es, pt and hi are machine drafts until P5-06. **Budget** = t
 | `watermark_ad_body_photo` | Watch a short ad to remove it from this picture | 60 | Tonton iklan singkat untuk menghapusnya dari gambar ini | Mira un anuncio corto para quitarla de esta imagen | Assista a um anúncio curto para removê-la desta imagem | इस तस्वीर से इसे हटाने के लिए एक छोटा विज्ञापन देखें |
 | `watermark_remove` | Remove | 14 | Hapus | Quitar | Remover | हटाएँ |
 | `watermark_remove_a11y` | Remove watermark by watching an ad | 44 | Hapus watermark dengan menonton iklan | Quitar la marca de agua viendo un anuncio | Remover a marca d'água assistindo a um anúncio | विज्ञापन देखकर वॉटरमार्क हटाएँ |
-| `watermark_loading` | Loading ad… | 16 | Memuat iklan… | Cargando anuncio… | Carregando anúncio… | विज्ञापन लोड हो रहा है… |
+| `watermark_loading` | Loading ad… | 16 | Memuat iklan… | Cargando… | Carregando… | लोड हो रहा है… |
 | `watermark_done_title` | No watermark on this export | 36 | Tanpa watermark di ekspor ini | Sin marca de agua en esta exportación | Sem marca d'água nesta exportação | इस एक्सपोर्ट पर कोई वॉटरमार्क नहीं |
 | `watermark_done_title_photo` | No watermark on this picture | 36 | Tanpa watermark di gambar ini | Sin marca de agua en esta imagen | Sem marca d'água nesta imagem | इस तस्वीर पर कोई वॉटरमार्क नहीं |
 | `watermark_done_body` | Only this time. Your next export has it again. | 56 | Hanya kali ini. Ekspor berikutnya memakainya lagi. | Solo esta vez. La próxima exportación la tendrá de nuevo. | Só desta vez. A próxima exportação a terá novamente. | सिर्फ़ इस बार। अगले एक्सपोर्ट में यह फिर आएगा। |

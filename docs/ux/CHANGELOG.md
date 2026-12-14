@@ -6,6 +6,7 @@ Design-system and token changes made in the repo. Items marked **sync to design 
 
 | Date | Change | Contrast / notes | Sync to design canvas |
 | --- | --- | --- | --- |
+| 2026-12-14 | P5-02 review: no new token. `icon-medium` (20px) usage widened to the leading status glyph beside a body-strong card-row title (the Done check); the builder drew it at `icon-small` because the spec said "20" without naming the token, and `icon-medium` already is 20px. DESIGN_SYSTEM: the "until P5-02" Export-sheet line rewritten; `check` icon line updated. Spec copy: `watermark_loading` shortened in es, pt, hi (budget 16). No Kotlin token change; the engineer swaps `iconSmall` for `iconMedium` in the row. | Check `success` on `surface-raised` about 7.4:1 (UI part, needs 3:1). | Sync to design canvas |
 | 2026-12-12 | P4-14 review: three size tokens added, `chip-height` 36px, `beat-pad-width` 120px, `beat-pad-height` 56px (the built code hardcoded these; Kotlin request to the principal mobile engineer). No color change. | No contrast impact. | Sync to design canvas |
 | 2026-10-07 | v2 palette "neutral chrome, one blue" | All text ≥ 4.5:1 | Done |
 | 2026-12-11 | P4-05a review: `templates.tab` and `templates.templateScreen` content rules added to `tokens.json` (chips from data, heading auto-fit, wrapping badges, photo slot noun, gone state); TemplateCard README rewritten to the built card. Spec P4-05 amended. No color or size change. | No contrast impact. | Sync to design canvas |

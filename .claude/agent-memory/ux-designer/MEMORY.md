@@ -2,6 +2,7 @@
 
 Lessons for this project only, newest first. Keep under ~150 lines; prune stale items. Focus: Design decisions and their reasons, patterns that worked or failed, recurring review issues, competitor insights.
 
+- 2026-12-14 · P5-02 review (CHANGES, 3 small fixes). Lessons: (1) name the token in a spec, never a bare dp ("20" caused the builder to pick `icon-small`; `icon-medium` already was 20); (2) check my own copy against my own budgets before handing off (three machine drafts of `watermark_loading` were over 16); (3) a live region wrapping only the text misses a sibling button whose label changes; (4) JSON hand edits still need a parse by someone with Bash.
 - 2026-12-12 · Phase 5 specs P5-01 (consent + About sheet), P5-02 (rewarded row), P5-07 (credits), P5-05 (share row), in `docs/ux/specs/`. No Bash/network for me: token JSON hand-edited in both files (ask for a parse); developers.google.com blocked, so UMP/AdMob claims are Guidance, not re-fetched. Decisions and reasons:
   - **Privacy choices lives in an About sheet behind a `more` IconButton on Home** (smallest place: no Settings screen; also holds Credits, policy link, version). Consent regions: nav row opening Google's form (unknown status counts as required); elsewhere: inline Toggle "Share usage statistics" (on). Switch covers analytics only (crash reports: owner question).
   - **First launch:** Home first, UMP form over Home, Region sheet waits (3 s cap, never stacked); a late "required" is held until Continue; hold `onboarding_complete` until consent known.
