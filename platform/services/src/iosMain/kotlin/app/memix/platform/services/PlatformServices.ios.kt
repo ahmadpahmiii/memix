@@ -152,7 +152,7 @@ private class NoAds : Ads {
 
     override suspend fun awaitRewardedAd(loadWait: Duration): Boolean = false
 
-    override suspend fun showRewarded(): RewardedOutcome = RewardedOutcome.NoFill
+    override suspend fun showRewarded(onRewardEarned: () -> Unit): RewardedOutcome = RewardedOutcome.NoFill
 }
 
 // TODO(P7-05): iOS exports run as a background task (beginBackgroundTask). Until then nothing exports on iOS.

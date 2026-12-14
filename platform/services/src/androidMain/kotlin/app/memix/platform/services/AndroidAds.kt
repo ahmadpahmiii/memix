@@ -114,9 +114,10 @@ internal class AndroidAds(
 
     /**
      * [RewardedOutcome.Earned] only when the SDK's reward listener ran before the close; an ad that did not come up within
-     * [REWARDED_START_TIMEOUT] counts as [RewardedOutcome.NoFill] (a person who then does see it late earns nothing: the wait for it is over).
+     * [REWARDED_START_TIMEOUT] counts as [RewardedOutcome.NoFill] for the row, but its reward listener stays attached to the ad, so a person who
+     * then watches it to the end still earns the reward through [onRewardEarned].
      */
-    override suspend fun showRewarded(): RewardedOutcome = withContext(mainDispatcher) {
+    override suspend fun showRewarded(onRewardEarned: () -> Unit): RewardedOutcome = withContext(mainDispatcher) {
         // Paused or stopped means the person left: the ad stays loaded for the next tap.
         val activity = activities.resumedActivity
         if (activity == null) {
@@ -128,7 +129,7 @@ internal class AndroidAds(
         val end = activities.runFullScreenAd(
             activity, "rewarded", logger, REWARDED_START_TIMEOUT,
             { ad.fullScreenContentCallback = it },
-            { ad.show(activity) { earned = true } },
+            { ad.show(activity) { earned = true; onRewardEarned() } },
         )
         logger.debug(TAG, "rewarded: $end, ${if (earned) "reward earned" else "no reward"}")
         when {

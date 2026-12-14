@@ -87,10 +87,11 @@ interface Ads {
      * to be cancelled: the ad is up. [RewardedOutcome.NoFill] at once when none is loaded or the app is not in front. Never throws except
      * for cancellation.
      *
-     * [RewardedOutcome.Earned] only when the SDK granted the reward before the ad closed; the SDK has no other "completed" signal.
-     * One ad is shown once.
+     * [onRewardEarned] runs (on the main thread) whenever the SDK grants the reward, once per ad, even after this call has already returned
+     * [RewardedOutcome.NoFill] because the ad came up later than the start timeout: a person who watches a late ad to its end still earns it.
+     * [RewardedOutcome.Earned] only when it was granted before the ad closed; the SDK has no other "completed" signal. One ad is shown once.
      */
-    suspend fun showRewarded(): RewardedOutcome
+    suspend fun showRewarded(onRewardEarned: () -> Unit): RewardedOutcome
 }
 
 /** How [Ads.showRewarded] ended. */

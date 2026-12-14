@@ -136,14 +136,19 @@ class RemoveWatermarkUseCase(
         }
     }
 
-    private suspend fun showAndGrant(editor: ProjectType): WatermarkAdState = when (ads.showRewarded()) {
-        RewardedOutcome.Earned -> {
-            reward.grant()
-            analytics.log(AnalyticsEvent.WatermarkRemoved(editor))
-            WatermarkAdState.Available
-        }
+    private suspend fun showAndGrant(editor: ProjectType): WatermarkAdState = when (ads.showRewarded { grantReward(editor) }) {
+        // The reward was granted by the callback the moment the SDK gave it, so there is nothing more to do here.
+        RewardedOutcome.Earned -> WatermarkAdState.Available
         RewardedOutcome.ClosedEarly -> WatermarkAdState.ClosedEarly
         RewardedOutcome.NoFill -> WatermarkAdState.NoFill
+    }
+
+    // Also runs for an ad that came up late and was watched to its end after the row had already said "no ad": the reward then simply
+    // holds for the next export (a reward already held does not stack, and a running export keeps the claim it took).
+    private fun grantReward(editor: ProjectType) {
+        reward.grant()
+        if (!isAttempting()) attempt.value = WatermarkAdState.Available
+        analytics.log(AnalyticsEvent.WatermarkRemoved(editor))
     }
 
     // Taps inside the window keep the "Loading ad…" label and wait for the rest of it, so a person tapping Try again cannot flood the SDK.

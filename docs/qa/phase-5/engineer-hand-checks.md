@@ -237,6 +237,9 @@ Same states with "picture" lines. Save and Copy each spend it: earn, Copy (toast
 - **Remove, then consent form up, then Export** (EEA, unanswered): same.
 - **Two exports at once:** earn the reward, start a video export, go back to the editor's photo draft (or the other way) and Save: only the first export is mark-free; the second has the mark. Cancel the first: the reward is back, and the next export is mark-free.
 
+### 5c. A late ad
+Throttle the network so the test ad takes more than 5 s to come up after Remove. The row says No fill. When the ad does appear, watch it to the end: logcat `watermark_removed` (DebugView, once); the row shows Done if the sheet is still open, or on the next open if it was closed; the next export is mark-free. Close a late ad before its end: nothing is granted, the row stays No fill. A reward already held does not stack.
+
 ### 6. No ad anywhere else
 Nothing shows when the sheet opens, in the editor, on the Exporting screen or while a photo saves. `rewarded: loading` never appears while an export runs.
 
@@ -251,6 +254,6 @@ Device shots to replace the desktop renders: Available (video and photo), Loadin
 
 ### Known limits
 - The Done title is not given accessibility focus when the ad closes (the live region announces it); no programmatic focus call exists in common Compose code.
-- An ad that shows later than 5 s after the tap counts as No fill and earns nothing.
+- An ad that shows later than 5 s after the tap shows No fill on the row, but is still earned if watched to the end (see 5c). The SDK cannot cancel a show, so it may appear late over what is then on screen.
 - The photo sheet's row disappears while Saving, so the sheet shortens for a second or two (as the spec says).
 - iOS: `NoAds` (TODO(P7-08)).
