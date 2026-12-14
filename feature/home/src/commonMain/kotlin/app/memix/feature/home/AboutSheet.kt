@@ -59,8 +59,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * About Memix (spec P5-01): the privacy row, the policy link, Credits and the version. Place it at the root of the screen tree,
- * over the bottom nav, and put `coveredByModal` on what it covers while [AboutUiState.visible]. [onOpenCredits] is null until the
- * Credits screen exists (P5-07): the row is then not drawn, so there is no dead row.
+ * over the bottom nav, and put `coveredByModal` on what it covers while [AboutUiState.visible]. [onOpenCredits] opens the Credits screen (P5-07);
+ * null draws no Credits row, so a host without that screen has no dead row.
  */
 @Composable
 fun AboutSheet(

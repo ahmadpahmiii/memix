@@ -37,7 +37,10 @@ internal class NoticeBook(
         val bundled = decode<BundledFile>(bundledJson())
         fun licenseOf(id: String) = library.licenses[id]
         val fromMaven = library.libraries.mapNotNull { lib ->
-            val license = lib.licenses.firstNotNullOfOrNull(::licenseOf) ?: return@mapNotNull null
+            // A library offered under two licenses (checker-compat-qual: GPL2 with the classpath exception or MIT) is shown under the
+            // one that has a text, which is the allowed one: the build refuses a license it has no text and no exemption for.
+            val known = lib.licenses.mapNotNull(::licenseOf)
+            val license = known.firstOrNull { !it.content.isNullOrBlank() } ?: known.firstOrNull() ?: return@mapNotNull null
             val who = (lib.developers.mapNotNull { it.name } + listOfNotNull(lib.organization?.name)).distinct().joinToString()
             Notice(
                 NoticeSummary(lib.uniqueId, lib.name.ifBlank { lib.uniqueId }, license.shortName(), lib.artifactVersion),
