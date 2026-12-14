@@ -173,8 +173,8 @@ v1 earns from AdMob ads only. There are no subscriptions or in-app purchases, an
 
 | Ad | Where | Rule |
 | --- | --- | --- |
-| Rewarded | Export sheet, "Remove watermark" | User-initiated; one completed ad removes the watermark from that one export |
-| Interstitial | After an export finishes | At most 1 per 3 exports (photo and video counted together); never before the user's first export; never inside an editor or during export |
+| Rewarded | Export sheet, "Remove watermark" | User-initiated; one completed ad removes the watermark from the next successful export (a failed, cancelled or stopped export keeps the reward; a photo Save or Copy spends it; held in memory, so closing Memix loses it; P5-02, PM 14 Dec 2026) |
+| Interstitial | After an export finishes | At most 1 per 3 exports (photo and video counted together); never before the user's first export; never inside an editor or during export; never right after an export that used a rewarded ad, which still counts toward the cap (P5-02, PM 14 Dec 2026) |
 | Banner / native | None | Not used in v1 |
 
 - The interstitial frequency is set in Firebase Remote Config, so it can change without an app update.
