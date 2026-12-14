@@ -165,6 +165,16 @@ Two shapes meet these:
 - **B. A generated file** written by the content intake script into the media storage (the same place as the catalog media, behind `media_base_url`), refreshed whenever a row is added, taken down or changed, fetched as one file and cached. One request, no paging, and the same cache and offline states. **This is the cheapest if the script already runs at every catalog change; an app build can never be the generator for catalog content (it would go stale the day it ships).**
 - **Open-source software and fonts:** a **build-time generator** (Gradle task) that writes the library list and license texts into the app from the dependency graph, and fails the build on a GPL or LGPL license; fonts come from the same list as the design system's font table. Never a hand-kept file.
 
+## Build amendments (design review, 14 Dec 2026)
+Decided after seeing the build; see `docs/ux/reviews/P5-07/REVIEW.md`.
+- **License-type label (added):** every catalog row ends with a third line in `label` `text-muted`, the stored `license_type` in words: `credits_license_cc0` "CC0, public domain", `credits_license_cc_by` "CC BY, credit required", `credits_license_royalty_free` "Royalty-free", `credits_license_own` "Made by Memix", `credits_license_licensed` "Licensed to Memix" (translations in `strings.xml`, budget 40). A code the app doesn't know is shown as stored. It is chrome, so it is translated; the credit line above it never is.
+- **Note scrolls, search stays pinned:** the note scrolls away with the list; the search field is a sticky header under the top bar. At 200% a pinned note would take about a quarter of the screen.
+- **Retry restarts from page 1** (rows keyed by id, so nothing jumps).
+- **Stale copy:** the offline strip shows only when the rows on screen are the saved copy. A server error while a saved copy shows gets a second strip, `credits_stale_other` "Couldn't refresh the list. Showing the one saved on this phone." (budget 70).
+- **Loading:** note, status line `credits_loading` right under it, then six bars; no search field until rows exist.
+- **Fonts rows** show the name and "SIL Open Font License 1.1"; the copyright line is on the license page, which opens with it (shown once).
+- **Google SDK and ML Kit entries** have a one-sentence license text plus the terms address (their terms are proprietary and ask for no redistributed text).
+
 ## Questions for the owner
 Each is decided in the spec as recommended.
 1. **Which catalog items are listed?** *Problem:* the ticket says every CC-BY credit; the catalog also holds CC0 and Memix's own items that need none, and "royalty-free" or "licensed" rows may carry a credit by contract. *Considerations:* listing everything makes a very long list and implies a credit is owed where it isn't; listing only credit-required items is what the licenses ask and keeps the list short enough to scan; a row with a non-empty credit is the simple test, because the intake script refuses CC-BY rows without one.
