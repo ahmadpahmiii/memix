@@ -169,7 +169,7 @@ Work top to bottom within each phase. Each phase has one branch (`phase-<n>`, e.
 | P5-04 | Every analytics event from the PRD, respecting consent **From P5-01 (13 Dec):** turn collection on through consent mode in the consent regions and release the held `onboarding_complete`; until then EEA, UK and Swiss users send no events. **Built 13 Dec (provisional accept):** consent mode and the collection rule; the held `onboarding_complete` is sent after consent; audit in `docs/qa/phase-5/analytics-audit.md`. | All events show in Firebase DebugView | M | P0-08 |
 | P5-05 | Share row: TikTok, Instagram, WhatsApp, YouTube Shorts, Save, More; replaces P1-12's single Share button (owner, 21 Oct) | Each installed target opens with the file attached | M | P1-12 |
 | P5-06 | Final translations for all five languages, including store listing text | No untranslated strings; the longest strings still fit | M | P0-09 |
-| P5-07 | Credits and licenses screen (open-source, fonts, sound credits) | Every CC-BY item's credit is listed | S | P3-01 |
+| P5-07 | Credits and licenses screen (open-source, fonts, sound credits) **Built 14 Dec (provisional accept):** index plus sections (Meme sounds, Templates, Sticker packs, Fonts, Software); every active catalog item with a non-empty credit; AboutLibraries with a build-failing GPL/LGPL gate. | Every CC-BY item's credit is listed | S | P3-01 |
 
 ## Phase 6 · Android QA and release (weeks 20 to 21, from 22 Feb)
 
