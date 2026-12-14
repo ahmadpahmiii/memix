@@ -17,7 +17,7 @@ data class InterstitialRules(val enabled: Boolean, val everyNthExport: Int) {
         const val DEFAULT_EVERY_NTH_EXPORT = 3
 
         /** Never closer than every second export, whatever the console says. */
-        const val MIN_EVERY_NTH_EXPORT = 2
+        const val MIN_EVERY_NTH_EXPORT = 3 // CLAUDE.md and PRD: at most 1 interstitial per 3 exports; fewer exports per ad is an owner decision
 
         /** Further apart than this is "off" in practice; it also stops a typo like 300 from silently disabling the ad. */
         const val MAX_EVERY_NTH_EXPORT = 20

@@ -35,7 +35,7 @@ interface AppConfig {
 
     /**
      * The interstitial's cap (P5-03): Remote Config `interstitial_enabled` (kill switch, default true) and `interstitial_every_n_exports`
-     * (default 3, held to 2..20), read when asked, so a refresh takes effect on the next export. Without a fetched value the in-app default applies.
+     * (default 3, held to 3..20), read when asked, so a refresh takes effect on the next export. Without a fetched value the in-app default applies.
      */
     val interstitialRules: InterstitialRules
 }
