@@ -20,8 +20,8 @@ data class ExportSettings(
     val destination: ExportDestination = ExportDestination.APP_CACHE,
     /**
      * Draws the "Memix" mark ([app.memix.core.model.project.WatermarkCatalog]) into the file. On for every export; only
-     * the debug export hook turns it off until P5-02's rewarded ad does, for one export. Never remembered between
-     * exports and never saved in a draft (spec P1-13 → States).
+     * a rewarded ad's reward (P5-02, [app.memix.core.domain.ads.WatermarkReward]) and the debug export hook turn it off, for one
+     * export. Never remembered between exports and never saved in a draft (spec P1-13 → States).
      */
     val watermark: Boolean = true,
 ) {

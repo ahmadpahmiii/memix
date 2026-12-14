@@ -3,6 +3,7 @@ package app.memix.core.domain.photo
 import app.memix.core.domain.Analytics
 import app.memix.core.domain.AnalyticsEvent
 import app.memix.core.domain.Logger
+import app.memix.core.domain.ads.WatermarkReward
 import app.memix.core.domain.media.MediaFiles
 import app.memix.core.domain.video.ExportError
 import app.memix.core.domain.video.ExportPreferences
@@ -33,6 +34,7 @@ class ExportPhotoUseCase(
     private val clipboard: PictureClipboard,
     private val preferences: PhotoExportPreferences,
     private val exportPreferences: ExportPreferences,
+    private val reward: WatermarkReward,
     private val analytics: Analytics,
     private val logger: Logger,
     private val appScope: CoroutineScope,
@@ -52,12 +54,15 @@ class ExportPhotoUseCase(
     /** Whether the phone shows its own confirmation after a copy (no toast from the app then). */
     val clipboardConfirmsItself: Boolean get() = clipboard.confirmsCopyItself
 
-    /** Starts [action] on [project] with [settings]. False when an export is already running. */
+    /**
+     * Starts [action] on [project] with [settings]. False when an export is already running. A held rewarded-ad reward (P5-02) makes
+     * this one Save or Copy go out without the mark and is spent when it succeeds; a failed or cancelled one leaves it.
+     */
     fun start(project: Project, settings: PhotoExportSettings, action: PhotoExportAction): Boolean {
         if (state.value is PhotoExportState.Running) return false
         // A GIF has no Copy: clipboard GIFs are patchy across chat apps, so Share on the Exported screen is the route (spec P4-12 → Export: GIF).
         if (settings.format == PhotoExportFormat.GIF && action == PhotoExportAction.COPY) return false
-        val job = PhotoExportJob(project, settings, action)
+        val job = PhotoExportJob(project, settings, action, watermark = !reward.held.value)
         val quality = settings.quality.takeIf { settings.format == PhotoExportFormat.JPG }
         analytics.log(AnalyticsEvent.PhotoExportStart(settings.format, settings.shortSidePx, action, quality, job.gifLengthSeconds()))
         pictureWritten = false
@@ -100,7 +105,7 @@ class ExportPhotoUseCase(
         val started = TimeSource.Monotonic.markNow()
         val destination = if (job.action == PhotoExportAction.SAVE) PhotoDestination.GALLERY else PhotoDestination.CLIPBOARD_FILE
         // A cancel throws out of here; cancel() has already said how it ended, and the renderer has deleted the partial file.
-        val outcome = renderer.render(job.project, PhotoRenderRequest(job.settings, destination)) { progress ->
+        val outcome = renderer.render(job.project, PhotoRenderRequest(job.settings, destination, job.watermark)) { progress ->
             // Only a GIF reports (a JPG or PNG takes a second): the bar is determinate, and never goes backward.
             // An atomic update, so a late tick can never overwrite Cancelled, Saved or Failed.
             mutableState.update { now -> if (now is PhotoExportState.Running && now.job === job && progress > (now.progress ?: 0f)) now.copy(progress = progress) else now }
@@ -117,6 +122,8 @@ class ExportPhotoUseCase(
         if (job.action == PhotoExportAction.COPY && !clipboard.copyPicture(photo.location, photo.format.mimeType)) {
             return fail(job, ExportError.UNKNOWN)
         }
+        // The picture is out: a Copy that failed above keeps the reward, a Save or Copy that got here used it.
+        if (!job.watermark) reward.spend()
         logEstimateAgainstActual(job, photo, tookMs)
         analytics.log(completeEventOf(job, photo, tookMs))
         learnedRateOf(job, photo)?.let { preferences.saveMeasuredMbPerMegapixel(photo.format, job.settings.quality, it) }
@@ -162,8 +169,8 @@ class ExportPhotoUseCase(
     }
 }
 
-/** What one export was asked to make: the draft as it was at the tap, with the settings and the action. */
-data class PhotoExportJob(val project: Project, val settings: PhotoExportSettings, val action: PhotoExportAction) {
+/** What one export was asked to make: the draft as it was at the tap, with the settings and the action. [watermark] false: it holds the rewarded ad's reward (P5-02). */
+data class PhotoExportJob(val project: Project, val settings: PhotoExportSettings, val action: PhotoExportAction, val watermark: Boolean = true) {
     /** The GIF's length in whole seconds for the analytics events; null for JPG and PNG. */
     fun gifLengthSeconds(): Long? = if (settings.format == PhotoExportFormat.GIF) project.gifPlan()?.let { (it.lengthUs + HALF_SECOND_US) / MICROS_PER_SECOND } else null
 

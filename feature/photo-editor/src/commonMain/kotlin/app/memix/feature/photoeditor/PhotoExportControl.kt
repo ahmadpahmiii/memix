@@ -1,5 +1,6 @@
 package app.memix.feature.photoeditor
 
+import app.memix.core.domain.ads.RemoveWatermarkUseCase
 import app.memix.core.domain.photo.ExportPhotoUseCase
 import app.memix.core.domain.photo.GifPlan
 import app.memix.core.domain.photo.estimateGifBytes
@@ -15,6 +16,7 @@ import app.memix.core.domain.photo.photoSaveSpaceNeededBytes
 import app.memix.core.model.project.PhotoExportCatalog
 import app.memix.core.model.project.PhotoExportFormat
 import app.memix.core.model.project.Project
+import app.memix.core.model.project.ProjectType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -42,6 +44,7 @@ internal class PhotoExportControl(
     private val scope: CoroutineScope,
     private val export: ExportPhotoUseCase,
     private val facts: PhotoExportSheetFactsUseCase,
+    private val watermark: RemoveWatermarkUseCase,
     private val host: PhotoExportHost,
 ) {
     private var freeBytes = Long.MAX_VALUE
@@ -50,6 +53,7 @@ internal class PhotoExportControl(
     /** Follows the use case for the life of the editor. */
     fun follow() {
         scope.launch { export.state.collect(::show) }
+        scope.launch { watermark.state.collect { row -> host.updateUiState { it.copy(watermarkAd = row) } } }
     }
 
     /** The top bar's Export: typing commits first; an empty canvas explains. */
@@ -58,6 +62,8 @@ internal class PhotoExportControl(
         val project = host.currentProject() ?: return
         if (isCuttingOut(host.uiState)) return host.showToast(PhotoToastMessage.Explain(PhotoExplanation.EXPORT_BUSY))
         if (!project.hasPhotoContent()) return host.showToast(PhotoToastMessage.Explain(PhotoExplanation.EXPORT_EMPTY))
+        // A silent request for the rewarded ad, so Remove is ready on its tap; nothing is shown (spec P5-02).
+        watermark.sheetOpened()
         refreshing?.cancel()
         refreshing = scope.launch { refresh(facts.lastSettings(), rereadFreeSpace = true) }
     }
@@ -74,6 +80,7 @@ internal class PhotoExportControl(
             PhotoExportIntent.Save -> start(sheet, PhotoExportAction.SAVE)
             PhotoExportIntent.Copy -> if (!sheet.isGif) start(sheet, PhotoExportAction.COPY)
             PhotoExportIntent.Close -> close()
+            PhotoExportIntent.RemoveWatermark -> watermark.remove(ProjectType.PHOTO)
             PhotoExportIntent.RecheckSpace -> change(sheet.settings, rereadFreeSpace = true)
         }
     }

@@ -20,6 +20,7 @@ import app.memix.core.domain.video.PreviewSession
 import app.memix.core.domain.video.VideoCodec
 import app.memix.core.domain.voiceover.VoiceRoute
 import app.memix.core.domain.sound.PickedSound
+import app.memix.core.model.ads.WatermarkAdState
 import app.memix.core.model.catalog.LocalizedText
 import app.memix.core.domain.project.AdjustPart
 import app.memix.core.domain.project.EditPhotoTab
@@ -100,6 +101,8 @@ data class VideoEditorUiState(
     val canvasPanel: CanvasPanelUi? = null,
     /** The Export sheet (spec P1-12), or null when it's closed. */
     val exportSheet: ExportSheetUi? = null,
+    /** What the Export sheet's watermark row shows (rewarded ad, spec P5-02); lives outside [exportSheet], which is rebuilt as the settings change. */
+    val watermarkAd: WatermarkAdState = WatermarkAdState.Available,
     /** An export just started: the app opens the Exporting screen, then sends [VideoEditorIntent.ExportScreenOpened]. */
     val openExportScreen: Boolean = false,
     /** At least one clip's media file is missing (the preview plays it black); the Export sheet says so. */
@@ -1667,6 +1670,9 @@ sealed interface VideoEditorIntent {
 
     /** Export video in the sheet. */
     data object ExportVideo : VideoEditorIntent
+
+    /** Remove (or Try again) on the Export sheet's watermark row (P5-02). */
+    data object RemoveWatermark : VideoEditorIntent
 
     /** The app opened the Exporting screen for [VideoEditorUiState.openExportScreen]. */
     data object ExportScreenOpened : VideoEditorIntent

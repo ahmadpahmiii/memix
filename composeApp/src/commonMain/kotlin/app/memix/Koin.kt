@@ -9,8 +9,10 @@ import app.memix.core.domain.RefreshAppConfigUseCase
 import app.memix.core.domain.catalog.CheckRemovedSoundsUseCase
 import app.memix.core.domain.ads.ExportInterstitial
 import app.memix.core.domain.ads.PrepareInterstitialUseCase
+import app.memix.core.domain.ads.RemoveWatermarkUseCase
 import app.memix.core.domain.ads.ResetAdCountersUseCase
 import app.memix.core.domain.ads.ShowInterstitialAfterExportUseCase
+import app.memix.core.domain.ads.WatermarkReward
 import app.memix.core.domain.consent.AwaitConsentUseCase
 import app.memix.core.domain.consent.ConsentGate
 import app.memix.core.domain.consent.GetAboutInfoUseCase
@@ -198,6 +200,9 @@ private val appModule = module {
     factoryOf(::ShowInterstitialAfterExportUseCase)
     factoryOf(::PrepareInterstitialUseCase)
     factoryOf(::ResetAdCountersUseCase)
+    // The rewarded ad on the Export sheets (P5-02): the reward lives in memory for the process; one coordinator in the app's scope.
+    single { WatermarkReward() }
+    single { RemoveWatermarkUseCase(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(appScope)) }
     factoryOf(::ObserveAnalyticsNoticeUseCase)
     factoryOf(::ObservePrivacyEntryUseCase)
     factoryOf(::SetUsageStatisticsUseCase)
@@ -321,7 +326,7 @@ private val appModule = module {
     factoryOf(::EditorCaptionRendering)
     // The one export at a time outlives every screen (the Exporting screen, the editor, the notification), so it's a
     // single in the app's scope (P1-12). Its state moves on the main thread.
-    single { ExportVideoUseCase(get(), get(), get(), get(), get(appScope), Dispatchers.Main) }
+    single { ExportVideoUseCase(get(), get(), get(), get(), get(), get(appScope), Dispatchers.Main) }
     factoryOf(::GetExportCapabilitiesUseCase)
     factoryOf(::ExportSheetFactsUseCase)
     factoryOf(::ExportNotificationPermissionUseCase)
@@ -334,7 +339,7 @@ private val appModule = module {
     factoryOf(::EditorCutOut)
     factoryOf(::StickerSheetUseCases)
     // The photo export (P2-08) outlives the sheet too: a single in the app's scope, like the video's.
-    single { ExportPhotoUseCase(get(), get(), get(), get(), get(), get(), get(appScope), Dispatchers.Main) }
+    single { ExportPhotoUseCase(get(), get(), get(), get(), get(), get(), get(), get(appScope), Dispatchers.Main) }
     factoryOf(::PhotoExportSheetFactsUseCase)
     factoryOf(::SharePictureUseCase)
     // Make it a video meme (P2-10) and its one-time note.
@@ -389,6 +394,7 @@ private val appModule = module {
             getStickerPacksRow = get(),
             exportPhoto = get(),
             exportFacts = get(),
+            removeWatermark = get(),
             makeVideoMeme = get(),
         )
     }

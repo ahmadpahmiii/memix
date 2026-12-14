@@ -44,6 +44,7 @@ import app.memix.core.ui.SizeRounding
 import app.memix.core.ui.export.ExportNotice
 import app.memix.core.ui.export.ExportNoticeText
 import app.memix.core.ui.export.ExportSheetHeading
+import app.memix.core.model.ads.WatermarkAdState
 import app.memix.core.ui.export.ExportWatermarkRow
 import app.memix.core.ui.fileSizeText
 import kotlin.math.roundToInt
@@ -79,7 +80,6 @@ import memix.feature.photo_editor.generated.resources.photo_export_save
 import memix.feature.photo_editor.generated.resources.photo_export_saving
 import memix.feature.photo_editor.generated.resources.photo_export_size
 import memix.feature.photo_editor.generated.resources.photo_export_size_a11y
-import memix.feature.photo_editor.generated.resources.photo_export_watermark_body
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -90,6 +90,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun PhotoExportSheet(
     sheet: PhotoExportSheetUi?,
+    watermarkAd: WatermarkAdState,
     onIntent: (PhotoExportIntent) -> Unit,
     onFreeUpSpace: ((Long) -> Unit)?,
 ) {
@@ -104,7 +105,8 @@ internal fun PhotoExportSheet(
         Column(Modifier.weight(1f, fill = false).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space4)) {
             FormatAndQuality(shown, onIntent)
             SizeChoice(shown, onIntent)
-            ExportWatermarkRow(stringResource(Res.string.photo_export_watermark_body))
+            // Not on screen while the picture is made: no ad can start then (spec P5-02 → States).
+            if (shown.working == null) ExportWatermarkRow(watermarkAd, photo = true, onRemove = { onIntent(PhotoExportIntent.RemoveWatermark) })
             // One Column without spacing: a hidden notice takes no room, a shown one brings its own gap (spec → Spacing).
             Column {
                 FactsLine(shown)

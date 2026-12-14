@@ -105,6 +105,18 @@ class ConsentGate(
     }
 
     /**
+     * The person tapped something that needs an ad (the rewarded Remove, P5-02): true when ads may be requested now. Where the
+     * answer is still missing (a consent region, or the first check failed) this asks the SDK again and shows Google's form,
+     * and returns when it is closed; closing it without consent leaves this false. Never shows a form where none is due.
+     */
+    suspend fun askForAdsConsent(): Boolean {
+        if (consent.state.value.canRequestAds) return true
+        if (consent.state.value.status == ConsentStatus.Unknown) sdkCalls.withLock { consent.updateInfo() }
+        if (consent.state.value.status == ConsentStatus.Required) sdkCalls.withLock { consent.showFormIfRequired() }
+        return consent.state.value.canRequestAds
+    }
+
+    /**
      * Logs [event] now when the region is known and, inside a consent region, answered; otherwise holds it (one event only,
      * `onboarding_complete`) until the answer comes, then sends it if analytics may collect and drops it if not (spec P5-01 →
      * Analytics, P5-04). A held event that never gets an answer is lost with the process: it is not saved.

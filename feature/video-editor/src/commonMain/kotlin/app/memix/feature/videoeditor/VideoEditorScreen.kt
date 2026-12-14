@@ -586,7 +586,7 @@ fun VideoEditorScreen(
             onLeave = { onIntent(VideoEditorIntent.LeaveAnyway) },
             onFreeUpSpace = freeUpSpaceForSave.takeIf { state.canFreeUpSpace },
         )
-        ExportSheet(state.exportSheet, state.missingMedia, hasCutOut, onIntent, onFreeUpSpace.takeIf { state.canFreeUpSpace })
+        ExportSheet(state.exportSheet, state.watermarkAd, state.missingMedia, hasCutOut, onIntent, onFreeUpSpace.takeIf { state.canFreeUpSpace })
     }
 }
 

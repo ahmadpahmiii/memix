@@ -5,6 +5,7 @@ import androidx.compose.runtime.Stable
 import app.memix.core.domain.EditorTool
 import app.memix.core.domain.text.CaptionBlockSize
 import app.memix.core.domain.text.MeasureCaptionUseCase
+import app.memix.core.model.ads.WatermarkAdState
 import app.memix.core.model.project.ArgbColor
 import app.memix.core.model.project.BoxSize
 import app.memix.core.domain.project.AdjustPart
@@ -138,6 +139,8 @@ data class PhotoEditorUiState(
     val photoImport: ProjectImportUi? = null,
     /** The Export sheet (spec docs/ux/specs/P2-08-photo-export.md), or null while it is closed. */
     val exportSheet: PhotoExportSheetUi? = null,
+    /** What the Export sheet's watermark row shows (rewarded ad, spec P5-02); outside [exportSheet], which is rebuilt as the settings change. */
+    val watermarkAd: WatermarkAdState = WatermarkAdState.Available,
     /** The picture is saved: the app opens the Exported screen and sends [PhotoEditorIntent.ExportedScreenOpened]. */
     val openExportedScreen: Boolean = false,
     /** The WhatsApp packs row was tapped: the app opens the packs screen over the editor and sends [PhotoEditorIntent.StickerPacksOpened] (spec P2-09). */

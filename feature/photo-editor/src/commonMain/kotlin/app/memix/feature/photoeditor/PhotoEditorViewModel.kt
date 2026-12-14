@@ -65,6 +65,7 @@ import app.memix.core.domain.project.StartEditSessionUseCase
 import app.memix.core.domain.text.MeasureCaptionUseCase
 import app.memix.core.domain.text.PrepareCaptionsUseCase
 import app.memix.core.domain.Analytics
+import app.memix.core.domain.ads.RemoveWatermarkUseCase
 import app.memix.core.domain.photo.ExportPhotoUseCase
 import app.memix.core.domain.photo.MakeVideoMemeUseCase
 import app.memix.core.domain.photo.PhotoExportSheetFactsUseCase
@@ -195,6 +196,7 @@ class PhotoEditorViewModel(
     private val getStickerPacksRow: GetStickerPacksRowUseCase,
     exportPhoto: ExportPhotoUseCase,
     exportFacts: PhotoExportSheetFactsUseCase,
+    removeWatermark: RemoveWatermarkUseCase,
     makeVideoMeme: MakeVideoMemeUseCase,
 ) : MemixViewModel<PhotoEditorUiState, PhotoEditorIntent>(PhotoEditorUiState()) {
     // A picked photo's copy, its sheet and its landing (spec P2-12); P2-13 adds Add photo to the same pick.
@@ -241,7 +243,7 @@ class PhotoEditorViewModel(
 
         override fun commitTyping() = commitEntry()
     }
-    private val export = PhotoExportControl(viewModelScope, exportPhoto, exportFacts, exportHost)
+    private val export = PhotoExportControl(viewModelScope, exportPhoto, exportFacts, removeWatermark, exportHost)
 
     // The Stickers sheet (spec P4-12): the shared sheet's lists, import and delete; landing is this editor's.
     private val stickerSheet = StickerSheetControl(

@@ -327,6 +327,7 @@ fun PhotoEditorScreen(
         StickersSheet(state, imageSource, onIntent)
         PhotoExportSheet(
             state.exportSheet,
+            state.watermarkAd,
             onIntent = { onIntent(PhotoEditorIntent.Export(it)) },
             onFreeUpSpace = onFreeUpSpace.takeIf { state.canFreeUpSpace },
         )

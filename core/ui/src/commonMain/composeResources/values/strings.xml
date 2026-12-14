@@ -269,4 +269,19 @@
     <string name="quick_caption_bottom_hint">Bottom text</string>
     <string name="quick_caption_next">Next</string>
     <string name="quick_caption_skip">Skip</string>
+
+    <!-- Rewarded ad row on the Export sheets (P5-02). Budgets and translator notes: docs/ux/specs/P5-02-rewarded-watermark-row.md -> Copy. -->
+    <string name="watermark_ad_body">Watch a short ad to remove it from this export</string>
+    <string name="watermark_ad_body_photo">Watch a short ad to remove it from this picture</string>
+    <string name="watermark_remove">Remove</string>
+    <string name="watermark_remove_a11y">Remove watermark by watching an ad</string>
+    <string name="watermark_loading">Loading ad…</string>
+    <string name="watermark_done_title">No watermark on this export</string>
+    <string name="watermark_done_title_photo">No watermark on this picture</string>
+    <string name="watermark_done_body">Only this time. Your next export has it again.</string>
+    <string name="watermark_early">The ad ended early, so the watermark stays. Watch the whole ad to remove it.</string>
+    <string name="watermark_nofill">No ad is available right now. Try again in a minute, or export with the watermark.</string>
+    <string name="watermark_offline">You're offline. Connect to the internet to watch an ad, or export with the watermark.</string>
+    <string name="watermark_retry">Try again</string>
+    <string name="watermark_removed_a11y">Watermark removed from this export</string>
 </resources>

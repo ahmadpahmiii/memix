@@ -1,5 +1,6 @@
 package app.memix.feature.videoeditor
 
+import app.memix.core.domain.ads.RemoveWatermarkUseCase
 import app.memix.core.domain.project.hasNoClips
 import app.memix.core.domain.project.videoLengthUs
 import app.memix.core.domain.video.ChoiceResult
@@ -17,6 +18,7 @@ import app.memix.core.domain.video.tapFrameRate
 import app.memix.core.domain.video.tapResolution
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
+import app.memix.core.model.project.ProjectType
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -25,6 +27,8 @@ class EditorExport(
     val capabilities: GetExportCapabilitiesUseCase,
     val facts: ExportSheetFactsUseCase,
     val export: ExportVideoUseCase,
+    /** The row's rewarded ad (P5-02). */
+    val watermark: RemoveWatermarkUseCase,
 )
 
 /**
@@ -48,6 +52,8 @@ internal class ExportSheetControl(private val host: EditorHost, private val expo
         if (project.hasNoClips()) return host.showToast(ToastMessage.Explain(Explanation.EXPORT_EMPTY))
         host.preview?.pause()
         host.updateUiState { it.copy(exportSheet = ExportSheetUi(ExportSheetFactsUseCase.DEFAULT_CHOICE)) }
+        // A silent request for the rewarded ad, so Remove is ready on its tap; nothing is shown (spec P5-02).
+        export.watermark.sheetOpened()
         refreshing?.cancel()
         refreshing = host.scope.launch {
             val last = export.facts.lastChoice()
@@ -61,6 +67,12 @@ internal class ExportSheetControl(private val host: EditorHost, private val expo
     fun close() {
         refreshing?.cancel()
         host.updateUiState { it.copy(exportSheet = null) }
+    }
+
+    /** Remove or Try again on the watermark row: the rewarded ad starts from this tap, never otherwise. */
+    fun removeWatermark() {
+        if (host.uiState.exportSheet == null) return
+        export.watermark.remove(ProjectType.VIDEO)
     }
 
     /** Back from the storage screen or another app: the free space may have changed. */

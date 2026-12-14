@@ -6,9 +6,15 @@ import app.memix.core.domain.video.ExportJobState
 import app.memix.core.domain.video.ExportPreferences
 import app.memix.core.domain.video.ExportVideoUseCase
 
-/** The result screens' one place between Exporting and Exported: true when an interstitial was shown and has been closed. */
+/**
+ * The result screens' one place between Exporting and Exported: true when an interstitial was shown and has been closed.
+ *
+ * [afterRewardedExport]: the export just finished used a rewarded ad's reward (P5-02). The person has just watched an ad for it, so no
+ * interstitial follows (a choice for the owner, docs/pm/STATUS.md). Nothing is marked as shown, so the export still counts and the
+ * interstitial that was due comes after the next export instead; the cap's numbers are unchanged.
+ */
 class ShowInterstitialAfterExportUseCase(private val interstitial: ExportInterstitial) {
-    suspend operator fun invoke(): Boolean = interstitial.showAfterExport()
+    suspend operator fun invoke(afterRewardedExport: Boolean = false): Boolean = !afterRewardedExport && interstitial.showAfterExport()
 }
 
 /**

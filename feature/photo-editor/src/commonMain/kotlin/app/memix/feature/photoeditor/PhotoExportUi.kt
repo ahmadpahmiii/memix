@@ -59,6 +59,9 @@ sealed interface PhotoExportIntent {
 
     data object Copy : PhotoExportIntent
 
+    /** Remove or Try again on the watermark row: starts the rewarded ad (P5-02). */
+    data object RemoveWatermark : PhotoExportIntent
+
     /** Close, the scrim or back: cancels the work if there is any. */
     data object Close : PhotoExportIntent
 

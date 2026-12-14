@@ -1,6 +1,7 @@
 package app.memix.core.domain.consent
 
 import app.memix.core.domain.Outcome
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -48,7 +49,7 @@ enum class FormEnd { Closed, ScreenLost }
 
 /**
  * The ad SDK itself (Google Mobile Ads on Android). Separate from consent so no ad code runs before [ConsentState.canRequestAds].
- * P5-03 adds the interstitial calls; P5-02 adds the rewarded ones.
+ * P5-03 adds the interstitial calls; P5-02 adds the rewarded ones. One ad of each kind is loaded at a time.
  * Every ad call comes from a caller that has checked [ConsentState.canRequestAds]; nothing here asks consent again.
  */
 interface Ads {
@@ -68,4 +69,31 @@ interface Ads {
      * caller goes on and the loaded ad (if any) stays for later. One ad is shown once.
      */
     suspend fun showInterstitial(): Boolean
+
+    /**
+     * Asks for one rewarded ad (P5-02) unless one is already loaded or on its way, and returns at once: the answer is kept for
+     * [showRewarded]. A failed or empty answer is only logged. Starts the SDK first when [initialize] has not finished. Never shows anything.
+     */
+    suspend fun preloadRewarded()
+
+    /**
+     * Shows a rewarded ad over the screen, from the person's own tap, and returns when it is closed. When none is loaded it
+     * asks for one and waits at most [loadWait] for it to arrive. Never throws except for cancellation.
+     *
+     * [RewardedOutcome.Earned] only when the SDK granted the reward before the ad closed; the SDK has no other "completed" signal.
+     * One ad is shown once.
+     */
+    suspend fun showRewarded(loadWait: Duration): RewardedOutcome
+}
+
+/** How [Ads.showRewarded] ended. */
+enum class RewardedOutcome {
+    /** The SDK granted the reward: the person watched to the point the ad allows. */
+    Earned,
+
+    /** The ad was shown and closed before the reward point. */
+    ClosedEarly,
+
+    /** No ad came up: nothing loaded in time, the SDK had no ad or failed to show it, or the app was not in front. */
+    NoFill,
 }

@@ -12,6 +12,7 @@ import app.memix.core.domain.consent.ConsentState
 import app.memix.core.domain.consent.ConsentStatus
 import app.memix.core.domain.consent.FormEnd
 import app.memix.core.domain.consent.PrivacyOptionsRequirement
+import app.memix.core.domain.consent.RewardedOutcome
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.drafts.LocalCalendar
 import app.memix.core.domain.media.MediaFiles
@@ -28,6 +29,7 @@ import app.memix.core.domain.video.ExportControls
 import app.memix.core.domain.video.ExportForeground
 import app.memix.core.domain.video.ExportNotice
 import app.memix.core.model.AppLanguage
+import kotlin.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -145,6 +147,10 @@ private class NoAds : Ads {
     override suspend fun preloadInterstitial() = Unit
 
     override suspend fun showInterstitial(): Boolean = false
+
+    override suspend fun preloadRewarded() = Unit
+
+    override suspend fun showRewarded(loadWait: Duration): RewardedOutcome = RewardedOutcome.NoFill
 }
 
 // TODO(P7-05): iOS exports run as a background task (beginBackgroundTask). Until then nothing exports on iOS.

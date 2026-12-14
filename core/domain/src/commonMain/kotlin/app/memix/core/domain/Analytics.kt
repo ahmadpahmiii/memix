@@ -218,6 +218,12 @@ sealed interface AnalyticsEvent {
         override val params = mapOf("editor" to editor.eventValue, "progress" to progress.toString())
     }
 
+    /** A rewarded ad granted its reward, once per ad (P5-02): the next export of this [editor] goes out without the watermark. */
+    data class WatermarkRemoved(val editor: ProjectType) : AnalyticsEvent {
+        override val name = "watermark_removed"
+        override val params = mapOf("editor" to editor.eventValue)
+    }
+
     /** A share target was opened; P1-12's one Share button is `more` (owner, 21 Oct 2026; P5-05 adds the others). */
     data class ShareTarget(val target: String) : AnalyticsEvent {
         override val name = "share_target"

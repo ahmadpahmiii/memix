@@ -209,6 +209,7 @@ class VideoEditorViewModel(
         viewModelScope.launch { state.map { it.selectedMainClipId() }.distinctUntilChanged().collect { preview?.armClipFraming(it) } }
         viewModelScope.launch { loadStarterSounds() }
         viewModelScope.launch { export.export.state.collect(::showExportEnded) }
+        viewModelScope.launch { export.watermark.state.collect { row -> updateState { it.copy(watermarkAd = row) } } }
         viewModelScope.launch {
             when (val opened = openVideoDraft(projectId)) {
                 is Outcome.Success -> startEditing(opened.value)
@@ -528,6 +529,7 @@ class VideoEditorViewModel(
             is VideoEditorIntent.ExportResolutionTapped -> exportSheet.tapResolution(intent.index)
             is VideoEditorIntent.ExportFrameRateTapped -> exportSheet.tapFrameRate(intent.index)
             VideoEditorIntent.ExportVideo -> exportSheet.exportVideo()
+            VideoEditorIntent.RemoveWatermark -> exportSheet.removeWatermark()
             VideoEditorIntent.ExportScreenOpened -> updateState { it.copy(openExportScreen = false) }
         }
     }

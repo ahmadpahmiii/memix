@@ -201,7 +201,6 @@
     <string name="photo_export_png_hint">Texto e bordas mais nítidos. Arquivo maior.</string>
     <string name="photo_export_size">Tamanho</string>
     <string name="photo_export_size_a11y">%1$d pixels no lado menor</string>
-    <string name="photo_export_watermark_body">Texto pequeno no canto superior esquerdo da sua imagem</string>
     <string name="photo_export_facts">%1$s · %2$s</string>
     <string name="photo_export_estimate">Cerca de %1$s</string>
     <string name="photo_export_facts_a11y">%1$s, %2$d por %3$d pixels. Cerca de %4$s.</string>

@@ -11,6 +11,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
 import app.memix.App
 import app.memix.debug.AdCountersReset
+import app.memix.debug.WatermarkRewardHook
 import app.memix.debug.BgRemoveFailure
 import app.memix.debug.DraftsCheck
 import app.memix.debug.ExportCheck
@@ -104,6 +105,8 @@ class MainActivity : ComponentActivity() {
         // Debug and benchmark builds (P5-03): --ez memix.adCountersReset true forgets the finished-export count and the interstitials shown, for the 10-export
         // hand check. Steps in docs/qa/phase-5/engineer-hand-checks.md -> P5-03. Logcat tag MemixAds.
         if (handChecks && savedInstanceState == null && intent.getBooleanExtra("memix.adCountersReset", false)) lifecycleScope.launch { AdCountersReset().run() }
+        // Debug and benchmark builds (P5-02): --es memix.watermarkReward grant|clear holds or drops the rewarded ad's reward without an ad.
+        if (handChecks && savedInstanceState == null) intent.getStringExtra("memix.watermarkReward")?.let { WatermarkRewardHook().run(it) }
         setContent { App(isDebugBuild, debugEditorProject = editorCheck, debugTemplates = templatesCheck) }
     }
 }

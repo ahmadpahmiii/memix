@@ -265,4 +265,19 @@
     <string name="quick_caption_bottom_hint">Teks bawah</string>
     <string name="quick_caption_next">Lanjut</string>
     <string name="quick_caption_skip">Lewati</string>
+
+    <!-- Rewarded ad row on the Export sheets (P5-02). Budgets and translator notes: docs/ux/specs/P5-02-rewarded-watermark-row.md -> Copy. -->
+    <string name="watermark_ad_body">Tonton iklan singkat untuk menghapusnya dari ekspor ini</string>
+    <string name="watermark_ad_body_photo">Tonton iklan singkat untuk menghapusnya dari gambar ini</string>
+    <string name="watermark_remove">Hapus</string>
+    <string name="watermark_remove_a11y">Hapus watermark dengan menonton iklan</string>
+    <string name="watermark_loading">Memuat iklan…</string>
+    <string name="watermark_done_title">Tanpa watermark di ekspor ini</string>
+    <string name="watermark_done_title_photo">Tanpa watermark di gambar ini</string>
+    <string name="watermark_done_body">Hanya kali ini. Ekspor berikutnya memakainya lagi.</string>
+    <string name="watermark_early">Iklan berhenti lebih awal, jadi watermark tetap ada. Tonton sampai habis untuk menghapusnya.</string>
+    <string name="watermark_nofill">Belum ada iklan saat ini. Coba lagi sebentar lagi, atau ekspor dengan watermark.</string>
+    <string name="watermark_offline">Kamu sedang offline. Sambungkan ke internet untuk menonton iklan, atau ekspor dengan watermark.</string>
+    <string name="watermark_retry">Coba lagi</string>
+    <string name="watermark_removed_a11y">Watermark dihapus dari ekspor ini</string>
 </resources>

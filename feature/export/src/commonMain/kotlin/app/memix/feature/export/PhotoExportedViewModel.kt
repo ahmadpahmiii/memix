@@ -52,7 +52,7 @@ class PhotoExportedViewModel(
         updateState { it.copy(picture = SavedPictureUi(photo.location, photo.format, photo.pixelSize.widthPx, photo.pixelSize.heightPx), revealed = false) }
         viewModelScope.launch {
             try {
-                showInterstitial()
+                showInterstitial(afterRewardedExport = !saved.job.watermark)
             } finally {
                 updateState { it.copy(revealed = true) }
             }

@@ -26,6 +26,7 @@ import app.memix.core.designsystem.component.SegmentedChoice
 import app.memix.core.designsystem.component.Sheet
 import app.memix.core.domain.video.EXPORT_FRAME_RATES
 import app.memix.core.domain.video.ExportResolution
+import app.memix.core.model.ads.WatermarkAdState
 import app.memix.core.ui.SizeRounding
 import app.memix.core.ui.export.ExportNotice
 import app.memix.core.ui.export.ExportNoticeText
@@ -49,7 +50,6 @@ import memix.feature.video_editor.generated.resources.export_no_space
 import memix.feature.video_editor.generated.resources.export_resolution
 import memix.feature.video_editor.generated.resources.export_cutout_note
 import memix.feature.video_editor.generated.resources.export_start
-import memix.feature.video_editor.generated.resources.export_watermark_body
 import memix.core.ui.generated.resources.export_title
 import memix.core.ui.generated.resources.import_free_up_space
 import org.jetbrains.compose.resources.stringResource
@@ -62,6 +62,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun ExportSheet(
     sheet: ExportSheetUi?,
+    watermarkAd: WatermarkAdState,
     missingMedia: Boolean,
     hasCutOut: Boolean,
     onIntent: (VideoEditorIntent) -> Unit,
@@ -83,7 +84,7 @@ internal fun ExportSheet(
             verticalArrangement = Arrangement.spacedBy(MemixSpacing.space4),
         ) {
             Settings(shown, onIntent)
-            ExportWatermarkRow(stringResource(Res.string.export_watermark_body))
+            ExportWatermarkRow(watermarkAd, photo = false, onRemove = { onIntent(VideoEditorIntent.RemoveWatermark) })
             // One Column without spacing: a hidden notice takes no room, a shown one brings its own gap (spec → Spacing).
             Column {
                 FactsLine(shown)

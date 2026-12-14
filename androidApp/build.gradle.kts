@@ -130,10 +130,10 @@ val checkCatalogConfigIsSet = tasks.register("checkCatalogConfigIsSet") {
 }
 
 // AdMob ids (P5-01, docs/CREDENTIALS.md). Debug and benchmark builds always use Google's public test ids, so a phone you test on
-// never sends traffic to the real ad units. The release variant reads memix.admob.appId and the unit ids (interstitial from P5-03,
-// rewarded from P5-02) from local.properties.
+// never sends traffic to the real ad units. The release variant reads memix.admob.appId and the unit ids (rewarded from P5-02,
+// interstitial from P5-03) from local.properties.
 //   - Every variant: a set id must have AdMob's shape, because the SDK stops the app at launch on a malformed app id.
-//   - The release variant also needs memix.admob.appId and memix.admob.interstitialId, and neither may be Google's test id, unless -Pmemix.adsConfig=none is
+//   - The release variant also needs memix.admob.appId, memix.admob.rewardedId and memix.admob.interstitialId, and none may be Google's test id, unless -Pmemix.adsConfig=none is
 //     passed (CI's setting: it only checks R8 and uploads nothing; the flag also forces the test ids into the bundle, even when
 //     local.properties holds real ones). The owner's Play bundle
 //     is built without the flag.
@@ -164,9 +164,9 @@ val checkAdMobIdsAreWellFormed = tasks.register("checkAdMobIdsAreWellFormed") {
 }
 val checkAdMobConfigIsSet = tasks.register("checkAdMobConfigIsSet") {
     val appId = admobAppIdSetting
-    // The ad units a release build cannot ship without, and Google's test unit each must not be. P5-03 adds the interstitial; P5-02
-    // adds the rewarded unit with one more pair here.
+    // The ad units a release build cannot ship without, and Google's test unit each must not be (P5-03 the interstitial, P5-02 the rewarded one).
     val requiredUnits = mapOf(
+        "memix.admob.rewardedId" to (admobRewardedIdSetting to testRewardedUnitId),
         "memix.admob.interstitialId" to (admobInterstitialIdSetting to testInterstitialUnitId),
     )
     val skip = adsConfigNone

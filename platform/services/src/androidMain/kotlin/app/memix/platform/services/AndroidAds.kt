@@ -1,38 +1,33 @@
 package app.memix.platform.services
 
 import android.content.Context
-import android.os.SystemClock
 import app.memix.core.domain.AppConfig
 import app.memix.core.domain.Logger
 import app.memix.core.domain.consent.Ads
-import com.google.android.gms.ads.AdError
+import app.memix.core.domain.consent.RewardedOutcome
 import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
+import com.google.android.gms.ads.rewarded.RewardedAd
+import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 import kotlin.coroutines.resume
-import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * [Ads] on Google Mobile Ads 25.5.0. The SDK's manifest provider only checks the app id; nothing starts, and no ad request
  * is made, until [initialize] runs, which the consent gate calls only once the SDK says ads may be requested.
  *
- * The interstitial (P5-03) is one loaded ad at a time, touched on the main thread only (the SDK's callbacks arrive there). The
- * person's consent choice reaches the ads by itself: the SDK reads the IAB TCF keys Google's form wrote (`IABTCF_TCString`,
+ * The interstitial (P5-03) and the rewarded ad (P5-02) are each one loaded ad at a time ([AdSlot]), touched on the main thread only
+ * (the SDK's callbacks arrive there). The rewarded ad has no server-side verification: there is no server, and the reward is the
+ * SDK's `OnUserEarnedRewardListener` callback alone. The person's consent choice reaches the ads by itself: the SDK reads the IAB TCF keys Google's form wrote (`IABTCF_TCString`,
  * `IABTCF_gdprApplies`, `IABTCF_PurposeConsents`, found in the 25.5.0 runtime), so the request carries no consent extras.
  */
 internal class AndroidAds(
@@ -46,10 +41,9 @@ internal class AndroidAds(
     private val lock = Mutex()
     private var initialized = false
 
-    // Main thread only.
-    private var loaded: LoadedInterstitial? = null
-    private var loadingSinceMs: Long? = null
-    private var lastRequestId = 0
+    // One slot for each kind of ad, touched on the main thread only.
+    private val interstitials = AdSlot<InterstitialAd>("interstitial", logger)
+    private val rewardeds = AdSlot<RewardedAd>("rewarded", logger)
 
     override suspend fun initialize() {
         lock.withLock {
@@ -69,26 +63,26 @@ internal class AndroidAds(
     override suspend fun preloadInterstitial() {
         initialize()
         withContext(mainDispatcher) {
-            dropExpiredInterstitial()
             val unitId = appConfig.interstitialAdUnitId
             if (unitId.isEmpty()) return@withContext logger.debug(TAG, "interstitial: no unit id in this build, not loading")
-            if (loaded != null || isLoading()) return@withContext
-            loadingSinceMs = SystemClock.elapsedRealtime()
-            val request = ++lastRequestId
-            logger.debug(TAG, "interstitial: loading")
-            InterstitialAd.load(context, unitId, AdRequest.Builder().build(), loadCallback(request))
+            val request = interstitials.beginLoad() ?: return@withContext
+            InterstitialAd.load(context, unitId, AdRequest.Builder().build(), object : InterstitialAdLoadCallback() {
+                override fun onAdLoaded(ad: InterstitialAd) {
+                    interstitials.onLoaded(request, ad)
+                }
+
+                override fun onAdFailedToLoad(error: LoadAdError) = interstitials.onFailed(request, error.code, error.message)
+            })
         }
     }
 
     /**
      * True when the ad came up and was closed, or came up so late that it is handed over: the SDK cannot cancel a show, so an ad that did not
-     * appear within [SHOW_START_TIMEOUT] is counted as shown (it may still appear over the result; the person then closes it) rather
+     * appear within [INTERSTITIAL_START_TIMEOUT] is counted as shown (it may still appear over the result; the person then closes it) rather
      * than left to appear unmarked. False only when it clearly did not show (nothing loaded, app away, the SDK said it failed).
      */
     override suspend fun showInterstitial(): Boolean = withContext(mainDispatcher) {
-        dropExpiredInterstitial()
-        val ready = loaded
-        if (ready == null) {
+        if (!interstitials.hasReady()) {
             logger.debug(TAG, "interstitial: nothing loaded, skipping")
             return@withContext false
         }
@@ -98,85 +92,68 @@ internal class AndroidAds(
             logger.debug(TAG, "interstitial: app not in front, skipping")
             return@withContext false
         }
-        loaded = null
-        val appeared = CompletableDeferred<Boolean>()
-        val closed = CompletableDeferred<Unit>()
-        ready.ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-            override fun onAdShowedFullScreenContent() {
-                appeared.complete(true)
-            }
-
-            override fun onAdFailedToShowFullScreenContent(error: AdError) {
-                logger.debug(TAG, "interstitial: failed to show (${error.code}) ${error.message}")
-                appeared.complete(false)
-                closed.complete(Unit)
-            }
-
-            override fun onAdDismissedFullScreenContent() {
-                closed.complete(Unit)
-            }
-        }
-        try {
-            coroutineScope {
-                // Our own screen coming back to the front also ends the wait, in case the dismissal callback never arrives.
-                val comesBack = launch(start = CoroutineStart.UNDISPATCHED) {
-                    activities.resumes.first { it.javaClass == activity.javaClass }
-                    closed.complete(Unit)
-                }
-                ready.ad.show(activity)
-                // The screen waits only for the ad to come up; once it is up, the person decides how long it stays (within a safety limit).
-                val appearedInTime = withTimeoutOrNull(SHOW_START_TIMEOUT) { appeared.await() }
-                when (appearedInTime) {
-                    null -> logger.debug(TAG, "interstitial: did not come up in $SHOW_START_TIMEOUT, handed over")
-                    true -> if (withTimeoutOrNull(MAX_AD_WAIT) { closed.await() } == null) logger.debug(TAG, "interstitial: never reported closed, going on")
-                    false -> Unit
-                }
-                comesBack.cancel()
-                appearedInTime != false
-            }
-        } finally {
-            // Drops the ad's hold on this code, and with it the activity the ad was shown over.
-            ready.ad.fullScreenContentCallback = null
-        }
+        val ad = interstitials.take() ?: return@withContext false
+        val end = activities.runFullScreenAd(activity, "interstitial", logger, INTERSTITIAL_START_TIMEOUT, { ad.fullScreenContentCallback = it }, { ad.show(activity) })
+        end != AdShowEnd.FailedToShow
     }
 
-    // A callback from a request that has been given up on (a newer one was started) is ignored: its ad is dropped, never kept.
-    private fun loadCallback(request: Int) = object : InterstitialAdLoadCallback() {
-        override fun onAdLoaded(ad: InterstitialAd) {
-            if (request != lastRequestId) return logger.debug(TAG, "interstitial: late answer to an old request ignored")
-            loadingSinceMs = null
-            loaded = LoadedInterstitial(ad, SystemClock.elapsedRealtime())
-            logger.debug(TAG, "interstitial: loaded")
-        }
+    override suspend fun preloadRewarded() {
+        initialize()
+        withContext(mainDispatcher) { startRewardedLoad() }
+    }
 
-        override fun onAdFailedToLoad(error: LoadAdError) {
-            if (request != lastRequestId) return
-            loadingSinceMs = null
-            logger.debug(TAG, "interstitial: failed to load (${error.code}) ${error.message}")
+    /**
+     * Waits for an ad when none is loaded yet, then shows it. [RewardedOutcome.Earned] only when the SDK's reward listener ran before the close;
+     * an ad that did not come up within [REWARDED_START_TIMEOUT] counts as [RewardedOutcome.NoFill] (a person who then does see it late
+     * earns nothing: the wait for it is over).
+     */
+    override suspend fun showRewarded(loadWait: Duration): RewardedOutcome {
+        initialize()
+        return withContext(mainDispatcher) {
+            startRewardedLoad()
+            val answer = rewardeds.awaitAnswer(loadWait)
+            if (answer !is AdSlot.State.Ready) {
+                logger.debug(TAG, "rewarded: no ad within $loadWait (${answer::class.simpleName})")
+                return@withContext RewardedOutcome.NoFill
+            }
+            val activity = activities.resumedActivity
+            if (activity == null) {
+                logger.debug(TAG, "rewarded: app not in front, skipping")
+                return@withContext RewardedOutcome.NoFill
+            }
+            val ad = rewardeds.take() ?: return@withContext RewardedOutcome.NoFill
+            var earned = false
+            val end = activities.runFullScreenAd(
+                activity, "rewarded", logger, REWARDED_START_TIMEOUT,
+                { ad.fullScreenContentCallback = it },
+                { ad.show(activity) { earned = true } },
+            )
+            logger.debug(TAG, "rewarded: $end, ${if (earned) "reward earned" else "no reward"}")
+            when {
+                earned -> RewardedOutcome.Earned
+                end == AdShowEnd.Closed || end == AdShowEnd.NeverClosed -> RewardedOutcome.ClosedEarly
+                else -> RewardedOutcome.NoFill
+            }
         }
     }
 
-    // A request the SDK never answers must not stop every later one.
-    private fun isLoading(): Boolean {
-        val since = loadingSinceMs ?: return false
-        return SystemClock.elapsedRealtime() - since < LOAD_GIVE_UP.inWholeMilliseconds
-    }
+    // Asks for a rewarded ad unless one is loaded or on its way. Main thread.
+    private fun startRewardedLoad() {
+        val unitId = appConfig.rewardedAdUnitId
+        if (unitId.isEmpty()) return logger.debug(TAG, "rewarded: no unit id in this build, not loading")
+        val request = rewardeds.beginLoad() ?: return
+        RewardedAd.load(context, unitId, AdRequest.Builder().build(), object : RewardedAdLoadCallback() {
+            override fun onAdLoaded(ad: RewardedAd) {
+                rewardeds.onLoaded(request, ad)
+            }
 
-    // Google: a loaded interstitial expires after an hour. Dropped a little earlier, so a stale one is never the one the person sees fail.
-    private fun dropExpiredInterstitial() {
-        val ready = loaded ?: return
-        if (SystemClock.elapsedRealtime() - ready.loadedAtMs < AD_LIFETIME.inWholeMilliseconds) return
-        logger.debug(TAG, "interstitial: loaded ad is too old, dropped")
-        loaded = null
+            override fun onAdFailedToLoad(error: LoadAdError) = rewardeds.onFailed(request, error.code, error.message)
+        })
     }
-
-    private class LoadedInterstitial(val ad: InterstitialAd, val loadedAtMs: Long)
 
     private companion object {
         const val TAG = "MemixAds"
-        val SHOW_START_TIMEOUT = 2.seconds
-        val MAX_AD_WAIT = 10.minutes
-        val LOAD_GIVE_UP = 1.minutes
-        val AD_LIFETIME = 55.minutes
+        val INTERSTITIAL_START_TIMEOUT = 2.seconds
+        val REWARDED_START_TIMEOUT = 5.seconds
     }
 }

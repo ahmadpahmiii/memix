@@ -266,4 +266,19 @@
     <string name="quick_caption_bottom_hint">Texto inferior</string>
     <string name="quick_caption_next">Siguiente</string>
     <string name="quick_caption_skip">Omitir</string>
+
+    <!-- Rewarded ad row on the Export sheets (P5-02). Budgets and translator notes: docs/ux/specs/P5-02-rewarded-watermark-row.md -> Copy. -->
+    <string name="watermark_ad_body">Mira un anuncio corto para quitarla de esta exportación</string>
+    <string name="watermark_ad_body_photo">Mira un anuncio corto para quitarla de esta imagen</string>
+    <string name="watermark_remove">Quitar</string>
+    <string name="watermark_remove_a11y">Quitar la marca de agua viendo un anuncio</string>
+    <string name="watermark_loading">Cargando anuncio…</string>
+    <string name="watermark_done_title">Sin marca de agua en esta exportación</string>
+    <string name="watermark_done_title_photo">Sin marca de agua en esta imagen</string>
+    <string name="watermark_done_body">Solo esta vez. La próxima exportación la tendrá de nuevo.</string>
+    <string name="watermark_early">El anuncio terminó antes, así que la marca de agua sigue. Míralo completo para quitarla.</string>
+    <string name="watermark_nofill">Ahora no hay anuncios. Inténtalo en un minuto o exporta con la marca de agua.</string>
+    <string name="watermark_offline">Estás sin conexión. Conéctate a internet para ver un anuncio o exporta con la marca de agua.</string>
+    <string name="watermark_retry">Reintentar</string>
+    <string name="watermark_removed_a11y">Marca de agua quitada de esta exportación</string>
 </resources>

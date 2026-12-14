@@ -107,7 +107,7 @@ class ExportViewModel(
         viewModelScope.launch {
             // The result always appears, whatever the ad layer does.
             try {
-                showInterstitial()
+                showInterstitial(afterRewardedExport = !done.job.watermark)
             } finally {
                 revealResult(done)
             }
