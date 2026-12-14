@@ -8,6 +8,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     alias(libs.plugins.google.services)
     alias(libs.plugins.firebase.crashlytics)
+    alias(libs.plugins.aboutlibraries)
 }
 
 /**
@@ -239,6 +240,16 @@ tasks.configureEach {
     val variant = name.removePrefix(mappingUploadTaskPrefix)
     val isMappingUpload = variant != name
     if (isMappingUpload && variant !in mappingUploadVariants) enabled = false
+}
+
+// Every runtime library's license, from the resolved classpath of each variant (P5-07). strictMode makes the build fail when a library's
+// licenses are not all on the allow-list, so a GPL or LGPL dependency can never ship. docs/TECHNICAL_DESIGN.md -> Credits and licenses.
+aboutLibraries {
+    offlineMode = true
+    license {
+        strictMode = com.mikepenz.aboutlibraries.plugin.StrictMode.FAIL
+        allowedLicenses.addAll("Apache-2.0", "MIT", "BSD-3-Clause")
+    }
 }
 
 dependencies {

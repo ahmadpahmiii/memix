@@ -36,6 +36,8 @@ user-messaging-platform = "4.0.0"
 google-services = "4.5.0"
 firebase-crashlytics-gradle = "3.0.8"
 leakcanary = "2.14"
+# Open-source license list for the Credits screen (P5-07): Apache-2.0 Gradle plugin, newest stable on Maven Central (maven-metadata, read 14 Dec 2026); 15.4.0-rc01 is a release candidate.
+aboutlibraries = "15.3.0"
 
 [libraries]
 # Gradle plugins, on the build-logic classpath
@@ -101,4 +103,5 @@ leakcanary-android = { module = "com.squareup.leakcanary:leakcanary-android", ve
 # Kotlin, AGP and Compose plugins come from build-logic's classpath, so modules apply them by id without a version.
 sqldelight = { id = "app.cash.sqldelight", version.ref = "sqldelight" }
 google-services = { id = "com.google.gms.google-services", version.ref = "google-services" }
+aboutlibraries = { id = "com.mikepenz.aboutlibraries.plugin.android", version.ref = "aboutlibraries" }
 firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "firebase-crashlytics-gradle" }
