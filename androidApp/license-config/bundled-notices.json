@@ -18,5 +18,9 @@
       "copyright": "The MediaPipe Authors (Google)",
       "file": "selfie_segmenter.tflite"
     }
-  ]
+  ],
+  "copyrightOverrides": {
+    "com.google.protobuf:protobuf-javalite": "Copyright 2008 Google Inc. All rights reserved.",
+    "androidx.datastore:datastore-preferences-external-protobuf": "Copyright 2008 Google Inc. All rights reserved."
+  }
 }

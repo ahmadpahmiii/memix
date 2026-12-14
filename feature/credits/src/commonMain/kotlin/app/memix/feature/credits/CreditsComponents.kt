@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -70,7 +71,7 @@ internal fun CreditsSearchField(query: String, hint: String, onQueryChange: (Str
         cursorBrush = SolidColor(MemixColors.text),
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { focusManager.clearFocus() }),
+        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
         decorationBox = { innerField ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(MemixIcons.Search, contentDescription = null, tint = MemixColors.textSecondary, modifier = Modifier.padding(start = MemixSpacing.space3), size = MemixSize.iconMedium)

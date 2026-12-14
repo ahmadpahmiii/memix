@@ -36,6 +36,8 @@ data class CreditsListUiState(
     val query: String = "",
     /** The saved copy is showing because the catalog can't be reached. */
     val offlineStrip: Boolean = false,
+    /** The saved copy is showing because refreshing failed for a reason other than the connection. */
+    val staleOtherStrip: Boolean = false,
     /** Later pages are still coming (the first page is already readable). */
     val loadingMore: Boolean = false,
     /** A later page failed; the footer offers Try again. */

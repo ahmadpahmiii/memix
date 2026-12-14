@@ -22,6 +22,7 @@
     <string name="credits_search_partial">Buscando no que já foi carregado.</string>
     <string name="credits_page_failed">Não foi possível carregar o resto da lista.</string>
     <string name="credits_offline_stale">Você está offline. Mostrando a lista salva neste celular.</string>
+    <string name="credits_stale_other">Não foi possível atualizar a lista. Mostrando a salva neste celular.</string>
     <string name="credits_error_title">Não foi possível carregar os créditos</string>
     <string name="credits_error_offline">Conecte-se à internet e tente de novo.</string>
     <string name="credits_error_other">Algo deu errado. Tente de novo em instantes.</string>
@@ -32,7 +33,7 @@
     <string name="credits_clear_search">Limpar busca</string>
     <string name="credits_source">Fonte</string>
     <string name="credits_source_a11y">Fonte: %1$s</string>
-    <string name="credits_license_cc0">CC0, domínio público</string>
+    <string name="credits_license_cc0">CC0, crédito não obrigatório</string>
     <string name="credits_license_cc_by">CC BY, exige crédito</string>
     <string name="credits_license_royalty_free">Livre de royalties</string>
     <string name="credits_license_own">Feito pelo Memix</string>

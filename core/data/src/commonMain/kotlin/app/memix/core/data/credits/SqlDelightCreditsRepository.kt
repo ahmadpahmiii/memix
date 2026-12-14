@@ -40,11 +40,12 @@ internal class SqlDelightCreditsRepository(
     }
 
     override fun refresh(section: CreditSection): Flow<CreditsRefresh> = flow {
-        val read = ArrayList<CreditEntry>()
-        var offset = 0
+        // By id, so a row that a page boundary somehow shows twice is one row (a repeated key would crash the list).
+        val read = LinkedHashMap<String, CreditEntry>()
+        var afterId: String? = null
         while (true) {
             val page = try {
-                remote.page(section, offset)
+                remote.page(section, afterId)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: CatalogUnreachableException) {
@@ -52,16 +53,18 @@ internal class SqlDelightCreditsRepository(
                 emit(CreditsRefresh.Failed(AppError.Offline))
                 return@flow
             } catch (e: Exception) {
-                logger.error(TAG, "${section.code}: reading page at $offset failed", e)
+                logger.error(TAG, "${section.code}: reading the page after $afterId failed", e)
                 emit(CreditsRefresh.Failed(AppError.Unexpected(e)))
                 return@flow
             }
-            read += page.entries
-            offset += page.rawCount
-            val isComplete = page.rawCount < CREDITS_PAGE_SIZE
-            if (isComplete) save(section, read)
-            emit(CreditsRefresh.Loaded(read.toList(), isComplete))
-            if (isComplete) return@flow
+            // Only an empty page ends the list: a short one may just be a server that caps a request below our page size.
+            val isEnd = page.rawCount == 0 || page.lastRawId == null || page.lastRawId == afterId
+            page.entries.forEach { if (it.id !in read) read[it.id] = it }
+            val entries = read.values.toList()
+            if (isEnd) save(section, entries)
+            emit(CreditsRefresh.Loaded(entries, isComplete = isEnd))
+            if (isEnd) return@flow
+            afterId = page.lastRawId
         }
     }.flowOn(ioDispatcher)
 

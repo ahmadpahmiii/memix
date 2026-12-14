@@ -22,6 +22,7 @@
     <string name="credits_search_partial">Mencari di yang sudah dimuat.</string>
     <string name="credits_page_failed">Sisa daftar tidak bisa dimuat.</string>
     <string name="credits_offline_stale">Kamu sedang offline. Menampilkan daftar yang tersimpan di ponsel ini.</string>
+    <string name="credits_stale_other">Daftar tidak bisa diperbarui. Menampilkan yang tersimpan di ponsel ini.</string>
     <string name="credits_error_title">Kredit tidak bisa dimuat</string>
     <string name="credits_error_offline">Sambungkan ke internet, lalu coba lagi.</string>
     <string name="credits_error_other">Terjadi masalah. Coba lagi sebentar lagi.</string>
@@ -32,7 +33,7 @@
     <string name="credits_clear_search">Hapus pencarian</string>
     <string name="credits_source">Sumber</string>
     <string name="credits_source_a11y">Sumber: %1$s</string>
-    <string name="credits_license_cc0">CC0, domain publik</string>
+    <string name="credits_license_cc0">CC0, tanpa kredit</string>
     <string name="credits_license_cc_by">CC BY, wajib kredit</string>
     <string name="credits_license_royalty_free">Bebas royalti</string>
     <string name="credits_license_own">Dibuat oleh Memix</string>

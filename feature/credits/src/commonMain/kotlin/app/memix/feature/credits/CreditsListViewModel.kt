@@ -1,7 +1,6 @@
 package app.memix.feature.credits
 
 import androidx.lifecycle.viewModelScope
-import app.memix.core.domain.AppError
 import app.memix.core.domain.credits.ArrangeCreditsUseCase
 import app.memix.core.domain.credits.CreditsRefresh
 import app.memix.core.domain.credits.ReadSavedCreditsUseCase
@@ -25,18 +24,10 @@ class CreditsListViewModel(
     private val readSaved: ReadSavedCreditsUseCase,
     private val refresh: RefreshCreditsUseCase,
     private val arrange: ArrangeCreditsUseCase,
+    /** The app language when the screen opens, so the first sort is already in it; later changes come as [CreditsListIntent.LanguageChanged]. */
+    initialLanguage: String,
 ) : MemixViewModel<CreditsListUiState, CreditsListIntent>(CreditsListUiState()) {
-    /** Everything the screen is drawn from; one value, so a change redraws once. */
-    private data class Inputs(
-        val entries: List<CreditEntry>? = null,
-        val fromSavedCopy: Boolean = false,
-        val refreshing: Boolean = true,
-        val failure: AppError? = null,
-        val query: String = "",
-        val language: String = "en",
-    )
-
-    private val inputs = MutableStateFlow(Inputs())
+    private val inputs = MutableStateFlow(CreditsInputs(language = initialLanguage))
     private var refreshJob: Job? = null
 
     init {
@@ -77,35 +68,25 @@ class CreditsListViewModel(
         }
     }
 
-    private suspend fun render(input: Inputs) {
+    private suspend fun render(input: CreditsInputs) {
         val entries = input.entries
-        val rows = if (entries == null) emptyList() else arrange(entries, input.language, input.query)
         val language = input.language
-        val liveButPartial = entries != null && !input.fromSavedCopy
-        val offline = input.failure is AppError.Offline
+        val rows = if (entries == null) emptyList() else arrange(entries, language, input.query) { it.toRow(language) }
+        val notices = input.notices()
         updateState {
             it.copy(
-                phase = phaseOf(input),
-                rows = rows.map { entry -> entry.toRow(language) }.toImmutableList(),
+                phase = input.phase(),
+                rows = rows.toImmutableList(),
                 query = input.query,
-                offlineStrip = entries != null && offline,
-                loadingMore = liveButPartial && input.refreshing,
-                pageFailed = liveButPartial && input.failure != null,
+                offlineStrip = notices.offlineStrip,
+                staleOtherStrip = notices.staleOtherStrip,
+                loadingMore = notices.loadingMore,
+                pageFailed = notices.pageFailed,
             )
-        }
-    }
-
-    private fun phaseOf(input: Inputs): CreditsPhase {
-        val entries = input.entries
-        return when {
-            entries == null && input.failure != null -> CreditsPhase.Failed(offline = input.failure is AppError.Offline)
-            entries == null -> CreditsPhase.Loading
-            // A saved list with no rows may be out of date: wait for the live answer before saying nothing needs a credit.
-            entries.isEmpty() && input.refreshing -> CreditsPhase.Loading
-            entries.isEmpty() -> CreditsPhase.Empty
-            else -> CreditsPhase.Ready
         }
     }
 }
 
-private fun CreditEntry.toRow(language: String) = CreditRowUi(id, title.inLanguage(language), credit, sourceUrl, licenseType)
+// The link check runs again on the way out: the saved copy is read back from disk.
+private fun CreditEntry.toRow(language: String) =
+    CreditRowUi(id, title.inLanguage(language), credit, sourceUrl?.takeIf { it.startsWith("https://", ignoreCase = true) }, licenseType)

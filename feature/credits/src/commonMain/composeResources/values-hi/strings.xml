@@ -22,6 +22,7 @@
     <string name="credits_search_partial">अब तक लोड हुए आइटम में खोज रहे हैं।</string>
     <string name="credits_page_failed">बाकी सूची लोड नहीं हो सकी।</string>
     <string name="credits_offline_stale">आप ऑफ़लाइन हैं। इस फ़ोन में सेव सूची दिख रही है।</string>
+    <string name="credits_stale_other">सूची अपडेट नहीं हो सकी। इस फ़ोन में सेव सूची दिख रही है।</string>
     <string name="credits_error_title">क्रेडिट लोड नहीं हो सके</string>
     <string name="credits_error_offline">इंटरनेट से जुड़ें, फिर कोशिश करें।</string>
     <string name="credits_error_other">कुछ गड़बड़ हुई। थोड़ी देर में फिर कोशिश करें।</string>
@@ -32,7 +33,7 @@
     <string name="credits_clear_search">खोज साफ़ करें</string>
     <string name="credits_source">स्रोत</string>
     <string name="credits_source_a11y">स्रोत: %1$s</string>
-    <string name="credits_license_cc0">CC0, सार्वजनिक डोमेन</string>
+    <string name="credits_license_cc0">CC0, क्रेडिट ज़रूरी नहीं</string>
     <string name="credits_license_cc_by">CC BY, क्रेडिट ज़रूरी</string>
     <string name="credits_license_royalty_free">रॉयल्टी-मुक्त</string>
     <string name="credits_license_own">Memix द्वारा बनाया गया</string>

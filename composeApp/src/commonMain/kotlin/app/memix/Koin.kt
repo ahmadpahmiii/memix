@@ -226,7 +226,7 @@ private val appModule = module {
     factory { ArrangeCreditsUseCase(Dispatchers.Default) }
     factory { ListLicenseNoticesUseCase(get(), Dispatchers.IO) }
     factory { ReadLicenseTextUseCase(get(), Dispatchers.IO) }
-    viewModel { (section: CreditSection) -> CreditsListViewModel(section, get(), get(), get()) }
+    viewModel { (section: CreditSection, language: String) -> CreditsListViewModel(section, get(), get(), get(), language) }
     viewModel { (kind: NoticeKind) -> NoticeListViewModel(kind, get()) }
     viewModel { (kind: NoticeKind, id: String) -> LicenseTextViewModel(kind, id, get()) }
     factoryOf(::CreateVideoProjectUseCase)

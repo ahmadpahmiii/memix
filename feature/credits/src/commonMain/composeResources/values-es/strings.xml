@@ -22,6 +22,7 @@
     <string name="credits_search_partial">Buscando en lo cargado hasta ahora.</string>
     <string name="credits_page_failed">No se pudo cargar el resto de la lista.</string>
     <string name="credits_offline_stale">Estás sin conexión. Se muestra la lista guardada en este teléfono.</string>
+    <string name="credits_stale_other">No se pudo actualizar la lista. Se muestra la guardada en este teléfono.</string>
     <string name="credits_error_title">No se pueden cargar los créditos</string>
     <string name="credits_error_offline">Conéctate a internet e inténtalo de nuevo.</string>
     <string name="credits_error_other">Algo salió mal. Inténtalo de nuevo en un momento.</string>
@@ -32,7 +33,7 @@
     <string name="credits_clear_search">Borrar búsqueda</string>
     <string name="credits_source">Fuente</string>
     <string name="credits_source_a11y">Fuente: %1$s</string>
-    <string name="credits_license_cc0">CC0, dominio público</string>
+    <string name="credits_license_cc0">CC0, sin crédito obligatorio</string>
     <string name="credits_license_cc_by">CC BY, requiere crédito</string>
     <string name="credits_license_royalty_free">Libre de regalías</string>
     <string name="credits_license_own">Hecho por Memix</string>

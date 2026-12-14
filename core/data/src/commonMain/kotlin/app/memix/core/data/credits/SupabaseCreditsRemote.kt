@@ -14,23 +14,25 @@ private const val TAG = "CreditsCatalog"
  * Reads only the five columns the screen shows from the existing catalog tables, with the publishable key; the "anyone can read
  * active rows" policies already allow it, so no migration is needed. Nothing here writes.
  */
-internal class SupabaseCreditsRemote(private val source: SupabaseClientSource, logger: Logger) : CreditsRemote {
+internal class SupabaseCreditsRemote(private val source: SupabaseClientSource, private val logger: Logger) : CreditsRemote {
     private val gate = CatalogGate(source, logger, TAG)
     private val client get() = source.client
 
-    override suspend fun page(section: CreditSection, offset: Int): CreditsPage = gate.reachable {
+    override suspend fun page(section: CreditSection, afterId: String?): CreditsPage = gate.reachable {
         val rows = client.from(section.table)
             .select(Columns.list("id", "title", "credit", "source_url", "license_type")) {
                 filter {
                     eq("is_active", true)
                     // `<> ''` is also false for a null credit, so rows with no credit never come back.
                     neq("credit", "")
+                    if (afterId != null) gt("id", afterId)
                 }
                 order("id", Order.ASCENDING)
-                range(offset.toLong() until (offset + CREDITS_PAGE_SIZE).toLong())
+                limit(CREDITS_PAGE_SIZE.toLong())
             }
             .decodeList<CreditRow>()
-        CreditsPage(rows.mapNotNull { it.toEntry() }, rawCount = rows.size)
+        rows.filter { it.isCcByWithBlankCredit() }.forEach { logger.error(TAG, "CC-BY row ${it.id} has a blank credit, so it is not listed") }
+        CreditsPage(rows.mapNotNull { it.toEntry() }, rawCount = rows.size, lastRawId = rows.lastOrNull()?.id)
     }
 }
 

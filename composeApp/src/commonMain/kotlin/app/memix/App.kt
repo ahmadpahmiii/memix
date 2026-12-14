@@ -90,12 +90,14 @@ import app.memix.feature.home.AboutIntent
 import app.memix.feature.home.AboutSheet
 import app.memix.feature.home.AboutUiState
 import app.memix.core.model.credits.CreditSection
+import app.memix.core.ui.appLanguageCode
 import app.memix.core.model.credits.NoticeKind
 import app.memix.feature.credits.CreditsIndexScreen
 import app.memix.feature.credits.CreditsListScreen
 import app.memix.feature.credits.CreditsListViewModel
 import app.memix.feature.credits.LicenseTextScreen
 import app.memix.feature.credits.LicenseTextViewModel
+import app.memix.feature.credits.NoticeListIntent
 import app.memix.feature.credits.NoticeListScreen
 import app.memix.feature.credits.NoticeListViewModel
 import app.memix.feature.home.AboutViewModel
@@ -635,7 +637,8 @@ private fun TabsNavHost(
 /** One catalog credits list (P5-07). */
 @Composable
 private fun CreditsListDestination(section: CreditSection, onBack: () -> Unit) {
-    val viewModel = koinViewModel<CreditsListViewModel> { parametersOf(section) }
+    val language = appLanguageCode()
+    val viewModel = koinViewModel<CreditsListViewModel> { parametersOf(section, language) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     CreditsListScreen(section, state, viewModel::onIntent, onBack)
 }
@@ -645,7 +648,7 @@ private fun CreditsListDestination(section: CreditSection, onBack: () -> Unit) {
 private fun NoticeListDestination(kind: NoticeKind, onOpen: (NoticeKind, String) -> Unit, onBack: () -> Unit) {
     val viewModel = koinViewModel<NoticeListViewModel> { parametersOf(kind) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    NoticeListScreen(kind, state, viewModel::onQueryChanged, onOpen = { notice -> onOpen(kind, notice.id) }, onBack = onBack)
+    NoticeListScreen(kind, state, { viewModel.onIntent(NoticeListIntent.QueryChanged(it)) }, onOpen = { notice -> onOpen(kind, notice.id) }, onBack = onBack)
 }
 
 /** The Template screen (P4-05a) with the engine's picture for its preview player plugged in. */

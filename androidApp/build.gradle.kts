@@ -212,7 +212,13 @@ androidComponents {
             manifest.set(layout.projectDirectory.file("license-config/bundled-notices.json"))
             licenseTexts.set(rootProject.layout.projectDirectory.dir("core/designsystem/licenses"))
             fontFiles.set(rootProject.layout.projectDirectory.dir("core/designsystem/src/commonMain/composeResources/font"))
-            modelFiles.set(rootProject.layout.projectDirectory.dir("engine/segmentation/src/androidMain/resources/memix"))
+            // Any module's bundled model files, so a new one in another module is caught too (the walk skips build output).
+            modelFiles.from(
+                rootProject.fileTree(rootProject.layout.projectDirectory) {
+                    listOf("assets", "resources", "composeResources").forEach { dir -> listOf("tflite", "task", "bin").forEach { ext -> include("**/src/*/$dir/**/*.$ext") } }
+                    exclude("**/build/**", "**/.git/**", "**/.gradle/**")
+                },
+            )
         }
         variant.sources.assets?.addGeneratedSourceDirectory(notices, app.memix.licenses.GenerateBundledNoticesTask::outputDir)
         variant.manifestPlaceholders.put("mediaBaseUrl", localProperty("memix.media.baseUrl"))
@@ -262,6 +268,9 @@ aboutLibraries {
         strictMode = com.mikepenz.aboutlibraries.plugin.StrictMode.FAIL
         // Licenses that allow shipping in a closed-source app. The two Google terms cover Play services and ML Kit, which the app is allowed to ship.
         allowedLicenses.addAll("Apache-2.0", "MIT", "BSD-3-Clause", "ASDKL")
+        // Matching, read from the plugin's 15.3.0 bytecode (BaseAboutLibrariesTask): the map key is a license's name or id, exactly; each value
+        // is matched against a library's id by SUBSTRING (`uniqueId.contains(entry)`), not exactly and not by prefix. So every entry is an
+        // artifact id written out in full, and a new artifact whose id contains one of them would be let through: keep them this long.
         allowedLicensesMap = mapOf(
             // Google's ML Kit libraries (the Subject Segmentation photo cut-out) carry no SPDX id.
             "ML Kit Terms of Service" to listOf("com.google.mlkit", "com.google.android.gms:play-services-mlkit-subject-segmentation"),

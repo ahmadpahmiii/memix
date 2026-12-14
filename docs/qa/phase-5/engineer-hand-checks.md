@@ -33,7 +33,7 @@ No form. Region sheet shows both first-run lines (hint and `region_first_privacy
 ### 3. About sheet
 
 - EEA geography: the privacy row is "Privacy choices"; tap opens Google's privacy options form over the sheet; closing returns to the sheet. Airplane mode then tap: toast "Couldn't open privacy choices..." for 6 s; "Opening..." only if it takes over 300 ms.
-- Policy row hidden until `memix.privacy.policyUrl` is set in `local.properties` (or Remote Config `privacy_policy_url`); then it opens the browser. Credits row is hidden until P5-07.
+- Policy row hidden until `memix.privacy.policyUrl` is set in `local.properties` (or Remote Config `privacy_policy_url`); then it opens the browser. Credits row is there since P5-07 and opens the Credits screen (see P5-07 below).
 - Version line matches the build (`0.1.0 (1)` in debug).
 - Home top row: at 200% font in Spanish or Portuguese the region button drops under the wordmark; the About button stays at the end of the wordmark row.
 - TalkBack: button "About Memix and privacy"; switch reads "Share usage statistics, ..., switch, on".
@@ -249,6 +249,19 @@ Nothing shows when the sheet opens, in the editor, on the Exporting screen or wh
 ### 7. Debug hooks
 `--es memix.watermarkReward grant` and `clear` (debug and benchmark only): logcat `Watermark reward debug: grant, held true`.
 
+### 7b. Designer's device states (docs/ux/reviews/P5-07/REVIEW.md)
+- D1. About sheet with the live Credits row; open Credits; Back lands on Home, About closed, focus back on the About button.
+- D2. Index at 100% English and 200% Hindi (rows grown, scrolls).
+- D3. TalkBack through one catalog row, its Source link, the search field (the typed text is announced: the field sets a contentDescription, confirm it doesn't hide the text) and "list, N items".
+- D4. Meme sounds: loaded (title, credit, label, Source); loading over 300 ms on a throttled network at 200% (the status line is under the note and visible, the column scrolls); "Loading more credits…"; a forced page failure with Try again; offline with no saved copy; offline with a saved copy (strip); a server error with a saved copy (the "Couldn't refresh the list" strip); a live partial list that loses the network shows only the footer, never the "saved on this phone" strip.
+- D5. Software list really A to Z, no GPL or LGPL entry, MediaPipe and its model present, search by name and by license; MIT and BSD rows show a "Copyright (c) ..." line on their page (protobuf: Google Inc.).
+- D6. Fonts (8 rows), an OFL page and an Apache page: the copyright line and the text each appear once, selectable, scrolling, wrapping at 200%.
+- D7. Search: a match, "No credits match" with Clear search, Back clears the query before leaving.
+- D8. Empty section; the completeness count.
+- D9. Reduce motion on: the screen push is a 120 ms fade.
+- D10. A 400-row list scrolls at 60 fps (owner's phone).
+- The loading bars appear at once (the spec says after 300 ms): if a fast load flashes them on a device, gate them behind a 300 ms delay.
+
 ### 8. Screenshots for the designer (`docs/ux/reviews/P5-02/`)
 Device shots to replace the desktop renders: Available (video and photo), Loading, Done then the exported frame, Closed early, No fill, Offline, Hindi at 200%.
 
@@ -290,7 +303,7 @@ Home -> More -> About: the Credits row is there (it was hidden before). Tap it: 
 - Works in airplane mode with no saved copy.
 
 ### 6. Build checks (the GPL gate)
-- `./gradlew :androidApp:exportLibraryDefinitionsRelease` is green. Add `implementation("org.mariadb.jdbc:mariadb-java-client:2.7.9")` (LGPL) to `:androidApp` dependencies: the task fails with "Detected usage of not allowed licenses ... LGPL-2.1". Remove it. (Done once on 14 Dec in the cloud checkout, see the commit message.)
+- `./gradlew :androidApp:exportLibraryDefinitionsRelease` is green. Add `implementation("org.mariadb.jdbc:mariadb-java-client:2.7.9")` (LGPL) to `:androidApp` dependencies: the task fails with "Detected usage of not allowed licenses ... LGPL-2.1". Remove it. Proved on 14 Dec 2026 on the CI path with the configuration cache on: `assembleDebug` and `bundleRelease -Pmemix.mappingUpload=none -Pmemix.catalogConfig=none -Pmemix.adsConfig=none`, each twice, the second time a cache hit ("Reusing configuration cache"): all four failed with "Detected usage of not allowed licenses! -> License: LGPL-2.1 ... org.mariadb.jdbc:mariadb-java-client" (a first release attempt hit a 429 on the jar download, which is not the gate, and was repeated). The dependency was removed afterwards. Any model file (`.tflite`, `.task`, `.bin`) under a module's `src/*/{assets,resources,composeResources}` with no manifest entry also fails the build.
 - Copy a `.ttf` into `core/designsystem/src/commonMain/composeResources/font/` without a manifest entry: any build of `:androidApp` fails "Font files with no license entry". Remove it.
 - The release bundle contains `assets/credits/bundled_notices.json` and `res/raw/aboutlibraries.json` (resource shrinking must keep it): open the release build's Open-source software list; it must not be empty.
 

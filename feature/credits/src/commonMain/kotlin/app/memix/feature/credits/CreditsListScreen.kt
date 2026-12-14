@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -62,6 +64,7 @@ import memix.feature.credits.generated.resources.credits_search_none
 import memix.feature.credits.generated.resources.credits_search_partial
 import memix.feature.credits.generated.resources.credits_sounds
 import memix.feature.credits.generated.resources.credits_source
+import memix.feature.credits.generated.resources.credits_stale_other
 import memix.feature.credits.generated.resources.credits_source_a11y
 import memix.feature.credits.generated.resources.credits_stickers
 import memix.feature.credits.generated.resources.credits_templates
@@ -123,6 +126,7 @@ private fun ReadyBody(state: CreditsListUiState, onIntent: (CreditsListIntent) -
             }
         }
         if (state.offlineStrip) item(key = "offline", contentType = "strip") { CreditsStrip(stringResource(Res.string.credits_offline_stale)) }
+        if (state.staleOtherStrip) item(key = "stale", contentType = "strip") { CreditsStrip(stringResource(Res.string.credits_stale_other)) }
         if (state.searchIsPartial) item(key = "partial", contentType = "strip") { CreditsStrip(stringResource(Res.string.credits_search_partial)) }
         if (state.rows.isEmpty()) {
             item(key = "none", contentType = "none") {
@@ -194,20 +198,21 @@ private fun CreditRow(row: CreditRowUi) {
 
 @Composable
 private fun LoadingBody() {
-    Column(verticalArrangement = Arrangement.spacedBy(MemixSpacing.space2)) {
+    // Scrolls, so at 200% font the status line and the last bars stay reachable.
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space2)) {
         NoteText()
-        // Static bars, no shimmer (spec MOTION 2).
-        Column(Modifier.padding(horizontal = MemixSpacing.space4), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space3)) {
-            repeat(PLACEHOLDER_ROWS) {
-                Box(Modifier.fillMaxWidth().height(MemixSize.navRowHeight).clip(MemixShapes.radiusMd).background(MemixColors.surfaceRaised))
-            }
-        }
         Text(
             stringResource(Res.string.credits_loading),
             MemixTheme.type.label,
             Modifier.padding(horizontal = MemixSpacing.space4).semantics { liveRegion = LiveRegionMode.Polite },
             color = MemixColors.textSecondary,
         )
+        // Static bars, no shimmer (spec MOTION 2).
+        Column(Modifier.padding(horizontal = MemixSpacing.space4), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space3)) {
+            repeat(PLACEHOLDER_ROWS) {
+                Box(Modifier.fillMaxWidth().height(MemixSize.navRowHeight).clip(MemixShapes.radiusMd).background(MemixColors.surfaceRaised))
+            }
+        }
     }
 }
 

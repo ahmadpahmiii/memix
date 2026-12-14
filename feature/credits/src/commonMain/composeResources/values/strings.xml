@@ -22,6 +22,7 @@
     <string name="credits_search_partial">Searching what's loaded so far.</string>
     <string name="credits_page_failed">Couldn't load the rest of the list.</string>
     <string name="credits_offline_stale">You're offline. Showing the list saved on this phone.</string>
+    <string name="credits_stale_other">Couldn't refresh the list. Showing the one saved on this phone.</string>
     <string name="credits_error_title">Can't load credits</string>
     <string name="credits_error_offline">Connect to the internet, then try again.</string>
     <string name="credits_error_other">Something went wrong. Try again in a moment.</string>
@@ -32,7 +33,7 @@
     <string name="credits_clear_search">Clear search</string>
     <string name="credits_source">Source</string>
     <string name="credits_source_a11y">Source: %1$s</string>
-    <string name="credits_license_cc0">CC0, public domain</string>
+    <string name="credits_license_cc0">CC0, credit not required</string>
     <string name="credits_license_cc_by">CC BY, credit required</string>
     <string name="credits_license_royalty_free">Royalty-free</string>
     <string name="credits_license_own">Made by Memix</string>

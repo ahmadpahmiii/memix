@@ -20,16 +20,18 @@ class RefreshCreditsUseCase(private val repository: CreditsRepository) {
 }
 
 /**
- * The rows to show: sorted A to Z by title in [language] (English when a title has none), then narrowed to those whose title or
- * credit contains [query]. A pure function with no state, run on a background dispatcher because a list can have thousands of rows.
+ * The rows to show: sorted A to Z by title in [language] (English when a title has none), narrowed to those whose title or
+ * credit contains [query], and turned into the screen's row type by [toRow]. All of it runs on a background dispatcher, because a
+ * list can have thousands of rows.
  */
 class ArrangeCreditsUseCase(private val default: CoroutineDispatcher) {
-    suspend operator fun invoke(entries: List<CreditEntry>, language: String, query: String): List<CreditEntry> =
+    suspend operator fun <R> invoke(entries: List<CreditEntry>, language: String, query: String, toRow: (CreditEntry) -> R): List<R> =
         withContext(default) {
             val needle = query.trim()
             entries
                 .filter { needle.isEmpty() || it.matches(needle, language) }
                 .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title.inLanguage(language) })
+                .map(toRow)
         }
 
     private fun CreditEntry.matches(needle: String, language: String): Boolean =

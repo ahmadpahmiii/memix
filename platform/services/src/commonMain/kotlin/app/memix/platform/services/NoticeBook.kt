@@ -35,18 +35,20 @@ internal class NoticeBook(
     private fun readSoftware(): Map<String, Notice> {
         val library = decode<LibraryFile>(softwareJson()) ?: return emptyMap()
         val bundled = decode<BundledFile>(bundledJson())
+        val overrides = bundled?.copyrightOverrides.orEmpty()
         fun licenseOf(id: String) = library.licenses[id]
         val fromMaven = library.libraries.mapNotNull { lib ->
             // A library offered under two licenses (checker-compat-qual: GPL2 with the classpath exception or MIT) is shown under the
             // one that has a text, which is the allowed one: the build refuses a license it has no text and no exemption for.
             val known = lib.licenses.mapNotNull(::licenseOf)
             val license = known.firstOrNull { !it.content.isNullOrBlank() } ?: known.firstOrNull() ?: return@mapNotNull null
-            val who = (lib.developers.mapNotNull { it.name } + listOfNotNull(lib.organization?.name)).distinct().joinToString()
             Notice(
                 NoticeSummary(lib.uniqueId, lib.name.ifBlank { lib.uniqueId }, license.shortName(), lib.artifactVersion),
-                NoticeText(lib.name.ifBlank { lib.uniqueId }, who, license.content.orEmpty()),
+                NoticeText(lib.name.ifBlank { lib.uniqueId }, copyrightOf(lib, overrides), license.content.orEmpty()),
             )
         }
+        val dropped = library.libraries.size - fromMaven.size
+        if (dropped > 0) logger.error(TAG, "$dropped libraries have a license the file does not define and are not listed")
         val assets = bundled?.assets.orEmpty().mapNotNull { asset ->
             val license = licenseOf(asset.license) ?: return@mapNotNull null
             Notice(
@@ -78,6 +80,16 @@ internal class NoticeBook(
 
 private class Notice(val summary: NoticeSummary, val text: NoticeText)
 
+/**
+ * The copyright line of a library: the hand-kept line for its id when there is one (the POM names "Protocol Buffers", not Google),
+ * else "Copyright (c)" and the developers and organization the POM names. No year is invented: the POMs carry none.
+ */
+private fun copyrightOf(lib: LibraryEntry, overrides: Map<String, String>): String {
+    overrides[lib.uniqueId]?.let { return it }
+    val who = (lib.developers.mapNotNull { it.name } + listOfNotNull(lib.organization?.name)).distinct().joinToString()
+    return if (who.isEmpty()) "" else "Copyright (c) $who"
+}
+
 private fun LicenseEntry.shortName(): String = spdxId ?: name
 
 @Serializable
@@ -100,7 +112,11 @@ private class Person(val name: String? = null)
 private class LicenseEntry(val name: String, val spdxId: String? = null, val content: String? = null)
 
 @Serializable
-private class BundledFile(val fonts: List<FontEntry> = emptyList(), val assets: List<AssetEntry> = emptyList())
+private class BundledFile(
+    val fonts: List<FontEntry> = emptyList(),
+    val assets: List<AssetEntry> = emptyList(),
+    val copyrightOverrides: Map<String, String> = emptyMap(),
+)
 
 @Serializable
 private class FontEntry(val id: String, val name: String, val licenseName: String, val copyright: String, val licenseText: String)

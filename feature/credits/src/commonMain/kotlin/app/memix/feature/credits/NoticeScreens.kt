@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
@@ -66,6 +67,7 @@ fun NoticeListScreen(
             state.rows.isEmpty() -> EmptyState(title, stringResource(Res.string.credits_notice_none))
             else -> LazyColumn(
                 Modifier.fillMaxSize().semantics { collectionInfo = CollectionInfo(rowCount = state.rows.size, columnCount = 1) },
+                contentPadding = PaddingValues(top = MemixSpacing.space2),
                 verticalArrangement = Arrangement.spacedBy(MemixSpacing.space1),
             ) {
                 items(state.rows, key = { it.id }, contentType = { "notice" }) { notice -> NoticeRow(notice, onClick = { onOpen(notice) }) }
