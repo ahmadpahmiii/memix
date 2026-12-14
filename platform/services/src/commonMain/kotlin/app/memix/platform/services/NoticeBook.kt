@@ -1,0 +1,107 @@
+package app.memix.platform.services
+
+import app.memix.core.domain.Logger
+import app.memix.core.domain.credits.LicenseNotices
+import app.memix.core.model.credits.NoticeKind
+import app.memix.core.model.credits.NoticeSummary
+import app.memix.core.model.credits.NoticeText
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+private const val TAG = "LicenseNotices"
+private val json = Json { ignoreUnknownKeys = true }
+
+/**
+ * The Fonts and Open-source software lists, read from two files the Android build writes (TECHNICAL_DESIGN -> Credits and licenses):
+ * [softwareJson] is the AboutLibraries export of the release classpath, [bundledJson] the fonts and non-Maven assets from
+ * `generateBundledNotices`. Both are read once, on first use; an unreadable file gives an empty list and a log line, never a crash,
+ * because the screen must open. The files hold licensed text, which is shown exactly as it is.
+ */
+internal class NoticeBook(
+    private val softwareJson: () -> String?,
+    private val bundledJson: () -> String?,
+    private val logger: Logger,
+) : LicenseNotices {
+    private val software: Map<String, Notice> by lazy { readSoftware() }
+    private val fonts: Map<String, Notice> by lazy { readFonts() }
+
+    override suspend fun list(kind: NoticeKind): List<NoticeSummary> =
+        notices(kind).values.map { it.summary }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+
+    override suspend fun text(kind: NoticeKind, id: String): NoticeText? = notices(kind)[id]?.text
+
+    private fun notices(kind: NoticeKind) = if (kind == NoticeKind.FONTS) fonts else software
+
+    private fun readSoftware(): Map<String, Notice> {
+        val library = decode<LibraryFile>(softwareJson()) ?: return emptyMap()
+        val bundled = decode<BundledFile>(bundledJson())
+        fun licenseOf(id: String) = library.licenses[id]
+        val fromMaven = library.libraries.mapNotNull { lib ->
+            val license = lib.licenses.firstNotNullOfOrNull(::licenseOf) ?: return@mapNotNull null
+            val who = (lib.developers.mapNotNull { it.name } + listOfNotNull(lib.organization?.name)).distinct().joinToString()
+            Notice(
+                NoticeSummary(lib.uniqueId, lib.name.ifBlank { lib.uniqueId }, license.shortName(), lib.artifactVersion),
+                NoticeText(lib.name.ifBlank { lib.uniqueId }, who, license.content.orEmpty()),
+            )
+        }
+        val assets = bundled?.assets.orEmpty().mapNotNull { asset ->
+            val license = licenseOf(asset.license) ?: return@mapNotNull null
+            Notice(
+                NoticeSummary(asset.id, asset.name, license.shortName(), asset.version),
+                NoticeText(asset.name, asset.copyright, license.content.orEmpty()),
+            )
+        }
+        return (fromMaven + assets).associateBy { it.summary.id }
+    }
+
+    private fun readFonts(): Map<String, Notice> =
+        decode<BundledFile>(bundledJson())?.fonts.orEmpty().associate { font ->
+            font.id to Notice(
+                NoticeSummary(font.id, font.name, font.licenseName, version = null),
+                NoticeText(font.name, font.copyright, font.licenseText),
+            )
+        }
+
+    private inline fun <reified T> decode(text: String?): T? {
+        if (text == null) return null
+        return try {
+            json.decodeFromString<T>(text)
+        } catch (e: Exception) {
+            logger.error(TAG, "A license file could not be read", e)
+            null
+        }
+    }
+}
+
+private class Notice(val summary: NoticeSummary, val text: NoticeText)
+
+private fun LicenseEntry.shortName(): String = spdxId ?: name
+
+@Serializable
+private class LibraryFile(val libraries: List<LibraryEntry> = emptyList(), val licenses: Map<String, LicenseEntry> = emptyMap())
+
+@Serializable
+private class LibraryEntry(
+    val uniqueId: String,
+    val artifactVersion: String? = null,
+    val name: String = "",
+    val developers: List<Person> = emptyList(),
+    val organization: Person? = null,
+    val licenses: List<String> = emptyList(),
+)
+
+@Serializable
+private class Person(val name: String? = null)
+
+@Serializable
+private class LicenseEntry(val name: String, val spdxId: String? = null, val content: String? = null)
+
+@Serializable
+private class BundledFile(val fonts: List<FontEntry> = emptyList(), val assets: List<AssetEntry> = emptyList())
+
+@Serializable
+private class FontEntry(val id: String, val name: String, val licenseName: String, val copyright: String, val licenseText: String)
+
+/** A bundled file that is not a Maven library; [license] is the id of a license in the AboutLibraries file. */
+@Serializable
+private class AssetEntry(val id: String, val name: String, val version: String? = null, val license: String, val copyright: String)

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="credits_title">Kredit dan lisensi</string>
+    <string name="credits_intro">Memix memakai suara, templat, font, dan perangkat lunak buatan orang lain yang dibagikan secara terbuka. Terima kasih.</string>
+    <string name="credits_sounds">Suara meme</string>
+    <string name="credits_sounds_body">Pembuat suara di pustaka</string>
+    <string name="credits_templates">Templat</string>
+    <string name="credits_templates_body">Pembuat templat</string>
+    <string name="credits_stickers">Paket stiker</string>
+    <string name="credits_stickers_body">Pembuat paket stiker</string>
+    <string name="credits_fonts">Font</string>
+    <string name="credits_fonts_body">Jenis huruf di Memix dan teks meme</string>
+    <string name="credits_software">Perangkat lunak sumber terbuka</string>
+    <string name="credits_software_body">Pustaka yang dipakai Memix</string>
+    <string name="credits_note">Hanya item yang meminta kredit yang tercantum. Item bebas pakai dan milik Memix tidak perlu.</string>
+    <string name="credits_search_hint">Cari kredit</string>
+    <string name="credits_search_hint_software">Cari pustaka</string>
+    <string name="credits_search_clear_a11y">Hapus pencarian</string>
+    <string name="credits_back_a11y">Kembali</string>
+    <string name="credits_loading">Memuat kredit…</string>
+    <string name="credits_loading_more">Memuat kredit lainnya…</string>
+    <string name="credits_search_partial">Mencari di yang sudah dimuat.</string>
+    <string name="credits_page_failed">Sisa daftar tidak bisa dimuat.</string>
+    <string name="credits_offline_stale">Kamu sedang offline. Menampilkan daftar yang tersimpan di ponsel ini.</string>
+    <string name="credits_error_title">Kredit tidak bisa dimuat</string>
+    <string name="credits_error_offline">Sambungkan ke internet, lalu coba lagi.</string>
+    <string name="credits_error_other">Terjadi masalah. Coba lagi sebentar lagi.</string>
+    <string name="credits_retry">Coba lagi</string>
+    <string name="credits_empty_title">Belum ada kredit</string>
+    <string name="credits_empty_body">Semua di sini bebas dipakai tanpa kredit.</string>
+    <string name="credits_search_none">Tidak ada kredit yang cocok</string>
+    <string name="credits_clear_search">Hapus pencarian</string>
+    <string name="credits_source">Sumber</string>
+    <string name="credits_source_a11y">Sumber: %1$s</string>
+    <string name="credits_license_cc0">CC0, domain publik</string>
+    <string name="credits_license_cc_by">CC BY, wajib kredit</string>
+    <string name="credits_license_royalty_free">Bebas royalti</string>
+    <string name="credits_license_own">Dibuat oleh Memix</string>
+    <string name="credits_license_licensed">Berlisensi untuk Memix</string>
+    <string name="credits_license_name">%1$s · %2$s</string>
+    <string name="credits_notice_none">Tidak ada yang ditampilkan.</string>
+</resources>

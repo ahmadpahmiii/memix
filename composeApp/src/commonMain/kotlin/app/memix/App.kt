@@ -89,6 +89,15 @@ import app.memix.feature.drafts.DraftsViewModel
 import app.memix.feature.home.AboutIntent
 import app.memix.feature.home.AboutSheet
 import app.memix.feature.home.AboutUiState
+import app.memix.core.model.credits.CreditSection
+import app.memix.core.model.credits.NoticeKind
+import app.memix.feature.credits.CreditsIndexScreen
+import app.memix.feature.credits.CreditsListScreen
+import app.memix.feature.credits.CreditsListViewModel
+import app.memix.feature.credits.LicenseTextScreen
+import app.memix.feature.credits.LicenseTextViewModel
+import app.memix.feature.credits.NoticeListScreen
+import app.memix.feature.credits.NoticeListViewModel
 import app.memix.feature.home.AboutViewModel
 import app.memix.feature.home.HomeScreen
 import app.memix.feature.home.HomeViewModel
@@ -227,6 +236,7 @@ fun App(isDebugBuild: Boolean, debugEditorProject: String? = null, debugTemplate
                         onOpenCatalog = { navController.navigate(CatalogRoute) },
                         openTemplatesTab = debugTemplates == DEBUG_TEMPLATES_LIST,
                         onOpenTemplate = { templateId -> navController.navigate(TemplateRoute(templateId)) },
+                        onOpenCredits = { navController.navigate(CreditsRoute) },
                         onOpenDraft = { draftId, type ->
                             // Start of the PRD's "open an editor" time; the engine logs "Preview opened" under the same tag.
                             logger.debug(OPEN_TIMING_TAG, "Draft opened from the drafts list")
@@ -319,6 +329,28 @@ fun App(isDebugBuild: Boolean, debugEditorProject: String? = null, debugTemplate
                         },
                     )
                 }
+                fullScreen<CreditsRoute>(reduceMotion) {
+                    CreditsIndexScreen(
+                        onOpenSection = { section -> navController.navigate(CreditsListRoute(section.name)) },
+                        onOpenNotices = { kind -> navController.navigate(NoticesRoute(kind.name)) },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                fullScreen<CreditsListRoute>(reduceMotion) { entry ->
+                    CreditsListDestination(enumValueOf<CreditSection>(entry.toRoute<CreditsListRoute>().section), onBack = { navController.popBackStack() })
+                }
+                fullScreen<NoticesRoute>(reduceMotion) { entry ->
+                    NoticeListDestination(
+                        enumValueOf<NoticeKind>(entry.toRoute<NoticesRoute>().kind),
+                        onOpen = { kind, id -> navController.navigate(LicenseTextRoute(kind.name, id)) },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                fullScreen<LicenseTextRoute>(reduceMotion) { entry ->
+                    val route = entry.toRoute<LicenseTextRoute>()
+                    val viewModel = koinViewModel<LicenseTextViewModel> { parametersOf(enumValueOf<NoticeKind>(route.kind), route.id) }
+                    LicenseTextScreen(viewModel.state.collectAsStateWithLifecycle().value, onBack = { navController.popBackStack() })
+                }
                 if (isDebugBuild) {
                     fullScreen<CatalogRoute>(reduceMotion) { DebugComponentCatalog(onClose = { navController.popBackStack() }) }
                 }
@@ -345,6 +377,7 @@ private fun MainShell(
     onOpenCatalog: () -> Unit,
     openTemplatesTab: Boolean,
     onOpenTemplate: (templateId: String) -> Unit,
+    onOpenCredits: () -> Unit,
     onOpenDraft: (draftId: String, type: ProjectType) -> Unit,
     editorCouldntOpenCount: Long,
     onEditorCouldntOpenShown: () -> Unit,
@@ -505,8 +538,11 @@ private fun MainShell(
         SoundDetailsOver(soundsState, sounds.clock, sounds::onIntent)
         SoundDetailsOver(homeSoundsState, homeSounds.clock, homeSounds::onIntent)
         RegionSheet(regionState, region::onIntent)
-        // The Credits row appears with the Credits screen (P5-07).
-        AboutOver(aboutState, about::onIntent, onOpenCredits = null)
+        // The sheet closes as the Credits screen slides in, so Back from it lands on Home (spec P5-07 → Entry and exit).
+        AboutOver(aboutState, about::onIntent, onOpenCredits = {
+            about.onIntent(AboutIntent.Dismiss)
+            onOpenCredits()
+        })
         MySoundImportSheet(soundsState, sounds::onIntent, mySoundPickers, onFreeUpSpace = { requestedBytes ->
             if (!freeUpSpace.launch(requestedBytes)) sounds.onIntent(SoundsIntent.FreeUpSpaceUnavailable)
         })
@@ -594,6 +630,22 @@ private fun TabsNavHost(
             DraftsScreen(drafts.value, onDraftsIntent, onMakeMeme = onOpenCreate, onOpenDraft = onOpenDraft)
         }
     }
+}
+
+/** One catalog credits list (P5-07). */
+@Composable
+private fun CreditsListDestination(section: CreditSection, onBack: () -> Unit) {
+    val viewModel = koinViewModel<CreditsListViewModel> { parametersOf(section) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CreditsListScreen(section, state, viewModel::onIntent, onBack)
+}
+
+/** The Fonts or Open-source software list (P5-07). */
+@Composable
+private fun NoticeListDestination(kind: NoticeKind, onOpen: (NoticeKind, String) -> Unit, onBack: () -> Unit) {
+    val viewModel = koinViewModel<NoticeListViewModel> { parametersOf(kind) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    NoticeListScreen(kind, state, viewModel::onQueryChanged, onOpen = { notice -> onOpen(kind, notice.id) }, onBack = onBack)
 }
 
 /** The Template screen (P4-05a) with the engine's picture for its preview player plugged in. */

@@ -1,6 +1,8 @@
 package app.memix.core.data
 
 import app.memix.core.data.catalog.SqlDelightSoundCatalogRepository
+import app.memix.core.data.credits.SqlDelightCreditsRepository
+import app.memix.core.data.credits.SupabaseCreditsRemote
 import app.memix.core.data.catalog.SqlDelightSoundCollectionsRepository
 import app.memix.core.data.supabase.SupabaseClientSource
 import app.memix.core.data.supabase.SupabaseConfig
@@ -32,6 +34,7 @@ import app.memix.core.data.settings.SettingsVideoMemeNotePreferences
 import app.memix.core.data.settings.SettingsVoiceoverPreferences
 import app.memix.core.domain.AppConfig
 import app.memix.core.domain.catalog.SoundCatalogRepository
+import app.memix.core.domain.credits.CreditsRepository
 import app.memix.core.domain.mysound.MySoundsRepository
 import app.memix.core.domain.ads.InterstitialHistory
 import app.memix.core.domain.photo.PhotoExportPreferences
@@ -88,6 +91,16 @@ val dataModule = module {
             database = lazy { get<MemixDatabase>() },
             remote = SupabaseSoundCatalogRemote(get(), logger = get()),
             appConfig = get(),
+            clock = get(),
+            ioDispatcher = Dispatchers.IO,
+            logger = get(),
+        )
+    }
+    // The credits of catalog items that ask for one (P5-07): read from the existing tables, the last complete list kept on the phone.
+    single<CreditsRepository> {
+        SqlDelightCreditsRepository(
+            database = lazy { get<MemixDatabase>() },
+            remote = SupabaseCreditsRemote(get(), logger = get()),
             clock = get(),
             ioDispatcher = Dispatchers.IO,
             logger = get(),

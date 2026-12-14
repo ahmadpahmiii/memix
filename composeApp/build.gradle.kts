@@ -32,6 +32,7 @@ kotlin {
         implementation(projects.feature.stickerPack)
         implementation(projects.feature.mediaImport)
         implementation(projects.feature.export)
+        implementation(projects.feature.credits)
         implementation(libs.jetbrains.navigation.compose)
         implementation(libs.jetbrains.lifecycle.runtime.compose)
         implementation(libs.kotlinx.collections.immutable)

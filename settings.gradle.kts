@@ -45,4 +45,5 @@ include(
     ":feature:sticker-pack",
     ":feature:media-import",
     ":feature:export",
+    ":feature:credits",
 )

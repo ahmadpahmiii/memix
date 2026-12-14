@@ -3,6 +3,10 @@ package app.memix.platform.services
 import app.memix.core.domain.Analytics
 import app.memix.core.domain.AnalyticsEvent
 import app.memix.core.domain.AppConfig
+import app.memix.core.domain.credits.LicenseNotices
+import app.memix.core.model.credits.NoticeKind
+import app.memix.core.model.credits.NoticeSummary
+import app.memix.core.model.credits.NoticeText
 import app.memix.core.domain.ads.InterstitialRules
 import app.memix.core.domain.DeviceRegion
 import app.memix.core.domain.Logger
@@ -61,6 +65,15 @@ actual val platformServicesModule = module {
     single<MediaVolume> { NoMediaVolume() }
     single<NetworkStatus> { NoNetworkStatus() }
     single<WhatsAppStickers> { NoWhatsAppStickers() }
+    single<LicenseNotices> { NoLicenseNotices() }
+}
+
+// TODO(P7-08): write the Fonts and Open-source software lists for iOS. The Android build writes them from its own classpath; the iOS
+// build needs the same AboutLibraries export for the iOS targets and the same bundled-notices file (NoticeBook already reads both formats).
+private class NoLicenseNotices : LicenseNotices {
+    override suspend fun list(kind: NoticeKind): List<NoticeSummary> = emptyList()
+
+    override suspend fun text(kind: NoticeKind, id: String): NoticeText? = null
 }
 
 // iOS keeps the system region in currentLocale even when the app has its own language.

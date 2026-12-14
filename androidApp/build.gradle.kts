@@ -205,8 +205,16 @@ tasks.configureEach {
 fun adMobId(real: Boolean, setting: Provider<String>, testId: String): Provider<String> =
     setting.zip(adsConfigNone) { value, forceTest -> if (real && !forceTest && value.isNotEmpty()) value else testId }
 
+// The Fonts list and the bundled non-Maven files for the Credits screen (P5-07); the open-source list is AboutLibraries' (above).
 androidComponents {
     onVariants { variant ->
+        val notices = tasks.register<app.memix.licenses.GenerateBundledNoticesTask>("generateBundledNotices${variant.name.replaceFirstChar { it.uppercase() }}") {
+            manifest.set(layout.projectDirectory.file("license-config/bundled-notices.json"))
+            licenseTexts.set(rootProject.layout.projectDirectory.dir("core/designsystem/licenses"))
+            fontFiles.set(rootProject.layout.projectDirectory.dir("core/designsystem/src/commonMain/composeResources/font"))
+            modelFiles.set(rootProject.layout.projectDirectory.dir("engine/segmentation/src/androidMain/resources/memix"))
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(notices, app.memix.licenses.GenerateBundledNoticesTask::outputDir)
         variant.manifestPlaceholders.put("mediaBaseUrl", localProperty("memix.media.baseUrl"))
         variant.manifestPlaceholders.put("supabaseUrl", localProperty("memix.supabase.url"))
         variant.manifestPlaceholders.put("supabasePublishableKey", localProperty("memix.supabase.publishableKey"))
@@ -245,10 +253,22 @@ tasks.configureEach {
 // Every runtime library's license, from the resolved classpath of each variant (P5-07). strictMode makes the build fail when a library's
 // licenses are not all on the allow-list, so a GPL or LGPL dependency can never ship. docs/TECHNICAL_DESIGN.md -> Credits and licenses.
 aboutLibraries {
+    // No network at build time: the license texts come from license-config/licenses, so a missing site can't blank a license page.
     offlineMode = true
+    collect {
+        configPath = file("license-config")
+    }
     license {
         strictMode = com.mikepenz.aboutlibraries.plugin.StrictMode.FAIL
-        allowedLicenses.addAll("Apache-2.0", "MIT", "BSD-3-Clause")
+        // Licenses that allow shipping in a closed-source app. The two Google terms cover Play services and ML Kit, which the app is allowed to ship.
+        allowedLicenses.addAll("Apache-2.0", "MIT", "BSD-3-Clause", "ASDKL")
+        allowedLicensesMap = mapOf(
+            // Google's ML Kit libraries (the Subject Segmentation photo cut-out) carry no SPDX id.
+            "ML Kit Terms of Service" to listOf("com.google.mlkit", "com.google.android.gms:play-services-mlkit-subject-segmentation"),
+            // The one allowed GPL entry: checker-compat-qual lists "GPL2 with the classpath exception" and MIT as alternatives (annotations only);
+            // Memix uses it under MIT. Exactly this artifact: any other GPL or LGPL library still fails the build.
+            "GNU General Public License, version 2 (GPL2), with the classpath exception" to listOf("org.checkerframework:checker-compat-qual"),
+        )
     }
 }
 

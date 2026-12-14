@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="credits_title">Créditos y licencias</string>
+    <string name="credits_intro">Memix usa sonidos, plantillas, fuentes y software que otras personas crearon y compartieron. Gracias.</string>
+    <string name="credits_sounds">Sonidos meme</string>
+    <string name="credits_sounds_body">Quién creó los sonidos de la biblioteca</string>
+    <string name="credits_templates">Plantillas</string>
+    <string name="credits_templates_body">Quién creó las plantillas</string>
+    <string name="credits_stickers">Paquetes de stickers</string>
+    <string name="credits_stickers_body">Quién creó los paquetes de stickers</string>
+    <string name="credits_fonts">Fuentes</string>
+    <string name="credits_fonts_body">Fuentes de Memix y de los textos</string>
+    <string name="credits_software">Software de código abierto</string>
+    <string name="credits_software_body">Bibliotecas con las que se creó Memix</string>
+    <string name="credits_note">Solo se listan los elementos que piden crédito. Los de uso libre y los propios de Memix no lo necesitan.</string>
+    <string name="credits_search_hint">Buscar un crédito</string>
+    <string name="credits_search_hint_software">Buscar una biblioteca</string>
+    <string name="credits_search_clear_a11y">Borrar búsqueda</string>
+    <string name="credits_back_a11y">Atrás</string>
+    <string name="credits_loading">Cargando créditos…</string>
+    <string name="credits_loading_more">Cargando más créditos…</string>
+    <string name="credits_search_partial">Buscando en lo cargado hasta ahora.</string>
+    <string name="credits_page_failed">No se pudo cargar el resto de la lista.</string>
+    <string name="credits_offline_stale">Estás sin conexión. Se muestra la lista guardada en este teléfono.</string>
+    <string name="credits_error_title">No se pueden cargar los créditos</string>
+    <string name="credits_error_offline">Conéctate a internet e inténtalo de nuevo.</string>
+    <string name="credits_error_other">Algo salió mal. Inténtalo de nuevo en un momento.</string>
+    <string name="credits_retry">Reintentar</string>
+    <string name="credits_empty_title">Aún no hay créditos</string>
+    <string name="credits_empty_body">Todo lo de aquí es de uso libre sin crédito.</string>
+    <string name="credits_search_none">Ningún crédito coincide</string>
+    <string name="credits_clear_search">Borrar búsqueda</string>
+    <string name="credits_source">Fuente</string>
+    <string name="credits_source_a11y">Fuente: %1$s</string>
+    <string name="credits_license_cc0">CC0, dominio público</string>
+    <string name="credits_license_cc_by">CC BY, requiere crédito</string>
+    <string name="credits_license_royalty_free">Libre de regalías</string>
+    <string name="credits_license_own">Hecho por Memix</string>
+    <string name="credits_license_licensed">Con licencia para Memix</string>
+    <string name="credits_license_name">%1$s · %2$s</string>
+    <string name="credits_notice_none">No hay nada que mostrar.</string>
+</resources>

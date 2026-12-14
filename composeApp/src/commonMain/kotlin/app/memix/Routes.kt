@@ -35,3 +35,11 @@ import kotlinx.serialization.Serializable
 @Serializable data class StickerPacksRoute(val hasImage: Boolean)
 /** The Template screen (P4-05a): the preview and facts of one catalog template, pushed over the tabs. [templateId] is the catalog id. */
 @Serializable data class TemplateRoute(val templateId: String)
+/** Credits and licenses (P5-07): the index of five sections, pushed from the About sheet. */
+@Serializable data object CreditsRoute
+/** One catalog credits list; [section] is a `CreditSection` name. */
+@Serializable data class CreditsListRoute(val section: String)
+/** The Fonts or Open-source software list; [kind] is a `NoticeKind` name. */
+@Serializable data class NoticesRoute(val kind: String)
+/** The license text of one font or library, [id] as listed. */
+@Serializable data class LicenseTextRoute(val kind: String, val id: String)

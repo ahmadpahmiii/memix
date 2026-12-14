@@ -11,6 +11,7 @@ import android.util.Log
 import app.memix.core.domain.Analytics
 import app.memix.core.domain.AnalyticsEvent
 import app.memix.core.domain.AppConfig
+import app.memix.core.domain.credits.LicenseNotices
 import app.memix.core.domain.ads.InterstitialRules
 import app.memix.core.domain.AppError
 import app.memix.core.domain.DeviceRegion
@@ -69,6 +70,8 @@ actual val platformServicesModule = module {
     single<MediaVolume> { AndroidMediaVolume(androidContext()) }
     single<NetworkStatus> { AndroidNetworkStatus(androidContext()) }
     single<WhatsAppStickers> { AndroidWhatsAppStickers(androidContext(), Dispatchers.IO, get()) }
+    // The Fonts and Open-source software lists of the Credits screen (P5-07), written by the Android build.
+    single<LicenseNotices> { androidLicenseNotices(androidContext(), get()) }
 }
 
 private class AndroidDeviceRegion(private val context: Context) : DeviceRegion {

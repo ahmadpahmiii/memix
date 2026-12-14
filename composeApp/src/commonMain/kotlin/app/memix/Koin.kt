@@ -144,6 +144,16 @@ import app.memix.engine.video.HAND_CHECKS_PROPERTY
 import app.memix.engine.video.videoEngineModule
 import app.memix.feature.drafts.DraftsViewModel
 import app.memix.feature.export.ExportViewModel
+import app.memix.core.domain.credits.ArrangeCreditsUseCase
+import app.memix.core.domain.credits.ListLicenseNoticesUseCase
+import app.memix.core.domain.credits.ReadLicenseTextUseCase
+import app.memix.core.domain.credits.ReadSavedCreditsUseCase
+import app.memix.core.domain.credits.RefreshCreditsUseCase
+import app.memix.core.model.credits.CreditSection
+import app.memix.core.model.credits.NoticeKind
+import app.memix.feature.credits.CreditsListViewModel
+import app.memix.feature.credits.LicenseTextViewModel
+import app.memix.feature.credits.NoticeListViewModel
 import app.memix.feature.home.AboutViewModel
 import app.memix.feature.home.HomeViewModel
 import app.memix.feature.onboarding.RegionSheetViewModel
@@ -172,6 +182,7 @@ import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.IO
 import org.koin.core.context.startKoin
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
@@ -209,6 +220,15 @@ private val appModule = module {
     factoryOf(::OpenPrivacyChoicesUseCase)
     factory { GetAboutInfoUseCase(get(), Dispatchers.Default) }
     factoryOf(::RefreshAppConfigUseCase)
+    // Credits and licenses (P5-07).
+    factoryOf(::ReadSavedCreditsUseCase)
+    factoryOf(::RefreshCreditsUseCase)
+    factory { ArrangeCreditsUseCase(Dispatchers.Default) }
+    factory { ListLicenseNoticesUseCase(get(), Dispatchers.IO) }
+    factory { ReadLicenseTextUseCase(get(), Dispatchers.IO) }
+    viewModel { (section: CreditSection) -> CreditsListViewModel(section, get(), get(), get()) }
+    viewModel { (kind: NoticeKind) -> NoticeListViewModel(kind, get()) }
+    viewModel { (kind: NoticeKind, id: String) -> LicenseTextViewModel(kind, id, get()) }
     factoryOf(::CreateVideoProjectUseCase)
     factoryOf(::CreatePhotoProjectUseCase)
     factoryOf(::SaveProjectUseCase)

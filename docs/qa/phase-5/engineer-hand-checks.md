@@ -257,3 +257,53 @@ Device shots to replace the desktop renders: Available (video and photo), Loadin
 - An ad that shows later than 5 s after the tap shows No fill on the row, but is still earned if watched to the end (see 5c). The SDK cannot cancel a show, so it may appear late over what is then on screen.
 - The photo sheet's row disappears while Saving, so the sheet shortens for a second or two (as the spec says).
 - iOS: `NoAds` (TODO(P7-08)).
+
+## P5-07 · Credits and licenses
+
+Nothing here has run on a device yet. Spec: `docs/ux/specs/P5-07-credits-and-licenses.md`; build notes: TECHNICAL_DESIGN -> Credits and licenses (P5-07). Needs a build with Supabase settings in `local.properties` (without them the catalog lists show the "Can't load credits" state, which is also a check).
+
+### 1. Way in and out (TOP)
+Home -> More -> About: the Credits row is there (it was hidden before). Tap it: the sheet closes and the index slides in (320 ms; with reduce motion a 120 ms fade). Back from the index lands on Home. Each section opens, back returns one level. The index fits 360 x 640 at 100% font; at 200% it scrolls.
+
+### 2. Completeness against the catalog (the Done when)
+1. In the Supabase SQL editor (owner or QA; read-only): `select count(*) from sounds where is_active and btrim(coalesce(credit,'')) <> '';` and the same for `templates` and `sticker_packs`.
+2. Open each section with a connection and wait for "Loading more credits…" to go. Compare the number of rows: scroll to the end, or TalkBack announces "list, N items" on the list. The three numbers must equal the three counts.
+3. Spot-check three CC-BY sounds from the Sounds tab's details sheet: the credit line there equals the line in the list, character for character (quotes, accents and emoji included).
+4. Add a CC-BY test sound in the dashboard (is_active true, a credit): leave the screen and open it again with the network on: it is there with no app update. Switch it off in the dashboard: it is gone after the next open.
+5. A row whose `source_url` is `own:...` or `http://...` shows no Source button; an `https://` one does, and it opens the browser. A row with a credit of only spaces is not listed.
+
+### 3. Offline and states
+- First open with the network on, then airplane mode and open again: the saved list shows with the strip "You're offline. Showing the list saved on this phone."
+- Clear the app's data, airplane mode, open a section: "Can't load credits", "Connect to the internet, then try again", Try again; turn the network on and tap it: the list loads.
+- Throttle the network (or `adb shell cmd netpolicy`): a first open with no saved copy shows six grey bars and "Loading credits…" after about 300 ms; with more than 500 credited rows the first page is readable with "Loading more credits…" at the end, and searching says "Searching what's loaded so far."
+- Break the second page (airplane mode on after the first page appears; needs more than 500 rows, or a debug page size): footer "Couldn't load the rest of the list." and Try again.
+- A catalog with no credited item in a section: "No credits needed yet".
+- Rotate and return from another app: the list keeps its search text and place.
+
+### 4. Search
+- Type part of a title or part of a credit ("freesound"): the list narrows as you type, A to Z. A query with no match: "No credits match", the text you typed and Clear search. The X in the box clears. Back clears the text first (keyboard closed), then leaves.
+- Fonts has no search; Open-source software has.
+
+### 5. Fonts and software
+- Fonts: 8 rows (Anton, Baloo 2, Kalam, Poppins, Rozha One, Space Grotesk, Space Mono, Teko), each "SIL Open Font License 1.1"; a tap shows the copyright line and the full OFL text, selectable (long-press).
+- Open-source software: about 265 rows in a release build, each with license and version; search "mediapipe": MediaPipe Tasks Vision (Apache-2.0) and "MediaPipe selfie segmentation model" (Apache-2.0, The MediaPipe Authors (Google)). Open one Apache row: the whole Apache text. Play services rows show a sentence with the terms' address (Google publishes no text in the POM). No row says GPL or LGPL.
+- Works in airplane mode with no saved copy.
+
+### 6. Build checks (the GPL gate)
+- `./gradlew :androidApp:exportLibraryDefinitionsRelease` is green. Add `implementation("org.mariadb.jdbc:mariadb-java-client:2.7.9")` (LGPL) to `:androidApp` dependencies: the task fails with "Detected usage of not allowed licenses ... LGPL-2.1". Remove it. (Done once on 14 Dec in the cloud checkout, see the commit message.)
+- Copy a `.ttf` into `core/designsystem/src/commonMain/composeResources/font/` without a manifest entry: any build of `:androidApp` fails "Font files with no license entry". Remove it.
+- The release bundle contains `assets/credits/bundled_notices.json` and `res/raw/aboutlibraries.json` (resource shrinking must keep it): open the release build's Open-source software list; it must not be empty.
+
+### 7. TalkBack and 200% font
+- Index: the title is a heading; a row reads "Meme sounds, Who made the sounds in the library, button".
+- A list row reads title, credit, license in one stop; "Source: <title>" is a separate stop and opens the browser. The list says "list, N items". The strip and footer states are announced when they appear.
+- 200% font, Hindi: nothing cut, Source drops under the credit line, rows grow.
+
+### 8. Screenshots for the designer (`docs/ux/reviews/P5-07/`)
+Desktop renders are in the folder; replace them with device shots: index, Meme sounds loaded, loading, offline with saved copy, offline with none, empty, search match and none, Fonts, software, a license text page (Apache-2.0 and OFL), Hindi at 200%.
+
+### Known limits
+- Search does not look at titles in other languages than the app's and English fallback.
+- No page-size switch for hand tests: a second page needs more than 500 credited rows in one section.
+- Google's own libraries show a link sentence in place of a license text.
+- iOS: `NoLicenseNotices` (TODO(P7-08)); the catalog lists work on iOS as written.

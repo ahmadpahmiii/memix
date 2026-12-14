@@ -1,0 +1,24 @@
+-- The phone's copy of the credits list (P5-07): one row per active catalog item that asks for a credit, per section
+-- (`sounds`, `templates`, `sticker_packs`). A section's list is replaced whole, in one transaction, only after every page was read;
+-- the section's `catalog_stamp` row (`credits_<section>`) says a complete list was saved, even an empty one.
+-- Changing a table: edit it here and add migrations/<current database version>.sqm (the last is 8.sqm, which made version 9).
+
+CREATE TABLE credit_entry (
+    section TEXT NOT NULL,
+    id TEXT NOT NULL,
+    title_json TEXT NOT NULL,
+    credit TEXT NOT NULL,
+    source_url TEXT,
+    license_type TEXT NOT NULL,
+    PRIMARY KEY (section, id)
+);
+
+selectEntries:
+SELECT id, title_json, credit, source_url, license_type FROM credit_entry WHERE section = :section;
+
+insertEntry:
+INSERT OR REPLACE INTO credit_entry(section, id, title_json, credit, source_url, license_type)
+VALUES (:section, :id, :titleJson, :credit, :sourceUrl, :licenseType);
+
+deleteSection:
+DELETE FROM credit_entry WHERE section = :section;
