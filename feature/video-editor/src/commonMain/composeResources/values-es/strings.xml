@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Machine-drafted until P5-06; English source, budgets and translator notes in docs/ux/specs/: P1-02-gallery-picker.md (import_*), P1-04-editor-and-preview.md (editor_*) and P1-06-clip-edits-and-audio.md (edit_*), each -> Copy. -->
+    <!-- Final pass by Claude in P5-06a (glossary and tone: docs/ux/localization/); native review in P5-06b; English source, budgets and translator notes in docs/ux/specs/: P1-02-gallery-picker.md (import_*), P1-04-editor-and-preview.md (editor_*) and P1-06-clip-edits-and-audio.md (edit_*), each -> Copy. -->
     <plurals name="duration_seconds">
         <item quantity="one">%1$d segundo</item>
         <item quantity="other">%1$d segundos</item>
@@ -10,12 +10,12 @@
     <string name="editor_preview_a11y">Vista previa, %1$s</string>
     <string name="editor_preview_error_body">La vista previa se detuvo. Tus cambios están a salvo.</string>
     <string name="editor_preview_retry">Reintentar</string>
-    <string name="editor_missing_media">Falta el archivo de un clip, así que se ve en negro. Reemplaza o elimina ese clip para arreglarlo.</string>
+    <string name="editor_missing_media">Falta el archivo de un clip, así que se ve negro. Reemplázalo o elimínalo.</string>
     <string name="editor_empty_title">Este borrador no tiene clips</string>
     <string name="editor_empty_body_add">Agrega un video o una foto para empezar.</string>
     <string name="edit_trim">Acortar</string>
     <string name="edit_split">Dividir</string>
-    <!-- Timeline (P1-05): machine draft until P5-06. Budgets and translator notes: docs/ux/specs/P1-05-timeline.md -> Copy. Spoken times come from a11y_time_* (core:ui); never put timecode digits in spoken strings. -->
+    <!-- Timeline (P1-05): final pass by Claude in P5-06a, native review in P5-06b. Budgets and translator notes: docs/ux/specs/P1-05-timeline.md -> Copy. Spoken times come from a11y_time_* (core:ui); never put timecode digits in spoken strings. -->
     <string name="timeline_a11y">Línea de tiempo</string>
     <string name="timeline_zoom_menu">Zoom</string>
     <string name="timeline_original_audio">Audio original</string>
@@ -43,7 +43,7 @@
     <string name="a11y_state_after_end">Después del final del video, así que no se reproduce</string>
     <string name="a11y_state_original_muted">Audio original silenciado</string>
     <string name="a11y_state_sound_detached">Sonido separado</string>
-    <!-- Clip tools and edits (P1-06): machine draft until P5-06. Budgets and translator notes: docs/ux/specs/P1-06-clip-edits-and-audio.md -> Copy; a11y_trim_* in docs/ux/specs/P1-05-timeline.md -> Copy. -->
+    <!-- Clip tools and edits (P1-06): final pass by Claude in P5-06a, native review in P5-06b. Budgets and translator notes: docs/ux/specs/P1-06-clip-edits-and-audio.md -> Copy; a11y_trim_* in docs/ux/specs/P1-05-timeline.md -> Copy. -->
     <string name="tool_edit">Editar</string>
     <string name="tool_split">Dividir</string>
     <string name="tool_reorder">Reordenar</string>
@@ -62,7 +62,7 @@
     <string name="a11y_clip_label">clip %1$d</string>
     <string name="a11y_reorder_tile">%1$s, clip %2$d de %3$d</string>
     <string name="a11y_reorder_position">Clip %1$d de %2$d</string>
-    <!-- Meme sounds (P1-08): machine drafts until P5. Notes in values/strings.xml. -->
+    <!-- Meme sounds (P1-08): final pass by Claude in P5-06a, native review in P5-06b. Notes in values/strings.xml. -->
     <string name="tool_meme_sounds">Sonidos de memes</string>
     <string name="tool_volume">Volumen</string>
     <string name="tool_move_here">Mover aquí</string>
@@ -135,14 +135,14 @@
     <string name="explain_export_empty">Agrega un video o una foto primero.</string>
     <!-- Watermark row (P1-13). "Memix" never translates. -->
     <string name="export_facts_a11y">MP4, %1$s, AAC. Hasta %2$s, unos %3$s.</string>
-    <!-- The one-time note after Make it a video meme (P2-10). Machine drafts until P5. -->
+    <!-- The one-time note after Make it a video meme (P2-10). final pass by Claude in P5-06a, native review in P5-06b. -->
     <string name="make_video_note">Tus capas ahora son una sola imagen, salvo el texto de arriba, que sigue siendo editable.</string>
     <string name="make_video_note_ok">Entendido</string>
     <string name="picker_overhang_toast">El final de este sonido pasa del final de tu video, así que no se oirá. Acórtalo o muévelo antes.</string>
     <string name="use_sound_missing_toast">El sonido no se incluyó. Agrégalo desde Sonidos de memes.</string>
     <string name="templates_editor_hint">Toca reproducir para ver tu meme. Todo se puede editar.</string>
     <string name="a11y_sound_added_unnamed">Sonido agregado en %1$s</string>
-    <!-- P3-08 voiceover (spec docs/ux/specs/P3-08-voiceover.md → Copy). Machine-drafted until P5-06. -->
+    <!-- P3-08 voiceover (spec docs/ux/specs/P3-08-voiceover.md → Copy). Final pass by Claude in P5-06a (glossary and tone: docs/ux/localization/); native review in P5-06b. -->
     <string name="tool_voiceover">Voz en off</string>
     <string name="timeline_voiceover">Voz en off</string>
     <string name="voiceover_hint">Graba desde el cabezal mientras se reproduce tu video.</string>
@@ -167,7 +167,7 @@
     <string name="voiceover_stop_a11y">Detener grabación</string>
     <string name="a11y_voiceover_added">Voz en off agregada en %1$s, de %2$s</string>
     <string name="edit_voiceover">Voz en off</string>
-    <!-- Audio effects (P3-09a): machine draft until P5-06; see the English file for the source. -->
+    <!-- Audio effects (P3-09a): final pass by Claude in P5-06a, native review in P5-06b; see the English file for the source. -->
     <string name="tool_audio_effects">Efectos de audio</string>
     <string name="fx_title">Efectos de audio</string>
     <string name="fx_reset">Restablecer</string>
@@ -181,9 +181,9 @@
     <string name="fx_seconds">%1$s s</string>
     <string name="fx_speed_value">%1$s×</string>
     <string name="fx_nothing_to_reset">No hay efectos que restablecer.</string>
-    <string name="fx_fade_too_short">Este sonido es demasiado corto para un fundido.</string>
+    <string name="fx_fade_too_short">Este sonido es muy corto para un fundido.</string>
     <string name="fx_moved_lane_toast">No había espacio aquí, así que el sonido pasó a otra pista.</string>
-    <string name="fx_missing_explain">Falta el archivo de este sonido, así que los efectos no se pueden oír. Bórralo y agrégalo de nuevo.</string>
+    <string name="fx_missing_explain">Falta el archivo de este sonido y sus efectos no suenan. Bórralo y agrégalo de nuevo.</string>
     <string name="a11y_state_effects_on">Efectos de audio activados</string>
     <string name="a11y_fx_tab_on">%1$s, activado</string>
     <string name="a11y_audio_effects_reset">Efectos de audio restablecidos</string>
@@ -249,7 +249,7 @@
     <string name="easing_hold">Mantener</string>
     <string name="easing_hint">Cómo pasa este fotograma clave al siguiente.</string>
     <string name="keyframe_note">Este elemento tiene fotogramas clave. Los cambios valen en el cabezal.</string>
-    <string name="keyframe_added">Fotograma clave agregado en %1$s</string>
+    <string name="keyframe_added">Fotograma clave creado en %1$s</string>
     <string name="keyframe_on">Fotogramas clave activados. Los cambios en otros momentos agregan más.</string>
     <string name="explain_keyframe_max">Es el máximo de fotogramas clave de este elemento.</string>
     <string name="explain_keyframe_outside">Mueve primero el cabezal sobre el elemento.</string>
@@ -283,7 +283,7 @@
     <string name="green_screen_pick_miss">Toca dentro del clip para elegir un color.</string>
     <string name="green_screen_nothing">No hay nada que quitar aquí. Elige el color que quieres quitar.</string>
     <string name="a11y_green_screen_picked">Color elegido</string>
-    <string name="edit_green_screen_off">Desactivar pantalla verde</string>
+    <string name="edit_green_screen_off">Apagar pantalla verde</string>
     <!-- Shape masks (P4-03b). Budgets and translator notes: docs/ux/specs/P4-03b-shape-masks-and-blend.md -> Copy. -->
     <string name="tool_mask">Máscara</string>
     <string name="tool_mask_click">Mostrar solo una parte de este clip</string>
@@ -355,7 +355,7 @@
     <string name="fx_name_soft_focus">Enfoque suave</string>
     <string name="fx_name_vhs">VHS</string>
     <string name="fx_name_old_screen">Pantalla vieja</string>
-    <string name="fx_name_film_grain">Grano de película</string>
+    <string name="fx_name_film_grain">Grano de cine</string>
     <string name="fx_name_fisheye">Ojo de pez</string>
     <string name="fx_name_mirror">Espejo</string>
     <string name="fx_desc_zoom_punch">Acerca rápido y luego se asienta.</string>
@@ -405,15 +405,15 @@
     <string name="tr_dissolve">Fundido</string>
     <string name="tr_dip_black">Fundido a negro</string>
     <string name="tr_dip_white">Fundido a blanco</string>
-    <string name="tr_blur_through">Pasar desenfocado</string>
-    <string name="tr_push_left">Empujar a la izquierda</string>
-    <string name="tr_push_right">Empujar a la derecha</string>
-    <string name="tr_push_up">Empujar arriba</string>
-    <string name="tr_push_down">Empujar abajo</string>
+    <string name="tr_blur_through">Paso borroso</string>
+    <string name="tr_push_left">Empuje izquierda</string>
+    <string name="tr_push_right">Empuje derecha</string>
+    <string name="tr_push_up">Empuje arriba</string>
+    <string name="tr_push_down">Empuje abajo</string>
     <string name="tr_cover">Cubrir</string>
     <string name="tr_uncover">Descubrir</string>
-    <string name="tr_wipe_right">Cortinilla a la derecha</string>
-    <string name="tr_wipe_down">Cortinilla hacia abajo</string>
+    <string name="tr_wipe_right">Barrido derecha</string>
+    <string name="tr_wipe_down">Barrido abajo</string>
     <string name="tr_iris">Iris</string>
     <string name="tr_clock">Reloj</string>
     <string name="tr_blinds">Persiana</string>
@@ -421,7 +421,7 @@
     <string name="tr_twirl">Giro</string>
     <string name="tr_flip">Voltear</string>
     <string name="tr_glitch_cut">Corte glitch</string>
-    <string name="tr_pixel_swap">Cambio de píxeles</string>
+    <string name="tr_pixel_swap">Cambio pixelado</string>
     <string name="explain_transition_last">Agrega un clip después de este para usar una transición.</string>
     <string name="explain_transition_short">Estos clips son demasiado cortos para una transición.</string>
     <string name="transition_shortened_toast">Transición acortada para que quepa.</string>
@@ -480,7 +480,7 @@
     <string name="explain_reverse_long">Invertir funciona con clips de hasta 60 segundos. Divide este primero.</string>
     <string name="explain_reverse_space">No hay espacio para invertir. Libera espacio e inténtalo de nuevo.</string>
     <string name="explain_freeze_outside">Mueve primero el cabezal sobre el clip.</string>
-    <string name="explain_detach_reversed">Los clips invertidos no pueden separar su sonido. Quita Invertir primero.</string>
+    <string name="explain_detach_reversed">Un clip invertido no puede separar su sonido. Quita Invertir primero.</string>
     <string name="a11y_state_reversed">Invertido</string>
     <string name="a11y_state_frozen">Fotograma congelado</string>
     <string name="a11y_freeze_added">Fotograma congelado agregado</string>
@@ -491,7 +491,7 @@
     <string name="tool_clip_fill_click">Cubrir todo el marco con este clip</string>
     <string name="tool_clip_fit_click">Mostrar el clip entero dentro del marco</string>
     <string name="explain_clip_fit_same">Este clip tiene la misma forma que el marco, así que Ajustar y Rellenar se ven igual.</string>
-    <string name="explain_fit_keyed">Borra antes los fotogramas clave del clip para cambiar Ajustar o Rellenar.</string>
+    <string name="explain_fit_keyed">Borra los fotogramas clave del clip para cambiar Ajustar o Rellenar.</string>
     <string name="explain_crop_frame_failed">No se pudo abrir este clip para recortarlo. Inténtalo de nuevo.</string>
     <string name="explain_clip_edge">Este clip no puede ir más lejos así.</string>
     <string name="position_reset_a11y">Restablecer posición y tamaño</string>
@@ -529,7 +529,7 @@
     <string name="anim_name_slide_right">A la derecha</string>
     <string name="anim_name_pop">Pop</string>
     <string name="anim_name_drop">Caída</string>
-    <string name="anim_name_typewriter">Máquina de escribir</string>
+    <string name="anim_name_typewriter">Tecleo</string>
     <string name="anim_name_shrink">Encoger</string>
     <string name="anim_name_fall">Caer</string>
     <string name="anim_name_erase">Borrar</string>
@@ -547,7 +547,7 @@
     <string name="look_name_typed_note">Nota escrita</string>
     <string name="look_name_drama">Drama</string>
     <string name="look_name_cartoon">Dibujos</string>
-    <string name="look_name_movie_title">Título de película</string>
+    <string name="look_name_movie_title">Título de cine</string>
     <string name="look_name_alert">Alerta</string>
     <string name="anim_too_short">Este texto es demasiado corto para más animación. Alárgalo primero.</string>
     <string name="anim_nothing_to_clear">Este texto no tiene animación.</string>
@@ -580,7 +580,7 @@
     <string name="cutout_failed_title">Ahora no se puede quitar el fondo</string>
     <string name="cutout_failed_body">Inténtalo de nuevo en un momento.</string>
     <string name="cutout_offline_title">Conéctate a internet una vez</string>
-    <string name="cutout_offline_body">Memix necesita descargar la herramienta de recorte la primera vez. Conéctate e inténtalo de nuevo. Tu foto se queda en tu teléfono.</string>
+    <string name="cutout_offline_body">Memix debe descargar la herramienta de recorte una vez. Conéctate e inténtalo de nuevo. Tu foto no sale del teléfono.</string>
     <string name="cutout_retry">Reintentar</string>
     <string name="edit_remove_cutout">Quitar recorte</string>
     <string name="cutout_video_title">Quitar el fondo</string>
@@ -597,7 +597,7 @@
     <string name="cutout_video_main_hint">El fondo ya no está. Pon un video detrás o elige un color en Lienzo.</string>
     <string name="cutout_video_none_title">No encontramos a ninguna persona en este clip</string>
     <string name="cutout_video_none_body">En video solo funciona con personas. Las fotos pueden recortar mascotas y objetos.</string>
-    <string name="cutout_video_memory_title">Este clip es demasiado grande para recortarlo ahora</string>
+    <string name="cutout_video_memory_title">Este clip es muy grande para recortarlo ahora</string>
     <string name="cutout_video_memory_body">Cierra otras apps o acorta el clip.</string>
     <string name="explain_cutout_video_long">Quitar el fondo funciona hasta %1$d segundos. Acorta el clip antes.</string>
     <string name="explain_cutout_video_space">No hay espacio para quitar el fondo. Libera espacio e inténtalo de nuevo.</string>
@@ -631,7 +631,7 @@
     <string name="tool_quick_caption">Arriba y abajo</string>
     <string name="tool_quick_caption_click">Agregar texto arriba y abajo a este clip</string>
     <string name="a11y_quick_caption_added">Texto arriba y abajo agregado</string>
-    <string name="edit_quick_caption">Agregar texto arriba y abajo</string>
+    <string name="edit_quick_caption">Texto arriba y abajo</string>
     <string name="tool_beats">Ritmo</string>
     <string name="tool_beats_click">Marca el ritmo en la línea de tiempo</string>
     <string name="beat_tap">Marcar</string>

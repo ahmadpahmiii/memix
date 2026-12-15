@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Machine-drafted until P5-06. P2-01 photo editor. English source, budgets and translator notes: docs/ux/specs/P2-01-photo-editor-shell.md -> Copy. Compose resources keep ' and % as written: use plain apostrophes and a single %. -->
+    <!-- Final pass by Claude in P5-06a (glossary and tone: docs/ux/localization/); native review in P5-06b. P2-01 photo editor. English source, budgets and translator notes: docs/ux/specs/P2-01-photo-editor-shell.md -> Copy. Compose resources keep ' and % as written: use plain apostrophes and a single %. -->
     <string name="tool_layers">Lapisan</string>
     <string name="tool_lock">Kunci</string>
     <string name="tool_unlock">Buka kunci</string>
@@ -32,14 +32,14 @@
     <string name="explain_layer_one">Mengurutkan ulang butuh minimal dua lapisan.</string>
     <string name="explain_layer_front">Lapisan ini sudah paling depan.</string>
     <string name="explain_layer_back">Lapisan ini sudah paling belakang.</string>
-    <string name="explain_layer_edge">Lapisan ini tidak bisa bergerak lebih jauh ke arah ini.</string>
-    <string name="explain_layers_empty">Belum ada apa-apa. Lapisan yang kamu tambahkan muncul di daftar ini.</string>
+    <string name="explain_layer_edge">Lapisan ini tidak bisa lebih jauh ke arah ini.</string>
+    <string name="explain_layers_empty">Belum ada apa-apa. Lapisan yang kamu tambah muncul di sini.</string>
     <string name="photo_missing_media">File sebuah gambar hilang, jadi tidak digambar. Hapus lapisan itu untuk memperbaikinya.</string>
     <string name="explain_layer_missing">File gambar ini hilang. Hapus lapisannya untuk memperbaiki.</string>
     <string name="photo_layers_moved">Lapisan dipindah agar tetap di dalam bingkai.</string>
     <string name="photo_background_hidden">Fotomu menutupi seluruh bingkai, jadi latar tidak terlihat.</string>
     <string name="photo_empty_title">Kanvas ini kosong</string>
-    <string name="photo_empty_body">Ketuk Urungkan untuk mengembalikan lapisanmu, atau tambahkan sesuatu yang baru dengan Teks atau Tambah foto.</string>
+    <string name="photo_empty_body">Ketuk Urungkan untuk memulihkan lapisan, atau tambah sesuatu lewat Teks atau Tambah foto.</string>
     <string name="edit_lock">Kunci</string>
     <string name="edit_unlock">Buka kunci</string>
     <string name="edit_layer_hide">Sembunyikan</string>
@@ -52,7 +52,7 @@
     <string name="layer_name_sticker">Stiker</string>
     <string name="a11y_layer_text_added">Teks ditambahkan</string>
     <string name="photo_empty_body_blank">Ketuk Teks untuk menambah kata, atau Tambah foto untuk menambah gambar.</string>
-    <!-- Meme formats (P2-02). Budgets and translator notes: docs/ux/specs/P2-02-meme-formats.md -> Copy. Machine draft until P5 (format names are meme-style names: keep them short). -->
+    <!-- Meme formats (P2-02). Budgets and translator notes: docs/ux/specs/P2-02-meme-formats.md -> Copy. final pass by Claude in P5-06a, native review in P5-06b (format names are meme-style names: keep them short). -->
     <string name="tool_formats">Format</string>
     <string name="formats_title">Format</string>
     <string name="formats_group">Format</string>
@@ -62,9 +62,9 @@
     <string name="format_panels">Panel</string>
     <string name="format_demotivational">Demotivasi</string>
     <string name="format_bubbles">Balon</string>
-    <string name="formats_hint_room">Foto muat di dalam ruang yang disisakan format. Kanvas yang lebih tinggi memberi lebih banyak ruang.</string>
+    <string name="formats_hint_room">Foto muat di ruang sisa format. Kanvas yang lebih tinggi memberi ruang lebih banyak.</string>
     <string name="canvas_background_format">Demotivasi punya latar hitam sendiri, jadi warna ini tidak terlihat.</string>
-    <string name="format_slot_hint">Ketuk untuk menambah teks</string>
+    <string name="format_slot_hint">Ketuk untuk tambah teks</string>
     <string name="format_slot_bubble_hint">Ketuk untuk menambah balon</string>
     <string name="a11y_format_slot">%1$s, kosong. Ketuk untuk menambah teks.</string>
     <string name="format_slot_top">Atas</string>
@@ -114,7 +114,7 @@
     <string name="tool_edit_photo">Edit foto</string>
     <string name="edit_photo_title">Edit foto</string>
     <string name="edit_photo_tab_deep_fry">Deep-fry</string>
-    <string name="edit_photo_hidden">Lapisan ini disembunyikan, jadi kamu tidak akan melihat perubahannya.</string>
+    <string name="edit_photo_hidden">Lapisan ini tersembunyi, jadi perubahannya tidak terlihat.</string>
     <string name="deep_fry_amount">Jumlah</string>
     <string name="deep_fry_hint">Renyah, terlalu jenuh, dan berbintik: tampilan meme.</string>
     <!-- P2-05 draw. English source, budgets and translator notes: docs/ux/specs/P2-05-draw-and-censor.md -> Copy. -->
@@ -182,7 +182,7 @@
     <string name="layer_meta_cutout">Terpotong</string>
     <string name="edit_remove_bg">Hapus latar belakang</string>
     <string name="edit_remove_cutout">Hapus potongan</string>
-    <string name="cutout_save_sticker">Simpan sebagai stiker</string>
+    <string name="cutout_save_sticker">Simpan jadi stiker</string>
     <string name="cutout_saved">Disimpan ke Stikerku</string>
     <string name="cutout_save_empty">Tidak ada yang bisa disimpan: pulihkan sebagian foto dulu.</string>
     <string name="cutout_save_again">Stiker ini sudah ada di Stikerku.</string>
@@ -227,7 +227,7 @@
     <plurals name="packs_row_need">
         <item quantity="other">Tambah %1$d stiker lagi untuk membuat paket</item>
     </plurals>
-    <!-- Make it a video meme (P2-10). Machine drafts until P5. -->
+    <!-- Make it a video meme (P2-10). final pass by Claude in P5-06a, native review in P5-06b. -->
     <string name="make_video_title">Jadikan meme video</string>
     <string name="make_video_working">Membuat video…</string>
     <string name="make_video_fail">Meme video tidak bisa dibuat. Coba lagi.</string>

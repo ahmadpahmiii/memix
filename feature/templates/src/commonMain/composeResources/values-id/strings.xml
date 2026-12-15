@@ -15,7 +15,7 @@
     <string name="templates_category_empty">Belum ada. Coba kategori lain.</string>
     <string name="templates_offline_line">Kamu offline. Menampilkan yang tersimpan.</string>
     <string name="templates_offline_title">Kamu offline</string>
-    <string name="templates_offline_body">Sambungkan internet untuk melihat template. Yang pernah dibuka tetap bisa dipakai.</string>
+    <string name="templates_offline_body">Sambungkan internet untuk melihat template. Yang sudah dibuka tetap berfungsi.</string>
     <string name="templates_error_title">Template gagal dimuat</string>
     <string name="templates_error_body">Periksa koneksi lalu coba lagi.</string>
     <string name="templates_retry">Coba lagi</string>

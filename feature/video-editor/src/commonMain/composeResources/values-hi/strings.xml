@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Machine-drafted until P5-06; English source, budgets and translator notes in docs/ux/specs/: P1-02-gallery-picker.md (import_*), P1-04-editor-and-preview.md (editor_*) and P1-06-clip-edits-and-audio.md (edit_*), each -> Copy. -->
+    <!-- Final pass by Claude in P5-06a (glossary and tone: docs/ux/localization/); native review in P5-06b; English source, budgets and translator notes in docs/ux/specs/: P1-02-gallery-picker.md (import_*), P1-04-editor-and-preview.md (editor_*) and P1-06-clip-edits-and-audio.md (edit_*), each -> Copy. -->
     <plurals name="duration_seconds">
         <item quantity="one">%1$d सेकंड</item>
         <item quantity="other">%1$d सेकंड</item>
@@ -10,12 +10,12 @@
     <string name="editor_preview_a11y">प्रीव्यू, %1$s</string>
     <string name="editor_preview_error_body">प्रीव्यू रुक गया। आपके बदलाव सुरक्षित हैं।</string>
     <string name="editor_preview_retry">फिर कोशिश करें</string>
-    <string name="editor_missing_media">एक क्लिप की फ़ाइल नहीं मिली, इसलिए वह काली दिखेगी। ठीक करने के लिए वह क्लिप बदलें या हटाएं।</string>
+    <string name="editor_missing_media">एक क्लिप की फ़ाइल नहीं मिली, इसलिए वह काली दिखेगी। ठीक करने के लिए उसे बदलें या हटाएं।</string>
     <string name="editor_empty_title">इस ड्राफ़्ट में क्लिप नहीं है</string>
     <string name="editor_empty_body_add">शुरू करने के लिए कोई वीडियो या फ़ोटो जोड़ें।</string>
     <string name="edit_trim">ट्रिम</string>
     <string name="edit_split">स्प्लिट</string>
-    <!-- Timeline (P1-05): machine draft until P5-06. Budgets and translator notes: docs/ux/specs/P1-05-timeline.md -> Copy. Spoken times come from a11y_time_* (core:ui); never put timecode digits in spoken strings. -->
+    <!-- Timeline (P1-05): final pass by Claude in P5-06a, native review in P5-06b. Budgets and translator notes: docs/ux/specs/P1-05-timeline.md -> Copy. Spoken times come from a11y_time_* (core:ui); never put timecode digits in spoken strings. -->
     <string name="timeline_a11y">टाइमलाइन</string>
     <string name="timeline_zoom_menu">ज़ूम</string>
     <string name="timeline_original_audio">मूल ऑडियो</string>
@@ -43,7 +43,7 @@
     <string name="a11y_state_after_end">वीडियो के अंत के बाद, इसलिए नहीं चलेगा</string>
     <string name="a11y_state_original_muted">मूल ऑडियो म्यूट है</string>
     <string name="a11y_state_sound_detached">साउंड अलग किया गया</string>
-    <!-- Clip tools and edits (P1-06): machine draft until P5-06. Budgets and translator notes: docs/ux/specs/P1-06-clip-edits-and-audio.md -> Copy; a11y_trim_* in docs/ux/specs/P1-05-timeline.md -> Copy. -->
+    <!-- Clip tools and edits (P1-06): final pass by Claude in P5-06a, native review in P5-06b. Budgets and translator notes: docs/ux/specs/P1-06-clip-edits-and-audio.md -> Copy; a11y_trim_* in docs/ux/specs/P1-05-timeline.md -> Copy. -->
     <string name="tool_edit">एडिट</string>
     <string name="tool_split">स्प्लिट</string>
     <string name="tool_reorder">क्रम बदलें</string>
@@ -62,7 +62,7 @@
     <string name="a11y_clip_label">क्लिप %1$d</string>
     <string name="a11y_reorder_tile">%1$s, %3$d में से क्लिप %2$d</string>
     <string name="a11y_reorder_position">%2$d में से क्लिप %1$d</string>
-    <!-- Meme sounds (P1-08): machine drafts until P5. Notes in values/strings.xml. -->
+    <!-- Meme sounds (P1-08): final pass by Claude in P5-06a, native review in P5-06b. Notes in values/strings.xml. -->
     <string name="tool_meme_sounds">मीम साउंड</string>
     <string name="tool_volume">वॉल्यूम</string>
     <string name="tool_move_here">यहां ले जाएं</string>
@@ -82,7 +82,7 @@
     <string name="edit_add_media">मीडिया जोड़ें</string>
     <string name="edit_replace">रिप्लेस</string>
     <string name="explain_replace_too_short">वह वीडियो इस क्लिप से छोटा है (%1$s)। कोई लंबा वीडियो चुनें, या पहले यह क्लिप ट्रिम करें।</string>
-    <string name="explain_replace_detached">अलग किया गया साउंड बना रहेगा, इसलिए इस क्लिप का अपना साउंड 0% से शुरू होगा।</string>
+    <string name="explain_replace_detached">अलग साउंड बना रहेगा, इसलिए इस क्लिप का अपना साउंड 0% से शुरू होगा।</string>
     <plurals name="a11y_media_added">
         <item quantity="one">%1$d क्लिप जोड़ी गई</item>
         <item quantity="other">%1$d क्लिप जोड़ी गईं</item>
@@ -112,7 +112,7 @@
     <string name="canvas_background_blur">ब्लर</string>
     <string name="canvas_background_hidden">आपकी क्लिप पूरा फ़्रेम भरती हैं, इसलिए बैकग्राउंड नहीं दिखता।</string>
     <string name="canvas_layers_moved">टेक्स्ट फ़्रेम के अंदर रहने के लिए खिसकाया गया।</string>
-    <string name="explain_canvas_reorder">पहले क्रम बदलना पूरा करने के लिए हो गया पर टैप करें।</string>
+    <string name="explain_canvas_reorder">क्रम बदलना पूरा करने के लिए हो गया पर टैप करें।</string>
     <string name="edit_canvas_fit">फ़िट</string>
     <string name="edit_canvas_fill">भरें</string>
     <!-- Export sheet (P1-12). Budgets and translator notes: docs/ux/specs/P1-12-export.md → Copy. Resolutions, fps, MP4, H.264, AAC are never translated. -->
@@ -135,20 +135,20 @@
     <string name="explain_export_empty">पहले कोई वीडियो या फ़ोटो जोड़ें।</string>
     <!-- Watermark row (P1-13). "Memix" never translates. -->
     <string name="export_facts_a11y">MP4, %1$s, AAC. %2$s तक, लगभग %3$s.</string>
-    <!-- The one-time note after Make it a video meme (P2-10). Machine drafts until P5. -->
+    <!-- The one-time note after Make it a video meme (P2-10). final pass by Claude in P5-06a, native review in P5-06b. -->
     <string name="make_video_note">आपकी लेयर अब एक ही तस्वीर हैं, सिर्फ़ ऊपर का टेक्स्ट छोड़कर, जो बदला जा सकता है।</string>
     <string name="make_video_note_ok">ठीक है</string>
     <string name="picker_overhang_toast">इस साउंड का आखिरी हिस्सा आपके वीडियो के बाद है, इसलिए वह नहीं बजेगा। उसे ट्रिम करें या पहले खिसकाएं।</string>
     <string name="use_sound_missing_toast">साउंड साथ नहीं आया। इसे मीम साउंड से जोड़ें।</string>
     <string name="templates_editor_hint">अपना मीम देखने के लिए प्ले पर टैप करें। सब कुछ एडिट हो सकता है।</string>
     <string name="a11y_sound_added_unnamed">साउंड %1$s पर जोड़ा गया</string>
-    <!-- P3-08 voiceover (spec docs/ux/specs/P3-08-voiceover.md → Copy). Machine-drafted until P5-06. -->
+    <!-- P3-08 voiceover (spec docs/ux/specs/P3-08-voiceover.md → Copy). Final pass by Claude in P5-06a (glossary and tone: docs/ux/localization/); native review in P5-06b. -->
     <string name="tool_voiceover">वॉइसओवर</string>
     <string name="timeline_voiceover">वॉइसओवर</string>
     <string name="voiceover_hint">वीडियो चलते समय प्लेहेड से रिकॉर्ड करता है।</string>
     <string name="voiceover_record">रिकॉर्ड करें</string>
     <string name="voiceover_stop">रोकें</string>
-    <string name="voiceover_recording">रिकॉर्डिंग जारी है</string>
+    <string name="voiceover_recording">रिकॉर्डिंग</string>
     <string name="voiceover_muted_note">रिकॉर्ड करते समय वीडियो बिना आवाज़ के चलता है, ताकि माइक सिर्फ़ आपको सुने। उसे सुनने के लिए हेडफ़ोन लगाएं।</string>
     <string name="voiceover_bluetooth_note">रिकॉर्डिंग फ़ोन के माइक से होती है, ब्लूटूथ हेडसेट से नहीं।</string>
     <string name="voiceover_quiet_hint">कुछ सुनाई नहीं दे रहा। देखें कि माइक ढका तो नहीं है।</string>
@@ -167,7 +167,7 @@
     <string name="voiceover_stop_a11y">रिकॉर्डिंग रोकें</string>
     <string name="a11y_voiceover_added">%1$s पर वॉइसओवर जुड़ा, %2$s लंबा</string>
     <string name="edit_voiceover">वॉइसओवर</string>
-    <!-- Audio effects (P3-09a): machine draft until P5-06; see the English file for the source. -->
+    <!-- Audio effects (P3-09a): final pass by Claude in P5-06a, native review in P5-06b; see the English file for the source. -->
     <string name="tool_audio_effects">ऑडियो इफ़ेक्ट</string>
     <string name="fx_title">ऑडियो इफ़ेक्ट</string>
     <string name="fx_reset">रीसेट</string>
@@ -180,7 +180,7 @@
     <string name="fx_speed">स्पीड</string>
     <string name="fx_seconds">%1$s सेकंड</string>
     <string name="fx_speed_value">%1$s×</string>
-    <string name="fx_nothing_to_reset">रीसेट करने के लिए कोई इफ़ेक्ट नहीं है।</string>
+    <string name="fx_nothing_to_reset">रीसेट करने लायक कोई इफ़ेक्ट नहीं।</string>
     <string name="fx_fade_too_short">यह साउंड फ़ेड के लिए बहुत छोटा है।</string>
     <string name="fx_moved_lane_toast">यहां जगह नहीं थी, इसलिए साउंड दूसरे ट्रैक पर चला गया।</string>
     <string name="fx_missing_explain">इस साउंड की फ़ाइल नहीं मिली, इसलिए इफ़ेक्ट नहीं चल सकते। इसे हटाकर फिर जोड़ें।</string>
@@ -436,7 +436,7 @@
     <string name="speed_sound">साउंड</string>
     <string name="speed_sound_keep">रखें</string>
     <string name="speed_sound_mute">म्यूट</string>
-    <string name="speed_audio_rough">इस स्पीड पर साउंड खुरदुरा हो जाता है। आप इसे म्यूट कर सकते हैं।</string>
+    <string name="speed_audio_rough">इस स्पीड पर साउंड खुरदुरा होता है। म्यूट कर सकते हैं।</string>
     <string name="volume_off_by_speed">स्पीड में साउंड बंद है।</string>
     <string name="explain_detach_speed">स्पीड 0.5× से 2× और साउंड चालू हो, तभी अलग होगा।</string>
     <string name="speed_moved_lane_toast">कोई टकराव न हो, इसलिए खाली ट्रैक पर ले गए।</string>
@@ -621,7 +621,7 @@
     <string name="cutout_video_erase">मिटाएं</string>
     <string name="cutout_video_restore">वापस लाएं</string>
     <string name="cutout_video_full">इस क्लिप की ब्रश सीमा पूरी हो गई है। और ब्रश करने के लिए एक स्ट्रोक पूर्ववत करें।</string>
-    <string name="export_cutout_note">जिन क्लिप का बैकग्राउंड हटा है उन्हें एक्सपोर्ट में ज़्यादा समय लगता है।</string>
+    <string name="export_cutout_note">बैकग्राउंड हटी क्लिप को एक्सपोर्ट में ज़्यादा समय लगता है।</string>
     <string name="edit_cutout_edges">कटआउट के किनारे</string>
     <string name="edit_cutout_brush">कटआउट ब्रश</string>
     <string name="a11y_sound_zoom_added">%1$s और ज़ूम %2$s पर जुड़े</string>
@@ -631,7 +631,7 @@
     <string name="tool_quick_caption">ऊपर और नीचे</string>
     <string name="tool_quick_caption_click">इस क्लिप में ऊपर और नीचे का टेक्स्ट जोड़ें</string>
     <string name="a11y_quick_caption_added">ऊपर और नीचे का टेक्स्ट जुड़ा</string>
-    <string name="edit_quick_caption">ऊपर-नीचे का टेक्स्ट जोड़ें</string>
+    <string name="edit_quick_caption">ऊपर-नीचे टेक्स्ट जोड़ें</string>
     <string name="tool_beats">बीट</string>
     <string name="tool_beats_click">टाइमलाइन पर बीट चिह्नित करें</string>
     <string name="beat_tap">बीट टैप करें</string>

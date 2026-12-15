@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Machine-drafted until P5-06. P2-09 WhatsApp sticker packs. Budgets and translator notes: docs/ux/specs/P2-09-whatsapp-sticker-pack.md -> Copy. "WhatsApp" never translates; "sticker" is the word WhatsApp uses in the language. -->
+    <!-- Final pass by Claude in P5-06a (glossary and tone: docs/ux/localization/); native review in P5-06b. P2-09 WhatsApp sticker packs. Budgets and translator notes: docs/ux/specs/P2-09-whatsapp-sticker-pack.md -> Copy. "WhatsApp" never translates; "sticker" is the word WhatsApp uses in the language. -->
     <string name="packs_title">Paquetes de WhatsApp</string>
     <string name="packs_empty_title">Aún no hay paquetes</string>
     <string name="packs_empty_body">Crea un paquete con tus stickers.</string>

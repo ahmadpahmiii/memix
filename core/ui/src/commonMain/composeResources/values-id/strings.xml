@@ -275,7 +275,7 @@
     <string name="watermark_done_title">Tanpa watermark di ekspor ini</string>
     <string name="watermark_done_title_photo">Tanpa watermark di gambar ini</string>
     <string name="watermark_done_body">Hanya kali ini. Ekspor berikutnya memakainya lagi.</string>
-    <string name="watermark_early">Iklan berhenti lebih awal, jadi watermark tetap ada. Tonton sampai habis untuk menghapusnya.</string>
+    <string name="watermark_early">Iklan berhenti lebih awal, jadi watermark tetap ada. Tonton sampai habis untuk menghapus.</string>
     <string name="watermark_nofill">Belum ada iklan saat ini. Coba lagi sebentar lagi, atau ekspor dengan watermark.</string>
     <string name="watermark_offline">Kamu sedang offline. Sambungkan ke internet untuk menonton iklan, atau ekspor dengan watermark.</string>
     <string name="watermark_retry">Coba lagi</string>

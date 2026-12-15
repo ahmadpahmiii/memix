@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Machine-drafted until P5-06; English source, budgets and translator notes in docs/ux/specs/: P1-02-gallery-picker.md (import_*), P1-04-editor-and-preview.md (editor_*) and P1-06-clip-edits-and-audio.md (edit_*), each -> Copy. -->
+    <!-- Final pass by Claude in P5-06a (glossary and tone: docs/ux/localization/); native review in P5-06b; English source, budgets and translator notes in docs/ux/specs/: P1-02-gallery-picker.md (import_*), P1-04-editor-and-preview.md (editor_*) and P1-06-clip-edits-and-audio.md (edit_*), each -> Copy. -->
     <plurals name="duration_seconds">
         <item quantity="one">%1$d detik</item>
         <item quantity="other">%1$d detik</item>
@@ -10,12 +10,12 @@
     <string name="editor_preview_a11y">Pratinjau, %1$s</string>
     <string name="editor_preview_error_body">Pratinjau berhenti. Editanmu aman.</string>
     <string name="editor_preview_retry">Coba lagi</string>
-    <string name="editor_missing_media">File sebuah klip hilang, jadi klip itu tampil hitam. Ganti atau hapus klip itu untuk memperbaikinya.</string>
+    <string name="editor_missing_media">File sebuah klip hilang, jadi tampil hitam. Ganti atau hapus klip itu.</string>
     <string name="editor_empty_title">Draf ini tidak punya klip</string>
     <string name="editor_empty_body_add">Tambahkan video atau foto untuk mulai.</string>
     <string name="edit_trim">Persingkat</string>
     <string name="edit_split">Pisahkan</string>
-    <!-- Timeline (P1-05): machine draft until P5-06. Budgets and translator notes: docs/ux/specs/P1-05-timeline.md -> Copy. Spoken times come from a11y_time_* (core:ui); never put timecode digits in spoken strings. -->
+    <!-- Timeline (P1-05): final pass by Claude in P5-06a, native review in P5-06b. Budgets and translator notes: docs/ux/specs/P1-05-timeline.md -> Copy. Spoken times come from a11y_time_* (core:ui); never put timecode digits in spoken strings. -->
     <string name="timeline_a11y">Linimasa</string>
     <string name="timeline_zoom_menu">Zoom</string>
     <string name="timeline_original_audio">Audio asli</string>
@@ -43,7 +43,7 @@
     <string name="a11y_state_after_end">Setelah akhir video, jadi tidak akan diputar</string>
     <string name="a11y_state_original_muted">Audio asli dibisukan</string>
     <string name="a11y_state_sound_detached">Suara dilepas</string>
-    <!-- Clip tools and edits (P1-06): machine draft until P5-06. Budgets and translator notes: docs/ux/specs/P1-06-clip-edits-and-audio.md -> Copy; a11y_trim_* in docs/ux/specs/P1-05-timeline.md -> Copy. -->
+    <!-- Clip tools and edits (P1-06): final pass by Claude in P5-06a, native review in P5-06b. Budgets and translator notes: docs/ux/specs/P1-06-clip-edits-and-audio.md -> Copy; a11y_trim_* in docs/ux/specs/P1-05-timeline.md -> Copy. -->
     <string name="tool_edit">Edit</string>
     <string name="tool_split">Pisahkan</string>
     <string name="tool_reorder">Atur urutan</string>
@@ -62,7 +62,7 @@
     <string name="a11y_clip_label">klip %1$d</string>
     <string name="a11y_reorder_tile">%1$s, klip %2$d dari %3$d</string>
     <string name="a11y_reorder_position">Klip %1$d dari %2$d</string>
-    <!-- Meme sounds (P1-08): machine drafts until P5. Notes in values/strings.xml. -->
+    <!-- Meme sounds (P1-08): final pass by Claude in P5-06a, native review in P5-06b. Notes in values/strings.xml. -->
     <string name="tool_meme_sounds">Suara meme</string>
     <string name="tool_volume">Volume</string>
     <string name="tool_move_here">Pindah ke sini</string>
@@ -135,14 +135,14 @@
     <string name="explain_export_empty">Tambahkan video atau foto dulu.</string>
     <!-- Watermark row (P1-13). "Memix" never translates. -->
     <string name="export_facts_a11y">MP4, %1$s, AAC. Maks. %2$s, sekitar %3$s.</string>
-    <!-- The one-time note after Make it a video meme (P2-10). Machine drafts until P5. -->
+    <!-- The one-time note after Make it a video meme (P2-10). final pass by Claude in P5-06a, native review in P5-06b. -->
     <string name="make_video_note">Lapisanmu sekarang jadi satu gambar, kecuali teks di atas, yang tetap bisa diedit.</string>
     <string name="make_video_note_ok">Mengerti</string>
     <string name="picker_overhang_toast">Ujung suara ini melewati akhir videomu, jadi tidak akan terdengar. Persingkat atau geser lebih awal.</string>
     <string name="use_sound_missing_toast">Suaranya tidak ikut. Tambahkan dari Suara meme.</string>
     <string name="templates_editor_hint">Ketuk putar untuk melihat memenya. Semua bisa diedit.</string>
     <string name="a11y_sound_added_unnamed">Suara ditambahkan di %1$s</string>
-    <!-- P3-08 voiceover (spec docs/ux/specs/P3-08-voiceover.md → Copy). Machine-drafted until P5-06. -->
+    <!-- P3-08 voiceover (spec docs/ux/specs/P3-08-voiceover.md → Copy). Final pass by Claude in P5-06a (glossary and tone: docs/ux/localization/); native review in P5-06b. -->
     <string name="tool_voiceover">Rekam suara</string>
     <string name="timeline_voiceover">Rekaman suara</string>
     <string name="voiceover_hint">Merekam dari playhead sambil videomu diputar.</string>
@@ -167,7 +167,7 @@
     <string name="voiceover_stop_a11y">Hentikan rekaman</string>
     <string name="a11y_voiceover_added">Rekaman suara ditambahkan di %1$s, panjang %2$s</string>
     <string name="edit_voiceover">Rekaman suara</string>
-    <!-- Audio effects (P3-09a): machine draft until P5-06; see the English file for the source. -->
+    <!-- Audio effects (P3-09a): final pass by Claude in P5-06a, native review in P5-06b; see the English file for the source. -->
     <string name="tool_audio_effects">Efek audio</string>
     <string name="fx_title">Efek audio</string>
     <string name="fx_reset">Atur ulang</string>
@@ -257,7 +257,7 @@
     <string name="explain_keyframe_none_next">Tidak ada keyframe berikutnya.</string>
     <string name="explain_easing_none">Pindahkan playhead ke sebuah keyframe dulu.</string>
     <string name="explain_easing_last">Keyframe terakhir tidak punya keyframe berikutnya.</string>
-    <string name="explain_keyframe_move_none">Ketuk keyframe, atau pakai Sebelumnya dan Berikutnya, untuk memilih dulu.</string>
+    <string name="explain_keyframe_move_none">Ketuk keyframe, atau pakai Sebelumnya dan Berikutnya, untuk memilih.</string>
     <string name="explain_keyframe_move_blocked">Sudah ada keyframe di sini.</string>
     <string name="a11y_keyframe_node">Keyframe %1$d dari %2$d, di %3$s, %4$s</string>
     <string name="a11y_keyframes_group">Keyframe</string>
@@ -434,11 +434,11 @@
     <string name="speed_readout">%1$s× · %2$s</string>
     <string name="speed_length">%1$s dtk</string>
     <string name="speed_sound">Suara</string>
-    <string name="speed_sound_keep">Pertahankan</string>
+    <string name="speed_sound_keep">Biarkan</string>
     <string name="speed_sound_mute">Bisukan</string>
     <string name="speed_audio_rough">Suara jadi kasar di kecepatan ini. Kamu bisa membisukannya.</string>
     <string name="volume_off_by_speed">Suara mati di Kecepatan.</string>
-    <string name="explain_detach_speed">Lepas audio hanya bisa pada 0,5× sampai 2× dengan suara aktif. Ubah kecepatan dulu.</string>
+    <string name="explain_detach_speed">Lepas audio hanya bisa di 0,5× sampai 2× dengan suara aktif. Ubah kecepatan.</string>
     <string name="speed_moved_lane_toast">Dipindah ke trek kosong agar tidak tumpang tindih.</string>
     <string name="speed_nothing_to_reset">Kecepatan sudah normal.</string>
     <string name="a11y_state_speed">Kecepatan %1$s×</string>
@@ -631,7 +631,7 @@
     <string name="tool_quick_caption">Atas &amp; bawah</string>
     <string name="tool_quick_caption_click">Tambah teks atas dan bawah ke klip ini</string>
     <string name="a11y_quick_caption_added">Teks atas dan bawah ditambahkan</string>
-    <string name="edit_quick_caption">Tambah teks atas dan bawah</string>
+    <string name="edit_quick_caption">Teks atas dan bawah</string>
     <string name="tool_beats">Beat</string>
     <string name="tool_beats_click">Tandai beat di linimasa</string>
     <string name="beat_tap">Ketuk beat</string>

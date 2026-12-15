@@ -12,7 +12,7 @@
     <string name="credits_fonts_body">Fuentes de Memix y de los textos</string>
     <string name="credits_software">Software de código abierto</string>
     <string name="credits_software_body">Bibliotecas con las que se creó Memix</string>
-    <string name="credits_note">Solo se listan los elementos que piden crédito. Los de uso libre y los propios de Memix no lo necesitan.</string>
+    <string name="credits_note">Solo se listan los elementos que piden crédito. Los de uso libre y los de Memix no lo necesitan.</string>
     <string name="credits_search_hint">Buscar un crédito</string>
     <string name="credits_search_hint_software">Buscar una biblioteca</string>
     <string name="credits_search_clear_a11y">Borrar búsqueda</string>
@@ -23,7 +23,7 @@
     <string name="credits_page_failed">No se pudo cargar el resto de la lista.</string>
     <string name="credits_offline_stale">Estás sin conexión. Se muestra la lista guardada en este teléfono.</string>
     <string name="credits_stale_other">No se pudo actualizar la lista. Se muestra la guardada en este teléfono.</string>
-    <string name="credits_error_title">No se pueden cargar los créditos</string>
+    <string name="credits_error_title">Error al cargar créditos</string>
     <string name="credits_error_offline">Conéctate a internet e inténtalo de nuevo.</string>
     <string name="credits_error_other">Algo salió mal. Inténtalo de nuevo en un momento.</string>
     <string name="credits_retry">Reintentar</string>

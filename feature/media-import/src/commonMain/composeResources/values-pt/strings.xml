@@ -24,6 +24,6 @@
     <string name="import_row_a11y">%1$s, %2$s. %3$s</string>
     <string name="import_row_a11y_no_name">%1$s. %2$s</string>
     <string name="import_title_photo">Adicionando sua foto</string>
-    <string name="import_none_title_photo">Não foi possível adicionar sua foto</string>
+    <string name="import_none_title_photo">Não deu para adicionar sua foto</string>
     <string name="import_none_body_photo">Não foi possível adicionar essa foto. Tente outra.</string>
 </resources>

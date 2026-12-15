@@ -33,7 +33,7 @@
     <string name="export_done">Listo</string>
     <string name="export_fail_heading">No exportado</string>
     <string name="export_fail_space">Tu teléfono se quedó sin espacio. Libera espacio e inténtalo de nuevo.</string>
-    <string name="export_fail_encoder">Este teléfono no pudo codificar el video con esta configuración. Prueba una resolución menor.</string>
+    <string name="export_fail_encoder">Este teléfono no pudo codificar el video así. Prueba una resolución menor.</string>
     <string name="export_try_lower">Exportar en %1$s</string>
     <string name="export_fail_media">No se pudo leer uno de tus clips. Reemplázalo en el editor y vuelve a exportar.</string>
     <string name="export_fail_system">Android detuvo la exportación. Tu borrador está a salvo. Inténtalo de nuevo.</string>

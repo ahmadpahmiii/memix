@@ -23,7 +23,7 @@
     <string name="credits_page_failed">Não foi possível carregar o resto da lista.</string>
     <string name="credits_offline_stale">Você está offline. Mostrando a lista salva neste celular.</string>
     <string name="credits_stale_other">Não foi possível atualizar a lista. Mostrando a salva neste celular.</string>
-    <string name="credits_error_title">Não foi possível carregar os créditos</string>
+    <string name="credits_error_title">Erro ao carregar créditos</string>
     <string name="credits_error_offline">Conecte-se à internet e tente de novo.</string>
     <string name="credits_error_other">Algo deu errado. Tente de novo em instantes.</string>
     <string name="credits_retry">Tentar de novo</string>

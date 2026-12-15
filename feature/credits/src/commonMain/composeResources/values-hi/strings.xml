@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="credits_title">क्रेडिट और लाइसेंस</string>
-    <string name="credits_intro">Memix में वे साउंड, टेम्पलेट, फ़ॉन्ट और सॉफ़्टवेयर इस्तेमाल हुए हैं जिन्हें दूसरों ने बनाया और साझा किया। धन्यवाद।</string>
+    <string name="credits_intro">Memix में दूसरों के बनाए और साझा किए साउंड, टेम्पलेट, फ़ॉन्ट और सॉफ़्टवेयर हैं। धन्यवाद।</string>
     <string name="credits_sounds">मीम साउंड</string>
     <string name="credits_sounds_body">लाइब्रेरी के साउंड किसने बनाए</string>
     <string name="credits_templates">टेम्पलेट</string>
@@ -12,7 +12,7 @@
     <string name="credits_fonts_body">Memix और कैप्शन के फ़ॉन्ट</string>
     <string name="credits_software">ओपन-सोर्स सॉफ़्टवेयर</string>
     <string name="credits_software_body">Memix में इस्तेमाल लाइब्रेरी</string>
-    <string name="credits_note">सिर्फ़ वही आइटम दिखते हैं जिनमें क्रेडिट देना ज़रूरी है। मुफ़्त इस्तेमाल वाले और Memix के अपने आइटम को इसकी ज़रूरत नहीं।</string>
+    <string name="credits_note">सिर्फ़ क्रेडिट मांगने वाले आइटम यहां हैं। मुफ़्त और Memix के अपने आइटम को इसकी ज़रूरत नहीं।</string>
     <string name="credits_search_hint">क्रेडिट खोजें</string>
     <string name="credits_search_hint_software">लाइब्रेरी खोजें</string>
     <string name="credits_search_clear_a11y">खोज साफ़ करें</string>

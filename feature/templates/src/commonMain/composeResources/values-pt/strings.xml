@@ -16,7 +16,7 @@
     <string name="templates_offline_line">Você está offline. Mostrando o que está salvo.</string>
     <string name="templates_offline_title">Você está offline</string>
     <string name="templates_offline_body">Conecte-se para ver modelos. Os que você abriu antes continuam funcionando.</string>
-    <string name="templates_error_title">Não foi possível carregar os modelos</string>
+    <string name="templates_error_title">Erro ao carregar os modelos</string>
     <string name="templates_error_body">Verifique sua conexão e tente de novo.</string>
     <string name="templates_retry">Tentar de novo</string>
     <string name="templates_more_failed">Não foi possível carregar mais.</string>

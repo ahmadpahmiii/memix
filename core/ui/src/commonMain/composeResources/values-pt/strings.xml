@@ -245,7 +245,7 @@
     <string name="stickers_empty_body_video">Adicione um GIF ou imagem dos seus arquivos, ou escolha um pacote acima.</string>
     <string name="stickers_empty_body_video_alone">Adicione um GIF ou imagem dos seus arquivos.</string>
     <string name="stickers_pack_credit">Por %1$s</string>
-    <string name="stickers_pack_failed_title">Não foi possível carregar este pacote</string>
+    <string name="stickers_pack_failed_title">Erro ao carregar o pacote</string>
     <string name="stickers_pack_failed_body">Verifique sua conexão e tente de novo.</string>
     <string name="stickers_retry">Tentar de novo</string>
     <string name="stickers_offline">Você está offline. Conecte-se para usar esta figurinha.</string>
@@ -278,6 +278,6 @@
     <string name="watermark_done_body">Só desta vez. A próxima exportação a terá novamente.</string>
     <string name="watermark_early">O anúncio terminou antes, então a marca d'água fica. Assista até o fim para removê-la.</string>
     <string name="watermark_nofill">Nenhum anúncio disponível agora. Tente em um minuto ou exporte com a marca d'água.</string>
-    <string name="watermark_offline">Você está offline. Conecte-se à internet para assistir a um anúncio ou exporte com a marca d'água.</string>
+    <string name="watermark_offline">Você está offline. Conecte-se para assistir a um anúncio ou exporte com a marca d'água.</string>
     <string name="watermark_retry">Tentar de novo</string>
 </resources>

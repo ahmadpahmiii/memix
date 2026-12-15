@@ -16,7 +16,7 @@
     <string name="templates_offline_line">Sin conexión. Se muestra lo guardado.</string>
     <string name="templates_offline_title">Sin conexión</string>
     <string name="templates_offline_body">Conéctate para ver plantillas. Las que abriste antes siguen funcionando.</string>
-    <string name="templates_error_title">No se pudieron cargar las plantillas</string>
+    <string name="templates_error_title">Error al cargar plantillas</string>
     <string name="templates_error_body">Revisa tu conexión e inténtalo de nuevo.</string>
     <string name="templates_retry">Reintentar</string>
     <string name="templates_more_failed">No se pudieron cargar más.</string>
@@ -61,7 +61,7 @@
     <string name="templates_slot_short">Este clip es más corto que el hueco. Se queda en el último fotograma.</string>
     <string name="templates_slot_long">Solo se usan los primeros %1$s. Puedes acortarlo en el editor.</string>
     <string name="templates_slot_failed">Ese archivo no funcionó. Elige otro.</string>
-    <string name="templates_fill_missing">Rellena todos los huecos de clips primero.</string>
+    <string name="templates_fill_missing">Llena todos los huecos de clips primero.</string>
     <string name="templates_open_editor">Abrir en el editor</string>
     <string name="templates_getting">Obteniendo la plantilla… %1$d%</string>
     <string name="templates_offline_assets">Conéctate a internet una vez para descargar esta plantilla.</string>

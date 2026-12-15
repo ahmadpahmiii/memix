@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Machine-drafted until P5-06. P2-09 WhatsApp sticker packs. Budgets and translator notes: docs/ux/specs/P2-09-whatsapp-sticker-pack.md -> Copy. "WhatsApp" never translates; "sticker" is the word WhatsApp uses in the language. -->
+    <!-- Final pass by Claude in P5-06a (glossary and tone: docs/ux/localization/); native review in P5-06b. P2-09 WhatsApp sticker packs. Budgets and translator notes: docs/ux/specs/P2-09-whatsapp-sticker-pack.md -> Copy. "WhatsApp" never translates; "sticker" is the word WhatsApp uses in the language. -->
     <string name="packs_title">WhatsApp पैक</string>
     <string name="packs_empty_title">अभी कोई पैक नहीं</string>
     <string name="packs_empty_body">अपने स्टिकर से पैक बनाएं।</string>
@@ -17,7 +17,7 @@
     <string name="pack_builder_edit">पैक बदलें</string>
     <string name="pack_name_label">पैक का नाम</string>
     <string name="pack_name_default">मेरा पैक</string>
-    <string name="pack_name_helper">ऐसी तस्वीरें इस्तेमाल करें जिन्हें साझा करने का आपको अधिकार है।</string>
+    <string name="pack_name_helper">सिर्फ़ वही तस्वीरें लें जो आप साझा कर सकते हैं।</string>
     <string name="pack_count_need">कम से कम 3 स्टिकर चुनें</string>
     <plurals name="pack_count">
         <item quantity="one">%1$d चुना गया</item>
@@ -37,7 +37,7 @@
     <string name="pack_need_remove_background">बैकग्राउंड हटाएं</string>
     <string name="pack_need_add_photo">फ़ोटो जोड़ें</string>
     <string name="pack_emojis">इमोजी</string>
-    <string name="pack_emojis_help">इमोजी से लोगों को WhatsApp में आपके स्टिकर ढूंढने में मदद मिलती है।</string>
+    <string name="pack_emojis_help">इमोजी से WhatsApp में लोगों को आपके स्टिकर मिलते हैं।</string>
     <string name="pack_emojis_pick_title">इस स्टिकर के इमोजी</string>
     <string name="pack_emojis_change">इमोजी बदलें</string>
     <string name="pack_back">वापस</string>

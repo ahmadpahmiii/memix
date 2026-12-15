@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Sounds screen, P3-02. Spec: docs/ux/specs/P3-02-sounds-library.md -> Copy (budgets there). Machine drafts until P5-06; tab labels are the spec's table. -->
+    <!-- Sounds screen, P3-02. Spec: docs/ux/specs/P3-02-sounds-library.md -> Copy (budgets there). final pass by Claude in P5-06a, native review in P5-06b; tab labels are the spec's table. -->
     <string name="sounds_title">मीम साउंड</string>
     <string name="sounds_empty_title">अभी कोई साउंड नहीं</string>
     <string name="sounds_empty_body">हर महीने नए साउंड आते हैं। जल्द फिर देखें।</string>
@@ -43,7 +43,7 @@
     <string name="sounds_empty_favorites_title">अभी कोई पसंदीदा नहीं</string>
     <string name="sounds_empty_favorites_body">किसी साउंड के हार्ट पर टैप करें, वह यहां सेव रहेगा।</string>
     <string name="sounds_browse_trending">ट्रेंडिंग देखें</string>
-    <string name="sounds_empty_mine_title">अभी कोई इंपोर्ट किया साउंड नहीं</string>
+    <string name="sounds_empty_mine_title">अभी कोई इंपोर्टेड साउंड नहीं</string>
     <string name="sounds_empty_mine_body">फ़ाइलों या वीडियो से इंपोर्ट किए साउंड यहां दिखते हैं। वे आपके फ़ोन में ही रहते हैं।</string>
     <string name="sounds_search_none_title">"%1$s" के लिए कोई साउंड नहीं</string>
     <string name="sounds_search_none_body">वर्तनी जांचें या छोटा शब्द आज़माएं।</string>
@@ -99,13 +99,13 @@
     <string name="sound_report_thanks">धन्यवाद। हम इस साउंड की समीक्षा करेंगे।</string>
     <string name="sound_report_back_a11y">साउंड के ब्योरे पर वापस जाएं</string>
     <string name="sound_report_count_a11y">%1$d में से %2$d अक्षर</string>
-    <!-- Machine-drafted until P5-06. P3-07 My sounds. Budgets and translator notes: docs/ux/specs/P3-07-my-sounds.md -> Copy. "Memix" never translates. -->
+    <!-- Final pass by Claude in P5-06a (glossary and tone: docs/ux/localization/); native review in P5-06b. P3-07 My sounds. Budgets and translator notes: docs/ux/specs/P3-07-my-sounds.md -> Copy. "Memix" never translates. -->
     <string name="mysounds_import_title">ऑडियो इंपोर्ट करें</string>
     <string name="mysounds_import_body">अपने फ़ोन से फ़ाइल चुनें</string>
-    <string name="mysounds_video_title">वीडियो का साउंड इस्तेमाल करें</string>
+    <string name="mysounds_video_title">वीडियो से साउंड लें</string>
     <string name="mysounds_video_body">किसी वीडियो से ऑडियो निकालें</string>
     <string name="mysounds_privacy_note">आपके साउंड इसी फ़ोन में रहते हैं और कभी अपलोड नहीं होते।</string>
-    <string name="mysounds_rights_note">सिर्फ़ वही साउंड इस्तेमाल करें जिन्हें इस्तेमाल करने का आपको अधिकार है।</string>
+    <string name="mysounds_rights_note">सिर्फ़ वही साउंड इस्तेमाल करें जिनका आपको अधिकार है।</string>
     <string name="mysound_import_title">आपका साउंड जोड़ा जा रहा है</string>
     <string name="mysound_none_title">आपका साउंड जोड़ा नहीं जा सका</string>
     <string name="mysound_none_body">कोई दूसरी फ़ाइल या वीडियो आज़माएं।</string>
@@ -130,7 +130,7 @@
     <string name="mysound_rename_back_a11y">साउंड के ब्योरे पर वापस जाएं</string>
     <string name="mysound_deleted_toast">%1$s हटाया गया</string>
     <string name="mysound_deleted_unnamed_toast">आपका साउंड हटाया गया</string>
-    <string name="mysound_undo">पहले जैसा करें</string>
+    <string name="mysound_undo">पूर्ववत करें</string>
     <string name="mysound_save_failed">सेव नहीं हो सका। फिर कोशिश करें।</string>
     <string name="mysound_row_a11y">%1$s, %2$s। %3$s</string>
     <string name="mysound_row_a11y_no_name">%1$s। %2$s</string>
@@ -138,7 +138,7 @@
     <string name="sound_detail_mine_imported">इंपोर्ट किया गया</string>
     <string name="sound_detail_mine_video">वीडियो से</string>
     <string name="mysound_a11y_added">मेरे साउंड में जोड़ा गया: %1$s</string>
-    <!-- Home's trending row, P3-14. Spec: docs/ux/specs/P3-14-home-trending-sounds.md -> Copy. Machine drafts until P5-06. -->
+    <!-- Home's trending row, P3-14. Spec: docs/ux/specs/P3-14-home-trending-sounds.md -> Copy. final pass by Claude in P5-06a, native review in P5-06b. -->
     <string name="home_sounds_title">ट्रेंडिंग साउंड</string>
     <string name="home_sounds_see_all">सभी देखें</string>
     <string name="home_sounds_see_all_a11y">सभी देखें: ट्रेंडिंग साउंड</string>
