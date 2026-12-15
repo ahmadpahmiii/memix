@@ -12,7 +12,7 @@
     <string name="credits_fonts_body">Memix और कैप्शन के फ़ॉन्ट</string>
     <string name="credits_software">ओपन-सोर्स सॉफ़्टवेयर</string>
     <string name="credits_software_body">Memix में इस्तेमाल लाइब्रेरी</string>
-    <string name="credits_note">सिर्फ़ वही आइटम दिखते हैं जिनमें क्रेडिट देना ज़रूरी है। मुफ़्त उपयोग वाले और Memix के अपने आइटम को इसकी ज़रूरत नहीं।</string>
+    <string name="credits_note">सिर्फ़ वही आइटम दिखते हैं जिनमें क्रेडिट देना ज़रूरी है। मुफ़्त इस्तेमाल वाले और Memix के अपने आइटम को इसकी ज़रूरत नहीं।</string>
     <string name="credits_search_hint">क्रेडिट खोजें</string>
     <string name="credits_search_hint_software">लाइब्रेरी खोजें</string>
     <string name="credits_search_clear_a11y">खोज साफ़ करें</string>
@@ -25,10 +25,10 @@
     <string name="credits_stale_other">सूची अपडेट नहीं हो सकी। इस फ़ोन में सेव सूची दिख रही है।</string>
     <string name="credits_error_title">क्रेडिट लोड नहीं हो सके</string>
     <string name="credits_error_offline">इंटरनेट से जुड़ें, फिर कोशिश करें।</string>
-    <string name="credits_error_other">कुछ गड़बड़ हुई। थोड़ी देर में फिर कोशिश करें।</string>
+    <string name="credits_error_other">कुछ गलत हो गया। थोड़ी देर में फिर कोशिश करें।</string>
     <string name="credits_retry">फिर कोशिश करें</string>
     <string name="credits_empty_title">अभी कोई क्रेडिट नहीं</string>
-    <string name="credits_empty_body">यहाँ सब कुछ बिना क्रेडिट के मुफ़्त उपयोग के लिए है।</string>
+    <string name="credits_empty_body">यहां सब कुछ बिना क्रेडिट के मुफ़्त इस्तेमाल के लिए है।</string>
     <string name="credits_search_none">कोई क्रेडिट मेल नहीं खाता</string>
     <string name="credits_clear_search">खोज साफ़ करें</string>
     <string name="credits_source">स्रोत</string>
@@ -39,5 +39,5 @@
     <string name="credits_license_own">Memix द्वारा बनाया गया</string>
     <string name="credits_license_licensed">Memix के लिए लाइसेंस प्राप्त</string>
     <string name="credits_license_name">%1$s · %2$s</string>
-    <string name="credits_notice_none">यहाँ दिखाने के लिए कुछ नहीं है।</string>
+    <string name="credits_notice_none">यहां दिखाने के लिए कुछ नहीं है।</string>
 </resources>

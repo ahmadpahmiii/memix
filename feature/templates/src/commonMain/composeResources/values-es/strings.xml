@@ -3,7 +3,7 @@
     <string name="templates_title">Plantillas</string>
     <string name="templates_empty_title">Aún no hay plantillas</string>
     <string name="templates_empty_body">Cada mes llegan plantillas nuevas. Vuelve pronto.</string>
-    <string name="templates_tab_video">Vídeo</string>
+    <string name="templates_tab_video">Video</string>
     <string name="templates_tab_photo">Foto</string>
     <string name="templates_chip_trending">Tendencias</string>
     <string name="templates_chip_all">Todas</string>
@@ -53,13 +53,13 @@
     <string name="templates_slots_clips">Tus clips</string>
     <string name="templates_slots_photo">Tu foto</string>
     <string name="templates_slots_text">Tu texto</string>
-    <string name="templates_slot_kind_video">Vídeo</string>
+    <string name="templates_slot_kind_video">Video</string>
     <string name="templates_slot_kind_photo">Foto</string>
-    <string name="templates_slot_kind_any">Vídeo o foto</string>
+    <string name="templates_slot_kind_any">Video o foto</string>
     <string name="templates_slot_meta">%1$s · %2$s</string>
     <string name="templates_slot_change">Toca para cambiar</string>
     <string name="templates_slot_short">Este clip es más corto que el hueco. Se queda en el último fotograma.</string>
-    <string name="templates_slot_long">Solo se usan los primeros %1$s. Puedes recortarlo en el editor.</string>
+    <string name="templates_slot_long">Solo se usan los primeros %1$s. Puedes acortarlo en el editor.</string>
     <string name="templates_slot_failed">Ese archivo no funcionó. Elige otro.</string>
     <string name="templates_fill_missing">Rellena todos los huecos de clips primero.</string>
     <string name="templates_open_editor">Abrir en el editor</string>

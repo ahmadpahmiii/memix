@@ -5,7 +5,7 @@
     <string name="templates_empty_body">Template baru hadir tiap bulan. Cek lagi nanti.</string>
     <string name="templates_tab_video">Video</string>
     <string name="templates_tab_photo">Foto</string>
-    <string name="templates_chip_trending">Populer</string>
+    <string name="templates_chip_trending">Tren</string>
     <string name="templates_chip_all">Semua</string>
     <string name="template_type_green_screen">Layar hijau</string>
     <string name="template_type_character">Karakter</string>
@@ -55,7 +55,7 @@
     <string name="templates_slot_meta">%1$s · %2$s</string>
     <string name="templates_slot_change">Ketuk untuk ganti</string>
     <string name="templates_slot_short">Klip ini lebih pendek dari slot. Frame terakhir ditahan.</string>
-    <string name="templates_slot_long">Hanya %1$s pertama yang dipakai. Bisa dipangkas di editor.</string>
+    <string name="templates_slot_long">Hanya %1$s pertama yang dipakai. Bisa dipersingkat di editor.</string>
     <string name="templates_slot_failed">File itu tidak bisa dipakai. Pilih yang lain.</string>
     <string name="templates_fill_missing">Isi semua slot klip dulu.</string>
     <string name="templates_open_editor">Buka di editor</string>

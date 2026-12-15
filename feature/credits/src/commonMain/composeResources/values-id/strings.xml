@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="credits_title">Kredit dan lisensi</string>
-    <string name="credits_intro">Memix memakai suara, templat, font, dan perangkat lunak buatan orang lain yang dibagikan secara terbuka. Terima kasih.</string>
+    <string name="credits_intro">Memix memakai suara, template, font, dan perangkat lunak buatan orang lain yang dibagikan secara terbuka. Terima kasih.</string>
     <string name="credits_sounds">Suara meme</string>
     <string name="credits_sounds_body">Pembuat suara di pustaka</string>
-    <string name="credits_templates">Templat</string>
-    <string name="credits_templates_body">Pembuat templat</string>
+    <string name="credits_templates">Template</string>
+    <string name="credits_templates_body">Pembuat template</string>
     <string name="credits_stickers">Paket stiker</string>
     <string name="credits_stickers_body">Pembuat paket stiker</string>
     <string name="credits_fonts">Font</string>

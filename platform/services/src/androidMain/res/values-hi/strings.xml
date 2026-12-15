@@ -11,7 +11,7 @@
     <string name="notif_done_title">आपका मीम सेव हो गया</string>
     <string name="notif_done_text">आपकी गैलरी में · %1$s · %2$s</string>
     <string name="notif_failed_title">एक्सपोर्ट पूरा नहीं हुआ</string>
-    <string name="notif_failed_text">फिर से कोशिश करने के लिए Memix खोलें।</string>
+    <string name="notif_failed_text">फिर कोशिश करने के लिए Memix खोलें।</string>
     <string name="notif_stopped_title">एक्सपोर्ट रुक गया</string>
     <string name="notif_stopped_text">फिर से एक्सपोर्ट करने के लिए Memix खोलें।</string>
 </resources>

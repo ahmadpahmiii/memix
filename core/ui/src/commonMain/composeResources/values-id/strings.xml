@@ -23,12 +23,12 @@
     <string name="editor_redo">Ulangi</string>
     <string name="editor_undo_toast">Urungkan: %1$s</string>
     <string name="editor_redo_toast">Ulangi: %1$s</string>
-    <string name="editor_save_storage_full">HP kamu penuh, jadi perubahan terbarumu belum tersimpan.</string>
+    <string name="editor_save_storage_full">Ponsel kamu penuh, jadi perubahan terbarumu belum tersimpan.</string>
     <string name="editor_save_failed">Perubahan terbarumu belum tersimpan. Memix mencoba lagi saat kamu mengubah sesuatu.</string>
     <string name="editor_dismiss">Tutup pesan</string>
     <string name="editor_saved_a11y">Perubahan tersimpan</string>
     <string name="editor_unsaved_title">Perubahan terbarumu belum tersimpan</string>
-    <string name="editor_unsaved_body">HP kamu penuh. Kosongkan ruang agar tetap tersimpan, atau keluar dan perubahannya hilang.</string>
+    <string name="editor_unsaved_body">Ponsel kamu penuh. Kosongkan ruang agar tetap tersimpan, atau keluar dan perubahannya hilang.</string>
     <string name="editor_leave_anyway">Tetap keluar</string>
     <string name="import_free_up_space">Kosongkan ruang</string>
     <string name="panel_done">Selesai</string>
@@ -169,7 +169,7 @@
     <string name="edit_crop">Pangkas</string>
     <string name="edit_photo_reset">Atur ulang</string>
     <string name="edit_filter">Filter</string>
-    <string name="edit_adjust">Atur</string>
+    <string name="edit_adjust">Sesuaikan</string>
     <string name="edit_deep_fry">Deep-fry</string>
     <!-- Export, shared by both editors (P1-12, P2-08): moved here from the video editor. -->
     <string name="editor_export">Ekspor</string>
@@ -206,7 +206,7 @@
     <string name="position_height_more">Pertinggi</string>
     <!-- The look panel both editors host (P2-04, P4-07): tabs, filter names, adjustments. -->
     <string name="edit_photo_tab_filters">Filter</string>
-    <string name="edit_photo_tab_adjust">Atur</string>
+    <string name="edit_photo_tab_adjust">Sesuaikan</string>
     <string name="filters_none">Tanpa</string>
     <string name="filters_intensity">Intensitas</string>
     <string name="adjust_brightness">Kecerahan</string>

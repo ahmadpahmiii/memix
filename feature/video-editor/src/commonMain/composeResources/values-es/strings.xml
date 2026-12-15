@@ -12,8 +12,8 @@
     <string name="editor_preview_retry">Reintentar</string>
     <string name="editor_missing_media">Falta el archivo de un clip, así que se ve en negro. Reemplaza o elimina ese clip para arreglarlo.</string>
     <string name="editor_empty_title">Este borrador no tiene clips</string>
-    <string name="editor_empty_body_add">Añade un video o una foto para empezar.</string>
-    <string name="edit_trim">Recortar</string>
+    <string name="editor_empty_body_add">Agrega un video o una foto para empezar.</string>
+    <string name="edit_trim">Acortar</string>
     <string name="edit_split">Dividir</string>
     <!-- Timeline (P1-05): machine draft until P5-06. Budgets and translator notes: docs/ux/specs/P1-05-timeline.md -> Copy. Spoken times come from a11y_time_* (core:ui); never put timecode digits in spoken strings. -->
     <string name="timeline_a11y">Línea de tiempo</string>
@@ -58,7 +58,7 @@
     <string name="editor_preview_updating">Actualizando la vista previa</string>
     <string name="a11y_trim_start">Inicio de %1$s</string>
     <string name="a11y_trim_end">Final de %1$s</string>
-    <string name="a11y_trim_to_playhead">Recortar hasta el cabezal</string>
+    <string name="a11y_trim_to_playhead">Acortar hasta el cabezal</string>
     <string name="a11y_clip_label">clip %1$d</string>
     <string name="a11y_reorder_tile">%1$s, clip %2$d de %3$d</string>
     <string name="a11y_reorder_position">Clip %1$d de %2$d</string>
@@ -71,23 +71,23 @@
     <string name="volume_this_sound">Este sonido</string>
     <string name="volume_percent">%1$d\u00A0%</string>
     <string name="explain_sound_unreadable">Ese sonido no se puede reproducir. Prueba otro.</string>
-    <string name="a11y_sound_added">%1$s añadido en %2$s</string>
+    <string name="a11y_sound_added">%1$s agregado en %2$s</string>
     <string name="edit_move">Mover</string>
     <string name="edit_volume">Volumen</string>
-    <string name="edit_add_sound">Añadir sonido</string>
-    <string name="timeline_add_meme_sound">Añadir sonido de meme</string>
+    <string name="edit_add_sound">Agregar sonido</string>
+    <string name="timeline_add_meme_sound">Agregar sonido de meme</string>
     <string name="sounds_title">Sonidos de memes</string>
     <!-- P1-16: Add media and Replace (spec P1-06 -> Add media, Replace; P1-05 -> Trailing area) -->
-    <string name="tool_add_media">Añadir multimedia</string>
-    <string name="edit_add_media">Añadir multimedia</string>
+    <string name="tool_add_media">Agregar multimedia</string>
+    <string name="edit_add_media">Agregar multimedia</string>
     <string name="edit_replace">Reemplazar</string>
-    <string name="explain_replace_too_short">Ese video es más corto que este clip (%1$s). Elige uno más largo o recorta primero este clip.</string>
+    <string name="explain_replace_too_short">Ese video es más corto que este clip (%1$s). Elige uno más largo o acorta primero este clip.</string>
     <string name="explain_replace_detached">El sonido separado se queda, así que el de este clip empieza en 0\u00A0%.</string>
     <plurals name="a11y_media_added">
-        <item quantity="one">%1$d clip añadido</item>
-        <item quantity="other">%1$d clips añadidos</item>
+        <item quantity="one">%1$d clip agregado</item>
+        <item quantity="other">%1$d clips agregados</item>
     </plurals>
-    <string name="timeline_add_media">Añadir videos o fotos</string>
+    <string name="timeline_add_media">Agregar videos o fotos</string>
     <!-- P1-09: original audio (spec P1-06 -> Original audio, Volume panel) -->
     <string name="tool_detach_audio">Separar audio</string>
     <string name="volume_this_clip">Este clip</string>
@@ -100,7 +100,7 @@
     <string name="edit_detach_audio">Separar audio</string>
     <!-- Text (P1-10). Budgets and translator notes: docs/ux/specs/P1-10-text.md -> Copy. Font tile names are drawn in their own font (14 characters at most). -->
     <string name="explain_text_edge">Tu texto no puede ir más lejos por aquí.</string>
-    <string name="a11y_text_added">Texto añadido en %1$s</string>
+    <string name="a11y_text_added">Texto agregado en %1$s</string>
     <string name="edit_move_text">Posición</string>
     <string name="edit_transform_text">Tamaño y giro</string>
     <!-- Canvas (P1-11). Budgets and translator notes: docs/ux/specs/P1-11-canvas.md -> Copy. Ratios ("9:16") are never translated. -->
@@ -127,8 +127,8 @@
     <string name="toast_export_res_lowered">Este teléfono exporta %1$s hasta %2$s, así que se fijó en %2$s.</string>
     <string name="explain_export_no_res">Este teléfono no puede exportar en %1$s.</string>
     <string name="explain_export_shape">Este teléfono no puede exportar en %1$s con esta forma. Prueba %2$s o cambia la forma en Lienzo.</string>
-    <string name="export_lowered_notice">Tu último ajuste no funciona aquí, así que se fijó en %1$s · %2$s.</string>
-    <string name="explain_export_no_shape">Este teléfono no puede exportar esta forma. Cámbiala en Lienzo y vuelve a intentarlo.</string>
+    <string name="export_lowered_notice">Tu última configuración no funciona aquí, así que se fijó en %1$s · %2$s.</string>
+    <string name="explain_export_no_shape">Este teléfono no puede exportar esta forma. Cámbiala en Lienzo e inténtalo de nuevo.</string>
     <string name="export_no_space">No hay espacio. Libera unos %1$s para exportar en %2$s.</string>
     <string name="explain_export_no_space">Libera espacio primero o elige una resolución menor.</string>
     <string name="export_missing_media">Falta el archivo de un clip; se exporta en negro.</string>
@@ -138,10 +138,10 @@
     <!-- The one-time note after Make it a video meme (P2-10). Machine drafts until P5. -->
     <string name="make_video_note">Tus capas ahora son una sola imagen, salvo el texto de arriba, que sigue siendo editable.</string>
     <string name="make_video_note_ok">Entendido</string>
-    <string name="picker_overhang_toast">El final de este sonido pasa del final de tu video, así que no se oirá. Recórtalo o muévelo antes.</string>
-    <string name="use_sound_missing_toast">El sonido no se incluyó. Añádelo desde Sonidos de memes.</string>
-    <string name="templates_editor_hint">Dale a reproducir para ver tu meme. Todo se puede editar.</string>
-    <string name="a11y_sound_added_unnamed">Sonido añadido en %1$s</string>
+    <string name="picker_overhang_toast">El final de este sonido pasa del final de tu video, así que no se oirá. Acórtalo o muévelo antes.</string>
+    <string name="use_sound_missing_toast">El sonido no se incluyó. Agrégalo desde Sonidos de memes.</string>
+    <string name="templates_editor_hint">Toca reproducir para ver tu meme. Todo se puede editar.</string>
+    <string name="a11y_sound_added_unnamed">Sonido agregado en %1$s</string>
     <!-- P3-08 voiceover (spec docs/ux/specs/P3-08-voiceover.md → Copy). Machine-drafted until P5-06. -->
     <string name="tool_voiceover">Voz en off</string>
     <string name="timeline_voiceover">Voz en off</string>
@@ -149,23 +149,23 @@
     <string name="voiceover_record">Grabar</string>
     <string name="voiceover_stop">Detener</string>
     <string name="voiceover_recording">Grabando</string>
-    <string name="voiceover_muted_note">Tu video se reproduce sin sonido para que el micrófono solo te oiga a ti. Usa auriculares para oírlo.</string>
-    <string name="voiceover_bluetooth_note">Se graba con el micrófono del teléfono, no con el auricular Bluetooth.</string>
-    <string name="voiceover_quiet_hint">No se oye nada. Comprueba que nada tape el micrófono.</string>
-    <string name="voiceover_saved">Voz en off añadida en %1$s. Graba otra vez para seguir.</string>
-    <string name="voiceover_denied">Memix no puede grabar sin el micrófono. Actívalo en Ajustes y vuelve.</string>
-    <string name="voiceover_open_settings">Abrir ajustes</string>
+    <string name="voiceover_muted_note">Tu video se reproduce sin sonido para que el micrófono solo te oiga a ti. Usa audífonos para oírlo.</string>
+    <string name="voiceover_bluetooth_note">Se graba con el micrófono del teléfono, no con los audífonos Bluetooth.</string>
+    <string name="voiceover_quiet_hint">No se oye nada. Revisa que nada tape el micrófono.</string>
+    <string name="voiceover_saved">Voz en off agregada en %1$s. Graba otra vez para seguir.</string>
+    <string name="voiceover_denied">Memix no puede grabar sin el micrófono. Actívalo en Configuración y vuelve.</string>
+    <string name="voiceover_open_settings">Abrir configuración</string>
     <string name="voiceover_at_end_explain">Mueve el cabezal antes del final del video para grabar.</string>
     <string name="voiceover_end_toast">Llegaste al final de tu video. Tu grabación está guardada.</string>
     <string name="voiceover_interrupted_toast">La grabación se detuvo. Lo grabado hasta ahora está guardado.</string>
     <string name="voiceover_too_short_toast">Fue demasiado corto para guardarlo. Inténtalo de nuevo.</string>
-    <string name="voiceover_silent_toast">No se grabó nada. Comprueba que el micrófono esté activado e inténtalo de nuevo.</string>
+    <string name="voiceover_silent_toast">No se grabó nada. Revisa que el micrófono esté activado e inténtalo de nuevo.</string>
     <string name="voiceover_busy_toast">Otra aplicación está usando el micrófono. Ciérrala e inténtalo de nuevo.</string>
     <string name="voiceover_no_space_toast">No hay espacio para grabar. Libera espacio e inténtalo de nuevo.</string>
     <string name="voiceover_stop_first_toast">Detén la grabación primero.</string>
     <string name="voiceover_countdown_a11y">La grabación empieza en 3 segundos</string>
     <string name="voiceover_stop_a11y">Detener grabación</string>
-    <string name="a11y_voiceover_added">Voz en off añadida en %1$s, de %2$s</string>
+    <string name="a11y_voiceover_added">Voz en off agregada en %1$s, de %2$s</string>
     <string name="edit_voiceover">Voz en off</string>
     <!-- Audio effects (P3-09a): machine draft until P5-06; see the English file for the source. -->
     <string name="tool_audio_effects">Efectos de audio</string>
@@ -183,7 +183,7 @@
     <string name="fx_nothing_to_reset">No hay efectos que restablecer.</string>
     <string name="fx_fade_too_short">Este sonido es demasiado corto para un fundido.</string>
     <string name="fx_moved_lane_toast">No había espacio aquí, así que el sonido pasó a otra pista.</string>
-    <string name="fx_missing_explain">Falta el archivo de este sonido, así que los efectos no se pueden oír. Bórralo y añádelo de nuevo.</string>
+    <string name="fx_missing_explain">Falta el archivo de este sonido, así que los efectos no se pueden oír. Bórralo y agrégalo de nuevo.</string>
     <string name="a11y_state_effects_on">Efectos de audio activados</string>
     <string name="a11y_fx_tab_on">%1$s, activado</string>
     <string name="a11y_audio_effects_reset">Efectos de audio restablecidos</string>
@@ -211,7 +211,7 @@
 
     <!-- Overlay layers (P4-01b) -->
     <string name="tool_overlay">Superposición</string>
-    <string name="tool_overlay_click">Añadir un video o foto encima</string>
+    <string name="tool_overlay_click">Agregar un video o foto encima</string>
     <string name="tool_layer_order">Orden de capas</string>
     <string name="layer_order_forward">Adelantar</string>
     <string name="layer_order_back">Atrasar</string>
@@ -220,10 +220,10 @@
     <string name="explain_layer_order_back">Ninguna otra superposición está detrás de esta.</string>
     <string name="explain_overlay_edge">Esta superposición no puede ir más lejos así.</string>
     <string name="editor_missing_overlay">Falta el archivo de una superposición, así que no se muestra. Elimínala para arreglarlo.</string>
-    <string name="a11y_overlay_added">Superposición añadida</string>
+    <string name="a11y_overlay_added">Superposición agregada</string>
     <string name="a11y_overlay_node">Superposición, %1$s, capa %2$d de %3$d</string>
     <string name="a11y_overlay_item">Superposición, %1$s, dura %2$s, empieza en %3$s</string>
-    <string name="edit_add_overlay">Añadir superposición</string>
+    <string name="edit_add_overlay">Agregar superposición</string>
     <string name="edit_overlay_order">Orden de capas</string>
     <string name="overlay_skipped_toast">Algunas superposiciones de video no se mostrarán: este teléfono no puede reproducir tantas a la vez.</string>
     <string name="a11y_overlay_opacity">%1$d por ciento de opacidad</string>
@@ -234,9 +234,9 @@
     <string name="keyframe_prev_click">Ir al fotograma clave anterior</string>
     <string name="keyframe_next">Siguiente</string>
     <string name="keyframe_next_click">Ir al siguiente fotograma clave</string>
-    <string name="keyframe_add">Añadir fotograma clave</string>
+    <string name="keyframe_add">Agregar fotograma clave</string>
     <string name="keyframe_remove">Quitar fotograma clave</string>
-    <string name="keyframe_add_click">Añadir un fotograma clave en el cabezal</string>
+    <string name="keyframe_add_click">Agregar un fotograma clave en el cabezal</string>
     <string name="keyframe_remove_click">Quitar el fotograma clave del cabezal</string>
     <string name="keyframe_easing">Suavizado</string>
     <string name="keyframe_move_click">Mover el fotograma clave al cabezal</string>
@@ -249,8 +249,8 @@
     <string name="easing_hold">Mantener</string>
     <string name="easing_hint">Cómo pasa este fotograma clave al siguiente.</string>
     <string name="keyframe_note">Este elemento tiene fotogramas clave. Los cambios valen en el cabezal.</string>
-    <string name="keyframe_added">Fotograma clave añadido en %1$s</string>
-    <string name="keyframe_on">Fotogramas clave activados. Los cambios en otros momentos añaden más.</string>
+    <string name="keyframe_added">Fotograma clave agregado en %1$s</string>
+    <string name="keyframe_on">Fotogramas clave activados. Los cambios en otros momentos agregan más.</string>
     <string name="explain_keyframe_max">Es el máximo de fotogramas clave de este elemento.</string>
     <string name="explain_keyframe_outside">Mueve primero el cabezal sobre el elemento.</string>
     <string name="explain_keyframe_none_prev">No hay un fotograma clave anterior.</string>
@@ -318,7 +318,7 @@
     <string name="edit_filter_all">Filtro, todos los clips</string>
     <!-- P4-06a: video effects (spec docs/ux/specs/P4-06-video-effects.md → Copy) -->
     <string name="tool_effects">Efectos</string>
-    <string name="tool_effects_click">Añadir un efecto en el cabezal</string>
+    <string name="tool_effects_click">Agregar un efecto en el cabezal</string>
     <string name="effects_change_title">Cambiar efecto</string>
     <string name="tool_effect_change_click">Elige otro efecto para este elemento</string>
     <string name="tool_intensity">Intensidad</string>
@@ -335,9 +335,9 @@
     <string name="fx_name_bounce">Rebote</string>
     <string name="fx_name_flash">Destello</string>
     <string name="fx_name_light_pulse">Pulso de luz</string>
-    <string name="fx_name_glow">Brillo</string>
+    <string name="fx_name_glow">Resplandor</string>
     <string name="fx_name_spotlight">Foco</string>
-    <string name="fx_name_sun_leak">Luz solar</string>
+    <string name="fx_name_sun_leak">Fuga de sol</string>
     <string name="fx_name_deep_fry">Deep-fry</string>
     <string name="fx_name_mono">Mono</string>
     <string name="fx_name_negative">Negativo</string>
@@ -377,7 +377,7 @@
     <string name="fx_desc_rgb_split">Separa el rojo y el azul.</string>
     <string name="fx_desc_tear">Una banda rasga la imagen hacia un lado.</string>
     <string name="fx_desc_pixelate">Convierte la imagen en bloques grandes.</string>
-    <string name="fx_desc_static">Añade ruido de tele parpadeante.</string>
+    <string name="fx_desc_static">Agrega ruido de tele parpadeante.</string>
     <string name="fx_desc_blur">Desenfoca toda la imagen.</string>
     <string name="fx_desc_radial_blur">Estira la imagen desde el centro.</string>
     <string name="fx_desc_smear">Arrastra la imagen hacia un lado.</string>
@@ -385,15 +385,15 @@
     <string name="fx_desc_soft_focus">Una bruma suave, como de ensueño.</string>
     <string name="fx_desc_vhs">Cinta vieja: líneas, ruido y color corrido.</string>
     <string name="fx_desc_old_screen">Cristal curvo con líneas y bordes oscuros.</string>
-    <string name="fx_desc_film_grain">Añade un grano fino de película.</string>
+    <string name="fx_desc_film_grain">Agrega un grano fino de película.</string>
     <string name="fx_desc_fisheye">Abomba la imagen como un gran angular.</string>
     <string name="fx_desc_mirror">Pliega la imagen sobre sí misma.</string>
     <string name="explain_effect_max">Tres efectos a la vez es el máximo. Mueve uno antes.</string>
-    <string name="a11y_effect_added">Efecto añadido</string>
+    <string name="a11y_effect_added">Efecto agregado</string>
     <string name="a11y_effect_node">Efecto %1$s, de %2$s a %3$s, intensidad %4$d por ciento</string>
     <string name="a11y_effect_tile">%1$s, %2$d de %3$d</string>
     <string name="a11y_effect_tile_selected">%1$s, %2$d de %3$d, seleccionado</string>
-    <string name="edit_effect_add">Añadir efecto</string>
+    <string name="edit_effect_add">Agregar efecto</string>
     <string name="edit_effect_move">Mover efecto</string>
     <string name="edit_effect_delete">Eliminar efecto</string>
     <string name="explain_effect_flash">No puede haber más de tres destellos por segundo. Mueve uno antes.</string>
@@ -422,7 +422,7 @@
     <string name="tr_flip">Voltear</string>
     <string name="tr_glitch_cut">Corte glitch</string>
     <string name="tr_pixel_swap">Cambio de píxeles</string>
-    <string name="explain_transition_last">Añade un clip después de este para usar una transición.</string>
+    <string name="explain_transition_last">Agrega un clip después de este para usar una transición.</string>
     <string name="explain_transition_short">Estos clips son demasiado cortos para una transición.</string>
     <string name="transition_shortened_toast">Transición acortada para que quepa.</string>
     <string name="transition_removed_toast">Transición quitada: los clips son demasiado cortos.</string>
@@ -439,7 +439,7 @@
     <string name="speed_audio_rough">El sonido suena áspero a esta velocidad. Puedes silenciarlo.</string>
     <string name="volume_off_by_speed">El sonido está apagado en Velocidad.</string>
     <string name="explain_detach_speed">Separar funciona de 0,5× a 2× con sonido. Cambia antes la velocidad.</string>
-    <string name="speed_moved_lane_toast">Movido a una capa libre para que no se solape.</string>
+    <string name="speed_moved_lane_toast">Movido a una pista libre para que no se solape.</string>
     <string name="speed_nothing_to_reset">La velocidad ya es normal.</string>
     <string name="a11y_state_speed">Velocidad %1$s×</string>
     <string name="edit_speed">Velocidad</string>
@@ -456,7 +456,7 @@
     <string name="speed_point_of">Punto %1$d de %2$d</string>
     <string name="speed_point_time">Tiempo</string>
     <string name="speed_point_time_value">%1$d%</string>
-    <string name="speed_point_add">Añadir punto</string>
+    <string name="speed_point_add">Agregar punto</string>
     <string name="speed_point_remove">Quitar punto</string>
     <string name="speed_point_previous">Punto anterior</string>
     <string name="speed_point_next">Punto siguiente</string>
@@ -476,18 +476,18 @@
     <string name="tool_freeze_frame">Congelar fotograma</string>
     <string name="tool_freeze_frame_click">Mantener la imagen en el cabezal</string>
     <string name="reverse_preparing">Invirtiendo %1$d%</string>
-    <string name="reverse_failed">No se pudo invertir este clip. Inténtalo otra vez.</string>
+    <string name="reverse_failed">No se pudo invertir este clip. Inténtalo de nuevo.</string>
     <string name="explain_reverse_long">Invertir funciona con clips de hasta 60 segundos. Divide este primero.</string>
     <string name="explain_reverse_space">No hay espacio para invertir. Libera espacio e inténtalo de nuevo.</string>
     <string name="explain_freeze_outside">Mueve primero el cabezal sobre el clip.</string>
     <string name="explain_detach_reversed">Los clips invertidos no pueden separar su sonido. Quita Invertir primero.</string>
     <string name="a11y_state_reversed">Invertido</string>
     <string name="a11y_state_frozen">Fotograma congelado</string>
-    <string name="a11y_freeze_added">Fotograma congelado añadido</string>
+    <string name="a11y_freeze_added">Fotograma congelado agregado</string>
     <string name="a11y_reverse_ready">Clip invertido listo</string>
     <string name="edit_reverse">Invertir</string>
     <string name="edit_freeze_frame">Congelar fotograma</string>
-    <string name="explain_freeze_failed">No se pudo congelar este fotograma. Inténtalo otra vez.</string>
+    <string name="explain_freeze_failed">No se pudo congelar este fotograma. Inténtalo de nuevo.</string>
     <string name="tool_clip_fill_click">Cubrir todo el marco con este clip</string>
     <string name="tool_clip_fit_click">Mostrar el clip entero dentro del marco</string>
     <string name="explain_clip_fit_same">Este clip tiene la misma forma que el marco, así que Ajustar y Rellenar se ven igual.</string>
@@ -564,14 +564,14 @@
     <string name="edit_animation_clear">Quitar animación</string>
     <!-- Stickers in video (P4-12a, spec docs/ux/specs/P4-12-stickers-in-video.md -> Copy). A sticker is a small picture, often moving, that you place on a meme. Animated means the picture moves in a loop. Moving in explain_sticker_animated_max means animated. -->
     <string name="tool_stickers">Stickers</string>
-    <string name="tool_stickers_click">Añadir un sticker en el cabezal</string>
+    <string name="tool_stickers_click">Agregar un sticker en el cabezal</string>
     <string name="tool_replace_sticker_click">Elegir otro sticker</string>
     <string name="timeline_sticker">Sticker</string>
     <string name="a11y_sticker_node">Sticker</string>
-    <string name="a11y_sticker_added_at">Sticker añadido en %1$s</string>
+    <string name="a11y_sticker_added_at">Sticker agregado en %1$s</string>
     <string name="a11y_state_animated">Animado, se repite</string>
     <string name="explain_sticker_animated_max">Cuatro stickers en movimiento a la vez es el máximo. Quita uno antes.</string>
-    <string name="edit_add_sticker">Añadir sticker</string>
+    <string name="edit_add_sticker">Agregar sticker</string>
     <string name="edit_replace_sticker">Reemplazar sticker</string>
     <string name="edit_transform_sticker">Tamaño y giro</string>
     <string name="edit_position_sticker">Posición</string>
@@ -580,7 +580,7 @@
     <string name="cutout_failed_title">Ahora no se puede quitar el fondo</string>
     <string name="cutout_failed_body">Inténtalo de nuevo en un momento.</string>
     <string name="cutout_offline_title">Conéctate a internet una vez</string>
-    <string name="cutout_offline_body">Memix necesita descargar la herramienta de recorte la primera vez. Conéctate e inténtalo de nuevo. Tu foto se queda en tu móvil.</string>
+    <string name="cutout_offline_body">Memix necesita descargar la herramienta de recorte la primera vez. Conéctate e inténtalo de nuevo. Tu foto se queda en tu teléfono.</string>
     <string name="cutout_retry">Reintentar</string>
     <string name="edit_remove_cutout">Quitar recorte</string>
     <string name="cutout_video_title">Quitar el fondo</string>
@@ -591,15 +591,15 @@
     <string name="cutout_video_working_hint">Puedes seguir editando. Los fotogramas pendientes muestran el original.</string>
     <string name="cutout_video_view">Vista</string>
     <string name="cutout_video_view_checkerboard">Cuadros</string>
-    <string name="cutout_video_view_video">En el vídeo</string>
+    <string name="cutout_video_view_video">En el video</string>
     <string name="cutout_view_note">Solo se muestra este clip</string>
-    <string name="cutout_video_privacy">Funciona con personas. Se ejecuta en tu teléfono; tu vídeo nunca se sube.</string>
-    <string name="cutout_video_main_hint">El fondo ya no está. Pon un vídeo detrás o elige un color en Lienzo.</string>
+    <string name="cutout_video_privacy">Funciona con personas. Se ejecuta en tu teléfono; tu video nunca se sube.</string>
+    <string name="cutout_video_main_hint">El fondo ya no está. Pon un video detrás o elige un color en Lienzo.</string>
     <string name="cutout_video_none_title">No encontramos a ninguna persona en este clip</string>
-    <string name="cutout_video_none_body">En vídeo solo funciona con personas. Las fotos pueden recortar mascotas y objetos.</string>
+    <string name="cutout_video_none_body">En video solo funciona con personas. Las fotos pueden recortar mascotas y objetos.</string>
     <string name="cutout_video_memory_title">Este clip es demasiado grande para recortarlo ahora</string>
-    <string name="cutout_video_memory_body">Cierra otras apps o recorta el clip.</string>
-    <string name="explain_cutout_video_long">Quitar el fondo funciona hasta %1$d segundos. Recorta el clip antes.</string>
+    <string name="cutout_video_memory_body">Cierra otras apps o acorta el clip.</string>
+    <string name="explain_cutout_video_long">Quitar el fondo funciona hasta %1$d segundos. Acorta el clip antes.</string>
     <string name="explain_cutout_video_space">No hay espacio para quitar el fondo. Libera espacio e inténtalo de nuevo.</string>
     <string name="explain_export_cutout_busy">Espera a que termine de quitarse el fondo, o cancélalo.</string>
     <string name="cutout_video_redo">Rehaciendo el recorte de este clip.</string>
@@ -624,14 +624,14 @@
     <string name="export_cutout_note">Los clips sin fondo tardan más en exportarse.</string>
     <string name="edit_cutout_edges">Bordes del recorte</string>
     <string name="edit_cutout_brush">Pincel del recorte</string>
-    <string name="a11y_sound_zoom_added">%1$s y zoom añadidos en %2$s</string>
-    <string name="a11y_sound_zoom_added_unnamed">Sonido y zoom añadidos en %1$s</string>
-    <string name="explain_zoom_skipped">Sonido añadido. Ya hay tres efectos aquí, así que no hay zoom.</string>
-    <string name="edit_sound_zoom">Añadir sonido y zoom</string>
+    <string name="a11y_sound_zoom_added">%1$s y zoom agregados en %2$s</string>
+    <string name="a11y_sound_zoom_added_unnamed">Sonido y zoom agregados en %1$s</string>
+    <string name="explain_zoom_skipped">Sonido agregado. Ya hay tres efectos aquí, así que no hay zoom.</string>
+    <string name="edit_sound_zoom">Agregar sonido y zoom</string>
     <string name="tool_quick_caption">Arriba y abajo</string>
-    <string name="tool_quick_caption_click">Añadir texto arriba y abajo a este clip</string>
-    <string name="a11y_quick_caption_added">Texto arriba y abajo añadido</string>
-    <string name="edit_quick_caption">Añadir texto arriba y abajo</string>
+    <string name="tool_quick_caption_click">Agregar texto arriba y abajo a este clip</string>
+    <string name="a11y_quick_caption_added">Texto arriba y abajo agregado</string>
+    <string name="edit_quick_caption">Agregar texto arriba y abajo</string>
     <string name="tool_beats">Ritmo</string>
     <string name="tool_beats_click">Marca el ritmo en la línea de tiempo</string>
     <string name="beat_tap">Marcar</string>
@@ -640,18 +640,18 @@
     <string name="beat_remove">Quitar</string>
     <string name="beat_clear">Quitar todo</string>
     <string name="beat_close_a11y">Cerrar marcas de ritmo</string>
-    <string name="beat_hint_first">Reproduce el vídeo y toca en cada tiempo.</string>
+    <string name="beat_hint_first">Reproduce el video y toca en cada tiempo.</string>
     <string name="explain_beat_none_prev">No hay marcas de ritmo antes.</string>
     <string name="explain_beat_none_next">No hay marcas de ritmo después.</string>
     <string name="explain_beat_remove_none">Elige una marca antes, o pon el cabezal sobre una.</string>
     <string name="explain_beat_max">Es el máximo de marcas de ritmo (%1$d). Quita algunas antes.</string>
-    <string name="a11y_beat_add_here">Añadir marca de ritmo aquí</string>
+    <string name="a11y_beat_add_here">Agregar marca de ritmo aquí</string>
     <string name="edit_beat_markers">Marcas de ritmo</string>
     <string name="edit_beat_remove">Quitar marca de ritmo</string>
     <string name="edit_beat_clear">Quitar marcas de ritmo</string>
-    <string name="a11y_beat_added_at">Marca de ritmo añadida en %1$s</string>
+    <string name="a11y_beat_added_at">Marca de ritmo agregada en %1$s</string>
     <plurals name="a11y_beats_added">
-        <item quantity="one">%1$d marca de ritmo añadida</item>
-        <item quantity="other">%1$d marcas de ritmo añadidas</item>
+        <item quantity="one">%1$d marca de ritmo agregada</item>
+        <item quantity="other">%1$d marcas de ritmo agregadas</item>
     </plurals>
 </resources>

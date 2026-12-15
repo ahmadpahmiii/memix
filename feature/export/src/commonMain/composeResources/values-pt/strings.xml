@@ -30,7 +30,7 @@
     <string name="export_pause_a11y">Pausar seu vídeo</string>
     <string name="export_back_to_editor">Voltar ao editor</string>
     <string name="export_make_another">Criar outro</string>
-    <string name="export_done">Pronto</string>
+    <string name="export_done">Concluído</string>
     <string name="export_fail_heading">Não exportado</string>
     <string name="export_fail_space">Seu celular ficou sem espaço. Libere espaço e tente de novo.</string>
     <string name="export_fail_encoder">Este celular não conseguiu codificar o vídeo nesta configuração. Tente baixar a resolução.</string>

@@ -169,7 +169,7 @@
     <string name="cutout_preparing_title">Preparando a ferramenta de recorte</string>
     <string name="cutout_preparing_body">Isso acontece uma vez e precisa de internet. Sua foto fica no seu celular.</string>
     <string name="cutout_slow">Isso está demorando mais que o normal.</string>
-    <string name="cutout_none_title">Não encontramos pessoa, bicho ou objeto</string>
+    <string name="cutout_none_title">Não encontramos pessoa, pet ou objeto</string>
     <string name="cutout_none_body">Tente outra foto, ou apague o fundo à mão.</string>
     <string name="cutout_failed_title">Não dá para remover o fundo agora</string>
     <string name="cutout_failed_body">Tente de novo daqui a pouco.</string>
@@ -191,7 +191,7 @@
     <string name="explain_cutout_nothing">Primeiro apague uma parte da foto à mão.</string>
     <string name="tool_stickers">Figurinhas</string>
     <string name="stickers_empty_title">Ainda sem figurinhas</string>
-    <string name="stickers_empty_body">Recorte uma pessoa, bicho ou objeto de uma foto e salve como figurinha. Ela aparecerá aqui.</string>
+    <string name="stickers_empty_body">Recorte uma pessoa, pet ou objeto de uma foto e salve como figurinha. Ela aparecerá aqui.</string>
     <string name="stickers_empty_action">Remover o fundo</string>
     <string name="a11y_sticker_added">Figurinha adicionada na frente</string>
     <string name="edit_add_sticker">Adicionar figurinha</string>
@@ -216,7 +216,7 @@
     <string name="photo_export_fail_media">Não foi possível ler uma das suas imagens. Substitua no editor e tente de novo.</string>
     <string name="photo_export_fail_space">Seu celular ficou sem espaço. Libere espaço e tente de novo.</string>
     <string name="photo_export_fail_other">Algo deu errado. Seu rascunho está seguro. Tente de novo.</string>
-    <string name="explain_photo_export_empty">Adicione antes uma foto, um texto ou um sticker.</string>
+    <string name="explain_photo_export_empty">Adicione antes uma foto, um texto ou uma figurinha.</string>
     <string name="explain_photo_export_busy">Espere um instante. Seu recorte ainda está sendo feito.</string>
     <!-- P2-09: the WhatsApp packs row on the Stickers sheet. Spec: docs/ux/specs/P2-09-whatsapp-sticker-pack.md -> Stickers sheet row. -->
     <string name="packs_row_title">Pacotes do WhatsApp</string>

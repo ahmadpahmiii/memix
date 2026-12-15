@@ -156,8 +156,8 @@
     <string name="crop_cancel_a11y">Cancelar corte</string>
     <string name="crop_free">Livre</string>
     <string name="crop_original">Original</string>
-    <string name="crop_flip_h">Inverter horizontalmente</string>
-    <string name="crop_flip_v">Inverter verticalmente</string>
+    <string name="crop_flip_h">Espelhar horizontalmente</string>
+    <string name="crop_flip_v">Espelhar verticalmente</string>
     <string name="crop_straighten">Endireitar</string>
     <string name="crop_edges">Bordas</string>
     <string name="crop_edge_left">Esquerda</string>
@@ -181,7 +181,7 @@
     <string name="sound_dl_downloading">Baixando…</string>
     <string name="sound_dl_failed">Não foi possível baixar. Toque para tentar de novo.</string>
     <string name="sound_dl_failed_storage">Não há espaço suficiente no seu celular.</string>
-    <string name="sound_not_saved_offline">Não salvo para uso off-line</string>
+    <string name="sound_not_saved_offline">Não salvo para uso offline</string>
     <string name="sound_unavailable">Não está mais disponível</string>
     <string name="sound_dl_storage_toast">Seu celular está cheio, então este som não pode ser salvo.</string>
     <!-- Import wording shared by the media import (P1-02) and My sounds' import (P3-07). -->
@@ -235,7 +235,7 @@
     <string name="filter_matte">Fosco</string>
     <string name="filter_chrome">Cromado</string>
     <string name="filter_dusk">Crepúsculo</string>
-    <string name="filter_bleach">Desbotar</string>
+    <string name="filter_bleach">Alvejado</string>
     <!-- Stickers sheet (P4-12a, spec docs/ux/specs/P4-12-stickers-in-video.md -> Copy). The photo editor keeps its own copies of the first-built P2-14 strings until P4-12b moves it onto this sheet. GIF, WebP and PNG are file types: never translate. "Moving"/animated means the picture moves in a loop. -->
     <string name="stickers_title">Figurinhas</string>
     <string name="stickers_import_row">Adicionar de arquivos</string>

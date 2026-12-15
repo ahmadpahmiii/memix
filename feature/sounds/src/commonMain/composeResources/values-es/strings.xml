@@ -25,7 +25,7 @@
     <string name="sounds_searching">Buscando…</string>
     <string name="sounds_loading_status">Cargando sonidos</string>
     <string name="sounds_load_error_title">No se cargaron los sonidos</string>
-    <string name="sounds_load_error_body">Revisa tu conexión y vuelve a intentarlo.</string>
+    <string name="sounds_load_error_body">Revisa tu conexión e inténtalo de nuevo.</string>
     <string name="sounds_try_again">Reintentar</string>
     <string name="sounds_refresh_failed">No se pudo actualizar. Mostrando sonidos guardados.</string>
     <string name="sounds_more_loading">Cargando más</string>
@@ -34,7 +34,7 @@
     <string name="sounds_empty_trending_body">Cada mes llegan nuevas selecciones.</string>
     <string name="sounds_browse_global">Ver globales</string>
     <string name="sounds_empty_local_title">Aún no hay sonidos locales</string>
-    <string name="sounds_empty_local_body">Estamos añadiendo sonidos para %1$s. Mientras, prueba los globales.</string>
+    <string name="sounds_empty_local_body">Estamos agregando sonidos para %1$s. Mientras, prueba los globales.</string>
     <string name="sounds_local_unknown_title">No sabemos tu región</string>
     <string name="sounds_local_unknown_body">Elige tu región para ver sonidos locales.</string>
     <string name="sounds_empty_category_title">Nada en esta categoría</string>
@@ -68,18 +68,18 @@
     <string name="sound_license_licensed">Con licencia de Memix para usar en tus videos.</string>
     <string name="sound_detail_saved">Guardado en este teléfono</string>
     <string name="sound_detail_included">Incluido con Memix</string>
-    <string name="sound_detail_not_saved">Se guarda al reproducirlo o añadirlo</string>
+    <string name="sound_detail_not_saved">Se guarda al reproducirlo o agregarlo</string>
     <string name="sound_detail_source_failed">No se pudo abrir la página.</string>
     <string name="sound_detail_source_a11y">Abrir %1$s en tu navegador</string>
     <string name="sound_volume_low">Sube el volumen para oírlo.</string>
     <string name="sound_dl_free_up_space">Liberar espacio</string>
-    <string name="sound_dl_toast_dismiss">Descartar</string>
+    <string name="sound_dl_toast_dismiss">Cerrar</string>
     <string name="sound_detail_offline_note">Sin conexión. Conéctate para reproducir o usar este sonido.</string>
     <string name="sound_detail_unavailable_note">Este sonido se quitó de la biblioteca.</string>
     <string name="sounds_starter_heading">Sonidos incluidos</string>
     <string name="sound_detail_not_saved_now">No guardado en este teléfono</string>
     <string name="picker_back_a11y">Volver a los sonidos</string>
-    <string name="sound_detail_add_to_video">Añadir al video</string>
+    <string name="sound_detail_add_to_video">Agregar al video</string>
     <string name="sound_detail_use">Usar en un meme de video</string>
     <string name="sound_detail_report">Reportar este sonido</string>
     <string name="sound_detail_reported">Reportado. Gracias.</string>
@@ -107,17 +107,17 @@
     <string name="mysounds_video_body">Saca el audio de un video</string>
     <string name="mysounds_privacy_note">Tus sonidos se quedan en este teléfono y nunca se suben.</string>
     <string name="mysounds_rights_note">Usa solo sonidos que tengas derecho a usar.</string>
-    <string name="mysound_import_title">Añadiendo tu sonido</string>
-    <string name="mysound_none_title">No se pudo añadir tu sonido</string>
+    <string name="mysound_import_title">Agregando tu sonido</string>
+    <string name="mysound_none_title">No se pudo agregar tu sonido</string>
     <string name="mysound_none_body">Prueba con otro archivo o video.</string>
     <string name="mysound_reason_unsupported">Memix no puede reproducir este archivo. Prueba con un MP3, M4A o WAV.</string>
     <string name="mysound_reason_no_audio">Este video no tiene sonido.</string>
-    <string name="mysound_reason_too_long">Dura más de %1$d minutos. Recórtalo primero y vuelve a intentarlo.</string>
+    <string name="mysound_reason_too_long">Dura más de %1$d minutos. Acórtalo primero e inténtalo de nuevo.</string>
     <string name="mysound_reason_denied">Memix no tiene permiso para abrir este archivo. Elígelo desde otra ubicación.</string>
-    <string name="mysound_storage_body">Tu sonido necesita %1$s y tu teléfono tiene %2$s libres. Libera espacio y vuelve a intentarlo.</string>
+    <string name="mysound_storage_body">Tu sonido necesita %1$s y tu teléfono tiene %2$s libres. Libera espacio e inténtalo de nuevo.</string>
     <string name="mysound_no_picker_title">No se pueden abrir tus archivos</string>
     <string name="mysound_no_picker_body">Este teléfono no tiene una app para elegir archivos de audio.</string>
-    <string name="mysound_added_toast">Añadido a Mis sonidos</string>
+    <string name="mysound_added_toast">Agregado a Mis sonidos</string>
     <string name="mysound_item_audio">Archivo de audio</string>
     <string name="mysound_name_video">Sonido de un video</string>
     <string name="mysound_name_file">Mi sonido</string>
@@ -138,7 +138,7 @@
     <string name="mysound_nav_a11y">%1$s, %2$s</string>
     <string name="sound_detail_mine_imported">Importado</string>
     <string name="sound_detail_mine_video">De un video</string>
-    <string name="mysound_a11y_added">Añadido a Mis sonidos: %1$s</string>
+    <string name="mysound_a11y_added">Agregado a Mis sonidos: %1$s</string>
     <!-- Home's trending row, P3-14. Spec: docs/ux/specs/P3-14-home-trending-sounds.md -> Copy. Machine drafts until P5-06. -->
     <string name="home_sounds_title">Sonidos en tendencia</string>
     <string name="home_sounds_see_all">Ver todos</string>
@@ -147,5 +147,5 @@
     <string name="home_sounds_error">No se pudieron cargar los sonidos en tendencia.</string>
     <string name="home_sounds_offline">Sin conexión. Los sonidos en tendencia aparecen al volver a estar en línea.</string>
     <string name="picker_zoom_toggle">+ Zoom</string>
-    <string name="a11y_picker_zoom_toggle">Añadir un zoom de impacto con cada sonido</string>
+    <string name="a11y_picker_zoom_toggle">Agregar un zoom de impacto con cada sonido</string>
 </resources>

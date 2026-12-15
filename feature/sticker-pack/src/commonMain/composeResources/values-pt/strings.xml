@@ -41,7 +41,7 @@
     <string name="pack_emojis_pick_title">Emojis para esta figurinha</string>
     <string name="pack_emojis_change">Mudar emojis</string>
     <string name="pack_back">Voltar</string>
-    <string name="pack_done">Concluir</string>
+    <string name="pack_done">Concluído</string>
     <string name="explain_pack_emoji_max">Até 3 emojis por figurinha.</string>
     <string name="explain_pack_emoji_min">Escolha pelo menos 1 emoji.</string>
     <string name="pack_add">Adicionar ao WhatsApp</string>

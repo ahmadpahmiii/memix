@@ -13,7 +13,7 @@
     <string name="editor_missing_media">File sebuah klip hilang, jadi klip itu tampil hitam. Ganti atau hapus klip itu untuk memperbaikinya.</string>
     <string name="editor_empty_title">Draf ini tidak punya klip</string>
     <string name="editor_empty_body_add">Tambahkan video atau foto untuk mulai.</string>
-    <string name="edit_trim">Pangkas</string>
+    <string name="edit_trim">Persingkat</string>
     <string name="edit_split">Pisahkan</string>
     <!-- Timeline (P1-05): machine draft until P5-06. Budgets and translator notes: docs/ux/specs/P1-05-timeline.md -> Copy. Spoken times come from a11y_time_* (core:ui); never put timecode digits in spoken strings. -->
     <string name="timeline_a11y">Linimasa</string>
@@ -42,7 +42,7 @@
     <string name="a11y_state_past_end">Sebagian setelah akhir video</string>
     <string name="a11y_state_after_end">Setelah akhir video, jadi tidak akan diputar</string>
     <string name="a11y_state_original_muted">Audio asli dibisukan</string>
-    <string name="a11y_state_sound_detached">Suara dipisahkan</string>
+    <string name="a11y_state_sound_detached">Suara dilepas</string>
     <!-- Clip tools and edits (P1-06): machine draft until P5-06. Budgets and translator notes: docs/ux/specs/P1-06-clip-edits-and-audio.md -> Copy; a11y_trim_* in docs/ux/specs/P1-05-timeline.md -> Copy. -->
     <string name="tool_edit">Edit</string>
     <string name="tool_split">Pisahkan</string>
@@ -58,7 +58,7 @@
     <string name="editor_preview_updating">Memperbarui pratinjau</string>
     <string name="a11y_trim_start">Awal %1$s</string>
     <string name="a11y_trim_end">Akhir %1$s</string>
-    <string name="a11y_trim_to_playhead">Pangkas ke playhead</string>
+    <string name="a11y_trim_to_playhead">Persingkat ke playhead</string>
     <string name="a11y_clip_label">klip %1$d</string>
     <string name="a11y_reorder_tile">%1$s, klip %2$d dari %3$d</string>
     <string name="a11y_reorder_position">Klip %1$d dari %2$d</string>
@@ -81,23 +81,23 @@
     <string name="tool_add_media">Tambah media</string>
     <string name="edit_add_media">Tambah media</string>
     <string name="edit_replace">Ganti</string>
-    <string name="explain_replace_too_short">Video itu lebih pendek dari klip ini (%1$s). Pilih yang lebih panjang, atau pangkas klip ini dulu.</string>
-    <string name="explain_replace_detached">Suara yang dipisahkan tetap ada, jadi suara asli klip ini mulai dari 0%.</string>
+    <string name="explain_replace_too_short">Video itu lebih pendek dari klip ini (%1$s). Pilih yang lebih panjang, atau persingkat klip ini dulu.</string>
+    <string name="explain_replace_detached">Suara yang dilepas tetap ada, jadi suara asli klip ini mulai dari 0%.</string>
     <plurals name="a11y_media_added">
         <item quantity="one">%1$d klip ditambahkan</item>
         <item quantity="other">%1$d klip ditambahkan</item>
     </plurals>
     <string name="timeline_add_media">Tambah video atau foto</string>
     <!-- P1-09: original audio (spec P1-06 -> Original audio, Volume panel) -->
-    <string name="tool_detach_audio">Pisahkan audio</string>
+    <string name="tool_detach_audio">Lepas audio</string>
     <string name="volume_this_clip">Klip ini</string>
     <string name="volume_mute_all">Bisukan audio asli semua klip</string>
     <string name="explain_no_sound">Klip ini tidak punya suara.</string>
-    <string name="explain_detached">Suara klip ini sudah dipisahkan ke trek sendiri. Pilih di sana.</string>
-    <string name="explain_detached_muted">Audio asli dibisukan, jadi suara yang dipisahkan mulai dari 0%.</string>
+    <string name="explain_detached">Suara klip ini sudah dilepas ke trek sendiri. Pilih di sana.</string>
+    <string name="explain_detached_muted">Audio asli dibisukan, jadi suara yang dilepas mulai dari 0%.</string>
     <string name="edit_mute_original">Bisukan audio asli</string>
-    <string name="edit_unmute_original">Bunyikan audio asli</string>
-    <string name="edit_detach_audio">Pisahkan audio</string>
+    <string name="edit_unmute_original">Nyalakan audio asli</string>
+    <string name="edit_detach_audio">Lepas audio</string>
     <!-- Text (P1-10). Budgets and translator notes: docs/ux/specs/P1-10-text.md -> Copy. Font tile names are drawn in their own font (14 characters at most). -->
     <string name="explain_text_edge">Teks kamu tak bisa digeser lagi ke arah ini.</string>
     <string name="a11y_text_added">Teks ditambahkan di %1$s</string>
@@ -138,9 +138,9 @@
     <!-- The one-time note after Make it a video meme (P2-10). Machine drafts until P5. -->
     <string name="make_video_note">Lapisanmu sekarang jadi satu gambar, kecuali teks di atas, yang tetap bisa diedit.</string>
     <string name="make_video_note_ok">Mengerti</string>
-    <string name="picker_overhang_toast">Ujung suara ini melewati akhir videomu, jadi tidak akan terdengar. Pangkas atau geser lebih awal.</string>
+    <string name="picker_overhang_toast">Ujung suara ini melewati akhir videomu, jadi tidak akan terdengar. Persingkat atau geser lebih awal.</string>
     <string name="use_sound_missing_toast">Suaranya tidak ikut. Tambahkan dari Suara meme.</string>
-    <string name="templates_editor_hint">Tekan putar untuk melihat memenya. Semua bisa diedit.</string>
+    <string name="templates_editor_hint">Ketuk putar untuk melihat memenya. Semua bisa diedit.</string>
     <string name="a11y_sound_added_unnamed">Suara ditambahkan di %1$s</string>
     <!-- P3-08 voiceover (spec docs/ux/specs/P3-08-voiceover.md → Copy). Machine-drafted until P5-06. -->
     <string name="tool_voiceover">Rekam suara</string>
@@ -154,7 +154,7 @@
     <string name="voiceover_quiet_hint">Tidak ada suara terdengar. Pastikan tidak ada yang menutupi mikrofon.</string>
     <string name="voiceover_saved">Rekaman suara ditambahkan di %1$s. Rekam lagi untuk lanjut.</string>
     <string name="voiceover_denied">Memix tidak bisa merekam tanpa mikrofon. Aktifkan di Pengaturan, lalu kembali.</string>
-    <string name="voiceover_open_settings">Buka Pengaturan</string>
+    <string name="voiceover_open_settings">Buka pengaturan</string>
     <string name="voiceover_at_end_explain">Geser playhead ke sebelum akhir video untuk merekam.</string>
     <string name="voiceover_end_toast">Sampai di akhir videomu. Rekamanmu tersimpan.</string>
     <string name="voiceover_interrupted_toast">Rekaman berhenti. Hasil sejauh ini tersimpan.</string>
@@ -170,8 +170,8 @@
     <!-- Audio effects (P3-09a): machine draft until P5-06; see the English file for the source. -->
     <string name="tool_audio_effects">Efek audio</string>
     <string name="fx_title">Efek audio</string>
-    <string name="fx_reset">Reset</string>
-    <string name="fx_reset_a11y">Reset semua efek audio</string>
+    <string name="fx_reset">Atur ulang</string>
+    <string name="fx_reset_a11y">Atur ulang semua efek audio</string>
     <string name="fx_tab_tone">Nada</string>
     <string name="fx_tab_fades">Fade</string>
     <string name="fx_fade_in">Fade in</string>
@@ -180,14 +180,14 @@
     <string name="fx_speed">Kecepatan</string>
     <string name="fx_seconds">%1$s dtk</string>
     <string name="fx_speed_value">%1$s×</string>
-    <string name="fx_nothing_to_reset">Belum ada efek untuk direset.</string>
+    <string name="fx_nothing_to_reset">Belum ada efek untuk diatur ulang.</string>
     <string name="fx_fade_too_short">Suara ini terlalu pendek untuk di-fade.</string>
     <string name="fx_moved_lane_toast">Tidak ada ruang di sini, jadi suara dipindah ke trek lain.</string>
     <string name="fx_missing_explain">File suara ini hilang, jadi efek tidak bisa diputar. Hapus lalu tambahkan lagi.</string>
     <string name="a11y_state_effects_on">Efek audio aktif</string>
     <string name="a11y_fx_tab_on">%1$s, aktif</string>
-    <string name="a11y_audio_effects_reset">Efek audio direset</string>
-    <string name="edit_fx_reset">Reset efek</string>
+    <string name="a11y_audio_effects_reset">Efek audio diatur ulang</string>
+    <string name="edit_fx_reset">Atur ulang efek</string>
     <!-- Audio effects, second half (P3-09b): Voice, Bass and Echo tabs. Budgets and translator notes: docs/ux/specs/P3-09-audio-effects.md -> Copy. -->
     <string name="fx_tab_voice">Suara</string>
     <string name="fx_tab_bass">Bass</string>
@@ -238,7 +238,7 @@
     <string name="keyframe_remove">Hapus keyframe</string>
     <string name="keyframe_add_click">Tambah keyframe di playhead</string>
     <string name="keyframe_remove_click">Hapus keyframe di playhead</string>
-    <string name="keyframe_easing">Easing</string>
+    <string name="keyframe_easing">Kehalusan</string>
     <string name="keyframe_move_click">Pindahkan keyframe ke playhead</string>
     <string name="keyframe_clear">Hapus semua</string>
     <string name="keyframe_clear_click">Hapus semua keyframe item ini</string>
@@ -438,13 +438,13 @@
     <string name="speed_sound_mute">Bisukan</string>
     <string name="speed_audio_rough">Suara jadi kasar di kecepatan ini. Kamu bisa membisukannya.</string>
     <string name="volume_off_by_speed">Suara mati di Kecepatan.</string>
-    <string name="explain_detach_speed">Pisahkan hanya bisa pada 0,5× sampai 2× dengan suara aktif. Ubah kecepatan dulu.</string>
-    <string name="speed_moved_lane_toast">Dipindah ke lapisan kosong agar tidak tumpang tindih.</string>
+    <string name="explain_detach_speed">Lepas audio hanya bisa pada 0,5× sampai 2× dengan suara aktif. Ubah kecepatan dulu.</string>
+    <string name="speed_moved_lane_toast">Dipindah ke trek kosong agar tidak tumpang tindih.</string>
     <string name="speed_nothing_to_reset">Kecepatan sudah normal.</string>
     <string name="a11y_state_speed">Kecepatan %1$s×</string>
     <string name="edit_speed">Kecepatan</string>
     <string name="edit_speed_sound">Suara kecepatan</string>
-    <string name="edit_speed_reset">Setel ulang kecepatan</string>
+    <string name="edit_speed_reset">Atur ulang kecepatan</string>
     <string name="speed_mode_normal">Normal</string>
     <string name="speed_mode_curve">Kurva</string>
     <string name="speed_curve_ramp_up">Naik bertahap</string>
@@ -477,10 +477,10 @@
     <string name="tool_freeze_frame_click">Tahan gambar di playhead</string>
     <string name="reverse_preparing">Membalik %1$d%</string>
     <string name="reverse_failed">Tidak bisa membalik klip ini. Coba lagi.</string>
-    <string name="explain_reverse_long">Balik hanya untuk klip sampai 60 detik. Potong dulu klip ini.</string>
+    <string name="explain_reverse_long">Balik hanya untuk klip sampai 60 detik. Pisahkan dulu klip ini.</string>
     <string name="explain_reverse_space">Ruang tidak cukup untuk membalik. Kosongkan ruang lalu coba lagi.</string>
     <string name="explain_freeze_outside">Pindahkan playhead ke klip dulu.</string>
-    <string name="explain_detach_reversed">Klip terbalik tidak bisa dipisah suaranya. Matikan Balik dulu.</string>
+    <string name="explain_detach_reversed">Klip terbalik tidak bisa dilepas suaranya. Matikan Balik dulu.</string>
     <string name="a11y_state_reversed">Terbalik</string>
     <string name="a11y_state_frozen">Frame beku</string>
     <string name="a11y_freeze_added">Frame beku ditambahkan</string>
@@ -502,9 +502,9 @@
     <string name="a11y_state_flipped">Dibalik</string>
     <string name="a11y_state_repositioned">Digeser atau diubah ukurannya</string>
     <!-- P4-11: text looks and animations -->
-    <string name="tool_looks">Gaya</string>
-    <string name="tool_looks_click">Pilih gaya teks siap pakai</string>
-    <string name="looks_title">Gaya teks</string>
+    <string name="tool_looks">Tampilan</string>
+    <string name="tool_looks_click">Pilih tampilan teks siap pakai</string>
+    <string name="looks_title">Tampilan teks</string>
     <string name="tool_animate">Animasi</string>
     <string name="tool_animate_click">Atur animasi teks ini</string>
     <string name="tool_animate_click_on">Ubah animasi teks ini</string>
@@ -551,13 +551,13 @@
     <string name="look_name_alert">Peringatan</string>
     <string name="anim_too_short">Teks ini terlalu pendek untuk animasi lagi. Perpanjang dulu.</string>
     <string name="anim_nothing_to_clear">Teks ini tanpa animasi.</string>
-    <string name="a11y_look_applied">Gaya diterapkan</string>
+    <string name="a11y_look_applied">Tampilan diterapkan</string>
     <string name="a11y_text_anim_state">Beranimasi: masuk %1$s, keluar %2$s, ulang %3$s</string>
     <string name="a11y_look_tile">%1$s, dengan animasi, %2$d dari %3$d</string>
     <string name="a11y_look_tile_plain">%1$s, %2$d dari %3$d</string>
     <string name="a11y_look_tile_selected">%1$s, dipilih, %2$d dari %3$d</string>
     <string name="a11y_anim_tile">%1$s, %2$d dari %3$d</string>
-    <string name="edit_look">Gaya</string>
+    <string name="edit_look">Tampilan</string>
     <string name="edit_text_animation">Animasi teks</string>
     <string name="edit_animation_length">Durasi animasi</string>
     <string name="edit_animation_speed">Kecepatan animasi</string>
@@ -576,7 +576,7 @@
     <string name="edit_transform_sticker">Ukuran dan rotasi</string>
     <string name="edit_position_sticker">Posisi</string>
     <!-- P4-13a: video background removal (spec docs/ux/specs/P4-13-video-background-removal.md → Copy). The photo cut-out words are reused as they ship. -->
-    <string name="tool_remove_bg">Hapus BG</string>
+    <string name="tool_remove_bg">Hapus latar</string>
     <string name="cutout_failed_title">Tidak bisa menghapus latar belakang sekarang</string>
     <string name="cutout_failed_body">Coba lagi sebentar lagi.</string>
     <string name="cutout_offline_title">Hubungkan ke internet sekali saja</string>
@@ -598,8 +598,8 @@
     <string name="cutout_video_none_title">Kami tidak menemukan orang di klip ini</string>
     <string name="cutout_video_none_body">Penghapus latar di video hanya untuk orang. Foto bisa memotong hewan dan benda.</string>
     <string name="cutout_video_memory_title">Klip ini terlalu besar untuk dipotong sekarang</string>
-    <string name="cutout_video_memory_body">Tutup aplikasi lain, atau pangkas klipnya.</string>
-    <string name="explain_cutout_video_long">Penghapus latar maksimal %1$d detik. Pangkas klip dulu.</string>
+    <string name="cutout_video_memory_body">Tutup aplikasi lain, atau persingkat klipnya.</string>
+    <string name="explain_cutout_video_long">Penghapus latar maksimal %1$d detik. Persingkat klip dulu.</string>
     <string name="explain_cutout_video_space">Ruang tidak cukup untuk menghapus latar. Kosongkan ruang lalu coba lagi.</string>
     <string name="explain_export_cutout_busy">Tunggu penghapusan latar selesai, atau batalkan.</string>
     <string name="cutout_video_redo">Mengulang pemotongan untuk klip ini.</string>
@@ -633,7 +633,7 @@
     <string name="a11y_quick_caption_added">Teks atas dan bawah ditambahkan</string>
     <string name="edit_quick_caption">Tambah teks atas dan bawah</string>
     <string name="tool_beats">Beat</string>
-    <string name="tool_beats_click">Tandai beat di timeline</string>
+    <string name="tool_beats_click">Tandai beat di linimasa</string>
     <string name="beat_tap">Ketuk beat</string>
     <string name="beat_previous">Sebelumnya</string>
     <string name="beat_next">Berikutnya</string>

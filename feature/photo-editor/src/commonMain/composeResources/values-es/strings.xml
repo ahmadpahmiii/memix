@@ -33,25 +33,25 @@
     <string name="explain_layer_front">Esta capa ya está al frente.</string>
     <string name="explain_layer_back">Esta capa ya está al fondo.</string>
     <string name="explain_layer_edge">Esta capa no puede ir más lejos por aquí.</string>
-    <string name="explain_layers_empty">Aún no hay nada. Las capas que añadas aparecerán en esta lista.</string>
+    <string name="explain_layers_empty">Aún no hay nada. Las capas que agregues aparecerán en esta lista.</string>
     <string name="photo_missing_media">Falta el archivo de una imagen, así que no se dibuja. Elimina esa capa para arreglarlo.</string>
     <string name="explain_layer_missing">Falta el archivo de esta imagen. Elimina la capa para arreglarlo.</string>
     <string name="photo_layers_moved">Las capas se movieron para quedarse dentro del marco.</string>
     <string name="photo_background_hidden">Tu foto cubre todo el marco, así que el fondo no se ve.</string>
     <string name="photo_empty_title">Este lienzo está vacío</string>
-    <string name="photo_empty_body">Toca Deshacer para recuperar tu capa, o añade algo nuevo con Texto o Añadir foto.</string>
+    <string name="photo_empty_body">Toca Deshacer para recuperar tu capa, o agrega algo nuevo con Texto o Agregar foto.</string>
     <string name="edit_lock">Bloquear</string>
     <string name="edit_unlock">Desbloquear</string>
     <string name="edit_layer_hide">Ocultar</string>
     <string name="edit_layer_show">Mostrar</string>
     <!-- Add photo (P2-13). Budgets and translator notes: docs/ux/specs/P2-13-image-layers.md -> Copy. "Add photo" puts a second picture on top of the first. -->
-    <string name="tool_add_photo">Añadir foto</string>
-    <string name="a11y_layer_added">Foto añadida delante</string>
-    <string name="edit_add_photo">Añadir foto</string>
+    <string name="tool_add_photo">Agregar foto</string>
+    <string name="a11y_layer_added">Foto agregada delante</string>
+    <string name="edit_add_photo">Agregar foto</string>
     <!-- Text and stickers (P2-03). Budgets and translator notes: docs/ux/specs/P2-03-photo-text-and-stickers.md -> Copy. "Text", "Add photo" and "Undo" in the empty-canvas card are the names of buttons on the same screen. -->
     <string name="layer_name_sticker">Sticker</string>
-    <string name="a11y_layer_text_added">Texto añadido</string>
-    <string name="photo_empty_body_blank">Toca Texto para añadir palabras, o Añadir foto para añadir una imagen.</string>
+    <string name="a11y_layer_text_added">Texto agregado</string>
+    <string name="photo_empty_body_blank">Toca Texto para agregar palabras, o Agregar foto para agregar una imagen.</string>
     <!-- Meme formats (P2-02). Budgets and translator notes: docs/ux/specs/P2-02-meme-formats.md -> Copy. Machine draft until P5 (format names are meme-style names: keep them short). -->
     <string name="tool_formats">Formatos</string>
     <string name="formats_title">Formatos</string>
@@ -61,12 +61,12 @@
     <string name="format_caption_bar">Barra de texto</string>
     <string name="format_panels">Paneles</string>
     <string name="format_demotivational">Desmotivacional</string>
-    <string name="format_bubbles">Bocadillos</string>
+    <string name="format_bubbles">Globos</string>
     <string name="formats_hint_room">La foto cabe en lo que deja el formato. Un lienzo más alto le da más espacio.</string>
     <string name="canvas_background_format">Desmotivacional pinta su propio fondo negro, así que este color no se ve.</string>
-    <string name="format_slot_hint">Toca para añadir texto</string>
-    <string name="format_slot_bubble_hint">Toca para añadir un bocadillo</string>
-    <string name="a11y_format_slot">%1$s, vacío. Toca para añadir texto.</string>
+    <string name="format_slot_hint">Toca para agregar texto</string>
+    <string name="format_slot_bubble_hint">Toca para agregar un globo</string>
+    <string name="a11y_format_slot">%1$s, vacío. Toca para agregar texto.</string>
     <string name="format_slot_top">Arriba</string>
     <string name="format_slot_bottom">Abajo</string>
     <string name="format_slot_bar">Barra de texto</string>
@@ -86,9 +86,9 @@
     <string name="divider_even">Igual</string>
     <string name="a11y_divider">Divisor %1$d de %2$d, %3$d por ciento</string>
     <string name="a11y_panel_cell">Panel %1$d de %2$d</string>
-    <string name="a11y_panel_empty">Vacío. Toca dos veces para añadir una foto.</string>
+    <string name="a11y_panel_empty">Vacío. Toca dos veces para agregar una foto.</string>
     <string name="panels_photo_dropped">Las fotos de los paneles quitados ya no están en el meme. Deshacer las recupera.</string>
-    <string name="tool_add_bubble">Bocadillo</string>
+    <string name="tool_add_bubble">Globo</string>
     <string name="bubble_shape">Forma</string>
     <string name="bubble_speech">Diálogo</string>
     <string name="bubble_round">Redondo</string>
@@ -100,17 +100,17 @@
     <string name="position_tail_down">Mover cola hacia abajo</string>
     <string name="position_tail_right">Mover cola a la derecha</string>
     <string name="position_tail_reset">Restablecer cola</string>
-    <string name="a11y_bubble_on_canvas">Bocadillo: %1$s</string>
-    <string name="a11y_layer_bubble_added">Bocadillo añadido</string>
+    <string name="a11y_bubble_on_canvas">Globo: %1$s</string>
+    <string name="a11y_layer_bubble_added">Globo agregado</string>
     <string name="edit_format">Formato</string>
     <string name="edit_panels_layout">Diseño</string>
     <string name="edit_panels_divider">Divisor</string>
     <string name="edit_panel_photo">Foto del panel</string>
-    <string name="edit_add_bubble">Añadir bocadillo</string>
+    <string name="edit_add_bubble">Agregar globo</string>
     <string name="edit_bubble_shape">Forma</string>
     <string name="edit_bubble_fill">Relleno</string>
     <string name="edit_bubble_tail">Cola</string>
-    <string name="a11y_format_slot_bubble">%1$s, vacío. Toca para añadir un bocadillo.</string>
+    <string name="a11y_format_slot_bubble">%1$s, vacío. Toca para agregar un globo.</string>
     <string name="tool_edit_photo">Editar foto</string>
     <string name="edit_photo_title">Editar foto</string>
     <string name="edit_photo_tab_deep_fry">Deep-fry</string>
@@ -145,11 +145,11 @@
     <string name="censor_rect">Rectángulo</string>
     <string name="censor_ellipse">Elipse</string>
     <string name="censor_strength">Intensidad</string>
-    <string name="explain_censor_min">Un censurador no puede ser más pequeño.</string>
-    <string name="explain_censor_max">Un censurador no puede ser más grande.</string>
-    <string name="a11y_layer_censor_added">Censura añadida</string>
+    <string name="explain_censor_min">Una censura no puede ser más pequeña.</string>
+    <string name="explain_censor_max">Una censura no puede ser más grande.</string>
+    <string name="a11y_layer_censor_added">Censura agregada</string>
     <string name="layer_name_censor">Censura</string>
-    <string name="edit_censor_add">Añadir censura</string>
+    <string name="edit_censor_add">Agregar censura</string>
     <string name="edit_censor_mode">Modo de censura</string>
     <string name="edit_censor_shape">Forma de censura</string>
     <string name="edit_censor_strength">Intensidad de censura</string>
@@ -164,17 +164,17 @@
     <string name="cutout_apply">Aplicar</string>
     <string name="cutout_remove">Quitar recorte</string>
     <string name="cutout_fit">Ajustar</string>
-    <string name="cutout_privacy">Funciona en tu móvil. Tu foto nunca se sube.</string>
+    <string name="cutout_privacy">Funciona en tu teléfono. Tu foto nunca se sube.</string>
     <string name="cutout_full">Este recorte tiene muchas ediciones. Aplícalo y edítalo de nuevo si necesitas más.</string>
     <string name="cutout_preparing_title">Preparando la herramienta de recorte</string>
-    <string name="cutout_preparing_body">Solo ocurre una vez y necesita internet. Tu foto se queda en tu móvil.</string>
+    <string name="cutout_preparing_body">Solo ocurre una vez y necesita internet. Tu foto se queda en tu teléfono.</string>
     <string name="cutout_slow">Esto está tardando más de lo normal.</string>
     <string name="cutout_none_title">No encontramos una persona, mascota u objeto</string>
     <string name="cutout_none_body">Prueba con otra foto, o borra el fondo a mano.</string>
     <string name="cutout_failed_title">Ahora no se puede quitar el fondo</string>
     <string name="cutout_failed_body">Inténtalo de nuevo en un momento.</string>
     <string name="cutout_offline_title">Conéctate a internet una vez</string>
-    <string name="cutout_offline_body">Memix necesita descargar la herramienta de recorte la primera vez. Conéctate e inténtalo de nuevo. Tu foto se queda en tu móvil.</string>
+    <string name="cutout_offline_body">Memix necesita descargar la herramienta de recorte la primera vez. Conéctate e inténtalo de nuevo. Tu foto se queda en tu teléfono.</string>
     <string name="cutout_memory_title">Esta foto es demasiado grande para recortarla ahora</string>
     <string name="cutout_memory_body">Cierra otras apps o prueba con una foto más pequeña.</string>
     <string name="cutout_retry">Reintentar</string>
@@ -193,8 +193,8 @@
     <string name="stickers_empty_title">Aún no hay stickers</string>
     <string name="stickers_empty_body">Recorta una persona, mascota u objeto de una foto y guárdalo como sticker. Aparecerá aquí.</string>
     <string name="stickers_empty_action">Quitar el fondo</string>
-    <string name="a11y_sticker_added">Sticker añadido al frente</string>
-    <string name="edit_add_sticker">Añadir sticker</string>
+    <string name="a11y_sticker_added">Sticker agregado al frente</string>
+    <string name="edit_add_sticker">Agregar sticker</string>
     <!-- Photo export (P2-08). Budgets and translator notes: docs/ux/specs/P2-08-photo-export.md -> Copy. JPG, PNG, px and Memix never translate. -->
     <string name="photo_export_format">Formato</string>
     <string name="photo_export_quality">Calidad</string>
@@ -213,21 +213,21 @@
     <string name="explain_photo_export_no_space">Libera espacio primero o elige un tamaño menor.</string>
     <string name="photo_export_missing_media">Falta el archivo de una imagen, así que se deja fuera.</string>
     <string name="photo_export_fail_size">Este teléfono no pudo crear la imagen con este tamaño. Prueba un tamaño menor.</string>
-    <string name="photo_export_fail_media">No se pudo leer una de tus imágenes. Reemplázala en el editor y vuelve a intentarlo.</string>
-    <string name="photo_export_fail_space">Tu teléfono se quedó sin espacio. Libera espacio y vuelve a intentarlo.</string>
-    <string name="photo_export_fail_other">Algo salió mal. Tu borrador está a salvo. Vuelve a intentarlo.</string>
-    <string name="explain_photo_export_empty">Añade primero una foto, un texto o un sticker.</string>
+    <string name="photo_export_fail_media">No se pudo leer una de tus imágenes. Reemplázala en el editor e inténtalo de nuevo.</string>
+    <string name="photo_export_fail_space">Tu teléfono se quedó sin espacio. Libera espacio e inténtalo de nuevo.</string>
+    <string name="photo_export_fail_other">Algo salió mal. Tu borrador está a salvo. Inténtalo de nuevo.</string>
+    <string name="explain_photo_export_empty">Agrega primero una foto, un texto o un sticker.</string>
     <string name="explain_photo_export_busy">Espera un momento. Tu recorte aún se está creando.</string>
     <!-- P2-09: the WhatsApp packs row on the Stickers sheet. Spec: docs/ux/specs/P2-09-whatsapp-sticker-pack.md -> Stickers sheet row. -->
-    <string name="packs_row_title">Packs de WhatsApp</string>
-    <string name="packs_row_make">Crea un pack con tus stickers</string>
+    <string name="packs_row_title">Paquetes de WhatsApp</string>
+    <string name="packs_row_make">Crea un paquete con tus stickers</string>
     <plurals name="packs_row_count">
-        <item quantity="one">%1$d pack</item>
-        <item quantity="other">%1$d packs</item>
+        <item quantity="one">%1$d paquete</item>
+        <item quantity="other">%1$d paquetes</item>
     </plurals>
     <plurals name="packs_row_need">
-        <item quantity="one">Añade %1$d sticker más para crear un pack</item>
-        <item quantity="other">Añade %1$d stickers más para crear un pack</item>
+        <item quantity="one">Agrega %1$d sticker más para crear un paquete</item>
+        <item quantity="other">Agrega %1$d stickers más para crear un paquete</item>
     </plurals>
     <!-- Make it a video meme (P2-10). Machine drafts until P5. -->
     <string name="make_video_title">Conviértelo en meme de video</string>

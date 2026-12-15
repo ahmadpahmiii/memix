@@ -19,7 +19,7 @@
     <string name="timeline_a11y">टाइमलाइन</string>
     <string name="timeline_zoom_menu">ज़ूम</string>
     <string name="timeline_original_audio">मूल ऑडियो</string>
-    <string name="timeline_my_sound">मेरी आवाज़</string>
+    <string name="timeline_my_sound">मेरा साउंड</string>
     <string name="clip_missing_file">फ़ाइल नहीं मिली</string>
     <string name="timeline_zoom_in">ज़ूम इन</string>
     <string name="timeline_zoom_out">ज़ूम आउट</string>
@@ -80,7 +80,7 @@
     <!-- P1-16: Add media and Replace (spec P1-06 -> Add media, Replace; P1-05 -> Trailing area) -->
     <string name="tool_add_media">मीडिया जोड़ें</string>
     <string name="edit_add_media">मीडिया जोड़ें</string>
-    <string name="edit_replace">बदलें</string>
+    <string name="edit_replace">रिप्लेस</string>
     <string name="explain_replace_too_short">वह वीडियो इस क्लिप से छोटा है (%1$s)। कोई लंबा वीडियो चुनें, या पहले यह क्लिप ट्रिम करें।</string>
     <string name="explain_replace_detached">अलग किया गया साउंड बना रहेगा, इसलिए इस क्लिप का अपना साउंड 0% से शुरू होगा।</string>
     <plurals name="a11y_media_added">
@@ -102,14 +102,14 @@
     <string name="explain_text_edge">आपका टेक्स्ट इस तरफ़ और आगे नहीं जा सकता।</string>
     <string name="a11y_text_added">टेक्स्ट %1$s पर जोड़ा गया</string>
     <string name="edit_move_text">जगह</string>
-    <string name="edit_transform_text">आकार और घुमाव</string>
+    <string name="edit_transform_text">साइज़ और घुमाव</string>
     <!-- Canvas (P1-11). Budgets and translator notes: docs/ux/specs/P1-11-canvas.md -> Copy. Ratios ("9:16") are never translated. -->
     <string name="canvas_clips">क्लिप</string>
     <string name="canvas_fit">फ़िट</string>
     <string name="canvas_fill">भरें</string>
     <string name="canvas_fit_a11y_hint">पूरी क्लिप दिखाता है</string>
     <string name="canvas_fill_a11y_hint">पूरा फ़्रेम भरता है</string>
-    <string name="canvas_background_blur">धुंधला</string>
+    <string name="canvas_background_blur">ब्लर</string>
     <string name="canvas_background_hidden">आपकी क्लिप पूरा फ़्रेम भरती हैं, इसलिए बैकग्राउंड नहीं दिखता।</string>
     <string name="canvas_layers_moved">टेक्स्ट फ़्रेम के अंदर रहने के लिए खिसकाया गया।</string>
     <string name="explain_canvas_reorder">पहले क्रम बदलना पूरा करने के लिए हो गया पर टैप करें।</string>
@@ -126,8 +126,8 @@
     <string name="toast_export_fps_lowered">यह फ़ोन %1$s को %2$s तक एक्सपोर्ट करता है, इसलिए %2$s सेट किया गया।</string>
     <string name="toast_export_res_lowered">यह फ़ोन %1$s को %2$s तक एक्सपोर्ट करता है, इसलिए %2$s सेट किया गया।</string>
     <string name="explain_export_no_res">यह फ़ोन %1$s एक्सपोर्ट नहीं कर सकता।</string>
-    <string name="explain_export_shape">यह फ़ोन इस आकार में %1$s एक्सपोर्ट नहीं कर सकता। %2$s आज़माएँ, या कैनवास में आकार बदलें।</string>
-    <string name="export_lowered_notice">आपकी पिछली सेटिंग यहाँ नहीं चलती, इसलिए %1$s · %2$s सेट किया गया।</string>
+    <string name="explain_export_shape">यह फ़ोन इस आकार में %1$s एक्सपोर्ट नहीं कर सकता। %2$s आज़माएं, या कैनवास में आकार बदलें।</string>
+    <string name="export_lowered_notice">आपकी पिछली सेटिंग यहां नहीं चलती, इसलिए %1$s · %2$s सेट किया गया।</string>
     <string name="explain_export_no_shape">यह फ़ोन यह आकार एक्सपोर्ट नहीं कर सकता। कैनवास में आकार बदलें, फिर कोशिश करें।</string>
     <string name="export_no_space">जगह कम है। %2$s एक्सपोर्ट के लिए लगभग %1$s खाली करें।</string>
     <string name="explain_export_no_space">पहले जगह खाली करें, या कम रिज़ॉल्यूशन चुनें।</string>
@@ -138,10 +138,10 @@
     <!-- The one-time note after Make it a video meme (P2-10). Machine drafts until P5. -->
     <string name="make_video_note">आपकी लेयर अब एक ही तस्वीर हैं, सिर्फ़ ऊपर का टेक्स्ट छोड़कर, जो बदला जा सकता है।</string>
     <string name="make_video_note_ok">ठीक है</string>
-    <string name="picker_overhang_toast">इस आवाज़ का आखिरी हिस्सा आपके वीडियो के बाद है, इसलिए वह नहीं बजेगा। उसे ट्रिम करें या पहले खिसकाएँ।</string>
-    <string name="use_sound_missing_toast">आवाज़ साथ नहीं आई। इसे मीम साउंड से जोड़ें।</string>
-    <string name="templates_editor_hint">अपना मीम देखने के लिए प्ले दबाएं। सब कुछ एडिट हो सकता है।</string>
-    <string name="a11y_sound_added_unnamed">आवाज़ %1$s पर जोड़ी गई</string>
+    <string name="picker_overhang_toast">इस साउंड का आखिरी हिस्सा आपके वीडियो के बाद है, इसलिए वह नहीं बजेगा। उसे ट्रिम करें या पहले खिसकाएं।</string>
+    <string name="use_sound_missing_toast">साउंड साथ नहीं आया। इसे मीम साउंड से जोड़ें।</string>
+    <string name="templates_editor_hint">अपना मीम देखने के लिए प्ले पर टैप करें। सब कुछ एडिट हो सकता है।</string>
+    <string name="a11y_sound_added_unnamed">साउंड %1$s पर जोड़ा गया</string>
     <!-- P3-08 voiceover (spec docs/ux/specs/P3-08-voiceover.md → Copy). Machine-drafted until P5-06. -->
     <string name="tool_voiceover">वॉइसओवर</string>
     <string name="timeline_voiceover">वॉइसओवर</string>
@@ -159,7 +159,7 @@
     <string name="voiceover_end_toast">वीडियो खत्म हो गया। आपकी रिकॉर्डिंग सेव हो गई है।</string>
     <string name="voiceover_interrupted_toast">रिकॉर्डिंग रुक गई। अब तक का हिस्सा सेव है।</string>
     <string name="voiceover_too_short_toast">यह रिकॉर्डिंग बहुत छोटी थी। फिर से आज़माएं।</string>
-    <string name="voiceover_silent_toast">कुछ रिकॉर्ड नहीं हुआ। देखें कि माइक चालू है, फिर दोबारा कोशिश करें।</string>
+    <string name="voiceover_silent_toast">कुछ रिकॉर्ड नहीं हुआ। देखें कि माइक चालू है, फिर कोशिश करें।</string>
     <string name="voiceover_busy_toast">माइक किसी दूसरे ऐप में चल रहा है। उसे बंद करें और फिर कोशिश करें।</string>
     <string name="voiceover_no_space_toast">रिकॉर्ड करने की जगह नहीं है। जगह खाली करें, फिर कोशिश करें।</string>
     <string name="voiceover_stop_first_toast">पहले रिकॉर्डिंग रोकें।</string>
@@ -182,7 +182,7 @@
     <string name="fx_speed_value">%1$s×</string>
     <string name="fx_nothing_to_reset">रीसेट करने के लिए कोई इफ़ेक्ट नहीं है।</string>
     <string name="fx_fade_too_short">यह साउंड फ़ेड के लिए बहुत छोटा है।</string>
-    <string name="fx_moved_lane_toast">यहाँ जगह नहीं थी, इसलिए साउंड दूसरे ट्रैक पर चला गया।</string>
+    <string name="fx_moved_lane_toast">यहां जगह नहीं थी, इसलिए साउंड दूसरे ट्रैक पर चला गया।</string>
     <string name="fx_missing_explain">इस साउंड की फ़ाइल नहीं मिली, इसलिए इफ़ेक्ट नहीं चल सकते। इसे हटाकर फिर जोड़ें।</string>
     <string name="a11y_state_effects_on">ऑडियो इफ़ेक्ट चालू</string>
     <string name="a11y_fx_tab_on">%1$s, चालू</string>
@@ -215,7 +215,7 @@
     <string name="tool_layer_order">लेयर का क्रम</string>
     <string name="layer_order_forward">आगे लाएं</string>
     <string name="layer_order_back">पीछे भेजें</string>
-    <string name="layer_order_hint">जहाँ ओवरले एक-दूसरे पर आते हैं, वहाँ कौन-सा ऊपर रहे, यह बदलता है।</string>
+    <string name="layer_order_hint">जहां ओवरले एक-दूसरे पर आते हैं, वहां कौन-सा ऊपर रहे, यह बदलता है।</string>
     <string name="explain_layer_order_front">इसके आगे कोई और ओवरले नहीं है।</string>
     <string name="explain_layer_order_back">इसके पीछे कोई और ओवरले नहीं है।</string>
     <string name="explain_overlay_edge">यह ओवरले इस तरफ़ और आगे नहीं जा सकता।</string>
@@ -226,7 +226,7 @@
     <string name="edit_add_overlay">ओवरले जोड़ें</string>
     <string name="edit_overlay_order">लेयर का क्रम</string>
     <string name="overlay_skipped_toast">कुछ ओवरले वीडियो नहीं दिखेंगे: यह फ़ोन इतने वीडियो एक साथ नहीं चला सकता।</string>
-    <string name="a11y_overlay_opacity">%1$d प्रतिशत अपारदर्शिता</string>
+    <string name="a11y_overlay_opacity">%1$d प्रतिशत ओपेसिटी</string>
     <string name="tool_keyframes">कीफ़्रेम</string>
     <string name="tool_keyframes_click">इस आइटम को समय के साथ चलाएं</string>
     <string name="keyframe_close_a11y">कीफ़्रेम बंद करें</string>
@@ -247,7 +247,7 @@
     <string name="easing_in">धीमी शुरुआत</string>
     <string name="easing_out">धीमा अंत</string>
     <string name="easing_hold">रुका हुआ</string>
-    <string name="easing_hint">यह कीफ़्रेम अगले तक कैसे पहुँचता है।</string>
+    <string name="easing_hint">यह कीफ़्रेम अगले तक कैसे पहुंचता है।</string>
     <string name="keyframe_note">इस आइटम में कीफ़्रेम हैं। बदलाव प्लेहेड पर लागू होते हैं।</string>
     <string name="keyframe_added">%1$s पर कीफ़्रेम जुड़ा</string>
     <string name="keyframe_on">कीफ़्रेम चालू। दूसरे समय पर बदलाव से और कीफ़्रेम जुड़ेंगे।</string>
@@ -256,16 +256,16 @@
     <string name="explain_keyframe_none_prev">इससे पहले कोई कीफ़्रेम नहीं।</string>
     <string name="explain_keyframe_none_next">इसके बाद कोई कीफ़्रेम नहीं।</string>
     <string name="explain_easing_none">पहले प्लेहेड को किसी कीफ़्रेम पर ले जाएं।</string>
-    <string name="explain_easing_last">आख़िरी कीफ़्रेम के बाद कोई दूसरा कीफ़्रेम नहीं है।</string>
+    <string name="explain_easing_last">आखिरी कीफ़्रेम के बाद कोई दूसरा कीफ़्रेम नहीं है।</string>
     <string name="explain_keyframe_move_none">पहले कीफ़्रेम पर टैप करें, या पिछला और अगला से चुनें।</string>
-    <string name="explain_keyframe_move_blocked">यहाँ पहले से कीफ़्रेम है।</string>
+    <string name="explain_keyframe_move_blocked">यहां पहले से कीफ़्रेम है।</string>
     <string name="a11y_keyframe_node">कीफ़्रेम %1$d / %2$d, %3$s पर, %4$s</string>
     <string name="a11y_keyframes_group">कीफ़्रेम</string>
     <string name="a11y_state_keyframed">कीफ़्रेम: %1$d</string>
     <string name="a11y_keyframe_removed">कीफ़्रेम हटा</string>
     <string name="edit_keyframe_move">कीफ़्रेम खिसकाएं</string>
     <string name="edit_keyframe_clear">कीफ़्रेम हटाएं</string>
-    <string name="keyframe_select_node">यहाँ जाएं</string>
+    <string name="keyframe_select_node">यहां जाएं</string>
     <!-- P4-04 Green screen -->
     <string name="tool_green_screen">ग्रीन स्क्रीन</string>
     <string name="tool_green_screen_click">इस क्लिप से एक रंग हटाएं</string>
@@ -281,7 +281,7 @@
     <string name="key_pick_click">अपनी क्लिप का कोई रंग छुएं</string>
     <string name="green_screen_pick_hint">जो रंग हटाना है उस पर टैप करें।</string>
     <string name="green_screen_pick_miss">रंग चुनने के लिए क्लिप के अंदर टैप करें।</string>
-    <string name="green_screen_nothing">यहाँ हटाने को कुछ नहीं है। जो रंग हटाना है उसे चुनें।</string>
+    <string name="green_screen_nothing">यहां हटाने को कुछ नहीं है। जो रंग हटाना है उसे चुनें।</string>
     <string name="a11y_green_screen_picked">रंग चुना गया</string>
     <string name="edit_green_screen_off">ग्रीन स्क्रीन बंद</string>
     <!-- Shape masks (P4-03b). Budgets and translator notes: docs/ux/specs/P4-03b-shape-masks-and-blend.md -> Copy. -->
@@ -305,7 +305,7 @@
     <string name="a11y_state_masked">मास्क: %1$s</string>
     <string name="edit_mask_position">मास्क की जगह</string>
     <string name="a11y_mask_width">चौड़ाई, %1$d प्रतिशत</string>
-    <string name="a11y_mask_height">ऊँचाई, %1$d प्रतिशत</string>
+    <string name="a11y_mask_height">ऊंचाई, %1$d प्रतिशत</string>
     <string name="a11y_mask_rotation">घुमाव, %1$d डिग्री</string>
     <!-- Filters and adjustments on video clips (P4-07). The 20 filter names, adjustments and tabs are shared with the photo editor in :core:ui. -->
     <string name="tool_filters">फ़िल्टर</string>
@@ -338,7 +338,7 @@
     <string name="fx_name_glow">चमक</string>
     <string name="fx_name_spotlight">स्पॉटलाइट</string>
     <string name="fx_name_sun_leak">धूप की झलक</string>
-    <string name="fx_name_deep_fry">Deep-fry</string>
+    <string name="fx_name_deep_fry">डीप-फ्राई</string>
     <string name="fx_name_mono">मोनो</string>
     <string name="fx_name_negative">नेगेटिव</string>
     <string name="fx_name_duotone">ड्यूओटोन</string>
@@ -384,7 +384,7 @@
     <string name="fx_desc_tilt_blur">एक पट्टी साफ़ रहती है, बाकी धुंधला।</string>
     <string name="fx_desc_soft_focus">एक सपनीली, नरम धुंध।</string>
     <string name="fx_desc_vhs">पुराना टेप: लाइनें, शोर और खिसकते रंग।</string>
-    <string name="fx_desc_old_screen">घुमावदार काँच, लाइनों और गहरे किनारों के साथ।</string>
+    <string name="fx_desc_old_screen">घुमावदार कांच, लाइनों और गहरे किनारों के साथ।</string>
     <string name="fx_desc_film_grain">बारीक फ़िल्म ग्रेन जोड़ता है।</string>
     <string name="fx_desc_fisheye">चौड़े लेंस की तरह तस्वीर उभारता है।</string>
     <string name="fx_desc_mirror">तस्वीर को खुद पर मोड़ता है।</string>
@@ -430,20 +430,20 @@
     <string name="edit_transition_duration">ट्रांज़िशन की अवधि</string>
     <string name="edit_transition_remove">ट्रांज़िशन हटाएं</string>
     <string name="tool_speed">स्पीड</string>
-    <string name="tool_speed_click">इस क्लिप की चलने की गति बदलें</string>
+    <string name="tool_speed_click">इस क्लिप की स्पीड बदलें</string>
     <string name="speed_readout">%1$s× · %2$s</string>
     <string name="speed_length">%1$s सेकंड</string>
-    <string name="speed_sound">आवाज़</string>
+    <string name="speed_sound">साउंड</string>
     <string name="speed_sound_keep">रखें</string>
     <string name="speed_sound_mute">म्यूट</string>
-    <string name="speed_audio_rough">इस गति पर आवाज़ खुरदुरी हो जाती है। आप इसे म्यूट कर सकते हैं।</string>
-    <string name="volume_off_by_speed">स्पीड में आवाज़ बंद है।</string>
-    <string name="explain_detach_speed">गति 0.5× से 2× और आवाज़ चालू हो, तभी अलग होगा।</string>
-    <string name="speed_moved_lane_toast">कोई टकराव न हो, इसलिए खाली लेयर पर ले गए।</string>
-    <string name="speed_nothing_to_reset">गति पहले से सामान्य है।</string>
-    <string name="a11y_state_speed">गति %1$s×</string>
+    <string name="speed_audio_rough">इस स्पीड पर साउंड खुरदुरा हो जाता है। आप इसे म्यूट कर सकते हैं।</string>
+    <string name="volume_off_by_speed">स्पीड में साउंड बंद है।</string>
+    <string name="explain_detach_speed">स्पीड 0.5× से 2× और साउंड चालू हो, तभी अलग होगा।</string>
+    <string name="speed_moved_lane_toast">कोई टकराव न हो, इसलिए खाली ट्रैक पर ले गए।</string>
+    <string name="speed_nothing_to_reset">स्पीड पहले से सामान्य है।</string>
+    <string name="a11y_state_speed">स्पीड %1$s×</string>
     <string name="edit_speed">स्पीड</string>
-    <string name="edit_speed_sound">स्पीड की आवाज़</string>
+    <string name="edit_speed_sound">स्पीड का साउंड</string>
     <string name="edit_speed_reset">स्पीड रीसेट</string>
     <string name="speed_mode_normal">सामान्य</string>
     <string name="speed_mode_curve">कर्व</string>
@@ -464,9 +464,9 @@
     <string name="speed_point_later">बिंदु को बाद में करें</string>
     <string name="speed_point_faster">और तेज़</string>
     <string name="speed_point_slower">और धीमा</string>
-    <string name="speed_point_end">पहला और आख़िरी बिंदु रहेंगे। उन्हें खिसकाएं।</string>
+    <string name="speed_point_end">पहला और आखिरी बिंदु रहेंगे। उन्हें खिसकाएं।</string>
     <string name="explain_speed_points_max">एक कर्व में इतने ही बिंदु हो सकते हैं।</string>
-    <string name="explain_speed_too_long">क्लिप 10 मिनट से लंबी हो जाएगी। ज़्यादा तेज़ गति चुनें।</string>
+    <string name="explain_speed_too_long">क्लिप 10 मिनट से लंबी हो जाएगी। ज़्यादा तेज़ स्पीड चुनें।</string>
     <string name="a11y_state_speed_curve">स्पीड कर्व</string>
     <string name="a11y_speed_point">बिंदु %1$d / %2$d, %3$d प्रतिशत, %4$s×</string>
     <string name="edit_speed_curve">स्पीड कर्व</string>
@@ -477,10 +477,10 @@
     <string name="tool_freeze_frame_click">प्लेहेड पर तस्वीर रोकें</string>
     <string name="reverse_preparing">उल्टा कर रहे हैं %1$d%</string>
     <string name="reverse_failed">यह क्लिप उल्टी नहीं हो सकी। फिर कोशिश करें।</string>
-    <string name="explain_reverse_long">उल्टा करना 60 सेकंड तक की क्लिप पर चलता है। पहले इसे बाँटें।</string>
+    <string name="explain_reverse_long">उल्टा करना 60 सेकंड तक की क्लिप पर चलता है। पहले इसे स्प्लिट करें।</string>
     <string name="explain_reverse_space">उल्टा करने की जगह नहीं है। जगह खाली करके फिर कोशिश करें।</string>
     <string name="explain_freeze_outside">पहले प्लेहेड को क्लिप पर ले जाएं।</string>
-    <string name="explain_detach_reversed">उल्टी क्लिप की आवाज़ अलग नहीं हो सकती। पहले उल्टा बंद करें।</string>
+    <string name="explain_detach_reversed">उल्टी क्लिप का साउंड अलग नहीं हो सकता। पहले उल्टा बंद करें।</string>
     <string name="a11y_state_reversed">उल्टा</string>
     <string name="a11y_state_frozen">रुका हुआ फ़्रेम</string>
     <string name="a11y_freeze_added">रुका फ़्रेम जुड़ा</string>
@@ -494,13 +494,13 @@
     <string name="explain_fit_keyed">फ़िट या भरें बदलने के लिए पहले इस क्लिप के कीफ़्रेम हटाएं।</string>
     <string name="explain_crop_frame_failed">क्रॉप करने के लिए यह क्लिप नहीं खुल सकी। फिर कोशिश करें।</string>
     <string name="explain_clip_edge">यह क्लिप इस तरफ़ और आगे नहीं जा सकती।</string>
-    <string name="position_reset_a11y">जगह और आकार रीसेट करें</string>
+    <string name="position_reset_a11y">जगह और साइज़ रीसेट करें</string>
     <string name="edit_reset_position">जगह रीसेट</string>
     <string name="a11y_crop_applied">क्रॉप लागू हुआ</string>
     <string name="a11y_state_cropped">क्रॉप किया गया</string>
     <string name="a11y_state_turned">घुमाया गया</string>
     <string name="a11y_state_flipped">पलटा गया</string>
-    <string name="a11y_state_repositioned">खिसकाया या आकार बदला गया</string>
+    <string name="a11y_state_repositioned">खिसकाया गया या साइज़ बदला गया</string>
     <!-- P4-11: text looks and animations -->
     <string name="tool_looks">लुक</string>
     <string name="tool_looks_click">तैयार टेक्स्ट लुक चुनें</string>
@@ -520,9 +520,9 @@
     <string name="anim_hint_in">टेक्स्ट कैसे आता है।</string>
     <string name="anim_hint_out">टेक्स्ट कैसे जाता है।</string>
     <string name="anim_hint_loop">टेक्स्ट दिखने तक दोहराई जाने वाली गति।</string>
-    <string name="anim_shake_fixed">कंपन की गति तय है।</string>
+    <string name="anim_shake_fixed">कंपन की स्पीड तय है।</string>
     <string name="anim_clear">हटाएं</string>
-    <string name="anim_name_fade">फीका</string>
+    <string name="anim_name_fade">फ़ेड</string>
     <string name="anim_name_slide_up">ऊपर सरकें</string>
     <string name="anim_name_slide_down">नीचे सरकें</string>
     <string name="anim_name_slide_left">बाएं सरकें</string>
@@ -560,7 +560,7 @@
     <string name="edit_look">लुक</string>
     <string name="edit_text_animation">टेक्स्ट एनिमेशन</string>
     <string name="edit_animation_length">एनिमेशन की अवधि</string>
-    <string name="edit_animation_speed">एनिमेशन की गति</string>
+    <string name="edit_animation_speed">एनिमेशन की स्पीड</string>
     <string name="edit_animation_clear">एनिमेशन हटाएं</string>
     <!-- Stickers in video (P4-12a, spec docs/ux/specs/P4-12-stickers-in-video.md -> Copy). A sticker is a small picture, often moving, that you place on a meme. Animated means the picture moves in a loop. Moving in explain_sticker_animated_max means animated. -->
     <string name="tool_stickers">स्टिकर</string>
@@ -572,13 +572,13 @@
     <string name="a11y_state_animated">एनिमेटेड, दोहराता है</string>
     <string name="explain_sticker_animated_max">एक साथ चार चलते स्टिकर ही हो सकते हैं। पहले एक हटाएं।</string>
     <string name="edit_add_sticker">स्टिकर जोड़ें</string>
-    <string name="edit_replace_sticker">स्टिकर बदलें</string>
-    <string name="edit_transform_sticker">आकार और घुमाव</string>
-    <string name="edit_position_sticker">स्थिति</string>
+    <string name="edit_replace_sticker">स्टिकर रिप्लेस करें</string>
+    <string name="edit_transform_sticker">साइज़ और घुमाव</string>
+    <string name="edit_position_sticker">जगह</string>
     <!-- P4-13a: video background removal (spec docs/ux/specs/P4-13-video-background-removal.md → Copy). The photo cut-out words are reused as they ship. -->
     <string name="tool_remove_bg">बैकग्राउंड हटाएं</string>
     <string name="cutout_failed_title">अभी बैकग्राउंड नहीं हटा सकते</string>
-    <string name="cutout_failed_body">कृपया थोड़ी देर में फिर कोशिश करें।</string>
+    <string name="cutout_failed_body">थोड़ी देर में फिर कोशिश करें।</string>
     <string name="cutout_offline_title">एक बार इंटरनेट से जुड़ें</string>
     <string name="cutout_offline_body">पहली बार Memix को कटआउट टूल डाउनलोड करना होगा। इंटरनेट जोड़कर फिर कोशिश करें। आपकी फ़ोटो आपके फ़ोन पर ही रहती है।</string>
     <string name="cutout_retry">फिर कोशिश करें</string>
@@ -602,17 +602,17 @@
     <string name="explain_cutout_video_long">बैकग्राउंड हटाना %1$d सेकंड तक चलता है। पहले क्लिप छोटी करें।</string>
     <string name="explain_cutout_video_space">बैकग्राउंड हटाने की जगह नहीं है। जगह खाली करके फिर कोशिश करें।</string>
     <string name="explain_export_cutout_busy">बैकग्राउंड हटने तक रुकें, या उसे रद्द करें।</string>
-    <string name="cutout_video_redo">इस क्लिप का कट-आउट फिर से बना रहे हैं।</string>
+    <string name="cutout_video_redo">इस क्लिप का कटआउट फिर से बना रहे हैं।</string>
     <string name="cutout_video_cool">फ़ोन ठंडा होने तक रुका है।</string>
     <string name="a11y_cutout_video_ready">क्लिप का बैकग्राउंड हट गया</string>
     <string name="a11y_state_cutout">बैकग्राउंड हटा</string>
     <string name="cutout_video_edges">किनारे</string>
     <string name="cutout_video_brush">ब्रश</string>
     <string name="cutout_video_softness">किनारे की कोमलता</string>
-    <string name="cutout_video_edge_size">किनारे का आकार</string>
+    <string name="cutout_video_edge_size">किनारे का साइज़</string>
     <string name="cutout_video_steady">स्थिर किनारे</string>
     <string name="cutout_video_brush_hint">ब्रश पूरी क्लिप पर लागू होते हैं। कैमरा स्थिर हो तो सबसे अच्छा चलता है।</string>
-    <string name="cutout_video_brush_size">ब्रश का आकार</string>
+    <string name="cutout_video_brush_size">ब्रश का साइज़</string>
     <string name="cutout_video_size_thin">अति पतला</string>
     <string name="cutout_video_size_fine">पतला</string>
     <string name="cutout_video_size_medium">मध्यम</string>
@@ -622,11 +622,11 @@
     <string name="cutout_video_restore">वापस लाएं</string>
     <string name="cutout_video_full">इस क्लिप की ब्रश सीमा पूरी हो गई है। और ब्रश करने के लिए एक स्ट्रोक पूर्ववत करें।</string>
     <string name="export_cutout_note">जिन क्लिप का बैकग्राउंड हटा है उन्हें एक्सपोर्ट में ज़्यादा समय लगता है।</string>
-    <string name="edit_cutout_edges">कट-आउट के किनारे</string>
-    <string name="edit_cutout_brush">कट-आउट ब्रश</string>
+    <string name="edit_cutout_edges">कटआउट के किनारे</string>
+    <string name="edit_cutout_brush">कटआउट ब्रश</string>
     <string name="a11y_sound_zoom_added">%1$s और ज़ूम %2$s पर जुड़े</string>
     <string name="a11y_sound_zoom_added_unnamed">साउंड और ज़ूम %1$s पर जुड़े</string>
-    <string name="explain_zoom_skipped">साउंड जुड़ गया। यहाँ पहले से तीन इफ़ेक्ट हैं, इसलिए ज़ूम नहीं जुड़ा।</string>
+    <string name="explain_zoom_skipped">साउंड जुड़ गया। यहां पहले से तीन इफ़ेक्ट हैं, इसलिए ज़ूम नहीं जुड़ा।</string>
     <string name="edit_sound_zoom">साउंड और ज़ूम जोड़ें</string>
     <string name="tool_quick_caption">ऊपर और नीचे</string>
     <string name="tool_quick_caption_click">इस क्लिप में ऊपर और नीचे का टेक्स्ट जोड़ें</string>
@@ -645,7 +645,7 @@
     <string name="explain_beat_none_next">इसके बाद कोई बीट मार्कर नहीं है।</string>
     <string name="explain_beat_remove_none">पहले मार्कर चुनें या प्लेहेड को उस पर ले जाएं।</string>
     <string name="explain_beat_max">बीट मार्कर की सीमा (%1$d) पूरी हो गई। पहले कुछ हटाएं।</string>
-    <string name="a11y_beat_add_here">यहाँ बीट मार्कर जोड़ें</string>
+    <string name="a11y_beat_add_here">यहां बीट मार्कर जोड़ें</string>
     <string name="edit_beat_markers">बीट मार्कर</string>
     <string name="edit_beat_remove">बीट मार्कर हटाएं</string>
     <string name="edit_beat_clear">बीट मार्कर साफ़ करें</string>

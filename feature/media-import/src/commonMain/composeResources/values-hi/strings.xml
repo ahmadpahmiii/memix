@@ -17,7 +17,7 @@
     <string name="import_continue">जारी रखें</string>
     <string name="import_none_title">आपकी मीडिया नहीं जोड़ी जा सकी</string>
     <string name="import_none_body">इनमें से कुछ भी नहीं जोड़ा जा सका। दूसरे वीडियो या फ़ोटो आज़माएं।</string>
-    <string name="import_reason_unsupported">खराब है, या ऐसा फ़ॉर्मैट जो यह फ़ोन नहीं चला सकता</string>
+    <string name="import_reason_unsupported">खराब है, या ऐसा फ़ॉर्मेट जो यह फ़ोन नहीं चला सकता</string>
     <string name="import_storage_body">आपकी मीडिया को %1$s चाहिए, और आपके फ़ोन में %2$s खाली है। जगह खाली करें, फिर जारी रखने के लिए वापस आएं।</string>
     <string name="import_no_picker_title">आपकी गैलरी नहीं खुल सकती</string>
     <string name="import_no_picker_body">इस फ़ोन में वीडियो और फ़ोटो चुनने के लिए कोई ऐप नहीं है।</string>

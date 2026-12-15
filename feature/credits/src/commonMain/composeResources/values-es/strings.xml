@@ -2,7 +2,7 @@
 <resources>
     <string name="credits_title">Créditos y licencias</string>
     <string name="credits_intro">Memix usa sonidos, plantillas, fuentes y software que otras personas crearon y compartieron. Gracias.</string>
-    <string name="credits_sounds">Sonidos meme</string>
+    <string name="credits_sounds">Sonidos de memes</string>
     <string name="credits_sounds_body">Quién creó los sonidos de la biblioteca</string>
     <string name="credits_templates">Plantillas</string>
     <string name="credits_templates_body">Quién creó las plantillas</string>

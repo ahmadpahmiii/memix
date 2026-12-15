@@ -41,7 +41,7 @@
     <!-- Position panel and layer gestures, shared by both editors (P1-10, P2-01). Budgets and translator notes: docs/ux/specs/P1-10-text.md -> Copy. -->
     <string name="tool_position">जगह</string>
     <string name="position_title">जगह</string>
-    <string name="position_size">आकार</string>
+    <string name="position_size">साइज़</string>
     <string name="position_rotation">घुमाव</string>
     <string name="position_move">खिसकाएं</string>
     <string name="position_center">बीच में</string>
@@ -57,9 +57,9 @@
     <string name="position_rotation_value">%1$d°</string>
     <string name="text_transform_bubble">%1$s · %2$s</string>
     <string name="a11y_text_transformed">%1$s, %2$s</string>
-    <string name="a11y_text_position">%1$d% बाएँ से, %2$d% ऊपर से</string>
-    <string name="explain_text_smallest">यह सबसे छोटा आकार है।</string>
-    <string name="explain_text_biggest">यह सबसे बड़ा आकार है।</string>
+    <string name="a11y_text_position">%1$d% बाएं से, %2$d% ऊपर से</string>
+    <string name="explain_text_smallest">यह सबसे छोटा साइज़ है।</string>
+    <string name="explain_text_biggest">यह सबसे बड़ा साइज़ है।</string>
     <plurals name="a11y_degrees">
         <item quantity="one">%1$d डिग्री</item>
         <item quantity="other">%1$d डिग्री</item>
@@ -74,11 +74,11 @@
     <string name="canvas_shape_square">चौकोर</string>
     <string name="canvas_shape_wide">चौड़ा</string>
     <string name="canvas_custom_width">चौड़ाई</string>
-    <string name="canvas_custom_height">ऊँचाई</string>
-    <string name="canvas_custom_width_down">चौड़ाई घटाएँ</string>
-    <string name="canvas_custom_width_up">चौड़ाई बढ़ाएँ</string>
-    <string name="canvas_custom_height_down">ऊँचाई घटाएँ</string>
-    <string name="canvas_custom_height_up">ऊँचाई बढ़ाएँ</string>
+    <string name="canvas_custom_height">ऊंचाई</string>
+    <string name="canvas_custom_width_down">चौड़ाई घटाएं</string>
+    <string name="canvas_custom_width_up">चौड़ाई बढ़ाएं</string>
+    <string name="canvas_custom_height_down">ऊंचाई घटाएं</string>
+    <string name="canvas_custom_height_up">ऊंचाई बढ़ाएं</string>
     <string name="canvas_background">बैकग्राउंड</string>
     <string name="explain_canvas_widest">कैनवास इससे ज़्यादा चौड़ा नहीं हो सकता।</string>
     <string name="explain_canvas_tallest">कैनवास इससे ज़्यादा लंबा नहीं हो सकता।</string>
@@ -100,12 +100,12 @@
     <string name="import_item_video">वीडियो</string>
     <string name="import_item_photo">फ़ोटो</string>
     <!-- Canvas background picture, both editors (P2-12). Budgets and translator notes: docs/ux/specs/P2-12-canvas-background-image.md -> Copy. "Image" is a picture from the gallery used as a backdrop; %1$s in the toast is a ratio such as "9:16", never translated. -->
-    <string name="tool_replace">बदलें</string>
+    <string name="tool_replace">रिप्लेस</string>
     <string name="canvas_background_image">तस्वीर</string>
     <string name="canvas_image_label">तस्वीर</string>
-    <string name="canvas_image_remove">हटाएँ</string>
+    <string name="canvas_image_remove">हटाएं</string>
     <string name="canvas_image_replace_a11y">तस्वीर बदलें</string>
-    <string name="canvas_image_remove_a11y">तस्वीर हटाएँ</string>
+    <string name="canvas_image_remove_a11y">तस्वीर हटाएं</string>
     <string name="canvas_image_pick_a11y">तस्वीर चुनें</string>
     <string name="canvas_image_missing">तस्वीर नहीं मिली। दूसरी चुनें या हटा दें।</string>
     <string name="canvas_image_missing_a11y">तस्वीर, फ़ाइल नहीं मिली</string>
@@ -155,7 +155,7 @@
     <string name="crop_title">क्रॉप</string>
     <string name="crop_cancel_a11y">क्रॉप रद्द करें</string>
     <string name="crop_free">फ्री</string>
-    <string name="crop_original">ओरिजिनल</string>
+    <string name="crop_original">मूल</string>
     <string name="crop_flip_h">आड़ा पलटें</string>
     <string name="crop_flip_v">खड़ा पलटें</string>
     <string name="crop_straighten">सीधा करें</string>
@@ -179,7 +179,7 @@
     <string name="export_watermark_title">Memix वॉटरमार्क</string>
     <string name="sound_meta">%1$s · %2$s</string>
     <string name="sound_dl_downloading">डाउनलोड हो रहा है…</string>
-    <string name="sound_dl_failed">डाउनलोड नहीं हो सका। फिर से कोशिश करने के लिए टैप करें।</string>
+    <string name="sound_dl_failed">डाउनलोड नहीं हो सका। फिर कोशिश करने के लिए टैप करें।</string>
     <string name="sound_dl_failed_storage">आपके फ़ोन में पर्याप्त जगह नहीं है।</string>
     <string name="sound_not_saved_offline">ऑफ़लाइन के लिए सेव नहीं है</string>
     <string name="sound_unavailable">अब उपलब्ध नहीं है</string>
@@ -193,18 +193,18 @@
     <string name="close">बंद करें</string>
 
     <!-- Moved from the photo editor with P4-01b: both editors layers use them. -->
-    <string name="tool_layer_opacity">पारदर्शिता</string>
-    <string name="layers_opacity">पारदर्शिता</string>
+    <string name="tool_layer_opacity">ओपेसिटी</string>
+    <string name="layers_opacity">ओपेसिटी</string>
     <string name="a11y_layer_order">लेयर %1$d / %2$d</string>
-    <string name="edit_transform_layer">स्थिति और आकार</string>
-    <string name="edit_layer_opacity">पारदर्शिता</string>
+    <string name="edit_transform_layer">जगह और साइज़</string>
+    <string name="edit_layer_opacity">ओपेसिटी</string>
     <!-- Width and Height steppers, shared by the photo editor's censor and the video editor's mask (P2-05, P4-03b). -->
     <string name="position_width">चौड़ाई</string>
-    <string name="position_height">ऊँचाई</string>
-    <string name="position_width_less">चौड़ाई घटाएँ</string>
-    <string name="position_width_more">चौड़ाई बढ़ाएँ</string>
-    <string name="position_height_less">ऊँचाई घटाएँ</string>
-    <string name="position_height_more">ऊँचाई बढ़ाएँ</string>
+    <string name="position_height">ऊंचाई</string>
+    <string name="position_width_less">चौड़ाई घटाएं</string>
+    <string name="position_width_more">चौड़ाई बढ़ाएं</string>
+    <string name="position_height_less">ऊंचाई घटाएं</string>
+    <string name="position_height_more">ऊंचाई बढ़ाएं</string>
     <!-- The look panel both editors host (P2-04, P4-07): tabs, filter names, adjustments. -->
     <string name="edit_photo_tab_filters">फ़िल्टर</string>
     <string name="edit_photo_tab_adjust">एडजस्ट</string>
@@ -246,7 +246,7 @@
     <string name="stickers_empty_body_video_alone">अपनी फ़ाइलों से GIF या तस्वीर जोड़ें।</string>
     <string name="stickers_pack_credit">%1$s द्वारा</string>
     <string name="stickers_pack_failed_title">यह पैक लोड नहीं हुआ</string>
-    <string name="stickers_pack_failed_body">कनेक्शन जाँचें और फिर कोशिश करें।</string>
+    <string name="stickers_pack_failed_body">कनेक्शन जांचें और फिर कोशिश करें।</string>
     <string name="stickers_retry">फिर कोशिश करें</string>
     <string name="stickers_offline">आप ऑफ़लाइन हैं। यह स्टिकर इस्तेमाल करने के लिए कनेक्ट करें।</string>
     <string name="stickers_import_unsupported">यह फ़ाइल GIF, WebP या PNG नहीं है। फ़ोटो के लिए ओवरले इस्तेमाल करें।</string>
@@ -270,8 +270,8 @@
     <!-- Rewarded ad row on the Export sheets (P5-02). Budgets and translator notes: docs/ux/specs/P5-02-rewarded-watermark-row.md -> Copy. -->
     <string name="watermark_ad_body">इस एक्सपोर्ट से इसे हटाने के लिए एक छोटा विज्ञापन देखें</string>
     <string name="watermark_ad_body_photo">इस तस्वीर से इसे हटाने के लिए एक छोटा विज्ञापन देखें</string>
-    <string name="watermark_remove">हटाएँ</string>
-    <string name="watermark_remove_a11y">विज्ञापन देखकर वॉटरमार्क हटाएँ</string>
+    <string name="watermark_remove">हटाएं</string>
+    <string name="watermark_remove_a11y">विज्ञापन देखकर वॉटरमार्क हटाएं</string>
     <string name="watermark_loading">लोड हो रहा है…</string>
     <string name="watermark_done_title">इस एक्सपोर्ट पर कोई वॉटरमार्क नहीं</string>
     <string name="watermark_done_title_photo">इस तस्वीर पर कोई वॉटरमार्क नहीं</string>

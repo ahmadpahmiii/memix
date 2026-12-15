@@ -111,7 +111,7 @@
     <string name="mysound_none_body">Coba file atau video lain.</string>
     <string name="mysound_reason_unsupported">Memix tidak bisa memutar file ini. Coba MP3, M4A, atau WAV.</string>
     <string name="mysound_reason_no_audio">Video ini tidak punya suara.</string>
-    <string name="mysound_reason_too_long">Durasinya lebih dari %1$d menit. Pangkas dulu, lalu coba lagi.</string>
+    <string name="mysound_reason_too_long">Durasinya lebih dari %1$d menit. Persingkat dulu, lalu coba lagi.</string>
     <string name="mysound_reason_denied">Memix tidak diizinkan membuka file ini. Pilih dari lokasi lain.</string>
     <string name="mysound_storage_body">Suaramu butuh %1$s, sedangkan ponselmu punya %2$s kosong. Kosongkan ruang, lalu coba lagi.</string>
     <string name="mysound_no_picker_title">Tidak bisa membuka file-mu</string>

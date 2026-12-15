@@ -153,7 +153,7 @@
     <string name="edit_censor_mode">Mode sensor</string>
     <string name="edit_censor_shape">Bentuk sensor</string>
     <string name="edit_censor_strength">Kekuatan sensor</string>
-    <string name="tool_remove_bg">Hapus BG</string>
+    <string name="tool_remove_bg">Hapus latar</string>
     <string name="cutout_title">Hapus latar belakang</string>
     <string name="cutout_cancel_a11y">Batal</string>
     <string name="cutout_ready">Latar belakang dihapus</string>

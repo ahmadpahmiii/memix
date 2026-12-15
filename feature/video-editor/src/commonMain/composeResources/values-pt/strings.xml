@@ -13,7 +13,7 @@
     <string name="editor_missing_media">O arquivo de um clipe sumiu, então ele aparece preto. Substitua ou exclua esse clipe para corrigir.</string>
     <string name="editor_empty_title">Este rascunho não tem clipes</string>
     <string name="editor_empty_body_add">Adicione um vídeo ou uma foto para começar.</string>
-    <string name="edit_trim">Cortar</string>
+    <string name="edit_trim">Aparar</string>
     <string name="edit_split">Dividir</string>
     <!-- Timeline (P1-05): machine draft until P5-06. Budgets and translator notes: docs/ux/specs/P1-05-timeline.md -> Copy. Spoken times come from a11y_time_* (core:ui); never put timecode digits in spoken strings. -->
     <string name="timeline_a11y">Linha do tempo</string>
@@ -58,7 +58,7 @@
     <string name="editor_preview_updating">Atualizando a prévia</string>
     <string name="a11y_trim_start">Início de %1$s</string>
     <string name="a11y_trim_end">Fim de %1$s</string>
-    <string name="a11y_trim_to_playhead">Cortar até o cursor</string>
+    <string name="a11y_trim_to_playhead">Aparar até o cursor</string>
     <string name="a11y_clip_label">clipe %1$d</string>
     <string name="a11y_reorder_tile">%1$s, clipe %2$d de %3$d</string>
     <string name="a11y_reorder_position">Clipe %1$d de %2$d</string>
@@ -81,7 +81,7 @@
     <string name="tool_add_media">Adicionar mídia</string>
     <string name="edit_add_media">Adicionar mídia</string>
     <string name="edit_replace">Substituir</string>
-    <string name="explain_replace_too_short">Esse vídeo é mais curto que este clipe (%1$s). Escolha um mais longo ou corte este clipe antes.</string>
+    <string name="explain_replace_too_short">Esse vídeo é mais curto que este clipe (%1$s). Escolha um mais longo ou apare este clipe antes.</string>
     <string name="explain_replace_detached">O som separado continua, então o som do próprio clipe começa em 0%.</string>
     <plurals name="a11y_media_added">
         <item quantity="one">%1$d clipe adicionado</item>
@@ -138,7 +138,7 @@
     <!-- The one-time note after Make it a video meme (P2-10). Machine drafts until P5. -->
     <string name="make_video_note">Suas camadas agora são uma só imagem, exceto o texto no topo, que continua editável.</string>
     <string name="make_video_note_ok">Entendi</string>
-    <string name="picker_overhang_toast">O final deste som passa do fim do seu vídeo, então não será ouvido. Corte-o ou mova-o para antes.</string>
+    <string name="picker_overhang_toast">O final deste som passa do fim do seu vídeo, então não será ouvido. Apare-o ou mova-o para antes.</string>
     <string name="use_sound_missing_toast">O som não veio junto. Adicione-o em Sons de memes.</string>
     <string name="templates_editor_hint">Toque em reproduzir para ver seu meme. Tudo é editável.</string>
     <string name="a11y_sound_added_unnamed">Som adicionado em %1$s</string>
@@ -158,7 +158,7 @@
     <string name="voiceover_at_end_explain">Mova o cursor para antes do fim do vídeo para gravar.</string>
     <string name="voiceover_end_toast">Chegou ao fim do vídeo. Sua gravação foi salva.</string>
     <string name="voiceover_interrupted_toast">A gravação parou. O que foi gravado até aqui foi salvo.</string>
-    <string name="voiceover_too_short_toast">Ficou curto demais para guardar. Tente de novo.</string>
+    <string name="voiceover_too_short_toast">Ficou curto demais para salvar. Tente de novo.</string>
     <string name="voiceover_silent_toast">Nada foi gravado. Confira se o microfone está ligado e tente de novo.</string>
     <string name="voiceover_busy_toast">Outro app está usando o microfone. Feche-o e tente de novo.</string>
     <string name="voiceover_no_space_toast">Sem espaço para gravar. Libere espaço e tente de novo.</string>
@@ -318,7 +318,7 @@
     <string name="edit_filter_all">Filtro, todos os clipes</string>
     <!-- P4-06a: video effects (spec docs/ux/specs/P4-06-video-effects.md → Copy) -->
     <string name="tool_effects">Efeitos</string>
-    <string name="tool_effects_click">Adicionar um efeito na posição atual</string>
+    <string name="tool_effects_click">Adicionar um efeito no cursor</string>
     <string name="effects_change_title">Trocar efeito</string>
     <string name="tool_effect_change_click">Escolha outro efeito para este item</string>
     <string name="tool_intensity">Intensidade</string>
@@ -335,7 +335,7 @@
     <string name="fx_name_bounce">Quique</string>
     <string name="fx_name_flash">Clarão</string>
     <string name="fx_name_light_pulse">Pulso de luz</string>
-    <string name="fx_name_glow">Brilho</string>
+    <string name="fx_name_glow">Resplendor</string>
     <string name="fx_name_spotlight">Holofote</string>
     <string name="fx_name_sun_leak">Vazamento de sol</string>
     <string name="fx_name_deep_fry">Deep-fry</string>
@@ -439,7 +439,7 @@
     <string name="speed_audio_rough">O som fica áspero nessa velocidade. Você pode silenciá-lo.</string>
     <string name="volume_off_by_speed">O som está desligado em Velocidade.</string>
     <string name="explain_detach_speed">Separar funciona de 0,5× a 2× com som. Mude antes a velocidade.</string>
-    <string name="speed_moved_lane_toast">Movido para uma camada livre para não sobrepor.</string>
+    <string name="speed_moved_lane_toast">Movido para uma faixa livre para não sobrepor.</string>
     <string name="speed_nothing_to_reset">A velocidade já está normal.</string>
     <string name="a11y_state_speed">Velocidade %1$s×</string>
     <string name="edit_speed">Velocidade</string>
@@ -474,12 +474,12 @@
     <string name="tool_reverse_click_on">Reproduzir este clipe para a frente</string>
     <string name="tool_reverse_click_off">Reproduzir este clipe ao contrário</string>
     <string name="tool_freeze_frame">Congelar quadro</string>
-    <string name="tool_freeze_frame_click">Manter a imagem na posição atual</string>
+    <string name="tool_freeze_frame_click">Manter a imagem no cursor</string>
     <string name="reverse_preparing">Invertendo %1$d%</string>
     <string name="reverse_failed">Não foi possível inverter este clipe. Tente de novo.</string>
     <string name="explain_reverse_long">Inverter funciona com clipes de até 60 segundos. Divida este primeiro.</string>
     <string name="explain_reverse_space">Sem espaço para inverter. Libere espaço e tente de novo.</string>
-    <string name="explain_freeze_outside">Mova antes a posição atual para o clipe.</string>
+    <string name="explain_freeze_outside">Mova antes o cursor para o clipe.</string>
     <string name="explain_detach_reversed">Clipes invertidos não podem separar o som. Desative Inverter primeiro.</string>
     <string name="a11y_state_reversed">Invertido</string>
     <string name="a11y_state_frozen">Quadro congelado</string>
@@ -564,7 +564,7 @@
     <string name="edit_animation_clear">Remover animação</string>
     <!-- Stickers in video (P4-12a, spec docs/ux/specs/P4-12-stickers-in-video.md -> Copy). A sticker is a small picture, often moving, that you place on a meme. Animated means the picture moves in a loop. Moving in explain_sticker_animated_max means animated. -->
     <string name="tool_stickers">Figurinhas</string>
-    <string name="tool_stickers_click">Adicionar uma figurinha na posição atual</string>
+    <string name="tool_stickers_click">Adicionar uma figurinha no cursor</string>
     <string name="tool_replace_sticker_click">Escolher outra figurinha</string>
     <string name="timeline_sticker">Figurinha</string>
     <string name="a11y_sticker_node">Figurinha</string>
@@ -643,7 +643,7 @@
     <string name="beat_hint_first">Reproduza o vídeo e toque em cada batida.</string>
     <string name="explain_beat_none_prev">Não há marcas de batida antes.</string>
     <string name="explain_beat_none_next">Não há marcas de batida depois.</string>
-    <string name="explain_beat_remove_none">Selecione uma marca antes, ou leve a posição atual até uma.</string>
+    <string name="explain_beat_remove_none">Selecione uma marca antes, ou leve o cursor até uma.</string>
     <string name="explain_beat_max">Esse é o máximo de marcas de batida (%1$d). Remova algumas antes.</string>
     <string name="a11y_beat_add_here">Adicionar marca de batida aqui</string>
     <string name="edit_beat_markers">Marcas de batida</string>
