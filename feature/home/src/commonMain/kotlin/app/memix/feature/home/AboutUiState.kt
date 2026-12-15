@@ -8,6 +8,9 @@ sealed interface PrivacyRowUi {
     data class Choices(val opening: Boolean = false) : PrivacyRowUi
 
     data class Switch(val on: Boolean) : PrivacyRowUi
+
+    /** A US-state message: Google's form and the switch, both rows (P5-04). */
+    data class ChoicesAndSwitch(val opening: Boolean = false, val on: Boolean) : PrivacyRowUi
 }
 
 /** The one-line messages the sheet shows for a few seconds. */

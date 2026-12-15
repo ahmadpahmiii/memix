@@ -33,16 +33,24 @@ class ObserveAnalyticsNoticeUseCase(private val gate: ConsentGate) {
     operator fun invoke(): Flow<Boolean> = gate.state.map { it.isOutsideConsentRegions }.distinctUntilChanged()
 }
 
-/** The About sheet's privacy row (spec P5-01 → About sheet): Google's form where consent applies, else the statistics switch. */
+/**
+ * The About sheet's privacy rows (spec P5-01 → About sheet): Google's form where consent applies, else the statistics switch;
+ * both for a US-state message, whose answer leaves the switch as the only way to turn analytics off (P5-04).
+ */
 sealed interface PrivacyEntry {
     data object Choices : PrivacyEntry
+    data class ChoicesAndSwitch(val on: Boolean) : PrivacyEntry
     data class Switch(val on: Boolean) : PrivacyEntry
 }
 
 class ObservePrivacyEntryUseCase(private val gate: ConsentGate, private val statistics: UsageStatistics) {
     operator fun invoke(): Flow<PrivacyEntry> =
         combine(gate.state, statistics.enabled) { state, on ->
-            if (state.showsPrivacyChoices) PrivacyEntry.Choices else PrivacyEntry.Switch(on)
+            when {
+                state.showsSwitchWithChoices -> PrivacyEntry.ChoicesAndSwitch(on)
+                state.showsPrivacyChoices -> PrivacyEntry.Choices
+                else -> PrivacyEntry.Switch(on)
+            }
         }.distinctUntilChanged()
 }
 

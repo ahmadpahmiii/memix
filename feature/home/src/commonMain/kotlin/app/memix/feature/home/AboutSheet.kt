@@ -108,23 +108,35 @@ fun AboutSheet(
 }
 
 @Composable
-private fun PrivacyRow(row: PrivacyRowUi, onIntent: (AboutIntent) -> Unit) = when (row) {
-    is PrivacyRowUi.Choices -> AboutRow(
-        title = stringResource(Res.string.about_privacy_choices),
-        subtitle = stringResource(if (row.opening) Res.string.about_privacy_opening else Res.string.about_privacy_choices_body),
-        opensInside = true,
-        announcesSubtitle = row.opening,
-        onClick = { onIntent(AboutIntent.OpenPrivacyChoices) },
-    )
-    is PrivacyRowUi.Switch -> Toggle(
-        label = stringResource(Res.string.about_analytics_title),
-        checked = row.on,
-        onCheckedChange = { onIntent(AboutIntent.SetUsageStatistics(it)) },
-        modifier = Modifier.clip(MemixShapes.radiusMd).background(MemixColors.surfaceRaised),
-        supportingText = stringResource(Res.string.about_analytics_body),
-        contentPadding = PaddingValues(horizontal = MemixSpacing.space4, vertical = MemixSpacing.space2),
-    )
+private fun PrivacyRow(row: PrivacyRowUi, onIntent: (AboutIntent) -> Unit) {
+    when (row) {
+        is PrivacyRowUi.Choices -> ChoicesRow(row.opening, onIntent)
+        is PrivacyRowUi.Switch -> StatisticsSwitch(row.on, onIntent)
+        is PrivacyRowUi.ChoicesAndSwitch -> {
+            ChoicesRow(row.opening, onIntent)
+            StatisticsSwitch(row.on, onIntent)
+        }
+    }
 }
+
+@Composable
+private fun ChoicesRow(opening: Boolean, onIntent: (AboutIntent) -> Unit) = AboutRow(
+    title = stringResource(Res.string.about_privacy_choices),
+    subtitle = stringResource(if (opening) Res.string.about_privacy_opening else Res.string.about_privacy_choices_body),
+    opensInside = true,
+    announcesSubtitle = opening,
+    onClick = { onIntent(AboutIntent.OpenPrivacyChoices) },
+)
+
+@Composable
+private fun StatisticsSwitch(on: Boolean, onIntent: (AboutIntent) -> Unit) = Toggle(
+    label = stringResource(Res.string.about_analytics_title),
+    checked = on,
+    onCheckedChange = { onIntent(AboutIntent.SetUsageStatistics(it)) },
+    modifier = Modifier.clip(MemixShapes.radiusMd).background(MemixColors.surfaceRaised),
+    supportingText = stringResource(Res.string.about_analytics_body),
+    contentPadding = PaddingValues(horizontal = MemixSpacing.space4, vertical = MemixSpacing.space2),
+)
 
 /** Leaves the app, so no chevron; the click label tells a screen reader it opens the browser. */
 @Composable

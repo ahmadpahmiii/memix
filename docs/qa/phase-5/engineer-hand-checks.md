@@ -112,7 +112,7 @@ Withdrawal timing: with a full accept in place, open About -> Privacy choices, t
 ```sh
 adb shell am start -S -n app.memix/.android.MainActivity --es memix.consentGeography regulated_us --ez memix.consentReset true
 ```
-Logcat prints `consent status=... keys=TCF|GPP|none` after every UMP call. Record the status and keys UMP gives. Expected: a US-state message answered gives `keys=GPP` (or `TCF` with `gdprApplies=false`) and `collection on`; the About switch then turns it off and on. If the log shows `keys=none` with status `Obtained`, collection stays off (fail closed): QA reports it and the owner decides. Also try `--es memix.consentGeography other`.
+Logcat prints `consent status=... keys=TCF|GPP|none` after every UMP call. Record the status and keys UMP gives. Expected: a US-state message answered gives `keys=GPP` (or `TCF` with `gdprApplies=false`) and `collection on`; the About switch then turns it off and on. Open About: both rows show, "Privacy choices" then "Share usage statistics". Turn the switch off: logcat `collection off` at once; on: `collection on`. Privacy choices still opens Google's form. In the EEA geography only "Privacy choices" shows. If the log shows `keys=none` with status `Obtained`, collection stays off (fail closed): QA reports it and the owner decides. Also try `--es memix.consentGeography other`.
 
 ### 4c. Saved answer at start
 
@@ -410,3 +410,6 @@ Take one screenshot per tick above at 200% (360 x 640) into `docs/ux/reviews/P5-
 ### Known limits
 - Hindi budgets are counted in code points, the safe upper bound; a conjunct-heavy line is taller than its count suggests, which is what the 200% check is for.
 - The renders are stand-ins built from the real layout pieces and the real string resources; the full editor screens were not rendered on the desktop.
+
+### Sound report note hint (P5-04 follow-up)
+Details (optional) in a sound's Report pane: under the field the line "Don't include personal details." (check id, es, pt, hi). TalkBack on the field reads the label then the hint, and does not read the line a second time.

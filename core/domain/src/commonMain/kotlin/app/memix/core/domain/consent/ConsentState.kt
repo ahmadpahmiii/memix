@@ -45,6 +45,15 @@ data class ConsentState(
     val showsPrivacyChoices: Boolean
         get() = privacyOptions == PrivacyOptionsRequirement.Required || status == ConsentStatus.Unknown
 
+    /**
+     * True for a US-state message (or an answer where GDPR does not apply) that still has a privacy-options form: analytics follow the
+     * switch there ([analyticsCollectionAllowed]), so the About sheet shows the switch next to "Privacy choices", or nobody could turn
+     * analytics off. Inside GDPR the form alone is the control.
+     */
+    val showsSwitchWithChoices: Boolean
+        get() = status == ConsentStatus.Obtained && privacyOptions == PrivacyOptionsRequirement.Required &&
+            (usPrivacyMessage || tcf?.gdprApplies == false)
+
     companion object {
         val Unknown = ConsentState(ConsentStatus.Unknown, canRequestAds = false, PrivacyOptionsRequirement.Unknown)
     }

@@ -71,7 +71,11 @@ class AboutViewModel(
 
     private fun setOpening(opening: Boolean) = updateState { state ->
         val row = state.privacy
-        if (row is PrivacyRowUi.Choices) state.copy(privacy = row.copy(opening = opening)) else state
+        when (row) {
+            is PrivacyRowUi.Choices -> state.copy(privacy = row.copy(opening = opening))
+            is PrivacyRowUi.ChoicesAndSwitch -> state.copy(privacy = row.copy(opening = opening))
+            is PrivacyRowUi.Switch -> state
+        }
     }
 
     private fun showToast(toast: AboutToast) {
@@ -84,8 +88,16 @@ class AboutViewModel(
     }
 
     // A change of the SDK's answer must not clear "Opening…" while the form is still loading.
-    private fun PrivacyEntry.toRow(keepOpeningFrom: PrivacyRowUi): PrivacyRowUi = when (this) {
-        PrivacyEntry.Choices -> PrivacyRowUi.Choices(opening = (keepOpeningFrom as? PrivacyRowUi.Choices)?.opening == true)
-        is PrivacyEntry.Switch -> PrivacyRowUi.Switch(on)
+    private fun PrivacyEntry.toRow(keepOpeningFrom: PrivacyRowUi): PrivacyRowUi {
+        val wasOpening = when (keepOpeningFrom) {
+            is PrivacyRowUi.Choices -> keepOpeningFrom.opening
+            is PrivacyRowUi.ChoicesAndSwitch -> keepOpeningFrom.opening
+            is PrivacyRowUi.Switch -> false
+        }
+        return when (this) {
+            PrivacyEntry.Choices -> PrivacyRowUi.Choices(opening = wasOpening)
+            is PrivacyEntry.ChoicesAndSwitch -> PrivacyRowUi.ChoicesAndSwitch(opening = wasOpening, on = on)
+            is PrivacyEntry.Switch -> PrivacyRowUi.Switch(on)
+        }
     }
 }

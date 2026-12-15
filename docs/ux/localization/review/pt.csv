@@ -675,6 +675,7 @@ sound_report_reason_offensive,Sounds,P3-10-report-a-sound,Offensive or hateful,O
 sound_report_reason_broken,Sounds,P3-10-report-a-sound,Broken or wrong sound,Som com defeito ou errado,32,25,"Spec note: Doesn't play, or isn't what its name says",docs/ux/reviews/P3-10/
 sound_report_reason_other,Sounds,P3-10-report-a-sound,Something else,Outro motivo,24,12,,docs/ux/reviews/P3-10/
 sound_report_note_label,Sounds,P3-10-report-a-sound,Details (optional),Detalhes (opcional),28,19,,docs/ux/reviews/P3-10/
+sound_report_note_hint,Sounds,,Don't include personal details.,Não inclua dados pessoais.,,26,,
 sound_report_count,Sounds,P3-10-report-a-sound,%1$d/%2$d,%1$d/%2$d,8,9,Spec note: Numbers only; Hindi numerals are not used (keep Western digits like the app's other counters),docs/ux/reviews/P3-10/
 sound_report_info,Sounds,P3-10-report-a-sound,"We can't reply, but the team reads every report.","Não podemos responder, mas a equipe lê cada denúncia.",72,53,,docs/ux/reviews/P3-10/
 sound_report_send,Sounds,P3-10-report-a-sound,Send report,Enviar denúncia,24,15,Spec note: Primary,docs/ux/reviews/P3-10/

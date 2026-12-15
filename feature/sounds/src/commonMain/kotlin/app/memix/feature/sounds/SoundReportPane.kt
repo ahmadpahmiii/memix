@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -74,6 +75,7 @@ import memix.feature.sounds.generated.resources.sound_report_count
 import memix.feature.sounds.generated.resources.sound_report_count_a11y
 import memix.feature.sounds.generated.resources.sound_report_failed
 import memix.feature.sounds.generated.resources.sound_report_info
+import memix.feature.sounds.generated.resources.sound_report_note_hint
 import memix.feature.sounds.generated.resources.sound_report_note_label
 import memix.feature.sounds.generated.resources.sound_report_offline
 import memix.feature.sounds.generated.resources.sound_report_pick_reason
@@ -119,6 +121,7 @@ internal fun ColumnScope.ReportPane(soundName: String, form: SoundReportUi, onIn
         Column(Modifier.padding(top = MemixSpacing.space1), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space2)) {
             Text(stringResource(Res.string.sound_report_note_label), MemixTheme.type.label, color = MemixColors.textSecondary)
             NoteField(field, editable)
+            NoteHint()
             NoteCounter(field)
         }
         Text(stringResource(Res.string.sound_report_info), MemixTheme.type.label, color = MemixColors.textSecondary)
@@ -211,7 +214,8 @@ private fun RadioMark(selected: Boolean) {
 /** P1-10's field look: `surface-raised`, `radius-md`, `space-3` inside, `body` text; at least three lines tall. */
 @Composable
 private fun NoteField(field: TextFieldState, enabled: Boolean) {
-    val label = stringResource(Res.string.sound_report_note_label)
+    // The hint under the field is read with it, so a screen reader hears the privacy line when the field gets focus.
+    val label = stringResource(Res.string.sound_report_note_label) + ". " + stringResource(Res.string.sound_report_note_hint)
     BasicTextField(
         state = field,
         modifier = Modifier
@@ -228,6 +232,17 @@ private fun NoteField(field: TextFieldState, enabled: Boolean) {
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = NOTE_MIN_LINES),
         decorator = { innerField -> Box(Modifier.padding(MemixSpacing.space3)) { innerField() } },
+    )
+}
+
+// Silent on its own: NoteField's description carries it.
+@Composable
+private fun NoteHint() {
+    Text(
+        stringResource(Res.string.sound_report_note_hint),
+        MemixTheme.type.caption,
+        Modifier.fillMaxWidth().clearAndSetSemantics { },
+        color = MemixColors.textMuted,
     )
 }
 

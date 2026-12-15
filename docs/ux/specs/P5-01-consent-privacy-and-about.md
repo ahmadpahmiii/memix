@@ -171,6 +171,10 @@ Each is decided in the spec as recommended, so the build can go on.
    - B. No line; the policy and the switch are the only disclosure.
 4. **Settled in the spec, not asked:** the About button is on Home only; the form waits at most 3 s on first launch; the analytics event `onboarding_complete` is held, not dropped; the policy row is hidden until a URL exists.
 
+## Build amendment (P5-04, engineer, 15 Dec 2026)
+
+A US-state message (status Obtained, GPP keys, privacy options form required) has no GDPR purposes, so analytics follow the switch. The About sheet then shows both rows: "Privacy choices" (Google's form) and "Share usage statistics" (the existing Toggle), in that order, so the switch is not hidden. Inside GDPR the single "Privacy choices" row stays. No new string, token or icon.
+
 ## Evidence
 | Claim | Strength | Source |
 | --- | --- | --- |
