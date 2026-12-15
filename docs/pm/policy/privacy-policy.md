@@ -74,6 +74,8 @@ Memix uses these Google services. Each receives information directly from your p
 
 **Ads (Google AdMob).** Ads appear only after an export (at most one in every few exports, never after your first one) and when you choose to watch a short ad to remove the watermark. There are no ads inside the editors or while an export runs. To serve and measure ads, Google uses your device's advertising ID, information about your device and the ads you see, and your network address (unverified: per Google's AdMob data disclosure). On Android 13 and newer, the ad SDK can also use Android's privacy-preserving ad features (ad ID, attribution and Topics through Android AdServices). Memix itself doesn't create any advertising identifier.
 
+**Approximate location.** Memix never asks for or reads your device's location. Google's services may estimate your approximate location, such as your country or city, from your network address, for usage statistics and ads (unverified, per Google's disclosures). The region you confirm in Memix is a setting, sent only as described in section 2.1 and with the two region events of our usage statistics.
+
 **Photo background removal (ML Kit).** The picture is processed on your phone and is not sent to Google. The first time you use it, Google Play services downloads the model. ML Kit may send Google technical performance and usage metrics about the feature (unverified: per Google's ML Kit disclosure). Removing the background of people in a video uses a model built into the app and works entirely on your phone.
 
 ## 3. Your choices
