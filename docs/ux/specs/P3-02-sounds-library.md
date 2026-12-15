@@ -161,7 +161,7 @@ English source. **Budget** is the longest the string may be in any of the five l
 | `sounds_empty_local_body` | We're adding sounds for {region}. Try global in the meantime. | 80 | |
 | `sounds_local_unknown_title` | We don't know your region | 32 | |
 | `sounds_local_unknown_body` | Pick your region to see local sounds. | 56 | Changed 11 Nov (P3-11): the region row above is the way to set it |
-| `sounds_region_change`, `sounds_region_change_a11y`, `sounds_region_choose` | Change / Change region / Choose your region | 14 / 24 / 30 | P3-11 (`P3-11-region-sheet.md` has all five languages) |
+| `sounds_region_change`, `sounds_region_change_a11y`, `sounds_region_choose` | Change / Change region / Choose your region | 14 / 24 / 30 (the three budgets are in this order: `sounds_region_choose` is 30, P5-06a) | P3-11 (`P3-11-region-sheet.md` has all five languages) |
 | `sounds_empty_category_title` | Nothing in this category | 36 | |
 | `sounds_empty_category_body` | Try another category, or see all sounds. | 60 | |
 | `sounds_show_all` | Show all | 16 | Button |

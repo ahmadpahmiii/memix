@@ -92,6 +92,11 @@ How this was built: all five `values*/strings.xml` sets under the repo were read
 | phone | ponsel | Never "HP" |
 | tap | ketuk | Never "tekan" or "klik" |
 | deep-fry | Deep-fry | Meme term, kept in Latin script in id, es and pt |
+| easing (keyframes) | kehalusan | P5-06a. NR: "pelonggaran" is Adobe's formal term |
+| sound on / off | nyalakan / matikan | Never "bunyikan" (makes it ring) |
+| add | tambah (label with a direct object: "Tambah teks"); tambahkan (with a destination: "Tambahkan ke WhatsApp", "Ditambahkan ke WhatsApp") | P5-06a. Both forms are right; the rule picks one per pattern |
+| flip (mirror a picture) | cerminkan | P5-06a, **new** (I26). Spoken state "dicerminkan". "Balik" stays reverse only; "Cermin" is the Mirror effect and mask |
+| open-source software | perangkat lunak sumber terbuka | One phrase in Credits and About |
 
 ---
 
@@ -171,6 +176,16 @@ How this was built: all five `values*/strings.xml` sets under the repo were read
 | phone | teléfono | Never "móvil" (Spain) |
 | tap | toca | Never "pulsa". "Mantén presionado" for long press |
 | deep-fry | Deep-fry | Kept in Latin script |
+| speech bubble | globo | P5-06a. Not "bocadillo" (Spain). Plural "globos"; in a sentence "globo de diálogo" is fine |
+| settings | configuración | Android es-419 word; never "ajustes" |
+| headphones | audífonos | Never "auriculares" |
+| check (verb) | revisa | Never "comprueba" |
+| glow (effect) | resplandor | Brightness stays "brillo". Spelled with "a": never "resplendor" |
+| sun leak (effect) | fuga de sol | Light leak is "fuga de luz" |
+| push / wipe (transitions) | empuje / barrido | Tile names, noun form: "Empuje izquierda", "Barrido derecha" |
+| censor (the layer) | censura | Feminine: "una censura", never "un censurador" |
+| dismiss (toast) | cerrar | One word; never "descartar" |
+| easing | suavizado | |
 
 ---
 
@@ -250,6 +265,19 @@ How this was built: all five `values*/strings.xml` sets under the repo were read
 | file | arquivo | Never "ficheiro" |
 | tap | toque | |
 | deep-fry | Deep-fry | Kept in Latin script |
+| flip (mirror a picture) | espelhar | P5-06a. Reverse stays "inverter". Transition "Flip" is "Virar" |
+| done | concluído | Every screen (Android's word). Not "pronto", "concluir" |
+| glow (effect) | resplendor | Brightness stays "brilho". NR: "brilho suave" is the alternative |
+| playhead | cursor | Everywhere, including spoken strings: never "posição atual" |
+| search | pesquisar | Never "buscar" |
+| the app | o Memix | Masculine: "pelo Memix", "no Memix" |
+| offline | offline | One word |
+| pet | pet | Never "bicho" |
+| dismiss (toast) | fechar | One word; never "dispensar" |
+| fade in / fade out / fades | Fade in / Fade out / Fades | Loan words kept in Latin script (allow-listed) |
+| easing | suavização | |
+| add (a label) | adicionar | Never "inserir" (one verb: see P19) |
+| typewriter (text animation) | digitação | |
 
 ---
 
@@ -341,3 +369,7 @@ Rules specific to Hindi:
 | image / picture | तस्वीर | Gallery picture used as a background or sticker |
 | connection | कनेक्शन | "कनेक्शन जांचें" |
 | deep-fry | डीप-फ्राई | Transliterated everywhere |
+| exporting (a title) | एक्सपोर्ट जारी | P5-06a. Pairs with "एक्सपोर्ट पूरा" (exported). Teko headline: 14 code points, one line |
+| adding (progress) | जोड़ रहे हैं… | Never "जुड़ रहा है" (reads "connecting") |
+
+**Hindi budgets.** A character budget in the specs counts what a reader sees (letters with their marks, about 0.7 of the code points). Only Teko headlines are counted in code points (14), because Teko's conjuncts are wide. See `TONE.md`.

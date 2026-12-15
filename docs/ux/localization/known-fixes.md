@@ -917,6 +917,49 @@ Choices left for the native reviewers, in addition to the table at the end of th
 
 ---
 
+# Designer's review of the P5-06a pass (16 Dec 2026)
+
+Full verdict and reasons: `REVIEW-P5-06a.md`. Every row below is a change request for the engineer.
+
+#### I26. Flip and Reverse collide: "Balik" (reverse) against "Dibalik" (flipped) and "Terbalik" (reversed), read one after the other by the screen reader
+
+| Key | File | Current | New |
+| --- | --- | --- | --- |
+| `crop_flip_h` | UI | Balik horizontal | Cerminkan horizontal |
+| `crop_flip_v` | UI | Balik vertikal | Cerminkan vertikal |
+| `a11y_state_flipped` | VE | Dibalik | Dicerminkan |
+
+#### I27. "Tambah ke WhatsApp" is not grammatical: a destination takes "tambahkan"; the budget is now 22
+
+| Key | File | Current | New |
+| --- | --- | --- | --- |
+| `pack_add` | SP | Tambah ke WhatsApp | Tambahkan ke WhatsApp |
+| `pack_not_added` | SP | Belum ada di WhatsApp. Ketuk Tambah ke WhatsApp saat kamu siap. | Belum ada di WhatsApp. Ketuk Tambahkan ke WhatsApp saat kamu siap. |
+
+#### P19. "Inserir" next to "adicionar" (one verb for add); budgets raised to 28 and 30
+
+| Key | File | Current | New |
+| --- | --- | --- | --- |
+| `format_slot_hint` | PE | Toque para inserir texto | Toque para adicionar texto |
+| `format_slot_bubble_hint` | PE | Toque para inserir um balão | Toque para adicionar um balão |
+| `a11y_format_slot`, `a11y_format_slot_bubble` | PE | (any "inserir") | the same sentence with "adicionar" |
+
+#### P20. "Vire um meme de vídeo" reads as "become a video meme" (no object)
+
+| Key | File | Current | New |
+| --- | --- | --- | --- |
+| `make_video_title` | PE | Vire um meme de vídeo | Faça um meme de vídeo |
+
+#### H23. Three Hindi shortenings changed the meaning or the register
+
+| Key | File | Current | New |
+| --- | --- | --- | --- |
+| `export_progress_title` | EX | एक्सपोर्ट हो रहा है | एक्सपोर्ट जारी |
+| `stickers_import_working` | UI | जुड़ रहा है… | जोड़ रहे हैं… |
+| `pack_emojis_help` | SP | इमोजी से WhatsApp में लोगों को आपके स्टिकर मिलते हैं। | इमोजी से लोग WhatsApp में आपके स्टिकर ढूंढ पाते हैं। |
+
+---
+
 ## Open for the native reviewers (P5-06b), all languages
 
 These are choices made here on reasoning, not on a native check. Each reviewer sees them in the package.

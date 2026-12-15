@@ -101,7 +101,7 @@ English source; id, es, pt and hi are machine drafts until P5-06. **Budget** = t
 | `credits_stickers_body` | Who made the sticker packs | 46 | Pembuat paket stiker | Quién creó los paquetes de stickers | Quem criou os pacotes de figurinhas | स्टिकर पैक किसने बनाए |
 | `credits_fonts` | Fonts | 16 | Font | Fuentes | Fontes | फ़ॉन्ट |
 | `credits_fonts_body` | Typefaces used in Memix and in captions | 46 | Jenis huruf di Memix dan teks meme | Fuentes de Memix y de los textos | Fontes do Memix e das legendas | Memix और कैप्शन के फ़ॉन्ट |
-| `credits_software` | Open-source software | 28 | Perangkat lunak sumber terbuka | Software de código abierto | Software de código aberto | ओपन-सोर्स सॉफ़्टवेयर |
+| `credits_software` | Open-source software | 32 (P5-06a: full-width row, wraps at 200%) | Perangkat lunak sumber terbuka | Software de código abierto | Software de código aberto | ओपन-सोर्स सॉफ़्टवेयर |
 | `credits_software_body` | Libraries Memix is built with | 46 | Pustaka yang dipakai Memix | Bibliotecas con las que se creó Memix | Bibliotecas usadas no Memix | Memix में इस्तेमाल लाइब्रेरी |
 | `credits_note` | Only items that ask for a credit are listed. Free-to-use items and Memix's own need none. | 100 | Hanya item yang meminta kredit yang tercantum. Item bebas pakai dan milik Memix tidak perlu. | Solo se listan los elementos que piden crédito. Los de uso libre y los propios de Memix no lo necesitan. | Só aparecem os itens que pedem crédito. Os de uso livre e os do próprio Memix não precisam. | सिर्फ़ वही आइटम दिखते हैं जिनमें क्रेडिट देना ज़रूरी है। मुफ़्त उपयोग वाले और Memix के अपने आइटम को इसकी ज़रूरत नहीं। |
 | `credits_search_hint` | Find a credit | 24 | Cari kredit | Buscar un crédito | Buscar um crédito | क्रेडिट खोजें |

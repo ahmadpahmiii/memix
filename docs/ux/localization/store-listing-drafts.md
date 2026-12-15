@@ -67,7 +67,7 @@ Editor foto
 
 - Teks klasik atas dan bawah, bilah teks, panel, bingkai demotivasi, dan balon ucapan.
 - Pangkas, luruskan, filter, kecerahan, kontras, saturasi, kehangatan, ketajaman, vinyet, dan deep-fry.
-- Gambar, tumpuk teks, stiker, dan gambar, lalu sensor dengan blur, pikselasi, atau balok hitam.
+- Gambar, tumpuk teks, stiker, dan gambar, lalu sensor dengan buram, piksel, atau balok hitam.
 - Hapus latar belakang orang, hewan peliharaan, dan benda, lalu simpan potongannya sebagai stiker.
 - Buat paket stiker WhatsApp dari stikermu sendiri.
 - Ubah foto jadi video hanya dengan satu ketukan.
@@ -91,7 +91,7 @@ Tersedia dalam bahasa Inggris, Indonesia, Spanyol, Portugis, dan Hindi.
 Memix tidak berafiliasi dengan TikTok, Instagram, WhatsApp, atau YouTube.
 ```
 
-Reviewer notes (id): "cerminkan" for flip and "balik klip" for reverse keep the glossary's "balik" for Reverse; the in-app Flip label may differ, check `crop_flip_h`. "Persingkat" is the glossary's unconfirmed trim word. "Bikin" only in the first line.
+Reviewer notes (id): "cerminkan" for flip and "balik klip" for reverse now match the app (known-fixes I26 makes the in-app Flip "Cerminkan"). "Hapus latar belakang" is the long form on purpose: it is what people type in store search; the app label is "Hapus latar". Censor words follow the tiles: buram, piksel, balok hitam. "Persingkat" is the glossary's unconfirmed trim word. "Bikin" only in the first line.
 
 ---
 

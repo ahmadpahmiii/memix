@@ -128,7 +128,7 @@ Each is a **declarative spec**: progress *p* (0 to 1 across the window, eased by
 | Toasts | 120 ms fade | same |
 
 ## Copy
-English source; drafts for id, es, pt and hi (the engineer machine-drafts the rest until P5). Budgets are characters; names sit under 72 dp tiles in `caption` (two lines of about 12 characters at 100%).
+English source; drafts for id, es, pt and hi (the engineer machine-drafts the rest until P5). Budgets are characters; names sit under 72 dp tiles in `caption` (two lines of about 12 characters at 100%). **P5-06a amendment:** every `tr_*` name may be up to **20** characters when no single word is longer than 11 (names wrap to three lines at 200%, the strip grows; see States). `transition_dur_value` budget is 8 in id, es, pt and 12 in hi (सेकंड is 3 letters wide, 6 code points).
 
 | Key | English | Budget | id · es · pt · hi (draft) | Note |
 | --- | --- | --- | --- | --- |

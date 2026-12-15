@@ -65,6 +65,7 @@ Typical growth against English (Assumption from the strings already in the repo;
 - **Numbers:** Western digits (0 to 9), as the whole app uses.
 - **Display font (headlines, Home hero, entry cards, Create sheet, Export heading, empty-state titles):** Teko Bold replaces Anton, because Anton has no Devanagari. Setup, sizes and line height are in `docs/DESIGN_SYSTEM.md` → "Hindi display face". For copy this means:
   - headlines at 40/60 sp and 28/44 sp: a Hindi headline wraps sooner than English because Devanagari conjuncts are wide; keep headlines to 14 code points on one line, two lines at most;
+  - **budgets for every other Hindi string count visible letters, not code points** (P5-06a; Assumption, from the renders): vowel signs, viramas and nuktas take no width, so a Hindi string is about 0.7 of its code-point count in width. A Hindi string up to 1.3 times its budget in code points passes if the 200% render shows no clipping. Do not shorten Hindi copy only to hit a code-point count;
   - never add letter spacing; it opens the headline bar (shirorekha) between letters;
   - the whole headline is one face, Latin letters included (Teko), so "Memix" inside a Hindi headline renders in Teko, not Anton. The wordmark alone stays Anton;
   - UI text (Space Grotesk roles) falls back to the system Devanagari face (Noto Sans Devanagari on Android); line heights in the type tokens already allow the marks above and below the line, so do not shorten them to save space;

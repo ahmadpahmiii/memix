@@ -198,7 +198,7 @@ English source; machine drafts until P5. Budgets in characters.
 | `export_fps` | %1$d fps | 8 | "30 fps"; "fps" stays as is unless your language's video apps translate it |
 | `export_facts_format` | MP4 · %1$s · AAC | 24 | %1$s = "H.264" or "HEVC"; not translated |
 | `export_estimate` | Up to %1$s · about %2$s | 32 | %1$s = size ("18 MB"), %2$s = time ("20 s", "2 min"). "Up to": the file is this size or smaller. |
-| `export_start` | Export video | 20 | Primary button |
+| `export_start` | Export video | 22 | Primary button, full width (P5-06a: 20 to 22) |
 | `toast_export_fps_lowered` | This phone exports %1$s at up to %2$s, so it's set to %2$s. | 80 | %1$s = "4K", %2$s = "30 fps" |
 | `toast_export_res_lowered` | This phone exports %1$s at up to %2$s, so it's set to %2$s. | 80 | %1$s = "60 fps", %2$s = "2K". Same English as above; separate keys because word order differs in some languages. |
 | `explain_export_no_res` | This phone can't export %1$s. | 50 | %1$s = "4K" |
@@ -209,7 +209,7 @@ English source; machine drafts until P5. Budgets in characters.
 | `explain_export_no_space` | Free up space first, or pick a lower resolution. | 60 | |
 | `export_missing_media` | A clip's file is missing, so it exports black. | 60 | |
 | `explain_export_empty` | Add a video or photo first. | 40 | |
-| `export_progress_title` | Exporting | 14 | Uppercase in Anton |
+| `export_progress_title` | Exporting | 14 | Uppercase in Anton; Teko in Hindi, where the 14 counts code points (one line; P5-06a: "एक्सपोर्ट हो रहा है", 19, wrapped to two lines and pushed the frame down at 200%) |
 | `export_percent` | %1$d%% | 5 | "42%" |
 | `export_time_left` | About %1$s left | 24 | "About 12 s left" |
 | `export_leave_ok` | You can leave Memix. Your video keeps exporting and saves to your gallery. | 90 | |
@@ -229,7 +229,7 @@ English source; machine drafts until P5. Budgets in characters.
 | `export_fail_title` | The export didn't finish | 40 | Replaced on the screen by `export_fail_heading` (review); kept for the notification title family only if the engineer wants one source |
 | `export_fail_space` | Your phone ran out of space. Free up space and try again. | 80 | |
 | `export_fail_encoder` | This phone couldn't encode the video at this setting. Try a lower resolution. | 90 | |
-| `export_try_lower` | Export at %1$s | 20 | %1$s = "720p" |
+| `export_try_lower` | Export at %1$s | 26 | %1$s = "720p". Primary button, full width (P5-06a: 20 to 26) |
 | `export_fail_media` | One of your clips couldn't be read. Replace it in the editor, then export again. | 90 | |
 | `export_fail_system` | Android stopped the export. Your draft is safe. Try again. | 80 | |
 | `export_fail_other` | Something went wrong. Your draft is safe. Try again. | 70 | |

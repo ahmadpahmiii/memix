@@ -233,9 +233,9 @@ English source; drafts for id, es, pt and hi (the engineer machine-drafts the re
 | `fx_name_duotone` | Duotone | 16 | Duoton · Duotono · Duotone · ड्यूओटोन | |
 | `fx_name_poster` | Poster | 16 | Poster · Póster · Pôster · पोस्टर | Few flat colors |
 | `fx_name_blur` | Blur | 16 | Buram · Desenfoque · Desfoque · ब्लर | |
-| `fx_name_radial_blur` | Radial blur | 16 | Buram radial · Desenfoque radial · Desfoque radial · रेडियल ब्लर | es and pt take two lines |
+| `fx_name_radial_blur` | Radial blur | 24 (P5-06a: tile names wrap, no word over 12) | Buram radial · Desenfoque radial · Desfoque radial · रेडियल ब्लर | es and pt take two lines |
 | `fx_name_smear` | Smear | 16 | Usap · Estela · Rastro · धुंधली लकीर | A sideways streak |
-| `fx_name_tilt_blur` | Tilt blur | 16 | Buram miring · Desenfoque inclinado · Desfoque inclinado · टिल्ट ब्लर | Sharp band, blurred around it |
+| `fx_name_tilt_blur` | Tilt blur | 24 (P5-06a: as radial blur) | Buram miring · Desenfoque inclinado · Desfoque inclinado · टिल्ट ब्लर | Sharp band, blurred around it |
 | `fx_name_soft_focus` | Soft focus | 16 | Fokus lembut · Enfoque suave · Foco suave · सॉफ़्ट फ़ोकस | |
 | `fx_name_vhs` | VHS | 16 | VHS · VHS · VHS · VHS | Never translated |
 | `fx_name_old_screen` | Old screen | 16 | Layar jadul · Pantalla vieja · Tela antiga · पुरानी स्क्रीन | |
