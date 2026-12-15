@@ -125,7 +125,7 @@ Expected result: a low teen-type rating in most regions (for example ESRB Teen o
 
 ## 8. Policy conflicts and open points for the owner
 
-**F1. Keep ages 13 to 15 in the target audience?**
+**F1. Keep ages 13 to 15 in the target audience?** *(Update 16 Dec: the maximum ad content rating is now Teen in code, P6-02a; the legal-check part stays open.)*
 - *Problem:* the PRD says 13+. In some EEA countries the age of digital consent is 14 to 16, but Memix can't tell a user's age (no age gate) and tells Google's consent SDK that nobody is under that age (`setTagForUnderAgeOfConsent(false)`, §2.4). Ads are also requested with no maximum ad content rating (§2.4), so a 13-year-old can be served ads rated for adults.
 - *Considerations:* 13 to 15 is a large part of a meme app's audience. Dropping it in Play doesn't stop younger teens from installing (Play targets marketing and review, not access). An age question at first launch adds a screen and friction, and an answer people can lie to. A maximum ad content rating is a one-line code change or an AdMob console setting and costs a little ad revenue.
 - Built in WIP P6-02a review fixes (max ad content rating Teen in `AndroidAds`).
@@ -143,6 +143,6 @@ Expected result: a low teen-type rating in most regions (for example ESRB Teen o
 
 **F6. Sharing is outside the app.** Users can share memes they made, but only through other apps (Android's share sheet, WhatsApp sticker packs). IARC's "users share content" question is answered No on that reading; confirm when filling the form.
 
-**F7. Foreground service types.** The export service uses `dataSync` and `mediaProcessing`. Play's foreground-service declaration may need a description and a short video of the export notification (unverified). `mediaProcessing` alone fits an export; ask the engineer whether `dataSync` is still needed, since each type must be justified.
+**F7. Foreground service types. Resolved 16 Dec (P6-02a):** the export service keeps both types: `mediaProcessing` on Android 15 and newer, `dataSync` on Android 10 to 14, where `mediaProcessing` doesn't exist. Declare both in Play's foreground-service form with the wording in the manifest comment and TECHNICAL_DESIGN; Play may ask for a short video of the export notification (unverified).
 
 **F8. Not covered by this sheet:** the `com.google.android.play:hsdp` shim that arrives with the ads SDK (§2.10, purpose unknown) and the Android AdServices permissions (Topics, attribution); both are Google's and should be covered by Google's AdMob disclosure (unverified).

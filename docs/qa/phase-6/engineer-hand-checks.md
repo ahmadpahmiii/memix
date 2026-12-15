@@ -99,6 +99,8 @@ Fill this table in this file (commit it), one line per measurement, with the pho
 | Export 720p / 2K | | | | | | |
 | LeakCanary: video editor, photo editor, export, templates, sounds | | | | | | |
 | Memory after 5 editor rounds (PSS, native heap) | | | | | | |
+| Download size per device (under 50 MB): `bundletool get-size total --apks=<apks> --dimensions=SDK,ABI,SCREEN_DENSITY,LANGUAGE`, or Play Console → App size (release bundle is 42.8 MB with every ABI) | | n/a | n/a | | | |
+| Crash-free users (99.5% or more): Crashlytics dashboard during P5-08 and at each P6-06 rollout step | | n/a | n/a | | | |
 
 Large trace files go in the owner's own storage, not the repo; record the file name only.
 
