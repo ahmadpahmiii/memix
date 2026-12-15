@@ -42,4 +42,6 @@ A folder with `"fixture": true` (`content/intake/fixtures/`, drawn by `scripts/m
 
 Report or email → set `is_active = false` → record the outcome on the `reports` row → reply within 72 h.
 
+After the R2 move (P6-07b, `docs/runbooks/r2-move.md`) add `--target r2` to `intake_sounds.py load`, `intake_catalog.py load` and `upload_media.py` (same keys, `R2_*` in `.env`, `Cache-Control: public, max-age=31536000, immutable`); `scripts/media/migrate_to_r2.py` copies what is already in Supabase Storage and `verify_media_base.py` checks a base URL.
+
 Never commit R2 or Supabase write keys, or the Freesound key; the scripts read them from `.env` (`SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `FREESOUND_API_KEY`) and never print them. The keys are on the owner's Mac only: cloud sessions build and dry-run, the owner runs the live fetch and upload.

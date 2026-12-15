@@ -4,6 +4,7 @@
     python3 scripts/media/upload_media.py --dry-run --starters          # plan only, nothing is sent
     python3 scripts/media/upload_media.py --starters                    # the 10 starter sounds, keys as in the seed migration
     python3 scripts/media/upload_media.py <file> <key> [--dry-run]      # one file, e.g. sounds/2026/12/<uuid>.m4a
+    python3 scripts/media/upload_media.py --target r2 <file> <key>      # after the move to R2 (P6-07): same keys, R2_* from .env
 
 Rules
 - Reads SUPABASE_URL and SUPABASE_SECRET_KEY from the repo's .env file only (never from the environment, never from
@@ -11,6 +12,9 @@ Rules
 - Keys are immutable: an upload never overwrites (x-upsert: false). A changed file gets a new key and a new row value.
 - Every file is sent with Cache-Control: public, max-age=31536000 (one year). Override with --cache-control, for
   example to try adding ", immutable"; the script then reads the public URL back and prints the header Storage returned.
+- --target r2 (P6-07a) sends the file to the R2 bucket named in .env instead (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
+  R2_SECRET_ACCESS_KEY, R2_BUCKET; scripts/media/r2_client.py), never overwrites a key that exists with other bytes, and sends
+  `Cache-Control: public, max-age=31536000, immutable`. The intake `load` commands take the same --target.
 - The publishable key can read these files and cannot write: see supabase/migrations/20261110100000_media_bucket.sql.
 Python 3.9 or newer, standard library only.
 """
@@ -25,6 +29,10 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+_spec = importlib.util.spec_from_file_location("r2_client", Path(__file__).resolve().parent / "r2_client.py")
+r2_client = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(r2_client)
+R2_CACHE_CONTROL = r2_client.IMMUTABLE_CACHE_CONTROL
 BUCKET = "media"
 DEFAULT_CACHE_CONTROL = "public, max-age=31536000"
 MAX_BYTES = 10 * 1024 * 1024  # the bucket's file_size_limit
@@ -97,7 +105,40 @@ def request(url, method, headers, body=None):
         return 0, {}, str(getattr(error, "reason", error)).encode()
 
 
+def upload_r2(path, key, args):
+    """One file to R2 under the same key (P6-07a). Skips an identical existing object, refuses to replace a different one."""
+    data = path.read_bytes()
+    content_type = CONTENT_TYPES.get(path.suffix.lower())
+    if content_type is None:
+        sys.exit(f"No content type for '{path.suffix}'; add it to CONTENT_TYPES.")
+    if len(data) > MAX_BYTES:
+        sys.exit(f"{path.name} is {len(data)} bytes; the limit is {MAX_BYTES}.")
+    cache_control = args.cache_control if args.cache_control != DEFAULT_CACHE_CONTROL else R2_CACHE_CONTROL
+    print(f"{'DRY RUN ' if args.dry_run else ''}R2 {key}  {len(data)} bytes  {content_type}  sha256 {hashlib.sha256(data).hexdigest()[:16]}")
+    print(f"    Cache-Control: {cache_control}")
+    if args.dry_run:
+        return True
+    client = args.r2
+    try:
+        existing = client.head(key)
+        if existing is not None:
+            same = existing["size"] == len(data) and existing["sha256"] in (None, hashlib.sha256(data).hexdigest())
+            print("    already in R2 with the same size (keys are never overwritten)" if same else
+                  f"    FAILED: the key exists in R2 with different content ({existing['size']} bytes); use a new key")
+            return same
+        client.put(key, data, content_type, cache_control)
+        after = client.head(key)
+    except r2_client.R2Error as error:
+        print(f"    FAILED: {error}")
+        return False
+    ok = after is not None and after["size"] == len(data) and after["content_type"] == content_type and after["cache_control"] == cache_control
+    print("    uploaded and verified (size, Content-Type, Cache-Control)" if ok else f"    FAILED: R2 answers {after} after the upload")
+    return ok
+
+
 def upload(path, key, args, base_url, secret):
+    if getattr(args, "target", "supabase") == "r2":
+        return upload_r2(path, key, args)
     data = path.read_bytes()
     content_type = CONTENT_TYPES.get(path.suffix.lower())
     if content_type is None:
@@ -136,6 +177,16 @@ def verify(public_url, wanted):
     return ok
 
 
+def open_r2(args):
+    """The R2 client for --target r2, or None in a dry run (no credentials needed, nothing sent)."""
+    if args.dry_run:
+        return None
+    try:
+        return r2_client.from_env(args.env_file)
+    except r2_client.R2Error as error:
+        sys.exit(str(error))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("file", nargs="?", type=Path)
@@ -144,6 +195,7 @@ def main():
     parser.add_argument("--dry-run", action="store_true", help="print what would be sent; send nothing")
     parser.add_argument("--cache-control", default=DEFAULT_CACHE_CONTROL)
     parser.add_argument("--env-file", type=Path, default=ROOT / ".env")
+    parser.add_argument("--target", choices=("supabase", "r2"), default="supabase", help="where the files go; r2 after the P6-07 move")
     args = parser.parse_args()
 
     if args.starters == bool(args.file):
@@ -159,7 +211,10 @@ def main():
     env = read_env(args.env_file)
     base_url = env.get("SUPABASE_URL", "").rstrip("/")
     secret = env.get("SUPABASE_SECRET_KEY", "")
-    if not args.dry_run:
+    args.r2 = None
+    if args.target == "r2":
+        args.r2 = open_r2(args)
+    elif not args.dry_run:
         if not SUPABASE_URL_PATTERN.match(base_url) or not secret:
             sys.exit("Set SUPABASE_URL (https://<project-ref>.supabase.co) and SUPABASE_SECRET_KEY in .env (docs/CREDENTIALS.md).")
     base_url = base_url or "https://<project-ref>.supabase.co"

@@ -616,10 +616,13 @@ def cmd_load(args):
     up = load_uploader()
     env = up.read_env(args.env_file)
     base_url, secret = env.get("SUPABASE_URL", "").rstrip("/"), env.get("SUPABASE_SECRET_KEY", "")
-    if not args.dry_run and (not up.SUPABASE_URL_PATTERN.match(base_url) or not secret):
+    target = getattr(args, "target", "supabase")  # "r2" after the P6-07 move: same keys, R2_* from .env
+    if target == "r2":
+        args.r2 = up.open_r2(args)
+    elif not args.dry_run and (not up.SUPABASE_URL_PATTERN.match(base_url) or not secret):
         sys.exit("Set SUPABASE_URL (https://<project-ref>.supabase.co) and SUPABASE_SECRET_KEY in .env (docs/CREDENTIALS.md).")
     base_url = base_url or "https://<project-ref>.supabase.co"
-    upload_args = argparse.Namespace(dry_run=args.dry_run, cache_control=up.DEFAULT_CACHE_CONTROL)
+    upload_args = argparse.Namespace(dry_run=args.dry_run, cache_control=up.DEFAULT_CACHE_CONTROL, target=target, r2=getattr(args, "r2", None))
     approved = [r for r in batch["rows"] if r.get("status") in ("approved", "loaded")]
     if not approved:
         sys.exit("No approved rows. Review review.md, then run approve.")
@@ -822,6 +825,7 @@ def main():
     p.add_argument("--by", default="owner")
     p = add("load", cmd_load)
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--target", choices=("supabase", "r2"), default="supabase", help="r2 after the P6-07 move (R2_* in .env)")
     add("starters", cmd_starters)
     args = parser.parse_args()
     args.batch_dir = args.batch_dir.resolve()
