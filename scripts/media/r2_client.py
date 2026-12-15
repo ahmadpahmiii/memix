@@ -7,10 +7,10 @@ Write on the media bucket is enough. It never deletes or overwrites by itself: c
 
 Why no boto3: every script in scripts/media/ runs on a bare Python 3.9+ with no pip install, and the owner's Mac has to run
 them without setting up an environment. boto3 is maintained and would work too; signing five request types by hand is about
-80 lines and is checked against a local S3-compatible server (moto) in the P6-07a hand checks.
+80 lines and was checked in P6-07a against a local S3-compatible server (moto, pip install "moto[server]"): copy, resume, tamper, header drift and --deep cases (recorded in the P6-07a commit messages).
 
 Credentials come from the repo's .env file only (never the process environment, never arguments), and are never printed:
-R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_PUBLIC_BASE_URL (checks only).
+R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_PUBLIC_BASE_URL (a note only: no script reads it).
 R2_ENDPOINT is optional and only accepted for http://127.0.0.1 or http://localhost, so a test server can stand in for R2.
 """
 import datetime

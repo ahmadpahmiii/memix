@@ -101,3 +101,4 @@ content/intake/*/files/
 !content/intake/fixtures-broken-manifest/files/
 !content/intake/_template/files/
 r2-migration-report*.json
+listing*.json

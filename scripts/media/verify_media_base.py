@@ -82,8 +82,10 @@ def main():
     base = args.base_url.strip().rstrip("/")
     parts = urllib.parse.urlsplit(base)
     local = parts.hostname in ("127.0.0.1", "localhost")
-    if parts.scheme != "https" and not (parts.scheme == "http" and local) or not parts.netloc:
+    if not ((parts.scheme == "https" or (parts.scheme == "http" and local)) and parts.hostname):
         sys.exit("The base URL must be an https address (the app refuses cleartext).")
+    if parts.username or parts.password or parts.query or parts.fragment or "@" in parts.netloc:
+        sys.exit("The base URL must not carry credentials, a query or a fragment.")
 
     if args.listing:
         bucket, catalog = migrate.read_listing(args.listing)

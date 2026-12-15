@@ -13,14 +13,19 @@ What it does
     copied      in both: copied
     missing     in the catalog, not in the bucket: reported, never invented (the run exits 1)
     orphans     in the bucket, in no row: listed and not copied, unless --include-orphans
-- Copies each file with the SAME key, the Content-Type the bucket serves, and `Cache-Control: public, max-age=31536000, immutable`
+- Copies each file with the SAME key, the Content-Type Storage lists for it, and `Cache-Control: public, max-age=31536000, immutable`
   (keys are immutable: a changed file has a new key). The SHA-256 is stored as the object metadata x-amz-meta-sha256.
 - Verifies each copy: bytes received equal the size in the listing, the R2 ETag equals the MD5 of the bytes sent, and a HEAD
-  shows the same size, Content-Type and Cache-Control. A key already in R2 is skipped after the same HEAD check; a key present
-  with another size is reported as a mismatch and is never overwritten. So an interrupted run is simply run again.
-- --fix-headers: rewrites a present key whose Content-Type or Cache-Control drifted (same bytes, so it is safe).
+  shows the same size, Content-Type and Cache-Control. A key already in R2 is skipped after a HEAD check of size (and header drift is
+  reported); a key present with another SIZE is reported as a mismatch and never overwritten. Same-size different content is only
+  caught by --deep. So an interrupted run is simply run again.
+- --deep: for every key already in R2 it downloads BOTH sides and compares SHA-256 (the stored metadata is ignored).
+- --fix-headers: rewrites a present key whose Content-Type or Cache-Control drifted, only after the R2 bytes hash equal to the source.
+- Content-Type written: the type listed by Storage, else the extension's, else the served header; compared without any charset suffix.
+- Bucket-only keys that do not look like catalog keys (.emptyFolderPlaceholder) are listed as skippedOdd and never fail the run;
+  a catalog key of a bad shape does (refused).
 - Writes a JSON report (--report, default r2-migration-report.json, gitignored): counts, bytes, mismatches, missing, orphans.
-  Exit 0 only when nothing is missing, mismatched or failed.
+  Exit 0 only when nothing is missing, mismatched, failed or refused.
 
 Rules
 - Credentials come from .env only (SUPABASE_URL, SUPABASE_SECRET_KEY for the listing; R2_* for the copy) and are never printed.
@@ -133,18 +138,29 @@ def read_listing(path):
 
 # ---------------------------------------------------------------- planning
 
+def base_type(value):
+    return (value or "").split(";")[0].strip().lower()
+
+
 def content_type_of(key, listed):
-    return listed.get("content_type") or up.CONTENT_TYPES.get(Path(key).suffix.lower())
+    """The type to write: the listed one, else the extension's; the served header only when neither is known (see copy_one)."""
+    return base_type(listed.get("content_type")) or up.CONTENT_TYPES.get(Path(key).suffix.lower())
+
+
+def key_is_ok(key):
+    """The intake key rule without sys.exit: fullmatch, no '..', '//', '/./' or trailing '/'."""
+    return bool(up.KEY_PATTERN.fullmatch(key)) and ".." not in key and "//" not in key and "/./" not in key and not key.endswith("/")
 
 
 def reconcile(bucket, catalog, include_orphans):
-    """(to_copy, missing, orphans, refused): sorted lists of keys; refused are keys the intake key rule would not accept."""
-    refused = sorted(k for k in set(bucket) | set(catalog) if not up.KEY_PATTERN.match(k) or ".." in k or "//" in k)
-    ok = lambda k: k not in refused
-    missing = sorted(k for k in catalog if k not in bucket and ok(k))
-    orphans = sorted(k for k in bucket if k not in catalog and ok(k))
-    to_copy = sorted(k for k in bucket if ok(k) and (k in catalog or include_orphans))
-    return to_copy, missing, orphans, refused
+    """(to_copy, missing, orphans, refused, skipped_odd). refused: catalog keys the key rule rejects (fails the run).
+    skipped_odd: bucket-only keys the rule rejects, such as .emptyFolderPlaceholder (reported, never copied, no effect on the exit code)."""
+    refused = sorted(k for k in catalog if not key_is_ok(k))
+    skipped_odd = sorted(k for k in bucket if k not in catalog and not key_is_ok(k))
+    missing = sorted(k for k in catalog if k not in bucket and key_is_ok(k))
+    orphans = sorted(k for k in bucket if k not in catalog and key_is_ok(k))
+    to_copy = sorted(k for k in bucket if key_is_ok(k) and (k in catalog or include_orphans))
+    return to_copy, missing, orphans, refused, skipped_odd
 
 
 # ---------------------------------------------------------------- the copy
@@ -164,38 +180,41 @@ def copy_one(key, listed, client, base_url, args, report):
         if size is not None and existing["size"] != size:
             report["mismatches"].append({"key": key, "problem": f"already in R2 with {existing['size']} bytes, source has {size}; not overwritten"})
             return
-        drift = existing["content_type"] != expected_type or existing["cache_control"] != CACHE_CONTROL
+        drift = base_type(existing["content_type"]) != expected_type or existing["cache_control"] != CACHE_CONTROL
+        if args.deep:  # real bytes on both sides, never the stored metadata
+            data, _, error = fetch_source(base_url, key)
+            if error or hashlib.sha256(data).hexdigest() != hashlib.sha256(client.get(key)).hexdigest():
+                report["mismatches"].append({"key": key, "problem": error or "SHA-256 differs between Supabase Storage and R2"})
+                return
         if drift and args.fix_headers:
-            pass  # fall through and rewrite the same bytes with the right headers
+            data, _, error = fetch_source(base_url, key)  # same bytes: a rewrite only fixes the headers
+            same = not error and (existing["sha256"] or hashlib.sha256(client.get(key)).hexdigest()) == hashlib.sha256(data).hexdigest()
+            if not same:
+                report["mismatches"].append({"key": key, "problem": error or "content differs from the source; headers not rewritten"})
+                return
         else:
             if drift:
                 report["headerDrift"].append({"key": key, "contentType": existing["content_type"], "cacheControl": existing["cache_control"]})
-            if args.deep:
-                data, _, error = fetch_source(base_url, key)
-                if error or hashlib.sha256(data).hexdigest() != (existing["sha256"] or hashlib.sha256(client.get(key)).hexdigest()):
-                    report["mismatches"].append({"key": key, "problem": error or "SHA-256 differs between Supabase Storage and R2"})
-                    return
             report["skipped"] += 1
             return
-    data, served_type, error = fetch_source(base_url, key)
-    if error:
-        report["failed"].append({"key": key, "problem": error})
-        return
+    else:
+        data, served_type, error = fetch_source(base_url, key)
+        if error:
+            report["failed"].append({"key": key, "problem": error})
+            return
     if size is not None and len(data) != size:
         report["mismatches"].append({"key": key, "problem": f"downloaded {len(data)} bytes, the listing says {size}"})
         return
-    content_type = served_type or expected_type
-    if not content_type or (content_type.split(";")[0] == "application/octet-stream" and expected_type):
-        content_type = expected_type
+    content_type = expected_type or (base_type(served_type) if base_type(served_type) != "application/octet-stream" else None)
     if not content_type:
-        report["failed"].append({"key": key, "problem": "no Content-Type from the bucket and none known for the extension"})
+        report["failed"].append({"key": key, "problem": "no Content-Type listed, none for the extension, none served"})
         return
     etag = client.put(key, data, content_type, CACHE_CONTROL)
-    if etag and "-" not in etag and etag != hashlib.md5(data).hexdigest():
-        report["mismatches"].append({"key": key, "problem": "R2 ETag differs from the MD5 of the bytes sent"})
+    if not etag or ("-" not in etag and etag != hashlib.md5(data).hexdigest()):
+        report["mismatches"].append({"key": key, "problem": "R2 ETag is empty or differs from the MD5 of the bytes sent"})
         return
     after = client.head(key)
-    if after is None or after["size"] != len(data) or after["content_type"] != content_type or after["cache_control"] != CACHE_CONTROL:
+    if after is None or after["size"] != len(data) or base_type(after["content_type"]) != content_type or after["cache_control"] != CACHE_CONTROL:
         report["mismatches"].append({"key": key, "problem": f"after the copy R2 answers {after}"})
         return
     report["copied"] += 1
@@ -206,7 +225,7 @@ def copy_one(key, listed, client, base_url, args, report):
 
 def new_report():
     return {"copied": 0, "skipped": 0, "bytesCopied": 0, "mismatches": [], "failed": [], "headerDrift": [], "missing": [], "orphans": [],
-            "refused": [], "planned": 0, "bytesPlanned": 0, "interrupted": False}
+            "refused": [], "skippedOdd": [], "planned": 0, "bytesPlanned": 0, "interrupted": False}
 
 
 def write_report(report, path):
@@ -217,11 +236,13 @@ def print_summary(report, dry_run):
     print(f"\n{'DRY RUN, no network: ' if dry_run else ''}"
           + (f"{report['planned']} files ({report['bytesPlanned']} bytes) would be checked and copied if absent"
              if dry_run else f"copied {report['copied']} ({report['bytesCopied']} bytes), already there {report['skipped']}")
-          + f"; missing {len(report['missing'])}, orphans {len(report['orphans'])}, refused keys {len(report['refused'])}"
+          + f"; missing {len(report['missing'])}, orphans {len(report['orphans'])}, refused keys {len(report['refused'])}, odd bucket-only keys skipped {len(report['skippedOdd'])}"
           + f", mismatches {len(report['mismatches'])}, failed {len(report['failed'])}, header drift {len(report['headerDrift'])}")
     for label in ("missing", "refused", "mismatches", "failed", "headerDrift"):
         for item in report[label][:20]:
             print(f"  {label}: {item}")
+    for key in report["skippedOdd"][:20]:
+        print(f"  skipped (bucket-only, not a catalog key shape): {key}")
     for key in report["orphans"][:20]:
         print(f"  orphan (in the bucket, in no catalog row): {key}")
 
@@ -259,10 +280,10 @@ def main():
             if not up.SUPABASE_URL_PATTERN.match(base_url):
                 sys.exit("Set SUPABASE_URL in .env (the files are fetched from its public Storage URL).")
 
-    to_copy, missing, orphans, refused = reconcile(bucket, catalog, args.include_orphans)
-    report.update(missing=[{"key": k, "usedBy": catalog[k]} for k in missing], orphans=orphans, refused=refused)
+    to_copy, missing, orphans, refused, skipped_odd = reconcile(bucket, catalog, args.include_orphans)
+    report.update(missing=[{"key": k, "usedBy": catalog[k]} for k in missing], orphans=orphans, refused=refused, skippedOdd=skipped_odd)
     print(f"bucket {len(bucket)} objects, catalog {len(catalog)} keys: {len(to_copy)} to copy, {len(missing)} missing, "
-          f"{len(orphans)} orphans{' (copied)' if args.include_orphans else ' (left)'}, {len(refused)} refused")
+          f"{len(orphans)} orphans{' (copied)' if args.include_orphans else ' (left)'}, {len(refused)} refused, {len(skipped_odd)} odd bucket-only keys skipped")
 
     if args.dry_run:
         for key in to_copy:
