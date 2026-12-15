@@ -23,7 +23,7 @@ Nothing here has run on a device yet: P6-02a was built in a cloud checkout with 
 ./gradlew :androidApp:generateBaselineProfile
 ```
 
-It builds the `nonMinifiedRelease` variant, runs `BaselineProfileGenerator` on the phone (cold start to Home, Templates tab, Create sheet, editor timeline scroll, sound picker, Export sheet) and writes `androidApp/src/main/generated/baselineProfiles/baseline-prof.txt` and `startup-prof.txt`.
+It builds the `nonMinifiedRelease` variant and runs `BaselineProfileGenerator` on the phone: `generateStartup` (start to Home only, the startup profile R8 uses for dex layout) and `generate` (cold start to Home, Templates tab, Create sheet, editor timeline scroll, sound picker, Export sheet) and writes `androidApp/src/main/generated/baselineProfiles/baseline-prof.txt` and `startup-prof.txt`.
 
 - Check the file is not tiny: `wc -l androidApp/src/main/generated/baselineProfiles/baseline-prof.txt` should be several thousand lines. A few hundred means a journey was skipped; read `adb logcat -d -s MemixJourneys`.
 - Commit both generated files. They contain class and method names only, no secrets.
@@ -31,17 +31,17 @@ It builds the `nonMinifiedRelease` variant, runs `BaselineProfileGenerator` on t
 
 ### 2. Cold start, before and after
 
-Before = no profile (`CompilationMode.None`), after = profile (`Partial`). Both come from one run:
+Before = `CompilationMode.None` (nothing compiled ahead of time), after = `Partial` with the profile. Both come from one run on one install, so the numbers are comparable (the hand-written starter profile ships in every build, so two installs would not show the difference):
 
 ```bash
 ./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.memix.baselineprofile.StartupBenchmark
 ```
 
-Read `timeToInitialDisplayMs` (min, median, max) for `coldStartNone` and `coldStartWithProfile` in the console and in `baselineprofile/build/outputs/connected_android_test_additional_output/`. Target: cold start to Home **under 1.5 s**. Cross-check one by hand, because the benchmark and `am start` count slightly differently:
+Read `timeToInitialDisplayMs` (min, median, max) for `coldStartNone` and `coldStartWithProfile` in the console and in `baselineprofile/build/outputs/connected_android_test_additional_output/`. The "with profile" runs use whichever profile the installed build carries, so run this after step 1 is committed and the benchmark build was rebuilt. Target: cold start to Home **under 1.5 s**. As a cross-check by hand, which counts slightly differently:
 ```bash
 for i in 1 2 3 4 5; do adb shell am force-stop app.memix; adb shell am start -W -n app.memix/.android.MainActivity | grep TotalTime; done
 ```
-Run the five once with the profile-less build and once with the profile build (`:androidApp:installBenchmark` is profile-less until step 1 is committed; `installBenchmarkRelease` carries it) and note the medians.
+Use the `benchmarkRelease` install the benchmark run leaves on the phone and note the median.
 
 ### 3. Perfetto traces (30 fps preview, 60 fps timeline, 100 ms edits)
 

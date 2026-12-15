@@ -83,6 +83,7 @@ Six agents in `.claude/agents/`: five role agents plus the `security-reviewer`. 
 - The project has **no automated tests**: no unit, UI, screenshot or golden-frame tests. Don't write them or ask for them.
 - Every push to a phase branch and every PR builds Android, runs lint and compiles the iOS framework in CI.
 - Every ticket is run by hand on an emulator or phone. The ticket's commit message lists what was checked and measured; screenshots of UI states go in `docs/ux/reviews/<ID>/`.
+- The `:baselineprofile` module (P6-02a) is a PM-approved profiling tool: it records the Baseline Profile and prints benchmark numbers on a device, has no assertions and is not a test suite.
 - New effects get a reference render in `docs/qa/references/` for visual comparison and iOS parity.
 - **Definition of done:**
   - CI green

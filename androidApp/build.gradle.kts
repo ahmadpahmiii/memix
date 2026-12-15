@@ -61,7 +61,8 @@ android {
     }
     // The Baseline Profile plugin adds two build types next to ours (P6-02a): nonMinifiedRelease (release code without R8, which
     // the generator records) and benchmarkRelease (release code with R8 and the profile, which the macrobenchmarks measure).
-    // Both need the hand-check hooks the journeys open scenes with, so they read the same src/benchmark files as `benchmark`.
+    // Both need the hand-check hooks the journeys open scenes with, so they read the same src/benchmark res and manifest as `benchmark`
+    // (the fixture template assets of src/debug/assets are not shared; the editor journeys use the debug media pushed to files/).
     sourceSets.configureEach {
         if (name == "nonMinifiedRelease" || name == "benchmarkRelease") {
             res.directories.add("src/benchmark/res")
@@ -94,6 +95,9 @@ baselineProfile {
     automaticGenerationDuringBuild = false
     saveInSrc = true
     mergeIntoMain = true
+    // The startup profile (the generateStartup journey) lays the dex out for faster cold starts. Off unless set (the plugin leaves AGP's
+    // experimental R8 startup-optimization switch alone); verified in the plugin 1.5.0 bytecode.
+    dexLayoutOptimization = true
 }
 
 // Build-time values from local.properties (not committed), or empty. Read as a file provider so the configuration cache

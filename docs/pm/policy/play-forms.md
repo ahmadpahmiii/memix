@@ -128,6 +128,7 @@ Expected result: a low teen-type rating in most regions (for example ESRB Teen o
 **F1. Keep ages 13 to 15 in the target audience?**
 - *Problem:* the PRD says 13+. In some EEA countries the age of digital consent is 14 to 16, but Memix can't tell a user's age (no age gate) and tells Google's consent SDK that nobody is under that age (`setTagForUnderAgeOfConsent(false)`, §2.4). Ads are also requested with no maximum ad content rating (§2.4), so a 13-year-old can be served ads rated for adults.
 - *Considerations:* 13 to 15 is a large part of a meme app's audience. Dropping it in Play doesn't stop younger teens from installing (Play targets marketing and review, not access). An age question at first launch adds a screen and friction, and an answer people can lie to. A maximum ad content rating is a one-line code change or an AdMob console setting and costs a little ad revenue.
+- Built in WIP P6-02a review fixes (max ad content rating Teen in `AndroidAds`).
 - **A (recommended):** keep 13+, and set the maximum ad content rating to Teen (in the AdMob console, or one `RequestConfiguration` line in code); ask the legal check (decision 2) whether the EEA under-16 consent age needs more.
 - B: target 16+ only in Play and the PRD (simpler legal posture, smaller marketing audience; the app is still installable by younger users).
 - C: add an age question at first launch and tag under-age users for consent and ads (most protective; a new screen and a small ticket).

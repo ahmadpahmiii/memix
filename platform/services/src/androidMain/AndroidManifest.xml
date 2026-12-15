@@ -48,6 +48,9 @@
             android:enabled="true"
             android:exported="true"
             android:readPermission="com.whatsapp.sticker.READ" />
+        <!-- Both types are needed: mediaProcessing exists only from Android 15 (API 35), and the service starts with dataSync on API 29 to 34
+             (Android 14 refuses a type the manifest doesn't declare). Both mean the same video export. See TECHNICAL_DESIGN -> Ads and consent
+             (P6-05a F7) for the Play declaration wording. -->
         <service
             android:name="app.memix.platform.services.ExportForegroundService"
             android:exported="false"

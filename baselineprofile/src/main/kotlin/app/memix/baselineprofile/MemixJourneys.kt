@@ -1,12 +1,12 @@
 package app.memix.baselineprofile
 
 import android.content.Intent
-import android.os.SystemClock
 import android.util.Log
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
 import androidx.test.uiautomator.Direction
 
 /**
@@ -27,40 +27,42 @@ internal object MemixJourneys {
     private const val SCREEN_TIMEOUT_MS = 15_000L
     private const val SWIPE_PERCENT = 0.8f
     private const val SWIPE_STEPS = 20
-    private const val POLL_MS = 250L
     private const val SWIPES_PER_DIRECTION = 3
 
     val targetPackage: String
         get() = InstrumentationRegistry.getArguments().getString("targetAppId") ?: "app.memix"
 
     /** Cold or warm start to the Home tab. */
-    fun MacrobenchmarkScope.startToHome() {
+    fun MacrobenchmarkScope.startToHome(): Boolean {
         pressHome()
         startActivityAndWait()
-        if (!waitForLabel("Home")) Log.w(TAG, "Home never showed; is the first-run Region sheet or the consent form in the way?")
+        // The hero is on Home only; the "Home" tab label is on screen whatever the screen.
+        val shown = waitForText("Make a meme")
+        if (!shown) skip("Home (is the first-run Region sheet or the consent form in the way?)")
+        return shown
     }
 
     /** Open the Templates tab with the app's own tab hook, then scroll its list. */
     fun MacrobenchmarkScope.openTemplatesTab() {
         launchWithExtra(TEMPLATES_EXTRA, "list")
-        if (!waitForLabel("Templates")) return skip("Templates tab")
+        if (!waitForText("Photo")) return skip("Templates tab") // the Video / Photo switch is on Templates only
         device.waitForIdle()
         scrollListDown()
     }
 
     /** The Create sheet's entry cards, which lead to the media picker (a system screen the journeys do not enter). */
     fun MacrobenchmarkScope.openCreateSheet() {
-        startToHome()
+        if (!startToHome()) return
         val create = findLabelled("Create") ?: return skip("Create button")
         create.click()
-        if (!waitForLabel("Video meme")) return skip("Create sheet")
+        if (!waitForText("Pick videos and photos")) return skip("Create sheet")
         device.pressBack()
     }
 
     /** Open the video editor on the hand-check timeline scene and wait for its timeline. Returns whether it showed. */
     fun MacrobenchmarkScope.openEditorScene(): Boolean {
         launchWithExtra(SCENE_EXTRA, EDITOR_SCENE)
-        val shown = waitForLabel("Timeline")
+        val shown = waitForDesc("Timeline")
         if (!shown) skip("editor scene $EDITOR_SCENE (push the debug media first)")
         return shown
     }
@@ -79,7 +81,7 @@ internal object MemixJourneys {
         if (!openEditorScene()) return
         val add = findLabelled("Add a meme sound") ?: return skip("Add a meme sound row")
         add.click()
-        if (!waitForLabel("Meme sounds")) return skip("sound picker")
+        if (!waitForText("Meme sounds")) return skip("sound picker")
         device.waitForIdle()
         scrollListDown()
         device.pressBack()
@@ -90,7 +92,7 @@ internal object MemixJourneys {
         if (!openEditorScene()) return
         val export = findLabelled("Export") ?: return skip("Export button")
         export.click()
-        if (!waitForLabel("Export video")) return skip("Export sheet")
+        if (!waitForText("Export video")) return skip("Export sheet") // the editor's own button reads "Export"
         device.waitForIdle()
         device.pressBack()
     }
@@ -104,14 +106,9 @@ internal object MemixJourneys {
         startActivityAndWait(intent)
     }
 
-    private fun MacrobenchmarkScope.waitForLabel(label: String): Boolean {
-        val deadlineMs = SystemClock.elapsedRealtime() + SCREEN_TIMEOUT_MS
-        while (SystemClock.elapsedRealtime() < deadlineMs) {
-            if (findLabelled(label) != null) return true
-            SystemClock.sleep(POLL_MS)
-        }
-        return false
-    }
+    private fun MacrobenchmarkScope.waitForText(text: String): Boolean = device.wait(Until.hasObject(By.text(text)), SCREEN_TIMEOUT_MS)
+
+    private fun MacrobenchmarkScope.waitForDesc(description: String): Boolean = device.wait(Until.hasObject(By.desc(description)), SCREEN_TIMEOUT_MS)
 
     /** Compose shows a Text as the node's text and a semantics contentDescription as its description; accept either. */
     private fun MacrobenchmarkScope.findLabelled(label: String): UiObject2? =

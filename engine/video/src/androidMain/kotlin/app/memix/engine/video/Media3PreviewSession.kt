@@ -530,6 +530,7 @@ internal class Media3PreviewSession(
         mutablePlayer.value?.release()
         mutablePlayer.value = null
         reversedClips.release(this)
+        showTiming.close()
     }
 
     // Runs on ioDispatcher.

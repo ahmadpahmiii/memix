@@ -8,6 +8,7 @@ import app.memix.core.domain.consent.RewardedOutcome
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.RequestConfiguration
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.gms.ads.rewarded.RewardedAd
@@ -49,6 +50,9 @@ internal class AndroidAds(
         lock.withLock {
             if (initialized) return
             // Google asks for a background thread: the first start reads files and spins up the SDK's own threads.
+            // Teen at most (P6-05a F1), set before the first request. The child-directed and under-age tags stay unspecified: nobody under 13
+            // is the audience and the consent layer already carries the under-age answer.
+            MobileAds.setRequestConfiguration(RequestConfiguration.Builder().setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_T).build())
             withContext(ioDispatcher) {
                 suspendCancellableCoroutine { continuation ->
                     logger.debug(TAG, "MobileAds.initialize (consent allows ad requests)")

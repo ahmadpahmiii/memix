@@ -89,7 +89,6 @@ internal class Media3VideoEngine(
         settings: ExportSettings,
         onProgress: (Float) -> Unit,
     ): ExportOutcome {
-        // One export runs at a time (ExportVideoUseCase), so one cookie is enough. Perfetto shows the whole export under this name.
         Trace.beginAsyncSection(EXPORT_TRACE_NAME, EXPORT_TRACE_COOKIE)
         try {
             return when (val planned = CompositionPlanner.plan(project, videoDecoderBudget = withContext(ioDispatcher) { decoderBudget.videoDecoders })) {
@@ -241,12 +240,13 @@ internal class Media3VideoEngine(
 
         // The first part of an export's progress when reversed copies had to be made (P4-10); the rest is the render.
         const val COPIES_SHARE = 0.3f
-        const val EXPORT_TRACE_NAME = "Memix.export"
-        const val EXPORT_TRACE_COOKIE = 1
         private val exportOwner = Any()
         const val MICROS_PER_MILLI = 1_000L
         const val MICROS_PER_SECOND = 1_000_000L
         const val CONTAINER_ALLOWANCE = 1.05
         const val BITS_PER_BYTE = 8
+        // Perfetto name of the whole export; one export runs at a time, so one cookie is enough.
+        const val EXPORT_TRACE_NAME = "Memix.export"
+        const val EXPORT_TRACE_COOKIE = 1
     }
 }

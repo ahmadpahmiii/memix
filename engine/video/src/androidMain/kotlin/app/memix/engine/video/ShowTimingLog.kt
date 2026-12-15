@@ -2,6 +2,7 @@ package app.memix.engine.video
 
 import android.os.SystemClock
 import android.os.Trace
+import java.util.concurrent.atomic.AtomicInteger
 import app.memix.core.domain.Logger
 
 /**
@@ -23,6 +24,8 @@ internal class ShowTimingLog(private val logger: Logger) {
         EDIT("Edit shown", "rebuild", "Memix.editShown"),
     }
 
+    // A cookie of its own, so two previews alive at once (an editor opening while another closes) never share a trace slice.
+    private val traceCookie = nextTraceCookie.incrementAndGet()
     private var change: Change? = null
     private var startedAtMs = 0L
     private var compositionSetAtMs = NOT_YET
@@ -30,7 +33,7 @@ internal class ShowTimingLog(private val logger: Logger) {
     fun start(change: Change) {
         this.change?.let(::endTraceSection)
         this.change = change
-        Trace.beginAsyncSection(change.traceName, TRACE_COOKIE)
+        Trace.beginAsyncSection(change.traceName, traceCookie)
         startedAtMs = SystemClock.elapsedRealtime()
         compositionSetAtMs = NOT_YET
     }
@@ -65,11 +68,17 @@ internal class ShowTimingLog(private val logger: Logger) {
         endTraceSection(shown)
     }
 
-    private fun endTraceSection(ended: Change) = Trace.endAsyncSection(ended.traceName, TRACE_COOKIE)
+    /** Ends a trace section still running when the preview is released. */
+    fun close() {
+        change?.let(::endTraceSection)
+        change = null
+    }
+
+    private fun endTraceSection(ended: Change) = Trace.endAsyncSection(ended.traceName, traceCookie)
 
     private companion object {
         const val TAG = "MemixPreview"
         const val NOT_YET = -1L
-        const val TRACE_COOKIE = 1
+        val nextTraceCookie = AtomicInteger()
     }
 }

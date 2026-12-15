@@ -24,12 +24,15 @@ class BaselineProfileGenerator {
     @get:Rule
     val rule = BaselineProfileRule()
 
+    /** Only the start to Home: the startup profile R8 uses to lay the dex out, so it must stay small. */
     @Test
-    fun generate() = rule.collect(
-        packageName = targetPackage,
-        // The startup journey is also written to the startup profile, which R8 uses to lay the dex out for faster cold starts.
-        includeInStartupProfile = true,
-    ) {
+    fun generateStartup() = rule.collect(packageName = targetPackage, includeInStartupProfile = true) {
+        startToHome()
+    }
+
+    /** Every critical journey, for the baseline profile ART compiles ahead of time (not part of the startup profile). */
+    @Test
+    fun generate() = rule.collect(packageName = targetPackage, includeInStartupProfile = false) {
         startToHome()
         openTemplatesTab()
         openCreateSheet()
