@@ -38,7 +38,7 @@ class PhotoExportedViewModel(
             PhotoExportedIntent.Done -> leave(ExportExit.HOME)
             PhotoExportedIntent.MakeAnother -> leave(ExportExit.MAKE_ANOTHER)
             is PhotoExportedIntent.ShareTo -> shareResult(intent.target, intent.chooserTitle)
-            PhotoExportedIntent.RefreshShareTargets -> savedFile()?.let(shareRow::refresh)
+            PhotoExportedIntent.RefreshShareTargets -> savedFile()?.let { shareRow.refresh(it, afterResume = true) }
         }
     }
 

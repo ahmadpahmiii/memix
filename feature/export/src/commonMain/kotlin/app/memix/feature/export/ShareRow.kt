@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -25,6 +26,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
+import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collectionInfo
@@ -80,8 +83,13 @@ internal fun ShareRow(row: ShareRowUi, onShare: (ShareTarget) -> Unit, modifier:
             Modifier.semantics { heading() },
             color = MemixColors.textSecondary,
         )
+        // Only tiles missing from the first answer fade in (an app installed while the screen was away); the first display needs no fade.
+        val firstTargets = remember { row.tiles.map { it.target }.toSet() }
         ShareGrid(Modifier.semantics { collectionInfo = CollectionInfo(rowCount = row.tiles.size, columnCount = 1) }) {
-            for (tile in row.tiles) ShareTile(tile, onClick = { onShare(tile.target) })
+            // Keyed by target, so a tile that appears or leaves never hands its icon or fade to a neighbour.
+            row.tiles.forEachIndexed { index, tile ->
+                key(tile.target) { ShareTile(tile, index, fadesIn = tile.target !in firstTargets, onClick = { onShare(tile.target) }) }
+            }
         }
     }
 }
@@ -116,11 +124,11 @@ private fun targetDescription(target: ShareTarget): String = when (target) {
 // One tile: pressed `hairline`, the icon centered in a 32 dp slot above the name. A tile fades in when it first appears (a target installed
 // while the screen was away), and its description contains the visible name (WCAG SC 2.5.3).
 @Composable
-private fun ShareTile(tile: ShareTileUi, onClick: () -> Unit) {
+private fun ShareTile(tile: ShareTileUi, index: Int, fadesIn: Boolean, onClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
     val fill = pressedColor(interactionSource, MemixColors.surfaceRaised, MemixColors.hairline)
-    val appeared = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { appeared.animateTo(1f, tween(MemixMotion.durationPress)) }
+    val appeared = remember { Animatable(if (fadesIn) 0f else 1f) }
+    LaunchedEffect(Unit) { if (fadesIn) appeared.animateTo(1f, tween(MemixMotion.durationPress)) }
     val description = targetDescription(tile.target)
     Column(
         Modifier
@@ -130,7 +138,10 @@ private fun ShareTile(tile: ShareTileUi, onClick: () -> Unit) {
             .clip(MemixShapes.radiusMd)
             .background(fill.value)
             .clickable(interactionSource, indication = null, role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = description }
+            .semantics(mergeDescendants = true) {
+                contentDescription = description
+                collectionItemInfo = CollectionItemInfo(rowIndex = index, rowSpan = 1, columnIndex = 0, columnSpan = 1)
+            }
             .padding(MemixSpacing.space2),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(MemixSpacing.space1, Alignment.CenterVertically),
@@ -140,26 +151,37 @@ private fun ShareTile(tile: ShareTileUi, onClick: () -> Unit) {
     }
 }
 
-// The app's own icon at `app-icon-size`, clipped to `radius-sm`; Gallery and More, and an icon that can't be read, show a 24 dp glyph in the same slot.
+// The app's own icon at `app-icon-size`, clipped to `radius-sm`. While it decodes the slot stays empty, so no glyph flashes; Gallery and More, and an
+// icon that can't be read, show a 24 dp glyph in the same slot.
 @Composable
 private fun TileIcon(tile: ShareTileUi) {
     val icon = rememberAppIcon(tile.iconPng)
     Box(Modifier.size(MemixSize.appIconSize), contentAlignment = Alignment.Center) {
-        val shown = icon
-        if (shown != null) {
-            Image(shown, contentDescription = null, modifier = Modifier.size(MemixSize.appIconSize).clip(MemixShapes.radiusSm))
-        } else {
-            val glyph = if (tile.target == ShareTarget.GALLERY) MemixIcons.Photo else MemixIcons.Share
-            Icon(glyph, contentDescription = null, tint = MemixColors.textSecondary)
+        when (icon) {
+            AppIcon.Decoding -> Unit
+            is AppIcon.Ready -> Image(icon.bitmap, contentDescription = null, modifier = Modifier.size(MemixSize.appIconSize).clip(MemixShapes.radiusSm))
+            AppIcon.None -> Icon(if (tile.target == ShareTarget.GALLERY) MemixIcons.Photo else MemixIcons.Share, contentDescription = null, tint = MemixColors.textSecondary)
         }
     }
 }
 
+private sealed interface AppIcon {
+    data object Decoding : AppIcon
+
+    data class Ready(val bitmap: ImageBitmap) : AppIcon
+
+    data object None : AppIcon
+}
+
 // Decoded off the main thread: a failed decode is the same as no icon.
 @Composable
-private fun rememberAppIcon(png: ByteArray?): ImageBitmap? {
-    val icon by produceState<ImageBitmap?>(null, png) {
-        value = if (png == null) null else withContext(Dispatchers.Default) { runCatching { png.decodeToImageBitmap() }.getOrNull() }
+private fun rememberAppIcon(png: ByteArray?): AppIcon {
+    val icon by produceState(if (png == null) AppIcon.None else AppIcon.Decoding, png) {
+        value = if (png == null) {
+            AppIcon.None
+        } else {
+            withContext(Dispatchers.Default) { runCatching { png.decodeToImageBitmap() }.getOrNull() }?.let { AppIcon.Ready(it) } ?: AppIcon.None
+        }
     }
     return icon
 }

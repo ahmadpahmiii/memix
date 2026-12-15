@@ -75,7 +75,7 @@ class ExportViewModel(
             ExportIntent.Done -> leave(ExportExit.HOME)
             ExportIntent.MakeAnother -> leave(ExportExit.MAKE_ANOTHER)
             is ExportIntent.ShareTo -> shareResult(intent.target, intent.chooserTitle)
-            ExportIntent.RefreshShareTargets -> savedFile()?.let(shareRow::refresh)
+            ExportIntent.RefreshShareTargets -> savedFile()?.let { shareRow.refresh(it, afterResume = true) }
             ExportIntent.ToggleResultPlayback -> resultPlayer?.togglePlayback()
             ExportIntent.LeftScreen -> resultPlayer?.pause()
             ExportIntent.TryAgain -> retry(lower = false)

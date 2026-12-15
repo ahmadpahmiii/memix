@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
@@ -25,8 +26,12 @@ import kotlinx.coroutines.withContext
  * installed when `queryIntentActivities` for that exact intent answers, which on Android 11+ needs the `<queries>` block of this
  * module's manifest (one `<package>` per name below, plus the SEND and VIEW signatures).
  */
-internal class AndroidSharer(private val context: Context, private val ioDispatcher: CoroutineDispatcher) : Sharer {
-    // Launcher icons by package and size: the Exported screen asks again on every resume, and an icon never changes meanwhile.
+internal class AndroidSharer(
+    private val context: Context,
+    private val currentActivity: CurrentActivity,
+    private val ioDispatcher: CoroutineDispatcher,
+) : Sharer {
+    // Launcher icons by package and size (never expire: a changed icon shows after the process restarts, at most a few KB each): the Exported screen asks again on every resume, and an icon never changes meanwhile.
     private val icons = ConcurrentHashMap<String, ByteArray>()
 
     override suspend fun installedTargets(mimeType: String, iconSizePx: Int): List<ShareOption> = withContext(ioDispatcher) {
@@ -44,8 +49,10 @@ internal class AndroidSharer(private val context: Context, private val ioDispatc
             // The app may have been removed since the screen last checked.
             else -> sendIntent(uri, file.mimeType).setPackage(withContext(ioDispatcher) { installedPackageOf(target, file.mimeType) } ?: return false)
         }
+        // From the activity in front, so the target opens in Memix's task like a normal share; NEW_TASK only when none is on screen.
+        val activity = currentActivity.resumedActivity ?: currentActivity.activity
         return try {
-            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            if (activity != null) activity.startActivity(intent) else context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             true
         } catch (e: ActivityNotFoundException) {
             false
@@ -61,11 +68,16 @@ internal class AndroidSharer(private val context: Context, private val ioDispatc
             queryActivities(probe).isNotEmpty()
         }
 
-    private fun queryActivities(intent: Intent) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        context.packageManager.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
-    } else {
-        @Suppress("DEPRECATION")
-        context.packageManager.queryIntentActivities(intent, 0)
+    // A dead package manager (DeadObjectException is a RuntimeException) must not crash the screen's scope: it counts as "not installed".
+    private fun queryActivities(intent: Intent): List<ResolveInfo> = try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.packageManager.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            context.packageManager.queryIntentActivities(intent, 0)
+        }
+    } catch (e: RuntimeException) {
+        emptyList()
     }
 
     private fun iconOf(packageName: String, sizePx: Int): ByteArray? {

@@ -31,7 +31,7 @@ sealed interface ShareNotice {
 
 /**
  * The share row's logic for both Exported screens (video and photo), so each ViewModel only says which file it has. [refresh] asks the
- * phone which targets answer (the screen calls it every time it resumes, so an app installed meanwhile appears); [open] launches a tile
+ * phone which targets answer (the screen asks every time it resumes, so an app installed meanwhile appears); [open] launches a tile
  * and reports a failure as a toast. [update] writes the row into the owner's state.
  */
 internal class ShareRowController(
@@ -44,10 +44,15 @@ internal class ShareRowController(
     private var noticeJob: Job? = null
     private var lastTap = TimeSource.Monotonic.markNow() - TAP_LOCKOUT
 
-    fun refresh(file: SharedFile) {
+    // Apps that failed to open since the screen last resumed: a check in between must not bring their tile back.
+    private val failedTargets = mutableSetOf<ShareTarget>()
+
+    /** Asks the phone again. [afterResume] is the screen coming back to the front: apps that failed before get another chance. */
+    fun refresh(file: SharedFile, afterResume: Boolean = false) {
+        if (afterResume) failedTargets.clear()
         refreshJob?.cancel()
         refreshJob = scope.launch {
-            val options = listOptions(file, ICON_PX)
+            val options = listOptions(file, ICON_PX).filterNot { it.target in failedTargets }
             update { it.copy(tiles = options.map { option -> ShareTileUi(option.target, option.iconPng) }) }
         }
     }
@@ -66,6 +71,7 @@ internal class ShareRowController(
     private fun showFailure(target: ShareTarget) {
         when {
             target.isApp -> {
+                failedTargets += target
                 update { row -> row.copy(tiles = row.tiles.filterNot { it.target == target }) }
                 showNotice(ShareNotice.AppFailed(target))
             }

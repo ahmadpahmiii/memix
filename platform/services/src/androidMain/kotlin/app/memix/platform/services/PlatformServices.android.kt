@@ -63,7 +63,7 @@ actual val platformServicesModule = module {
     single<MediaInspector> { AndroidMediaInspector(androidContext(), Dispatchers.IO, get()) }
     single<SoundLibrary> { BundledSoundLibrary(get(), get(), Dispatchers.IO) }
     single<ExportForeground> { AndroidExportForeground(androidContext(), get()) }
-    single<Sharer> { AndroidSharer(androidContext(), Dispatchers.IO) }
+    single<Sharer> { AndroidSharer(androidContext(), get(), Dispatchers.IO) }
     single<PictureClipboard> { AndroidPictureClipboard(androidContext()) }
     single<AppExitReasons> { AndroidAppExitReasons(androidContext(), Dispatchers.IO) }
     single<LocalCalendar> { AndroidLocalCalendar() }

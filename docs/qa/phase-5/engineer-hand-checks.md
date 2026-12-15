@@ -366,6 +366,12 @@ Build `:androidApp:installDebug` (debug logger prints `share_target` in logcat, 
 ### 11. Leak and speed
 - Open and leave the Exported screen five times: LeakCanary quiet. The row appears with the result (no visible jump after reveal).
 
+### 12. Designer's device states (REVIEW.md)
+- Real icons, no share-glyph flash on app tiles while they load.
+- Uninstall one app and return: the others keep their order and the right icons; a failed launch hides that tile until the next resume.
+- One pass at about 130% font as well as 200%: 2 columns, labels whole, footer reachable.
+- Reveal of the row after export: no visible jump of the footer.
+
 ### Known limits
 - The row is empty for the first few milliseconds while the phone is asked; it is asked as soon as the file is saved, so it is normally ready before the result shows.
 - A failed More launch shows no toast.
