@@ -254,7 +254,7 @@ watermark_done_title,Shared (both editors),P5-02-rewarded-watermark-row,No water
 watermark_done_title_photo,Shared (both editors),P5-02-rewarded-watermark-row,No watermark on this picture,इस तस्वीर पर कोई वॉटरमार्क नहीं,36,31,,docs/ux/reviews/P5-02/
 watermark_done_body,Shared (both editors),P5-02-rewarded-watermark-row,Only this time. Your next export has it again.,सिर्फ़ इस बार। अगले एक्सपोर्ट में यह फिर आएगा।,56,46,,docs/ux/reviews/P5-02/
 watermark_early,Shared (both editors),P5-02-rewarded-watermark-row,"The ad ended early, so the watermark stays. Watch the whole ad to remove it.","विज्ञापन बीच में बंद हुआ, इसलिए वॉटरमार्क रहेगा। इसे हटाने के लिए पूरा विज्ञापन देखें।",90,86,,docs/ux/reviews/P5-02/
-watermark_nofill,Shared (both editors),P5-02-rewarded-watermark-row,"No ad is available right now. Try again in a minute, or export with the watermark.","अभी कोई विज्ञापन नहीं है। एक मिनट बाद फिर कोशिश करें, या वॉटरमार्क के साथ एक्सपोर्ट करें।",90,89,"Known fix: H22, H23",docs/ux/reviews/P5-02/
+watermark_nofill,Shared (both editors),P5-02-rewarded-watermark-row,"No ad is available right now. Try again in a minute, or export with the watermark.","अभी कोई विज्ञापन नहीं है। एक मिनट बाद फिर कोशिश करें, या वॉटरमार्क के साथ एक्सपोर्ट करें।",90,89,Known fix: H22,docs/ux/reviews/P5-02/
 watermark_offline,Shared (both editors),P5-02-rewarded-watermark-row,"You're offline. Connect to the internet to watch an ad, or export with the watermark.","आप ऑफ़लाइन हैं। विज्ञापन देखने के लिए इंटरनेट से जुड़ें, या वॉटरमार्क के साथ एक्सपोर्ट करें।",96,92,,docs/ux/reviews/P5-02/
 watermark_retry,Shared (both editors),P5-02-rewarded-watermark-row,Try again,फिर कोशिश करें,18,14,,docs/ux/reviews/P5-02/
 close,Design system,,Close,बंद करें,,8,,
@@ -319,7 +319,7 @@ region_save,Region and language sheet,P3-11-region-sheet,Save,सेव कर�
 region_changed_a11y,Region and language sheet,P3-11-region-sheet,Region set to %1$s,क्षेत्र %1$s पर सेट हुआ,30,23,"Spoken by the screen reader, not shown",docs/ux/reviews/P3-11/
 region_first_privacy,Region and language sheet,P5-01-consent-privacy-and-about,Memix collects anonymous usage statistics. You can turn this off under About Memix.,Memix अनाम उपयोग के आंकड़े इकट्ठा करता है। इन्हें बंद करने के लिए “Memix के बारे में” खोलें।,100,92,Known fix: H20,docs/ux/reviews/P5-01/
 credits_title,Credits and licenses,P5-07-credits-and-licenses,Credits and licenses,क्रेडिट और लाइसेंस,28,18,,docs/ux/reviews/P5-07/
-credits_intro,Credits and licenses,P5-07-credits-and-licenses,"Memix uses sounds, templates, fonts and software that other people made and shared. Thank you.","Memix में दूसरों के बनाए और साझा किए साउंड, टेम्पलेट, फ़ॉन्ट और सॉफ़्टवेयर हैं। धन्यवाद।",110,88,"Known fix: H22, H23",docs/ux/reviews/P5-07/
+credits_intro,Credits and licenses,P5-07-credits-and-licenses,"Memix uses sounds, templates, fonts and software that other people made and shared. Thank you.","Memix में दूसरों के बनाए और साझा किए साउंड, टेम्पलेट, फ़ॉन्ट और सॉफ़्टवेयर हैं। धन्यवाद।",110,88,Known fix: H22,docs/ux/reviews/P5-07/
 credits_sounds,Credits and licenses,P5-07-credits-and-licenses,Meme sounds,मीम साउंड,24,9,,docs/ux/reviews/P5-07/
 credits_sounds_body,Credits and licenses,P5-07-credits-and-licenses,Who made the sounds in the library,लाइब्रेरी के साउंड किसने बनाए,46,29,,docs/ux/reviews/P5-07/
 credits_templates,Credits and licenses,P5-07-credits-and-licenses,Templates,टेम्पलेट,20,8,,docs/ux/reviews/P5-07/
@@ -330,7 +330,7 @@ credits_fonts,Credits and licenses,P5-07-credits-and-licenses,Fonts,फ़ॉन
 credits_fonts_body,Credits and licenses,P5-07-credits-and-licenses,Typefaces used in Memix and in captions,Memix और कैप्शन के फ़ॉन्ट,46,25,,docs/ux/reviews/P5-07/
 credits_software,Credits and licenses,P5-07-credits-and-licenses,Open-source software,ओपन-सोर्स सॉफ़्टवेयर,32,20,,docs/ux/reviews/P5-07/
 credits_software_body,Credits and licenses,P5-07-credits-and-licenses,Libraries Memix is built with,Memix में इस्तेमाल लाइब्रेरी,46,28,,docs/ux/reviews/P5-07/
-credits_note,Credits and licenses,P5-07-credits-and-licenses,Only items that ask for a credit are listed. Free-to-use items and Memix's own need none.,सिर्फ़ क्रेडिट मांगने वाले आइटम यहां हैं। मुफ़्त और Memix के अपने आइटम को इसकी ज़रूरत नहीं।,100,91,"Known fix: H20, H22, H23",docs/ux/reviews/P5-07/
+credits_note,Credits and licenses,P5-07-credits-and-licenses,Only items that ask for a credit are listed. Free-to-use items and Memix's own need none.,सिर्फ़ क्रेडिट मांगने वाले आइटम यहां हैं। मुफ़्त और Memix के अपने आइटम को इसकी ज़रूरत नहीं।,100,91,"Known fix: H20, H22",docs/ux/reviews/P5-07/
 credits_search_hint,Credits and licenses,P5-07-credits-and-licenses,Find a credit,क्रेडिट खोजें,24,13,,docs/ux/reviews/P5-07/
 credits_search_hint_software,Credits and licenses,P5-07-credits-and-licenses,Find a library,लाइब्रेरी खोजें,24,15,,docs/ux/reviews/P5-07/
 credits_search_clear_a11y,Credits and licenses,,Clear search,खोज साफ़ करें,,13,"Spoken by the screen reader, not shown",
@@ -402,7 +402,7 @@ drafts_copy_cancel,Drafts,,Cancel,रद्द करें,,9,,
 drafts_storage_title,Drafts,,Not enough space,पर्याप्त जगह नहीं है,,20,,
 drafts_storage_body,Drafts,P1-14-drafts,"Copying this draft needs %1$s, and your phone has %2$s free. Free up space, then come back to carry on.","इस ड्राफ़्ट की कॉपी के लिए %1$s चाहिए, और आपके फ़ोन में %2$s खाली है। जगह खाली करें, फिर जारी रखने के लिए वापस आएं।",120,115,"Spec note: ""Not enough space"" sheet body for a duplicate. %1$s = the size needed (with headroom), %2$s = free. Replaces the import wording (""Your media needs…""), which doesn't say why a duplicate costs space",
 drafts_free_up_space,Drafts,,Free up space,जगह खाली करें,,13,,
-export_progress_title,Export and result screens,P1-12-export,Exporting,एक्सपोर्ट जारी,14,14,"Spec note: Uppercase in Anton; Teko in Hindi, where the 14 counts code points (one line; P5-06a: ""एक्सपोर्ट हो रहा है"", 19, wrapped to two lines and pushed the frame down at 200%) | Known fix: H22, H23",
+export_progress_title,Export and result screens,P1-12-export,Exporting,एक्सपोर्ट जारी,14,14,"Spec note: Uppercase in Anton; Teko in Hindi, where the 14 counts code points (one line; P5-06a: ""एक्सपोर्ट हो रहा है"", 19, wrapped to two lines and pushed the frame down at 200%) | Known fix: H23",
 export_percent,Export and result screens,P1-12-export,%1$d%,%1$d%,5,5,"Spec note: ""42%""",
 export_percent_a11y,Export and result screens,P1-12-export,%1$d percent,%1$d प्रतिशत,16,12,"Spec note: Progress bar and milestone announcement (added in the build) | Spoken by the screen reader, not shown",
 export_time_left,Export and result screens,P1-12-export,About %1$s left,लगभग %1$s बाकी,24,14,"Spec note: ""About 12 s left""",
@@ -411,7 +411,7 @@ export_cancel,Export and result screens,P1-12-export,Cancel,रद्द कर�
 export_stop_title,Export and result screens,P1-12-export,Stop exporting?,एक्सपोर्ट रोकें?,30,16,,
 export_keep,Export and result screens,P1-12-export,Keep exporting,एक्सपोर्ट जारी रखें,20,19,,
 export_stop,Export and result screens,P1-12-export,Stop,रोकें,14,5,Spec note: Danger button,
-export_done_title,Export and result screens,P1-12-export,Exported,एक्सपोर्ट पूरा,14,14,"Spec note: Uppercase in Anton | Known fix: H22, H23",
+export_done_title,Export and result screens,P1-12-export,Exported,एक्सपोर्ट पूरा,14,14,Spec note: Uppercase in Anton | Known fix: H22,
 export_saved,Export and result screens,P1-12-export,Saved to your gallery · %1$s · %2$s,गैलरी में सेव · %1$s · %2$s,50,27,"Spec note: %1$s = length ""0:08"", %2$s = ""1080p""",
 share_heading,Export and result screens,P5-05-share-row,Share to,शेयर करें,16,9,,docs/ux/reviews/P5-05/
 share_tiktok,Export and result screens,P5-05-share-row,TikTok,TikTok,12,6,,docs/ux/reviews/P5-05/
@@ -549,7 +549,7 @@ pack_builder_new,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,New pack,न
 pack_builder_edit,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Edit pack,पैक बदलें,14,9,Spec note: Uppercase in Anton,docs/ux/reviews/P2-09/
 pack_name_label,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Pack name,पैक का नाम,20,10,,docs/ux/reviews/P2-09/
 pack_name_default,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,My pack,मेरा पैक,20,8,Spec note: The prefilled name,docs/ux/reviews/P2-09/
-pack_name_helper,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Use pictures you have the right to share.,सिर्फ़ वही तस्वीरें लें जो आप साझा कर सकते हैं।,50,47,"Known fix: H22, H23",docs/ux/reviews/P2-09/
+pack_name_helper,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Use pictures you have the right to share.,सिर्फ़ वही तस्वीरें लें जो आप साझा कर सकते हैं।,50,47,Known fix: H22,docs/ux/reviews/P2-09/
 pack_count_need,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Pick at least 3 stickers,कम से कम 3 स्टिकर चुनें,40,23,,docs/ux/reviews/P2-09/
 pack_count[one],WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,%1$d selected,%1$d चुना गया,20,13,Spec note: Plural-aware,docs/ux/reviews/P2-09/
 pack_count[other],WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,%1$d selected,%1$d चुने गए,20,12,Spec note: Plural-aware,docs/ux/reviews/P2-09/
@@ -630,7 +630,7 @@ sounds_show_all,Sounds,P3-02-sounds-library,Show all,सभी दिखाए�
 sounds_empty_favorites_title,Sounds,P3-02-sounds-library,No favorites yet,अभी कोई पसंदीदा नहीं,28,20,,docs/ux/reviews/P3-02/
 sounds_empty_favorites_body,Sounds,P3-02-sounds-library,Tap the heart on a sound to keep it here.,"किसी साउंड के हार्ट पर टैप करें, वह यहां सेव रहेगा।",60,51,"Spec note: Also the hint under ""Favorites""",docs/ux/reviews/P3-02/
 sounds_browse_trending,Sounds,P3-02-sounds-library,Browse trending,ट्रेंडिंग देखें,24,15,Spec note: Button,docs/ux/reviews/P3-02/
-sounds_empty_mine_title,Sounds,P3-02-sounds-library,No imported sounds yet,अभी कोई इंपोर्टेड साउंड नहीं,28,28,"Known fix: H10, H22, H23",docs/ux/reviews/P3-02/
+sounds_empty_mine_title,Sounds,P3-02-sounds-library,No imported sounds yet,अभी कोई इंपोर्टेड साउंड नहीं,28,28,"Known fix: H10, H22",docs/ux/reviews/P3-02/
 sounds_empty_mine_body,Sounds,P3-02-sounds-library,Sounds you import from your files or videos show up here. They stay on your phone.,फ़ाइलों या वीडियो से इंपोर्ट किए साउंड यहां दिखते हैं। वे आपके फ़ोन में ही रहते हैं।,100,84,Spec note: Privacy line from the PRD: never uploaded | Known fix: H10,docs/ux/reviews/P3-02/
 sounds_search_none_title,Sounds,P3-02-sounds-library,"No sounds for ""%1$s""","""%1$s"" के लिए कोई साउंड नहीं",40,28,"Spec note: The query is the user's text, wraps, never cut",docs/ux/reviews/P3-02/
 sounds_search_none_body,Sounds,P3-02-sounds-library,Check the spelling or try a shorter word.,वर्तनी जांचें या छोटा शब्द आज़माएं।,60,35,,docs/ux/reviews/P3-02/
@@ -686,10 +686,10 @@ sound_report_back_a11y,Sounds,P3-10-report-a-sound,Back to sound details,सा�
 sound_report_count_a11y,Sounds,,%1$d of %2$d characters,%1$d में से %2$d अक्षर,,22,"Spoken by the screen reader, not shown",
 mysounds_import_title,Sounds,P3-07-my-sounds,Import audio,ऑडियो इंपोर्ट करें,24,18,,docs/ux/reviews/P3-07/
 mysounds_import_body,Sounds,P3-07-my-sounds,Pick a file from your phone,अपने फ़ोन से फ़ाइल चुनें,36,24,,docs/ux/reviews/P3-07/
-mysounds_video_title,Sounds,P3-07-my-sounds,Use a video's sound,वीडियो से साउंड लें,28,19,"Known fix: H22, H23, H3",docs/ux/reviews/P3-07/
+mysounds_video_title,Sounds,P3-07-my-sounds,Use a video's sound,वीडियो से साउंड लें,28,19,"Known fix: H22, H3",docs/ux/reviews/P3-07/
 mysounds_video_body,Sounds,P3-07-my-sounds,Take the audio from a video,किसी वीडियो से ऑडियो निकालें,36,28,,docs/ux/reviews/P3-07/
 mysounds_privacy_note,Sounds,P3-07-my-sounds,Your sounds stay on this phone and are never uploaded.,आपके साउंड इसी फ़ोन में रहते हैं और कभी अपलोड नहीं होते।,70,56,Known fix: H3,docs/ux/reviews/P3-07/
-mysounds_rights_note,Sounds,P3-07-my-sounds,Only use sounds you have the right to use.,सिर्फ़ वही साउंड इस्तेमाल करें जिनका आपको अधिकार है।,70,52,"Known fix: H22, H23, H3",docs/ux/reviews/P3-07/
+mysounds_rights_note,Sounds,P3-07-my-sounds,Only use sounds you have the right to use.,सिर्फ़ वही साउंड इस्तेमाल करें जिनका आपको अधिकार है।,70,52,"Known fix: H22, H3",docs/ux/reviews/P3-07/
 mysound_import_title,Sounds,P3-07-my-sounds,Adding your sound,आपका साउंड जोड़ा जा रहा है,28,26,Known fix: H3,docs/ux/reviews/P3-07/
 mysound_none_title,Sounds,P3-07-my-sounds,Couldn't add your sound,आपका साउंड जोड़ा नहीं जा सका,36,28,Known fix: H3,docs/ux/reviews/P3-07/
 mysound_none_body,Sounds,P3-07-my-sounds,Try a different file or video.,कोई दूसरी फ़ाइल या वीडियो आज़माएं।,50,34,,docs/ux/reviews/P3-07/
@@ -714,7 +714,7 @@ mysound_rename_count,Sounds,,%1$d/%2$d,%1$d/%2$d,,9,,
 mysound_rename_back_a11y,Sounds,,Back to sound details,साउंड के ब्योरे पर वापस जाएं,,28,"Spoken by the screen reader, not shown",
 mysound_deleted_toast,Sounds,P3-07-my-sounds,Deleted %1$s,%1$s हटाया गया,20,14,Known fix: H3,docs/ux/reviews/P3-07/
 mysound_deleted_unnamed_toast,Sounds,,Deleted your sound,आपका साउंड हटाया गया,,20,Known fix: H3,
-mysound_undo,Sounds,P3-07-my-sounds,Undo,पूर्ववत करें,12,12,"Known fix: H22, H23",docs/ux/reviews/P3-07/
+mysound_undo,Sounds,P3-07-my-sounds,Undo,पूर्ववत करें,12,12,Known fix: H22,docs/ux/reviews/P3-07/
 mysound_save_failed,Sounds,P3-07-my-sounds,Couldn't save that. Try again.,सेव नहीं हो सका। फिर कोशिश करें।,50,32,Known fix: H8,docs/ux/reviews/P3-07/
 mysound_row_a11y,Sounds,,"%1$s, %2$s. %3$s","%1$s, %2$s। %3$s",,16,"Spoken by the screen reader, not shown",
 mysound_row_a11y_no_name,Sounds,,%1$s. %2$s,%1$s। %2$s,,10,"Spoken by the screen reader, not shown",
@@ -737,7 +737,7 @@ editor_pause,Video editor,P1-04-editor-and-preview,Pause,रोकें,16,5,Sp
 editor_preview_a11y,Video editor,P1-04-editor-and-preview,"Preview, %1$s","प्रीव्यू, %1$s",30,14,"Spec note: %1$s = the ratio, e.g. ""9:16"" | Spoken by the screen reader, not shown",
 editor_preview_error_body,Video editor,P1-04-editor-and-preview,The preview stopped. Your edits are safe.,प्रीव्यू रुक गया। आपके बदलाव सुरक्षित हैं।,60,42,,
 editor_preview_retry,Video editor,P1-04-editor-and-preview,Try again,फिर कोशिश करें,18,14,,
-editor_missing_media,Video editor,P1-04-editor-and-preview,"A clip's file is missing, so it plays black. Replace or delete that clip to fix it.","एक क्लिप की फ़ाइल नहीं मिली, इसलिए वह काली दिखेगी। ठीक करने के लिए उसे बदलें या हटाएं।",90,86,"Spec note: Until P1-16 | Known fix: H22, H23",
+editor_missing_media,Video editor,P1-04-editor-and-preview,"A clip's file is missing, so it plays black. Replace or delete that clip to fix it.","एक क्लिप की फ़ाइल नहीं मिली, इसलिए वह काली दिखेगी। ठीक करने के लिए उसे बदलें या हटाएं।",90,86,Spec note: Until P1-16 | Known fix: H22,
 editor_empty_title,Video editor,P1-04-editor-and-preview,This draft has no clips,इस ड्राफ़्ट में क्लिप नहीं है,32,29,,
 editor_empty_body_add,Video editor,P1-04-editor-and-preview,Add a video or photo to start.,शुरू करने के लिए कोई वीडियो या फ़ोटो जोड़ें।,60,44,Spec note: Once P1-16 ships,
 edit_trim,Video editor,P1-06-clip-edits-and-audio,Trim,ट्रिम,24,5,,
@@ -805,7 +805,7 @@ tool_add_media,Video editor,P1-06-clip-edits-and-audio,Add media,मीडिय
 edit_add_media,Video editor,P1-06-clip-edits-and-audio,Add media,मीडिया जोड़ें,24,13,Spec note: P1-16,
 edit_replace,Video editor,P1-06-clip-edits-and-audio,Replace,रिप्लेस,24,7,Spec note: P1-16 | Known fix: H4 | Open choice for the reviewer (see the cover note),
 explain_replace_too_short,Video editor,P1-06-clip-edits-and-audio,"That video is shorter than this clip (%1$s). Pick a longer one, or trim this clip first.","वह वीडियो इस क्लिप से छोटा है (%1$s)। कोई लंबा वीडियो चुनें, या पहले यह क्लिप ट्रिम करें।",110,89,"Spec note: P1-16. %1$s = the clip's length as a timecode, ""00:03.20"" (never translated)",
-explain_replace_detached,Video editor,P1-06-clip-edits-and-audio,"The detached sound stays, so this clip's own sound starts at 0%.","अलग साउंड बना रहेगा, इसलिए इस क्लिप का अपना साउंड 0% से शुरू होगा।",70,66,"Spec note: P1-16. After replacing a clip whose sound was detached, when the new media is a video with sound. ""Detached"" is the same word as the clip's state (`a11y_state_sound_detached`) and the Detach audio tool (P1-09). Write a single %: Compose resources don't double it | Known fix: H22, H23",
+explain_replace_detached,Video editor,P1-06-clip-edits-and-audio,"The detached sound stays, so this clip's own sound starts at 0%.","अलग साउंड बना रहेगा, इसलिए इस क्लिप का अपना साउंड 0% से शुरू होगा।",70,66,"Spec note: P1-16. After replacing a clip whose sound was detached, when the new media is a video with sound. ""Detached"" is the same word as the clip's state (`a11y_state_sound_detached`) and the Detach audio tool (P1-09). Write a single %: Compose resources don't double it | Known fix: H22",
 a11y_media_added[one],Video editor,P1-06-clip-edits-and-audio,%1$d clip added,%1$d क्लिप जोड़ी गई,30,19,"Spec note: P1-16. Plural resource. Announced after Add media lands; counts what went in | Spoken by the screen reader, not shown",
 a11y_media_added[other],Video editor,P1-06-clip-edits-and-audio,%1$d clips added,%1$d क्लिप जोड़ी गईं,30,20,"Spec note: P1-16. Plural resource. Announced after Add media lands; counts what went in | Spoken by the screen reader, not shown",
 timeline_add_media,Video editor,P1-05-timeline,Add videos or photos,वीडियो या फ़ोटो जोड़ें,28,22,Spec note: Spoken label of the Add media tile (P1-16),
@@ -830,7 +830,7 @@ canvas_fill_a11y_hint,Video editor,P1-11-canvas,Covers the whole frame,पूर
 canvas_background_blur,Video editor,P1-11-canvas,Blur,ब्लर,16,4,Spec note: Spoken name of the blur swatch: a blurred copy of the clip behind it | Known fix: H13,
 canvas_background_hidden,Video editor,P1-11-canvas,"Your clips fill the frame, so the background doesn't show.","आपकी क्लिप पूरा फ़्रेम भरती हैं, इसलिए बैकग्राउंड नहीं दिखता।",70,61,,
 canvas_layers_moved,Video editor,P1-11-canvas,Text moved to stay inside the frame.,टेक्स्ट फ़्रेम के अंदर रहने के लिए खिसकाया गया।,50,47,"Spec note: Toast after a ratio change moved or shrank a caption, an overlay or a moved main clip. **Changed with P4-01b** from ""Text moved…"" (the photo editor's `photo_layers_moved` already says layers); the text is the same in all five languages as the photo editor's.",
-explain_canvas_reorder,Video editor,P1-11-canvas,Tap Done to finish reordering first.,क्रम बदलना पूरा करने के लिए हो गया पर टैप करें।,50,47,"Spec note: ""Done"" must match `panel_done` exactly | Known fix: H22, H23",
+explain_canvas_reorder,Video editor,P1-11-canvas,Tap Done to finish reordering first.,क्रम बदलना पूरा करने के लिए हो गया पर टैप करें।,50,47,"Spec note: ""Done"" must match `panel_done` exactly | Known fix: H22",
 edit_canvas_fit,Video editor,P1-11-canvas,Fit,फ़िट,24,4,,
 edit_canvas_fill,Video editor,P1-11-canvas,Fill,भरें,24,4,,
 export_resolution,Video editor,P1-12-export,Resolution,रिज़ॉल्यूशन,20,11,,
@@ -862,7 +862,7 @@ timeline_voiceover,Video editor,P3-08-voiceover,Voiceover,वॉइसओवर,
 voiceover_hint,Video editor,P3-08-voiceover,Records at the playhead while your video plays.,वीडियो चलते समय प्लेहेड से रिकॉर्ड करता है।,56,43,,docs/ux/reviews/P3-08/
 voiceover_record,Video editor,P3-08-voiceover,Record,रिकॉर्ड करें,16,12,,docs/ux/reviews/P3-08/
 voiceover_stop,Video editor,P3-08-voiceover,Stop,रोकें,16,5,,docs/ux/reviews/P3-08/
-voiceover_recording,Video editor,P3-08-voiceover,Recording,रिकॉर्डिंग,16,10,"Known fix: H22, H23",docs/ux/reviews/P3-08/
+voiceover_recording,Video editor,P3-08-voiceover,Recording,रिकॉर्डिंग,16,10,Known fix: H22,docs/ux/reviews/P3-08/
 voiceover_muted_note,Video editor,P3-08-voiceover,Your video plays silent so the microphone only hears you. Use headphones to hear it.,"रिकॉर्ड करते समय वीडियो बिना आवाज़ के चलता है, ताकि माइक सिर्फ़ आपको सुने। उसे सुनने के लिए हेडफ़ोन लगाएं।",110,106,Open choice for the reviewer (see the cover note),docs/ux/reviews/P3-08/
 voiceover_bluetooth_note,Video editor,P3-08-voiceover,"Recording uses your phone's microphone, not the Bluetooth headset.","रिकॉर्डिंग फ़ोन के माइक से होती है, ब्लूटूथ हेडसेट से नहीं।",80,59,,docs/ux/reviews/P3-08/
 voiceover_quiet_hint,Video editor,P3-08-voiceover,We can't hear anything. Check that nothing covers the microphone.,कुछ सुनाई नहीं दे रहा। देखें कि माइक ढका तो नहीं है।,80,52,,docs/ux/reviews/P3-08/
@@ -893,7 +893,7 @@ fx_pitch,Video editor,P3-09-audio-effects,Pitch,पिच,16,3,,docs/ux/reviews/
 fx_speed,Video editor,P3-09-audio-effects,Speed,स्पीड,16,5,,docs/ux/reviews/P3-09a/ docs/ux/reviews/P3-09b/
 fx_seconds,Video editor,P3-09-audio-effects,%1$s s,%1$s सेकंड,12,10,,docs/ux/reviews/P3-09a/ docs/ux/reviews/P3-09b/
 fx_speed_value,Video editor,P3-09-audio-effects,%1$s×,%1$s×,8,5,,docs/ux/reviews/P3-09a/ docs/ux/reviews/P3-09b/
-fx_nothing_to_reset,Video editor,P3-09-audio-effects,No effects to reset.,रीसेट करने लायक कोई इफ़ेक्ट नहीं।,36,33,"Known fix: H22, H23",docs/ux/reviews/P3-09a/ docs/ux/reviews/P3-09b/
+fx_nothing_to_reset,Video editor,P3-09-audio-effects,No effects to reset.,रीसेट करने लायक कोई इफ़ेक्ट नहीं।,36,33,Known fix: H22,docs/ux/reviews/P3-09a/ docs/ux/reviews/P3-09b/
 fx_fade_too_short,Video editor,P3-09-audio-effects,This sound is too short to fade.,यह साउंड फ़ेड के लिए बहुत छोटा है।,44,34,,docs/ux/reviews/P3-09a/ docs/ux/reviews/P3-09b/
 fx_moved_lane_toast,Video editor,P3-09-audio-effects,"There wasn't room here, so the sound moved to another track.","यहां जगह नहीं थी, इसलिए साउंड दूसरे ट्रैक पर चला गया।",70,53,,docs/ux/reviews/P3-09a/ docs/ux/reviews/P3-09b/
 fx_missing_explain,Video editor,P3-09-audio-effects,"This sound's file is missing, so effects can't play. Delete it and add it again.","इस साउंड की फ़ाइल नहीं मिली, इसलिए इफ़ेक्ट नहीं चल सकते। इसे हटाकर फिर जोड़ें।",90,78,,docs/ux/reviews/P3-09a/ docs/ux/reviews/P3-09b/
@@ -1142,7 +1142,7 @@ speed_length,Video editor,,%1$s s,%1$s सेकंड,,10,,
 speed_sound,Video editor,P4-09-speed,Sound,साउंड,12,5,Spec note: Label of the choice | Known fix: H3,docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
 speed_sound_keep,Video editor,P4-09-speed,Keep,रखें,10,4,Spec note: Segment; the sound follows the speed,docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
 speed_sound_mute,Video editor,P4-09-speed,Mute,म्यूट,10,5,Spec note: Segment; same word as the shipped mute strings,docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
-speed_audio_rough,Video editor,P4-09-speed,Sound gets rough at this speed. You can mute it.,इस स्पीड पर साउंड खुरदुरा होता है। म्यूट कर सकते हैं।,60,53,"Spec note: Hint; 49 en, id 59, pt 55 | Known fix: H2, H22, H23",docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
+speed_audio_rough,Video editor,P4-09-speed,Sound gets rough at this speed. You can mute it.,इस स्पीड पर साउंड खुरदुरा होता है। म्यूट कर सकते हैं।,60,53,"Spec note: Hint; 49 en, id 59, pt 55 | Known fix: H2, H22",docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
 volume_off_by_speed,Video editor,P4-09-speed,Sound is off in Speed.,स्पीड में साउंड बंद है।,36,23,Spec note: Top of the Volume panel; the word matches `tool_speed` per language; 22 en | Known fix: H3,docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
 explain_detach_speed,Video editor,P4-09-speed,Detach works at 0.5× to 2× with sound kept. Change the speed first.,"स्पीड 0.5× से 2× और साउंड चालू हो, तभी अलग होगा।",80,48,"Spec note: Toast; 67 en, es 70 | Known fix: H2",docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
 speed_moved_lane_toast,Video editor,P4-09-speed,Moved to a free layer so nothing overlaps.,"कोई टकराव न हो, इसलिए खाली ट्रैक पर ले गए।",50,42,"Spec note: Toast 4 s; use the shipped word for ""lane"" in each language (check `fx_moved_lane_toast` and copy its term); 42 en | Known fix: H19",docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
@@ -1324,7 +1324,7 @@ cutout_video_size_heavy,Video editor,,Heavy,अति मोटा,,8,,
 cutout_video_erase,Video editor,,Erase,मिटाएं,,6,,
 cutout_video_restore,Video editor,,Restore,वापस लाएं,,9,,
 cutout_video_full,Video editor,,Brush limit reached for this clip. Undo a stroke to paint more.,इस क्लिप की ब्रश सीमा पूरी हो गई है। और ब्रश करने के लिए एक स्ट्रोक पूर्ववत करें।,,81,,
-export_cutout_note,Video editor,P4-13-video-background-removal,Clips with a removed background take longer to export.,बैकग्राउंड हटी क्लिप को एक्सपोर्ट में ज़्यादा समय लगता है।,70,58,"Spec note: Export sheet line; 54 en | Known fix: H22, H23",docs/ux/reviews/P4-13a/ docs/ux/reviews/P4-13b/
+export_cutout_note,Video editor,P4-13-video-background-removal,Clips with a removed background take longer to export.,बैकग्राउंड हटी क्लिप को एक्सपोर्ट में ज़्यादा समय लगता है।,70,58,Spec note: Export sheet line; 54 en | Known fix: H22,docs/ux/reviews/P4-13a/ docs/ux/reviews/P4-13b/
 edit_cutout_edges,Video editor,P4-13-video-background-removal,Cut-out edges,कटआउट के किनारे,24,15,Known fix: H6,docs/ux/reviews/P4-13a/ docs/ux/reviews/P4-13b/
 edit_cutout_brush,Video editor,P4-13-video-background-removal,Cut-out brush,कटआउट ब्रश,24,10,Known fix: H6,docs/ux/reviews/P4-13a/ docs/ux/reviews/P4-13b/
 a11y_sound_zoom_added,Video editor,P4-14-meme-shortcuts,%1$s and zoom added at %2$s,%1$s और ज़ूम %2$s पर जुड़े,60,26,"Spec note: Polite; times spoken as P1-04 | Spoken by the screen reader, not shown",docs/ux/reviews/P4-14/
@@ -1334,7 +1334,7 @@ edit_sound_zoom,Video editor,P4-14-meme-shortcuts,Add sound and zoom,साउ�
 tool_quick_caption,Video editor,P4-14-meme-shortcuts,Top & bottom,ऊपर और नीचे,14,11,"Spec note: Tool label; two lines in es, pt",docs/ux/reviews/P4-14/
 tool_quick_caption_click,Video editor,P4-14-meme-shortcuts,Add top and bottom text to this clip,इस क्लिप में ऊपर और नीचे का टेक्स्ट जोड़ें,45,42,Spec note: Click label; 36 en,docs/ux/reviews/P4-14/
 a11y_quick_caption_added,Video editor,P4-14-meme-shortcuts,Top and bottom text added,ऊपर और नीचे का टेक्स्ट जुड़ा,40,28,"Spec note: Polite | Spoken by the screen reader, not shown",docs/ux/reviews/P4-14/
-edit_quick_caption,Video editor,P4-14-meme-shortcuts,Add top and bottom text,ऊपर-नीचे टेक्स्ट जोड़ें,24,23,"Spec note: Edit name | Known fix: H22, H23",docs/ux/reviews/P4-14/
+edit_quick_caption,Video editor,P4-14-meme-shortcuts,Add top and bottom text,ऊपर-नीचे टेक्स्ट जोड़ें,24,23,Spec note: Edit name | Known fix: H22,docs/ux/reviews/P4-14/
 tool_beats,Video editor,P4-14-meme-shortcuts,Beats,बीट,10,3,Spec note: Tool label; the music's beat,docs/ux/reviews/P4-14/
 tool_beats_click,Video editor,P4-14-meme-shortcuts,Mark the beat on the timeline,टाइमलाइन पर बीट चिह्नित करें,40,28,Spec note: Click label; 29 en,docs/ux/reviews/P4-14/
 beat_tap,Video editor,P4-14-meme-shortcuts,Tap beat,बीट टैप करें,12,12,Spec note: The wide pad's label. A tap puts a marker,docs/ux/reviews/P4-14/
@@ -1387,13 +1387,13 @@ explain_layer_one,Photo editor,P2-01-photo-editor-shell,Reordering needs at leas
 explain_layer_front,Photo editor,P2-01-photo-editor-shell,This layer is already in front.,यह लेयर पहले से सबसे आगे है।,40,28,,docs/ux/reviews/P2-01/
 explain_layer_back,Photo editor,P2-01-photo-editor-shell,This layer is already at the back.,यह लेयर पहले से सबसे पीछे है।,40,29,,docs/ux/reviews/P2-01/
 explain_layer_edge,Photo editor,P2-01-photo-editor-shell,This layer can't go further this way.,यह लेयर इस तरफ़ और आगे नहीं जा सकती।,50,36,Spec note: Replaces `explain_text_edge` for layers,docs/ux/reviews/P2-01/
-explain_layers_empty,Photo editor,P2-01-photo-editor-shell,Nothing here yet. Layers you add show up in this list.,अभी यहां कुछ नहीं है। आपकी जोड़ी लेयर इस सूची में दिखेंगी।,60,58,"Known fix: H21, H22, H23",docs/ux/reviews/P2-01/
+explain_layers_empty,Photo editor,P2-01-photo-editor-shell,Nothing here yet. Layers you add show up in this list.,अभी यहां कुछ नहीं है। आपकी जोड़ी लेयर इस सूची में दिखेंगी।,60,58,"Known fix: H21, H22",docs/ux/reviews/P2-01/
 photo_missing_media,Photo editor,P2-01-photo-editor-shell,"A picture's file is missing, so it isn't drawn. Delete that layer to fix it.","किसी तस्वीर की फ़ाइल नहीं मिली, इसलिए वह नहीं दिख रही। ठीक करने के लिए वह लेयर हटाएं।",90,85,Spec note: Once per open. P2-13 may add Replace (Proposals),docs/ux/reviews/P2-01/
 explain_layer_missing,Photo editor,P2-01-photo-editor-shell,This picture's file is missing. Delete the layer to fix it.,इस तस्वीर की फ़ाइल नहीं मिली। ठीक करने के लिए लेयर हटाएं।,70,57,Spec note: When Duplicate is tapped on a missing layer,docs/ux/reviews/P2-01/
 photo_layers_moved,Photo editor,P2-01-photo-editor-shell,Layers moved to stay inside the frame.,लेयर फ़्रेम के अंदर रहने के लिए खिसकाई गईं।,50,43,Spec note: After a ratio change moved or shrank a layer,docs/ux/reviews/P2-01/
 photo_background_hidden,Photo editor,P2-01-photo-editor-shell,"Your photo covers the whole frame, so the background doesn't show.","आपकी फ़ोटो पूरे फ़्रेम को ढकती है, इसलिए बैकग्राउंड नहीं दिखता।",70,63,,docs/ux/reviews/P2-01/
 photo_empty_title,Photo editor,P2-01-photo-editor-shell,This canvas is empty,यह कैनवास खाली है,32,17,,docs/ux/reviews/P2-01/
-photo_empty_body,Photo editor,P2-01-photo-editor-shell,"Tap Undo to bring your layer back, or add something new with Text or Add photo.","लेयर वापस पाने के लिए पूर्ववत करें पर टैप करें, या टेक्स्ट या फ़ोटो जोड़ें पर टैप करें।",90,87,"Spec note: Until P2-03 (a blank start exists then). ""Undo"" must match `editor_undo` | Known fix: H11, H22, H23",docs/ux/reviews/P2-01/
+photo_empty_body,Photo editor,P2-01-photo-editor-shell,"Tap Undo to bring your layer back, or add something new with Text or Add photo.","लेयर वापस पाने के लिए पूर्ववत करें पर टैप करें, या टेक्स्ट या फ़ोटो जोड़ें पर टैप करें।",90,87,"Spec note: Until P2-03 (a blank start exists then). ""Undo"" must match `editor_undo` | Known fix: H11, H22",docs/ux/reviews/P2-01/
 edit_lock,Photo editor,P2-01-photo-editor-shell,Lock,लॉक,24,3,,docs/ux/reviews/P2-01/
 edit_unlock,Photo editor,P1-06-clip-edits-and-audio,Unlock,अनलॉक,24,5,Spec note: Later (L-02): don't add in P1,
 edit_layer_hide,Photo editor,P2-01-photo-editor-shell,Hide,छिपाएं,24,6,,docs/ux/reviews/P2-01/
@@ -1415,9 +1415,9 @@ format_demotivational,Photo editor,P2-02-meme-formats,Demotivational,डिम�
 format_bubbles,Photo editor,P2-02-meme-formats,Bubbles,बबल,14,3,Spec note: Tile. Comic speech bubbles,docs/ux/reviews/P2-02/
 formats_hint_room,Photo editor,P2-02-meme-formats,The photo fits inside what the format leaves. A taller canvas gives it more room.,फ़ोटो उतनी जगह में आती है जितनी फ़ॉर्मेट छोड़ता है। लंबा कैनवास उसे ज़्यादा जगह देता है।,90,88,Spec note: Under the tiles | Known fix: H12,docs/ux/reviews/P2-02/
 canvas_background_format,Photo editor,P2-02-meme-formats,"Demotivational paints its own black background, so this color doesn't show.","डिमोटिवेशनल अपना काला बैकग्राउंड खुद बनाता है, इसलिए यह रंग नहीं दिखता।",80,71,Spec note: Under the Canvas panel's swatches while that format is on,docs/ux/reviews/P2-02/
-format_slot_hint,Photo editor,P2-02-meme-formats,Tap to add text,टैप करके टेक्स्ट जोड़ें,28,23,"Spec note: Editor-only hint on an empty text slot | Known fix: H11, H22, H23, P19",docs/ux/reviews/P2-02/
-format_slot_bubble_hint,Photo editor,P2-02-meme-formats,Tap to add a bubble,टैप करके बबल जोड़ें,30,19,"Spec note: Hint on the bubble slot | Known fix: H11, H22, H23, P19",docs/ux/reviews/P2-02/
-a11y_format_slot,Photo editor,P2-02-meme-formats,"%1$s, empty. Tap to add text.","%1$s, खाली। टैप करके टेक्स्ट जोड़ें।",40,36,"Spec note: Spoken name of a slot; %1$s from the position words below | Known fix: H11, H22, H23, P19 | Spoken by the screen reader, not shown",docs/ux/reviews/P2-02/
+format_slot_hint,Photo editor,P2-02-meme-formats,Tap to add text,टैप करके टेक्स्ट जोड़ें,28,23,"Spec note: Editor-only hint on an empty text slot | Known fix: H11, H22, P19",docs/ux/reviews/P2-02/
+format_slot_bubble_hint,Photo editor,P2-02-meme-formats,Tap to add a bubble,टैप करके बबल जोड़ें,30,19,"Spec note: Hint on the bubble slot | Known fix: H11, H22, P19",docs/ux/reviews/P2-02/
+a11y_format_slot,Photo editor,P2-02-meme-formats,"%1$s, empty. Tap to add text.","%1$s, खाली। टैप करके टेक्स्ट जोड़ें।",40,36,"Spec note: Spoken name of a slot; %1$s from the position words below | Known fix: H11, H22, P19 | Spoken by the screen reader, not shown",docs/ux/reviews/P2-02/
 format_slot_top,Photo editor,P2-02-meme-formats,Top,ऊपर,12,3,Spec note: Spoken position of a slot,docs/ux/reviews/P2-02/
 format_slot_bottom,Photo editor,P2-02-meme-formats,Bottom,नीचे,12,4,,docs/ux/reviews/P2-02/
 format_slot_bar,Photo editor,P2-02-meme-formats,Caption bar,कैप्शन बार,16,10,,docs/ux/reviews/P2-02/
@@ -1461,7 +1461,7 @@ edit_add_bubble,Photo editor,P2-02-meme-formats,Add bubble,बबल जोड�
 edit_bubble_shape,Photo editor,P2-02-meme-formats,Shape,आकार,24,4,,docs/ux/reviews/P2-02/
 edit_bubble_fill,Photo editor,P2-02-meme-formats,Fill,भराव,24,4,,docs/ux/reviews/P2-02/
 edit_bubble_tail,Photo editor,P2-02-meme-formats,Tail,पूंछ,24,4,,docs/ux/reviews/P2-02/
-a11y_format_slot_bubble,Photo editor,,"%1$s, empty. Tap to add a bubble.","%1$s, खाली। टैप करके बबल जोड़ें।",,32,"Known fix: H11, H22, H23, P19 | Spoken by the screen reader, not shown",
+a11y_format_slot_bubble,Photo editor,,"%1$s, empty. Tap to add a bubble.","%1$s, खाली। टैप करके बबल जोड़ें।",,32,"Known fix: H11, H22, P19 | Spoken by the screen reader, not shown",
 tool_edit_photo,Photo editor,P2-04-image-tools,Edit photo,फ़ोटो एडिट करें,20,15,Spec note: Tool: filters and color changes for a photo,docs/ux/reviews/P2-04/
 edit_photo_title,Photo editor,P2-04-image-tools,Edit photo,फ़ोटो एडिट करें,20,15,Spec note: Panel title,docs/ux/reviews/P2-04/
 edit_photo_tab_deep_fry,Photo editor,P2-04-image-tools,Deep-fry,डीप-फ्राई,14,9,"Spec note: Tab: the ""fried meme"" look. Keep the word memes use in your language, or a short description",docs/ux/reviews/P2-04/
@@ -1531,7 +1531,7 @@ a11y_cutout_done,Photo editor,P2-07-background-removal,Background removed,बै
 layer_meta_cutout,Photo editor,P2-07-background-removal,Cut out,कटआउट,14,5,Spec note: Row meta,docs/ux/reviews/P2-07/
 edit_remove_bg,Photo editor,P2-07-background-removal,Remove background,बैकग्राउंड हटाएं,24,16,"Spec note: Edit name after ""Undo: """,docs/ux/reviews/P2-07/
 edit_remove_cutout,Photo editor,P2-07-background-removal,Remove cut-out,कटआउट हटाएं,24,11,,docs/ux/reviews/P2-07/
-cutout_save_sticker,Photo editor,P2-07-background-removal,Save as sticker,स्टिकर सेव करें,20,15,"Spec note: Button: keeps the cut-out in My stickers | Known fix: H22, H23, H8",docs/ux/reviews/P2-07/
+cutout_save_sticker,Photo editor,P2-07-background-removal,Save as sticker,स्टिकर सेव करें,20,15,"Spec note: Button: keeps the cut-out in My stickers | Known fix: H22, H8",docs/ux/reviews/P2-07/
 cutout_saved,Photo editor,P2-07-background-removal,Saved to My stickers,मेरे स्टिकर में सेव किया गया,30,28,Spec note: Toast | Known fix: H8,docs/ux/reviews/P2-07/
 cutout_save_empty,Photo editor,P2-07-background-removal,Nothing is left to save: restore some of the photo first.,सेव करने के लिए कुछ नहीं बचा: पहले फ़ोटो का कुछ हिस्सा वापस लाएं।,70,65,Spec note: Toast | Known fix: H8,docs/ux/reviews/P2-07/
 cutout_save_again,Photo editor,P2-07-background-removal,This sticker is already in My stickers.,यह स्टिकर पहले से मेरे स्टिकर में है।,50,37,Spec note: Toast,docs/ux/reviews/P2-07/
@@ -1598,4 +1598,4 @@ notif_done_text,Export notification (Android),P1-12-export,In your gallery · %1
 notif_failed_title,Export notification (Android),P1-12-export,Export didn\'t finish,एक्सपोर्ट पूरा नहीं हुआ,40,23,,
 notif_failed_text,Export notification (Android),P1-12-export,Open Memix to try again.,फिर कोशिश करने के लिए Memix खोलें।,40,34,Known fix: H9,
 notif_stopped_title,Export notification (Android),P1-12-export,Export stopped,एक्सपोर्ट रुक गया,40,17,Spec note: Android's time limit or a refused start,
-notif_stopped_text,Export notification (Android),P1-12-export,Open Memix to export again.,फिर एक्सपोर्ट करने के लिए Memix खोलें।,40,38,"Known fix: H22, H23",
+notif_stopped_text,Export notification (Android),P1-12-export,Open Memix to export again.,फिर एक्सपोर्ट करने के लिए Memix खोलें।,40,38,Known fix: H22,

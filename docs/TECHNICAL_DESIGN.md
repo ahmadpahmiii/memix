@@ -1139,6 +1139,8 @@ It finds every resource set (a module's `values/` folder with its siblings) unde
 
 Every problem is listed before the build stops. Proven on 16 Dec 2026 by breaking strings in `feature/drafts`: a deleted key, an English value, a `%2$s` turned `%2$d`, a `%%`, and (review fixes) an es `many` slot with an extra argument, an empty one, an English one, and a bare `%s`: every one reported with its file path, and the task passed again after the revert.
 
+**Review packages.** `python3 -I scripts/l10n/build_review_packages.py` (add `--check` to write nothing and exit 1 when a file would change) rebuilds `docs/ux/localization/review/<lang>.csv` and `<lang>.md` for the native reviewers from the string files, the spec Copy tables (budgets), `GLOSSARY.md`, `known-fixes.md` and the allow-list. Budgets the designer stated only in prose are in `scripts/l10n/budgetlib.py`. Run it again in P5-06b after the reviewers' edits and commit the result; it reads repository files only and needs no arguments.
+
 Not covered: whether a translation is good (the glossary, `docs/ux/localization/`, and the native reviewers in P5-06b), and character budgets (the review packages in `docs/ux/localization/review/` list the strings over budget; a budget is a design check at 200% font size, see `docs/qa/phase-5/engineer-hand-checks.md`).
 
 ## Testing, CI and release builds
