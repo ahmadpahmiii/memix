@@ -1,0 +1,41 @@
+# Words that may stay the same as English in a translation (P5-06a). Read by `:checkTranslations` (build-logic app.memix.l10n).
+#
+# The check fails when a translated value equals the English one. Two kinds of line say "this is fine":
+#   token <word>        A word that is never translated: a brand, a file format, a unit. A value made only of tokens, placeholders
+#                       (%1$s), digits and symbols passes in every language. Case does not matter.
+#   <lang> <value>      A cognate: the whole value is also the right word in that language (id, es, pt or hi). Exact match.
+# Keep this list short. A new entry needs a reason a native speaker would accept ("Volume" is Indonesian too). When in doubt, translate.
+# A key that is never translated (a wordmark, a code) is better marked translatable="false" in the English file.
+
+# Brands and apps (GLOSSARY.md "Never translated")
+token Memix
+token WhatsApp
+token TikTok
+token Instagram
+token Shorts
+token YouTube
+token Google
+# File formats and codecs
+token GIF
+token WebP
+token PNG
+token JPG
+token MP3
+token M4A
+token MP4
+token WAV
+token AAC
+token HD
+token 4K
+token VHS
+# Units
+token fps
+token px
+token MB
+token kB
+token GB
+token TB
+token B
+token s
+token min
+token h

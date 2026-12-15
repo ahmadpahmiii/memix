@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="wordmark">Memix</string>
+    <string name="wordmark" translatable="false">Memix</string>
     <string name="home_hero">Make a meme</string>
     <string name="entry_video_title">Video meme</string>
     <string name="entry_video_body">Clips, sounds, effects</string>
