@@ -36,6 +36,12 @@ user-messaging-platform = "4.0.0"
 google-services = "4.5.0"
 firebase-crashlytics-gradle = "3.0.8"
 leakcanary = "2.14"
+# Performance tooling (P6-02a, sources in docs/TECHNICAL_DESIGN.md -> Performance tooling): latest stable on 15 Dec 2026.
+androidx-baselineprofile = "1.5.0"
+androidx-benchmark-macro = "1.5.0"
+androidx-profileinstaller = "1.4.1"
+androidx-test-ext-junit = "1.3.0"
+androidx-uiautomator = "2.4.1"
 # Open-source license list for the Credits screen (P5-07): Apache-2.0 Gradle plugin, newest stable on Maven Central (maven-metadata, read 14 Dec 2026); 15.4.0-rc01 is a release candidate.
 aboutlibraries = "15.3.0"
 
@@ -97,6 +103,10 @@ firebase-config = { module = "com.google.firebase:firebase-config" }
 play-services-ads = { module = "com.google.android.gms:play-services-ads", version.ref = "play-services-ads" }
 user-messaging-platform = { module = "com.google.android.ump:user-messaging-platform", version.ref = "user-messaging-platform" }
 # Debug builds only: reports leaked screens and ViewModels on the phone (a debug tool, not a test).
+androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "androidx-profileinstaller" }
+androidx-benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "androidx-benchmark-macro" }
+androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidx-test-ext-junit" }
+androidx-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "androidx-uiautomator" }
 leakcanary-android = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanary" }
 
 [plugins]
@@ -105,3 +115,4 @@ sqldelight = { id = "app.cash.sqldelight", version.ref = "sqldelight" }
 google-services = { id = "com.google.gms.google-services", version.ref = "google-services" }
 aboutlibraries = { id = "com.mikepenz.aboutlibraries.plugin.android", version.ref = "aboutlibraries" }
 firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "firebase-crashlytics-gradle" }
+androidx-baselineprofile = { id = "androidx.baselineprofile", version.ref = "androidx-baselineprofile" }

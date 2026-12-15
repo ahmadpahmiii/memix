@@ -17,7 +17,9 @@ description: Performance budgets and techniques for a smooth, native-feeling Mem
 | Export 60 s @ 1080p30 | ≤ 60 s | timestamp from start to file written (logcat) |
 | Crash-free users | ≥ 99.5% | Crashlytics |
 
-Always measure release (or `benchmark`, which is minified by R8 like release since P1-15) builds, never debug. Report device, OS, build type, median and worst run. There are no automated benchmark suites in this project; these are manual measurements.
+Always measure release (or `benchmark`, which is minified by R8 like release since P1-15) builds, never debug. Report device, OS, build type, median and worst run. There are no automated tests or benchmark gates in this project: the measurements are manual, and the `:baselineprofile` Macrobenchmarks (below) are a tool that prints numbers. The step-by-step runbook and the table to fill in are `docs/qa/phase-6/engineer-hand-checks.md`.
+
+Memix's own trace sections (Perfetto, atrace category `app`): `Memix.previewOpen` (editor open to first picture), `Memix.editShown` (edit to new picture, the 100 ms target), `Memix.export`, `Memix.timelineFirstFrame`. Add one with `TraceUntilFirstFrame("Memix.<name>")` (`:core:ui`) in Compose or `android.os.Trace.beginAsyncSection` in an Android engine; keep them to hot paths.
 
 ## Compose
 
@@ -42,7 +44,7 @@ Always measure release (or `benchmark`, which is minified by R8 like release sin
 
 ## Startup and memory
 
-- Baseline profile for startup and the editor-open path (the baseline-profile generator module is build tooling, not a test suite).
+- Baseline profile for startup and the editor-open path: the `:baselineprofile` module (build tooling, not a test suite) records it with `./gradlew :androidApp:generateBaselineProfile` on a phone; the journeys are in `MemixJourneys.kt` (add a new critical screen there, then regenerate and commit the profile). `:baselineprofile:connectedBenchmarkReleaseAndroidTest` runs `StartupBenchmark`, `EditorOpenBenchmark` and `TimelineScrollBenchmark` with and without the profile. Details: `docs/TECHNICAL_DESIGN.md` -> Performance tooling.
 - No network or disk-heavy work before the first frame; lazy Koin singletons for engines and ads.
 - Coil with downsampling; never hold full-resolution bitmaps for thumbnails; watch native memory when codecs are open.
 - StrictMode (thread + VM policies) on in debug builds; LeakCanary in debug.

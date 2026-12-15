@@ -30,6 +30,7 @@ dependencyResolutionManagement {
 }
 
 include(":androidApp")
+include(":baselineprofile")
 include(":composeApp")
 include(":core:model", ":core:domain", ":core:data", ":core:designsystem", ":core:ui")
 include(":engine:video", ":engine:photo", ":engine:segmentation", ":engine:animation")

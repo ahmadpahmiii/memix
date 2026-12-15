@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.google.services) apply false
     alias(libs.plugins.firebase.crashlytics) apply false
     alias(libs.plugins.aboutlibraries) apply false
+    alias(libs.plugins.androidx.baselineprofile) apply false
 }
 
 // Fails on a missing, untranslated or broken-format string in id, es, pt or hi (P5-06a, docs/TECHNICAL_DESIGN.md -> Translation check).

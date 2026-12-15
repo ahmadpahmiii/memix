@@ -9,6 +9,7 @@ plugins {
     alias(libs.plugins.google.services)
     alias(libs.plugins.firebase.crashlytics)
     alias(libs.plugins.aboutlibraries)
+    alias(libs.plugins.androidx.baselineprofile)
 }
 
 /**
@@ -58,6 +59,15 @@ android {
             matchingFallbacks += listOf("release")
         }
     }
+    // The Baseline Profile plugin adds two build types next to ours (P6-02a): nonMinifiedRelease (release code without R8, which
+    // the generator records) and benchmarkRelease (release code with R8 and the profile, which the macrobenchmarks measure).
+    // Both need the hand-check hooks the journeys open scenes with, so they read the same src/benchmark files as `benchmark`.
+    sourceSets.configureEach {
+        if (name == "nonMinifiedRelease" || name == "benchmarkRelease") {
+            res.directories.add("src/benchmark/res")
+            manifest.srcFile("src/benchmark/AndroidManifest.xml")
+        }
+    }
     // The three fixture templates' pictures and clips (P4-05b) ship in debug and benchmark builds only, never in release.
     sourceSets.getByName("benchmark").assets.srcDir("src/debug/assets")
     // Play would send a phone only the languages in its system settings, but Android 13+ lets people pick another
@@ -75,6 +85,15 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+// The Baseline Profile consumer side (P6-02a, docs/TECHNICAL_DESIGN.md -> Performance tooling). The profile is recorded by :baselineprofile on a
+// phone or emulator and saved into src/main/generated/baselineProfiles/, which the release build packs as assets/dexopt/baseline.prof.
+// Generation never runs inside assemble, lint or bundle (it needs a device), so CI is unaffected.
+baselineProfile {
+    automaticGenerationDuringBuild = false
+    saveInSrc = true
+    mergeIntoMain = true
 }
 
 // Build-time values from local.properties (not committed), or empty. Read as a file provider so the configuration cache
@@ -289,4 +308,7 @@ dependencies {
     implementation(libs.koin.android)
     // Reports leaked screens, ViewModels and views on the phone in debug builds; nothing ships in release.
     debugImplementation(libs.leakcanary.android)
+    // Installs the baseline profile on first launch where Play has not (sideloaded and benchmark builds), and lets macrobenchmarks read profile state.
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(projects.baselineprofile)
 }

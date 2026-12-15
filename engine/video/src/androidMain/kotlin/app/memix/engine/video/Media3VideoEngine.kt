@@ -2,6 +2,7 @@ package app.memix.engine.video
 
 import android.content.Context
 import android.net.Uri
+import android.os.Trace
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
@@ -87,9 +88,17 @@ internal class Media3VideoEngine(
         project: Project,
         settings: ExportSettings,
         onProgress: (Float) -> Unit,
-    ): ExportOutcome = when (val planned = CompositionPlanner.plan(project, videoDecoderBudget = withContext(ioDispatcher) { decoderBudget.videoDecoders })) {
-        is PlanResult.Unplayable -> unplayable(planned.problem)
-        is PlanResult.Ready -> exportPlan(planned.plan, settings, onProgress)
+    ): ExportOutcome {
+        // One export runs at a time (ExportVideoUseCase), so one cookie is enough. Perfetto shows the whole export under this name.
+        Trace.beginAsyncSection(EXPORT_TRACE_NAME, EXPORT_TRACE_COOKIE)
+        try {
+            return when (val planned = CompositionPlanner.plan(project, videoDecoderBudget = withContext(ioDispatcher) { decoderBudget.videoDecoders })) {
+                is PlanResult.Unplayable -> unplayable(planned.problem)
+                is PlanResult.Ready -> exportPlan(planned.plan, settings, onProgress)
+            }
+        } finally {
+            Trace.endAsyncSection(EXPORT_TRACE_NAME, EXPORT_TRACE_COOKIE)
+        }
     }
 
     private suspend fun exportPlan(plan: CompositionPlan, settings: ExportSettings, onProgress: (Float) -> Unit): ExportOutcome {
@@ -232,6 +241,8 @@ internal class Media3VideoEngine(
 
         // The first part of an export's progress when reversed copies had to be made (P4-10); the rest is the render.
         const val COPIES_SHARE = 0.3f
+        const val EXPORT_TRACE_NAME = "Memix.export"
+        const val EXPORT_TRACE_COOKIE = 1
         private val exportOwner = Any()
         const val MICROS_PER_MILLI = 1_000L
         const val MICROS_PER_SECOND = 1_000_000L

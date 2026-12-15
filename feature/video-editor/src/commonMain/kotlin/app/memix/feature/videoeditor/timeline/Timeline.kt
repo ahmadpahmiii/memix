@@ -62,6 +62,7 @@ import app.memix.core.domain.project.TrimEdge
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.TrackKind
 import app.memix.core.ui.formatTimecode
+import app.memix.core.ui.trace.TraceUntilFirstFrame
 import app.memix.core.ui.appLanguageCode
 import app.memix.feature.videoeditor.EditorPreview
 import app.memix.feature.videoeditor.KeyframeBarUi
@@ -204,6 +205,8 @@ private fun TimelineContent(
     val lanes = remember(timeline, density, labelLineHeightPx, addPillLabelHeightPx, lanesAvailablePx, markerItemId) {
         laneLayoutOf(timeline, density, labelLineHeightPx, addPillLabelHeightPx, lanesAvailablePx, markerItemId)
     }
+    // The timeline's "first frame" for the open-an-editor measurement (P6-02a).
+    TraceUntilFirstFrame("Memix.timelineFirstFrame")
     val currentBar by rememberUpdatedState(keyframeBar)
     val labelSpacingPx = rememberRulerLabelSpacing(textMeasurer, timeline.lengthUs)
     val selection = rememberSelection(textMeasurer, timeline, lanes, selectedItemId)
