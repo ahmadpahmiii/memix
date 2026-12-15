@@ -1,0 +1,129 @@
+<!--
+DRAFT for P6-04a (PM, 15 Dec 2026). Not legal advice; owner decision 2 (legal check) applies.
+Source of every fact: docs/pm/data-inventory.md (head 0291e26). Written as if the P5-04 follow-up is built:
+the US-state analytics switch next to Privacy choices, and the "Don't include personal details" hint on the report note.
+Placeholders in [SQUARE BRACKETS] are filled by the owner at publish time; no personal details go into the repo.
+Items marked (unverified) describe Google SDK internals that need Google's own data-disclosure pages, which could not be read
+from the cloud session; check them on the owner's Mac before publishing and delete the marks.
+The backend engineer turns this file into the static page (decision 1A: Cloudflare Pages). English only for the closed test;
+translated with P5-06b before the production rollout.
+-->
+
+# Memix privacy policy
+
+**Effective date:** [DATE OF PUBLICATION]
+**App:** Memix: Meme Video & Photo, for Android
+**Who we are:** Memix is made by [OWNER'S LEGAL NAME OR TRADING NAME] ("we", "us"). Contact: [support@DOMAIN].
+
+This policy explains what information Memix uses, what leaves your phone, and the choices you have. In short:
+
+- **You don't need an account.** Memix has no sign-in, and we never ask for your name, email or phone number.
+- **Your videos, photos and recordings stay on your phone.** Memix edits and exports everything on your device. We never upload your media, your projects or your voice recordings.
+- **We show ads and measure how the app is used.** We use Google services for ads, usage statistics, crash reports and app settings. Where the law requires it, we ask for your consent first.
+
+## 1. What stays on your phone
+
+Everything you make in Memix is stored only on your phone, in the app's private storage:
+
+- your drafts (projects, including the captions you type), copies of the photos and videos you import, voice recordings, imported sounds, stickers and sticker packs;
+- your settings, such as the language, the region you confirmed, and your privacy choices;
+- copies of catalog content you downloaded (meme sounds, templates, posters), so they work offline.
+
+When you export, Memix saves the finished video or picture to your phone's gallery (videos in the "Memix" folder). From there, other apps that you have allowed to read your photos and videos can see them, like any other file in your gallery.
+
+**Picking media.** Memix uses Android's own photo picker or file picker. Memix only sees the items you pick; it does not ask for permission to read all your photos.
+
+**Microphone.** Memix asks for the microphone only when you tap Record to add a voiceover, and uses it only while you record. The recording stays on your phone.
+
+**Notifications.** Memix asks once, when you first export a video, so it can show export progress.
+
+**Your device backup.** If your phone backs up app data to your Google account, Android may include some Memix data in that backup: your drafts (including captions), the stickers and sticker packs you made, your settings and your privacy choices. The copies of your imported photos, videos and voice recordings, and the sounds you downloaded or imported, are excluded. This backup belongs to your Google account; we can't see it.
+
+## 2. What leaves your phone
+
+### 2.1 Things you send us on purpose
+
+Memix uses a catalog database (run for us by Supabase, our service provider) for the meme sounds, templates and sticker packs.
+
+- **Browsing the catalog.** To show the right lists, the app sends the region you confirmed (a country code, or "global") and the list you are looking at. To show your favourites and recent sounds, it sends the catalog ids of those sounds.
+- **Searching for sounds.** When you search the sound library online, the words you type and your region are sent to our catalog database to run the search. They are not sent anywhere else, and they are not part of our usage statistics.
+- **Reporting a sound.** If you report a sound, we receive the sound's catalog id, the reason you picked, and the note you typed, if any (up to 480 characters). The report carries no device id, no user id and no other identifier. Please don't include personal details in the note; the app reminds you of this. You can't read or delete a report from the app after sending it; we keep it only as long as we need it to review the sound [RETENTION, e.g. "and delete it within 12 months"].
+
+Like any web server, the catalog service sees the network (IP) address of each request (unverified: how long the provider keeps request logs depends on its settings; [check the Supabase plan's log retention]).
+
+Downloading sounds, templates and posters only fetches files; nothing of yours is sent with them.
+
+### 2.2 Google services in the app
+
+Memix uses these Google services. Each receives information directly from your phone under Google's own terms and privacy policy (https://policies.google.com/privacy).
+
+| Service | What it is for | When it runs |
+| --- | --- | --- |
+| Firebase Analytics | Usage statistics: which tools and features are used, so we can improve the app | Only when allowed (see section 3) |
+| Firebase Crashlytics | Crash reports, so we can fix bugs | Always |
+| Firebase Remote Config | Settings we can change without an app update (for example where catalog files are stored, and how often ads appear) | Always, once per app start |
+| Google AdMob | Ads after an export and the optional rewarded ad that removes the watermark | Only after the consent step, where one is required (section 3) |
+| Google User Messaging Platform | Google's consent form for ads and usage statistics | Where Google says a consent form is required |
+| ML Kit (Google Play services) | Removing the background of a photo | When you use it; the picture is processed on your phone |
+
+**Usage statistics (Firebase Analytics).** When allowed, Memix sends events such as "a project was created", "a tool was used" or "an export finished", with simple values like the editor, the tool, the export resolution, or the catalog id of a sound or template. We never put the text you type, your file names, or your media into these events. We don't set a user id. Firebase adds its own identifiers and device information (unverified: the app instance id and the details Firebase collects by default, per Google's disclosure).
+
+**Crash reports (Firebase Crashlytics).** When Memix crashes or hits an error, Crashlytics sends a report with technical details: the error and where it happened in the code, recent technical log lines from the app, the device model, the Android and app version, and a Firebase installation id (unverified: the full list per Google's Crashlytics disclosure). The app's log lines contain technical names and numbers, not your captions or search text. Crash reports stay on even when usage statistics are off, because we need them to keep the app working.
+
+**App settings (Firebase Remote Config).** At every start the app fetches a few settings from Firebase. This uses a Firebase installation id (unverified, per Google's disclosure). It sends nothing that you made or typed.
+
+**Ads (Google AdMob).** Ads appear only after an export (at most one in every few exports, never after your first one) and when you choose to watch a short ad to remove the watermark. There are no ads inside the editors or while an export runs. To serve and measure ads, Google uses your device's advertising ID, information about your device and the ads you see, and your network address (unverified: per Google's AdMob data disclosure). On Android 13 and newer, the ad SDK can also use Android's privacy-preserving ad features (ad ID, attribution and Topics through Android AdServices). Memix itself doesn't create any advertising identifier.
+
+**Photo background removal (ML Kit).** The picture is processed on your phone and is not sent to Google. The first time you use it, Google Play services downloads the model. ML Kit may send Google technical performance and usage metrics about the feature (unverified: per Google's ML Kit disclosure). Removing the background of people in a video uses a model built into the app and works entirely on your phone.
+
+## 3. Your choices
+
+**In the EEA, the UK and Switzerland.** Before Memix shows ads or collects usage statistics, Google's consent form asks for your choice. Usage statistics are turned on only if you allow the purposes they need (storing information on your device, measuring content performance, and improving services). If you decline, Memix still works, and the ads you see are limited and not personalized (unverified: limited-ads behaviour per Google). Crash reports and app settings (section 2.2) run before and regardless of your answer.
+
+**In US states with privacy laws.** Google's form may show privacy choices for ads, and Memix also shows a "Share usage statistics" switch so you can turn usage statistics off.
+
+**Everywhere else.** Usage statistics are on by default, and you can turn them off at any time with the "Share usage statistics" switch.
+
+**Where to change your choices.** On the Home screen, open About (the "more" button):
+- "Privacy choices" reopens Google's consent form, where it applies;
+- "Share usage statistics" turns usage statistics on or off.
+A change takes effect immediately for new information; it doesn't recall what was already sent.
+
+**Advertising ID.** You can reset or delete your advertising ID, or opt out of personalized ads, in your phone's settings (usually Settings, Privacy, Ads). Memix can't change this setting.
+
+## 4. Why we use your information (EEA and UK)
+
+[TO CONFIRM IN THE LEGAL CHECK, owner decision 2]
+- Usage statistics and personalized ads: your consent, which you can withdraw at any time (section 3).
+- Crash reports and app settings: our legitimate interest in keeping the app working and secure.
+- Catalog browsing, sound search and reports: to provide the feature you asked for.
+
+## 5. How long information is kept
+
+- On your phone: until you delete it (section 6) or uninstall the app.
+- Sound reports: [RETENTION].
+- Usage statistics: kept by Firebase for [THE RETENTION SET IN THE FIREBASE CONSOLE, e.g. 2 or 14 months] (unverified).
+- Crash reports: kept by Crashlytics for [THE PERIOD IN GOOGLE'S DISCLOSURE] (unverified).
+- Ad data: kept by Google under its own policies.
+
+## 6. Deleting your information
+
+- **Everything on your phone:** uninstall Memix, or go to Android Settings, Apps, Memix, Storage, and clear storage. This also removes your privacy choices and resets the Firebase identifiers on that phone (unverified: Firebase identifiers are reset on uninstall or clear data, per Google).
+- **One draft:** delete it in the Drafts tab.
+- **Exported videos and pictures:** they are in your gallery; delete them there.
+- **Your device backup:** manage it in your Google account settings.
+- **Usage statistics and crash reports already sent:** Memix doesn't link them to you by name or account, so we can't find "your" data to delete it. Turning usage statistics off stops new events. If you have a question, write to us (section 9).
+- **Sound reports:** they carry no identifier, so we can't find one person's reports. If you wrote personal details in a note by mistake, write to us with the date and the sound, and we will try to find and delete it.
+
+## 7. Children
+
+Memix is meant for people aged 13 and older and is not directed at children under 13. We don't knowingly collect information from children under 13. Memix has no age screen and no accounts. If you believe a child under 13 has used Memix in a way that sent us information, contact us and we will help delete what we can. [LEGAL CHECK, owner decision 2: ads are requested without a child-directed tag.]
+
+## 8. Where information is processed
+
+Google and our catalog provider may process information in countries other than yours, including the United States, under their own safeguards. [CATALOG REGION: the Supabase project's hosting region.]
+
+## 9. Contact and changes
+
+Questions or requests: [support@DOMAIN].
+If we change this policy, we will update it on this page and change the effective date. If a change matters, we will also tell you in the app or in the store listing.
