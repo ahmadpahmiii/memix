@@ -106,6 +106,21 @@ Honesty check, line by line against the PRD and STATUS:
 | Ads, watermark, rewarded removal, consent | P5-01 to P5-03, P5-02 |
 | No account, no upload | PRD principle 6, P3-07 |
 
+## P6-03a re-check, 15 Dec 2026 (against what was built since P5-06a)
+
+Result: **no English text changed.** Each addition since P5-06a was read against the text:
+
+| Built since P5-06a | Text says | Verdict |
+| --- | --- | --- |
+| Share row on the result screen (P5-05): TikTok, Instagram, WhatsApp, Shorts, Gallery, More | "Share to TikTok, Instagram, WhatsApp or YouTube Shorts from the result screen, or use the share sheet for any other app" | True. The row also has Gallery; not claimed, not needed |
+| Credits screen (About Memix, "Credits and licenses") | "credits are listed in the app" | True. It lists only items that ask for a credit (its own note says so), and the sounds list depends on loaded content. Stays marked [CONTENT] |
+| Rewarded watermark removal (P5-02) | "Watch a short ad to remove it from one export" | True: the reward holds for one export |
+| Consent (P5-01, UMP) and the About "Privacy choices" row (shown when Google says an entry point is required) | "In some regions you are asked for ad consent. You can change your choice under About Memix." | True. It says "some regions" because the row shows only where required. The row's own name is "Privacy choices"; the text does not need it |
+| Maximum ad content rating Teen (P6-05a F1, `AndroidAds`) | nothing | Not claimed and should not be: it is an ad setting, not a user feature. The listing says "free and has ads", which stays true |
+| Interstitial after an export, never in the editors (P5-03) | "They can appear after an export, never while you edit" | True |
+
+Still open for the day of submission: the [CONTENT] lines (sounds, license line, "templates" in the short description), the Play metadata policy points below, and the P5-06b native review of the four other languages. Screenshot captions are in `docs/ux/store/screenshot-plan.md` and follow this file's claim rules.
+
 ## Play metadata policy: what this text follows, and what I could not verify
 
 **Could not verify from here.** The Play Console help site (`support.google.com`) is outside this session's allowed network domains, so I could not re-read the current Metadata policy. The points below are from my knowledge of that policy (**Guidance, not freshly checked**). Re-check each in P6-03 against the live policy page, and when the owner has Play Console access.

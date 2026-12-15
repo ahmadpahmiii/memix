@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Google Play feature graphic, 1024 x 500. No text except the brand wordmark "Memix" (Anton), so one image serves
+  all five languages. v2 look: canvas #111111, one blue #2BB3F3 (the meme sound), white #FFFFFF for the playhead,
+  track colors only on the timeline lanes (as in the editor). No gradients, outlines or shadows.
+  Safe centre (see README.md): x 150..874, y 90..410. Everything that matters sits inside it.
+  Render: node design/store/render.js
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+  <defs>
+    <style>
+      @font-face {
+        font-family: "Anton";
+        src: url("../../core/designsystem/src/commonMain/composeResources/font/anton_regular.ttf") format("truetype");
+      }
+      .wordmark { font-family: "Anton", sans-serif; font-size: 150px; fill: #F2F2F2; letter-spacing: 6px; }
+    </style>
+  </defs>
+
+  <!-- canvas -->
+  <rect width="1024" height="500" fill="#111111"/>
+
+  <!-- timeline lanes, top (decorative; the edges Play may crop) -->
+  <g fill="#1B1B1B">
+    <rect x="0" y="30" width="1024" height="30"/>
+    <rect x="0" y="70" width="1024" height="30"/>
+    <rect x="0" y="110" width="1024" height="30"/>
+  </g>
+  <!-- video track #3D3D3D -->
+  <g fill="#3D3D3D">
+    <rect x="-20" y="30" width="190" height="30" rx="6"/>
+    <rect x="180" y="30" width="150" height="30" rx="6"/>
+    <rect x="340" y="30" width="210" height="30" rx="6"/>
+    <rect x="560" y="30" width="170" height="30" rx="6"/>
+    <rect x="740" y="30" width="300" height="30" rx="6"/>
+  </g>
+  <!-- text track #E78E40 -->
+  <g fill="#E78E40">
+    <rect x="120" y="70" width="140" height="30" rx="6"/>
+    <rect x="400" y="70" width="120" height="30" rx="6"/>
+    <rect x="700" y="70" width="180" height="30" rx="6"/>
+  </g>
+  <!-- effect track #AA84EB -->
+  <g fill="#AA84EB">
+    <rect x="250" y="110" width="90" height="30" rx="6"/>
+    <rect x="560" y="110" width="110" height="30" rx="6"/>
+    <rect x="880" y="110" width="100" height="30" rx="6"/>
+  </g>
+
+  <!-- timeline lanes, bottom -->
+  <g fill="#1B1B1B">
+    <rect x="0" y="360" width="1024" height="30"/>
+    <rect x="0" y="400" width="1024" height="30"/>
+    <rect x="0" y="440" width="1024" height="30"/>
+  </g>
+  <!-- audio track #3DAE79 -->
+  <g fill="#3DAE79">
+    <rect x="-20" y="360" width="260" height="30" rx="6"/>
+    <rect x="300" y="360" width="200" height="30" rx="6"/>
+    <rect x="640" y="360" width="240" height="30" rx="6"/>
+  </g>
+  <!-- meme sound track #2BB3F3 -->
+  <g fill="#2BB3F3">
+    <rect x="60" y="400" width="180" height="30" rx="6"/>
+    <rect x="420" y="400" width="150" height="30" rx="6"/>
+    <rect x="730" y="400" width="250" height="30" rx="6"/>
+  </g>
+  <!-- sticker track #D8AE31 -->
+  <g fill="#D8AE31">
+    <rect x="200" y="440" width="100" height="30" rx="6"/>
+    <rect x="520" y="440" width="130" height="30" rx="6"/>
+    <rect x="820" y="440" width="120" height="30" rx="6"/>
+  </g>
+
+  <!-- playhead: white = selection. Outside the wordmark, inside the safe centre. -->
+  <rect x="799" y="18" width="3" height="464" fill="#FFFFFF"/>
+
+  <!-- wordmark: brand name, same in every language -->
+  <text class="wordmark" x="512" y="268" text-anchor="middle">MEMIX</text>
+
+  <!-- a meme sound: blue pill with play triangle and waveform (the one blue accent) -->
+  <rect x="372" y="296" width="280" height="36" rx="18" fill="#2BB3F3"/>
+  <polygon points="394,305 394,323 409,314" fill="#111111"/>
+  <g fill="#111111">
+    <rect x="424" y="310" width="5" height="8" rx="2"/>
+    <rect x="433" y="307" width="5" height="14" rx="2"/>
+    <rect x="442" y="303" width="5" height="22" rx="2"/>
+    <rect x="451" y="308" width="5" height="12" rx="2"/>
+    <rect x="460" y="305" width="5" height="18" rx="2"/>
+    <rect x="469" y="301" width="5" height="26" rx="2"/>
+    <rect x="478" y="306" width="5" height="16" rx="2"/>
+    <rect x="487" y="309" width="5" height="10" rx="2"/>
+    <rect x="496" y="303" width="5" height="22" rx="2"/>
+    <rect x="505" y="300" width="5" height="28" rx="2"/>
+    <rect x="514" y="305" width="5" height="18" rx="2"/>
+    <rect x="523" y="308" width="5" height="12" rx="2"/>
+    <rect x="532" y="302" width="5" height="24" rx="2"/>
+    <rect x="541" y="306" width="5" height="16" rx="2"/>
+    <rect x="550" y="310" width="5" height="8" rx="2"/>
+    <rect x="559" y="304" width="5" height="20" rx="2"/>
+    <rect x="568" y="301" width="5" height="26" rx="2"/>
+    <rect x="577" y="307" width="5" height="14" rx="2"/>
+    <rect x="586" y="309" width="5" height="10" rx="2"/>
+    <rect x="595" y="305" width="5" height="18" rx="2"/>
+    <rect x="604" y="308" width="5" height="12" rx="2"/>
+    <rect x="613" y="311" width="5" height="6" rx="2"/>
+  </g>
+</svg>
