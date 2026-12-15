@@ -163,7 +163,7 @@ Exports have **no length limit**: video is encoded straight to the output file, 
 - **During export:** it keeps running in the background with a progress notification, and can be cancelled. On Android 13 and newer, Memix asks for notification permission once, at the first tap on Export video; the export starts at once, whatever the answer (owner, 21 Oct 2026).
 - **Watermark:** a small "Memix" text mark (no logo), top-left with a 3% margin, on every free export. The margin is 3% of the output's shorter side, measured to the mark's drawn ink. Top-left avoids the buttons TikTok and Reels place on the right and bottom; the owner posts one private test at phase-end QA to see whether TikTok's top bar covers it, and decides then whether the top margin stays at 3% or becomes about 13% (22 Oct 2026).
 - **Remove watermark:** one rewarded ad removes it from that one export.
-- **After export:** a share row with TikTok, Instagram (Reels and Stories), WhatsApp, YouTube Shorts, Save to gallery, and More (system share sheet). Files also save to a "Memix" album. Until the share row lands (P5-05), the Exported screen has one Share button that opens the system share sheet (owner, 21 Oct 2026).
+- **After export:** a share row with TikTok, Instagram, WhatsApp, YouTube Shorts, Gallery and More (system share sheet), in that order; an app's tile shows only when that app is installed and takes the file, a photo hides Shorts, Gallery opens the already saved file, and each app decides where the file lands (Instagram offers its own Feed, Reels or Stories choice). Plain Android share intents, no SDKs or keys, nothing uploaded by Memix (P5-05; owner decision 1A and spec decisions 7A to 9A, delegated, 12 Dec 2026; the Shorts tile is relabelled "YouTube" if it doesn't land in Shorts). Files also save to a "Memix" album. Before P5-05 the Exported screen had one Share button (owner, 21 Oct 2026).
 
 Direct sharing uses Android share intents aimed at each app. TikTok's own share SDK can come later if intents prove too limited.
 
@@ -244,7 +244,7 @@ The north-star metric is **DAU, with a target of 5,000 by month 3 after the Andr
 | `export_fail` | Export errors | editor, error\_code |
 | `export_cancel` | The user cancels a running export (owner, 21 Oct 2026) | editor, progress (percent done, 0–100) |
 | `watermark_removed` | A rewarded ad completes | editor |
-| `share_target` | A share target is chosen | target |
+| `share_target` | A share target opens with the file (logged only when the launch works; P5-05, PM 15 Dec 2026) | target (`tiktok`, `instagram`, `whatsapp`, `youtube_shorts`, `gallery`, `more`; the sticker pack screen sends `whatsapp`) |
 | `sound_report` | A sound is reported (once, on a successful insert) | sound\_id, reason (`rights`, `offensive`, `broken`, `other`; never the note) (PM, 11 Nov 2026) |
 | `region_change` | The Region sheet is saved with a different language or region after first launch (P3-11, PM 11 Nov 2026, owner's delegation); not for opening it | language, region |
 | `sound_import` | An import from My sounds finishes (P3-07, PM 11 Nov 2026, owner's delegation) | source (`file`, `video`), success, reason (failure only: `unsupported`, `no_audio`, `too_long`, `unreadable`, `denied`, `storage`); never a file name, path, length or size |
