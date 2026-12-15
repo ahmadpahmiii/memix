@@ -89,14 +89,16 @@ Sentence case, verb first, one verb form per screen, no "please", no exclamation
 | phone | teléfono | Never "móvil" (Spain) |
 | tap | toca | Never "pulsa". "Mantén presionado" for long press |
 | deep-fry | Deep-fry | Kept in Latin script |
-
-### Terms added by the P5-06a read-through (not yet in `GLOSSARY.md`)
-
-- speech bubble = globo (was "bocadillo", Spain)
-- settings = configuración; headphones = audífonos; check = revisa (not comprueba)
-- glow = resplandor (Brightness is brillo); sun leak = fuga de sol
-- Push and Wipe transitions = empuje / barrido
-- retry sentence = "inténtalo de nuevo"
+| speech bubble | globo | P5-06a. Not "bocadillo" (Spain). Plural "globos"; in a sentence "globo de diálogo" is fine |
+| settings | configuración | Android es-419 word; never "ajustes" |
+| headphones | audífonos | Never "auriculares" |
+| check (verb) | revisa | Never "comprueba" |
+| glow (effect) | resplandor | Brightness stays "brillo". Spelled with "a": never "resplendor" |
+| sun leak (effect) | fuga de sol | Light leak is "fuga de luz" |
+| push / wipe (transitions) | empuje / barrido | Tile names, noun form: "Empuje izquierda", "Barrido derecha" |
+| censor (the layer) | censura | Feminine: "una censura", never "un censurador" |
+| dismiss (toast) | cerrar | One word; never "descartar" |
+| easing | suavizado | |
 
 ## Choices we want you to confirm
 
@@ -109,14 +111,11 @@ Sentence case, verb first, one verb form per screen, no "please", no exclamation
 
 ## Strings over their character budget
 
-These were shortened as far as a natural phrase allowed. The designer decides whether to approve each or to give it a bigger slot; please suggest a shorter wording if you have one. Lengths count placeholders filled in (about 5 characters for a name, 2 for a number).
+After the designer's budget changes (P5-06a review) these are the strings still over. Lengths count placeholders filled in (about 5 characters for a name, 2 for a number); Hindi counts 0.7 of its code points, except Teko headlines, as in TONE.md. Please suggest a shorter wording if you have one.
 
 | Key | Screen | Characters | Budget |
 | --- | --- | --- | --- |
-| `sounds_region_choose` | Sounds | 15 | 14 |
 | `keyframe_added` | Video editor | 30 | 30 |
-| `fx_name_radial_blur` | Video editor | 17 | 16 |
-| `fx_name_tilt_blur` | Video editor | 20 | 16 |
 
 ## Long-string renders
 

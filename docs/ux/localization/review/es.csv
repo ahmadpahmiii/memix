@@ -328,7 +328,7 @@ credits_stickers,Credits and licenses,P5-07-credits-and-licenses,Sticker packs,P
 credits_stickers_body,Credits and licenses,P5-07-credits-and-licenses,Who made the sticker packs,Quién creó los paquetes de stickers,46,35,,docs/ux/reviews/P5-07/
 credits_fonts,Credits and licenses,P5-07-credits-and-licenses,Fonts,Fuentes,16,7,,docs/ux/reviews/P5-07/
 credits_fonts_body,Credits and licenses,P5-07-credits-and-licenses,Typefaces used in Memix and in captions,Fuentes de Memix y de los textos,46,32,,docs/ux/reviews/P5-07/
-credits_software,Credits and licenses,P5-07-credits-and-licenses,Open-source software,Software de código abierto,28,26,,docs/ux/reviews/P5-07/
+credits_software,Credits and licenses,P5-07-credits-and-licenses,Open-source software,Software de código abierto,32,26,,docs/ux/reviews/P5-07/
 credits_software_body,Credits and licenses,P5-07-credits-and-licenses,Libraries Memix is built with,Bibliotecas con las que se creó Memix,46,37,,docs/ux/reviews/P5-07/
 credits_note,Credits and licenses,P5-07-credits-and-licenses,Only items that ask for a credit are listed. Free-to-use items and Memix's own need none.,Solo se listan los elementos que piden crédito. Los de uso libre y los de Memix no lo necesitan.,100,96,Known fix: E19,docs/ux/reviews/P5-07/
 credits_search_hint,Credits and licenses,P5-07-credits-and-licenses,Find a credit,Buscar un crédito,24,17,,docs/ux/reviews/P5-07/
@@ -402,7 +402,7 @@ drafts_copy_cancel,Drafts,,Cancel,Cancelar,,8,,
 drafts_storage_title,Drafts,,Not enough space,No hay espacio suficiente,,25,,
 drafts_storage_body,Drafts,P1-14-drafts,"Copying this draft needs %1$s, and your phone has %2$s free. Free up space, then come back to carry on.",Copiar este borrador necesita %1$s y tu teléfono tiene %2$s libres. Libera espacio y vuelve para continuar.,120,107,"Spec note: ""Not enough space"" sheet body for a duplicate. %1$s = the size needed (with headroom), %2$s = free. Replaces the import wording (""Your media needs…""), which doesn't say why a duplicate costs space",
 drafts_free_up_space,Drafts,,Free up space,Liberar espacio,,15,,
-export_progress_title,Export and result screens,P1-12-export,Exporting,Exportando,14,10,Spec note: Uppercase in Anton,
+export_progress_title,Export and result screens,P1-12-export,Exporting,Exportando,14,10,"Spec note: Uppercase in Anton; Teko in Hindi, where the 14 counts code points (one line; P5-06a: ""एक्सपोर्ट हो रहा है"", 19, wrapped to two lines and pushed the frame down at 200%)",
 export_percent,Export and result screens,P1-12-export,%1$d%,%1$d %,5,6,"Spec note: ""42%""",
 export_percent_a11y,Export and result screens,P1-12-export,%1$d percent,%1$d por ciento,16,15,"Spec note: Progress bar and milestone announcement (added in the build) | Spoken by the screen reader, not shown",
 export_time_left,Export and result screens,P1-12-export,About %1$s left,Quedan unos %1$s,24,16,"Spec note: ""About 12 s left""",
@@ -435,7 +435,7 @@ export_done,Export and result screens,P1-12-export,Done,Listo,12,5,,
 export_fail_heading,Export and result screens,P1-12-export,Not exported,No exportado,20,12,"Spec note: Failure screen title, uppercase in Anton (review); replaces `export_fail_title` on the screen",
 export_fail_space,Export and result screens,P1-12-export,Your phone ran out of space. Free up space and try again.,Tu teléfono se quedó sin espacio. Libera espacio e inténtalo de nuevo.,80,70,Known fix: E12,
 export_fail_encoder,Export and result screens,P1-12-export,This phone couldn't encode the video at this setting. Try a lower resolution.,Este teléfono no pudo codificar el video así. Prueba una resolución menor.,90,74,"Known fix: E16, E19",
-export_try_lower,Export and result screens,P1-12-export,Export at %1$s,Exportar en %1$s,20,16,"Spec note: %1$s = ""720p""",
+export_try_lower,Export and result screens,P1-12-export,Export at %1$s,Exportar en %1$s,26,16,"Spec note: %1$s = ""720p"". Primary button, full width (P5-06a: 20 to 26)",
 export_fail_media,Export and result screens,P1-12-export,"One of your clips couldn't be read. Replace it in the editor, then export again.",No se pudo leer uno de tus clips. Reemplázalo en el editor y vuelve a exportar.,90,79,,
 export_fail_system,Export and result screens,P1-12-export,Android stopped the export. Your draft is safe. Try again.,Android detuvo la exportación. Tu borrador está a salvo. Inténtalo de nuevo.,80,76,Known fix: E12,
 export_fail_other,Export and result screens,P1-12-export,Something went wrong. Your draft is safe. Try again.,Algo salió mal. Tu borrador está a salvo. Inténtalo de nuevo.,70,61,Known fix: E12,
@@ -543,7 +543,7 @@ packs_sticker_count[one],WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,%1$d
 packs_sticker_count[other],WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,%1$d stickers,%1$d stickers,14,13,Spec note: Plural-aware; row meta | Same as English on purpose (cognate or loan word),docs/ux/reviews/P2-09/
 packs_in_whatsapp,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,In WhatsApp,En WhatsApp,16,11,Spec note: Row meta when WhatsApp reports it,docs/ux/reviews/P2-09/
 packs_deleted,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Pack deleted. It stays in WhatsApp until you remove it there.,Paquete eliminado. Sigue en WhatsApp hasta que lo quites allí.,80,62,Spec note: Toast | Known fix: E7,docs/ux/reviews/P2-09/
-packs_undo,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Undo,Deshacer,10,8,Spec note: Reuse the common label,docs/ux/reviews/P2-09/
+packs_undo,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Undo,Deshacer,12,8,Spec note: Reuse the common label,docs/ux/reviews/P2-09/
 explain_packs_max,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,You have 10 packs. Delete one to make another.,Tienes 10 paquetes. Elimina uno para crear otro.,60,48,Known fix: E7,docs/ux/reviews/P2-09/
 pack_builder_new,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,New pack,Nuevo paquete,14,13,Spec note: Uppercase in Anton | Known fix: E7,docs/ux/reviews/P2-09/
 pack_builder_edit,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Edit pack,Editar paquete,14,14,Spec note: Uppercase in Anton | Known fix: E7,docs/ux/reviews/P2-09/
@@ -570,8 +570,8 @@ pack_back,WhatsApp sticker packs,,Back,Atrás,,5,,
 pack_done,WhatsApp sticker packs,,Done,Listo,,5,,
 explain_pack_emoji_max,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Up to 3 emojis per sticker.,Hasta 3 emojis por sticker.,40,27,Spec note: Toast,docs/ux/reviews/P2-09/
 explain_pack_emoji_min,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Pick at least 1 emoji.,Elige al menos 1 emoji.,40,23,Spec note: Toast,docs/ux/reviews/P2-09/
-pack_add,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Add to WhatsApp,Agregar a WhatsApp,20,18,"Spec note: Primary. ""WhatsApp"" never translates | Known fix: E1",docs/ux/reviews/P2-09/
-pack_update,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Update in WhatsApp,Actualizar en WhatsApp,22,22,Spec note: Primary for a pack added before,docs/ux/reviews/P2-09/
+pack_add,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Add to WhatsApp,Agregar a WhatsApp,22,18,"Spec note: Primary. ""WhatsApp"" never translates | Known fix: E1",docs/ux/reviews/P2-09/
+pack_update,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Update in WhatsApp,Actualizar en WhatsApp,24,22,Spec note: Primary for a pack added before,docs/ux/reviews/P2-09/
 pack_preparing,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Getting your pack ready · %1$d of %2$d,Preparando tu paquete · %1$d de %2$d,50,36,Known fix: E7,docs/ux/reviews/P2-09/
 pack_too_big[one],WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,%1$d sticker is too detailed for WhatsApp's size limit. Unselect it or pick another.,%1$d sticker es demasiado detallado para el límite de tamaño de WhatsApp. Quítalo o elige otro.,100,95,Spec note: Plural-aware,docs/ux/reviews/P2-09/
 pack_too_big[other],WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,%1$d stickers are too detailed for WhatsApp's size limit. Unselect them or pick others.,%1$d stickers son demasiado detallados para el límite de tamaño de WhatsApp. Quítalos o elige otros.,100,100,Spec note: Plural-aware,docs/ux/reviews/P2-09/
@@ -606,8 +606,8 @@ sounds_tab_mine,Sounds,P3-02-sounds-library,My sounds,Mis sonidos,16,11,,docs/ux
 sounds_chip_all,Sounds,P3-02-sounds-library,All,Todos,10,5,,docs/ux/reviews/P3-02/
 sounds_region_line,Sounds,P3-02-sounds-library,Sounds for %1$s,Sonidos para %1$s,36,17,Spec note: {region} is a country name. Put it last or first as the language needs,docs/ux/reviews/P3-02/
 sounds_region_change,Sounds,P3-02-sounds-library,Change,Cambiar,14,7,Spec note: P3-11 (`P3-11-region-sheet.md` has all five languages),docs/ux/reviews/P3-02/
-sounds_region_change_a11y,Sounds,P3-02-sounds-library,Change region,Cambiar región,14,14,"Spec note: P3-11 (`P3-11-region-sheet.md` has all five languages) | Spoken by the screen reader, not shown",docs/ux/reviews/P3-02/
-sounds_region_choose,Sounds,P3-02-sounds-library,Choose your region,Elige tu región,14,15,Spec note: P3-11 (`P3-11-region-sheet.md` has all five languages) | OVER BUDGET: 15 chars against 14 (counted with placeholders filled); designer to approve or enlarge the slot,docs/ux/reviews/P3-02/
+sounds_region_change_a11y,Sounds,P3-02-sounds-library,Change region,Cambiar región,24,14,"Spec note: P3-11 (`P3-11-region-sheet.md` has all five languages) | Spoken by the screen reader, not shown",docs/ux/reviews/P3-02/
+sounds_region_choose,Sounds,P3-02-sounds-library,Choose your region,Elige tu región,30,15,Spec note: P3-11 (`P3-11-region-sheet.md` has all five languages),docs/ux/reviews/P3-02/
 sounds_offline_strip,Sounds,P3-02-sounds-library,You're offline. Saved sounds still play.,Sin conexión. Los sonidos guardados siguen sonando.,56,51,,docs/ux/reviews/P3-02/
 sounds_searching,Sounds,P3-02-sounds-library,Searching…,Buscando…,20,9,,docs/ux/reviews/P3-02/
 sounds_loading_status,Sounds,P3-02-sounds-library,Loading sounds,Cargando sonidos,24,16,Spec note: Spoken only,docs/ux/reviews/P3-02/
@@ -840,7 +840,7 @@ export_fps,Video editor,P1-12-export,%1$d fps,%1$d fps,8,8,"Spec note: ""30 fps"
 export_fps_a11y,Video editor,P1-12-export,%1$d frames per second,%1$d fotogramas por segundo,30,27,"Spec note: Spoken name of a frame-rate segment (added in the build) | Spoken by the screen reader, not shown",
 export_facts_format,Video editor,P1-12-export,MP4 · %1$s · AAC,MP4 · %1$s · AAC,24,16,"Spec note: %1$s = ""H.264"" or ""HEVC""; not translated",
 export_estimate,Video editor,P1-12-export,Up to %1$s · about %2$s,Hasta %1$s · unos %2$s,32,22,"Spec note: %1$s = size (""18 MB""), %2$s = time (""20 s"", ""2 min""). ""Up to"": the file is this size or smaller.",
-export_start,Video editor,P1-12-export,Export video,Exportar video,20,14,Spec note: Primary button,
+export_start,Video editor,P1-12-export,Export video,Exportar video,22,14,"Spec note: Primary button, full width (P5-06a: 20 to 22)",
 toast_export_fps_lowered,Video editor,P1-12-export,"This phone exports %1$s at up to %2$s, so it's set to %2$s.","Este teléfono exporta %1$s hasta %2$s, así que se fijó en %2$s.",80,63,"Spec note: %1$s = ""4K"", %2$s = ""30 fps""",
 toast_export_res_lowered,Video editor,P1-12-export,"This phone exports %1$s at up to %2$s, so it's set to %2$s.","Este teléfono exporta %1$s hasta %2$s, así que se fijó en %2$s.",80,63,"Spec note: %1$s = ""60 fps"", %2$s = ""2K"". Same English as above; separate keys because word order differs in some languages.",
 explain_export_no_res,Video editor,P1-12-export,This phone can't export %1$s.,Este teléfono no puede exportar en %1$s.,50,40,"Spec note: %1$s = ""4K""",
@@ -1056,9 +1056,9 @@ fx_name_tear,Video editor,P4-06-video-effects,Tear,Rasgado,16,7,Spec note: A ban
 fx_name_pixelate,Video editor,P4-06-video-effects,Pixelate,Pixelar,16,7,,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
 fx_name_static,Video editor,P4-06-video-effects,Static,Estática,16,8,Spec note: TV noise,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
 fx_name_blur,Video editor,P4-06-video-effects,Blur,Desenfoque,16,10,,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
-fx_name_radial_blur,Video editor,P4-06-video-effects,Radial blur,Desenfoque radial,16,17,Spec note: es and pt take two lines | OVER BUDGET: 17 chars against 16 (counted with placeholders filled); designer to approve or enlarge the slot,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
+fx_name_radial_blur,Video editor,P4-06-video-effects,Radial blur,Desenfoque radial,24,17,Spec note: es and pt take two lines,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
 fx_name_smear,Video editor,P4-06-video-effects,Smear,Estela,16,6,Spec note: A sideways streak,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
-fx_name_tilt_blur,Video editor,P4-06-video-effects,Tilt blur,Desenfoque inclinado,16,20,"Spec note: Sharp band, blurred around it | OVER BUDGET: 20 chars against 16 (counted with placeholders filled); designer to approve or enlarge the slot",docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
+fx_name_tilt_blur,Video editor,P4-06-video-effects,Tilt blur,Desenfoque inclinado,24,20,"Spec note: Sharp band, blurred around it",docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
 fx_name_soft_focus,Video editor,P4-06-video-effects,Soft focus,Enfoque suave,16,13,,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
 fx_name_vhs,Video editor,P4-06-video-effects,VHS,VHS,16,3,Spec note: Never translated,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
 fx_name_old_screen,Video editor,P4-06-video-effects,Old screen,Pantalla vieja,16,14,,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
@@ -1109,26 +1109,26 @@ tool_transition_click,Video editor,P4-08-transitions,Change how this clip leads 
 transition_none,Video editor,P4-08-transitions,None,Ninguna,12,7,"Spec note: The first tile; same word as the other ""none"" tiles",docs/ux/reviews/P4-08/
 transition_duration,Video editor,P4-08-transitions,Duration,Duración,14,8,Spec note: Slider label,docs/ux/reviews/P4-08/
 transition_dur_value,Video editor,P4-08-transitions,%1$s s,%1$s s,8,6,"Spec note: Readout, `timecode`: ""0.5 s""; hi spells out सेकंड (never ""से"")",docs/ux/reviews/P4-08/
-tr_dissolve,Video editor,P4-08-transitions,Dissolve,Fundido,16,7,,docs/ux/reviews/P4-08/
-tr_dip_black,Video editor,P4-08-transitions,Dip to black,Fundido a negro,16,15,Spec note: Two lines,docs/ux/reviews/P4-08/
-tr_dip_white,Video editor,P4-08-transitions,Dip to white,Fundido a blanco,16,16,Spec note: Two lines,docs/ux/reviews/P4-08/
-tr_blur_through,Video editor,P4-08-transitions,Blur through,Paso borroso,16,12,Known fix: E19,docs/ux/reviews/P4-08/
-tr_push_left,Video editor,P4-08-transitions,Push left,Empuje izquierda,16,16,Known fix: E19,docs/ux/reviews/P4-08/
-tr_push_right,Video editor,P4-08-transitions,Push right,Empuje derecha,16,14,Known fix: E19,docs/ux/reviews/P4-08/
-tr_push_up,Video editor,P4-08-transitions,Push up,Empuje arriba,16,13,Known fix: E19,docs/ux/reviews/P4-08/
-tr_push_down,Video editor,P4-08-transitions,Push down,Empuje abajo,16,12,Known fix: E19,docs/ux/reviews/P4-08/
-tr_cover,Video editor,P4-08-transitions,Cover,Cubrir,16,6,Spec note: The next clip slides over,docs/ux/reviews/P4-08/
-tr_uncover,Video editor,P4-08-transitions,Uncover,Descubrir,16,9,Spec note: This clip slides away,docs/ux/reviews/P4-08/
-tr_wipe_right,Video editor,P4-08-transitions,Wipe right,Barrido derecha,16,15,Known fix: E19,docs/ux/reviews/P4-08/
-tr_wipe_down,Video editor,P4-08-transitions,Wipe down,Barrido abajo,16,13,Known fix: E19,docs/ux/reviews/P4-08/
-tr_iris,Video editor,P4-08-transitions,Iris,Iris,16,4,Spec note: A circle opens | Same as English on purpose (cognate or loan word),docs/ux/reviews/P4-08/
-tr_clock,Video editor,P4-08-transitions,Clock,Reloj,16,5,Spec note: A clock-hand sweep,docs/ux/reviews/P4-08/
-tr_blinds,Video editor,P4-08-transitions,Blinds,Persiana,16,8,,docs/ux/reviews/P4-08/
-tr_zoom_through,Video editor,P4-08-transitions,Zoom through,Zoom a través,16,13,,docs/ux/reviews/P4-08/
-tr_twirl,Video editor,P4-08-transitions,Twirl,Giro,16,4,,docs/ux/reviews/P4-08/
-tr_flip,Video editor,P4-08-transitions,Flip,Voltear,16,7,,docs/ux/reviews/P4-08/
-tr_glitch_cut,Video editor,P4-08-transitions,Glitch cut,Corte glitch,16,12,,docs/ux/reviews/P4-08/
-tr_pixel_swap,Video editor,P4-08-transitions,Pixel swap,Cambio pixelado,16,15,Known fix: E19,docs/ux/reviews/P4-08/
+tr_dissolve,Video editor,P4-08-transitions,Dissolve,Fundido,20,7,,docs/ux/reviews/P4-08/
+tr_dip_black,Video editor,P4-08-transitions,Dip to black,Fundido a negro,20,15,Spec note: Two lines,docs/ux/reviews/P4-08/
+tr_dip_white,Video editor,P4-08-transitions,Dip to white,Fundido a blanco,20,16,Spec note: Two lines,docs/ux/reviews/P4-08/
+tr_blur_through,Video editor,P4-08-transitions,Blur through,Paso borroso,20,12,Known fix: E19,docs/ux/reviews/P4-08/
+tr_push_left,Video editor,P4-08-transitions,Push left,Empuje izquierda,20,16,Known fix: E19,docs/ux/reviews/P4-08/
+tr_push_right,Video editor,P4-08-transitions,Push right,Empuje derecha,20,14,Known fix: E19,docs/ux/reviews/P4-08/
+tr_push_up,Video editor,P4-08-transitions,Push up,Empuje arriba,20,13,Known fix: E19,docs/ux/reviews/P4-08/
+tr_push_down,Video editor,P4-08-transitions,Push down,Empuje abajo,20,12,Known fix: E19,docs/ux/reviews/P4-08/
+tr_cover,Video editor,P4-08-transitions,Cover,Cubrir,20,6,Spec note: The next clip slides over,docs/ux/reviews/P4-08/
+tr_uncover,Video editor,P4-08-transitions,Uncover,Descubrir,20,9,Spec note: This clip slides away,docs/ux/reviews/P4-08/
+tr_wipe_right,Video editor,P4-08-transitions,Wipe right,Barrido derecha,20,15,Known fix: E19,docs/ux/reviews/P4-08/
+tr_wipe_down,Video editor,P4-08-transitions,Wipe down,Barrido abajo,20,13,Known fix: E19,docs/ux/reviews/P4-08/
+tr_iris,Video editor,P4-08-transitions,Iris,Iris,20,4,Spec note: A circle opens | Same as English on purpose (cognate or loan word),docs/ux/reviews/P4-08/
+tr_clock,Video editor,P4-08-transitions,Clock,Reloj,20,5,Spec note: A clock-hand sweep,docs/ux/reviews/P4-08/
+tr_blinds,Video editor,P4-08-transitions,Blinds,Persiana,20,8,,docs/ux/reviews/P4-08/
+tr_zoom_through,Video editor,P4-08-transitions,Zoom through,Zoom a través,20,13,,docs/ux/reviews/P4-08/
+tr_twirl,Video editor,P4-08-transitions,Twirl,Giro,20,4,,docs/ux/reviews/P4-08/
+tr_flip,Video editor,P4-08-transitions,Flip,Voltear,20,7,,docs/ux/reviews/P4-08/
+tr_glitch_cut,Video editor,P4-08-transitions,Glitch cut,Corte glitch,20,12,,docs/ux/reviews/P4-08/
+tr_pixel_swap,Video editor,P4-08-transitions,Pixel swap,Cambio pixelado,20,15,Known fix: E19,docs/ux/reviews/P4-08/
 explain_transition_last,Video editor,P4-08-transitions,Add a clip after this one to use a transition.,Agrega un clip después de este para usar una transición.,60,56,"Spec note: Toast; 46 en, es 54, pt 56 | Known fix: E1",docs/ux/reviews/P4-08/
 explain_transition_short,Video editor,P4-08-transitions,These clips are too short for a transition.,Estos clips son demasiado cortos para una transición.,60,53,Spec note: Toast; 43 en,docs/ux/reviews/P4-08/
 transition_shortened_toast,Video editor,P4-08-transitions,Transition shortened to fit.,Transición acortada para que quepa.,40,35,"Spec note: Toast 3 s; when removed, the key `transition_removed_toast` ""Transition removed: the clips are too short."" (50) is used: id ""Transisi dihapus: klip terlalu pendek."" · es ""Transición quitada: los clips son demasiado cortos."" (52) · pt ""Transição removida: os clipes são curtos demais."" · hi ""ट्रांज़िशन हटाया गया: क्लिप बहुत छोटी हैं।"" | Open choice for the reviewer (see the cover note)",docs/ux/reviews/P4-08/
@@ -1416,8 +1416,8 @@ format_demotivational,Photo editor,P2-02-meme-formats,Demotivational,Desmotivaci
 format_bubbles,Photo editor,P2-02-meme-formats,Bubbles,Globos,14,6,Spec note: Tile. Comic speech bubbles | Known fix: E14 | Open choice for the reviewer (see the cover note),docs/ux/reviews/P2-02/
 formats_hint_room,Photo editor,P2-02-meme-formats,The photo fits inside what the format leaves. A taller canvas gives it more room.,La foto cabe en lo que deja el formato. Un lienzo más alto le da más espacio.,90,77,Spec note: Under the tiles,docs/ux/reviews/P2-02/
 canvas_background_format,Photo editor,P2-02-meme-formats,"Demotivational paints its own black background, so this color doesn't show.","Desmotivacional pinta su propio fondo negro, así que este color no se ve.",80,73,Spec note: Under the Canvas panel's swatches while that format is on,docs/ux/reviews/P2-02/
-format_slot_hint,Photo editor,P2-02-meme-formats,Tap to add text,Toca para agregar texto,24,23,Spec note: Editor-only hint on an empty text slot | Known fix: E1,docs/ux/reviews/P2-02/
-format_slot_bubble_hint,Photo editor,P2-02-meme-formats,Tap to add a bubble,Toca para agregar un globo,28,26,"Spec note: Hint on the bubble slot | Known fix: E1, E14 | Open choice for the reviewer (see the cover note)",docs/ux/reviews/P2-02/
+format_slot_hint,Photo editor,P2-02-meme-formats,Tap to add text,Toca para agregar texto,28,23,Spec note: Editor-only hint on an empty text slot | Known fix: E1,docs/ux/reviews/P2-02/
+format_slot_bubble_hint,Photo editor,P2-02-meme-formats,Tap to add a bubble,Toca para agregar un globo,30,26,"Spec note: Hint on the bubble slot | Known fix: E1, E14 | Open choice for the reviewer (see the cover note)",docs/ux/reviews/P2-02/
 a11y_format_slot,Photo editor,P2-02-meme-formats,"%1$s, empty. Tap to add text.","%1$s, vacío. Toca para agregar texto.",40,37,"Spec note: Spoken name of a slot; %1$s from the position words below | Known fix: E1 | Spoken by the screen reader, not shown",docs/ux/reviews/P2-02/
 format_slot_top,Photo editor,P2-02-meme-formats,Top,Arriba,12,6,Spec note: Spoken position of a slot,docs/ux/reviews/P2-02/
 format_slot_bottom,Photo editor,P2-02-meme-formats,Bottom,Abajo,12,5,,docs/ux/reviews/P2-02/
@@ -1447,7 +1447,7 @@ bubble_round,Photo editor,P2-02-meme-formats,Round,Redondo,14,7,Spec note: Tile,
 bubble_thought,Photo editor,P2-02-meme-formats,Thought,Pensamiento,14,11,Spec note: Tile. The cloud-like bubble for thinking,docs/ux/reviews/P2-02/
 bubble_fill,Photo editor,P2-02-meme-formats,Fill,Relleno,16,7,Spec note: Row heading: the bubble's color,docs/ux/reviews/P2-02/
 position_tail,Photo editor,P2-02-meme-formats,Tail,Cola,16,4,Spec note: Row label in a bubble's Position panel. The pointed part that shows who is speaking,docs/ux/reviews/P2-02/
-position_tail_left,Photo editor,P2-02-meme-formats,Move tail left,Mover cola a la izquierda,24,25,Spec note: Spoken labels of the four arrows | OVER BUDGET: 25 chars against 24 (counted with placeholders filled); designer to approve or enlarge the slot,docs/ux/reviews/P2-02/
+position_tail_left,Photo editor,P2-02-meme-formats,Move tail left,Mover cola a la izquierda,24,25,"Spec note: Spoken labels of the four arrows (spoken only: the budget is advisory, P5-06a) | OVER BUDGET: 25 chars against 24 (counted with placeholders filled); designer to approve or enlarge the slot",docs/ux/reviews/P2-02/
 position_tail_up,Photo editor,P2-02-meme-formats,Move tail up,Mover cola hacia arriba,24,23,,docs/ux/reviews/P2-02/
 position_tail_down,Photo editor,P2-02-meme-formats,Move tail down,Mover cola hacia abajo,24,22,,docs/ux/reviews/P2-02/
 position_tail_right,Photo editor,P2-02-meme-formats,Move tail right,Mover cola a la derecha,24,23,,docs/ux/reviews/P2-02/
@@ -1492,7 +1492,7 @@ censor_blur,Photo editor,P2-05-draw-and-censor,Blur,Desenfoque,12,10,Spec note: 
 censor_pixelate,Photo editor,P2-05-draw-and-censor,Pixelate,Pixelar,12,7,Spec note: Tile: turns the area into big squares,docs/ux/reviews/P2-05/
 censor_bar,Photo editor,P2-05-draw-and-censor,Black bar,Barra negra,12,11,Spec note: Tile: covers the area with solid black,docs/ux/reviews/P2-05/
 censor_shape,Photo editor,P2-05-draw-and-censor,Shape,Forma,16,5,Spec note: Row heading,docs/ux/reviews/P2-05/
-censor_rect,Photo editor,P2-05-draw-and-censor,Rectangle,Rectángulo,12,10,Spec note: Tile,docs/ux/reviews/P2-05/
+censor_rect,Photo editor,P2-05-draw-and-censor,Rectangle,Rectángulo,16,10,Spec note: Tile,docs/ux/reviews/P2-05/
 censor_ellipse,Photo editor,P2-05-draw-and-censor,Ellipse,Elipse,12,6,"Spec note: Tile: an oval, good for faces",docs/ux/reviews/P2-05/
 censor_strength,Photo editor,P2-05-draw-and-censor,Strength,Intensidad,16,10,Spec note: Slider label: how much the area is hidden (it never goes below a safe minimum),docs/ux/reviews/P2-05/
 explain_censor_min,Photo editor,P2-05-draw-and-censor,A censor can't be smaller than this.,Una censura no puede ser más pequeña.,50,37,Known fix: E15,docs/ux/reviews/P2-05/
@@ -1556,7 +1556,7 @@ photo_export_facts_a11y,Photo editor,P2-08-photo-export,"%1$s, %2$d by %3$d pixe
 photo_export_save,Photo editor,P2-08-photo-export,Save to gallery,Guardar en galería,20,18,"Spec note: Primary. Same word ""gallery"" as `export_saved` | Known fix: E19",docs/ux/reviews/P2-08/
 photo_export_copy,Photo editor,P2-08-photo-export,Copy,Copiar,12,6,Spec note: Secondary. Copies the picture to paste in a chat,docs/ux/reviews/P2-08/
 photo_export_saving,Photo editor,P2-08-photo-export,Saving…,Guardando…,14,10,Spec note: Label while working,docs/ux/reviews/P2-08/
-photo_export_copying,Photo editor,P2-08-photo-export,Copying…,Copiando…,14,9,Spec note: Label while working,docs/ux/reviews/P2-08/
+photo_export_copying,Photo editor,P2-08-photo-export,Copying…,Copiando…,16,9,"Spec note: Label while working (P5-06a: 14 to 16, Hindi counts code points)",docs/ux/reviews/P2-08/
 photo_export_copied,Photo editor,P2-08-photo-export,Copied. Paste it into a chat.,Copiado. Pégalo en un chat.,40,27,Spec note: Toast on Android 12 and lower; spoken on all versions,docs/ux/reviews/P2-08/
 photo_export_no_space,Photo editor,P2-08-photo-export,Not enough space. Free up about %1$s to save this picture.,No hay espacio. Libera unos %1$s para guardar esta imagen.,80,58,"Spec note: %1$s = ""240 MB""",docs/ux/reviews/P2-08/
 explain_photo_export_no_space,Photo editor,P2-08-photo-export,"Free up space first, or pick a smaller size.",Libera espacio primero o elige un tamaño menor.,60,47,Spec note: Toast on tap,docs/ux/reviews/P2-08/

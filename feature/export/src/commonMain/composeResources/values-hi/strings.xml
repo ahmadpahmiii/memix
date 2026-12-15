@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Export screen (P1-12). Budgets and translator notes: docs/ux/specs/P1-12-export.md -> Copy. Compose resources keep ' and % as written: use plain apostrophes and a single %. export_try_again repeats the editor's editor_preview_retry. -->
-    <string name="export_progress_title">एक्सपोर्ट हो रहा है</string>
+    <string name="export_progress_title">एक्सपोर्ट जारी</string>
     <string name="export_percent">%1$d%</string>
     <string name="export_percent_a11y">%1$d प्रतिशत</string>
     <string name="export_time_left">लगभग %1$s बाकी</string>

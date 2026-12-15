@@ -1128,16 +1128,16 @@ Spec `docs/ux/specs/P5-07-credits-and-licenses.md`. An index (five rows) opens o
 
 ## Translation check (P5-06a)
 
-`./gradlew checkTranslations` (root project, task `app.memix.l10n.CheckTranslationsTask` in `build-logic`) fails the build when a string is missing, left in English or has broken format arguments. It runs by itself before every `preBuild` and every `lint` task, so `assembleDebug`, `lint`, `bundleRelease` and CI all stop on it; it is also the root `check`. About 5 s, cached while no resource file changes.
+`./gradlew checkTranslations` (root project, task `app.memix.l10n.CheckTranslationsTask` in `build-logic`) fails the build when a string is missing, left in English or has broken format arguments. It runs by itself before every `preBuild` and every task whose name starts with `lint` (`lint`, `lintDebug`, `lintFix`...), so `assembleDebug`, `lint`, `bundleRelease` and CI all stop on it; it is also the root `check`. About 5 s, cached while no resource file changes.
 
 It finds every resource set (a module's `values/` folder with its siblings) under `composeResources/` (Compose resources, all modules) and `res/` (Android, `:platform:services`; Indonesian is `values-in` there and `values-id` in Compose resources). `androidApp` is skipped. For each set, English is the default and `id`, `es`, `pt` and `hi` must have:
 
-1. **Every key** of English (strings, plural items and string-array items), and no key English lacks. `translatable="false"` keys are skipped. A language may have fewer plural forms than English (Indonesian has only `other`) but never lacks `other`.
+1. **Every key** of English (strings, plural items and string-array items), and no key English lacks. `translatable="false"` keys are skipped. A language may have fewer plural forms than English (Indonesian has only `other`) but never lacks `other`; a form only the translation has (es and pt `many`) is checked too: not blank, no argument English's `other` lacks, not left in English. A key twice in one file fails.
 2. **A value different from English**, unless the value is only placeholders, symbols, digits and `token` words (brands, file formats, units), or is listed for that language in `l10n/allow-same-as-english.txt` (a cognate such as "Volume", or a name the glossary keeps, such as "Deep-fry"). The file documents both lists. Add a cognate only with a reason a native speaker accepts; when unsure, translate.
-3. **The same format arguments** as English: same count, positions and types of `%1$s`, `%2$d`. A plural item may leave an argument out but not add one; its `other` item must match exactly. Compose resources fill only `%N$s` and `%N$d`.
+3. **The same format arguments** as English: same count, positions and types of `%1$s`, `%2$d`. A plural item may leave an argument out but not add one; its `other` item must match exactly. Compose resources fill only `%N$s` and `%N$d`, so a bare `%s` or `%d` fails there.
 4. **Percent signs that print right**: in Compose resources `%%` fails (Compose prints both characters, the P4-05b bug; write one `%`); in Android resources a lone `%` fails (it needs `%%`).
 
-Every problem is listed before the build stops. Proven on 16 Dec 2026 by breaking one string of each kind in `feature/drafts` (a deleted key, an English value, a `%2$s` turned `%2$d`, a `%%`): all four reported, and the task passed again after the revert.
+Every problem is listed before the build stops. Proven on 16 Dec 2026 by breaking strings in `feature/drafts`: a deleted key, an English value, a `%2$s` turned `%2$d`, a `%%`, and (review fixes) an es `many` slot with an extra argument, an empty one, an English one, and a bare `%s`: every one reported with its file path, and the task passed again after the revert.
 
 Not covered: whether a translation is good (the glossary, `docs/ux/localization/`, and the native reviewers in P5-06b), and character budgets (the review packages in `docs/ux/localization/review/` list the strings over budget; a budget is a design check at 200% font size, see `docs/qa/phase-5/engineer-hand-checks.md`).
 

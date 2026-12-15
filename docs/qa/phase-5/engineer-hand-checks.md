@@ -392,6 +392,15 @@ Nothing may be cut off, overlap a neighbour or push a button off the screen. Tic
 6. **Credits, Region sheet, About sheet**: the longest notes (`credits_note`, `region_note_outside`, `about_analytics_body`) in hi and pt.
 7. **Sounds**: the tab bar (Tren, Lokal, Global, Favorit, Suaraku) in id; "Sonidos de memes" title in es.
 
+### 1b. Tiles and bars that were not rendered on the desktop (designer's review)
+At font and display size 200%, check that every label wraps to two or three lines without being clipped, and that the strip or grid stays scrollable:
+1. **pt transitions strip** (Video editor -> Transition): "Empurrar à esquerda", "Empurrar para cima/baixo", "Cortina para baixo", "Cortina à direita", "Mergulho no branco/preto" (up to 19 characters; budget 20, three lines at 200%).
+2. **es effects grid** (Video editor -> Effects): "Desenfoque inclinado", "Desenfoque radial", "Grano de cine", "Cambio pixelado" (budget 24, three lines at 200%).
+3. **id Censor panel** (Photo editor -> Censor): "Persegi panjang", "Balok hitam", "Piksel", "Buram" (budget 16; tiles widen and wrap).
+4. **pt and id sticker pack bottom bar**, at 100% **and** 200%: pt "Adicionar ao WhatsApp" (21, budget 22), id "Tambahkan ke WhatsApp" (21, budget 22), the "Preparando seu pacote" progress line, and the Done button ("Concluído" / "Selesai").
+5. **hi Exporting heading**: "एक्सपोर्ट जारी" must stay on one line at 200% (the old text wrapped to two).
+6. Fill the canvas image toast with a real ratio: delete the background image file in a draft and open it; "%1$s" shows "9:16", not a name.
+
 ### 2. Reading check (any one language, 5 minutes)
 Open the editor in es: look for the words the read-through changed ("Agregar", "paquete", "globo", "Configuración", "audífonos"): none of "añadir", "pack", "bocadillo", "ajustes", "móvil", "vídeo" should show anywhere. In pt: "Espelhar" for flip, "Inverter" only for Reverse, "cursor" everywhere for the playhead. In id: no "HP", "Reset", "timeline".
 

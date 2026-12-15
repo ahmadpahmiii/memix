@@ -64,8 +64,8 @@
     <string name="format_bubbles">Balões</string>
     <string name="formats_hint_room">A foto cabe no espaço que o formato deixa. Uma tela mais alta dá mais espaço.</string>
     <string name="canvas_background_format">Desmotivacional pinta o próprio fundo preto, então esta cor não aparece.</string>
-    <string name="format_slot_hint">Toque para inserir texto</string>
-    <string name="format_slot_bubble_hint">Toque para inserir um balão</string>
+    <string name="format_slot_hint">Toque para adicionar texto</string>
+    <string name="format_slot_bubble_hint">Toque para adicionar um balão</string>
     <string name="a11y_format_slot">%1$s, vazio. Toque para adicionar texto.</string>
     <string name="format_slot_top">Topo</string>
     <string name="format_slot_bottom">Base</string>
@@ -230,7 +230,7 @@
         <item quantity="other">Adicione mais %1$d figurinhas para criar um pacote</item>
     </plurals>
     <!-- Make it a video meme (P2-10). final pass by Claude in P5-06a, native review in P5-06b. -->
-    <string name="make_video_title">Vire um meme de vídeo</string>
+    <string name="make_video_title">Faça um meme de vídeo</string>
     <string name="make_video_working">Criando vídeo…</string>
     <string name="make_video_fail">Não deu para criar o meme de vídeo. Tente de novo.</string>
     <string name="make_video_fail_space">Não foi possível criar o meme de vídeo. Libere espaço e tente de novo.</string>

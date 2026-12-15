@@ -88,7 +88,7 @@ Six agents in `.claude/agents/`: five role agents plus the `security-reviewer`. 
   - CI green
   - "Done when" checked by hand
   - tokens only
-  - strings in en, id, es, pt, hi (machine draft OK until P5)
+  - strings in en, id, es, pt, hi, and `./gradlew checkTranslations` passes (it also runs inside `lint` and every build)
   - PRD analytics events fire
   - code review and design review passed
   - docs updated

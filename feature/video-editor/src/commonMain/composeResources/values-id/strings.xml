@@ -499,7 +499,7 @@
     <string name="a11y_crop_applied">Pangkas diterapkan</string>
     <string name="a11y_state_cropped">Dipangkas</string>
     <string name="a11y_state_turned">Diputar</string>
-    <string name="a11y_state_flipped">Dibalik</string>
+    <string name="a11y_state_flipped">Dicerminkan</string>
     <string name="a11y_state_repositioned">Digeser atau diubah ukurannya</string>
     <!-- P4-11: text looks and animations -->
     <string name="tool_looks">Tampilan</string>

@@ -89,15 +89,19 @@ Sentence case, verb first, one verb form per screen, no "please", no exclamation
 | file | arquivo | Never "ficheiro" |
 | tap | toque | |
 | deep-fry | Deep-fry | Kept in Latin script |
-
-### Terms added by the P5-06a read-through (not yet in `GLOSSARY.md`)
-
-- flip = espelhar (Reverse stays inverter)
-- done = concluído on every screen
-- glow = resplendor (Brightness is brilho)
-- pet = pet (not "bicho"); playhead = cursor everywhere
-- search = pesquisar; the app is "o Memix"
-- Fade in, Fade out, Fades stay in Latin script (loan word)
+| flip (mirror a picture) | espelhar | P5-06a. Reverse stays "inverter". Transition "Flip" is "Virar" |
+| done | concluído | Every screen (Android's word). Not "pronto", "concluir" |
+| glow (effect) | resplendor | Brightness stays "brilho". NR: "brilho suave" is the alternative |
+| playhead | cursor | Everywhere, including spoken strings: never "posição atual" |
+| search | pesquisar | Never "buscar" |
+| the app | o Memix | Masculine: "pelo Memix", "no Memix" |
+| offline | offline | One word |
+| pet | pet | Never "bicho" |
+| dismiss (toast) | fechar | One word; never "dispensar" |
+| fade in / fade out / fades | Fade in / Fade out / Fades | Loan words kept in Latin script (allow-listed) |
+| easing | suavização | |
+| add (a label) | adicionar | Never "inserir" (one verb: see P19) |
+| typewriter (text animation) | digitação | |
 
 ## Choices we want you to confirm
 
@@ -109,21 +113,11 @@ Sentence case, verb first, one verb form per screen, no "please", no exclamation
 
 ## Strings over their character budget
 
-These were shortened as far as a natural phrase allowed. The designer decides whether to approve each or to give it a bigger slot; please suggest a shorter wording if you have one. Lengths count placeholders filled in (about 5 characters for a name, 2 for a number).
+After the designer's budget changes (P5-06a review) these are the strings still over. Lengths count placeholders filled in (about 5 characters for a name, 2 for a number); Hindi counts 0.7 of its code points, except Teko headlines, as in TONE.md. Please suggest a shorter wording if you have one.
 
 | Key | Screen | Characters | Budget |
 | --- | --- | --- | --- |
-| `pack_add` | WhatsApp sticker packs | 21 | 20 |
-| `sounds_region_choose` | Sounds | 18 | 14 |
-| `fx_name_tilt_blur` | Video editor | 18 | 16 |
-| `tr_dip_black` | Video editor | 17 | 16 |
-| `tr_dip_white` | Video editor | 18 | 16 |
-| `tr_push_left` | Video editor | 19 | 16 |
-| `tr_push_right` | Video editor | 18 | 16 |
-| `tr_push_up` | Video editor | 18 | 16 |
-| `tr_push_down` | Video editor | 19 | 16 |
-| `tr_wipe_right` | Video editor | 17 | 16 |
-| `tr_wipe_down` | Video editor | 18 | 16 |
+| `pack_need_title` | WhatsApp sticker packs | 43 | 40 |
 
 ## Long-string renders
 

@@ -101,11 +101,10 @@ Rules specific to Hindi:
 | image / picture | तस्वीर | Gallery picture used as a background or sticker |
 | connection | कनेक्शन | "कनेक्शन जांचें" |
 | deep-fry | डीप-फ्राई | Transliterated everywhere |
+| exporting (a title) | एक्सपोर्ट जारी | P5-06a. Pairs with "एक्सपोर्ट पूरा" (exported). Teko headline: 14 code points, one line |
+| adding (progress) | जोड़ रहे हैं… | Never "जुड़ रहा है" (reads "connecting") |
 
-### Terms added by the P5-06a read-through (not yet in `GLOSSARY.md`)
-
-- all glossary terms are applied; "आवाज़" stays only for a human voice
-- undo = पूर्ववत करें on every screen
+**Hindi budgets.** A character budget in the specs counts what a reader sees (letters with their marks, about 0.7 of the code points). Only Teko headlines are counted in code points (14), because Teko's conjuncts are wide. See `TONE.md`.
 
 ## Choices we want you to confirm
 
@@ -118,19 +117,11 @@ Rules specific to Hindi:
 
 ## Strings over their character budget
 
-These were shortened as far as a natural phrase allowed. The designer decides whether to approve each or to give it a bigger slot; please suggest a shorter wording if you have one. Lengths count placeholders filled in (about 5 characters for a name, 2 for a number).
+After the designer's budget changes (P5-06a review) these are the strings still over. Lengths count placeholders filled in (about 5 characters for a name, 2 for a number); Hindi counts 0.7 of its code points, except Teko headlines, as in TONE.md. Please suggest a shorter wording if you have one.
 
 | Key | Screen | Characters | Budget |
 | --- | --- | --- | --- |
-| `export_progress_title` | Export and result screens | 19 | 14 |
-| `export_try_lower` | Export and result screens | 23 | 20 |
-| `packs_undo` | WhatsApp sticker packs | 12 | 10 |
-| `pack_update` | WhatsApp sticker packs | 23 | 22 |
-| `sounds_region_choose` | Sounds | 18 | 14 |
-| `export_start` | Video editor | 21 | 20 |
-| `fx_seconds` | Video editor | 10 | 10 |
-| `transition_dur_value` | Video editor | 10 | 8 |
-| `photo_export_copying` | Photo editor | 15 | 14 |
+| none | | | |
 
 ## Long-string renders
 

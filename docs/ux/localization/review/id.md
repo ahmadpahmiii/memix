@@ -89,12 +89,11 @@ Sentence case, verb first, one verb form per screen, no "please", no exclamation
 | phone | ponsel | Never "HP" |
 | tap | ketuk | Never "tekan" or "klik" |
 | deep-fry | Deep-fry | Meme term, kept in Latin script in id, es and pt |
-
-### Terms added by the P5-06a read-through (not yet in `GLOSSARY.md`)
-
-- easing (keyframes) = "kehalusan" (was left in English)
-- on/off for sound = nyalakan / matikan
-- phone = ponsel (never "HP"); reset = atur ulang
+| easing (keyframes) | kehalusan | P5-06a. NR: "pelonggaran" is Adobe's formal term |
+| sound on / off | nyalakan / matikan | Never "bunyikan" (makes it ring) |
+| add | tambah (label with a direct object: "Tambah teks"); tambahkan (with a destination: "Tambahkan ke WhatsApp", "Ditambahkan ke WhatsApp") | P5-06a. Both forms are right; the rule picks one per pattern |
+| flip (mirror a picture) | cerminkan | P5-06a, **new** (I26). Spoken state "dicerminkan". "Balik" stays reverse only; "Cermin" is the Mirror effect and mask |
+| open-source software | perangkat lunak sumber terbuka | One phrase in Credits and About |
 
 ## Choices we want you to confirm
 
@@ -107,14 +106,11 @@ Sentence case, verb first, one verb form per screen, no "please", no exclamation
 
 ## Strings over their character budget
 
-These were shortened as far as a natural phrase allowed. The designer decides whether to approve each or to give it a bigger slot; please suggest a shorter wording if you have one. Lengths count placeholders filled in (about 5 characters for a name, 2 for a number).
+After the designer's budget changes (P5-06a review) these are the strings still over. Lengths count placeholders filled in (about 5 characters for a name, 2 for a number); Hindi counts 0.7 of its code points, except Teko headlines, as in TONE.md. Please suggest a shorter wording if you have one.
 
 | Key | Screen | Characters | Budget |
 | --- | --- | --- | --- |
-| `credits_software` | Credits and licenses | 30 | 28 |
-| `sounds_region_choose` | Sounds | 15 | 14 |
 | `transition_dur_value` | Video editor | 8 | 8 |
-| `censor_rect` | Photo editor | 15 | 12 |
 
 ## Long-string renders
 

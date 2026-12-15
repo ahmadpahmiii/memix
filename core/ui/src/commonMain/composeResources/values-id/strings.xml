@@ -155,8 +155,8 @@
     <string name="crop_cancel_a11y">Batalkan pangkas</string>
     <string name="crop_free">Bebas</string>
     <string name="crop_original">Asli</string>
-    <string name="crop_flip_h">Balik horizontal</string>
-    <string name="crop_flip_v">Balik vertikal</string>
+    <string name="crop_flip_h">Cerminkan horizontal</string>
+    <string name="crop_flip_v">Cerminkan vertikal</string>
     <string name="crop_straighten">Luruskan</string>
     <string name="crop_edges">Tepi</string>
     <string name="crop_edge_left">Kiri</string>

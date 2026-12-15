@@ -37,7 +37,7 @@
     <string name="pack_need_remove_background">बैकग्राउंड हटाएं</string>
     <string name="pack_need_add_photo">फ़ोटो जोड़ें</string>
     <string name="pack_emojis">इमोजी</string>
-    <string name="pack_emojis_help">इमोजी से WhatsApp में लोगों को आपके स्टिकर मिलते हैं।</string>
+    <string name="pack_emojis_help">इमोजी से लोग WhatsApp में आपके स्टिकर ढूंढ पाते हैं।</string>
     <string name="pack_emojis_pick_title">इस स्टिकर के इमोजी</string>
     <string name="pack_emojis_change">इमोजी बदलें</string>
     <string name="pack_back">वापस</string>

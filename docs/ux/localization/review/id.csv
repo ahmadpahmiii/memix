@@ -142,8 +142,8 @@ crop_title,Shared (both editors),P2-04-image-tools,Crop,Pangkas,16,7,Spec note: 
 crop_cancel_a11y,Shared (both editors),P2-04-image-tools,Cancel crop,Batalkan pangkas,20,16,"Spec note: Spoken name of the close button; screen reader only | Spoken by the screen reader, not shown",docs/ux/reviews/P2-04/
 crop_free,Shared (both editors),P2-04-image-tools,Free,Bebas,12,5,Spec note: Aspect tile: any shape,docs/ux/reviews/P2-04/
 crop_original,Shared (both editors),P2-04-image-tools,Original,Asli,14,4,Spec note: Aspect tile: the picture's own shape,docs/ux/reviews/P2-04/
-crop_flip_h,Shared (both editors),P2-04-image-tools,Flip horizontally,Balik horizontal,24,16,Spec note: Spoken name of the button: mirrors left to right,docs/ux/reviews/P2-04/
-crop_flip_v,Shared (both editors),P2-04-image-tools,Flip vertically,Balik vertikal,24,14,Spec note: Mirrors top to bottom,docs/ux/reviews/P2-04/
+crop_flip_h,Shared (both editors),P2-04-image-tools,Flip horizontally,Cerminkan horizontal,24,20,Spec note: Spoken name of the button: mirrors left to right | Known fix: I25,docs/ux/reviews/P2-04/
+crop_flip_v,Shared (both editors),P2-04-image-tools,Flip vertically,Cerminkan vertikal,24,18,Spec note: Mirrors top to bottom | Known fix: I25,docs/ux/reviews/P2-04/
 crop_straighten,Shared (both editors),P2-04-image-tools,Straighten,Luruskan,16,8,Spec note: Slider label: turns the picture a few degrees to level it,docs/ux/reviews/P2-04/
 crop_edges,Shared (both editors),P2-04-image-tools,Edges,Tepi,14,4,Spec note: Button: move the crop's sides with buttons,docs/ux/reviews/P2-04/
 crop_edge_left,Shared (both editors),P2-04-image-tools,Left,Kiri,14,4,Spec note: Row labels in the Edges panel: the side being trimmed,docs/ux/reviews/P2-04/
@@ -252,7 +252,7 @@ watermark_loading,Shared (both editors),P5-02-rewarded-watermark-row,Loading ad�
 watermark_done_title,Shared (both editors),P5-02-rewarded-watermark-row,No watermark on this export,Tanpa watermark di ekspor ini,36,29,,docs/ux/reviews/P5-02/
 watermark_done_title_photo,Shared (both editors),P5-02-rewarded-watermark-row,No watermark on this picture,Tanpa watermark di gambar ini,36,29,,docs/ux/reviews/P5-02/
 watermark_done_body,Shared (both editors),P5-02-rewarded-watermark-row,Only this time. Your next export has it again.,Hanya kali ini. Ekspor berikutnya memakainya lagi.,56,50,,docs/ux/reviews/P5-02/
-watermark_early,Shared (both editors),P5-02-rewarded-watermark-row,"The ad ended early, so the watermark stays. Watch the whole ad to remove it.","Iklan berhenti lebih awal, jadi watermark tetap ada. Tonton sampai habis untuk menghapus.",90,89,Known fix: I25,docs/ux/reviews/P5-02/
+watermark_early,Shared (both editors),P5-02-rewarded-watermark-row,"The ad ended early, so the watermark stays. Watch the whole ad to remove it.","Iklan berhenti lebih awal, jadi watermark tetap ada. Tonton sampai habis untuk menghapus.",90,89,"Known fix: I25, I26",docs/ux/reviews/P5-02/
 watermark_nofill,Shared (both editors),P5-02-rewarded-watermark-row,"No ad is available right now. Try again in a minute, or export with the watermark.","Belum ada iklan saat ini. Coba lagi sebentar lagi, atau ekspor dengan watermark.",90,80,,docs/ux/reviews/P5-02/
 watermark_offline,Shared (both editors),P5-02-rewarded-watermark-row,"You're offline. Connect to the internet to watch an ad, or export with the watermark.","Kamu sedang offline. Sambungkan ke internet untuk menonton iklan, atau ekspor dengan watermark.",96,95,,docs/ux/reviews/P5-02/
 watermark_retry,Shared (both editors),P5-02-rewarded-watermark-row,Try again,Coba lagi,18,9,,docs/ux/reviews/P5-02/
@@ -318,7 +318,7 @@ region_save,Region and language sheet,P3-11-region-sheet,Save,Simpan,14,6,,docs/
 region_changed_a11y,Region and language sheet,P3-11-region-sheet,Region set to %1$s,Wilayah diatur ke %1$s,30,22,"Spoken by the screen reader, not shown",docs/ux/reviews/P3-11/
 region_first_privacy,Region and language sheet,P5-01-consent-privacy-and-about,Memix collects anonymous usage statistics. You can turn this off under About Memix.,Memix mengumpulkan statistik penggunaan anonim. Kamu bisa mematikannya di Tentang Memix.,100,88,,docs/ux/reviews/P5-01/
 credits_title,Credits and licenses,P5-07-credits-and-licenses,Credits and licenses,Kredit dan lisensi,28,18,,docs/ux/reviews/P5-07/
-credits_intro,Credits and licenses,P5-07-credits-and-licenses,"Memix uses sounds, templates, fonts and software that other people made and shared. Thank you.","Memix memakai suara, template, font, dan perangkat lunak buatan orang lain yang mereka bagikan. Terima kasih.",110,109,"Known fix: I14, I25",docs/ux/reviews/P5-07/
+credits_intro,Credits and licenses,P5-07-credits-and-licenses,"Memix uses sounds, templates, fonts and software that other people made and shared. Thank you.","Memix memakai suara, template, font, dan perangkat lunak buatan orang lain yang mereka bagikan. Terima kasih.",110,109,"Known fix: I14, I25, I26",docs/ux/reviews/P5-07/
 credits_sounds,Credits and licenses,P5-07-credits-and-licenses,Meme sounds,Suara meme,24,10,,docs/ux/reviews/P5-07/
 credits_sounds_body,Credits and licenses,P5-07-credits-and-licenses,Who made the sounds in the library,Pembuat suara di pustaka,46,24,,docs/ux/reviews/P5-07/
 credits_templates,Credits and licenses,P5-07-credits-and-licenses,Templates,Template,20,8,Known fix: I14,docs/ux/reviews/P5-07/
@@ -327,7 +327,7 @@ credits_stickers,Credits and licenses,P5-07-credits-and-licenses,Sticker packs,P
 credits_stickers_body,Credits and licenses,P5-07-credits-and-licenses,Who made the sticker packs,Pembuat paket stiker,46,20,,docs/ux/reviews/P5-07/
 credits_fonts,Credits and licenses,P5-07-credits-and-licenses,Fonts,Font,16,4,,docs/ux/reviews/P5-07/
 credits_fonts_body,Credits and licenses,P5-07-credits-and-licenses,Typefaces used in Memix and in captions,Jenis huruf di Memix dan teks meme,46,34,,docs/ux/reviews/P5-07/
-credits_software,Credits and licenses,P5-07-credits-and-licenses,Open-source software,Perangkat lunak sumber terbuka,28,30,OVER BUDGET: 30 chars against 28 (counted with placeholders filled); designer to approve or enlarge the slot,docs/ux/reviews/P5-07/
+credits_software,Credits and licenses,P5-07-credits-and-licenses,Open-source software,Perangkat lunak sumber terbuka,32,30,,docs/ux/reviews/P5-07/
 credits_software_body,Credits and licenses,P5-07-credits-and-licenses,Libraries Memix is built with,Pustaka yang dipakai Memix,46,26,,docs/ux/reviews/P5-07/
 credits_note,Credits and licenses,P5-07-credits-and-licenses,Only items that ask for a credit are listed. Free-to-use items and Memix's own need none.,Hanya item yang meminta kredit yang tercantum. Item bebas pakai dan milik Memix tidak perlu.,100,92,,docs/ux/reviews/P5-07/
 credits_search_hint,Credits and licenses,P5-07-credits-and-licenses,Find a credit,Cari kredit,24,11,,docs/ux/reviews/P5-07/
@@ -398,7 +398,7 @@ drafts_copy_cancel,Drafts,,Cancel,Batal,,5,,
 drafts_storage_title,Drafts,,Not enough space,Ruang tidak cukup,,17,,
 drafts_storage_body,Drafts,P1-14-drafts,"Copying this draft needs %1$s, and your phone has %2$s free. Free up space, then come back to carry on.","Menyalin draf ini butuh %1$s, dan ponsel kamu punya %2$s kosong. Kosongkan ruang, lalu kembali untuk melanjutkan.",120,113,"Spec note: ""Not enough space"" sheet body for a duplicate. %1$s = the size needed (with headroom), %2$s = free. Replaces the import wording (""Your media needs…""), which doesn't say why a duplicate costs space | Known fix: I17",
 drafts_free_up_space,Drafts,,Free up space,Kosongkan ruang,,15,,
-export_progress_title,Export and result screens,P1-12-export,Exporting,Mengekspor,14,10,Spec note: Uppercase in Anton,
+export_progress_title,Export and result screens,P1-12-export,Exporting,Mengekspor,14,10,"Spec note: Uppercase in Anton; Teko in Hindi, where the 14 counts code points (one line; P5-06a: ""एक्सपोर्ट हो रहा है"", 19, wrapped to two lines and pushed the frame down at 200%)",
 export_percent,Export and result screens,P1-12-export,%1$d%,%1$d%,5,5,"Spec note: ""42%""",
 export_percent_a11y,Export and result screens,P1-12-export,%1$d percent,%1$d persen,16,11,"Spec note: Progress bar and milestone announcement (added in the build) | Spoken by the screen reader, not shown",
 export_time_left,Export and result screens,P1-12-export,About %1$s left,Sekitar %1$s lagi,24,17,"Spec note: ""About 12 s left""",
@@ -431,7 +431,7 @@ export_done,Export and result screens,P1-12-export,Done,Selesai,12,7,,
 export_fail_heading,Export and result screens,P1-12-export,Not exported,Tidak diekspor,20,14,"Spec note: Failure screen title, uppercase in Anton (review); replaces `export_fail_title` on the screen",
 export_fail_space,Export and result screens,P1-12-export,Your phone ran out of space. Free up space and try again.,Ruang ponsel habis. Kosongkan ruang dan coba lagi.,80,50,,
 export_fail_encoder,Export and result screens,P1-12-export,This phone couldn't encode the video at this setting. Try a lower resolution.,Ponsel ini tidak bisa memproses video dengan pengaturan ini. Coba resolusi lebih rendah.,90,88,,
-export_try_lower,Export and result screens,P1-12-export,Export at %1$s,Ekspor %1$s,20,11,"Spec note: %1$s = ""720p""",
+export_try_lower,Export and result screens,P1-12-export,Export at %1$s,Ekspor %1$s,26,11,"Spec note: %1$s = ""720p"". Primary button, full width (P5-06a: 20 to 26)",
 export_fail_media,Export and result screens,P1-12-export,"One of your clips couldn't be read. Replace it in the editor, then export again.","Salah satu klip tidak bisa dibaca. Ganti di editor, lalu ekspor lagi.",90,69,,
 export_fail_system,Export and result screens,P1-12-export,Android stopped the export. Your draft is safe. Try again.,Android menghentikan ekspor. Draf kamu aman. Coba lagi.,80,55,,
 export_fail_other,Export and result screens,P1-12-export,Something went wrong. Your draft is safe. Try again.,Terjadi masalah. Draf kamu aman. Coba lagi.,70,43,,
@@ -481,7 +481,7 @@ template_type_photo,Templates,P4-05-templates,Photo,Foto,16,4,Spec note: Badge: 
 templates_category_empty,Templates,P4-05-templates,Nothing here yet. Try another category.,Belum ada. Coba kategori lain.,50,30,Spec note: 39 en,docs/ux/reviews/P4-05a/ docs/ux/reviews/P4-05b/
 templates_offline_line,Templates,P4-05-templates,You're offline. Showing what's saved.,Kamu offline. Menampilkan yang tersimpan.,50,41,Spec note: Quiet line under the chips; 37 en,docs/ux/reviews/P4-05a/ docs/ux/reviews/P4-05b/
 templates_offline_title,Templates,P4-05-templates,You're offline,Kamu offline,30,12,Spec note: Empty state,docs/ux/reviews/P4-05a/ docs/ux/reviews/P4-05b/
-templates_offline_body,Templates,P4-05-templates,Connect to see templates. The ones you opened before still work.,Sambungkan internet untuk melihat template. Yang sudah dibuka tetap berfungsi.,80,78,"Spec note: 62 en, es 76 | Known fix: I25",docs/ux/reviews/P4-05a/ docs/ux/reviews/P4-05b/
+templates_offline_body,Templates,P4-05-templates,Connect to see templates. The ones you opened before still work.,Sambungkan internet untuk melihat template. Yang sudah dibuka tetap berfungsi.,80,78,"Spec note: 62 en, es 76 | Known fix: I25, I26",docs/ux/reviews/P4-05a/ docs/ux/reviews/P4-05b/
 templates_error_title,Templates,P4-05-templates,Couldn't load templates,Template gagal dimuat,30,21,,docs/ux/reviews/P4-05a/ docs/ux/reviews/P4-05b/
 templates_error_body,Templates,P4-05-templates,Check your connection and try again.,Periksa koneksi lalu coba lagi.,50,31,Spec note: Same as `stickers_pack_failed_body`,docs/ux/reviews/P4-05a/ docs/ux/reviews/P4-05b/
 templates_retry,Templates,P4-05-templates,Try again,Coba lagi,14,9,Spec note: Primary button of the failure state,docs/ux/reviews/P4-05a/ docs/ux/reviews/P4-05b/
@@ -534,7 +534,7 @@ packs_new,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,New pack,Paket baru
 packs_sticker_count[other],WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,%1$d stickers,%1$d stiker,14,11,Spec note: Plural-aware; row meta,docs/ux/reviews/P2-09/
 packs_in_whatsapp,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,In WhatsApp,Ada di WhatsApp,16,15,Spec note: Row meta when WhatsApp reports it,docs/ux/reviews/P2-09/
 packs_deleted,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Pack deleted. It stays in WhatsApp until you remove it there.,Paket dihapus. Paket tetap ada di WhatsApp sampai kamu menghapusnya di sana.,80,76,Spec note: Toast,docs/ux/reviews/P2-09/
-packs_undo,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Undo,Urungkan,10,8,Spec note: Reuse the common label,docs/ux/reviews/P2-09/
+packs_undo,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Undo,Urungkan,12,8,Spec note: Reuse the common label,docs/ux/reviews/P2-09/
 explain_packs_max,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,You have 10 packs. Delete one to make another.,Kamu punya 10 paket. Hapus satu untuk membuat yang lain.,60,56,,docs/ux/reviews/P2-09/
 pack_builder_new,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,New pack,Paket baru,14,10,Spec note: Uppercase in Anton,docs/ux/reviews/P2-09/
 pack_builder_edit,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Edit pack,Ubah paket,14,10,Spec note: Uppercase in Anton,docs/ux/reviews/P2-09/
@@ -558,15 +558,15 @@ pack_back,WhatsApp sticker packs,,Back,Kembali,,7,,
 pack_done,WhatsApp sticker packs,,Done,Selesai,,7,,
 explain_pack_emoji_max,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Up to 3 emojis per sticker.,Maksimal 3 emoji per stiker.,40,28,Spec note: Toast,docs/ux/reviews/P2-09/
 explain_pack_emoji_min,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Pick at least 1 emoji.,Pilih minimal 1 emoji.,40,22,Spec note: Toast,docs/ux/reviews/P2-09/
-pack_add,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Add to WhatsApp,Tambah ke WhatsApp,20,18,"Spec note: Primary. ""WhatsApp"" never translates | Known fix: I25",docs/ux/reviews/P2-09/
-pack_update,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Update in WhatsApp,Perbarui di WhatsApp,22,20,Spec note: Primary for a pack added before,docs/ux/reviews/P2-09/
+pack_add,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Add to WhatsApp,Tambahkan ke WhatsApp,22,21,"Spec note: Primary. ""WhatsApp"" never translates | Known fix: I25, I26",docs/ux/reviews/P2-09/
+pack_update,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Update in WhatsApp,Perbarui di WhatsApp,24,20,Spec note: Primary for a pack added before,docs/ux/reviews/P2-09/
 pack_preparing,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Getting your pack ready · %1$d of %2$d,Menyiapkan paketmu · %1$d dari %2$d,50,35,,docs/ux/reviews/P2-09/
 pack_too_big[other],WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,%1$d stickers are too detailed for WhatsApp's size limit. Unselect them or pick others.,%1$d stiker terlalu rumit untuk batas ukuran WhatsApp. Batalkan pilihannya atau pilih yang lain.,100,96,Spec note: Plural-aware,docs/ux/reviews/P2-09/
 a11y_pack_too_big,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Too detailed for WhatsApp,Terlalu rumit untuk WhatsApp,30,28,"Spec note: Spoken name of the ""!"" disc | Spoken by the screen reader, not shown",docs/ux/reviews/P2-09/
 pack_added_title,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Added,Ditambahkan,12,11,Spec note: Uppercase in Anton,docs/ux/reviews/P2-09/
 pack_added_pill,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Added to WhatsApp,Ditambahkan ke WhatsApp,24,23,,docs/ux/reviews/P2-09/
 pack_added_body,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,"Open a chat in WhatsApp, tap the sticker icon, and look for “%1$s”.","Buka obrolan di WhatsApp, ketuk ikon stiker, lalu cari “%1$s”.",100,62,Spec note: %1$s = the pack's name,docs/ux/reviews/P2-09/
-pack_not_added,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,It's not in WhatsApp yet. Tap Add to WhatsApp when you're ready.,Belum ada di WhatsApp. Ketuk Tambah ke WhatsApp saat kamu siap.,80,63,Known fix: I25,docs/ux/reviews/P2-09/
+pack_not_added,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,It's not in WhatsApp yet. Tap Add to WhatsApp when you're ready.,Belum ada di WhatsApp. Ketuk Tambahkan ke WhatsApp saat kamu siap.,80,66,"Known fix: I25, I26",docs/ux/reviews/P2-09/
 pack_no_whatsapp,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,WhatsApp isn't on this phone. Your pack is saved: add it once WhatsApp is installed.,WhatsApp tidak ada di ponsel ini. Paketmu sudah disimpan: tambahkan setelah WhatsApp terpasang.,100,95,,docs/ux/reviews/P2-09/
 pack_whatsapp_old,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,"Your WhatsApp is too old for stickers. Update it, then try again.",WhatsApp-mu terlalu lama untuk stiker. Perbarui lalu coba lagi.,90,63,,docs/ux/reviews/P2-09/
 pack_save_failed,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Couldn't make the pack. Free up space and try again.,Paket tidak bisa dibuat. Kosongkan ruang lalu coba lagi.,70,56,Spec note: Toast,docs/ux/reviews/P2-09/
@@ -578,7 +578,7 @@ a11y_pack_progress_milestone,WhatsApp sticker packs,,"Getting your pack ready, %
 sounds_title,Sounds,P3-02-sounds-library,Meme sounds,Suara meme,20,10,Spec note: exists,docs/ux/reviews/P3-02/
 sounds_empty_title,Sounds,P3-02-sounds-library,No sounds yet,Belum ada suara,22,15,Spec note: exists; uppercase,docs/ux/reviews/P3-02/
 sounds_empty_body,Sounds,P3-02-sounds-library,New sounds arrive every month. Check back soon.,Suara baru hadir setiap bulan. Cek lagi nanti.,60,46,"Spec note: **Replaces** the P0 body ""The meme sound library comes in a later build."", which is false once the library is live. Same key",docs/ux/reviews/P3-02/
-sounds_search_hint,Sounds,P3-02-sounds-library,"Try bruh, boom or sad violin","Coba bruh, boom, biola sedih",32,28,Spec note: The examples are well-known sounds; translate by swapping for sounds people in that language know. Never a literal translation | Known fix: I25,docs/ux/reviews/P3-02/
+sounds_search_hint,Sounds,P3-02-sounds-library,"Try bruh, boom or sad violin","Coba bruh, boom, biola sedih",32,28,"Spec note: The examples are well-known sounds; translate by swapping for sounds people in that language know. Never a literal translation | Known fix: I25, I26",docs/ux/reviews/P3-02/
 sounds_search_hint_favorites,Sounds,P3-02-sounds-library,Search your favorites,Cari favoritmu,28,14,,docs/ux/reviews/P3-02/
 sounds_search_hint_mine,Sounds,P3-02-sounds-library,Search your sounds,Cari suaramu,28,12,,docs/ux/reviews/P3-02/
 sounds_search_a11y,Sounds,P3-02-sounds-library,Search sounds,Cari suara,20,10,"Spec note: Name of the field | Spoken by the screen reader, not shown",docs/ux/reviews/P3-02/
@@ -593,8 +593,8 @@ sounds_tab_mine,Sounds,P3-02-sounds-library,My sounds,Suaraku,16,7,,docs/ux/revi
 sounds_chip_all,Sounds,P3-02-sounds-library,All,Semua,10,5,,docs/ux/reviews/P3-02/
 sounds_region_line,Sounds,P3-02-sounds-library,Sounds for %1$s,Suara untuk %1$s,36,16,Spec note: {region} is a country name. Put it last or first as the language needs,docs/ux/reviews/P3-02/
 sounds_region_change,Sounds,P3-02-sounds-library,Change,Ubah,14,4,Spec note: P3-11 (`P3-11-region-sheet.md` has all five languages),docs/ux/reviews/P3-02/
-sounds_region_change_a11y,Sounds,P3-02-sounds-library,Change region,Ubah wilayah,14,12,"Spec note: P3-11 (`P3-11-region-sheet.md` has all five languages) | Spoken by the screen reader, not shown",docs/ux/reviews/P3-02/
-sounds_region_choose,Sounds,P3-02-sounds-library,Choose your region,Pilih wilayahmu,14,15,Spec note: P3-11 (`P3-11-region-sheet.md` has all five languages) | OVER BUDGET: 15 chars against 14 (counted with placeholders filled); designer to approve or enlarge the slot,docs/ux/reviews/P3-02/
+sounds_region_change_a11y,Sounds,P3-02-sounds-library,Change region,Ubah wilayah,24,12,"Spec note: P3-11 (`P3-11-region-sheet.md` has all five languages) | Spoken by the screen reader, not shown",docs/ux/reviews/P3-02/
+sounds_region_choose,Sounds,P3-02-sounds-library,Choose your region,Pilih wilayahmu,30,15,Spec note: P3-11 (`P3-11-region-sheet.md` has all five languages),docs/ux/reviews/P3-02/
 sounds_offline_strip,Sounds,P3-02-sounds-library,You're offline. Saved sounds still play.,Kamu sedang offline. Suara tersimpan tetap bisa diputar.,56,56,,docs/ux/reviews/P3-02/
 sounds_searching,Sounds,P3-02-sounds-library,Searching…,Mencari…,20,8,,docs/ux/reviews/P3-02/
 sounds_loading_status,Sounds,P3-02-sounds-library,Loading sounds,Memuat suara,24,12,Spec note: Spoken only,docs/ux/reviews/P3-02/
@@ -639,13 +639,13 @@ sound_license_own,Sounds,P3-03-sound-preview-and-details,Recorded by Memix. Free
 sound_license_licensed,Sounds,P3-03-sound-preview-and-details,Licensed to Memix for use in your videos.,"Berlisensi untuk Memix, boleh dipakai di videomu.",60,49,Spec note: The `licensed` type,docs/ux/reviews/P3-03/
 sound_detail_saved,Sounds,P3-03-sound-preview-and-details,Saved on this phone,Tersimpan di ponsel ini,32,23,Spec note: `check` in `success`,docs/ux/reviews/P3-03/
 sound_detail_included,Sounds,P3-03-sound-preview-and-details,Included with Memix,Termasuk di Memix,32,17,Spec note: The starter pack,docs/ux/reviews/P3-03/
-sound_detail_not_saved,Sounds,P3-03-sound-preview-and-details,Saves when you play or add it,Disimpan saat diputar atau ditambahkan,40,38,Known fix: I25,docs/ux/reviews/P3-03/
+sound_detail_not_saved,Sounds,P3-03-sound-preview-and-details,Saves when you play or add it,Disimpan saat diputar atau ditambahkan,40,38,"Known fix: I25, I26",docs/ux/reviews/P3-03/
 sound_detail_source_failed,Sounds,P3-03-sound-preview-and-details,Couldn't open the page.,Tidak bisa membuka halaman.,40,27,Spec note: Toast,docs/ux/reviews/P3-03/
 sound_detail_source_a11y,Sounds,P3-03-sound-preview-and-details,Open %1$s in your browser,Buka %1$s di browser kamu,48,25,"Spec note: Spoken name of the link | Spoken by the screen reader, not shown",docs/ux/reviews/P3-03/
 sound_volume_low,Sounds,P3-02-sounds-library,Turn up your volume to hear it.,Naikkan volume untuk mendengarnya.,40,34,Spec note: Toast,docs/ux/reviews/P3-02/
 sound_dl_free_up_space,Sounds,P3-04-download-states,Free up space,Kosongkan ruang,20,15,Spec note: Toast action. Reuse P1-02's string if it exists,docs/ux/reviews/P3-04/
 sound_dl_toast_dismiss,Sounds,,Dismiss,Tutup,,5,,
-sound_detail_offline_note,Sounds,P3-03-sound-preview-and-details,You're offline. Connect to play or use this sound.,Kamu offline. Sambungkan internet untuk memutar atau memakai suara ini.,72,71,Known fix: I25,docs/ux/reviews/P3-03/
+sound_detail_offline_note,Sounds,P3-03-sound-preview-and-details,You're offline. Connect to play or use this sound.,Kamu offline. Sambungkan internet untuk memutar atau memakai suara ini.,72,71,"Known fix: I25, I26",docs/ux/reviews/P3-03/
 sound_detail_unavailable_note,Sounds,P3-03-sound-preview-and-details,This sound was removed from the library.,Suara ini sudah dihapus dari pustaka.,60,37,,docs/ux/reviews/P3-03/
 sounds_starter_heading,Sounds,,Starter sounds,Suara bawaan,,12,,
 sound_detail_not_saved_now,Sounds,,Not saved on this phone,Tidak tersimpan di ponsel ini,,29,,
@@ -724,7 +724,7 @@ editor_pause,Video editor,P1-04-editor-and-preview,Pause,Jeda,16,4,Spec note: Sa
 editor_preview_a11y,Video editor,P1-04-editor-and-preview,"Preview, %1$s","Pratinjau, %1$s",30,15,"Spec note: %1$s = the ratio, e.g. ""9:16"" | Spoken by the screen reader, not shown",
 editor_preview_error_body,Video editor,P1-04-editor-and-preview,The preview stopped. Your edits are safe.,Pratinjau berhenti. Editanmu aman.,60,34,,
 editor_preview_retry,Video editor,P1-04-editor-and-preview,Try again,Coba lagi,18,9,,
-editor_missing_media,Video editor,P1-04-editor-and-preview,"A clip's file is missing, so it plays black. Replace or delete that clip to fix it.","File sebuah klip hilang, jadi tampil hitam. Ganti atau hapus klip itu.",90,70,Spec note: Until P1-16 | Known fix: I25,
+editor_missing_media,Video editor,P1-04-editor-and-preview,"A clip's file is missing, so it plays black. Replace or delete that clip to fix it.","File sebuah klip hilang, jadi tampil hitam. Ganti atau hapus klip itu.",90,70,"Spec note: Until P1-16 | Known fix: I25, I26",
 editor_empty_title,Video editor,P1-04-editor-and-preview,This draft has no clips,Draf ini tidak punya klip,32,25,,
 editor_empty_body_add,Video editor,P1-04-editor-and-preview,Add a video or photo to start.,Tambahkan video atau foto untuk mulai.,60,38,Spec note: Once P1-16 ships,
 edit_trim,Video editor,P1-06-clip-edits-and-audio,Trim,Persingkat,24,10,Known fix: I1 | Open choice for the reviewer (see the cover note),
@@ -826,7 +826,7 @@ export_fps,Video editor,P1-12-export,%1$d fps,%1$d fps,8,8,"Spec note: ""30 fps"
 export_fps_a11y,Video editor,P1-12-export,%1$d frames per second,%1$d frame per detik,30,20,"Spec note: Spoken name of a frame-rate segment (added in the build) | Spoken by the screen reader, not shown",
 export_facts_format,Video editor,P1-12-export,MP4 · %1$s · AAC,MP4 · %1$s · AAC,24,16,"Spec note: %1$s = ""H.264"" or ""HEVC""; not translated",
 export_estimate,Video editor,P1-12-export,Up to %1$s · about %2$s,Maks. %1$s · sekitar %2$s,32,25,"Spec note: %1$s = size (""18 MB""), %2$s = time (""20 s"", ""2 min""). ""Up to"": the file is this size or smaller.",
-export_start,Video editor,P1-12-export,Export video,Ekspor video,20,12,Spec note: Primary button,
+export_start,Video editor,P1-12-export,Export video,Ekspor video,22,12,"Spec note: Primary button, full width (P5-06a: 20 to 22)",
 toast_export_fps_lowered,Video editor,P1-12-export,"This phone exports %1$s at up to %2$s, so it's set to %2$s.","Ponsel ini mengekspor %1$s hingga %2$s, jadi diatur ke %2$s.",80,60,"Spec note: %1$s = ""4K"", %2$s = ""30 fps""",
 toast_export_res_lowered,Video editor,P1-12-export,"This phone exports %1$s at up to %2$s, so it's set to %2$s.","Ponsel ini mengekspor %1$s hingga %2$s, jadi diatur ke %2$s.",80,60,"Spec note: %1$s = ""60 fps"", %2$s = ""2K"". Same English as above; separate keys because word order differs in some languages.",
 explain_export_no_res,Video editor,P1-12-export,This phone can't export %1$s.,Ponsel ini tidak bisa mengekspor %1$s.,50,38,"Spec note: %1$s = ""4K""",
@@ -954,7 +954,7 @@ explain_keyframe_none_prev,Video editor,P4-02b-keyframes,No earlier keyframe.,Ti
 explain_keyframe_none_next,Video editor,P4-02b-keyframes,No later keyframe.,Tidak ada keyframe berikutnya.,40,30,Spec note: Toast,docs/ux/reviews/P4-02b/
 explain_easing_none,Video editor,P4-02b-keyframes,Move the playhead onto a keyframe first.,Pindahkan playhead ke sebuah keyframe dulu.,50,43,Spec note: Toast; 40 en | Open choice for the reviewer (see the cover note),docs/ux/reviews/P4-02b/
 explain_easing_last,Video editor,P4-02b-keyframes,The last keyframe has no next one to move to.,Keyframe terakhir tidak punya keyframe berikutnya.,60,50,"Spec note: Toast; 45 en, es 50",docs/ux/reviews/P4-02b/
-explain_keyframe_move_none,Video editor,P4-02b-keyframes,"Tap a keyframe, or use Previous and Next, to pick one first.","Ketuk keyframe, atau pakai Sebelumnya dan Berikutnya, untuk memilih.",70,68,"Spec note: Toast; 59 en, es 70 | Known fix: I25",docs/ux/reviews/P4-02b/
+explain_keyframe_move_none,Video editor,P4-02b-keyframes,"Tap a keyframe, or use Previous and Next, to pick one first.","Ketuk keyframe, atau pakai Sebelumnya dan Berikutnya, untuk memilih.",70,68,"Spec note: Toast; 59 en, es 70 | Known fix: I25, I26",docs/ux/reviews/P4-02b/
 explain_keyframe_move_blocked,Video editor,P4-02b-keyframes,There's already a keyframe right here.,Sudah ada keyframe di sini.,50,27,Spec note: Toast,docs/ux/reviews/P4-02b/
 a11y_keyframe_node,Video editor,P4-02b-keyframes,"Keyframe %1$d of %2$d, at %3$s, %4$s","Keyframe %1$d dari %2$d, di %3$s, %4$s",60,38,"Spec note: The marker's node; %3$s the spoken time (P1-04), %4$s the easing's name | Spoken by the screen reader, not shown",docs/ux/reviews/P4-02b/
 a11y_keyframes_group,Video editor,,Keyframes,Keyframe,,8,"Spoken by the screen reader, not shown",
@@ -1042,9 +1042,9 @@ fx_name_tear,Video editor,P4-06-video-effects,Tear,Sobek,16,5,Spec note: A band 
 fx_name_pixelate,Video editor,P4-06-video-effects,Pixelate,Piksel,16,6,,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
 fx_name_static,Video editor,P4-06-video-effects,Static,Statis,16,6,Spec note: TV noise,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
 fx_name_blur,Video editor,P4-06-video-effects,Blur,Buram,16,5,,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
-fx_name_radial_blur,Video editor,P4-06-video-effects,Radial blur,Buram radial,16,12,Spec note: es and pt take two lines,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
+fx_name_radial_blur,Video editor,P4-06-video-effects,Radial blur,Buram radial,24,12,Spec note: es and pt take two lines,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
 fx_name_smear,Video editor,P4-06-video-effects,Smear,Usap,16,4,Spec note: A sideways streak,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
-fx_name_tilt_blur,Video editor,P4-06-video-effects,Tilt blur,Buram miring,16,12,"Spec note: Sharp band, blurred around it",docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
+fx_name_tilt_blur,Video editor,P4-06-video-effects,Tilt blur,Buram miring,24,12,"Spec note: Sharp band, blurred around it",docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
 fx_name_soft_focus,Video editor,P4-06-video-effects,Soft focus,Fokus lembut,16,12,,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
 fx_name_vhs,Video editor,P4-06-video-effects,VHS,VHS,16,3,Spec note: Never translated,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
 fx_name_old_screen,Video editor,P4-06-video-effects,Old screen,Layar jadul,16,11,,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
@@ -1095,26 +1095,26 @@ tool_transition_click,Video editor,P4-08-transitions,Change how this clip leads 
 transition_none,Video editor,P4-08-transitions,None,Tanpa,12,5,"Spec note: The first tile; same word as the other ""none"" tiles",docs/ux/reviews/P4-08/
 transition_duration,Video editor,P4-08-transitions,Duration,Durasi,14,6,Spec note: Slider label,docs/ux/reviews/P4-08/
 transition_dur_value,Video editor,P4-08-transitions,%1$s s,%1$s dtk,8,8,"Spec note: Readout, `timecode`: ""0.5 s""; hi spells out सेकंड (never ""से"") | OVER BUDGET: 9 chars against 8 (counted with placeholders filled); designer to approve or enlarge the slot",docs/ux/reviews/P4-08/
-tr_dissolve,Video editor,P4-08-transitions,Dissolve,Lebur,16,5,,docs/ux/reviews/P4-08/
-tr_dip_black,Video editor,P4-08-transitions,Dip to black,Redup ke hitam,16,14,Spec note: Two lines,docs/ux/reviews/P4-08/
-tr_dip_white,Video editor,P4-08-transitions,Dip to white,Redup ke putih,16,14,Spec note: Two lines,docs/ux/reviews/P4-08/
-tr_blur_through,Video editor,P4-08-transitions,Blur through,Lewat buram,16,11,,docs/ux/reviews/P4-08/
-tr_push_left,Video editor,P4-08-transitions,Push left,Dorong kiri,16,11,,docs/ux/reviews/P4-08/
-tr_push_right,Video editor,P4-08-transitions,Push right,Dorong kanan,16,12,,docs/ux/reviews/P4-08/
-tr_push_up,Video editor,P4-08-transitions,Push up,Dorong atas,16,11,,docs/ux/reviews/P4-08/
-tr_push_down,Video editor,P4-08-transitions,Push down,Dorong bawah,16,12,,docs/ux/reviews/P4-08/
-tr_cover,Video editor,P4-08-transitions,Cover,Tutup,16,5,Spec note: The next clip slides over,docs/ux/reviews/P4-08/
-tr_uncover,Video editor,P4-08-transitions,Uncover,Buka,16,4,Spec note: This clip slides away,docs/ux/reviews/P4-08/
-tr_wipe_right,Video editor,P4-08-transitions,Wipe right,Sapu kanan,16,10,,docs/ux/reviews/P4-08/
-tr_wipe_down,Video editor,P4-08-transitions,Wipe down,Sapu bawah,16,10,,docs/ux/reviews/P4-08/
-tr_iris,Video editor,P4-08-transitions,Iris,Iris,16,4,Spec note: A circle opens | Same as English on purpose (cognate or loan word),docs/ux/reviews/P4-08/
-tr_clock,Video editor,P4-08-transitions,Clock,Jam,16,3,Spec note: A clock-hand sweep,docs/ux/reviews/P4-08/
-tr_blinds,Video editor,P4-08-transitions,Blinds,Tirai,16,5,,docs/ux/reviews/P4-08/
-tr_zoom_through,Video editor,P4-08-transitions,Zoom through,Zoom tembus,16,11,,docs/ux/reviews/P4-08/
-tr_twirl,Video editor,P4-08-transitions,Twirl,Putar,16,5,,docs/ux/reviews/P4-08/
-tr_flip,Video editor,P4-08-transitions,Flip,Balik,16,5,,docs/ux/reviews/P4-08/
-tr_glitch_cut,Video editor,P4-08-transitions,Glitch cut,Potong glitch,16,13,,docs/ux/reviews/P4-08/
-tr_pixel_swap,Video editor,P4-08-transitions,Pixel swap,Tukar piksel,16,12,,docs/ux/reviews/P4-08/
+tr_dissolve,Video editor,P4-08-transitions,Dissolve,Lebur,20,5,,docs/ux/reviews/P4-08/
+tr_dip_black,Video editor,P4-08-transitions,Dip to black,Redup ke hitam,20,14,Spec note: Two lines,docs/ux/reviews/P4-08/
+tr_dip_white,Video editor,P4-08-transitions,Dip to white,Redup ke putih,20,14,Spec note: Two lines,docs/ux/reviews/P4-08/
+tr_blur_through,Video editor,P4-08-transitions,Blur through,Lewat buram,20,11,,docs/ux/reviews/P4-08/
+tr_push_left,Video editor,P4-08-transitions,Push left,Dorong kiri,20,11,,docs/ux/reviews/P4-08/
+tr_push_right,Video editor,P4-08-transitions,Push right,Dorong kanan,20,12,,docs/ux/reviews/P4-08/
+tr_push_up,Video editor,P4-08-transitions,Push up,Dorong atas,20,11,,docs/ux/reviews/P4-08/
+tr_push_down,Video editor,P4-08-transitions,Push down,Dorong bawah,20,12,,docs/ux/reviews/P4-08/
+tr_cover,Video editor,P4-08-transitions,Cover,Tutup,20,5,Spec note: The next clip slides over,docs/ux/reviews/P4-08/
+tr_uncover,Video editor,P4-08-transitions,Uncover,Buka,20,4,Spec note: This clip slides away,docs/ux/reviews/P4-08/
+tr_wipe_right,Video editor,P4-08-transitions,Wipe right,Sapu kanan,20,10,,docs/ux/reviews/P4-08/
+tr_wipe_down,Video editor,P4-08-transitions,Wipe down,Sapu bawah,20,10,,docs/ux/reviews/P4-08/
+tr_iris,Video editor,P4-08-transitions,Iris,Iris,20,4,Spec note: A circle opens | Same as English on purpose (cognate or loan word),docs/ux/reviews/P4-08/
+tr_clock,Video editor,P4-08-transitions,Clock,Jam,20,3,Spec note: A clock-hand sweep,docs/ux/reviews/P4-08/
+tr_blinds,Video editor,P4-08-transitions,Blinds,Tirai,20,5,,docs/ux/reviews/P4-08/
+tr_zoom_through,Video editor,P4-08-transitions,Zoom through,Zoom tembus,20,11,,docs/ux/reviews/P4-08/
+tr_twirl,Video editor,P4-08-transitions,Twirl,Putar,20,5,,docs/ux/reviews/P4-08/
+tr_flip,Video editor,P4-08-transitions,Flip,Balik,20,5,,docs/ux/reviews/P4-08/
+tr_glitch_cut,Video editor,P4-08-transitions,Glitch cut,Potong glitch,20,13,,docs/ux/reviews/P4-08/
+tr_pixel_swap,Video editor,P4-08-transitions,Pixel swap,Tukar piksel,20,12,,docs/ux/reviews/P4-08/
 explain_transition_last,Video editor,P4-08-transitions,Add a clip after this one to use a transition.,Tambah klip setelah ini untuk memakai transisi.,60,47,"Spec note: Toast; 46 en, es 54, pt 56",docs/ux/reviews/P4-08/
 explain_transition_short,Video editor,P4-08-transitions,These clips are too short for a transition.,Klip ini terlalu pendek untuk transisi.,60,39,Spec note: Toast; 43 en,docs/ux/reviews/P4-08/
 transition_shortened_toast,Video editor,P4-08-transitions,Transition shortened to fit.,Transisi dipersingkat agar muat.,40,32,"Spec note: Toast 3 s; when removed, the key `transition_removed_toast` ""Transition removed: the clips are too short."" (50) is used: id ""Transisi dihapus: klip terlalu pendek."" · es ""Transición quitada: los clips son demasiado cortos."" (52) · pt ""Transição removida: os clipes são curtos demais."" · hi ""ट्रांज़िशन हटाया गया: क्लिप बहुत छोटी हैं।"" | Open choice for the reviewer (see the cover note)",docs/ux/reviews/P4-08/
@@ -1127,11 +1127,11 @@ tool_speed_click,Video editor,P4-09-speed,Change how fast this clip plays,Ubah s
 speed_readout,Video editor,,%1$s× · %2$s,%1$s× · %2$s,,12,,
 speed_length,Video editor,,%1$s s,%1$s dtk,,8,,
 speed_sound,Video editor,P4-09-speed,Sound,Suara,12,5,Spec note: Label of the choice,docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
-speed_sound_keep,Video editor,P4-09-speed,Keep,Biarkan,10,7,Spec note: Segment; the sound follows the speed | Known fix: I25,docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
+speed_sound_keep,Video editor,P4-09-speed,Keep,Biarkan,10,7,"Spec note: Segment; the sound follows the speed | Known fix: I25, I26",docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
 speed_sound_mute,Video editor,P4-09-speed,Mute,Bisukan,10,7,Spec note: Segment; same word as the shipped mute strings,docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
 speed_audio_rough,Video editor,P4-09-speed,Sound gets rough at this speed. You can mute it.,Suara jadi kasar di kecepatan ini. Kamu bisa membisukannya.,60,59,"Spec note: Hint; 49 en, id 59, pt 55",docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
 volume_off_by_speed,Video editor,P4-09-speed,Sound is off in Speed.,Suara mati di Kecepatan.,36,24,Spec note: Top of the Volume panel; the word matches `tool_speed` per language; 22 en,docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
-explain_detach_speed,Video editor,P4-09-speed,Detach works at 0.5× to 2× with sound kept. Change the speed first.,"Lepas audio hanya bisa di 0,5× sampai 2× dengan suara aktif. Ubah kecepatan.",80,76,"Spec note: Toast; 67 en, es 70 | Known fix: I10, I25",docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
+explain_detach_speed,Video editor,P4-09-speed,Detach works at 0.5× to 2× with sound kept. Change the speed first.,"Lepas audio hanya bisa di 0,5× sampai 2× dengan suara aktif. Ubah kecepatan.",80,76,"Spec note: Toast; 67 en, es 70 | Known fix: I10, I25, I26",docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
 speed_moved_lane_toast,Video editor,P4-09-speed,Moved to a free layer so nothing overlaps.,Dipindah ke trek kosong agar tidak tumpang tindih.,50,50,"Spec note: Toast 4 s; use the shipped word for ""lane"" in each language (check `fx_moved_lane_toast` and copy its term); 42 en | Known fix: I16",docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
 speed_nothing_to_reset,Video editor,P4-09-speed,Speed is already normal.,Kecepatan sudah normal.,40,23,Spec note: Toast,docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
 a11y_state_speed,Video editor,P4-09-speed,Speed %1$s×,Kecepatan %1$s×,20,15,"Spec note: Appended to the clip's spoken description (""Speed curve"" for a curve: `a11y_state_speed_curve` ""Speed curve"" · Kurva kecepatan · Curva de velocidad · Curva de velocidade · स्पीड कर्व) | Spoken by the screen reader, not shown",docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
@@ -1192,7 +1192,7 @@ edit_reset_position,Video editor,P4-16-clip-crop-rotate-flip-fit,Reset position,
 a11y_crop_applied,Video editor,P4-16-clip-crop-rotate-flip-fit,Crop applied,Pangkas diterapkan,24,18,"Spec note: Polite announcement after Done | Spoken by the screen reader, not shown",docs/ux/reviews/P4-16/
 a11y_state_cropped,Video editor,P4-16-clip-crop-rotate-flip-fit,Cropped,Dipangkas,16,9,"Spec note: Appended to the clip's spoken description when its crop isn't the whole picture | Spoken by the screen reader, not shown",docs/ux/reviews/P4-16/
 a11y_state_turned,Video editor,P4-16-clip-crop-rotate-flip-fit,Rotated,Diputar,16,7,"Spec note: Appended when the quarter turns aren't zero | Spoken by the screen reader, not shown",docs/ux/reviews/P4-16/
-a11y_state_flipped,Video editor,P4-16-clip-crop-rotate-flip-fit,Flipped,Dibalik,16,7,"Spec note: Appended when either mirror is on | Spoken by the screen reader, not shown",docs/ux/reviews/P4-16/
+a11y_state_flipped,Video editor,P4-16-clip-crop-rotate-flip-fit,Flipped,Dicerminkan,16,11,"Spec note: Appended when either mirror is on | Known fix: I25 | Spoken by the screen reader, not shown",docs/ux/reviews/P4-16/
 a11y_state_repositioned,Video editor,P4-16-clip-crop-rotate-flip-fit,Moved or resized,Digeser atau diubah ukurannya,24,29,"Spec note: Appended when a main clip's framing isn't standard | OVER BUDGET: 29 chars against 24 (counted with placeholders filled); designer to approve or enlarge the slot | Spoken by the screen reader, not shown",docs/ux/reviews/P4-16/
 tool_looks,Video editor,P4-11-text-animations-and-looks,Looks,Tampilan,12,8,Spec note: Tool label. A look = ready-made caption style plus animation. Keep the loanword in es and pt | Known fix: I12,docs/ux/reviews/P4-11/
 tool_looks_click,Video editor,P4-11-text-animations-and-looks,Pick a ready-made caption look,Pilih tampilan teks siap pakai,40,30,Spec note: Click label; 30 en | Known fix: I12,docs/ux/reviews/P4-11/
@@ -1321,7 +1321,7 @@ edit_sound_zoom,Video editor,P4-14-meme-shortcuts,Add sound and zoom,Tambah suar
 tool_quick_caption,Video editor,P4-14-meme-shortcuts,Top & bottom,Atas & bawah,14,12,"Spec note: Tool label; two lines in es, pt",docs/ux/reviews/P4-14/
 tool_quick_caption_click,Video editor,P4-14-meme-shortcuts,Add top and bottom text to this clip,Tambah teks atas dan bawah ke klip ini,45,38,Spec note: Click label; 36 en,docs/ux/reviews/P4-14/
 a11y_quick_caption_added,Video editor,P4-14-meme-shortcuts,Top and bottom text added,Teks atas dan bawah ditambahkan,40,31,"Spec note: Polite | Spoken by the screen reader, not shown",docs/ux/reviews/P4-14/
-edit_quick_caption,Video editor,P4-14-meme-shortcuts,Add top and bottom text,Teks atas dan bawah,24,19,Spec note: Edit name | Known fix: I25,docs/ux/reviews/P4-14/
+edit_quick_caption,Video editor,P4-14-meme-shortcuts,Add top and bottom text,Teks atas dan bawah,24,19,"Spec note: Edit name | Known fix: I25, I26",docs/ux/reviews/P4-14/
 tool_beats,Video editor,P4-14-meme-shortcuts,Beats,Beat,10,4,Spec note: Tool label; the music's beat,docs/ux/reviews/P4-14/
 tool_beats_click,Video editor,P4-14-meme-shortcuts,Mark the beat on the timeline,Tandai beat di linimasa,40,23,Spec note: Click label; 29 en | Known fix: I23,docs/ux/reviews/P4-14/
 beat_tap,Video editor,P4-14-meme-shortcuts,Tap beat,Ketuk beat,12,10,Spec note: The wide pad's label. A tap puts a marker,docs/ux/reviews/P4-14/
@@ -1373,14 +1373,14 @@ explain_layer_locked,Photo editor,P2-01-photo-editor-shell,This layer is locked.
 explain_layer_one,Photo editor,P2-01-photo-editor-shell,Reordering needs at least two layers.,Mengurutkan ulang butuh minimal dua lapisan.,50,44,,docs/ux/reviews/P2-01/
 explain_layer_front,Photo editor,P2-01-photo-editor-shell,This layer is already in front.,Lapisan ini sudah paling depan.,40,31,,docs/ux/reviews/P2-01/
 explain_layer_back,Photo editor,P2-01-photo-editor-shell,This layer is already at the back.,Lapisan ini sudah paling belakang.,40,34,,docs/ux/reviews/P2-01/
-explain_layer_edge,Photo editor,P2-01-photo-editor-shell,This layer can't go further this way.,Lapisan ini tidak bisa lebih jauh ke arah ini.,50,46,Spec note: Replaces `explain_text_edge` for layers | Known fix: I25,docs/ux/reviews/P2-01/
-explain_layers_empty,Photo editor,P2-01-photo-editor-shell,Nothing here yet. Layers you add show up in this list.,Belum ada apa-apa. Lapisan yang kamu tambah muncul di sini.,60,59,Known fix: I25,docs/ux/reviews/P2-01/
+explain_layer_edge,Photo editor,P2-01-photo-editor-shell,This layer can't go further this way.,Lapisan ini tidak bisa lebih jauh ke arah ini.,50,46,"Spec note: Replaces `explain_text_edge` for layers | Known fix: I25, I26",docs/ux/reviews/P2-01/
+explain_layers_empty,Photo editor,P2-01-photo-editor-shell,Nothing here yet. Layers you add show up in this list.,Belum ada apa-apa. Lapisan yang kamu tambah muncul di sini.,60,59,"Known fix: I25, I26",docs/ux/reviews/P2-01/
 photo_missing_media,Photo editor,P2-01-photo-editor-shell,"A picture's file is missing, so it isn't drawn. Delete that layer to fix it.","File sebuah gambar hilang, jadi tidak digambar. Hapus lapisan itu untuk memperbaikinya.",90,87,Spec note: Once per open. P2-13 may add Replace (Proposals),docs/ux/reviews/P2-01/
 explain_layer_missing,Photo editor,P2-01-photo-editor-shell,This picture's file is missing. Delete the layer to fix it.,File gambar ini hilang. Hapus lapisannya untuk memperbaiki.,70,59,Spec note: When Duplicate is tapped on a missing layer,docs/ux/reviews/P2-01/
 photo_layers_moved,Photo editor,P2-01-photo-editor-shell,Layers moved to stay inside the frame.,Lapisan dipindah agar tetap di dalam bingkai.,50,45,Spec note: After a ratio change moved or shrank a layer,docs/ux/reviews/P2-01/
 photo_background_hidden,Photo editor,P2-01-photo-editor-shell,"Your photo covers the whole frame, so the background doesn't show.","Fotomu menutupi seluruh bingkai, jadi latar tidak terlihat.",70,59,,docs/ux/reviews/P2-01/
 photo_empty_title,Photo editor,P2-01-photo-editor-shell,This canvas is empty,Kanvas ini kosong,32,17,,docs/ux/reviews/P2-01/
-photo_empty_body,Photo editor,P2-01-photo-editor-shell,"Tap Undo to bring your layer back, or add something new with Text or Add photo.","Ketuk Urungkan untuk memulihkan lapisan, atau tambah sesuatu lewat Teks atau Tambah foto.",90,89,"Spec note: Until P2-03 (a blank start exists then). ""Undo"" must match `editor_undo` | Known fix: I25",docs/ux/reviews/P2-01/
+photo_empty_body,Photo editor,P2-01-photo-editor-shell,"Tap Undo to bring your layer back, or add something new with Text or Add photo.","Ketuk Urungkan untuk memulihkan lapisan, atau tambah sesuatu lewat Teks atau Tambah foto.",90,89,"Spec note: Until P2-03 (a blank start exists then). ""Undo"" must match `editor_undo` | Known fix: I25, I26",docs/ux/reviews/P2-01/
 edit_lock,Photo editor,P2-01-photo-editor-shell,Lock,Kunci,24,5,,docs/ux/reviews/P2-01/
 edit_unlock,Photo editor,P1-06-clip-edits-and-audio,Unlock,Buka kunci,24,10,Spec note: Later (L-02): don't add in P1,
 edit_layer_hide,Photo editor,P2-01-photo-editor-shell,Hide,Sembunyikan,24,11,,docs/ux/reviews/P2-01/
@@ -1400,10 +1400,10 @@ format_caption_bar,Photo editor,P2-02-meme-formats,Caption bar,Bilah teks,16,10,
 format_panels,Photo editor,P2-02-meme-formats,Panels,Panel,14,5,Spec note: Tile. A picture split into several frames,docs/ux/reviews/P2-02/
 format_demotivational,Photo editor,P2-02-meme-formats,Demotivational,Demotivasi,16,10,Spec note: Tile. A black poster with a thin frame and a title (use your language's word for this meme style),docs/ux/reviews/P2-02/
 format_bubbles,Photo editor,P2-02-meme-formats,Bubbles,Balon,14,5,Spec note: Tile. Comic speech bubbles,docs/ux/reviews/P2-02/
-formats_hint_room,Photo editor,P2-02-meme-formats,The photo fits inside what the format leaves. A taller canvas gives it more room.,Foto muat di ruang sisa format. Kanvas yang lebih tinggi memberi ruang lebih banyak.,90,84,Spec note: Under the tiles | Known fix: I25,docs/ux/reviews/P2-02/
+formats_hint_room,Photo editor,P2-02-meme-formats,The photo fits inside what the format leaves. A taller canvas gives it more room.,Foto muat di ruang sisa format. Kanvas yang lebih tinggi memberi ruang lebih banyak.,90,84,"Spec note: Under the tiles | Known fix: I25, I26",docs/ux/reviews/P2-02/
 canvas_background_format,Photo editor,P2-02-meme-formats,"Demotivational paints its own black background, so this color doesn't show.","Demotivasi punya latar hitam sendiri, jadi warna ini tidak terlihat.",80,68,Spec note: Under the Canvas panel's swatches while that format is on,docs/ux/reviews/P2-02/
-format_slot_hint,Photo editor,P2-02-meme-formats,Tap to add text,Ketuk untuk tambah teks,24,23,Spec note: Editor-only hint on an empty text slot | Known fix: I25,docs/ux/reviews/P2-02/
-format_slot_bubble_hint,Photo editor,P2-02-meme-formats,Tap to add a bubble,Ketuk untuk menambah balon,28,26,Spec note: Hint on the bubble slot,docs/ux/reviews/P2-02/
+format_slot_hint,Photo editor,P2-02-meme-formats,Tap to add text,Ketuk untuk tambah teks,28,23,"Spec note: Editor-only hint on an empty text slot | Known fix: I25, I26",docs/ux/reviews/P2-02/
+format_slot_bubble_hint,Photo editor,P2-02-meme-formats,Tap to add a bubble,Ketuk untuk menambah balon,30,26,Spec note: Hint on the bubble slot,docs/ux/reviews/P2-02/
 a11y_format_slot,Photo editor,P2-02-meme-formats,"%1$s, empty. Tap to add text.","%1$s, kosong. Ketuk untuk menambah teks.",40,40,"Spec note: Spoken name of a slot; %1$s from the position words below | OVER BUDGET: 41 chars against 40 (counted with placeholders filled); designer to approve or enlarge the slot | Spoken by the screen reader, not shown",docs/ux/reviews/P2-02/
 format_slot_top,Photo editor,P2-02-meme-formats,Top,Atas,12,4,Spec note: Spoken position of a slot,docs/ux/reviews/P2-02/
 format_slot_bottom,Photo editor,P2-02-meme-formats,Bottom,Bawah,12,5,,docs/ux/reviews/P2-02/
@@ -1433,7 +1433,7 @@ bubble_round,Photo editor,P2-02-meme-formats,Round,Bulat,14,5,Spec note: Tile,do
 bubble_thought,Photo editor,P2-02-meme-formats,Thought,Pikiran,14,7,Spec note: Tile. The cloud-like bubble for thinking,docs/ux/reviews/P2-02/
 bubble_fill,Photo editor,P2-02-meme-formats,Fill,Isian,16,5,Spec note: Row heading: the bubble's color,docs/ux/reviews/P2-02/
 position_tail,Photo editor,P2-02-meme-formats,Tail,Ekor,16,4,Spec note: Row label in a bubble's Position panel. The pointed part that shows who is speaking,docs/ux/reviews/P2-02/
-position_tail_left,Photo editor,P2-02-meme-formats,Move tail left,Geser ekor ke kiri,24,18,Spec note: Spoken labels of the four arrows,docs/ux/reviews/P2-02/
+position_tail_left,Photo editor,P2-02-meme-formats,Move tail left,Geser ekor ke kiri,24,18,"Spec note: Spoken labels of the four arrows (spoken only: the budget is advisory, P5-06a)",docs/ux/reviews/P2-02/
 position_tail_up,Photo editor,P2-02-meme-formats,Move tail up,Geser ekor ke atas,24,18,,docs/ux/reviews/P2-02/
 position_tail_down,Photo editor,P2-02-meme-formats,Move tail down,Geser ekor ke bawah,24,19,,docs/ux/reviews/P2-02/
 position_tail_right,Photo editor,P2-02-meme-formats,Move tail right,Geser ekor ke kanan,24,19,,docs/ux/reviews/P2-02/
@@ -1452,7 +1452,7 @@ a11y_format_slot_bubble,Photo editor,,"%1$s, empty. Tap to add a bubble.","%1$s,
 tool_edit_photo,Photo editor,P2-04-image-tools,Edit photo,Edit foto,20,9,Spec note: Tool: filters and color changes for a photo,docs/ux/reviews/P2-04/
 edit_photo_title,Photo editor,P2-04-image-tools,Edit photo,Edit foto,20,9,Spec note: Panel title,docs/ux/reviews/P2-04/
 edit_photo_tab_deep_fry,Photo editor,P2-04-image-tools,Deep-fry,Deep-fry,14,8,"Spec note: Tab: the ""fried meme"" look. Keep the word memes use in your language, or a short description | Same as English on purpose (cognate or loan word)",docs/ux/reviews/P2-04/
-edit_photo_hidden,Photo editor,P2-04-image-tools,"This layer is hidden, so you won't see the change.","Lapisan ini tersembunyi, jadi perubahannya tidak terlihat.",60,58,Spec note: Line under the tabs | Known fix: I25,docs/ux/reviews/P2-04/
+edit_photo_hidden,Photo editor,P2-04-image-tools,"This layer is hidden, so you won't see the change.","Lapisan ini tersembunyi, jadi perubahannya tidak terlihat.",60,58,"Spec note: Line under the tabs | Known fix: I25, I26",docs/ux/reviews/P2-04/
 deep_fry_amount,Photo editor,P2-04-image-tools,Amount,Jumlah,16,6,Spec note: Slider label,docs/ux/reviews/P2-04/
 deep_fry_hint,Photo editor,P2-04-image-tools,"Crunchy, oversaturated and grainy: the meme look.","Renyah, terlalu jenuh, dan berbintik: tampilan meme.",60,52,Spec note: Under the slider,docs/ux/reviews/P2-04/
 tool_draw,Photo editor,P2-05-draw-and-censor,Draw,Gambar,20,6,Spec note: Tool: draw on the picture with your finger,docs/ux/reviews/P2-05/
@@ -1478,7 +1478,7 @@ censor_blur,Photo editor,P2-05-draw-and-censor,Blur,Buram,12,5,Spec note: Tile: 
 censor_pixelate,Photo editor,P2-05-draw-and-censor,Pixelate,Piksel,12,6,Spec note: Tile: turns the area into big squares,docs/ux/reviews/P2-05/
 censor_bar,Photo editor,P2-05-draw-and-censor,Black bar,Balok hitam,12,11,Spec note: Tile: covers the area with solid black,docs/ux/reviews/P2-05/
 censor_shape,Photo editor,P2-05-draw-and-censor,Shape,Bentuk,16,6,Spec note: Row heading,docs/ux/reviews/P2-05/
-censor_rect,Photo editor,P2-05-draw-and-censor,Rectangle,Persegi panjang,12,15,Spec note: Tile | OVER BUDGET: 15 chars against 12 (counted with placeholders filled); designer to approve or enlarge the slot,docs/ux/reviews/P2-05/
+censor_rect,Photo editor,P2-05-draw-and-censor,Rectangle,Persegi panjang,16,15,Spec note: Tile,docs/ux/reviews/P2-05/
 censor_ellipse,Photo editor,P2-05-draw-and-censor,Ellipse,Elips,12,5,"Spec note: Tile: an oval, good for faces",docs/ux/reviews/P2-05/
 censor_strength,Photo editor,P2-05-draw-and-censor,Strength,Kekuatan,16,8,Spec note: Slider label: how much the area is hidden (it never goes below a safe minimum),docs/ux/reviews/P2-05/
 explain_censor_min,Photo editor,P2-05-draw-and-censor,A censor can't be smaller than this.,Sensor tidak bisa lebih kecil dari ini.,50,39,,docs/ux/reviews/P2-05/
@@ -1518,7 +1518,7 @@ a11y_cutout_done,Photo editor,P2-07-background-removal,Background removed,Latar 
 layer_meta_cutout,Photo editor,P2-07-background-removal,Cut out,Terpotong,14,9,Spec note: Row meta,docs/ux/reviews/P2-07/
 edit_remove_bg,Photo editor,P2-07-background-removal,Remove background,Hapus latar belakang,24,20,"Spec note: Edit name after ""Undo: """,docs/ux/reviews/P2-07/
 edit_remove_cutout,Photo editor,P2-07-background-removal,Remove cut-out,Hapus potongan,24,14,,docs/ux/reviews/P2-07/
-cutout_save_sticker,Photo editor,P2-07-background-removal,Save as sticker,Simpan jadi stiker,20,18,Spec note: Button: keeps the cut-out in My stickers | Known fix: I25,docs/ux/reviews/P2-07/
+cutout_save_sticker,Photo editor,P2-07-background-removal,Save as sticker,Simpan jadi stiker,20,18,"Spec note: Button: keeps the cut-out in My stickers | Known fix: I25, I26",docs/ux/reviews/P2-07/
 cutout_saved,Photo editor,P2-07-background-removal,Saved to My stickers,Disimpan ke Stikerku,30,20,Spec note: Toast,docs/ux/reviews/P2-07/
 cutout_save_empty,Photo editor,P2-07-background-removal,Nothing is left to save: restore some of the photo first.,Tidak ada yang bisa disimpan: pulihkan sebagian foto dulu.,70,58,Spec note: Toast,docs/ux/reviews/P2-07/
 cutout_save_again,Photo editor,P2-07-background-removal,This sticker is already in My stickers.,Stiker ini sudah ada di Stikerku.,50,33,Spec note: Toast,docs/ux/reviews/P2-07/
@@ -1542,7 +1542,7 @@ photo_export_facts_a11y,Photo editor,P2-08-photo-export,"%1$s, %2$d by %3$d pixe
 photo_export_save,Photo editor,P2-08-photo-export,Save to gallery,Simpan ke galeri,20,16,"Spec note: Primary. Same word ""gallery"" as `export_saved`",docs/ux/reviews/P2-08/
 photo_export_copy,Photo editor,P2-08-photo-export,Copy,Salin,12,5,Spec note: Secondary. Copies the picture to paste in a chat,docs/ux/reviews/P2-08/
 photo_export_saving,Photo editor,P2-08-photo-export,Saving…,Menyimpan…,14,10,Spec note: Label while working,docs/ux/reviews/P2-08/
-photo_export_copying,Photo editor,P2-08-photo-export,Copying…,Menyalin…,14,9,Spec note: Label while working,docs/ux/reviews/P2-08/
+photo_export_copying,Photo editor,P2-08-photo-export,Copying…,Menyalin…,16,9,"Spec note: Label while working (P5-06a: 14 to 16, Hindi counts code points)",docs/ux/reviews/P2-08/
 photo_export_copied,Photo editor,P2-08-photo-export,Copied. Paste it into a chat.,Tersalin. Tempel ke chat.,40,25,Spec note: Toast on Android 12 and lower; spoken on all versions,docs/ux/reviews/P2-08/
 photo_export_no_space,Photo editor,P2-08-photo-export,Not enough space. Free up about %1$s to save this picture.,Ruang tidak cukup. Kosongkan sekitar %1$s untuk menyimpan gambar ini.,80,69,"Spec note: %1$s = ""240 MB""",docs/ux/reviews/P2-08/
 explain_photo_export_no_space,Photo editor,P2-08-photo-export,"Free up space first, or pick a smaller size.","Kosongkan ruang dulu, atau pilih ukuran lebih kecil.",60,52,Spec note: Toast on tap,docs/ux/reviews/P2-08/

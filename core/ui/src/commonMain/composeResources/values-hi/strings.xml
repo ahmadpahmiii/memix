@@ -160,8 +160,8 @@
     <string name="crop_flip_v">खड़ा पलटें</string>
     <string name="crop_straighten">सीधा करें</string>
     <string name="crop_edges">किनारे</string>
-    <string name="crop_edge_left">बायाँ</string>
-    <string name="crop_edge_right">दायाँ</string>
+    <string name="crop_edge_left">बायां</string>
+    <string name="crop_edge_right">दायां</string>
     <string name="crop_edge_top">ऊपर</string>
     <string name="crop_edge_bottom">नीचे</string>
     <string name="crop_edge_more_a11y">%1$s से और काटें</string>
@@ -240,7 +240,7 @@
     <string name="stickers_title">स्टिकर</string>
     <string name="stickers_import_row">फ़ाइल से जोड़ें</string>
     <string name="stickers_import_hint">GIF, WebP या PNG, %1$d MB तक</string>
-    <string name="stickers_import_working">जुड़ रहा है…</string>
+    <string name="stickers_import_working">जोड़ रहे हैं…</string>
     <string name="stickers_empty_title">अभी कोई स्टिकर नहीं</string>
     <string name="stickers_empty_body_video">अपनी फ़ाइलों से GIF या तस्वीर जोड़ें, या ऊपर से पैक चुनें।</string>
     <string name="stickers_empty_body_video_alone">अपनी फ़ाइलों से GIF या तस्वीर जोड़ें।</string>

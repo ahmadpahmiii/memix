@@ -29,7 +29,7 @@
     </plurals>
     <string name="explain_pack_min">Escolha pelo menos 3 figurinhas.</string>
     <string name="explain_pack_max">Um pacote comporta até 30 figurinhas.</string>
-    <string name="pack_need_title">Precisa de 3 figurinhas para um pacote</string>
+    <string name="pack_need_title">Você precisa de 3 figurinhas para um pacote</string>
     <plurals name="pack_need_body">
         <item quantity="one">Você tem %1$d. Recorte mais pessoas, pets ou objetos das suas fotos e salve como figurinhas.</item>
         <item quantity="other">Você tem %1$d. Recorte mais pessoas, pets ou objetos das suas fotos e salve como figurinhas.</item>

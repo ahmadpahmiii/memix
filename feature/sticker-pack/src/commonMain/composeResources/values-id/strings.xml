@@ -40,7 +40,7 @@
     <string name="pack_done">Selesai</string>
     <string name="explain_pack_emoji_max">Maksimal 3 emoji per stiker.</string>
     <string name="explain_pack_emoji_min">Pilih minimal 1 emoji.</string>
-    <string name="pack_add">Tambah ke WhatsApp</string>
+    <string name="pack_add">Tambahkan ke WhatsApp</string>
     <string name="pack_update">Perbarui di WhatsApp</string>
     <string name="pack_preparing">Menyiapkan paketmu · %1$d dari %2$d</string>
     <plurals name="pack_too_big">
@@ -50,7 +50,7 @@
     <string name="pack_added_title">Ditambahkan</string>
     <string name="pack_added_pill">Ditambahkan ke WhatsApp</string>
     <string name="pack_added_body">Buka obrolan di WhatsApp, ketuk ikon stiker, lalu cari “%1$s”.</string>
-    <string name="pack_not_added">Belum ada di WhatsApp. Ketuk Tambah ke WhatsApp saat kamu siap.</string>
+    <string name="pack_not_added">Belum ada di WhatsApp. Ketuk Tambahkan ke WhatsApp saat kamu siap.</string>
     <string name="pack_no_whatsapp">WhatsApp tidak ada di ponsel ini. Paketmu sudah disimpan: tambahkan setelah WhatsApp terpasang.</string>
     <string name="pack_whatsapp_old">WhatsApp-mu terlalu lama untuk stiker. Perbarui lalu coba lagi.</string>
     <string name="pack_save_failed">Paket tidak bisa dibuat. Kosongkan ruang lalu coba lagi.</string>

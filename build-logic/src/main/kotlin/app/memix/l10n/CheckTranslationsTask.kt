@@ -88,7 +88,7 @@ abstract class CheckTranslationsTask : DefaultTask() {
                 continue
             }
             val translated = folders.flatMap { byFolder.getValue(it) }.flatMap { readEntries(it, problems, root) }.associateBy { it.name }
-            val where = "$setName/values-$language"
+            val where = "$setName/values-$language/strings.xml"
             for (entry in english.values.filter { it.translatable }) {
                 val other = translated[entry.name]
                 if (other == null) problems += "$where: missing key '${entry.name}'."
@@ -119,14 +119,32 @@ abstract class CheckTranslationsTask : DefaultTask() {
             val matches = if (english.kind == "plurals" && slot != "other") englishArgs.containsAll(args) else args == englishArgs
             if (!matches) problems += "$where: '$name'${slot.asItem()} has format arguments $args, English has $englishArgs."
         }
+        if (english.kind == "plurals") checkExtraPluralSlots(english, translation, where, language, isCompose, allow, problems)
+    }
+
+    // A language may have plural forms English lacks (es and pt `many`): each must be filled, use no argument English's `other`
+    // lacks, and not be left in English.
+    private fun checkExtraPluralSlots(english: Entry, translation: Entry, where: String, language: String, isCompose: Boolean, allow: AllowList, problems: MutableList<String>) {
+        val englishOther = english.items["other"] ?: return
+        val englishArgs = arguments(englishOther, isCompose)
+        for ((slot, text) in translation.items.filterKeys { it !in english.items }) {
+            val label = "'${english.name}'${slot.asItem()}"
+            if (text.isBlank()) problems += "$where: $label is empty."
+            else if (text == englishOther && !allow.mayStaySame(language, text)) problems += "$where: $label is still English: \"${text.oneLine()}\"."
+            val args = arguments(text, isCompose)
+            if (!englishArgs.containsAll(args)) problems += "$where: $label has format arguments $args, English has $englishArgs."
+        }
     }
 
     private fun checkPercent(entry: Entry, folder: String, setName: String, isCompose: Boolean, problems: MutableList<String>) {
         for ((slot, text) in entry.items) {
+            if (isCompose && COMPOSE_UNPOSITIONED.containsMatchIn(text)) {
+                problems += "$setName/$folder/strings.xml: '${entry.name}'${slot.asItem()} has an unpositioned %s or %d. Compose resources fill only %1\$s style arguments."
+            }
             val bad = if (isCompose) "%%" in text else ANDROID_LONE_PERCENT.containsMatchIn(text.replace("%%", ""))
             if (bad) {
                 val advice = if (isCompose) "Compose prints '%%' as it is: write one '%'." else "Android needs '%%' for a literal percent sign."
-                problems += "$setName/$folder: '${entry.name}'${slot.asItem()} has a bad percent sign. $advice"
+                problems += "$setName/$folder/strings.xml: '${entry.name}'${slot.asItem()} has a bad percent sign. $advice"
             }
         }
     }
@@ -149,6 +167,7 @@ abstract class CheckTranslationsTask : DefaultTask() {
             val element = children.item(index) as? Element ?: continue
             val name = element.getAttribute("name")
             val translatable = element.getAttribute("translatable") != "false"
+            if (entries.any { it.name == name }) problems += "${file.relativeTo(root)}: duplicate key '$name'."
             when (element.tagName) {
                 "string" -> entries += Entry(name, "string", mapOf("" to element.textContent), translatable)
                 "plurals" -> entries += Entry(name, "plurals", itemsOf(element) { it.getAttribute("quantity") }, translatable)
@@ -182,6 +201,7 @@ abstract class CheckTranslationsTask : DefaultTask() {
         // Android names Indonesian `values-in`, Compose resources `values-id`.
         val FOLDERS = mapOf("id" to listOf("values-id", "values-in"), "es" to listOf("values-es"), "pt" to listOf("values-pt"), "hi" to listOf("values-hi"))
         val COMPOSE_ARGUMENT = Regex("""%(\d+)\$([sd])""")
+        val COMPOSE_UNPOSITIONED = Regex("""%(?!\d+\$)[sd]""")
         val ANDROID_ARGUMENT = Regex("""%(\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?([a-zA-Z])""")
         val ANDROID_LONE_PERCENT = Regex("""%(?!(\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?[a-zA-Z])""")
     }
