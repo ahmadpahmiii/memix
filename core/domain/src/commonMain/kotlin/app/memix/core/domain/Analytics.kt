@@ -224,7 +224,7 @@ sealed interface AnalyticsEvent {
         override val params = mapOf("editor" to editor.eventValue)
     }
 
-    /** A share target was opened; P1-12's one Share button is `more` (owner, 21 Oct 2026; P5-05 adds the others). */
+    /** A share target was opened: `tiktok`, `instagram`, `whatsapp`, `youtube_shorts`, `gallery` or `more` (P5-05; the sticker pack screen sends `whatsapp`). */
     data class ShareTarget(val target: String) : AnalyticsEvent {
         override val name = "share_target"
         override val params = mapOf("target" to target)

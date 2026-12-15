@@ -82,7 +82,8 @@ import app.memix.core.domain.stickerpack.DeleteStickerPackUseCase
 import app.memix.core.domain.stickerpack.GetStickerPacksRowUseCase
 import app.memix.core.domain.stickerpack.ListStickerPacksUseCase
 import app.memix.core.domain.stickerpack.PrepareStickerPackUseCase
-import app.memix.core.domain.share.ShareVideoUseCase
+import app.memix.core.domain.share.ListShareOptionsUseCase
+import app.memix.core.domain.share.ShareToTargetUseCase
 import app.memix.core.domain.sound.GetSavedSoundIdsUseCase
 import app.memix.core.domain.sound.LoadStarterSoundsUseCase
 import app.memix.core.domain.sound.LogSoundEventsUseCase
@@ -122,7 +123,6 @@ import app.memix.core.domain.photo.ExportPhotoUseCase
 import app.memix.core.domain.photo.MakeVideoMemeUseCase
 import app.memix.core.domain.photo.PhotoExportSheetFactsUseCase
 import app.memix.core.domain.photo.VideoMemeNoteUseCase
-import app.memix.core.domain.share.SharePictureUseCase
 import app.memix.core.domain.video.ExportVideoUseCase
 import app.memix.feature.export.PhotoExportedViewModel
 import app.memix.core.domain.video.GetExportCapabilitiesUseCase
@@ -352,7 +352,8 @@ private val appModule = module {
     factoryOf(::ExportNotificationPermissionUseCase)
     factoryOf(::RecoverUnfinishedExportUseCase)
     factoryOf(::OpenResultPlayerUseCase)
-    factoryOf(::ShareVideoUseCase)
+    factoryOf(::ListShareOptionsUseCase)
+    factoryOf(::ShareToTargetUseCase)
     factoryOf(::EditorExport)
     // Video background removal (P4-13): the use case and the analytics, handed to the editor together.
     factoryOf(::VideoCutOutUseCase)
@@ -361,7 +362,6 @@ private val appModule = module {
     // The photo export (P2-08) outlives the sheet too: a single in the app's scope, like the video's.
     single { ExportPhotoUseCase(get(), get(), get(), get(), get(), get(), get(), get(appScope), Dispatchers.Main) }
     factoryOf(::PhotoExportSheetFactsUseCase)
-    factoryOf(::SharePictureUseCase)
     // Make it a video meme (P2-10) and its one-time note.
     factoryOf(::MakeVideoMemeUseCase)
     factoryOf(::VideoMemeNoteUseCase)

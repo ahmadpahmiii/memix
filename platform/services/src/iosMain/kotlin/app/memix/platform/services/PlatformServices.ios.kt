@@ -23,6 +23,9 @@ import app.memix.core.domain.media.MediaFiles
 import app.memix.core.domain.media.MediaInspector
 import app.memix.core.domain.photo.PictureClipboard
 import app.memix.core.domain.region.AppLanguageSwitch
+import app.memix.core.domain.share.ShareOption
+import app.memix.core.domain.share.ShareTarget
+import app.memix.core.domain.share.SharedFile
 import app.memix.core.domain.share.Sharer
 import app.memix.core.domain.sound.MediaVolume
 import app.memix.core.domain.sound.NetworkStatus
@@ -179,9 +182,9 @@ private class NoExportForeground : ExportForeground {
 
 // TODO(P7-09): UIActivityViewController.
 private class NoSharer : Sharer {
-    override fun shareVideo(location: String, chooserTitle: String): Boolean = false
+    override suspend fun installedTargets(mimeType: String, iconSizePx: Int): List<ShareOption> = emptyList()
 
-    override fun sharePicture(location: String, mimeType: String, chooserTitle: String): Boolean = false
+    override suspend fun open(target: ShareTarget, file: SharedFile, chooserTitle: String): Boolean = false
 }
 
 // TODO(P7-09): UIPasteboard with the picture as an image.

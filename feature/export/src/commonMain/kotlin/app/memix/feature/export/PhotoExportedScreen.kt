@@ -57,6 +57,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.semantics.Role
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.first
@@ -68,7 +70,6 @@ import memix.feature.export.generated.resources.export_back_to_editor
 import memix.feature.export.generated.resources.export_done
 import memix.feature.export.generated.resources.export_done_title
 import memix.feature.export.generated.resources.export_make_another
-import memix.feature.export.generated.resources.export_share
 import memix.feature.export.generated.resources.export_share_sheet_title
 import memix.feature.export.generated.resources.photo_export_result_a11y
 import memix.feature.export.generated.resources.photo_export_saved
@@ -122,12 +123,9 @@ fun PhotoExportedScreen(
             ) {
                 StatusPill(stringResource(Res.string.photo_export_saved, picture.format.label, "${picture.widthPx} × ${picture.heightPx}"))
                 val chooserTitle = stringResource(Res.string.export_share_sheet_title)
-                Button(
-                    stringResource(Res.string.export_share),
-                    { onIntent(PhotoExportedIntent.Share(chooserTitle)) },
-                    Modifier.fillMaxWidth(),
-                    leadingIcon = MemixIcons.Share,
-                )
+                // Asked again each time the screen is back in front, so an app installed meanwhile gets its tile (spec P5-05).
+                LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { onIntent(PhotoExportedIntent.RefreshShareTargets) }
+                ShareRow(state.share, { onIntent(PhotoExportedIntent.ShareTo(it, chooserTitle)) })
                 Footer(
                     first = { Button(stringResource(Res.string.export_make_another), { onIntent(PhotoExportedIntent.MakeAnother) }, it) },
                     last = { Button(stringResource(Res.string.export_done), { onIntent(PhotoExportedIntent.Done) }, it, ButtonVariant.Primary) },
@@ -135,6 +133,7 @@ fun PhotoExportedScreen(
             }
             }
         }
+        ShareToast(state.share.notice, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(MemixSpacing.space4))
     }
 }
 

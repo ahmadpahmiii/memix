@@ -74,6 +74,8 @@ import app.memix.core.designsystem.component.IconButton
 import app.memix.core.designsystem.component.PlayDisc
 import app.memix.core.designsystem.component.ProgressBar
 import app.memix.core.designsystem.component.Sheet
+import app.memix.core.designsystem.component.FadingToast
+import app.memix.core.designsystem.component.Toast
 import app.memix.core.designsystem.component.coveredByModal
 import app.memix.core.domain.video.ExportError
 import app.memix.core.domain.video.ResultPlayer
@@ -102,7 +104,6 @@ import memix.feature.export.generated.resources.export_percent_a11y
 import memix.feature.export.generated.resources.export_play_a11y
 import memix.feature.export.generated.resources.export_progress_title
 import memix.feature.export.generated.resources.export_saved
-import memix.feature.export.generated.resources.export_share
 import memix.feature.export.generated.resources.export_share_sheet_title
 import memix.feature.export.generated.resources.export_stop
 import memix.feature.export.generated.resources.export_stop_title
@@ -175,7 +176,14 @@ fun ExportScreen(
             }
         }
         StopSheet(state.stopSheetOpen, onIntent)
+        ShareToast(state.share.notice, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(MemixSpacing.space4))
     }
+}
+
+// The toast of a share that didn't open, at the top of the screen over the result (spec P5-05 → States).
+@Composable
+internal fun ShareToast(notice: ShareNotice?, modifier: Modifier = Modifier) {
+    FadingToast(notice, modifier) { shown -> Toast(shareNoticeText(shown)) }
 }
 
 /** The room a screen has: [area] inside the insets and padding, and the whole [screen] height its picture floors are shares of. */
@@ -318,12 +326,9 @@ private fun Exported(
     ) {
         StatusPill(stringResource(Res.string.export_saved, lengthLabelOf(exported.durationUs), exported.resolutionLabel))
         val chooserTitle = stringResource(Res.string.export_share_sheet_title)
-        Button(
-            stringResource(Res.string.export_share),
-            { onIntent(ExportIntent.Share(chooserTitle)) },
-            Modifier.fillMaxWidth(),
-            leadingIcon = MemixIcons.Share,
-        )
+        // Asked again each time the screen is back in front, so an app installed meanwhile gets its tile (spec P5-05).
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { onIntent(ExportIntent.RefreshShareTargets) }
+        ShareRow(state.share, { onIntent(ExportIntent.ShareTo(it, chooserTitle)) })
         Footer(
             first = { Button(stringResource(Res.string.export_make_another), { onIntent(ExportIntent.MakeAnother) }, it) },
             last = { Button(stringResource(Res.string.export_done), { onIntent(ExportIntent.Done) }, it, ButtonVariant.Primary) },

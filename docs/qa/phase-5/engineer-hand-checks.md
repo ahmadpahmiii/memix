@@ -320,3 +320,54 @@ Desktop renders are in the folder; replace them with device shots: index, Meme s
 - No page-size switch for hand tests: a second page needs more than 500 credited rows in one section.
 - Google's own libraries show a link sentence in place of a license text.
 - iOS: `NoLicenseNotices` (TODO(P7-08)); the catalog lists work on iOS as written.
+
+
+## P5-05 Share row
+
+Build `:androidApp:installDebug` (debug logger prints `share_target` in logcat, tag MemixAnalytics). Test phone needs TikTok, Instagram, WhatsApp and YouTube; repeat the "not installed" checks after uninstalling each.
+
+### 1. Each target with the app installed (video)
+- Export a video. The Exported screen shows "Share to" and six tiles in the order TikTok, Instagram, WhatsApp, Shorts, Gallery, More, with each app's own icon.
+- Tap each app tile: the app opens with the exported video attached (TikTok: its post flow; Instagram: its Feed/Reels/Story choice; WhatsApp: chat picker; YouTube: upload). Back returns to the Exported screen as it was. Logcat: one `share_target` with the matching value (`tiktok`, `instagram`, `whatsapp`, `youtube_shorts`).
+- One tap opens the app once (tap twice fast: one launch).
+
+### 2. Not installed
+- Uninstall one app at a time (or use an emulator without them): its tile is absent, others keep their order and fill from the start. With none of the four, only Gallery and More show.
+- With the screen open, uninstall an app from Settings and come back: the tile is gone on return. Install one while away: it appears (fade) on return.
+- Android 10, 11 and 14: the tiles show on 11 and 14 (the `<queries>` block); the merged manifest has it.
+- WhatsApp Business only: the WhatsApp tile opens Business.
+
+### 3. TikTok in Indonesia
+- On a phone or profile with `com.ss.android.ugc.trill` (Indonesian TikTok) and not `musically`: the TikTok tile shows and opens it with the file.
+
+### 4. Shorts landing (decision 9A)
+- Tap Shorts with the YouTube app: note where it lands (Shorts upload, a generic upload, nothing). If not Shorts, report to the owner: relabel to "YouTube" (strings `share_shorts`, `share_shorts_a11y`).
+
+### 5. Photo
+- Export a photo (JPG, then PNG, then GIF): the row has no Shorts tile; other tiles as installed; each opens with the picture.
+
+### 6. Gallery
+- Tap Gallery: the saved file opens in the phone's gallery app; logcat `share_target gallery`. On a phone with no viewer (or force-disable the gallery app): the toast "Couldn't open your gallery. Your file is saved in the Memix album." and no event.
+
+### 7. More
+- Tap More: the system share sheet titled "Share your meme"; choose Messages or Drive: the file arrives; `share_target more`. No toast on failure (nothing to try).
+
+### 8. Failed launch
+- Force a failure (disable an app after the check, with the screen open, via `adb shell pm disable-user <package>`): tap its tile: toast "Couldn't open X. Try More instead.", the tile leaves, no `share_target`. Back on the screen after a resume the tile returns if the app answers again.
+
+### 9. Analytics value
+- Logcat shows exactly one `share_target` per successful tap with `target` one of tiktok, instagram, whatsapp, youtube_shorts, gallery, more. With analytics switched off in About, nothing is sent.
+
+### 10. Small phone, large font, TalkBack
+- 360 x 640 emulator: six tiles, the result keeps about 40%, the screen scrolls to Make another and Done, nothing cut. 360 x 800: no scroll expected (QA measures).
+- 200% font in Spanish and Hindi: two columns, labels not cut, footer reachable.
+- TalkBack: "Share to", then each tile "Share to TikTok" ... "Open in your gallery", "More ways to share"; the toast is announced; hidden tiles are not announced.
+
+### 11. Leak and speed
+- Open and leave the Exported screen five times: LeakCanary quiet. The row appears with the result (no visible jump after reveal).
+
+### Known limits
+- The row is empty for the first few milliseconds while the phone is asked; it is asked as soon as the file is saved, so it is normally ready before the result shows.
+- A failed More launch shows no toast.
+- Where Instagram, TikTok and YouTube land after the share is their choice; Memix only hands over the file.
+- Screenshots are desktop renders in `docs/ux/reviews/P5-05/` (stand-in icons); device shots replace them at QA.

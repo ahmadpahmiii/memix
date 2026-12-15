@@ -16,11 +16,26 @@
     <!-- Whether the phone is online, for the offline look of the Sounds screen (P3-04). A normal permission: no prompt. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <!-- WhatsApp's own check of whether a pack is added (P2-09) lives in these two packages; Android 11+ hides them unless named here
-         (WhatsApp's Android sample does the same). -->
+    <!-- WhatsApp's own check of whether a pack is added (P2-09) lives in these two packages, and the share row (P5-05) looks for them
+         too; Android 11+ hides them unless named here (WhatsApp's Android sample does the same). -->
     <queries>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
+        <!-- The share row of the Exported screens (P5-05): each target app by package, so the installed check can see it. TikTok's second
+             name is the one it ships under in Indonesia and some other markets. -->
+        <package android:name="com.zhiliaoapp.musically" />
+        <package android:name="com.ss.android.ugc.trill" />
+        <package android:name="com.instagram.android" />
+        <package android:name="com.google.android.youtube" />
+        <!-- Any app that takes a video or a picture by SEND, so a target named above is found by its exact intent whatever its version. -->
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="video/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="image/*" />
+        </intent>
     </queries>
 
     <application>

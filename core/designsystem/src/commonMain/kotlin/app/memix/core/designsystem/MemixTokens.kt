@@ -108,6 +108,12 @@ object MemixSize {
     /** The square thumbnail at the start of a LayerRow in the photo editor's Layers panel (P2-01); `layer-thumb-size` in design/tokens.json. */
     val layerThumbSize = 40.dp
 
+    /** The least height of a share tile on the Exported screens (P5-05); `share-tile-height` in design/tokens.json. */
+    val shareTileHeight = 72.dp
+
+    /** The side of another app's own launcher icon on a share tile (P5-05); `app-icon-size` in design/tokens.json. */
+    val appIconSize = 32.dp
+
     /** The square icon chip over a picture (the type badge on a draft's thumbnail, P1-14); `badge-size` in design/tokens.json. */
     val badge = 20.dp
 

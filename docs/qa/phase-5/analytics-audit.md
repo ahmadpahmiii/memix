@@ -25,7 +25,7 @@ DebugView steps are in `docs/qa/phase-5/engineer-hand-checks.md` -> P5-04.
 | `export_fail` | editor, error_code | `ExportVideoUseCase.fail`; `RecoverUnfinishedExportUseCase` (`process_death`); `ExportPhotoUseCase` | Yes |
 | `export_cancel` | editor, progress | `ExportVideoUseCase.cancel`; `RecoverUnfinishedExportUseCase` (user stopped the last run); `ExportPhotoUseCase` | Yes |
 | `watermark_removed` | editor | `AnalyticsEvent.WatermarkRemoved(editor)`, logged by `RemoveWatermarkUseCase` when the SDK grants the reward (once per ad; `editor` = `video` or `photo`). A reward later spent by an export fires nothing more | **Yes (P5-02, 14 Dec; device check in engineer-hand-checks.md -> P5-02)** |
-| `share_target` | target | `Sharer` (`more`); `StickerPackViewModel` (`whatsapp`, VM) | Yes. P5-05 adds the other targets |
+| `share_target` | target | `ShareToTargetUseCase` (all six values, only when the launch worked); `StickerPackViewModel` (`whatsapp`, VM) | Yes |
 | `sound_report` | sound_id, reason | `ReportSoundUseCases`, only after a successful insert | Yes |
 | `region_change` | language, region | `ConfirmRegionUseCase` (not the first run, only when language or region changed) | Yes |
 | `sound_import` | source, success, reason on failure | `ImportMySoundUseCase` (success and every refusal) | Yes |

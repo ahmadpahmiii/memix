@@ -3,37 +3,32 @@ package app.memix.core.domain.share
 import app.memix.core.domain.Analytics
 import app.memix.core.domain.AnalyticsEvent
 
-/** Hands a finished video or picture to the phone's share sheet (Android: `ACTION_SEND` in a chooser). P5-05 adds direct targets. */
+/** What the phone can do with the saved file (Android: `ACTION_SEND` and `ACTION_VIEW`; iOS: its own share sheet later). Sharing only hands the file to another app on the phone; Memix uploads nothing. */
 interface Sharer {
-    /** Opens the system share sheet for the video at [location] with [chooserTitle]. False when nothing could open it. */
-    fun shareVideo(location: String, chooserTitle: String): Boolean
+    /**
+     * The app targets (never Gallery or More) installed on the phone that accept [mimeType], each with its launcher icon as a PNG of
+     * about [iconSizePx] pixels (null when it can't be read). Runs off the main thread; icons are cached for the process.
+     */
+    suspend fun installedTargets(mimeType: String, iconSizePx: Int): List<ShareOption>
 
-    /** Opens the system share sheet for the picture at [location] (a gallery content URI) of [mimeType] with [chooserTitle]. False when nothing could open it. */
-    fun sharePicture(location: String, mimeType: String, chooserTitle: String): Boolean
+    /**
+     * Opens [target] with [file] attached; [MORE][ShareTarget.MORE] opens the system share sheet titled [chooserTitle]. False when
+     * nothing could open it (the app was removed since the check, a security block, no viewer for Gallery). The target app takes over.
+     */
+    suspend fun open(target: ShareTarget, file: SharedFile, chooserTitle: String): Boolean
 }
 
-/** Share on the Exported screen: the system share sheet, counted as `share_target` `more` (owner, 21 Oct 2026). */
-class ShareVideoUseCase(private val sharer: Sharer, private val analytics: Analytics) {
-    operator fun invoke(location: String, chooserTitle: String): Boolean {
-        val opened = sharer.shareVideo(location, chooserTitle)
-        if (opened) analytics.log(AnalyticsEvent.ShareTarget(TARGET_MORE))
-        return opened
-    }
-
-    private companion object {
-        const val TARGET_MORE = "more"
-    }
+/** The tiles of the Exported screens' share row for [file], in the fixed order (spec P5-05). Asked again each time the screen resumes. */
+class ListShareOptionsUseCase(private val sharer: Sharer) {
+    suspend operator fun invoke(file: SharedFile, iconSizePx: Int): List<ShareOption> =
+        shareRowOf(file, sharer.installedTargets(file.mimeType, iconSizePx))
 }
 
-/** Share on the photo Exported screen: the same share sheet with the picture attached, counted as `share_target` `more`. */
-class SharePictureUseCase(private val sharer: Sharer, private val analytics: Analytics) {
-    operator fun invoke(location: String, mimeType: String, chooserTitle: String): Boolean {
-        val opened = sharer.sharePicture(location, mimeType, chooserTitle)
-        if (opened) analytics.log(AnalyticsEvent.ShareTarget(TARGET_MORE))
+/** A tap on a tile: opens the target and, only when it opened, counts `share_target` with the target's value. */
+class ShareToTargetUseCase(private val sharer: Sharer, private val analytics: Analytics) {
+    suspend operator fun invoke(target: ShareTarget, file: SharedFile, chooserTitle: String): Boolean {
+        val opened = sharer.open(target, file, chooserTitle)
+        if (opened) analytics.log(AnalyticsEvent.ShareTarget(target.analyticsValue))
         return opened
-    }
-
-    private companion object {
-        const val TARGET_MORE = "more"
     }
 }
