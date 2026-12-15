@@ -875,6 +875,12 @@ Choices left for the native reviewers, in addition to the table at the end of th
 | `anim_name_slide_right` | VE | Para a direita | À direita | 14 |
 | `pack_name_helper` | SP | Use imagens que você tem o direito de compartilhar. | Use imagens que você pode compartilhar. | 50 |
 
+#### P18. Ungrammatical "from your files"
+
+| Key | File | Current | New |
+| --- | --- | --- | --- |
+| `stickers_import_row` | UI | Adicionar de arquivos | Adicionar dos arquivos |
+
 ### Hindi (hi): found in the P5-06a read-through
 
 #### H22. Shortened to fit the spec character budget

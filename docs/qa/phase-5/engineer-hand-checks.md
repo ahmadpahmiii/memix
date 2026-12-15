@@ -377,3 +377,27 @@ Build `:androidApp:installDebug` (debug logger prints `share_target` in logcat, 
 - A failed More launch shows no toast.
 - Where Instagram, TikTok and YouTube land after the share is their choice; Memix only hands over the file.
 - Screenshots are desktop renders in `docs/ux/reviews/P5-05/` (stand-in icons); device shots replace them at QA.
+
+## P5-06a · Final translation pass
+
+Nothing here has run on a device yet. The check that catches missing or untranslated strings runs in the build (TECHNICAL_DESIGN -> Translation check (P5-06a)); these are the look-and-fit checks only a phone can do. Set Settings -> Display -> Font size to the largest **and** Display size to the largest (the 200% case), on a 360 dp wide phone or the emulator at 360 x 640, then switch the app language from About -> Region and language (or Android 13+ per-app language) to each of id, es, pt, hi.
+
+### 1. Strings that grew (all four languages, font 200%)
+Nothing may be cut off, overlap a neighbour or push a button off the screen. Tick each screen once per language:
+1. **Video editor bottom tool bar**: es "Agregar multimedia", "Acortar"; id "Persingkat", "Hapus latar", "Lepas audio", "Sesuaikan"; pt "Aparar", "Separar áudio"; hi "रिप्लेस". The bar scrolls; each label must stay on its own tile (one or two lines, never clipped).
+2. **Photo editor tool bar and empty canvas card**: es "Agregar foto", "Globo"; hi `photo_empty_body` (the longest empty-canvas sentence, about 8 characters longer than before); id `photo_empty_body`.
+3. **Transitions and effects tiles** (Video editor -> Transition, Effects): es "Empuje izquierda", "Barrido derecha", "Paso borroso", "Cambio pixelado"; pt "Empurrar à esquerda", "Cortina para baixo", "Mergulho no branco", "Desfoque inclinado". The pt tile names and four others are over their spec budget by 1 to 3 characters (the list is in `docs/ux/localization/review/<lang>.md`, "Strings over their character budget"); judge whether they wrap to two lines cleanly. Write down any that clip.
+4. **Export screens**: Exporting, Exported and the encoder-failure screen with "Export at 720p" in hi (`export_progress_title` "एक्सपोर्ट हो रहा है" is 19 characters in a 14 character headline slot: confirm it wraps to two lines and the progress bar stays visible), es, pt, id. The share row labels, "Concluído" (pt) and "Selesai" (id) buttons.
+5. **WhatsApp packs**: es "Paquetes de WhatsApp", "Preparando tu paquete · 3 de 10", "Agregar a WhatsApp"; pt "Adicionar ao WhatsApp" (1 over budget).
+6. **Credits, Region sheet, About sheet**: the longest notes (`credits_note`, `region_note_outside`, `about_analytics_body`) in hi and pt.
+7. **Sounds**: the tab bar (Tren, Lokal, Global, Favorit, Suaraku) in id; "Sonidos de memes" title in es.
+
+### 2. Reading check (any one language, 5 minutes)
+Open the editor in es: look for the words the read-through changed ("Agregar", "paquete", "globo", "Configuración", "audífonos"): none of "añadir", "pack", "bocadillo", "ajustes", "móvil", "vídeo" should show anywhere. In pt: "Espelhar" for flip, "Inverter" only for Reverse, "cursor" everywhere for the playhead. In id: no "HP", "Reset", "timeline".
+
+### 3. Screenshots for the designer
+Take one screenshot per tick above at 200% (360 x 640) into `docs/ux/reviews/P5-06a/device/<lang>-<screen>.png`. Desktop renders of the export screens and of the longest shared strings, for en, id, es, pt and hi at 100% and 200%, are in `docs/ux/reviews/P5-06a/`.
+
+### Known limits
+- Hindi budgets are counted in code points, the safe upper bound; a conjunct-heavy line is taller than its count suggests, which is what the 200% check is for.
+- The renders are stand-ins built from the real layout pieces and the real string resources; the full editor screens were not rendered on the desktop.

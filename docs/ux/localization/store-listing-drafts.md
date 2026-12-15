@@ -4,12 +4,21 @@
 
 All four full descriptions are plain text, hyphen lists, no emoji, no all-caps words except formats and the brand. Lengths are hand counts of the same structure as the English (about 3,150 characters); each is well under 4,000. Recount in the Play Console. Hindi counts are Unicode code points, which is the safe upper bound.
 
-## Decision for the owner: localized store titles
+## Decision: localized store titles (owner decision 1, taken as recommended under the working mode, 16 Dec 2026)
 
-The PRD says the brand stays untranslated. The title below keeps "Memix:" and localizes only the words after it. Yes or no, per language; "no" means the English title is used in that store listing.
+**Decided: yes, for all four languages.** The store title keeps "Memix:" and localizes only the words after it. This was owner decision 1 in the P5-06 split; the recommendation was taken under the working mode ("delegated decisions taken as recommended and logged for owner review") and is logged in `docs/pm/STATUS.md` for the owner to confirm or reverse. Reversing it means using the English title in that store listing; nothing in the app changes. **No store text is in the app**: the listing lives in the Play Console only.
 
 | Language | Title | Characters (limit 30) |
 | --- | --- | --- |
+| English | Memix: Meme Video & Photo | 25 |
+| id | Memix: Meme Video & Foto | 24 |
+| es | Memix: Meme Video y Foto | 24 |
+| pt | Memix: Meme Vídeo e Foto | 24 |
+| hi | Memix: मीम वीडियो और फ़ोटो | 26 code points |
+
+It costs nothing and matches how people search ("foto", "vídeo", "फ़ोटो"). The native reviewers (P5-06b) check each title with the rest of the listing.
+
+--- | --- | --- |
 | English | Memix: Meme Video & Photo | 25 |
 | id | Memix: Meme Video & Foto | 24 |
 | es | Memix: Meme Video y Foto | 24 |

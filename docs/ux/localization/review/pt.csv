@@ -218,14 +218,14 @@ filter_chrome,Shared (both editors),,Chrome,Cromado,,7,,
 filter_dusk,Shared (both editors),,Dusk,Crepúsculo,,10,,
 filter_bleach,Shared (both editors),P2-04-image-tools,Bleach,Alvejado,12,8,"Spec note: One key per filter id (`filter_<id>`). Short names of looks; **keep the word photo apps in your language use** (many keep ""Noir"", ""Sepia"", ""Vintage"") | Known fix: P13",docs/ux/reviews/P2-04/
 stickers_title,Shared (both editors),P2-14-sticker-picker,Stickers,Figurinhas,20,10,Spec note: Sheet title,docs/ux/reviews/P2-14/
-stickers_import_row,Shared (both editors),P4-12-stickers-in-video,Add from your files,Adicionar de arquivos,24,21,"Spec note: Row label; 19 en, es 21",docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
+stickers_import_row,Shared (both editors),P4-12-stickers-in-video,Add from your files,Adicionar dos arquivos,24,22,"Spec note: Row label; 19 en, es 21 | Known fix: P17, P18",docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
 stickers_import_hint,Shared (both editors),P4-12-stickers-in-video,"GIF, WebP or PNG, up to %1$d MB","GIF, WebP ou PNG, até %1$d MB",40,29,Spec note: %1$d = 15 (a constant); en 31,docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
 stickers_import_working,Shared (both editors),P4-12-stickers-in-video,Adding…,Adicionando…,12,12,Spec note: Row's second line for files over 5 MB,docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
 stickers_empty_title,Shared (both editors),P2-14-sticker-picker,No stickers yet,Ainda sem figurinhas,30,20,,docs/ux/reviews/P2-14/
 stickers_empty_body_video,Shared (both editors),P4-12-stickers-in-video,"Add a GIF or an image from your files, or pick a pack above.","Adicione um GIF ou imagem dos seus arquivos, ou escolha um pacote acima.",80,72,"Spec note: Video editor's empty My stickers (the packs sentence only when packs exist; otherwise ""Add a GIF or an image from your files."" 38)",docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
 stickers_empty_body_video_alone,Shared (both editors),,Add a GIF or an image from your files.,Adicione um GIF ou imagem dos seus arquivos.,,44,,
 stickers_pack_credit,Shared (both editors),P4-12-stickers-in-video,By %1$s,Por %1$s,40,8,Spec note: %1$s = the pack's `credit` from the catalog (a name; never translated),docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
-stickers_pack_failed_title,Shared (both editors),P4-12-stickers-in-video,Couldn\'t load this pack,Erro ao carregar o pacote,30,25,Spec note: 23 en | Known fix: P17,docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
+stickers_pack_failed_title,Shared (both editors),P4-12-stickers-in-video,Couldn\'t load this pack,Erro ao carregar o pacote,30,25,"Spec note: 23 en | Known fix: P17, P18",docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
 stickers_pack_failed_body,Shared (both editors),P4-12-stickers-in-video,Check your connection and try again.,Verifique sua conexão e tente de novo.,50,38,Spec note: 36 en,docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
 stickers_retry,Shared (both editors),P4-12-stickers-in-video,Try again,Tentar de novo,14,14,Spec note: Button,docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
 stickers_offline,Shared (both editors),P4-12-stickers-in-video,You\'re offline. Connect to use this sticker.,Você está offline. Conecte-se para usar esta figurinha.,60,55,"Spec note: Toast; 44 en, id 59",docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
@@ -255,7 +255,7 @@ watermark_done_title_photo,Shared (both editors),P5-02-rewarded-watermark-row,No
 watermark_done_body,Shared (both editors),P5-02-rewarded-watermark-row,Only this time. Your next export has it again.,Só desta vez. A próxima exportação a terá novamente.,56,52,,docs/ux/reviews/P5-02/
 watermark_early,Shared (both editors),P5-02-rewarded-watermark-row,"The ad ended early, so the watermark stays. Watch the whole ad to remove it.","O anúncio terminou antes, então a marca d'água fica. Assista até o fim para removê-la.",90,86,,docs/ux/reviews/P5-02/
 watermark_nofill,Shared (both editors),P5-02-rewarded-watermark-row,"No ad is available right now. Try again in a minute, or export with the watermark.",Nenhum anúncio disponível agora. Tente em um minuto ou exporte com a marca d'água.,90,82,,docs/ux/reviews/P5-02/
-watermark_offline,Shared (both editors),P5-02-rewarded-watermark-row,"You're offline. Connect to the internet to watch an ad, or export with the watermark.",Você está offline. Conecte-se para assistir a um anúncio ou exporte com a marca d'água.,96,87,Known fix: P17,docs/ux/reviews/P5-02/
+watermark_offline,Shared (both editors),P5-02-rewarded-watermark-row,"You're offline. Connect to the internet to watch an ad, or export with the watermark.",Você está offline. Conecte-se para assistir a um anúncio ou exporte com a marca d'água.,96,87,"Known fix: P17, P18",docs/ux/reviews/P5-02/
 watermark_retry,Shared (both editors),P5-02-rewarded-watermark-row,Try again,Tentar de novo,18,14,,docs/ux/reviews/P5-02/
 close,Design system,,Close,Fechar,,6,,
 sound_play,Design system,,Play %1$s,Reproduzir %1$s,,15,,
@@ -341,7 +341,7 @@ credits_search_partial,Credits and licenses,P5-07-credits-and-licenses,Searching
 credits_page_failed,Credits and licenses,P5-07-credits-and-licenses,Couldn't load the rest of the list.,Não foi possível carregar o resto da lista.,44,43,,docs/ux/reviews/P5-07/
 credits_offline_stale,Credits and licenses,P5-07-credits-and-licenses,You're offline. Showing the list saved on this phone.,Você está offline. Mostrando a lista salva neste celular.,70,57,,docs/ux/reviews/P5-07/
 credits_stale_other,Credits and licenses,,Couldn't refresh the list. Showing the one saved on this phone.,Não foi possível atualizar a lista. Mostrando a salva neste celular.,,68,,
-credits_error_title,Credits and licenses,P5-07-credits-and-licenses,Can't load credits,Erro ao carregar créditos,28,25,Known fix: P17,docs/ux/reviews/P5-07/
+credits_error_title,Credits and licenses,P5-07-credits-and-licenses,Can't load credits,Erro ao carregar créditos,28,25,"Known fix: P17, P18",docs/ux/reviews/P5-07/
 credits_error_offline,Credits and licenses,P5-07-credits-and-licenses,"Connect to the internet, then try again.",Conecte-se à internet e tente de novo.,56,38,,docs/ux/reviews/P5-07/
 credits_error_other,Credits and licenses,P5-07-credits-and-licenses,Something went wrong. Try again in a moment.,Algo deu errado. Tente de novo em instantes.,56,44,,docs/ux/reviews/P5-07/
 credits_retry,Credits and licenses,P5-07-credits-and-licenses,Try again,Tentar de novo,18,14,,docs/ux/reviews/P5-07/
@@ -468,7 +468,7 @@ import_no_picker_body,Adding media,P1-02-gallery-picker,This phone has no app fo
 import_row_a11y,Adding media,,"%1$s, %2$s. %3$s","%1$s, %2$s. %3$s",,16,"Spoken by the screen reader, not shown",
 import_row_a11y_no_name,Adding media,,%1$s. %2$s,%1$s. %2$s,,10,"Spoken by the screen reader, not shown",
 import_title_photo,Adding media,P2-01-photo-editor-shell,Adding your photo,Adicionando sua foto,28,20,"Spec note: Import sheet title for one photo (P1-02 `import_title` says ""media"")",docs/ux/reviews/P2-01/
-import_none_title_photo,Adding media,P2-01-photo-editor-shell,Couldn't add your photo,Não deu para adicionar sua foto,32,31,Known fix: P17,docs/ux/reviews/P2-01/
+import_none_title_photo,Adding media,P2-01-photo-editor-shell,Couldn't add your photo,Não deu para adicionar sua foto,32,31,"Known fix: P17, P18",docs/ux/reviews/P2-01/
 import_none_body_photo,Adding media,P2-01-photo-editor-shell,That photo couldn't be added. Try another one.,Não foi possível adicionar essa foto. Tente outra.,80,50,,docs/ux/reviews/P2-01/
 templates_title,Templates,,Templates,Modelos,,7,,
 templates_empty_title,Templates,,No templates yet,Nenhum modelo ainda,,19,,
@@ -486,7 +486,7 @@ templates_category_empty,Templates,P4-05-templates,Nothing here yet. Try another
 templates_offline_line,Templates,P4-05-templates,You're offline. Showing what's saved.,Você está offline. Mostrando o que está salvo.,50,46,Spec note: Quiet line under the chips; 37 en,docs/ux/reviews/P4-05a/ docs/ux/reviews/P4-05b/
 templates_offline_title,Templates,P4-05-templates,You're offline,Você está offline,30,17,Spec note: Empty state,docs/ux/reviews/P4-05a/ docs/ux/reviews/P4-05b/
 templates_offline_body,Templates,P4-05-templates,Connect to see templates. The ones you opened before still work.,Conecte-se para ver modelos. Os que você abriu antes continuam funcionando.,80,75,"Spec note: 62 en, es 76",docs/ux/reviews/P4-05a/ docs/ux/reviews/P4-05b/
-templates_error_title,Templates,P4-05-templates,Couldn't load templates,Erro ao carregar os modelos,30,27,Known fix: P17,docs/ux/reviews/P4-05a/ docs/ux/reviews/P4-05b/
+templates_error_title,Templates,P4-05-templates,Couldn't load templates,Erro ao carregar os modelos,30,27,"Known fix: P17, P18",docs/ux/reviews/P4-05a/ docs/ux/reviews/P4-05b/
 templates_error_body,Templates,P4-05-templates,Check your connection and try again.,Verifique sua conexão e tente de novo.,50,38,Spec note: Same as `stickers_pack_failed_body`,docs/ux/reviews/P4-05a/ docs/ux/reviews/P4-05b/
 templates_retry,Templates,P4-05-templates,Try again,Tentar de novo,14,14,Spec note: Primary button of the failure state,docs/ux/reviews/P4-05a/ docs/ux/reviews/P4-05b/
 templates_more_failed,Templates,,Couldn't load more.,Não foi possível carregar mais.,,31,,
@@ -549,7 +549,7 @@ pack_builder_new,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,New pack,Nov
 pack_builder_edit,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Edit pack,Editar pacote,14,13,Spec note: Uppercase in Anton,docs/ux/reviews/P2-09/
 pack_name_label,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Pack name,Nome do pacote,20,14,,docs/ux/reviews/P2-09/
 pack_name_default,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,My pack,Meu pacote,20,10,Spec note: The prefilled name,docs/ux/reviews/P2-09/
-pack_name_helper,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Use pictures you have the right to share.,Use imagens que você pode compartilhar.,50,39,Known fix: P17,docs/ux/reviews/P2-09/
+pack_name_helper,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Use pictures you have the right to share.,Use imagens que você pode compartilhar.,50,39,"Known fix: P17, P18",docs/ux/reviews/P2-09/
 pack_count_need,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Pick at least 3 stickers,Escolha pelo menos 3 figurinhas,40,31,,docs/ux/reviews/P2-09/
 pack_count[one],WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,%1$d selected,%1$d selecionada,20,16,Spec note: Plural-aware,docs/ux/reviews/P2-09/
 pack_count[other],WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,%1$d selected,%1$d selecionadas,20,17,Spec note: Plural-aware,docs/ux/reviews/P2-09/
@@ -557,13 +557,13 @@ pack_count_max[one],WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,%1$d sele
 pack_count_max[other],WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,%1$d selected. That's the most a pack holds.,%1$d selecionadas. É o máximo de um pacote.,50,43,,docs/ux/reviews/P2-09/
 explain_pack_min,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Pick at least 3 stickers.,Escolha pelo menos 3 figurinhas.,40,32,Spec note: Toast,docs/ux/reviews/P2-09/
 explain_pack_max,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,A pack holds up to 30 stickers.,Um pacote comporta até 30 figurinhas.,50,37,Spec note: Toast,docs/ux/reviews/P2-09/
-pack_need_title,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,You need 3 stickers for a pack,Precisa de 3 figurinhas para um pacote,40,38,Known fix: P17,docs/ux/reviews/P2-09/
+pack_need_title,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,You need 3 stickers for a pack,Precisa de 3 figurinhas para um pacote,40,38,"Known fix: P17, P18",docs/ux/reviews/P2-09/
 pack_need_body[one],WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,"You have %1$d. Cut out more people, pets or objects from your photos and save them as stickers.","Você tem %1$d. Recorte mais pessoas, pets ou objetos das suas fotos e salve como figurinhas.",120,92,Spec note: Plural-aware,docs/ux/reviews/P2-09/
 pack_need_body[other],WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,"You have %1$d. Cut out more people, pets or objects from your photos and save them as stickers.","Você tem %1$d. Recorte mais pessoas, pets ou objetos das suas fotos e salve como figurinhas.",120,92,Spec note: Plural-aware,docs/ux/reviews/P2-09/
 pack_need_remove_background,WhatsApp sticker packs,,Remove background,Remover o fundo,,15,,
 pack_need_add_photo,WhatsApp sticker packs,,Add photo,Adicionar foto,,14,,
 pack_emojis,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Emojis,Emojis,14,6,Spec note: The Secondary button and the sheet title | Same as English on purpose (cognate or loan word),docs/ux/reviews/P2-09/
-pack_emojis_help,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Emojis help people find your stickers in WhatsApp.,Emojis ajudam a encontrar suas figurinhas no WhatsApp.,60,54,Known fix: P17,docs/ux/reviews/P2-09/
+pack_emojis_help,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Emojis help people find your stickers in WhatsApp.,Emojis ajudam a encontrar suas figurinhas no WhatsApp.,60,54,"Known fix: P17, P18",docs/ux/reviews/P2-09/
 pack_emojis_pick_title,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Emojis for this sticker,Emojis para esta figurinha,30,26,,docs/ux/reviews/P2-09/
 pack_emojis_change,WhatsApp sticker packs,,Change emojis,Mudar emojis,,12,,
 pack_back,WhatsApp sticker packs,,Back,Voltar,,6,,
@@ -573,14 +573,14 @@ explain_pack_emoji_min,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Pick a
 pack_add,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Add to WhatsApp,Adicionar ao WhatsApp,20,21,"Spec note: Primary. ""WhatsApp"" never translates | OVER BUDGET: 21 chars against 20 (counted with placeholders filled); designer to approve or enlarge the slot",docs/ux/reviews/P2-09/
 pack_update,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Update in WhatsApp,Atualizar no WhatsApp,22,21,Spec note: Primary for a pack added before,docs/ux/reviews/P2-09/
 pack_preparing,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Getting your pack ready · %1$d of %2$d,Preparando seu pacote · %1$d de %2$d,50,36,,docs/ux/reviews/P2-09/
-pack_too_big[one],WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,%1$d sticker is too detailed for WhatsApp's size limit. Unselect it or pick another.,%1$d figurinha é detalhada demais para o limite do WhatsApp. Desmarque ou escolha outra.,100,88,Spec note: Plural-aware | Known fix: P17,docs/ux/reviews/P2-09/
-pack_too_big[other],WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,%1$d stickers are too detailed for WhatsApp's size limit. Unselect them or pick others.,%1$d figurinhas são detalhadas demais para o limite do WhatsApp. Desmarque ou escolha outras.,100,93,Spec note: Plural-aware | Known fix: P17,docs/ux/reviews/P2-09/
+pack_too_big[one],WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,%1$d sticker is too detailed for WhatsApp's size limit. Unselect it or pick another.,%1$d figurinha é detalhada demais para o limite do WhatsApp. Desmarque ou escolha outra.,100,88,Spec note: Plural-aware | Known fix: P18,docs/ux/reviews/P2-09/
+pack_too_big[other],WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,%1$d stickers are too detailed for WhatsApp's size limit. Unselect them or pick others.,%1$d figurinhas são detalhadas demais para o limite do WhatsApp. Desmarque ou escolha outras.,100,93,Spec note: Plural-aware | Known fix: P18,docs/ux/reviews/P2-09/
 a11y_pack_too_big,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Too detailed for WhatsApp,Detalhado demais para o WhatsApp,30,32,"Spec note: Spoken name of the ""!"" disc | OVER BUDGET: 32 chars against 30 (counted with placeholders filled); designer to approve or enlarge the slot | Spoken by the screen reader, not shown",docs/ux/reviews/P2-09/
 pack_added_title,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Added,Adicionado,12,10,Spec note: Uppercase in Anton,docs/ux/reviews/P2-09/
 pack_added_pill,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Added to WhatsApp,Adicionado ao WhatsApp,24,22,,docs/ux/reviews/P2-09/
 pack_added_body,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,"Open a chat in WhatsApp, tap the sticker icon, and look for “%1$s”.","Abra uma conversa no WhatsApp, toque no ícone de figurinhas e procure “%1$s”.",100,77,Spec note: %1$s = the pack's name,docs/ux/reviews/P2-09/
 pack_not_added,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,It's not in WhatsApp yet. Tap Add to WhatsApp when you're ready.,Ainda não está no WhatsApp. Toque em Adicionar ao WhatsApp quando quiser.,80,73,,docs/ux/reviews/P2-09/
-pack_no_whatsapp,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,WhatsApp isn't on this phone. Your pack is saved: add it once WhatsApp is installed.,O WhatsApp não está neste celular. Seu pacote está salvo: adicione-o depois de instalá-lo.,100,90,Known fix: P17,docs/ux/reviews/P2-09/
+pack_no_whatsapp,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,WhatsApp isn't on this phone. Your pack is saved: add it once WhatsApp is installed.,O WhatsApp não está neste celular. Seu pacote está salvo: adicione-o depois de instalá-lo.,100,90,"Known fix: P17, P18",docs/ux/reviews/P2-09/
 pack_whatsapp_old,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,"Your WhatsApp is too old for stickers. Update it, then try again.",Seu WhatsApp é antigo demais para figurinhas. Atualize-o e tente de novo.,90,73,,docs/ux/reviews/P2-09/
 pack_save_failed,WhatsApp sticker packs,P2-09-whatsapp-sticker-pack,Couldn't make the pack. Free up space and try again.,Não foi possível criar o pacote. Libere espaço e tente de novo.,70,63,Spec note: Toast,docs/ux/reviews/P2-09/
 pack_file_missing,WhatsApp sticker packs,,"This sticker's file is missing, so it can't go in a pack.","O arquivo desta figurinha não foi encontrado, então ela não pode entrar em um pacote.",,85,,
@@ -591,7 +591,7 @@ a11y_pack_progress_milestone,WhatsApp sticker packs,,"Getting your pack ready, %
 sounds_title,Sounds,P3-02-sounds-library,Meme sounds,Sons de memes,20,13,Spec note: exists,docs/ux/reviews/P3-02/
 sounds_empty_title,Sounds,P3-02-sounds-library,No sounds yet,Nenhum som ainda,22,16,Spec note: exists; uppercase,docs/ux/reviews/P3-02/
 sounds_empty_body,Sounds,P3-02-sounds-library,New sounds arrive every month. Check back soon.,Todo mês chegam sons novos. Volte em breve.,60,43,"Spec note: **Replaces** the P0 body ""The meme sound library comes in a later build."", which is false once the library is live. Same key",docs/ux/reviews/P3-02/
-sounds_search_hint,Sounds,P3-02-sounds-library,"Try bruh, boom or sad violin","Tente bruh, boom, violino triste",32,32,Spec note: The examples are well-known sounds; translate by swapping for sounds people in that language know. Never a literal translation | Known fix: P17,docs/ux/reviews/P3-02/
+sounds_search_hint,Sounds,P3-02-sounds-library,"Try bruh, boom or sad violin","Tente bruh, boom, violino triste",32,32,"Spec note: The examples are well-known sounds; translate by swapping for sounds people in that language know. Never a literal translation | Known fix: P17, P18",docs/ux/reviews/P3-02/
 sounds_search_hint_favorites,Sounds,P3-02-sounds-library,Search your favorites,Pesquise nos favoritos,28,22,,docs/ux/reviews/P3-02/
 sounds_search_hint_mine,Sounds,P3-02-sounds-library,Search your sounds,Pesquise seus sons,28,18,,docs/ux/reviews/P3-02/
 sounds_search_a11y,Sounds,P3-02-sounds-library,Search sounds,Pesquisar sons,20,14,"Spec note: Name of the field | Spoken by the screen reader, not shown",docs/ux/reviews/P3-02/
@@ -699,7 +699,7 @@ mysound_reason_no_audio,Sounds,P3-07-my-sounds,This video has no sound.,Este ví
 mysound_reason_too_long,Sounds,P3-07-my-sounds,"It's longer than %1$d minutes. Trim it first, then try again.",Dura mais de %1$d minutos. Apare-o primeiro e tente de novo.,90,60,Known fix: P1 | Open choice for the reviewer (see the cover note),docs/ux/reviews/P3-07/
 mysound_reason_denied,Sounds,P3-07-my-sounds,Memix wasn't allowed to open this file. Pick it from another place.,O Memix não tem permissão para abrir este arquivo. Escolha-o de outro local.,90,76,,docs/ux/reviews/P3-07/
 mysound_storage_body,Sounds,P3-07-my-sounds,"Your sound needs %1$s, and your phone has %2$s free. Free up space, then try again.",Seu som precisa de %1$s e seu celular tem %2$s livres. Libere espaço e tente de novo.,130,85,,docs/ux/reviews/P3-07/
-mysound_no_picker_title,Sounds,P3-07-my-sounds,Can't open your files,Não dá para abrir seus arquivos,32,31,Known fix: P17,docs/ux/reviews/P3-07/
+mysound_no_picker_title,Sounds,P3-07-my-sounds,Can't open your files,Não dá para abrir seus arquivos,32,31,"Known fix: P17, P18",docs/ux/reviews/P3-07/
 mysound_no_picker_body,Sounds,P3-07-my-sounds,This phone has no app for picking audio files.,Este celular não tem um app para escolher arquivos de áudio.,80,60,,docs/ux/reviews/P3-07/
 mysound_added_toast,Sounds,P3-07-my-sounds,Added to My sounds,Adicionado a Meus sons,32,22,,docs/ux/reviews/P3-07/
 mysound_item_audio,Sounds,P3-07-my-sounds,Audio file,Arquivo de áudio,16,16,,docs/ux/reviews/P3-07/
@@ -738,7 +738,7 @@ editor_pause,Video editor,P1-04-editor-and-preview,Pause,Pausar,16,6,Spec note: 
 editor_preview_a11y,Video editor,P1-04-editor-and-preview,"Preview, %1$s","Prévia, %1$s",30,12,"Spec note: %1$s = the ratio, e.g. ""9:16"" | Spoken by the screen reader, not shown",
 editor_preview_error_body,Video editor,P1-04-editor-and-preview,The preview stopped. Your edits are safe.,A prévia parou. Suas edições estão seguras.,60,43,,
 editor_preview_retry,Video editor,P1-04-editor-and-preview,Try again,Tentar de novo,18,14,,
-editor_missing_media,Video editor,P1-04-editor-and-preview,"A clip's file is missing, so it plays black. Replace or delete that clip to fix it.",O arquivo de um clipe sumiu e ele aparece preto. Substitua ou exclua o clipe.,90,77,Spec note: Until P1-16 | Known fix: P17 | Open choice for the reviewer (see the cover note),
+editor_missing_media,Video editor,P1-04-editor-and-preview,"A clip's file is missing, so it plays black. Replace or delete that clip to fix it.",O arquivo de um clipe sumiu e ele aparece preto. Substitua ou exclua o clipe.,90,77,"Spec note: Until P1-16 | Known fix: P17, P18 | Open choice for the reviewer (see the cover note)",
 editor_empty_title,Video editor,P1-04-editor-and-preview,This draft has no clips,Este rascunho não tem clipes,32,28,,
 editor_empty_body_add,Video editor,P1-04-editor-and-preview,Add a video or photo to start.,Adicione um vídeo ou uma foto para começar.,60,43,Spec note: Once P1-16 ships,
 edit_trim,Video editor,P1-06-clip-edits-and-audio,Trim,Aparar,24,6,Known fix: P1 | Open choice for the reviewer (see the cover note),
@@ -952,7 +952,7 @@ keyframe_remove_click,Video editor,P4-02b-keyframes,Remove the keyframe at the p
 keyframe_easing,Video editor,P4-02b-keyframes,Easing,Suavização,14,10,Spec note: Tool label and panel title (`easing_title` is the same string). How a change speeds up and slows down,docs/ux/reviews/P4-02b/
 keyframe_move_click,Video editor,P4-02b-keyframes,Move keyframe to playhead,Mover o quadro-chave para o cursor,40,34,Spec note: Click label of Move here in this bar (the label is the shared `tool_move_here`) | Open choice for the reviewer (see the cover note),docs/ux/reviews/P4-02b/
 keyframe_clear,Video editor,P4-02b-keyframes,Clear all,Limpar tudo,14,11,"Spec note: Tool label; click `keyframe_clear_click` ""Remove every keyframe from this item""",docs/ux/reviews/P4-02b/
-keyframe_clear_click,Video editor,P4-02b-keyframes,Remove every keyframe from this item,Remover todos os quadros-chave do item,40,38,"Spec note: Click label; 36 en, es 53 (trim to ""Quitar todos los fotogramas clave"" when drafting) | Known fix: P17",docs/ux/reviews/P4-02b/
+keyframe_clear_click,Video editor,P4-02b-keyframes,Remove every keyframe from this item,Remover todos os quadros-chave do item,40,38,"Spec note: Click label; 36 en, es 53 (trim to ""Quitar todos los fotogramas clave"" when drafting) | Known fix: P17, P18",docs/ux/reviews/P4-02b/
 easing_smooth,Video editor,P4-02b-keyframes,Smooth,Suave,12,5,Spec note: Tile: starts and ends gently,docs/ux/reviews/P4-02b/
 easing_linear,Video editor,P4-02b-keyframes,Linear,Linear,12,6,Spec note: Tile: constant speed | Same as English on purpose (cognate or loan word),docs/ux/reviews/P4-02b/
 easing_in,Video editor,P4-02b-keyframes,Ease in,Entrada suave,14,13,"Spec note: Tile: starts slowly, ends fast",docs/ux/reviews/P4-02b/
@@ -960,7 +960,7 @@ easing_out,Video editor,P4-02b-keyframes,Ease out,Saída suave,14,11,"Spec note:
 easing_hold,Video editor,P4-02b-keyframes,Hold,Manter,12,6,"Spec note: Tile: stays, then jumps at the next keyframe",docs/ux/reviews/P4-02b/
 easing_hint,Video editor,P4-02b-keyframes,How this keyframe moves to the next one.,Como este quadro-chave passa para o próximo.,60,44,"Spec note: Under the tiles; 40 en, id 50, es 43",docs/ux/reviews/P4-02b/
 keyframe_note,Video editor,P4-02b-keyframes,This item has keyframes. Changes apply at the playhead.,Este item tem quadros-chave. As mudanças valem no cursor.,70,57,"Spec note: Top of the Position, Opacity and Volume panels when keyed; 54 en, es 68 (at the limit: trim a word when drafting) | Open choice for the reviewer (see the cover note)",docs/ux/reviews/P4-02b/
-keyframe_added,Video editor,P4-02b-keyframes,Keyframe added at %1$s,Quadro-chave criado em %1$s,30,27,"Spec note: Status 2 s; %1$s is the time in `timecode`, ""0:02.0""; 22 en | Known fix: P17",docs/ux/reviews/P4-02b/
+keyframe_added,Video editor,P4-02b-keyframes,Keyframe added at %1$s,Quadro-chave criado em %1$s,30,27,"Spec note: Status 2 s; %1$s is the time in `timecode`, ""0:02.0""; 22 en | Known fix: P17, P18",docs/ux/reviews/P4-02b/
 keyframe_on,Video editor,P4-02b-keyframes,Keyframes on. Changes at other times add more keyframes.,Quadros-chave ativados. Mudanças em outros momentos adicionam mais.,70,67,"Spec note: Status 4 s, once per item per visit; 56 en, es 68, pt 66",docs/ux/reviews/P4-02b/
 explain_keyframe_max,Video editor,P4-02b-keyframes,That's the most keyframes this item can have.,Esse é o máximo de quadros-chave deste item.,60,44,"Spec note: Toast; the limit is 50, not in the string; 45 en",docs/ux/reviews/P4-02b/
 explain_keyframe_outside,Video editor,P4-02b-keyframes,Move the playhead onto the item first.,Mova antes o cursor para o item.,50,32,Spec note: Toast; 38 en | Open choice for the reviewer (see the cover note),docs/ux/reviews/P4-02b/
@@ -1036,7 +1036,7 @@ fx_tab_color,Video editor,P4-06-video-effects,Color,Cor,12,3,Spec note: Tab,docs
 fx_tab_blur,Video editor,P4-06-video-effects,Blur,Desfoque,12,8,Spec note: Tab,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
 fx_tab_retro,Video editor,P4-06-video-effects,Retro,Retrô,12,5,Spec note: Tab,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
 fx_name_zoom_punch,Video editor,P4-06-video-effects,Zoom punch,Zoom de impacto,16,15,Spec note: A fast zoom in that settles back,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
-fx_name_slow_push,Video editor,P4-06-video-effects,Slow push,Zoom lento,16,10,Spec note: A slow zoom in | Known fix: P17,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
+fx_name_slow_push,Video editor,P4-06-video-effects,Slow push,Zoom lento,16,10,"Spec note: A slow zoom in | Known fix: P17, P18",docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
 fx_name_shake,Video editor,P4-06-video-effects,Shake,Tremor,16,6,,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
 fx_name_wobble,Video editor,P4-06-video-effects,Wobble,Balanço,16,7,Spec note: A gentle sway,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
 fx_name_bounce,Video editor,P4-06-video-effects,Bounce,Quique,16,6,Spec note: The frame hops,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
@@ -1062,7 +1062,7 @@ fx_name_tilt_blur,Video editor,P4-06-video-effects,Tilt blur,Desfoque inclinado,
 fx_name_soft_focus,Video editor,P4-06-video-effects,Soft focus,Foco suave,16,10,,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
 fx_name_vhs,Video editor,P4-06-video-effects,VHS,VHS,16,3,Spec note: Never translated,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
 fx_name_old_screen,Video editor,P4-06-video-effects,Old screen,Tela antiga,16,11,,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
-fx_name_film_grain,Video editor,P4-06-video-effects,Film grain,Grão de filme,16,13,Spec note: es 17: wraps | Known fix: P17,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
+fx_name_film_grain,Video editor,P4-06-video-effects,Film grain,Grão de filme,16,13,"Spec note: es 17: wraps | Known fix: P17, P18",docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
 fx_name_fisheye,Video editor,P4-06-video-effects,Fisheye,Olho de peixe,16,13,,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
 fx_name_mirror,Video editor,P4-06-video-effects,Mirror,Espelho,16,7,,docs/ux/reviews/P4-06a/ docs/ux/reviews/P4-06b/
 fx_desc_zoom_punch,Video editor,,"Zooms in fast, then settles back.",Aproxima rápido e depois volta.,,31,,
@@ -1163,7 +1163,7 @@ speed_curve_slam,Video editor,P4-09-speed,Slam,Batida,14,6,"Spec note: Races, th
 speed_point_of,Video editor,P4-09-speed,Point %1$d of %2$d,Ponto %1$d de %2$d,20,18,Spec note: Between Previous and Next,docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
 speed_point_time,Video editor,P4-09-speed,Time,Tempo,12,5,Spec note: Stepper label,docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
 speed_point_time_value,Video editor,,%1$d%,%1$d%,,5,,
-speed_point_add,Video editor,P4-09-speed,Add point,Novo ponto,14,10,Spec note: Button | Known fix: P17,docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
+speed_point_add,Video editor,P4-09-speed,Add point,Novo ponto,14,10,"Spec note: Button | Known fix: P17, P18",docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
 speed_point_remove,Video editor,P4-09-speed,Remove point,Remover ponto,16,13,Spec note: Button,docs/ux/reviews/P4-09a/ docs/ux/reviews/P4-09b/
 speed_point_previous,Video editor,,Previous point,Ponto anterior,,14,,
 speed_point_next,Video editor,,Next point,Próximo ponto,,13,,
@@ -1183,7 +1183,7 @@ tool_reverse_click_off,Video editor,P4-10-reverse-and-freeze,Play this clip back
 tool_freeze_frame,Video editor,P4-10-reverse-and-freeze,Freeze frame,Congelar quadro,20,15,"Spec note: Tool label; two lines ""Freeze / frame""",docs/ux/reviews/P4-10/
 tool_freeze_frame_click,Video editor,P4-10-reverse-and-freeze,Hold the picture at the playhead,Manter a imagem no cursor,40,25,Spec note: Click label; the playhead word as the shipped `tool_move_here_click`; 32 en | Known fix: P15 | Open choice for the reviewer (see the cover note),docs/ux/reviews/P4-10/
 reverse_preparing,Video editor,P4-10-reverse-and-freeze,Reversing %1$d%,Invertendo %1$d%,24,16,Spec note: Status; polite live region,docs/ux/reviews/P4-10/
-reverse_failed,Video editor,P4-10-reverse-and-freeze,Couldn't reverse this clip. Try again.,Não deu para inverter este clipe. Tente de novo.,50,48,"Spec note: Toast; 39 en, es 55: trim ""Inténtalo otra vez."" when drafting | Known fix: P17",docs/ux/reviews/P4-10/
+reverse_failed,Video editor,P4-10-reverse-and-freeze,Couldn't reverse this clip. Try again.,Não deu para inverter este clipe. Tente de novo.,50,48,"Spec note: Toast; 39 en, es 55: trim ""Inténtalo otra vez."" when drafting | Known fix: P17, P18",docs/ux/reviews/P4-10/
 explain_reverse_long,Video editor,P4-10-reverse-and-freeze,Reverse works on clips up to 60 seconds. Split this one first.,Inverter funciona com clipes de até 60 segundos. Divida este primeiro.,70,70,"Spec note: Toast; 62 en, es 66",docs/ux/reviews/P4-10/
 explain_reverse_space,Video editor,P4-10-reverse-and-freeze,Not enough space to reverse. Free up space and try again.,Sem espaço para inverter. Libere espaço e tente de novo.,70,56,Spec note: Toast with the P1-02 Free up space action; 57 en,docs/ux/reviews/P4-10/
 explain_freeze_outside,Video editor,P4-10-reverse-and-freeze,Move the playhead onto the clip first.,Mova antes o cursor para o clipe.,50,33,Spec note: Toast; 38 en | Known fix: P15 | Open choice for the reviewer (see the cover note),docs/ux/reviews/P4-10/
@@ -1198,7 +1198,7 @@ explain_freeze_failed,Video editor,P4-10-reverse-and-freeze,Couldn't freeze this
 tool_clip_fill_click,Video editor,P4-16-clip-crop-rotate-flip-fit,Cover the whole frame with this clip,Cobrir o quadro todo com este clipe,50,35,"Spec note: Click label of the Fill tool (TalkBack ""double-tap to …""). 36 en. Never replaces the name ""Fill"".",docs/ux/reviews/P4-16/
 tool_clip_fit_click,Video editor,P4-16-clip-crop-rotate-flip-fit,Show the whole clip inside the frame,Mostrar o clipe inteiro dentro do quadro,50,40,Spec note: Click label of the Fit tool. 36 en,docs/ux/reviews/P4-16/
 explain_clip_fit_same,Video editor,P4-16-clip-crop-rotate-flip-fit,"This clip is the same shape as the frame, so Fit and Fill look alike.","Este clipe tem o mesmo formato do quadro, então Ajustar e Preencher ficam iguais.",90,81,"Spec note: 68 en; es 85, pt 80. The words ""Fit"" and ""Fill"" must match `canvas_fit` and `canvas_fill` exactly in each language.",docs/ux/reviews/P4-16/
-explain_fit_keyed,Video editor,P4-02b-keyframes,Clear this clip's keyframes first to change Fit or Fill.,Limpe os quadros-chave do clipe para mudar Ajustar ou Preencher.,70,64,Spec note: Toast; the words Fit and Fill match `canvas_fit` and `canvas_fill` exactly in each language; es is over 70 (74): shorten when drafting | Known fix: P17,docs/ux/reviews/P4-02b/
+explain_fit_keyed,Video editor,P4-02b-keyframes,Clear this clip's keyframes first to change Fit or Fill.,Limpe os quadros-chave do clipe para mudar Ajustar ou Preencher.,70,64,"Spec note: Toast; the words Fit and Fill match `canvas_fit` and `canvas_fill` exactly in each language; es is over 70 (74): shorten when drafting | Known fix: P17, P18",docs/ux/reviews/P4-02b/
 explain_crop_frame_failed,Video editor,P4-16-clip-crop-rotate-flip-fit,Couldn't open this clip to crop it. Try again.,Não foi possível abrir este clipe para cortar. Tente de novo.,70,61,"Spec note: 47 en; es 62, pt 61",docs/ux/reviews/P4-16/
 explain_clip_edge,Video editor,P4-16-clip-crop-rotate-flip-fit,This clip can't go further this way.,Este clipe não pode ir mais longe assim.,60,40,Spec note: 36 en; id 52. Position panel's Move arrows on a main clip,docs/ux/reviews/P4-16/
 position_reset_a11y,Video editor,P4-16-clip-crop-rotate-flip-fit,Reset position and size,Redefinir posição e tamanho,32,27,"Spec note: Spoken name of Reset; contains the visible ""Reset"" (WCAG 2.5.3). The visible word is `edit_photo_reset`. | Spoken by the screen reader, not shown",docs/ux/reviews/P4-16/
@@ -1231,11 +1231,11 @@ anim_clear,Video editor,,Clear,Remover,,7,,
 anim_name_fade,Video editor,P4-11-text-animations-and-looks,Fade,Esmaecer,14,8,Spec note: In and Out share it,docs/ux/reviews/P4-11/
 anim_name_slide_up,Video editor,P4-11-text-animations-and-looks,Slide up,Subir,14,5,Spec note: Moves up,docs/ux/reviews/P4-11/
 anim_name_slide_down,Video editor,P4-11-text-animations-and-looks,Slide down,Descer,14,6,Spec note: Moves down,docs/ux/reviews/P4-11/
-anim_name_slide_left,Video editor,P4-11-text-animations-and-looks,Slide left,À esquerda,14,10,Spec note: Moves left | Known fix: P17,docs/ux/reviews/P4-11/
-anim_name_slide_right,Video editor,P4-11-text-animations-and-looks,Slide right,À direita,14,9,Spec note: Moves right | Known fix: P17,docs/ux/reviews/P4-11/
+anim_name_slide_left,Video editor,P4-11-text-animations-and-looks,Slide left,À esquerda,14,10,"Spec note: Moves left | Known fix: P17, P18",docs/ux/reviews/P4-11/
+anim_name_slide_right,Video editor,P4-11-text-animations-and-looks,Slide right,À direita,14,9,"Spec note: Moves right | Known fix: P17, P18",docs/ux/reviews/P4-11/
 anim_name_pop,Video editor,P4-11-text-animations-and-looks,Pop,Pop,14,3,Spec note: In only; keep the loanword where editors do | Same as English on purpose (cognate or loan word),docs/ux/reviews/P4-11/
 anim_name_drop,Video editor,P4-11-text-animations-and-looks,Drop,Queda,14,5,Spec note: In only; falls and bounces,docs/ux/reviews/P4-11/
-anim_name_typewriter,Video editor,P4-11-text-animations-and-looks,Typewriter,Digitação,14,9,Spec note: In only; letters appear one by one | Known fix: P17,docs/ux/reviews/P4-11/
+anim_name_typewriter,Video editor,P4-11-text-animations-and-looks,Typewriter,Digitação,14,9,"Spec note: In only; letters appear one by one | Known fix: P17, P18",docs/ux/reviews/P4-11/
 anim_name_shrink,Video editor,P4-11-text-animations-and-looks,Shrink,Encolher,14,8,Spec note: Out only,docs/ux/reviews/P4-11/
 anim_name_fall,Video editor,P4-11-text-animations-and-looks,Fall,Cair,14,4,Spec note: Out only; hi 11,docs/ux/reviews/P4-11/
 anim_name_erase,Video editor,P4-11-text-animations-and-looks,Erase,Apagar,14,6,Spec note: Out only; letters vanish from the end,docs/ux/reviews/P4-11/
@@ -1275,7 +1275,7 @@ timeline_sticker,Video editor,,Sticker,Figurinha,,9,,
 a11y_sticker_node,Video editor,,Sticker,Figurinha,,9,"Spoken by the screen reader, not shown",
 a11y_sticker_added_at,Video editor,P4-12-stickers-in-video,Sticker added at %1$s,Figurinha adicionada em %1$s,40,28,"Spec note: %1$s = the time spoken as P1-04 | Spoken by the screen reader, not shown",docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
 a11y_state_animated,Video editor,P4-12-stickers-in-video,"Animated, loops","Animado, em loop",24,16,"Spec note: Appended to an animated sticker item's spoken description | Spoken by the screen reader, not shown",docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
-explain_sticker_animated_max,Video editor,P4-12-stickers-in-video,Four moving stickers at once is the most. Remove one first.,O máximo são quatro figurinhas em movimento. Remova uma antes.,70,62,"Spec note: Toast; 58 en, es 65, pt 69 | Known fix: P17",docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
+explain_sticker_animated_max,Video editor,P4-12-stickers-in-video,Four moving stickers at once is the most. Remove one first.,O máximo são quatro figurinhas em movimento. Remova uma antes.,70,62,"Spec note: Toast; 58 en, es 65, pt 69 | Known fix: P17, P18",docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
 edit_add_sticker,Video editor,P2-14-sticker-picker,Add sticker,Adicionar figurinha,24,19,"Spec note: Edit name after ""Undo: """,docs/ux/reviews/P2-14/
 edit_replace_sticker,Video editor,,Replace sticker,Substituir figurinha,,20,,
 edit_transform_sticker,Video editor,,Size and rotation,Tamanho e rotação,,17,,
@@ -1284,7 +1284,7 @@ tool_remove_bg,Video editor,P2-07-background-removal,Remove BG,Remover fundo,20,
 cutout_failed_title,Video editor,P2-07-background-removal,Can't remove the background right now,Não dá para remover o fundo agora,50,33,,docs/ux/reviews/P2-07/
 cutout_failed_body,Video editor,P2-07-background-removal,Please try again in a moment.,Tente de novo daqui a pouco.,50,28,,docs/ux/reviews/P2-07/
 cutout_offline_title,Video editor,P2-07-background-removal,Connect to the internet once,Conecte-se à internet uma vez,40,29,,docs/ux/reviews/P2-07/
-cutout_offline_body,Video editor,P2-07-background-removal,Memix needs to download the cut-out tool the first time. Connect and try again. Your photo stays on your phone.,O Memix precisa baixar a ferramenta de recorte na primeira vez. Conecte-se e tente de novo. Sua foto fica no celular.,120,117,Known fix: P17,docs/ux/reviews/P2-07/
+cutout_offline_body,Video editor,P2-07-background-removal,Memix needs to download the cut-out tool the first time. Connect and try again. Your photo stays on your phone.,O Memix precisa baixar a ferramenta de recorte na primeira vez. Conecte-se e tente de novo. Sua foto fica no celular.,120,117,"Known fix: P17, P18",docs/ux/reviews/P2-07/
 cutout_retry,Video editor,P2-07-background-removal,Try again,Tentar de novo,14,14,Spec note: The one blue action in a failure state,docs/ux/reviews/P2-07/
 edit_remove_cutout,Video editor,P2-07-background-removal,Remove cut-out,Remover recorte,24,15,,docs/ux/reviews/P2-07/
 cutout_video_title,Video editor,P4-13-video-background-removal,Remove background,Remover o fundo,24,15,Spec note: Panel title,docs/ux/reviews/P4-13a/ docs/ux/reviews/P4-13b/
@@ -1335,7 +1335,7 @@ edit_sound_zoom,Video editor,P4-14-meme-shortcuts,Add sound and zoom,Adicionar s
 tool_quick_caption,Video editor,P4-14-meme-shortcuts,Top & bottom,Topo e base,14,11,"Spec note: Tool label; two lines in es, pt",docs/ux/reviews/P4-14/
 tool_quick_caption_click,Video editor,P4-14-meme-shortcuts,Add top and bottom text to this clip,Adicionar texto em cima e embaixo deste clipe,45,45,Spec note: Click label; 36 en,docs/ux/reviews/P4-14/
 a11y_quick_caption_added,Video editor,P4-14-meme-shortcuts,Top and bottom text added,Texto em cima e embaixo adicionado,40,34,"Spec note: Polite | Spoken by the screen reader, not shown",docs/ux/reviews/P4-14/
-edit_quick_caption,Video editor,P4-14-meme-shortcuts,Add top and bottom text,Texto em cima e embaixo,24,23,Spec note: Edit name | Known fix: P17,docs/ux/reviews/P4-14/
+edit_quick_caption,Video editor,P4-14-meme-shortcuts,Add top and bottom text,Texto em cima e embaixo,24,23,"Spec note: Edit name | Known fix: P17, P18",docs/ux/reviews/P4-14/
 tool_beats,Video editor,P4-14-meme-shortcuts,Beats,Batidas,10,7,Spec note: Tool label; the music's beat,docs/ux/reviews/P4-14/
 tool_beats_click,Video editor,P4-14-meme-shortcuts,Mark the beat on the timeline,Marque a batida na linha do tempo,40,33,Spec note: Click label; 29 en,docs/ux/reviews/P4-14/
 beat_tap,Video editor,P4-14-meme-shortcuts,Tap beat,Marcar,12,6,Spec note: The wide pad's label. A tap puts a marker,docs/ux/reviews/P4-14/
@@ -1361,7 +1361,7 @@ tool_lock,Photo editor,P2-01-photo-editor-shell,Lock,Bloquear,20,8,Spec note: St
 tool_unlock,Photo editor,P1-06-clip-edits-and-audio,Unlock,Desbloquear,20,11,Spec note: Later (L-02): don't add in P1,
 tool_hide_layer,Photo editor,P2-01-photo-editor-shell,Hide,Ocultar,20,7,"Spec note: Hides the layer from the canvas and the export, without deleting it",docs/ux/reviews/P2-01/
 tool_show_layer,Photo editor,P2-01-photo-editor-shell,Show,Mostrar,20,7,Spec note: Shows a hidden layer. The pair Hide/Show must read as opposites,docs/ux/reviews/P2-01/
-layer_tools_close,Photo editor,P2-01-photo-editor-shell,Close layer tools,Fechar ferramentas,24,18,Spec note: Screen reader only | Known fix: P17,docs/ux/reviews/P2-01/
+layer_tools_close,Photo editor,P2-01-photo-editor-shell,Close layer tools,Fechar ferramentas,24,18,"Spec note: Screen reader only | Known fix: P17, P18",docs/ux/reviews/P2-01/
 layers_title,Photo editor,P2-01-photo-editor-shell,Layers,Camadas,20,7,Spec note: Panel title,docs/ux/reviews/P2-01/
 layers_move_up,Photo editor,P2-01-photo-editor-shell,Move layer up,Subir camada,24,12,Spec note: Spoken label of the up button: toward the front,docs/ux/reviews/P2-01/
 layers_move_down,Photo editor,P2-01-photo-editor-shell,Move layer down,Descer camada,24,13,Spec note: Toward the back,docs/ux/reviews/P2-01/
@@ -1388,13 +1388,13 @@ explain_layer_one,Photo editor,P2-01-photo-editor-shell,Reordering needs at leas
 explain_layer_front,Photo editor,P2-01-photo-editor-shell,This layer is already in front.,Esta camada já está na frente.,40,30,,docs/ux/reviews/P2-01/
 explain_layer_back,Photo editor,P2-01-photo-editor-shell,This layer is already at the back.,Esta camada já está no fundo.,40,29,,docs/ux/reviews/P2-01/
 explain_layer_edge,Photo editor,P2-01-photo-editor-shell,This layer can't go further this way.,Esta camada não pode ir mais longe por aqui.,50,44,Spec note: Replaces `explain_text_edge` for layers,docs/ux/reviews/P2-01/
-explain_layers_empty,Photo editor,P2-01-photo-editor-shell,Nothing here yet. Layers you add show up in this list.,Nada aqui ainda. As camadas que você adicionar ficam aqui.,60,58,Known fix: P17,docs/ux/reviews/P2-01/
-photo_missing_media,Photo editor,P2-01-photo-editor-shell,"A picture's file is missing, so it isn't drawn. Delete that layer to fix it.","O arquivo de uma imagem sumiu, então ela não aparece. Exclua a camada para corrigir.",90,84,Spec note: Once per open. P2-13 may add Replace (Proposals) | Known fix: P17 | Open choice for the reviewer (see the cover note),docs/ux/reviews/P2-01/
+explain_layers_empty,Photo editor,P2-01-photo-editor-shell,Nothing here yet. Layers you add show up in this list.,Nada aqui ainda. As camadas que você adicionar ficam aqui.,60,58,"Known fix: P17, P18",docs/ux/reviews/P2-01/
+photo_missing_media,Photo editor,P2-01-photo-editor-shell,"A picture's file is missing, so it isn't drawn. Delete that layer to fix it.","O arquivo de uma imagem sumiu, então ela não aparece. Exclua a camada para corrigir.",90,84,"Spec note: Once per open. P2-13 may add Replace (Proposals) | Known fix: P17, P18 | Open choice for the reviewer (see the cover note)",docs/ux/reviews/P2-01/
 explain_layer_missing,Photo editor,P2-01-photo-editor-shell,This picture's file is missing. Delete the layer to fix it.,O arquivo desta imagem está ausente. Exclua a camada para corrigir.,70,67,Spec note: When Duplicate is tapped on a missing layer,docs/ux/reviews/P2-01/
-photo_layers_moved,Photo editor,P2-01-photo-editor-shell,Layers moved to stay inside the frame.,Camadas movidas para ficar dentro do quadro.,50,44,Spec note: After a ratio change moved or shrank a layer | Known fix: P17,docs/ux/reviews/P2-01/
+photo_layers_moved,Photo editor,P2-01-photo-editor-shell,Layers moved to stay inside the frame.,Camadas movidas para ficar dentro do quadro.,50,44,"Spec note: After a ratio change moved or shrank a layer | Known fix: P17, P18",docs/ux/reviews/P2-01/
 photo_background_hidden,Photo editor,P2-01-photo-editor-shell,"Your photo covers the whole frame, so the background doesn't show.","Sua foto cobre todo o quadro, então o fundo não aparece.",70,56,Open choice for the reviewer (see the cover note),docs/ux/reviews/P2-01/
 photo_empty_title,Photo editor,P2-01-photo-editor-shell,This canvas is empty,Esta tela está vazia,32,20,,docs/ux/reviews/P2-01/
-photo_empty_body,Photo editor,P2-01-photo-editor-shell,"Tap Undo to bring your layer back, or add something new with Text or Add photo.","Toque em Desfazer para recuperar sua camada, ou adicione algo com Texto ou Adicionar foto.",90,90,"Spec note: Until P2-03 (a blank start exists then). ""Undo"" must match `editor_undo` | Known fix: P17",docs/ux/reviews/P2-01/
+photo_empty_body,Photo editor,P2-01-photo-editor-shell,"Tap Undo to bring your layer back, or add something new with Text or Add photo.","Toque em Desfazer para recuperar sua camada, ou adicione algo com Texto ou Adicionar foto.",90,90,"Spec note: Until P2-03 (a blank start exists then). ""Undo"" must match `editor_undo` | Known fix: P17, P18",docs/ux/reviews/P2-01/
 edit_lock,Photo editor,P2-01-photo-editor-shell,Lock,Bloquear,24,8,,docs/ux/reviews/P2-01/
 edit_unlock,Photo editor,P1-06-clip-edits-and-audio,Unlock,Desbloquear,24,11,Spec note: Later (L-02): don't add in P1,
 edit_layer_hide,Photo editor,P2-01-photo-editor-shell,Hide,Ocultar,24,7,,docs/ux/reviews/P2-01/
@@ -1416,8 +1416,8 @@ format_demotivational,Photo editor,P2-02-meme-formats,Demotivational,Desmotivaci
 format_bubbles,Photo editor,P2-02-meme-formats,Bubbles,Balões,14,6,Spec note: Tile. Comic speech bubbles,docs/ux/reviews/P2-02/
 formats_hint_room,Photo editor,P2-02-meme-formats,The photo fits inside what the format leaves. A taller canvas gives it more room.,A foto cabe no espaço que o formato deixa. Uma tela mais alta dá mais espaço.,90,77,Spec note: Under the tiles,docs/ux/reviews/P2-02/
 canvas_background_format,Photo editor,P2-02-meme-formats,"Demotivational paints its own black background, so this color doesn't show.","Desmotivacional pinta o próprio fundo preto, então esta cor não aparece.",80,72,Spec note: Under the Canvas panel's swatches while that format is on | Open choice for the reviewer (see the cover note),docs/ux/reviews/P2-02/
-format_slot_hint,Photo editor,P2-02-meme-formats,Tap to add text,Toque para inserir texto,24,24,Spec note: Editor-only hint on an empty text slot | Known fix: P17,docs/ux/reviews/P2-02/
-format_slot_bubble_hint,Photo editor,P2-02-meme-formats,Tap to add a bubble,Toque para inserir um balão,28,27,Spec note: Hint on the bubble slot | Known fix: P17,docs/ux/reviews/P2-02/
+format_slot_hint,Photo editor,P2-02-meme-formats,Tap to add text,Toque para inserir texto,24,24,"Spec note: Editor-only hint on an empty text slot | Known fix: P17, P18",docs/ux/reviews/P2-02/
+format_slot_bubble_hint,Photo editor,P2-02-meme-formats,Tap to add a bubble,Toque para inserir um balão,28,27,"Spec note: Hint on the bubble slot | Known fix: P17, P18",docs/ux/reviews/P2-02/
 a11y_format_slot,Photo editor,P2-02-meme-formats,"%1$s, empty. Tap to add text.","%1$s, vazio. Toque para adicionar texto.",40,40,"Spec note: Spoken name of a slot; %1$s from the position words below | OVER BUDGET: 41 chars against 40 (counted with placeholders filled); designer to approve or enlarge the slot | Spoken by the screen reader, not shown",docs/ux/reviews/P2-02/
 format_slot_top,Photo editor,P2-02-meme-formats,Top,Topo,12,4,Spec note: Spoken position of a slot,docs/ux/reviews/P2-02/
 format_slot_bottom,Photo editor,P2-02-meme-formats,Bottom,Base,12,4,,docs/ux/reviews/P2-02/
@@ -1433,7 +1433,7 @@ panels_columns,Photo editor,P2-02-meme-formats,Side by side,Lado a lado,16,11,Sp
 panels_rows,Photo editor,P2-02-meme-formats,Stacked,Empilhados,14,10,Spec note: Tile,docs/ux/reviews/P2-02/
 panels_even,Photo editor,P2-02-meme-formats,Make panels even,Igualar painéis,24,15,Spec note: Button: every divider back to an even split,docs/ux/reviews/P2-02/
 tool_panel_remove,Photo editor,P2-02-meme-formats,Remove,Remover,20,7,Spec note: Selected-cell tool: takes the photo out of the panel,docs/ux/reviews/P2-02/
-panels_close_cell,Photo editor,P2-02-meme-formats,Close panel tools,Fechar ferramentas,24,18,Spec note: Screen reader only (the back arrow) | Known fix: P17,docs/ux/reviews/P2-02/
+panels_close_cell,Photo editor,P2-02-meme-formats,Close panel tools,Fechar ferramentas,24,18,"Spec note: Screen reader only (the back arrow) | Known fix: P17, P18",docs/ux/reviews/P2-02/
 divider_title,Photo editor,P2-02-meme-formats,Divider,Divisor,16,7,Spec note: Panel title and the spoken name,docs/ux/reviews/P2-02/
 divider_even,Photo editor,P2-02-meme-formats,Even,Igual,16,5,Spec note: Button: this divider back to its even position,docs/ux/reviews/P2-02/
 a11y_divider,Photo editor,P2-02-meme-formats,"Divider %1$d of %2$d, %3$d percent","Divisor %1$d de %2$d, %3$d por cento",50,36,"Spec note: Spoken name and value of a divider | Spoken by the screen reader, not shown",docs/ux/reviews/P2-02/
@@ -1447,10 +1447,10 @@ bubble_round,Photo editor,P2-02-meme-formats,Round,Redondo,14,7,Spec note: Tile,
 bubble_thought,Photo editor,P2-02-meme-formats,Thought,Pensamento,14,10,Spec note: Tile. The cloud-like bubble for thinking,docs/ux/reviews/P2-02/
 bubble_fill,Photo editor,P2-02-meme-formats,Fill,Preenchimento,16,13,Spec note: Row heading: the bubble's color,docs/ux/reviews/P2-02/
 position_tail,Photo editor,P2-02-meme-formats,Tail,Cauda,16,5,Spec note: Row label in a bubble's Position panel. The pointed part that shows who is speaking,docs/ux/reviews/P2-02/
-position_tail_left,Photo editor,P2-02-meme-formats,Move tail left,Mover cauda à esquerda,24,22,Spec note: Spoken labels of the four arrows | Known fix: P17,docs/ux/reviews/P2-02/
+position_tail_left,Photo editor,P2-02-meme-formats,Move tail left,Mover cauda à esquerda,24,22,"Spec note: Spoken labels of the four arrows | Known fix: P17, P18",docs/ux/reviews/P2-02/
 position_tail_up,Photo editor,P2-02-meme-formats,Move tail up,Mover cauda para cima,24,21,,docs/ux/reviews/P2-02/
 position_tail_down,Photo editor,P2-02-meme-formats,Move tail down,Mover cauda para baixo,24,22,,docs/ux/reviews/P2-02/
-position_tail_right,Photo editor,P2-02-meme-formats,Move tail right,Mover cauda à direita,24,21,Known fix: P17,docs/ux/reviews/P2-02/
+position_tail_right,Photo editor,P2-02-meme-formats,Move tail right,Mover cauda à direita,24,21,"Known fix: P17, P18",docs/ux/reviews/P2-02/
 position_tail_reset,Photo editor,P2-02-meme-formats,Reset tail,Redefinir cauda,20,15,Spec note: Button,docs/ux/reviews/P2-02/
 a11y_bubble_on_canvas,Photo editor,P2-02-meme-formats,Speech bubble: %1$s,Balão de fala: %1$s,270,19,"Spec note: Name of a bubble on the canvas; %1$s = its words | Spoken by the screen reader, not shown",docs/ux/reviews/P2-02/
 a11y_layer_bubble_added,Photo editor,P2-02-meme-formats,Bubble added,Balão adicionado,20,16,"Spec note: Announced politely | Spoken by the screen reader, not shown",docs/ux/reviews/P2-02/
@@ -1524,7 +1524,7 @@ cutout_none_body,Photo editor,P2-07-background-removal,"Try another photo, or er
 cutout_failed_title,Photo editor,P2-07-background-removal,Can't remove the background right now,Não dá para remover o fundo agora,50,33,,docs/ux/reviews/P2-07/
 cutout_failed_body,Photo editor,P2-07-background-removal,Please try again in a moment.,Tente de novo daqui a pouco.,50,28,,docs/ux/reviews/P2-07/
 cutout_offline_title,Photo editor,P2-07-background-removal,Connect to the internet once,Conecte-se à internet uma vez,40,29,,docs/ux/reviews/P2-07/
-cutout_offline_body,Photo editor,P2-07-background-removal,Memix needs to download the cut-out tool the first time. Connect and try again. Your photo stays on your phone.,O Memix precisa baixar a ferramenta de recorte na primeira vez. Conecte-se e tente de novo. Sua foto fica no celular.,120,117,Known fix: P17,docs/ux/reviews/P2-07/
+cutout_offline_body,Photo editor,P2-07-background-removal,Memix needs to download the cut-out tool the first time. Connect and try again. Your photo stays on your phone.,O Memix precisa baixar a ferramenta de recorte na primeira vez. Conecte-se e tente de novo. Sua foto fica no celular.,120,117,"Known fix: P17, P18",docs/ux/reviews/P2-07/
 cutout_memory_title,Photo editor,P2-07-background-removal,This photo is too big to cut out right now,Esta foto é grande demais para recortar agora,50,45,,docs/ux/reviews/P2-07/
 cutout_memory_body,Photo editor,P2-07-background-removal,"Close other apps, or try a smaller photo.",Feche outros apps ou tente uma foto menor.,60,42,,docs/ux/reviews/P2-07/
 cutout_retry,Photo editor,P2-07-background-removal,Try again,Tentar de novo,14,14,Spec note: The one blue action in a failure state,docs/ux/reviews/P2-07/
@@ -1532,7 +1532,7 @@ a11y_cutout_done,Photo editor,P2-07-background-removal,Background removed,Fundo 
 layer_meta_cutout,Photo editor,P2-07-background-removal,Cut out,Recortada,14,9,Spec note: Row meta,docs/ux/reviews/P2-07/
 edit_remove_bg,Photo editor,P2-07-background-removal,Remove background,Remover fundo,24,13,"Spec note: Edit name after ""Undo: """,docs/ux/reviews/P2-07/
 edit_remove_cutout,Photo editor,P2-07-background-removal,Remove cut-out,Remover recorte,24,15,,docs/ux/reviews/P2-07/
-cutout_save_sticker,Photo editor,P2-07-background-removal,Save as sticker,Salvar figurinha,20,16,Spec note: Button: keeps the cut-out in My stickers | Known fix: P17,docs/ux/reviews/P2-07/
+cutout_save_sticker,Photo editor,P2-07-background-removal,Save as sticker,Salvar figurinha,20,16,"Spec note: Button: keeps the cut-out in My stickers | Known fix: P17, P18",docs/ux/reviews/P2-07/
 cutout_saved,Photo editor,P2-07-background-removal,Saved to My stickers,Salvo em Minhas figurinhas,30,26,Spec note: Toast,docs/ux/reviews/P2-07/
 cutout_save_empty,Photo editor,P2-07-background-removal,Nothing is left to save: restore some of the photo first.,Não sobrou nada para salvar: restaure parte da foto primeiro.,70,61,Spec note: Toast,docs/ux/reviews/P2-07/
 cutout_save_again,Photo editor,P2-07-background-removal,This sticker is already in My stickers.,Esta figurinha já está em Minhas figurinhas.,50,44,Spec note: Toast,docs/ux/reviews/P2-07/
@@ -1560,12 +1560,12 @@ photo_export_copying,Photo editor,P2-08-photo-export,Copying…,Copiando…,14,9
 photo_export_copied,Photo editor,P2-08-photo-export,Copied. Paste it into a chat.,Copiado. Cole em um chat.,40,25,Spec note: Toast on Android 12 and lower; spoken on all versions,docs/ux/reviews/P2-08/
 photo_export_no_space,Photo editor,P2-08-photo-export,Not enough space. Free up about %1$s to save this picture.,Falta espaço. Libere cerca de %1$s para salvar esta imagem.,80,59,"Spec note: %1$s = ""240 MB""",docs/ux/reviews/P2-08/
 explain_photo_export_no_space,Photo editor,P2-08-photo-export,"Free up space first, or pick a smaller size.",Libere espaço antes ou escolha um tamanho menor.,60,48,Spec note: Toast on tap,docs/ux/reviews/P2-08/
-photo_export_missing_media,Photo editor,P2-08-photo-export,"A picture's file is missing, so it's left out.","O arquivo de uma imagem sumiu, então ela ficou de fora.",60,55,Known fix: P17,docs/ux/reviews/P2-08/
+photo_export_missing_media,Photo editor,P2-08-photo-export,"A picture's file is missing, so it's left out.","O arquivo de uma imagem sumiu, então ela ficou de fora.",60,55,"Known fix: P17, P18",docs/ux/reviews/P2-08/
 photo_export_fail_size,Photo editor,P2-08-photo-export,This phone couldn't make the picture at this size. Try a smaller size.,Este celular não conseguiu criar a imagem neste tamanho. Tente um tamanho menor.,90,80,,docs/ux/reviews/P2-08/
 photo_export_fail_media,Photo editor,P2-08-photo-export,"One of your pictures couldn't be read. Replace it in the editor, then try again.",Não foi possível ler uma das suas imagens. Substitua no editor e tente de novo.,90,79,,docs/ux/reviews/P2-08/
 photo_export_fail_space,Photo editor,,Your phone ran out of space. Free up space and try again.,Seu celular ficou sem espaço. Libere espaço e tente de novo.,,60,,
 photo_export_fail_other,Photo editor,,Something went wrong. Your draft is safe. Try again.,Algo deu errado. Seu rascunho está seguro. Tente de novo.,,57,,
-explain_photo_export_empty,Photo editor,P2-08-photo-export,"Add a photo, text or sticker first.","Adicione antes foto, texto ou figurinha.",50,40,"Known fix: P17, P5",docs/ux/reviews/P2-08/
+explain_photo_export_empty,Photo editor,P2-08-photo-export,"Add a photo, text or sticker first.","Adicione antes foto, texto ou figurinha.",50,40,"Known fix: P17, P18, P5",docs/ux/reviews/P2-08/
 explain_photo_export_busy,Photo editor,P2-08-photo-export,Wait a moment. Your cut-out is still being made.,Espere um instante. Seu recorte ainda está sendo feito.,60,55,,docs/ux/reviews/P2-08/
 packs_row_title,Photo editor,P2-09-whatsapp-sticker-pack,WhatsApp packs,Pacotes do WhatsApp,20,19,"Spec note: ""WhatsApp"" never translates",docs/ux/reviews/P2-09/
 packs_row_make,Photo editor,P2-09-whatsapp-sticker-pack,Make a pack from your stickers,Crie um pacote com suas figurinhas,40,34,,docs/ux/reviews/P2-09/
@@ -1573,9 +1573,9 @@ packs_row_count[one],Photo editor,P2-09-whatsapp-sticker-pack,%1$d pack,%1$d pac
 packs_row_count[other],Photo editor,P2-09-whatsapp-sticker-pack,%1$d packs,%1$d pacotes,14,12,"Spec note: Plural-aware (one, other)",docs/ux/reviews/P2-09/
 packs_row_need[one],Photo editor,P2-09-whatsapp-sticker-pack,Add %1$d more sticker to make a pack,Adicione mais %1$d figurinha para criar um pacote,50,49,Spec note: Plural-aware,docs/ux/reviews/P2-09/
 packs_row_need[other],Photo editor,P2-09-whatsapp-sticker-pack,Add %1$d more stickers to make a pack,Adicione mais %1$d figurinhas para criar um pacote,50,50,Spec note: Plural-aware,docs/ux/reviews/P2-09/
-make_video_title,Photo editor,P2-10-make-it-a-video-meme,Make it a video meme,Vire um meme de vídeo,26,21,"Spec note: The button label (wraps). Sentence case, verb first | Known fix: P17",docs/ux/reviews/P2-10/
+make_video_title,Photo editor,P2-10-make-it-a-video-meme,Make it a video meme,Vire um meme de vídeo,26,21,"Spec note: The button label (wraps). Sentence case, verb first | Known fix: P17, P18",docs/ux/reviews/P2-10/
 make_video_working,Photo editor,P2-10-make-it-a-video-meme,Making video…,Criando vídeo…,20,14,Spec note: Label while working,docs/ux/reviews/P2-10/
-make_video_fail,Photo editor,P2-10-make-it-a-video-meme,Couldn't make the video meme. Try again.,Não deu para criar o meme de vídeo. Tente de novo.,50,50,Spec note: Toast | Known fix: P17,docs/ux/reviews/P2-10/
+make_video_fail,Photo editor,P2-10-make-it-a-video-meme,Couldn't make the video meme. Try again.,Não deu para criar o meme de vídeo. Tente de novo.,50,50,"Spec note: Toast | Known fix: P17, P18",docs/ux/reviews/P2-10/
 make_video_fail_space,Photo editor,P2-10-make-it-a-video-meme,Couldn't make the video meme. Free up space and try again.,Não foi possível criar o meme de vídeo. Libere espaço e tente de novo.,70,70,Spec note: Toast,docs/ux/reviews/P2-10/
 anim_pause,Photo editor,P4-12-stickers-in-video,Pause animation,Pausar animação,24,15,"Spec note: Photo editor control, spoken name; no visible label",docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
 anim_play,Photo editor,P4-12-stickers-in-video,Play animation,Reproduzir animação,24,19,Spec note: Same,docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
@@ -1586,7 +1586,7 @@ photo_export_gif_big,Photo editor,P4-12-stickers-in-video,This GIF is big and so
 photo_export_gif_making,Photo editor,P4-12-stickers-in-video,Making GIF… %1$d%,Criando GIF… %1$d%,24,18,Spec note: The busy button label; a single `%` after the number (Compose resources),docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
 photo_export_gif_facts,Photo editor,,%1$s · %2$s · %3$s,%1$s · %2$s · %3$s,,18,,
 photo_export_gif_seconds,Photo editor,,%1$s s,%1$s s,,6,,
-explain_sticker_animated_max,Photo editor,P4-12-stickers-in-video,Four moving stickers at once is the most. Remove one first.,O máximo são quatro figurinhas em movimento. Remova uma antes.,70,62,"Spec note: Toast; 58 en, es 65, pt 69 | Known fix: P17",docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
+explain_sticker_animated_max,Photo editor,P4-12-stickers-in-video,Four moving stickers at once is the most. Remove one first.,O máximo são quatro figurinhas em movimento. Remova uma antes.,70,62,"Spec note: Toast; 58 en, es 65, pt 69 | Known fix: P17, P18",docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
 notif_channel_exports,Export notification (Android),P1-12-export,Exports,Exportações,20,11,Spec note: Android notification channel name,
 notif_exporting_title,Export notification (Android),P1-12-export,Exporting your meme,Exportando seu meme,40,19,,
 notif_exporting_text,Export notification (Android),P1-12-export,%1$s · about %2$s left,%1$s · faltam cerca de %2$s,40,27,,

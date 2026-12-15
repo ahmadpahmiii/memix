@@ -101,6 +101,7 @@ Run from the repo root. The Gradle daemon runs on JDK 21 (`gradle/gradle-daemon-
 ```bash
 ./gradlew :androidApp:assembleDebug                       # Android debug build
 ./gradlew lint                                            # Android lint; covers the KMP library modules through checkDependencies
+./gradlew checkTranslations                               # missing, untranslated or broken-format strings in id, es, pt, hi (also runs before every preBuild and lint)
 ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 # iOS framework compiles (needs macOS)
 ./gradlew :androidApp:installDebug                        # install on the running emulator/phone for hand checks
 ./gradlew :androidApp:installBenchmark                    # release code (R8-minified) signed with the debug key, for fps, cold-start and device checks (never uploaded)
