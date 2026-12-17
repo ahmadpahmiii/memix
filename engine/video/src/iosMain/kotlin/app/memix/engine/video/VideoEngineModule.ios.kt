@@ -1,6 +1,7 @@
 package app.memix.engine.video
 
 import app.memix.core.domain.AppError
+import app.memix.core.domain.Logger
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.mysound.MySoundFailure
 import app.memix.core.domain.mysound.MySoundSource
@@ -18,29 +19,20 @@ import app.memix.core.domain.video.ExportCapabilities
 import app.memix.core.domain.video.ExportError
 import app.memix.core.domain.video.ExportOutcome
 import app.memix.core.domain.video.ExportSettings
-import app.memix.core.domain.video.PreviewPlayback
 import app.memix.core.domain.video.PreviewSession
-import app.memix.core.domain.video.PreviewStatus
 import app.memix.core.domain.video.ResultPlayer
 import app.memix.core.domain.video.Thumbnail
 import app.memix.core.domain.video.ThumbnailReader
 import app.memix.core.domain.video.VideoEngine
-import app.memix.core.domain.voiceover.ClockSample
 import app.memix.core.domain.voiceover.VoiceOpening
 import app.memix.core.domain.voiceover.VoiceRecorder
 import app.memix.core.domain.voiceover.VoiceRoute
 import app.memix.core.model.project.CaptionCatalog
 import app.memix.core.model.project.CaptionLook
 import app.memix.core.model.project.CaptionStyle
-import app.memix.core.model.project.ChromaKey
-import app.memix.core.model.project.ClipLook
-import app.memix.core.model.project.ClipMask
-import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.ClipGeometry
-import app.memix.core.model.project.Transform
-import app.memix.core.model.project.VideoCutOut
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
 import app.memix.core.ui.scene.NoSceneCaptions
@@ -53,7 +45,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import org.koin.dsl.module
 
 actual val videoEngineModule = module {
-    single<VideoEngine> { IosVideoEngine() }
+    single<VideoEngine> { IosVideoEngine(get()) }
     single<CaptionMeasurer> { EstimatedCaptionMeasurer }
     single<SoundImporter> { UnavailableSoundImporter }
     single<TemplatePreviewPlayers> { UnavailableTemplatePreviewPlayers }
@@ -114,12 +106,12 @@ private object EstimatedCaptionMeasurer : CaptionMeasurer {
 }
 
 // TODO(P7-05): export with AVMutableComposition and AVAssetWriter, built from the same CompositionPlan as Android.
-// TODO(P7-03, P7-05): render AudioEffects from the same spec in AVAudioMix and the composition: fades as volume ramps, speed with scaleTimeRange,
+// TODO(P7-06a): render AudioEffects from the same spec in AVAudioMix and the composition: fades as volume ramps, speed with scaleTimeRange,
 // pitch with AVAudioUnitTimePitch (offline for the export), in the order of AudioEffectsCatalog.CHAIN_ORDER. Until then no sound plays on iOS at all.
 // TODO(P7-06): the P3-09b stages read the same specs (VoiceRecipes, AudioEffects.bassFilter and echoSpec, AudioEffectsCatalog.distortionGain):
 // the pure kernels in engine/video/commonMain/.../audio (BiquadFilter, SoftClip, RingModulator, EchoLine, PeakLimiter) are shared Kotlin, to be
 // run in an AVAudioEngine tap or an offline render; the echo's tail (AudioEffects.tailUs, planned as SoundClip.tailUs) extends the item with silence.
-private class IosVideoEngine : VideoEngine {
+private class IosVideoEngine(private val logger: Logger) : VideoEngine {
     override suspend fun export(project: Project, settings: ExportSettings, onProgress: (Float) -> Unit): ExportOutcome =
         ExportOutcome.Failed(ExportError.UNKNOWN)
 
@@ -130,8 +122,8 @@ private class IosVideoEngine : VideoEngine {
     // TODO(P7-05): Photos placeholders. Nothing is written yet.
     override suspend fun discardUnfinishedExports() = Unit
 
-    // TODO(P7-03): AVPlayer over the same CompositionPlan. Until then the editor shows its "preview stopped" state.
-    override fun createPreview(project: Project): PreviewSession = UnavailablePreviewSession()
+    // P7-03a: an AVPlayer over an AVMutableComposition built from the shared CompositionPlan (TECHNICAL_DESIGN -> Video engine, iOS).
+    override fun createPreview(project: Project): PreviewSession = IosPreviewSession(project, logger)
 
     // TODO(P7-03): AVAssetImageGenerator frames (UIImage -> JPEG). Until then the timeline's tiles stay empty.
     override fun openThumbnails(): ThumbnailReader = UnavailableThumbnailReader
@@ -165,48 +157,6 @@ private class SilentSoundPlayer : SoundPlayer {
     override fun resume() = Unit
     override fun stop() = Unit
     override fun positionUs(): Long = 0L
-    override fun close() = Unit
-}
-
-private class UnavailablePreviewSession : PreviewSession {
-    override val playback: StateFlow<PreviewPlayback> = MutableStateFlow(PreviewPlayback.Preparing.copy(status = PreviewStatus.FAILED))
-    override val positionUs: StateFlow<Long> = MutableStateFlow(0L)
-
-    override fun play() = Unit
-    override fun pause() = Unit
-    override fun seekTo(positionUs: Long) = Unit
-    override fun setScrubbing(scrubbing: Boolean) = Unit
-    override fun update(project: Project) = Unit
-    override fun showTrimFrame(clip: MediaClip, sourceTimeUs: Long) = Unit
-    override fun endTrimFrames() = Unit
-    override fun previewVolume(itemId: String, volume: Float) = Unit
-
-    override fun previewFades(itemId: String, fadeInUs: Long, fadeOutUs: Long) = Unit
-    override fun previewBass(itemId: String, bassBoost: Float, distortion: Float) = Unit
-    override fun hideCaption(itemId: String?) = Unit
-    override fun hideOverlay(itemId: String?) = Unit
-    override fun previewOpacity(itemId: String, opacity: Float?) = Unit
-    // TODO(P7-04): green screen as a Core Image kernel with the shader's math (ChromaKeyMath, docs/qa/references/P4-04-green-screen/). Until then
-    // this whole preview is the unavailable stub, so a keyed clip is not drawn on iOS at all rather than drawn wrong.
-    override fun previewChromaKey(itemId: String, key: ChromaKey) = Unit
-    // TODO(P7-04): shape masks as a Core Image kernel with the shader's math (MaskMath, docs/qa/references/P4-03-masks/). Same stub rule as the key.
-    override fun previewMask(itemId: String, mask: ClipMask) = Unit
-    override fun previewClipFraming(itemId: String, framing: Transform?) = Unit
-    override fun armClipFraming(itemId: String?) = Unit
-
-    override fun showOnlyClip(itemId: String?) = Unit
-
-    override fun redrawFrame() = Unit
-
-    override fun previewCutOut(itemId: String, settings: VideoCutOut?) = Unit
-    // TODO(P7-04): the AVFoundation compositor draws the look (filter and adjustments) from the same ClipLook; until then a video shows no look on iOS.
-    override fun previewLook(itemId: String, look: ClipLook) = Unit
-    // TODO(P7-04): the 15 effects of P4-06a as Core Image / Metal passes after the compositor, from EffectMath's numbers and the references in
-    // docs/qa/references/P4-06-effects/. Until then this whole preview is the unavailable stub: an effect is not drawn on iOS at all, never drawn wrong.
-    override fun previewEffectIntensity(itemId: String, intensity: Float) = Unit
-
-    override fun setSilent(silent: Boolean) = Unit
-    override fun sampleClock(): ClockSample? = null
     override fun close() = Unit
 }
 

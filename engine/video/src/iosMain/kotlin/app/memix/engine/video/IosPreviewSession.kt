@@ -1,0 +1,326 @@
+package app.memix.engine.video
+
+import app.memix.core.domain.Logger
+import app.memix.core.domain.video.PreviewPlayback
+import app.memix.core.domain.video.PreviewSession
+import app.memix.core.domain.project.videoLengthUs
+import app.memix.core.domain.video.PreviewStatus
+import app.memix.core.domain.voiceover.ClockSample
+import app.memix.core.model.project.ChromaKey
+import app.memix.core.model.project.ClipLook
+import app.memix.core.model.project.ClipMask
+import app.memix.core.model.project.MediaClip
+import app.memix.core.model.project.PixelSize
+import app.memix.core.model.project.Project
+import app.memix.core.model.project.Transform
+import app.memix.core.model.project.VideoCutOut
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import platform.AVFoundation.AVPlayer
+import platform.AVFoundation.AVPlayerActionAtItemEndPause
+import platform.AVFoundation.AVPlayerItem
+import platform.AVFoundation.AVPlayerItemDidPlayToEndTimeNotification
+import platform.AVFoundation.AVPlayerItemStatusFailed
+import platform.AVFoundation.AVPlayerItemStatusUnknown
+import platform.CoreMedia.CMTimeMake
+import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSObjectProtocol
+import platform.Foundation.NSOperationQueue
+
+private const val TAG = "IosPreviewSession"
+private const val POSITION_TICKS_PER_SECOND = 30
+private const val ITEM_WATCH_INTERVAL_MS = 100L
+
+/** While the timeline is dragged, a seek may land on a frame this far from the asked time (the nearest one that decodes fast), like Android's scrubbing mode. */
+private const val SCRUB_TOLERANCE_US = 500_000L
+
+/**
+ * The iOS [PreviewSession]: an `AVPlayer` over the `AVMutableComposition` that [AvCompositionBuilder] makes from the shared [CompositionPlan], drawn by the
+ * `AVPlayerLayer` that [VideoPreviewSurface] hosts. Main thread only, like the interface says; the composition is built on a background dispatcher and
+ * shown from the main one.
+ *
+ * Playing, pausing, seeking (exact at rest, within [SCRUB_TOLERANCE_US] while scrubbing), edits through [update] (the last project wins; the old picture stays
+ * until the new composition is ready) and the position flow work. What the compositor and the audio mix add later is a call that logs once and does nothing,
+ * each naming its ticket: it never throws.
+ *
+ * Memory: the player's periodic time observer and the end-of-item observer are removed on every item swap or [close], and the periodic block captures only a
+ * [PositionSink], never this session, so no reference cycle runs through the player's retained block.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal class IosPreviewSession(
+    project: Project,
+    private val logger: Logger,
+    private val framing: VideoCompositionFactory = FitFillFraming,
+) : PreviewSession {
+    /** What the surface draws. */
+    val player = AVPlayer()
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val mutablePlayback = MutableStateFlow(PreviewPlayback.Preparing)
+    private val mutablePosition = MutableStateFlow(0L)
+    private val positionSink = PositionSink(mutablePosition)
+    private val loggedUnsupported = HashSet<String>()
+
+    private var currentProject = project
+    private var shownPlan: CompositionPlan? = null
+    private var shownItem: AVPlayerItem? = null
+    private var buildJob: Job? = null
+    private var itemWatch: Job? = null
+    private var timeObserver: Any? = null
+    private var endObserver: NSObjectProtocol? = null
+    private var wantsToPlay = false
+    private var scrubbing = false
+    private var closed = false
+
+    override val playback: StateFlow<PreviewPlayback> = mutablePlayback
+    override val positionUs: StateFlow<Long> = mutablePosition
+
+    init {
+        player.actionAtItemEnd = AVPlayerActionAtItemEndPause
+        positionSink.lengthUs = project.videoLengthUs()
+        val sink = positionSink
+        // The block gets its time as an argument and writes into the sink: it holds nothing that leads back to the player or to this session.
+        timeObserver = player.addPeriodicTimeObserverForInterval(CMTimeMake(1, POSITION_TICKS_PER_SECOND), null) { time -> sink.publish(cmTimeToMicros(time)) }
+        startBuild(project)
+    }
+
+    override fun play() {
+        if (closed) return
+        wantsToPlay = true
+        publish { it.copy(isPlaying = true) }
+        if (shownItem == null || scrubbing) return
+        // At the end, play starts over from the start, as a player's play button does.
+        if (mutablePosition.value >= positionSink.lengthUs) seekTo(0L)
+        startPlayer()
+    }
+
+    override fun pause() {
+        if (closed) return
+        wantsToPlay = false
+        publish { it.copy(isPlaying = false) }
+        stopPlayer()
+    }
+
+    override fun seekTo(positionUs: Long) {
+        if (closed) return
+        val clampedUs = positionUs.coerceIn(0L, positionSink.lengthUs)
+        mutablePosition.value = clampedUs
+        if (shownItem != null) seekPlayer(clampedUs, exact = !scrubbing) { }
+    }
+
+    override fun setScrubbing(scrubbing: Boolean) {
+        if (closed || this.scrubbing == scrubbing) return
+        this.scrubbing = scrubbing
+        // Back at rest the picture must be the exact frame of the last seek, not the nearest fast one.
+        if (!scrubbing) {
+            redrawFrame()
+            if (wantsToPlay && shownItem != null) startPlayer()
+        }
+    }
+
+    override fun update(project: Project) {
+        if (closed || project == currentProject) return
+        currentProject = project
+        // The new length bounds seeks at once; the composition that plays it follows.
+        positionSink.lengthUs = project.videoLengthUs()
+        mutablePosition.value = mutablePosition.value.coerceIn(0L, positionSink.lengthUs)
+        publish { it.copy(isCatchingUp = true) }
+        startBuild(project)
+    }
+
+    override fun redrawFrame() {
+        if (closed || shownItem == null) return
+        seekPlayer(mutablePosition.value, exact = true) { }
+    }
+
+    override fun setSilent(silent: Boolean) {
+        if (closed) return
+        player.volume = if (silent) 0f else 1f
+    }
+
+    // TODO(P7-06a): the same monotonic reading as the voice recorder's, taken with the player's current time.
+    override fun sampleClock(): ClockSample? = null
+
+    override fun close() {
+        if (closed) return
+        closed = true
+        scope.cancel()
+        positionSink.publishing = false
+        timeObserver?.let { player.removeTimeObserver(it) }
+        timeObserver = null
+        removeEndObserver()
+        player.pause()
+        player.replaceCurrentItemWithPlayerItem(null)
+        shownItem = null
+    }
+
+    // The calls below belong to the compositor (P7-04a1, P7-04a2) and the audio mix (P7-06a). Each logs once and does nothing: no call may crash the editor.
+
+    // TODO(P7-04a1): a whole-source composition of the clip, framed as the project frames it.
+    override fun showTrimFrame(clip: MediaClip, sourceTimeUs: Long) = unsupported("showTrimFrame", "P7-04a1")
+    override fun endTrimFrames() = Unit
+
+    // TODO(P7-06a): AVAudioMix volume, fade and bass ramps on the clip's audio track.
+    override fun previewVolume(itemId: String, volume: Float) = unsupported("previewVolume", "P7-06a")
+    override fun previewFades(itemId: String, fadeInUs: Long, fadeOutUs: Long) = unsupported("previewFades", "P7-06a")
+    override fun previewBass(itemId: String, bassBoost: Float, distortion: Float) = unsupported("previewBass", "P7-06a")
+
+    // TODO(P7-04a1): the compositor reads these live per frame.
+    override fun hideCaption(itemId: String?) = unsupported("hideCaption", "P7-04a1")
+    override fun hideOverlay(itemId: String?) = unsupported("hideOverlay", "P7-04a1")
+    override fun previewOpacity(itemId: String, opacity: Float?) = unsupported("previewOpacity", "P7-04a1")
+    override fun previewChromaKey(itemId: String, key: ChromaKey) = unsupported("previewChromaKey", "P7-04a1")
+    override fun previewMask(itemId: String, mask: ClipMask) = unsupported("previewMask", "P7-04a1")
+    override fun previewClipFraming(itemId: String, framing: Transform?) = unsupported("previewClipFraming", "P7-04a1")
+    override fun armClipFraming(itemId: String?) = unsupported("armClipFraming", "P7-04a1")
+    override fun showOnlyClip(itemId: String?) = unsupported("showOnlyClip", "P7-04a1")
+    override fun previewCutOut(itemId: String, settings: VideoCutOut?) = unsupported("previewCutOut", "P7-04a1")
+    override fun previewLook(itemId: String, look: ClipLook) = unsupported("previewLook", "P7-04a1")
+    override fun previewEffectIntensity(itemId: String, intensity: Float) = unsupported("previewEffectIntensity", "P7-04a2")
+
+    private fun unsupported(call: String, ticket: String) {
+        if (loggedUnsupported.add(call)) logger.debug(TAG, "$call does nothing on iOS until $ticket")
+    }
+
+    private fun startBuild(project: Project) {
+        buildJob?.cancel()
+        val previousPlan = shownPlan
+        buildJob = scope.launch {
+            val prepared = withContext(Dispatchers.Default) { prepare(project, previousPlan) }
+            show(prepared)
+        }
+    }
+
+    // Runs on a background thread: reads the media files.
+    private fun prepare(project: Project, previousPlan: CompositionPlan?): Prepared {
+        val plan = when (val planned = CompositionPlanner.plan(project, keepSilentItems = true)) {
+            is PlanResult.Unplayable -> return Prepared.Failed("the project can't be played: ${planned.problem}")
+            is PlanResult.Ready -> planned.plan
+        }
+        // An edit the plan doesn't see (beat markers, a rename) needs no new composition.
+        if (plan == previousPlan) return Prepared.Unchanged
+        return try {
+            Prepared.Ready(plan, AvCompositionBuilder(plan, framing).build())
+        } catch (e: IllegalStateException) {
+            Prepared.Failed("the composition couldn't be built: ${e.message}")
+        }
+    }
+
+    private fun show(prepared: Prepared) {
+        if (closed) return
+        when (prepared) {
+            Prepared.Unchanged -> publish { it.copy(isCatchingUp = false) }
+            is Prepared.Failed -> fail(prepared.reason)
+            is Prepared.Ready -> showComposition(prepared.plan, prepared.built)
+        }
+    }
+
+    private fun showComposition(plan: CompositionPlan, built: BuiltComposition) {
+        built.notRendered.forEach { logger.debug(TAG, "Not drawn on iOS yet: $it") }
+        positionSink.lengthUs = built.durationUs
+        positionSink.publishing = false
+        val item = AVPlayerItem(built.composition)
+        built.videoComposition?.let { item.videoComposition = it }
+        swapItem(item)
+        shownPlan = plan
+        val atUs = mutablePosition.value.coerceIn(0L, built.durationUs)
+        mutablePosition.value = atUs
+        seekPlayer(atUs, exact = true) { _ -> onFirstPictureReady(item, plan, built) }
+    }
+
+    private fun onFirstPictureReady(item: AVPlayerItem, plan: CompositionPlan, built: BuiltComposition) {
+        if (closed || item !== shownItem) return
+        if (item.status == AVPlayerItemStatusFailed) return fail("the player item failed: ${item.error?.localizedDescription}")
+        val overlayIds = plan.overlays.flatMap { it.segments }.filterIsInstance<OverlayClip>().map { it.itemId }.toSet()
+        publish {
+            it.copy(
+                status = PreviewStatus.READY,
+                firstFrameShown = true,
+                isCatchingUp = false,
+                missingMedia = built.missingItemIds.isNotEmpty(),
+                onlyOverlaysMissing = built.missingItemIds.isNotEmpty() && built.missingItemIds.all { id -> id in overlayIds },
+                skippedOverlayIds = plan.skippedOverlayIds,
+                shownCanvasSize = PixelSize(plan.canvasWidthPx, plan.canvasHeightPx),
+            )
+        }
+        if (wantsToPlay && !scrubbing) startPlayer()
+    }
+
+    private fun swapItem(item: AVPlayerItem) {
+        removeEndObserver()
+        itemWatch?.cancel()
+        player.replaceCurrentItemWithPlayerItem(item)
+        shownItem = item
+        endObserver = NSNotificationCenter.defaultCenter.addObserverForName(AVPlayerItemDidPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) { _ -> onPlayedToEnd() }
+        itemWatch = scope.launch {
+            // No KVO: poll the item's status until it is known; a failure arrives here and not through a seek's completion.
+            while (item.status == AVPlayerItemStatusUnknown) delay(ITEM_WATCH_INTERVAL_MS)
+            if (item.status == AVPlayerItemStatusFailed && item === shownItem) fail("the player item failed: ${item.error?.localizedDescription}")
+        }
+    }
+
+    private fun removeEndObserver() {
+        endObserver?.let { NSNotificationCenter.defaultCenter.removeObserver(it) }
+        endObserver = null
+    }
+
+    private fun onPlayedToEnd() {
+        if (closed) return
+        wantsToPlay = false
+        positionSink.publishing = false
+        mutablePosition.value = positionSink.lengthUs
+        publish { it.copy(isPlaying = false) }
+    }
+
+    private fun startPlayer() {
+        positionSink.publishing = true
+        player.play()
+    }
+
+    private fun stopPlayer() {
+        val wasPlaying = player.rate > 0f
+        positionSink.publishing = false
+        player.pause()
+        if (wasPlaying && shownItem != null) mutablePosition.value = cmTimeToMicros(player.currentTime()).coerceIn(0L, positionSink.lengthUs)
+    }
+
+    private fun seekPlayer(timeUs: Long, exact: Boolean, onDone: (Boolean) -> Unit) {
+        val tolerance = microsToCMTime(if (exact) 0L else SCRUB_TOLERANCE_US)
+        player.seekToTime(microsToCMTime(timeUs), tolerance, tolerance, onDone)
+    }
+
+    private fun fail(reason: String) {
+        logger.error(TAG, "Preview failed: $reason")
+        stopPlayer()
+        wantsToPlay = false
+        publish { it.copy(status = PreviewStatus.FAILED, isPlaying = false, isCatchingUp = false) }
+    }
+
+    private fun publish(change: (PreviewPlayback) -> PreviewPlayback) = mutablePlayback.update(change)
+
+    private sealed interface Prepared {
+        data object Unchanged : Prepared
+        class Failed(val reason: String) : Prepared
+        class Ready(val plan: CompositionPlan, val built: BuiltComposition) : Prepared
+    }
+
+    /** What the player's periodic block writes to; holds no reference to the player or the session. */
+    private class PositionSink(private val position: MutableStateFlow<Long>) {
+        var publishing = false
+        var lengthUs = 0L
+
+        fun publish(timeUs: Long) {
+            if (publishing) position.value = timeUs.coerceIn(0L, lengthUs)
+        }
+    }
+}
