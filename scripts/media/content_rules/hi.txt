@@ -1,0 +1,34 @@
+# Memix intake refuse list: Hindi (Devanagari matched as-is; a few romanized forms are matched case-insensitively).
+# These lists exist ONLY to block content from entering the catalog (P6-09). Conservative starter written by hand.
+# --- strong profanity (Devanagari)
+मादरचोद
+बहनचोद
+भोसड़ीके
+भोसड़ी
+चूतिया
+चुतिया
+लौड़ा
+लंड
+गांडू
+गांड
+हरामजादा
+# --- slurs and sexual (Devanagari)
+रंडी
+रण्डी
+सेक्स
+पोर्न
+नंगी
+नंगा
+चोदना
+# --- romanized (written in Latin letters)
+madarchod
+behenchod
+bhosdike
+bhosdi
+chutiya
+lauda
+lund
+gandu
+randi
+harami
+chudai

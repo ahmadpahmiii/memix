@@ -5,7 +5,9 @@ Desktop tool, Python 3.9+, standard library only (ffprobe is used to read the pr
 It follows scripts/media/intake_sounds.py and reuses its license helpers; sounds are not touched by this script.
 
     intake_catalog.py check    <dir> [--dry-run]        gate every item, print the license table, write review.md
-    intake_catalog.py approve  <dir> --all | --ids <id8>,.. [--reject <id8>,..] [--by NAME]
+    intake_catalog.py approve  <dir> --all | --ids <id8>,.. --content-ok [--reject <id8>,..] [--by NAME]
+    intake_catalog.py approve  <dir> --allow <id8>:<lang>:<masked term> --reason "..."   (owner: a refused term that is a false positive)
+    (option for every command, before its name: --extra-list FILE, a test-only refuse list)
     intake_catalog.py sql      <dir> [--dry-run] [-o FILE]   SQL for the approved items (no network); --dry-run prints it only
     intake_catalog.py load     <dir> [--dry-run]        upload the approved items' files, then write load.sql
 
@@ -41,6 +43,12 @@ Rules
 - Keys (immutable, under media_base_url): templates/<yyyy>/<mm>/<id>-poster.webp, -preview.mp4, -asset-<n>.<ext>;
   stickers/<yyyy>/<mm>/<packid>/cover.<ext> and <stickerid>.<ext>. id = uuid5(source_url, plus #r<revision> when set).
 - A fixture folder ("fixture": true) is for tests: sql works (banner on top), load refuses it (load --dry-run still prints the plan), so fixtures never reach the live bucket.
+- Content rule (P6-09, Play content-rating flag F5; scripts/media/content_rules.py): sexual terms, slurs and strong profanity are
+  refused in every text field (titles in all languages, tags, category names, caption labels and samples, credit, source), from one list
+  per language in scripts/media/content_rules/. Mild crude humor is allowed. A hit shows the masked term and the field. A false
+  positive: `approve <dir> --allow <id8>:<lang>:<masked> --reason "..."` (owner; recorded in approvals.json "_allow"). The script cannot
+  judge pictures or video: review.md has a checklist line per item and `approve` needs `--content-ok` (the owner looked). `--extra-list
+  FILE` adds a test list (scripts/media/content_rules/test-extra.txt), used by the fixtures-broken check.
 - Hook for later rules: RULE_HOOKS (below). L-05 (flash check, CC-BY credit line in the app, Report pack) is a proposal the owner has
   not approved, so no rule is registered.
 - Insert-only: load.sql is `on conflict do nothing`, and upload_media skips a key that exists without comparing contents. An edited item
@@ -74,6 +82,7 @@ def _load(name):
     return module
 
 
+content_rules = _load("content_rules")  # P6-09: the refuse lists
 sounds = _load("intake_sounds")  # license helpers, the shared SQL quoting, the uploader loader
 TEMPLATE_CATALOG = ROOT / "core/model/src/commonMain/kotlin/app/memix/core/model/template/TemplateCatalog.kt"
 EFFECT_CATALOG = ROOT / "core/model/src/commonMain/kotlin/app/memix/core/model/project/EffectCatalog.kt"
@@ -106,7 +115,16 @@ STICKER_CATEGORY = re.compile(r"^sticker_[a-z0-9_]+$")
 
 # Later content rules (L-05, not approved): each hook is called as hook(item, files) and returns a list of problem strings.
 # `files` maps a file role ("poster", "preview", "asset", "sticker", "cover") to the list of Paths of that item.
-RULE_HOOKS = []
+EXTRA_LIST = None  # --extra-list FILE: a test-only refuse list, read only when passed
+ALLOWED = {}  # item id -> {"lang:masked", ...}: terms the owner allowed for that item (approvals.json "_allow")
+
+
+def content_rule_hook(item, files):
+    """P6-09: refuse sexual terms, slurs and strong profanity in any text field (titles in every language, tags, captions, credit, source)."""
+    return content_rules.problems(item, ALLOWED.get(item.get("id"), ()), EXTRA_LIST, item.get("id", "?")[:8])
+
+
+RULE_HOOKS = [content_rule_hook]
 
 
 # ---------------------------------------------------------------- values read from the app's own sources
@@ -690,6 +708,8 @@ def evaluate(folder):
     categories = manifest.get("categories", [])
     declared = {c["id"] for c in categories if isinstance(c, dict) and isinstance(c.get("id"), str)} if isinstance(categories, list) else set()
     up = sounds.load_uploader()
+    ALLOWED.clear()
+    ALLOWED.update({i: {a["key"] for a in v if isinstance(a, dict) and "key" in a} for i, v in (read_approvals(folder).get("_allow") or {}).items()})
     results, seen = [], {}
     for item in items:
         problems, warns, files, facts = check_item(clean(item), folder, manifest, declared)
@@ -731,6 +751,7 @@ def category_problems(manifest):
         if not ok:
             problems.append(f"categories entry {cat!r:.80}: needs an id (template_video_* or template_photo_* with kind template; sticker_* with kind sticker), "
                             "name.en (languages en, id, es, pt, hi) and a whole-number sort")
+    problems += content_rules.problems([c.get("name") for c in cats if isinstance(c, dict)], (), EXTRA_LIST)
     return problems
 
 
@@ -764,6 +785,20 @@ def table(results, approvals, folder, manifest):
     return lines
 
 
+def checklist(results, approvals):
+    """One line per item for the owner: the script cannot judge pictures or video (P6-09)."""
+    lines = ["", "## Content rule checklist (owner, by eye)", "",
+             "Sexual content, slurs and strong profanity are refused; mild crude humor is OK. The script scanned the text only. Look at the poster, "
+             "preview and every sticker, then approve with `--content-ok`.", ""]
+    for item, problems, _, files, _ in results:
+        if item.get("type") == "manifest":
+            continue
+        done = approvals.get(item["id"], {}).get("content_rule_checked") is True
+        line = content_rules.checklist_line(f"{short(item)} {md(title_of(item))}", "poster, preview or stickers")
+        lines.append(line.replace("[ ]", "[x]") if done else line)
+    return lines
+
+
 def cmd_check(args):
     manifest, results = evaluate(args.folder)
     approvals = read_approvals(args.folder)
@@ -779,7 +814,7 @@ def cmd_check(args):
             print(f"ok      {label}")
         for w in warns:
             print(f"warning {label}: {w}")
-    lines = table(results, approvals, args.folder, manifest)
+    lines = table(results, approvals, args.folder, manifest) + checklist(results, approvals)
     print("\n" + "\n".join(lines))
     head = [f"# Review table: {manifest['batch']}", "",
             f"{len(results) - refused} items pass, {refused} refused." + (" FIXTURES: original test art, never uploaded to the live bucket." if manifest.get("fixture") else ""),
@@ -810,10 +845,18 @@ def pick(items, prefixes):
 
 
 def cmd_approve(args):
-    if not (args.all or args.ids or args.reject):
-        sys.exit("Say what to approve: --all, --ids <id8>,..., or --reject <id8>,...")
+    if not (args.all or args.ids or args.reject or args.allow):
+        sys.exit("Say what to approve: --all, --ids <id8>,..., --reject <id8>,... or --allow <id8>:<lang>:<masked term> --reason ...")
+    if args.allow and not args.reason:
+        sys.exit("--allow needs --reason \"why this hit is a false positive\" (it is recorded in approvals.json)")
+    if (args.all or args.ids) and not args.content_ok:
+        sys.exit("Look at the posters, previews and stickers and listen where there is audio: " + content_rules.CHECKLIST.format(what="picture or sound")
+                 + ". Then run approve again with --content-ok (it is recorded). Allow a false positive with --allow.")
     manifest, results = evaluate(args.folder)
     approvals = read_approvals(args.folder)
+    if args.allow:
+        record_allowances(args, results, approvals)
+        manifest, results = evaluate_with(args.folder, approvals)
     by_id = {item["id"]: (problems, files) for item, problems, _, files, _ in results}
     items = [r[0] for r in results if r[0].get("type") != "manifest"]
     chosen = items if args.all else pick(items, sounds.ids_arg(args.ids))
@@ -825,7 +868,7 @@ def cmd_approve(args):
             skipped += 1
             print(f"NOT approved {short(item)} {title_of(item)}: {'; '.join(problems)}")
             continue
-        approvals[item["id"]] = {"by": args.by, "at": now, "hash": canonical_hash(clean(item), files, manifest)}
+        approvals[item["id"]] = {"by": args.by, "at": now, "hash": canonical_hash(clean(item), files, manifest), "content_rule_checked": True}
         print(f"approved {short(item)} {title_of(item)}")
     for item in pick(items, sounds.ids_arg(args.reject)):
         approvals.pop(item["id"], None)
@@ -833,6 +876,31 @@ def cmd_approve(args):
     if approvals or approvals_path(args.folder).exists():
         approvals_path(args.folder).write_text(json.dumps(approvals, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return 1 if skipped else 0
+
+
+def record_allowances(args, results, approvals):
+    """--allow <id8>:<lang>:<masked term> --reason: the owner's call on a false positive; kept in approvals.json under "_allow"."""
+    now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for spec in args.allow.split(","):
+        prefix, _, wanted = spec.strip().partition(":")
+        found = [r for r in results if r[0].get("type") != "manifest" and r[0]["id"].startswith(prefix.lower())]
+        if len(found) != 1 or not wanted:
+            sys.exit(f"--allow '{spec}': use <id8>:<lang>:<masked term> (the id prefix must match one item)")
+        item = found[0][0]
+        hits = [(path, key) for path, _, matched, key in content_rules.findings(clean(item), EXTRA_LIST) if wanted in (key, matched)]
+        if not hits:
+            sys.exit(f"--allow '{spec}': {short(item)} has no refused term '{wanted}'")
+        entries = approvals.setdefault("_allow", {}).setdefault(item["id"], [])
+        for path, key in hits:
+            if not any(e.get("key") == key and e.get("field") == path for e in entries):
+                entries.append({"key": key, "field": path, "reason": args.reason, "by": args.by, "at": now})
+            print(f"allowed {short(item)} {key} in {path}: {args.reason}")
+
+
+def evaluate_with(folder, approvals):
+    """Re-run the gate after the allowances changed (they are read from approvals.json, so write it first)."""
+    approvals_path(folder).write_text(json.dumps(approvals, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return evaluate(folder)
 
 
 def approved_items(folder, manifest, results, approvals):
@@ -846,6 +914,8 @@ def approved_items(folder, manifest, results, approvals):
             continue
         if not problems and approvals.get(item["id"], {}).get("hash") != canonical_hash(clean(item), files, manifest):
             problems = ["not approved, or changed after it was approved; run approve"]
+        elif not problems and approvals[item["id"]].get("content_rule_checked") is not True:
+            problems = ["the content rule was not confirmed by eye; run approve --content-ok"]
         if problems:
             failures += 1
             print(f"REFUSED {short(item)} {title_of(item)}: {'; '.join(problems)}")
@@ -977,6 +1047,7 @@ def cmd_load(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--env-file", type=Path, default=ROOT / ".env")
+    parser.add_argument("--extra-list", type=Path, help="a test-only refuse list added to the five language lists (read only when passed)")
     sub = parser.add_subparsers(dest="command", required=True)
 
     def add(name, fn):
@@ -992,6 +1063,9 @@ def main():
     p.add_argument("--ids")
     p.add_argument("--reject")
     p.add_argument("--by", default="owner")
+    p.add_argument("--content-ok", action="store_true", help="the owner looked: no sexual content, slurs or strong profanity (mild crude humor is OK)")
+    p.add_argument("--allow", help="<id8>:<lang>:<masked term>[,...]: a refused term that is a false positive (needs --reason)")
+    p.add_argument("--reason")
     p = add("sql", cmd_sql)
     p.add_argument("--dry-run", action="store_true", help="print the SQL, write nothing")
     p.add_argument("-o", "--output", type=Path)
@@ -1000,6 +1074,8 @@ def main():
     p.add_argument("--target", choices=("supabase", "r2"), default="supabase", help="r2 after the P6-07 move (R2_* in .env)")
     args = parser.parse_args()
     args.folder = args.folder.resolve()
+    global EXTRA_LIST
+    EXTRA_LIST = args.extra_list.resolve() if args.extra_list else None
     try:
         return args.fn(args)
     except BrokenPipeError:  # piped into head: stop quietly

@@ -1,0 +1,27 @@
+# Memix intake refuse list: Portuguese. These lists exist ONLY to block content from entering the catalog (P6-09).
+# Conservative starter written by hand. Not listed: mild words (porra, merda, idiota, bosta).
+# --- strong profanity
+caralho
+buceta
+foda se
+re:fod(er|eu|ido|ida)
+puta
+putas
+filho da puta
+punheta
+cuzao
+# --- slurs
+viado
+viadinho
+retardado
+sapatao
+macaco de merda
+# --- sexual
+porno
+pornô
+pornografia
+sexo
+sexual
+nudes
+nu frontal
+transar

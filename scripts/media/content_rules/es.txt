@@ -1,0 +1,34 @@
+# Memix intake refuse list: Spanish. These lists exist ONLY to block content from entering the catalog (P6-09).
+# Conservative starter written by hand. Not listed: mild words (mierda, pendejo, idiota, estupido).
+# --- strong profanity
+puta
+putas
+puto
+putos
+re:chinga\w*
+verga
+coño
+joder
+jodete
+follar
+cabron
+hijueputa
+hijo de puta
+culero
+# --- slurs
+maricon
+maricones
+marica
+sudaca
+machorra
+negro de mierda
+# --- sexual
+porno
+pornografia
+sexo
+sexual
+desnuda
+desnudo
+desnudos
+nudes
+mamada

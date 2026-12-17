@@ -6,7 +6,9 @@ Desktop tool. ffmpeg is allowed here because it never ships in the app. Python 3
     intake_sounds.py init     <batch_dir>                    create batch.json and print an example row
     intake_sounds.py fetch    <batch_dir> <freesound url or id>... --category <id> [--dry-run]
     intake_sounds.py prepare  <batch_dir> [--dry-run] [--force]   gate, trim, -16 LUFS, AAC, waveform, review.md
-    intake_sounds.py approve  <batch_dir> --all | --ids <id8>,.. [--reject <id8>,..] [--by NAME]
+    intake_sounds.py approve  <batch_dir> --all | --ids <id8>,.. --content-ok [--reject <id8>,..] [--by NAME]
+    intake_sounds.py approve  <batch_dir> --allow <id8>:<lang>:<masked term> --reason "..."   (owner: a refused term that is a false positive)
+    (option for every command, before its name: --extra-list FILE, a test-only refuse list)
     intake_sounds.py load     <batch_dir> [--dry-run]              upload approved rows, write load.sql
     intake_sounds.py starters <batch_dir>                          waveform-only batch for the 10 live starter sounds
 
@@ -14,6 +16,11 @@ A batch is one folder (content/intake/<name>/, about 50 sounds) holding batch.js
 out/ (the m4a and waveform files) and load.sql. Only batch.json, proofs/, review.md and load.sql are committed.
 
 Rules
+- Content rule (P6-09, Play content-rating flag F5; scripts/media/content_rules.py): the gate refuses sexual terms, slurs and strong
+  profanity in the title (every language), tags, credit and source_url, from one list per language in scripts/media/content_rules/;
+  mild crude humor is allowed. A hit shows the masked term and the field. The script cannot hear the audio: review.md has a checklist
+  line per sound and `approve` needs `--content-ok` (the owner listened); `load` refuses a row without it (except waveform-only starters).
+  A false positive is the owner's call: `approve --allow <id8>:<lang>:<masked> --reason "..."`, recorded on the row (contentAllow).
 - Licence gate (PRD, Content and licensing policy; owner, 11 Nov 2026). Accepted: CC0, CC-BY (with credit) and own.
   royalty-free and licensed are valid database values but need the owner's separate approval, so this script
   refuses them. Every row needs source_url, license_type, license_proof, title.en and a known sound category.
@@ -45,6 +52,10 @@ import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+_spec = importlib.util.spec_from_file_location("content_rules", Path(__file__).resolve().parent / "content_rules.py")
+content_rules = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(content_rules)  # P6-09: the refuse lists
+EXTRA_LIST = None  # --extra-list FILE: a test-only refuse list, read only when passed
 NORMALIZE = ROOT / "scripts/audio/normalize.sh"
 UPLOAD_PY = ROOT / "scripts/media/upload_media.py"
 SEED_CATEGORIES = ROOT / "supabase/migrations/20261007170716_seed_sound_categories.sql"
@@ -211,6 +222,9 @@ def gate(row, batch_dir, categories):
                     problems.append(f"processed.{name} must be a file inside this batch's out/ folder")
             if not isinstance(processed.get("durationMs"), int) or isinstance(processed.get("durationMs"), bool):
                 problems.append("processed.durationMs must be an integer")
+    problems += content_rules.problems({k: row.get(k) for k in ("title", "tags", "credit", "source_url")},
+                                       {a["key"] for a in row.get("contentAllow") or [] if isinstance(a, dict) and "key" in a},
+                                       EXTRA_LIST, str(row.get("id", "?"))[:8])
     return problems
 
 
@@ -425,6 +439,12 @@ def write_review(batch_dir, batch, refused):
         lines.append(f"| {i} | {short(r)} | {md(r['title']['en'])} | {r['category_id']} | {md(r['source_url'])} | {r['license_type']} | "
                      f"{md(r['license_proof'])} | {md(r.get('credit'))} | {p['durationMs'] / 1000:.2f} s | "
                      f"{p['lufs']:.1f} LUFS, {p['truePeakDbtp']:.1f} dBTP{flag} | {r.get('status', 'pending')} |")
+    lines += ["", "## Content rule checklist (owner, by ear)", "",
+              "Sexual content, slurs and strong profanity are refused; mild crude humor is OK. The script scanned the text only. Listen to each file in "
+              "`out/`, then approve with `--content-ok`.", ""]
+    for r in rows:
+        line = content_rules.checklist_line(f"{short(r)} {md(r['title']['en'])}", "sound")
+        lines.append(line.replace("[ ]", "[x]") if r.get("contentRuleChecked") else line)
     if refused:
         lines += ["", "## Refused (fix in batch.json, then run prepare again)", "", "| id | Title | Reasons |", "| --- | --- | --- |"]
         for r, problems in refused:
@@ -547,13 +567,30 @@ def pick(batch, prefixes):
 
 
 def cmd_approve(args):
-    if not args.all and not args.ids and not args.reject:
-        sys.exit("Say what to approve: --all, --ids <id8>,..., or --reject <id8>,...")
+    if not args.all and not args.ids and not args.reject and not args.allow:
+        sys.exit("Say what to approve: --all, --ids <id8>,..., --reject <id8>,... or --allow <id8>:<lang>:<masked term> --reason ...")
+    if args.allow and not args.reason:
+        sys.exit("--allow needs --reason \"why this hit is a false positive\" (it is recorded on the row)")
+    if (args.all or args.ids) and not args.content_ok:
+        sys.exit("Listen to each sound: " + content_rules.CHECKLIST.format(what="sound") + ". Then run approve again with --content-ok (it is recorded). "
+                 "Allow a false positive with --allow.")
     batch = load_batch(args.batch_dir)
     categories = sound_categories()
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     targets = [r for r in batch["rows"] if r.get("processed") and r.get("status") != "loaded"] if args.all else pick(batch, ids_arg(args.ids))
     skipped = 0
+    for spec in (args.allow or "").split(","):
+        if not spec.strip():
+            continue
+        prefix, _, wanted = spec.strip().partition(":")
+        row = pick(batch, [prefix.lower()])[0]
+        hits = [(path, key) for path, _, matched, key in content_rules.findings({k: row.get(k) for k in ("title", "tags", "credit", "source_url")}, EXTRA_LIST)
+                if wanted in (key, matched)]
+        if not wanted or not hits:
+            sys.exit(f"--allow '{spec}': use <id8>:<lang>:<masked term> of a refused term in that row")
+        for path, key in hits:
+            row.setdefault("contentAllow", []).append({"key": key, "field": path, "reason": args.reason, "by": args.by, "at": now})
+            print(f"allowed {short(row)} {key} in {path}: {args.reason}")
     for row in targets:
         problems = gate(row, args.batch_dir, categories) if row.get("processed") else ["not prepared yet"]
         if problems:
@@ -561,11 +598,13 @@ def cmd_approve(args):
             print(f"NOT approved {short(row)}: {'; '.join(problems)}")
             continue
         row["status"], row["approvedBy"], row["approvedAt"] = "approved", args.by, now
+        row["contentRuleChecked"] = True
         row["approvedHash"] = canonical_hash(row)
         print(f"approved {short(row)} {row['title']['en']}")
     for row in pick(batch, ids_arg(args.reject)):
         row["status"] = "rejected"
         row.pop("approvedHash", None)
+        row.pop("contentRuleChecked", None)
         print(f"rejected {short(row)} {row['title']['en']}")
     save_batch(args.batch_dir, batch)
     write_review(args.batch_dir, batch, [])
@@ -642,6 +681,8 @@ def cmd_load(args):
                     problems.append(f"{path.name if path else 'a processed file'} is missing or changed since prepare")
         if row.get("approvedHash") != canonical_hash(row):
             problems.append("the row changed after it was approved; approve it again")
+        elif not waveform_only and row.get("contentRuleChecked") is not True:
+            problems.append("the content rule was not confirmed by ear; run approve --content-ok")
         if problems:
             failures += 1
             print(f"REFUSED {short(row)} {title}: {'; '.join(problems)}")
@@ -800,6 +841,7 @@ def fetch_one(args, batch, fid, key):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--env-file", type=Path, default=ROOT / ".env")
+    parser.add_argument("--extra-list", type=Path, help="a test-only refuse list added to the five language lists (read only when passed)")
     sub = parser.add_subparsers(dest="command", required=True)
 
     def add(name, fn, **kw):
@@ -823,12 +865,17 @@ def main():
     p.add_argument("--ids")
     p.add_argument("--reject")
     p.add_argument("--by", default="owner")
+    p.add_argument("--content-ok", action="store_true", help="the owner listened: no sexual content, slurs or strong profanity (mild crude humor is OK)")
+    p.add_argument("--allow", help="<id8>:<lang>:<masked term>[,...]: a refused term that is a false positive (needs --reason)")
+    p.add_argument("--reason")
     p = add("load", cmd_load)
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--target", choices=("supabase", "r2"), default="supabase", help="r2 after the P6-07 move (R2_* in .env)")
     add("starters", cmd_starters)
     args = parser.parse_args()
     args.batch_dir = args.batch_dir.resolve()
+    global EXTRA_LIST
+    EXTRA_LIST = args.extra_list.resolve() if args.extra_list else None
     if not inside(args.batch_dir, ROOT):
         sys.exit(f"{args.batch_dir} is outside the repo; use content/intake/<name>.")
     return args.fn(args)

@@ -1,27 +1,32 @@
 {
   "39f96520-f411-554b-9ee2-b0aab72a6760": {
-    "at": "2026-12-12T15:47:04Z",
+    "at": "2026-12-17T15:44:02Z",
     "by": "fixture",
+    "content_rule_checked": true,
     "hash": "0f1a96ea1fec0b3f29254d4e13686be80f6550e2e3cedb9c4916a89178c53d12"
   },
   "547b2af7-f802-5053-a763-aaa109a8bc0e": {
-    "at": "2026-12-12T15:47:04Z",
+    "at": "2026-12-17T15:44:02Z",
     "by": "fixture",
+    "content_rule_checked": true,
     "hash": "753490f8c9932e5003b8e0941080625dc9af613ff945eb2ce5bc9883769edeb3"
   },
   "80803187-4558-587a-bc90-f13980b9cfc8": {
-    "at": "2026-12-12T15:47:04Z",
+    "at": "2026-12-17T15:44:02Z",
     "by": "fixture",
+    "content_rule_checked": true,
     "hash": "59930ff72d1f53ac9fd0d899fc1881c0c9b62d57e1526dbc25e1f375a37ded80"
   },
   "a092ef72-60b3-5dd1-8557-55d72cacab3e": {
-    "at": "2026-12-12T15:47:04Z",
+    "at": "2026-12-17T15:44:02Z",
     "by": "fixture",
+    "content_rule_checked": true,
     "hash": "c4beb41a229b16344cf30906275419124e58918037063a0ac95cfcdd35166684"
   },
   "a79309f3-7c0c-58df-9ac3-1dc705ee0929": {
-    "at": "2026-12-12T15:47:04Z",
+    "at": "2026-12-17T15:44:02Z",
     "by": "fixture",
+    "content_rule_checked": true,
     "hash": "89466d043908eb7ca3cc210eaf4aa967bd5702a61d9b7ac2bd2501e624705cc0"
   }
 }

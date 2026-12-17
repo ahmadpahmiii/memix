@@ -1,0 +1,53 @@
+# Memix intake refuse list: English. These lists exist ONLY to block content from entering the catalog (P6-09).
+# One term or pattern per line; `re:` starts a regular expression on folded text; `#` starts a comment.
+# Written by hand as a conservative starter (no third-party list is copied). Scope: slurs, strong profanity, sexual terms.
+# Not listed on purpose: mild crude humor (fart, poop, butt, ass, shit, damn). Extend with the owner's approval.
+# --- strong profanity
+re:fu+c+k\w*
+motherfucker
+cunt
+cunts
+re:wank\w*
+# --- slurs
+nigger
+niggers
+nigga
+niggas
+faggot
+faggots
+fag
+fags
+re:retard(s|ed)?
+tranny
+trannies
+kike
+spic
+chink
+gook
+wetback
+towelhead
+raghead
+beaner
+paki
+dyke
+# --- sexual
+sex
+sexual
+porn
+porno
+pornography
+nsfw
+xxx
+nude
+nudes
+naked
+blowjob
+handjob
+orgasm
+erotic
+hentai
+cumshot
+onlyfans
+masturbate
+masturbation
+dildo

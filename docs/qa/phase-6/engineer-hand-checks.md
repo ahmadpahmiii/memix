@@ -104,6 +104,16 @@ Fill this table in this file (commit it), one line per measurement, with the pho
 
 Large trace files go in the owner's own storage, not the repo; record the file name only.
 
+## P6-09 · intake content rule (owner)
+
+No device needed; run from the repo root on any machine with Python 3.
+
+1. **A refused term is caught.** `python3 scripts/media/intake_catalog.py --extra-list scripts/media/content_rules/test-extra.txt check content/intake/fixtures-broken --dry-run | grep -A1 refused-term`. Expect `REFUSED ... Zorkblat pack` and a line `content rule: title.en has the refused term 'z*******' (extra list)`. Without `--extra-list` that item passes (the test word is not on any real list).
+2. **Good fixtures still pass.** `python3 scripts/media/intake_catalog.py check content/intake/fixtures --dry-run | head -6`: five `ok` lines.
+3. **Approve needs your look.** On a real batch, `approve <dir> --all` must stop with the checklist sentence; `approve <dir> --all --content-ok` approves. `review.md` ends with one checklist line per item (`[ ]`, `[x]` after approval): listen to every sound and look at every poster, preview and sticker for sexual content, slurs and strong profanity (mild crude humor is fine) before you use `--content-ok`.
+4. **A false positive.** When `check` refuses a harmless word, run `approve <dir> --allow <id8>:<lang>:<masked term> --reason "why"` (the refusal prints the exact text to use). Expect `allowed ...`; `check` then passes the item and `approvals.json` (or the sound row's `contentAllow`) holds the reason.
+5. **Skim the lists** in `scripts/media/content_rules/` (en, id, es, pt, hi). They are a conservative hand-written starter; add or remove terms as you see fit (mild words such as "shit", "ass", "fart" are deliberately not listed). Decide whether to extend them from a published list before the P3-12b and P4-15b loads.
+
 ## Known limits of the P6-02a setup
 
 - Cloud build: the module, the journeys and the benchmarks compile and assemble; none of them has run, so the selectors (English labels "Home", "Templates", "Create", "Video meme", "Timeline", "Add a meme sound", "Meme sounds", "Export", "Export video") are unproven on a device. A wrong label only shortens the profile (the journey logs and skips).
