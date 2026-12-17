@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Memix app icon, MASTER (concept A "Sound pill and playhead"). 108 x 108 = the Android adaptive-icon canvas, 1 unit = 1 dp.
+  Visible window: central 72 units (x 18..90); safe zone: central 66 units (circle radius 33 around 54,54). Everything sits inside it.
+  v2 look: canvas #111111, the one blue #2BB3F3 (a meme sound), white #FFFFFF for the playhead (selection). No gradient, outline or shadow.
+  The path data below is the SAME as design/icon/android/ic_launcher_foreground.xml. Change both together.
+  Render: node design/icon/render.js
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 108 108">
+  <rect width="108" height="108" fill="#111111"/>
+  <!-- the meme sound: a blue pill cut by a slot for the playhead, with a waveform cut out of it -->
+  <path fill="#2BB3F3" fill-rule="evenodd" d="M62,39 H36 A15,15 0 0 0 36,69 H62 Z M26,52 a2,2 0 0 1 4,0 v4 a2,2 0 0 1 -4,0 z M33,48 a2,2 0 0 1 4,0 v12 a2,2 0 0 1 -4,0 z M40,51 a2,2 0 0 1 4,0 v6 a2,2 0 0 1 -4,0 z M47,46 a2,2 0 0 1 4,0 v16 a2,2 0 0 1 -4,0 z M54,50 a2,2 0 0 1 4,0 v8 a2,2 0 0 1 -4,0 z M70,39 H72 A15,15 0 0 1 72,69 H70 Z M74,48 a2,2 0 0 1 4,0 v12 a2,2 0 0 1 -4,0 z M81,52 a2,2 0 0 1 4,0 v4 a2,2 0 0 1 -4,0 z"/>
+  <!-- the playhead: white = selection -->
+  <path fill="#FFFFFF" d="M64,29 H68 V79 a2,2 0 0 1 -4,0 Z"/>
+  <path fill="#FFFFFF" d="M61.5,29.5 a4.5,4.5 0 1 1 9,0 a4.5,4.5 0 1 1 -9,0 Z"/>
+</svg>

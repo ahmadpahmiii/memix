@@ -194,7 +194,7 @@ Memix draws its own icons (owner's decision, 7 Oct 2026; the proposed Lucide set
   - Reused: `play` and `pause` (the animated-sticker badge and the photo editor's Pause or Play control), `folder` (Add from your files), `sounds` and `volume_off` (the template preview's sound control), `minus` (Remove beat marker).
 - Drawn shapes (P2-02): the format tiles' pictures (Classic, Caption bar, Panels, Demotivational, Bubbles), the Panels layout and count tiles and the bubble shape tiles are **drawn from data** like the ratio shapes (solid, 1px corners, long side 20px), not icon files. The bubble's tail handle reuses `position` at `icon-small`; the pick tile in an empty cell reuses `create`.
 
-Source files are Android vector drawables in `:core:designsystem` `composeResources/drawable/` (`ic_<name>.xml`), path-only so Compose Multiplatform renders them the same on Android and iOS. There is no Memix logo yet: until one exists, write the name "Memix" in Anton; the launcher icon is a plain placeholder built from that wordmark, not a logo.
+Source files are Android vector drawables in `:core:designsystem` `composeResources/drawable/` (`ic_<name>.xml`), path-only so Compose Multiplatform renders them the same on Android and iOS. There is no wordmark logo beyond the name "Memix" written in Anton. The app icon (P6-08) is the blue meme-sound pill with a waveform cut out and a white playhead on `canvas`, no text; sources and rationale in `design/icon/`. Its colors are the `primary`, white and `canvas` values used as literals in the icon vectors only, never in screens.
 
 ## In Compose
 

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Memix iOS app icon source, rendered to 1024 x 1024 PNG by design/icon/render.js (memix-icon-ios-1024.png).
+  Opaque full square, NO rounded corners, NO alpha: iOS applies its own mask. Artwork = the master (memix-icon.svg) scaled 1.2 about the centre,
+  because iOS has no adaptive safe zone to leave room for: the pill spans 73% of the width, the playhead 56% of the height.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 108 108">
+  <rect width="108" height="108" fill="#111111"/>
+  <g transform="translate(54 54) scale(1.2) translate(-54 -54)">
+    <path fill="#2BB3F3" fill-rule="evenodd" d="M62,39 H36 A15,15 0 0 0 36,69 H62 Z M26,52 a2,2 0 0 1 4,0 v4 a2,2 0 0 1 -4,0 z M33,48 a2,2 0 0 1 4,0 v12 a2,2 0 0 1 -4,0 z M40,51 a2,2 0 0 1 4,0 v6 a2,2 0 0 1 -4,0 z M47,46 a2,2 0 0 1 4,0 v16 a2,2 0 0 1 -4,0 z M54,50 a2,2 0 0 1 4,0 v8 a2,2 0 0 1 -4,0 z M70,39 H72 A15,15 0 0 1 72,69 H70 Z M74,48 a2,2 0 0 1 4,0 v12 a2,2 0 0 1 -4,0 z M81,52 a2,2 0 0 1 4,0 v4 a2,2 0 0 1 -4,0 z"/>
+    <path fill="#FFFFFF" d="M64,29 H68 V79 a2,2 0 0 1 -4,0 Z"/>
+    <path fill="#FFFFFF" d="M61.5,29.5 a4.5,4.5 0 1 1 9,0 a4.5,4.5 0 1 1 -9,0 Z"/>
+  </g>
+</svg>

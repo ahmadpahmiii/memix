@@ -21,7 +21,9 @@ Writes `feature-graphic-1024x500.png`, `feature-graphic-1024x500.jpg` and `app-i
 
 ## App icon
 
-`app-icon-512.svg` redrawn 1:1 from the shipped adaptive icon (`androidApp/src/main/res/mipmap-anydpi/ic_launcher.xml`: background `@color/memix_canvas` = `#111111`, foreground `ic_launcher_foreground.xml` = a white-gray `#F2F2F2` "M", monochrome layer the same shape). Not redesigned.
+**Updated for P6-08 (17 Dec 2026):** `app-icon-512.svg` is now the real Memix icon, concept A "sound pill and playhead" (see `design/icon/README.md`), the master scaled 1.2 about the centre on `#111111`. The paragraphs below describe the old placeholder "M" and the 512 export; the export steps still hold. Re-run `node design/store/render.js` and look at `app-icon-512.png`.
+
+(History: until P6-08 the file was redrawn 1:1 from the placeholder adaptive icon, a white-gray "M".)
 
 - **There was no 512 px PNG anywhere in the repo.** The launcher icon is vector only (adaptive-icon XML plus one vector drawable; no `mipmap-*` PNGs, no `playstore` icon). `render.js` makes `app-icon-512.png`, 512 x 512, full square with no rounded corners and no shadow (Play masks it itself). Size is far below the 1 MB limit.
 - **It meets the requirement technically** (512 x 512, 32-bit PNG allowed, under 1,024 KB; from memory, unverified against the live page).
