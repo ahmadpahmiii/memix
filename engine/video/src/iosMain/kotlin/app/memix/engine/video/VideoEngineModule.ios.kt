@@ -21,7 +21,6 @@ import app.memix.core.domain.video.ExportOutcome
 import app.memix.core.domain.video.ExportSettings
 import app.memix.core.domain.video.PreviewSession
 import app.memix.core.domain.video.ResultPlayer
-import app.memix.core.domain.video.Thumbnail
 import app.memix.core.domain.video.ThumbnailReader
 import app.memix.core.domain.video.VideoEngine
 import app.memix.core.domain.voiceover.VoiceOpening
@@ -32,7 +31,6 @@ import app.memix.core.model.project.CaptionLook
 import app.memix.core.model.project.CaptionStyle
 import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.MediaRef
-import app.memix.core.model.project.ClipGeometry
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
 import app.memix.core.ui.scene.NoSceneCaptions
@@ -125,8 +123,8 @@ private class IosVideoEngine(private val logger: Logger) : VideoEngine {
     // P7-03a: an AVPlayer over an AVMutableComposition built from the shared CompositionPlan (TECHNICAL_DESIGN -> Video engine, iOS).
     override fun createPreview(project: Project): PreviewSession = IosPreviewSession(project, logger)
 
-    // TODO(P7-03): AVAssetImageGenerator frames (UIImage -> JPEG). Until then the timeline's tiles stay empty.
-    override fun openThumbnails(): ThumbnailReader = UnavailableThumbnailReader
+    // P7-03c: AVAssetImageGenerator frames and ImageIO photos, one square JPEG tile each (TECHNICAL_DESIGN -> Video engine, iOS).
+    override fun openThumbnails(): ThumbnailReader = IosThumbnailReader(logger)
 
     // TODO(P7-03): decode the sound with AVAssetReader into the same peaks (AudioPeaks, 100 a second). Until then no waveform shows.
     override suspend fun waveform(source: MediaRef): Outcome<AudioPeaks> = Outcome.Failure(AppError.Unexpected(UnsupportedOperationException("no waveform on iOS yet")))
@@ -157,15 +155,5 @@ private class SilentSoundPlayer : SoundPlayer {
     override fun resume() = Unit
     override fun stop() = Unit
     override fun positionUs(): Long = 0L
-    override fun close() = Unit
-}
-
-private object UnavailableThumbnailReader : ThumbnailReader {
-    override suspend fun thumbnail(source: MediaRef, timeUs: Long, sizePx: Int, geometry: ClipGeometry): Outcome<Thumbnail> =
-        Outcome.Failure(AppError.Unexpected(UnsupportedOperationException("Thumbnails on iOS arrive with P7-03")))
-
-    override suspend fun frame(source: MediaRef, timeUs: Long, longSidePx: Int, geometry: ClipGeometry): Outcome<Thumbnail> =
-        Outcome.Failure(AppError.Unexpected(UnsupportedOperationException("Thumbnails on iOS arrive with P7-03")))
-
     override fun close() = Unit
 }

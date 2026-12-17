@@ -21,7 +21,13 @@ Set up: build and run the `iosApp` scheme on an iPhone (iOS 17 or later). Copy t
 7. **The timeline scene.** Open a project with at least 10 clips (the timeline scene of `docs/qa/phase-6/engineer-hand-checks.md`, built by hand on iOS since the Android debug hooks are intents). The preview above the timeline plays while the timeline scrolls at 60 fps (Instruments, Animation Hitches, no hitch over 8.3 ms in a 10 s scroll).
 8. **Calls that do nothing yet.** Drag the Volume slider, a text, overlay or Filters control: nothing crashes (the Xcode console logs `... does nothing on iOS until P7-...` once per call).
 
-Known and expected on this build: no sound mixing (volume, fades, pitch; P7-06a), reversed clips are black (P7-05a), thumbnails and waveforms empty (stubs), photos black (P7-04a1).
+## P7-03c: timeline thumbnails (needs P7-03a)
+
+9. **Tiles.** Open the project of check 1. Tiles appear on every video clip and the photo within about 1 s of opening, and keep filling in while the timeline scrolls and zooms; a tile that can't be read stays empty without a message. A portrait phone video's tiles are upright and a clip rotated or flipped in the editor shows rotated or flipped tiles, a cropped clip shows its crop (compare with Android).
+10. **Memory.** Instruments, Allocations: scroll and zoom the timeline for 60 s. Memory stays flat after the first screens of tiles (no steady climb; no live `CGImage` growth). Switch to a project with another clip and back five times: no growth.
+11. **Cancel.** Fling the timeline quickly: tiles for where it stops appear first, and the app stays at 60 fps (Animation Hitches). Leave the editor while tiles load: no crash, no log noise.
+
+Known and expected on this build: no sound mixing (volume, fades, pitch; P7-06a), reversed clips are black (P7-05a), waveforms empty (stub), photos black (P7-04a1).
 
 ## Report
 

@@ -1,5 +1,6 @@
 package app.memix.engine.video
 
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
@@ -18,7 +19,7 @@ internal data class SpeedPiece(val sourceOffsetUs: Long, val sourceLengthUs: Lon
  * Appends source ranges to one [AVMutableCompositionTrack] in timeline order, which is the only order the engine builds in. It tracks where the track ends so
  * a gap is a real empty range (never an insert past the end, whose result AVFoundation leaves to chance), and it applies speed with `scaleTimeRange`.
  */
-@OptIn(ExperimentalForeignApi::class)
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal class AvTrackWriter(val track: AVMutableCompositionTrack) {
     /** Where the content of the track ends on the timeline, µs. */
     var endUs: Long = 0L
