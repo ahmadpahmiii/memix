@@ -4,6 +4,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.value
 import platform.AVFoundation.AVAssetTrack
 import platform.AVFoundation.AVMutableCompositionTrack
 import platform.CoreMedia.CMTimeRangeMake
@@ -30,33 +31,51 @@ internal class AvTrackWriter(val track: AVMutableCompositionTrack) {
         endUs = timeUs
     }
 
+    /** Why the last [append] was refused, from AVFoundation's own error; null before any refusal. */
+    var lastError: String? = null
+        private set
+
     /**
      * Puts [sourceLengthUs] of [from], starting [sourceStartUs] into the file, at [atUs] on the timeline, then plays each of [pieces] (offsets counted from the
-     * start of that range) in its own timeline length. Returns false, leaving the track as it was, when AVFoundation refuses the range.
+     * start of that range) in its own timeline length. The clip lasts exactly [timelineLengthUs]: the last piece absorbs the rounding of the others, so
+     * the next clip never starts inside this one. Anything already on the track from [atUs] on is removed first, for the same reason.
+     * Returns false, leaving the track as it was, when AVFoundation refuses the range ([lastError] says why).
      */
-    fun append(from: AVAssetTrack, sourceStartUs: Long, sourceLengthUs: Long, atUs: Long, pieces: List<SpeedPiece>): Boolean {
+    fun append(from: AVAssetTrack, sourceStartUs: Long, sourceLengthUs: Long, atUs: Long, timelineLengthUs: Long, pieces: List<SpeedPiece>): Boolean {
+        if (atUs < endUs) {
+            track.removeTimeRange(CMTimeRangeMake(microsToCMTime(atUs), microsToCMTime(endUs - atUs)))
+            endUs = atUs
+        }
         padTo(atUs)
-        val inserted = insert(from, sourceStartUs, sourceLengthUs, atUs)
-        if (!inserted) return false
+        if (!insert(from, sourceStartUs, sourceLengthUs, atUs)) return false
+        val fitted = pieces.withLastAbsorbing(timelineLengthUs)
         // From the last piece to the first: scaling one moves everything after it, never anything before.
-        for (piece in pieces.asReversed()) {
+        for (piece in fitted.asReversed()) {
             if (piece.sourceLengthUs == piece.timelineLengthUs || piece.sourceLengthUs <= 0 || piece.timelineLengthUs <= 0) continue
             track.scaleTimeRange(
                 CMTimeRangeMake(microsToCMTime(atUs + piece.sourceOffsetUs), microsToCMTime(piece.sourceLengthUs)),
                 microsToCMTime(piece.timelineLengthUs),
             )
         }
-        endUs = atUs + pieces.sumOf { it.timelineLengthUs }
+        endUs = atUs + fitted.sumOf { it.timelineLengthUs }
         return true
+    }
+
+    private fun List<SpeedPiece>.withLastAbsorbing(totalUs: Long): List<SpeedPiece> {
+        if (isEmpty()) return this
+        val restUs = dropLast(1).sumOf { it.timelineLengthUs }
+        return dropLast(1) + last().copy(timelineLengthUs = (totalUs - restUs).coerceAtLeast(1L))
     }
 
     private fun insert(from: AVAssetTrack, sourceStartUs: Long, sourceLengthUs: Long, atUs: Long): Boolean = memScoped {
         val error = alloc<ObjCObjectVar<NSError?>>()
-        track.insertTimeRange(
+        val inserted = track.insertTimeRange(
             CMTimeRangeMake(microsToCMTime(sourceStartUs), microsToCMTime(sourceLengthUs)),
             from,
             microsToCMTime(atUs),
             error.ptr,
         )
+        if (!inserted) lastError = error.value?.localizedDescription ?: "unknown error"
+        inserted
     }
 }

@@ -104,6 +104,7 @@ Run from the repo root. The Gradle daemon runs on JDK 21 (`gradle/gradle-daemon-
 ./gradlew lint                                            # Android lint; covers the KMP library modules through checkDependencies
 ./gradlew checkTranslations                               # missing, untranslated or broken-format strings in id, es, pt, hi (also runs before every preBuild and lint)
 ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 # iOS framework compiles (needs macOS)
+./gradlew :engine:video:compileIosMainKotlinMetadata   # fast iOS-source type-check against the Apple bindings; works on Linux in seconds; run the module you changed before every push (the framework link still needs macOS or CI)
 ./gradlew :androidApp:installDebug                        # install on the running emulator/phone for hand checks
 ./gradlew :androidApp:installBenchmark                    # release code (R8-minified) signed with the debug key, for fps, cold-start and device checks (never uploaded)
 ./gradlew :androidApp:generateBaselineProfile             # on the Mac with a phone: records the Baseline Profile (P6-02) into androidApp/src/main/generated/baselineProfiles/

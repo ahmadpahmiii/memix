@@ -10,6 +10,7 @@ import platform.AVFoundation.AVMediaTypeAudio
 import platform.AVFoundation.AVMediaTypeVideo
 import platform.AVFoundation.AVMutableComposition
 import platform.AVFoundation.AVURLAsset
+import platform.AVFoundation.AVURLAssetPreferPreciseDurationAndTimingKey
 import platform.AVFoundation.addMutableTrackWithMediaType
 import platform.AVFoundation.tracksWithMediaType
 
@@ -81,11 +82,12 @@ internal class AvCompositionBuilder(
         val videoTrack = source?.video
         if (source == null || videoTrack == null) return PlacedMain(startUs, clip.durationUs, clip, null)
         val range = SourceRange.of(clip.trimInUs, clip.trimOutUs, clip.durationUs, clip.retime, source.durationUs)
-        if (!mainTrack.append(videoTrack, range.startUs, range.lengthUs, startUs, range.pieces)) {
+        if (!mainTrack.append(videoTrack, range.startUs, range.lengthUs, startUs, clip.durationUs, range.pieces)) {
             missingItemIds += clip.itemId
+            notRendered += "Clip ${clip.itemId} refused by AVFoundation: ${mainTrack.lastError}"
             return PlacedMain(startUs, clip.durationUs, clip, null)
         }
-        if (clip.playsOwnAudio && clip.audibleAtAll()) source.audio?.let { mainAudio().append(it, range.startUs, range.lengthUs, startUs, range.pieces) }
+        if (clip.playsOwnAudio && clip.audibleAtAll()) source.audio?.let { mainAudio().append(it, range.startUs, range.lengthUs, startUs, clip.durationUs, range.pieces) }
         return PlacedMain(startUs, clip.durationUs, clip, videoTrack)
     }
 
@@ -100,13 +102,16 @@ internal class AvCompositionBuilder(
                     val videoTrack = source?.video
                     if (source != null && videoTrack != null) {
                         val range = SourceRange.of(segment.trimInUs, segment.trimOutUs, segment.durationUs, segment.retime, source.durationUs)
-                        if (writer.append(videoTrack, range.startUs, range.lengthUs, cursorUs, range.pieces)) {
+                        if (writer.append(videoTrack, range.startUs, range.lengthUs, cursorUs, segment.durationUs, range.pieces)) {
                             add(PlacedOverlay(layer, writer.track, segment, cursorUs, videoTrack))
                             if (segment.playsOwnAudio) source.audio?.let { sound ->
                                 audio = audio ?: newAudioWriter()
-                                audio?.append(sound, range.startUs, range.lengthUs, cursorUs, range.pieces)
+                                audio?.append(sound, range.startUs, range.lengthUs, cursorUs, segment.durationUs, range.pieces)
                             }
-                        } else missingItemIds += segment.itemId
+                        } else {
+                            missingItemIds += segment.itemId
+                            notRendered += "Overlay ${segment.itemId} refused by AVFoundation: ${writer.lastError}"
+                        }
                     }
                 } else if (segment is OverlayClip) {
                     notRendered += "Overlay ${segment.itemId}: a photo or reversed overlay is drawn by P7-04a1 and P7-05a"
@@ -138,20 +143,24 @@ internal class AvCompositionBuilder(
         }
         // The effects' speed is constant for a sound (no curve); a file shorter than its trim plays what there is at the same speed.
         val timelineLengthUs = sound.effects.timelineLengthOf(availableUs)
-        if (!writer.append(audioTrack, sound.trimInUs, availableUs, startUs, listOf(SpeedPiece(0, availableUs, timelineLengthUs)))) missingItemIds += sound.itemId
+        if (!writer.append(audioTrack, sound.trimInUs, availableUs, startUs, timelineLengthUs, listOf(SpeedPiece(0, availableUs, timelineLengthUs)))) {
+            missingItemIds += sound.itemId
+            notRendered += "Sound ${sound.itemId} refused by AVFoundation: ${writer.lastError}"
+        }
     }
 
     /** Opens each file once per build. A file that isn't there, or has no usable tracks, marks [itemId] missing and returns null. */
     private fun open(itemId: String, ref: MediaRef): OpenedSource? {
         val path = ref.cachedCopyPath ?: return null.also { missingItemIds += itemId }
-        val opened = sources.getOrPut(path) { openFile(path, ref.kind) }
+        if (!sources.containsKey(path)) sources[path] = openFile(path, ref.kind)
+        val opened = sources[path]
         if (opened == null) missingItemIds += itemId
         return opened
     }
 
     private fun openFile(path: String, kind: MediaKind): OpenedSource? {
         val url = IosAppFiles.existingFile(path) ?: return null
-        val asset = AVURLAsset(url, null)
+        val asset = AVURLAsset(url, mapOf(AVURLAssetPreferPreciseDurationAndTimingKey to true))
         val video = if (kind == MediaKind.VIDEO) asset.tracksWithMediaType(AVMediaTypeVideo).firstOrNull() as? AVAssetTrack else null
         val audio = asset.tracksWithMediaType(AVMediaTypeAudio).firstOrNull() as? AVAssetTrack
         if (video == null && audio == null) return null

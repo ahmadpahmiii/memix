@@ -15,6 +15,7 @@ import app.memix.core.model.project.Project
 import app.memix.core.model.project.Transform
 import app.memix.core.model.project.VideoCutOut
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -42,6 +43,7 @@ import platform.AVFoundation.rate
 import platform.AVFoundation.currentTime
 import platform.AVFoundation.seekToTime
 import platform.AVFoundation.videoComposition
+import platform.AVFoundation.forwardPlaybackEndTime
 import platform.AVFoundation.addPeriodicTimeObserverForInterval
 import platform.CoreMedia.CMTimeMake
 import platform.Foundation.NSNotificationCenter
@@ -76,7 +78,7 @@ internal class IosPreviewSession(
     /** What the surface draws. */
     val player = AVPlayer()
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mutablePlayback = MutableStateFlow(PreviewPlayback.Preparing)
     private val mutablePosition = MutableStateFlow(0L)
     private val positionSink = PositionSink(mutablePosition)
@@ -213,24 +215,26 @@ internal class IosPreviewSession(
     }
 
     // Runs on a background thread: reads the media files.
-    private fun prepare(project: Project, previousPlan: CompositionPlan?): Prepared {
-        val plan = when (val planned = CompositionPlanner.plan(project, keepSilentItems = true)) {
-            is PlanResult.Unplayable -> return Prepared.Failed("the project can't be played: ${planned.problem}")
-            is PlanResult.Ready -> planned.plan
+    private fun prepare(project: Project, previousPlan: CompositionPlan?): Prepared = try {
+        when (val planned = CompositionPlanner.plan(project, keepSilentItems = true)) {
+            is PlanResult.Unplayable -> Prepared.Failed("the project can't be played: ${planned.problem}")
+            // An edit the plan doesn't see (beat markers, a rename) needs no new composition.
+            is PlanResult.Ready -> if (planned.plan == previousPlan) Prepared.Unchanged else Prepared.Ready(planned.plan, AvCompositionBuilder(planned.plan, framing).build())
         }
-        // An edit the plan doesn't see (beat markers, a rename) needs no new composition.
-        if (plan == previousPlan) return Prepared.Unchanged
-        return try {
-            Prepared.Ready(plan, AvCompositionBuilder(plan, framing).build())
-        } catch (e: IllegalStateException) {
-            Prepared.Failed("the composition couldn't be built: ${e.message}")
-        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // Any failure of the build is a failed preview the editor can show, never a crash of the app.
+        Prepared.Failed("the composition couldn't be built: ${e.message}")
     }
 
     private fun show(prepared: Prepared) {
         if (closed) return
         when (prepared) {
-            Prepared.Unchanged -> publish { it.copy(isCatchingUp = false) }
+            Prepared.Unchanged -> publish {
+                // A failed build earlier leaves the old composition on screen: an equal plan means that picture is right again.
+                it.copy(isCatchingUp = false, status = if (shownItem != null) PreviewStatus.READY else it.status)
+            }
             is Prepared.Failed -> fail(prepared.reason)
             is Prepared.Ready -> showComposition(prepared.plan, prepared.built)
         }
@@ -242,6 +246,8 @@ internal class IosPreviewSession(
         positionSink.publishing = false
         val item = AVPlayerItem(built.composition)
         built.videoComposition?.let { item.videoComposition = it }
+        // A guard: nothing past the plan's length plays, whatever the tracks hold.
+        item.forwardPlaybackEndTime = microsToCMTime(built.durationUs)
         swapItem(item)
         shownPlan = plan
         val atUs = mutablePosition.value.coerceIn(0L, built.durationUs)
@@ -270,6 +276,8 @@ internal class IosPreviewSession(
     private fun swapItem(item: AVPlayerItem) {
         removeEndObserver()
         itemWatch?.cancel()
+        // The old item must not play on while the new one waits for its first seek; onFirstPictureReady plays again through wantsToPlay.
+        stopPlayer()
         player.replaceCurrentItemWithPlayerItem(item)
         shownItem = item
         endObserver = NSNotificationCenter.defaultCenter.addObserverForName(AVPlayerItemDidPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) { _ -> onPlayedToEnd() }
