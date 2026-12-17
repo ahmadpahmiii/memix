@@ -10,6 +10,8 @@ import platform.AVFoundation.AVMediaTypeAudio
 import platform.AVFoundation.AVMediaTypeVideo
 import platform.AVFoundation.AVMutableComposition
 import platform.AVFoundation.AVURLAsset
+import platform.AVFoundation.addMutableTrackWithMediaType
+import platform.AVFoundation.tracksWithMediaType
 
 /** Lets AVFoundation pick the track's id; the persistent id of an automatic track is what `kCMPersistentTrackID_Invalid` (0) asks for. */
 private const val AUTOMATIC_TRACK_ID = 0

@@ -13,6 +13,8 @@ import platform.AVFoundation.AVMutableVideoComposition
 import platform.AVFoundation.AVMutableVideoCompositionInstruction
 import platform.AVFoundation.AVMutableVideoCompositionLayerInstruction
 import platform.AVFoundation.AVVideoComposition
+import platform.AVFoundation.naturalSize
+import platform.AVFoundation.preferredTransform
 import platform.CoreGraphics.CGAffineTransform
 import platform.CoreGraphics.CGAffineTransformConcat
 import platform.CoreGraphics.CGAffineTransformMakeScale
@@ -36,20 +38,20 @@ internal object FitFillFraming : VideoCompositionFactory {
             // The last instruction reaches the end of the composition: AVFoundation refuses instructions that stop short of it.
             val endUs = if (index == pieces.lastIndex) max(video.lengthUs, piece.startUs + piece.durationUs) else piece.startUs + piece.durationUs
             val instruction = AVMutableVideoCompositionInstruction()
-            instruction.timeRange = CMTimeRangeMake(microsToCMTime(piece.startUs), microsToCMTime(endUs - piece.startUs))
+            instruction.setTimeRange(CMTimeRangeMake(microsToCMTime(piece.startUs), microsToCMTime(endUs - piece.startUs)))
             val sourceTrack = piece.sourceTrack
             val clip = piece.clip
             if (sourceTrack != null && clip != null) {
                 val layer = AVMutableVideoCompositionLayerInstruction.videoCompositionLayerInstructionWithAssetTrack(video.mainTrack)
                 layer.setTransform(fittedTransform(sourceTrack, plan.canvasWidthPx.toDouble(), plan.canvasHeightPx.toDouble(), clip.fit), microsToCMTime(piece.startUs))
-                instruction.layerInstructions = listOf(layer)
+                instruction.setLayerInstructions(listOf(layer))
             }
             instruction
         }
         val composition = AVMutableVideoComposition()
-        composition.renderSize = CGSizeMake(plan.canvasWidthPx.toDouble(), plan.canvasHeightPx.toDouble())
-        composition.frameDuration = CMTimeMake(1, ExportSettings.DEFAULT_FRAME_RATE)
-        composition.instructions = instructions
+        composition.setRenderSize(CGSizeMake(plan.canvasWidthPx.toDouble(), plan.canvasHeightPx.toDouble()))
+        composition.setFrameDuration(CMTimeMake(1, ExportSettings.DEFAULT_FRAME_RATE))
+        composition.setInstructions(instructions)
         return composition
     }
 

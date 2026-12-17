@@ -32,9 +32,20 @@ import platform.AVFoundation.AVPlayerItem
 import platform.AVFoundation.AVPlayerItemDidPlayToEndTimeNotification
 import platform.AVFoundation.AVPlayerItemStatusFailed
 import platform.AVFoundation.AVPlayerItemStatusUnknown
+import platform.AVFoundation.actionAtItemEnd
+import platform.AVFoundation.volume
+import platform.AVFoundation.removeTimeObserver
+import platform.AVFoundation.pause
+import platform.AVFoundation.replaceCurrentItemWithPlayerItem
+import platform.AVFoundation.play
+import platform.AVFoundation.rate
+import platform.AVFoundation.currentTime
+import platform.AVFoundation.seekToTime
+import platform.AVFoundation.videoComposition
+import platform.AVFoundation.addPeriodicTimeObserverForInterval
 import platform.CoreMedia.CMTimeMake
 import platform.Foundation.NSNotificationCenter
-import platform.Foundation.NSObjectProtocol
+import platform.darwin.NSObjectProtocol
 import platform.Foundation.NSOperationQueue
 
 private const val TAG = "IosPreviewSession"
