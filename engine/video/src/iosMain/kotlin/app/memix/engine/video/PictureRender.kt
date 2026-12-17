@@ -6,6 +6,8 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.CoreGraphics.CGContextRotateCTM
+import platform.CoreGraphics.CGContextSetInterpolationQuality
+import platform.CoreGraphics.kCGInterpolationHigh
 import platform.CoreGraphics.CGContextScaleCTM
 import platform.CoreGraphics.CGContextTranslateCTM
 import platform.CoreGraphics.CGImageGetHeight
@@ -15,6 +17,7 @@ import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSizeMake
 import platform.UIKit.UIGraphicsImageRenderer
 import platform.UIKit.UIGraphicsImageRendererFormat
+import platform.UIKit.UIGraphicsImageRendererFormatRangeStandard
 import platform.UIKit.UIImage
 
 /** The shape a [renderPicture] result has. */
@@ -69,14 +72,17 @@ internal fun renderPicture(image: CGImageRef, geometry: ClipGeometry, shape: Pic
             outHeight = max(1, (keptHeight * factor).toInt())
         }
     }
-    val format = UIGraphicsImageRendererFormat.preferredFormat()
+    // Built by hand, not from preferredFormat(): on a wide-colour phone the automatic range picks a 16-bit float context, about 4 times the memory per tile.
+    val format = UIGraphicsImageRendererFormat()
     format.scale = 1.0
+    format.preferredRange = UIGraphicsImageRendererFormatRangeStandard
     format.opaque = opaque
     val picture = UIImage.imageWithCGImage(image)
     return UIGraphicsImageRenderer(CGSizeMake(outWidth.toDouble(), outHeight.toDouble()), format).imageWithActions { rendererContext ->
         val context = rendererContext?.CGContext ?: return@imageWithActions
         // The context's y points down and a positive turn is clockwise, like the screen. The calls compose from the output back to the file's pixels:
         // scale to the output, move the drawn part to the corner, mirror and turn about the turned picture's middle, then center the file's picture on that middle.
+        CGContextSetInterpolationQuality(context, kCGInterpolationHigh)
         CGContextScaleCTM(context, factor, factor)
         CGContextTranslateCTM(context, turnedWidth / CENTER - drawn[0], turnedHeight / CENTER - drawn[1])
         CGContextScaleCTM(context, if (geometry.flipH) -1.0 else 1.0, if (geometry.flipV) -1.0 else 1.0)

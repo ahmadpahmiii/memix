@@ -18,6 +18,7 @@ import kotlinx.cinterop.autoreleasepool
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.usePinned
+import kotlinx.cinterop.value
 import kotlinx.cinterop.ObjCObjectVar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +38,7 @@ import platform.Foundation.NSData
 import platform.Foundation.NSError
 import platform.UIKit.UIImage
 import platform.UIKit.UIImageJPEGRepresentation
+import platform.UIKit.UIImagePNGRepresentation
 import platform.posix.memcpy
 
 private const val TAG = "MemixThumbnails"
@@ -46,13 +48,14 @@ private const val LAST_FRAME_MARGIN_US = 40_000L
 
 /**
  * The iOS [ThumbnailReader]: video frames from `AVAssetImageGenerator` (the file's own turn applied, the closest frame: both tolerances are zero so
- * neighbouring tiles of a zoomed-in timeline differ), photos from ImageIO (`ImageIO.kt`, a reduced decode with EXIF turn applied), each turned, mirrored,
+ * neighbouring tiles of a zoomed-in timeline differ), photos from ImageIO (`ImageIo.kt`, a reduced decode with EXIF turn applied), each turned, mirrored,
  * cropped and cut to a square in one drawing pass (`renderPicture`) and encoded as JPEG (PNG for a photo with transparency in [frame]). Reads the app's own copy only.
  *
  * Everything runs on one worker, one picture at a time, off the main thread, like Android's: a call made after the caller was cancelled never starts, one
  * already decoding finishes (the generator can't be interrupted) and its result is dropped. The last [MAX_OPEN_VIDEOS] generators stay open, because opening a
  * file costs more than reading one frame. No picture cache here: the UI caches decoded tiles, as with Android. Each call runs in its own autorelease pool and
- * releases every `CGImage` it made, so a long scroll keeps memory flat.
+ * releases every `CGImage` it made, so a long scroll keeps memory flat. Closing or evicting a generator cancels its requests, but the object itself is released
+ * when the garbage collector next runs, not at once.
  *
  * `copyCGImageAtTime` is the synchronous call (deprecated since iOS 16, still supported); it suits a serial worker. TODO(P7-05a): the async image API
  * with the other async load calls.
@@ -63,6 +66,7 @@ internal class IosThumbnailReader(private val logger: Logger) : ThumbnailReader 
 
     // Only the worker touches this; close() hands the release to the worker too.
     private val openVideos = LinkedHashMap<String, OpenVideo>()
+    @kotlin.concurrent.Volatile
     private var closed = false
 
     override suspend fun thumbnail(source: MediaRef, timeUs: Long, sizePx: Int, geometry: ClipGeometry): Outcome<Thumbnail> =
@@ -90,7 +94,10 @@ internal class IosThumbnailReader(private val logger: Logger) : ThumbnailReader 
     override fun close() {
         if (closed) return
         closed = true
-        CoroutineScope(worker).launch { openVideos.clear() }
+        CoroutineScope(worker).launch {
+            openVideos.values.forEach { it.generator.cancelAllCGImageGeneration() }
+            openVideos.clear()
+        }
     }
 
     private suspend fun read(source: MediaRef, make: (String) -> Thumbnail?): Outcome<Thumbnail> = withContext(worker) {
@@ -99,7 +106,7 @@ internal class IosThumbnailReader(private val logger: Logger) : ThumbnailReader 
         try {
             val thumbnail = autoreleasepool { make(path) }
             if (thumbnail == null) unreadable(IllegalStateException("No picture in this ${source.kind} file")) else Outcome.Success(thumbnail)
-        } catch (e: IllegalStateException) {
+        } catch (e: Exception) {
             unreadable(e)
         }
     }
@@ -116,7 +123,10 @@ internal class IosThumbnailReader(private val logger: Logger) : ThumbnailReader 
         video.generator.setMaximumSize(CGSizeMake(limit.width, limit.height))
         val frame = memScoped {
             val error = alloc<ObjCObjectVar<NSError?>>()
-            video.generator.copyCGImageAtTime(microsToCMTime(timeUs.coerceIn(0L, video.lastFrameUs)), null, error.ptr)
+            val image = video.generator.copyCGImageAtTime(microsToCMTime(timeUs.coerceIn(0L, video.lastFrameUs)), null, error.ptr)
+            // The code only: the message and user info can quote a path.
+            if (image == null) logger.debug(TAG, "No frame: NSError code ${error.value?.code}")
+            image
         } ?: return null
         try {
             return renderPicture(frame, geometry, shape, opaque)?.let(::encode)
@@ -149,7 +159,7 @@ internal class IosThumbnailReader(private val logger: Logger) : ThumbnailReader 
         generator.setRequestedTimeToleranceAfter(microsToCMTime(0L))
         val video = OpenVideo(generator, track.shownSize(), max(0L, cmTimeToMicros(asset.duration) - LAST_FRAME_MARGIN_US))
         openVideos[path] = video
-        if (openVideos.size > MAX_OPEN_VIDEOS) openVideos.remove(openVideos.keys.first())
+        if (openVideos.size > MAX_OPEN_VIDEOS) openVideos.remove(openVideos.keys.first())?.generator?.cancelAllCGImageGeneration()
         return video
     }
 
@@ -182,7 +192,7 @@ private fun longSideBox(longSidePx: Int): (ShownSize) -> ShownSize = { shown ->
 
 private fun encode(picture: UIImage): ByteArray? = UIImageJPEGRepresentation(picture, JPEG_QUALITY)?.toByteArray()
 
-private fun encodePng(picture: UIImage): ByteArray? = platform.UIKit.UIImagePNGRepresentation(picture)?.toByteArray()
+private fun encodePng(picture: UIImage): ByteArray? = UIImagePNGRepresentation(picture)?.toByteArray()
 
 @OptIn(ExperimentalForeignApi::class)
 private fun NSData.toByteArray(): ByteArray {
