@@ -2,52 +2,51 @@
 # One term or pattern per line; `re:` starts a regular expression on folded text; `#` starts a comment.
 # Written by hand as a conservative starter (no third-party list is copied). Scope: slurs, strong profanity, sexual terms.
 # Not listed on purpose: mild crude humor (fart, poop, butt, ass, shit, damn). Extend with the owner's approval.
-# --- strong profanity
-re:fu+c+k\w*
-motherfucker
-cunt
-cunts
+# Keep ambiguous words (kike, dyke, cock) whole-word only; names and objects are --allow candidates.
+# --- strong profanity (patterns: plurals, suffixes)
+re:\w*fu+c+k\w*
+re:motherfuck\w*
+re:cunts?
+re:wank\w*
+re:whores?
+re:sluts?
+re:pussy|pussies
+re:cocks?
+re:rap(e|es|ed|ist|ists)
+# --- slurs
+re:nigg(er|ers|a|as)
+re:fagg?(ot|ots|s)?
+re:kikes?
+re:spics?
+re:chinks?
+re:gooks?
+re:wetbacks?
+re:towelheads?
+re:ragheads?
+re:beaners?
+re:pakis?
+re:dykes?
+re:trann(y|ies)
+# --- sexual
+re:sex(y|ual\w*)?
+re:porn(o|s|ography)?
+re:nudes?
+re:blowjobs?
+re:handjobs?
+re:orgasm\w*
+re:hentai
+re:cumshots?
+re:dildos?
+# --- other
 re:wank\w*
 # --- slurs
-nigger
-niggers
-nigga
-niggas
-faggot
-faggots
-fag
-fags
 re:retard(s|ed)?
-tranny
-trannies
-kike
-spic
-chink
-gook
-wetback
-towelhead
-raghead
-beaner
-paki
-dyke
 # --- sexual
-sex
-sexual
-porn
-porno
 pornography
 nsfw
 xxx
-nude
-nudes
 naked
-blowjob
-handjob
-orgasm
 erotic
-hentai
-cumshot
 onlyfans
 masturbate
 masturbation
-dildo

@@ -13,6 +13,7 @@ A false positive is allowed only by the owner: `approve <dir> --allow <id8>:<lan
 printed with the refusal), recorded with the reason in approvals.json (templates and packs) or on the row (sounds).
 `--extra-list FILE` adds a test list (scripts/media/content_rules/test-extra.txt); it is read only when passed.
 """
+import hashlib
 import re
 import unicodedata
 from pathlib import Path
@@ -37,14 +38,22 @@ def _tokens(text):
     return "".join(ch if _is_word_char(ch) else " " for ch in text)
 
 
+def _drop_invisible(text):
+    """Zero-width space/joiners and the soft hyphen (category Cf) split a word for the eye only: delete them before tokenizing."""
+    return "".join(ch for ch in text if unicodedata.category(ch) != "Cf")
+
+
 def fold_latin(text):
-    text = unicodedata.normalize("NFKD", text)
+    text = unicodedata.normalize("NFKD", _drop_invisible(text))
     text = "".join(ch for ch in text if unicodedata.category(ch) != "Mn").casefold()
     return " ".join(_tokens(text).split())
 
 
 def fold_raw(text):
-    return " ".join(_tokens(unicodedata.normalize("NFC", text)).split())
+    """Devanagari: NFC, invisible characters and the nukta (U+093C) removed on both sides, so a term written with or without it matches.
+    The anusvara and chandrabindu are NOT folded (they change words: लंड vs लड); list each spelling instead."""
+    text = unicodedata.normalize("NFC", _drop_invisible(text)).replace("\u093c", "")
+    return " ".join(_tokens(text).split())
 
 
 def _is_devanagari(text):
@@ -56,9 +65,17 @@ def mask(text):
     return text[:1] + "*" * (len(text) - 1) if text else "*"
 
 
+def key_of(lang, matched):
+    """The --allow key: lang:masked:sha1(folded term)[:6]. The hash tells apart terms with the same first letter and length."""
+    return f"{lang}:{mask(matched)}:{hashlib.sha1(matched.encode('utf-8')).hexdigest()[:6]}"
+
+
 def _compile(line):
     if line.startswith("re:"):
-        return ("re", re.compile(r"(?<![a-z0-9])(?:" + line[3:].strip() + r")(?![a-z0-9])"), False)
+        body = line[3:].strip()
+        if _is_devanagari(body):  # a Devanagari pattern runs on the Devanagari fold, whole tokens only
+            return ("re", re.compile(r"(?<= )(?:" + fold_raw(body) + r")(?= )"), True)
+        return ("re", re.compile(r"(?<![a-z0-9])(?:" + body + r")(?![a-z0-9])"), False)
     raw = _is_devanagari(line)
     folded = fold_raw(line) if raw else fold_latin(line)
     return ("lit", folded, raw) if folded else None
@@ -66,10 +83,13 @@ def _compile(line):
 
 def load_list(path):
     entries = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         line = line.strip()
         if line and not line.startswith("#"):
-            entry = _compile(line)
+            try:
+                entry = _compile(line)
+            except re.error as error:
+                raise SystemExit(f"{path}:{number}: bad pattern '{line}': {error}")
             if entry:
                 entries.append(entry)
     return entries
@@ -121,19 +141,26 @@ def walk(value, path="", lang=None):
 
 
 def findings(fields, extra_list=None):
-    """fields: any JSON-like value. -> [(field path, lang of list, matched text, key)]; key is 'lang:masked' for --allow."""
+    """fields: any JSON-like value. -> [(field path, lang of list, matched text, key)]; key is 'lang:masked:hash6' for --allow."""
     found = []
     for path, text, lang in walk(fields):
-        langs = (lang, "en") if lang in LANGS else LANGS
+        # English (the fallback language of every title, label and sample) is checked against all five lists; another language against its own and en
+        langs = (lang, "en") if lang in LANGS and lang != "en" else LANGS
         for hit_lang, matched in find_hits(text, langs, extra_list):
-            found.append((path, hit_lang, matched, f"{hit_lang}:{mask(matched)}"))
+            found.append((path, hit_lang, matched, key_of(hit_lang, matched)))
     return found
 
 
-def problems(fields, allowed_keys=(), extra_list=None, owner_id=None):
+def matches_allow(wanted, matched, key):
+    """--allow accepts the printed key or the unmasked term itself."""
+    return wanted == key or fold_latin(wanted) == matched or fold_raw(wanted) == matched
+
+
+def problems(fields, allowed=(), extra_list=None, owner_id=None):
+    """allowed: set of (field path, key) pairs the owner allowed."""
     out = []
     for path, hit_lang, matched, key in findings(fields, extra_list):
-        if key in allowed_keys:
+        if (path, key) in allowed:
             continue
         hint = f"; a false positive: owner runs approve --allow {owner_id}:{key} --reason \"...\"" if owner_id else ""
         out.append(f"content rule: {path} has the refused term '{mask(matched)}' ({hit_lang} list){hint}")

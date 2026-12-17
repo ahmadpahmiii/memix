@@ -44,7 +44,7 @@ Rules
   stickers/<yyyy>/<mm>/<packid>/cover.<ext> and <stickerid>.<ext>. id = uuid5(source_url, plus #r<revision> when set).
 - A fixture folder ("fixture": true) is for tests: sql works (banner on top), load refuses it (load --dry-run still prints the plan), so fixtures never reach the live bucket.
 - Content rule (P6-09, Play content-rating flag F5; scripts/media/content_rules.py): sexual terms, slurs and strong profanity are
-  refused in every text field (titles in all languages, tags, category names, caption labels and samples, credit, source), from one list
+  refused in every text field (titles in all languages, tags, category names, caption labels and samples, credit, source_url), from one list
   per language in scripts/media/content_rules/. Mild crude humor is allowed. A hit shows the masked term and the field. A false
   positive: `approve <dir> --allow <id8>:<lang>:<masked> --reason "..."` (owner; recorded in approvals.json "_allow"). The script cannot
   judge pictures or video: review.md has a checklist line per item and `approve` needs `--content-ok` (the owner looked). `--extra-list
@@ -116,11 +116,12 @@ STICKER_CATEGORY = re.compile(r"^sticker_[a-z0-9_]+$")
 # Later content rules (L-05, not approved): each hook is called as hook(item, files) and returns a list of problem strings.
 # `files` maps a file role ("poster", "preview", "asset", "sticker", "cover") to the list of Paths of that item.
 EXTRA_LIST = None  # --extra-list FILE: a test-only refuse list, read only when passed
-ALLOWED = {}  # item id -> {"lang:masked", ...}: terms the owner allowed for that item (approvals.json "_allow")
+ALLOWED = {}  # item id -> {(field, "lang:masked:hash6"), ...}: terms the owner allowed for that item (approvals.json "_allow")
+ALLOW_RECORDS = {}  # item id -> the raw "_allow" entries; they are part of the approval hash, so a hand edit voids the approval
 
 
 def content_rule_hook(item, files):
-    """P6-09: refuse sexual terms, slurs and strong profanity in any text field (titles in every language, tags, captions, credit, source)."""
+    """P6-09: refuse sexual terms, slurs and strong profanity in any text field (titles in every language, tags, captions, credit, source_url)."""
     return content_rules.problems(item, ALLOWED.get(item.get("id"), ()), EXTRA_LIST, item.get("id", "?")[:8])
 
 
@@ -657,6 +658,7 @@ def canonical_hash(item, files, manifest):
     """What the owner approved: the whole item, every file's bytes in order, the proof file, and the manifest's month and categories."""
     proof = sounds.proof_file(item.get("license_proof") or "")
     parts = {"item": item, "month": manifest.get("month"), "categories": manifest.get("categories", []), "files": [[role, sha(p)] for role in sorted(files) for p in files[role]],
+             "allow": ALLOW_RECORDS.get(item.get("id"), []), "content_rule_checked": True,
              "proof": sha(proof) if proof else None}
     return hashlib.sha256(json.dumps(parts, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
@@ -709,7 +711,10 @@ def evaluate(folder):
     declared = {c["id"] for c in categories if isinstance(c, dict) and isinstance(c.get("id"), str)} if isinstance(categories, list) else set()
     up = sounds.load_uploader()
     ALLOWED.clear()
-    ALLOWED.update({i: {a["key"] for a in v if isinstance(a, dict) and "key" in a} for i, v in (read_approvals(folder).get("_allow") or {}).items()})
+    records = read_approvals(folder).get("_allow") or {}
+    ALLOW_RECORDS.clear()
+    ALLOW_RECORDS.update(records)
+    ALLOWED.update({i: {(a.get("field"), a["key"]) for a in v if isinstance(a, dict) and "key" in a} for i, v in records.items()})
     results, seen = [], {}
     for item in items:
         problems, warns, files, facts = check_item(clean(item), folder, manifest, declared)
@@ -872,6 +877,7 @@ def cmd_approve(args):
         print(f"approved {short(item)} {title_of(item)}")
     for item in pick(items, sounds.ids_arg(args.reject)):
         approvals.pop(item["id"], None)
+        approvals.get("_allow", {}).pop(item["id"], None)  # its allowances go with it
         print(f"rejected {short(item)} {title_of(item)}")
     if approvals or approvals_path(args.folder).exists():
         approvals_path(args.folder).write_text(json.dumps(approvals, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -887,7 +893,7 @@ def record_allowances(args, results, approvals):
         if len(found) != 1 or not wanted:
             sys.exit(f"--allow '{spec}': use <id8>:<lang>:<masked term> (the id prefix must match one item)")
         item = found[0][0]
-        hits = [(path, key) for path, _, matched, key in content_rules.findings(clean(item), EXTRA_LIST) if wanted in (key, matched)]
+        hits = [(path, key) for path, _, matched, key in content_rules.findings(clean(item), EXTRA_LIST) if content_rules.matches_allow(wanted, matched, key)]
         if not hits:
             sys.exit(f"--allow '{spec}': {short(item)} has no refused term '{wanted}'")
         entries = approvals.setdefault("_allow", {}).setdefault(item["id"], [])

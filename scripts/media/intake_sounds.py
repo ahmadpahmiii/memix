@@ -223,7 +223,7 @@ def gate(row, batch_dir, categories):
             if not isinstance(processed.get("durationMs"), int) or isinstance(processed.get("durationMs"), bool):
                 problems.append("processed.durationMs must be an integer")
     problems += content_rules.problems({k: row.get(k) for k in ("title", "tags", "credit", "source_url")},
-                                       {a["key"] for a in row.get("contentAllow") or [] if isinstance(a, dict) and "key" in a},
+                                       {(a.get("field"), a["key"]) for a in row.get("contentAllow") or [] if isinstance(a, dict) and "key" in a},
                                        EXTRA_LIST, str(row.get("id", "?"))[:8])
     return problems
 
@@ -238,6 +238,8 @@ def canonical_hash(row):
     """What the owner approved: every catalog field plus the processed file. Editing any of them voids the approval."""
     fields = {k: row.get(k) for k in ("title", "category_id", "regions", "tags", "source_url", "license_type",
                                       "license_proof", "credit", "added_by")}
+    fields["contentAllow"] = row.get("contentAllow") or []  # P6-09: a hand-edited allowance or flag voids the approval
+    fields["contentRuleChecked"] = True
     fields["file"] = (row.get("processed") or {}).get("sha256")
     fields["waveform"] = (row.get("processed") or {}).get("waveformSha256")
     proof = proof_file(row.get("license_proof") or "")
@@ -585,10 +587,12 @@ def cmd_approve(args):
         prefix, _, wanted = spec.strip().partition(":")
         row = pick(batch, [prefix.lower()])[0]
         hits = [(path, key) for path, _, matched, key in content_rules.findings({k: row.get(k) for k in ("title", "tags", "credit", "source_url")}, EXTRA_LIST)
-                if wanted in (key, matched)]
+                if content_rules.matches_allow(wanted, matched, key)]
         if not wanted or not hits:
             sys.exit(f"--allow '{spec}': use <id8>:<lang>:<masked term> of a refused term in that row")
         for path, key in hits:
+            if any(a.get("key") == key and a.get("field") == path for a in row.get("contentAllow") or []):
+                continue  # already allowed
             row.setdefault("contentAllow", []).append({"key": key, "field": path, "reason": args.reason, "by": args.by, "at": now})
             print(f"allowed {short(row)} {key} in {path}: {args.reason}")
     for row in targets:

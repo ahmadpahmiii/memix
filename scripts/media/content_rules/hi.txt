@@ -5,12 +5,15 @@
 बहनचोद
 भोसड़ीके
 भोसड़ी
+भोसडी
+भोसडीके
 चूतिया
 चुतिया
 लौड़ा
 लंड
 गांडू
 गांड
+गाँड
 हरामजादा
 # --- slurs and sexual (Devanagari)
 रंडी
@@ -26,9 +29,6 @@ behenchod
 bhosdike
 bhosdi
 chutiya
-lauda
-lund
 gandu
 randi
-harami
 chudai
