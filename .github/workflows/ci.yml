@@ -4,7 +4,9 @@ on:
   pull_request:
   push:
     # claude/phase-*: phase branches created by Claude Code cloud sessions, which can't push to phase-<n>.
-    branches: [main, 'phase-*', 'claude/phase-*']
+    # claude/friendly-brown-km8lwu: the branch Phases 3 to 7 are built on (owner, 17 Dec 2026: run CI on every push so the
+    # iOS framework is compiled while Phase 7 is written; it never compiled on this branch before).
+    branches: [main, 'phase-*', 'claude/phase-*', 'claude/friendly-brown-km8lwu']
 
 # Read-only token: CI only builds and scans.
 permissions:
