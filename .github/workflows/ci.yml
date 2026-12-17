@@ -14,7 +14,9 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # On the long-lived build branch a running check finishes (the iOS compile takes up to 45 minutes and WIP pushes
+  # are frequent); only the newest waiting push runs after it. Elsewhere a newer push cancels the running check.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/claude/friendly-brown-km8lwu' }}
 
 jobs:
   secrets:
