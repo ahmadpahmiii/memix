@@ -69,7 +69,7 @@ abstract class CheckTranslationsTask : DefaultTask() {
         val problems = mutableListOf<String>()
         val sets = resourceFiles.files.groupBy { it.parentFile.parentFile }
         sets.forEach { (setDir, files) -> checkSet(root, setDir, files, allow, problems) }
-        InfoPlistStringsCheck.check(infoPlistFiles.files, root, allow, problems)
+        InfoPlistStringsCheck.check(infoPlistFiles.files, File(root, "iosApp/Info.plist"), root, allow, problems)
         if (problems.isNotEmpty()) {
             val shown = problems.take(MAX_LISTED)
             val more = if (problems.size > shown.size) "\n... and ${problems.size - shown.size} more." else ""

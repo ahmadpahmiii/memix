@@ -18,9 +18,14 @@ internal object InfoPlistStringsCheck {
     private val LANGUAGES = listOf("en", "id", "es", "pt", "hi")
     private val FORMAT_ARGUMENT = Regex("""%(\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?[a-zA-Z@]""")
 
-    fun check(files: Collection<File>, root: File, allow: AllowList, problems: MutableList<String>) {
-        if (files.isEmpty()) return
+    fun check(files: Collection<File>, infoPlist: File, root: File, allow: AllowList, problems: MutableList<String>) {
+        if (files.isEmpty()) {
+            if (infoPlist.exists()) problems += "iOS: ${infoPlist.relativeTo(root)} exists but no <language>.lproj/InfoPlist.strings was found."
+            return
+        }
         val byLanguage = files.associateBy { it.parentFile.name.removeSuffix(".lproj") }
+        if (byLanguage.keys != LANGUAGES.toSet()) problems += "iOS InfoPlist.strings folders are ${byLanguage.keys.sorted()}, expected ${LANGUAGES.sorted()}."
+        checkPlistKeys(infoPlist, root, problems)
         val english = byLanguage["en"]?.let { read(it, root, problems) }
         if (english == null) {
             problems += "iOS InfoPlist.strings: no en.lproj/InfoPlist.strings."
@@ -38,6 +43,13 @@ internal object InfoPlistStringsCheck {
             checkKeys(translated, where, problems)
             for ((key, text) in translated) compare(key, text, english[key], where, language, allow, problems)
         }
+    }
+
+    // Info.plist holds the English purpose texts; a key removed there (or added) without the .strings files would be a silent gap.
+    private fun checkPlistKeys(infoPlist: File, root: File, problems: MutableList<String>) {
+        if (!infoPlist.exists()) return
+        val keys = Regex("<key>(NS[A-Za-z]+UsageDescription)</key>").findAll(infoPlist.readText()).map { it.groupValues[1] }.toSet()
+        if (keys != REQUIRED_KEYS.toSet()) problems += "${infoPlist.relativeTo(root)}: purpose keys are ${keys.sorted()}, the .strings files use ${REQUIRED_KEYS.sorted()}."
     }
 
     private fun checkKeys(entries: Map<String, String>, where: String, problems: MutableList<String>) {
@@ -59,11 +71,29 @@ internal object InfoPlistStringsCheck {
 
     private fun read(file: File, root: File, problems: MutableList<String>): Map<String, String>? =
         try {
-            parse(file.readText(Charsets.UTF_8))
+            parse(decode(file))
         } catch (e: IllegalArgumentException) {
             problems += "${file.relativeTo(root)}: ${e.message}"
             null
         }
+
+    /** UTF-16 files (Xcode's default for `.strings`, BOM FE FF or FF FE) and UTF-8 with or without a BOM; anything else is not text Apple can read as UTF-8. */
+    private fun decode(file: File): String {
+        val bytes = file.readBytes()
+        fun starts(vararg head: Int) = bytes.size >= head.size && head.indices.all { bytes[it] == head[it].toByte() }
+        return when {
+            starts(0xFE, 0xFF) || starts(0xFF, 0xFE) -> String(bytes, Charsets.UTF_16)
+            starts(0xEF, 0xBB, 0xBF) -> String(bytes, 3, bytes.size - 3, Charsets.UTF_8)
+            else -> {
+                val decoder = Charsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                try {
+                    decoder.decode(java.nio.ByteBuffer.wrap(bytes)).toString()
+                } catch (e: java.nio.charset.CharacterCodingException) {
+                    throw IllegalArgumentException("save ${file.name} as UTF-8.")
+                }
+            }
+        }
+    }
 
     /** Reads Apple's `.strings` text: `"key" = "value";` entries, `/* */` and `//` comments, `\"` `\\` `\n` escapes. */
     internal fun parse(text: String): Map<String, String> {
@@ -117,7 +147,10 @@ internal object InfoPlistStringsCheck {
                         value.append(
                             when (val escaped = text[at++]) {
                                 'n' -> '\n'
-                                '"', '\\' -> escaped
+                                't' -> '\t'
+                                'r' -> '\r'
+                                '"', '\'', '\\' -> escaped
+                                'U', 'u' -> unicode()
                                 else -> throw IllegalArgumentException("unknown escape \\$escaped (${where()}).")
                             },
                         )
@@ -125,6 +158,13 @@ internal object InfoPlistStringsCheck {
                     else -> value.append(char)
                 }
             }
+        }
+
+        private fun unicode(): Char {
+            val hex = text.substring(at, minOf(at + 4, text.length))
+            require(hex.length == 4 && hex.all { it.isDigit() || it.lowercaseChar() in 'a'..'f' }) { "bad \\U escape (${where()})." }
+            at += 4
+            return hex.toInt(16).toChar()
         }
 
         private fun where() = "line ${text.take(at).count { it == '\n' } + 1}"

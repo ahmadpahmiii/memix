@@ -43,7 +43,7 @@ internal fun LanguageSettingsGroup(current: AppLanguage, phoneLanguageNote: Stri
     val container by pressedColor(interactionSource, MemixColors.surfaceRaised, MemixColors.hairline)
     val rowLabel = stringResource(Res.string.region_language_settings_a11y, current.nativeName)
     Column(Modifier.padding(top = MemixSpacing.space6)) {
-        Text(stringResource(Res.string.region_heading_language), MemixTheme.type.label, color = MemixColors.textSecondary)
+        GroupHeading(stringResource(Res.string.region_heading_language))
         Column(
             Modifier
                 .padding(top = MemixSpacing.space2)

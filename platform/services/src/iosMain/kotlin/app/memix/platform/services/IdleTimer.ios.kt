@@ -11,7 +11,7 @@ import platform.UIKit.UIApplicationWillEnterForegroundNotification
 /**
  * The one owner of `UIApplication.idleTimerDisabled`. Each screen that needs the phone awake holds it while it works; the
  * timer is off while any hold is open and the app is in the foreground. Counting stops two overlapping holds (a voiceover
- * recording over a playing preview) from switching it back on when the first ends. Main thread only, like Compose.
+ * recording over a playing preview) from switching it back on when the first ends. The two lifecycle observers live for the whole process (the object is never released). Main thread only, like Compose.
  */
 internal object IdleTimer {
     private var holds = 0

@@ -162,7 +162,7 @@ private fun LanguageGroup(selected: AppLanguage, phoneLanguageNote: String?, onS
 }
 
 @Composable
-private fun GroupHeading(text: String) =
+internal fun GroupHeading(text: String) =
     Text(text, MemixTheme.type.label, Modifier.semantics { heading() }, color = MemixColors.textSecondary)
 
 @Composable
