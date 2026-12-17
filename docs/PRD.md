@@ -205,7 +205,7 @@ This isn't legal advice. A one-hour review with an IP lawyer before launch is re
 
 ## Platform, performance and quality
 
-Android 10 and up ships first. iOS 17 and up follows from the same codebase; iOS 17 is the floor because photo background removal needs it.
+Android 10 and up ships first. iOS 17 and up follows from the same codebase; iOS 17 is the floor because photo background removal needs it. **iOS ships for iPhone only, in portrait** (iPad runs the iPhone app in compatibility mode; scope decision taken as recommended under the owner's 17 Dec standing instruction, P7 iOS adaptations note).
 
 | Target | Value |
 | --- | --- |
