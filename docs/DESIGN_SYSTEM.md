@@ -503,6 +503,7 @@ Fixed sizes used across screens (dp on Android).
 - Full screens that end in buttons (Exporting, Exported and failure, P1-12) must never clip them: the picture area (`weight(1f)`) shrinks to a stated minimum share of the screen height, and below that the whole screen scrolls (give the scrolling column `heightIn(min = viewport)` so the weighted area still fills it at 100% font). A bottom button that can be pushed off screen at 200% font is a bug (P1-12 review).
 - A video that isn't playing gets a `PlayDisc` (`play-disc-size`) centered on it; the tap belongs to the whole video (name "Play your video", "Pause your video" while playing).
 - Never put spacing between children with `Arrangement.spacedBy` when some children can be zero-size (an `AnimatedVisibility` that is hidden still takes its gap). Put the gap inside the child as padding, or group the optional children in one Column (P1-12 review).
+- iOS (P7): what differs from Android (safe areas, swipe-back, haptics, Dynamic Type capped at 200%, VoiceOver mapping, share row, permissions) is in `docs/ux/specs/P7-ios-adaptations.md`. It adds no token.
 - Build a component catalog screen (debug builds only) showing every component in every state; the UX designer reviews it from screenshots. No automated screenshot tests in this project.
 
 ## Screens in the design canvas

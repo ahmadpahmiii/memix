@@ -134,6 +134,9 @@ By note: no tile when the app is missing; one launch per tap; the interstitial (
 6. **Recheck** on resume; ignore taps for 1 s after a launch; hide a tile after a failed launch until the next resume.
 7. **Strings** in the five files; **analytics** as above; retire `export_share` after the swap.
 
+## iOS amendment (17 Dec 2026)
+On iOS the row is **WhatsApp (only if a no-SDK route passes the owner's test), Photos, More** (`UIActivityViewController`), as one row of neutral tiles; the package table, `<queries>`, app icons and Gallery tile above are Android only. Full rules, copy and the open test: `P7-ios-adaptations.md` section 4.
+
 ## Questions for the owner
 Each is decided in the spec as recommended.
 1. **What does the "Save" tile do, when the file is already saved?** *Problem:* the owner's 21 Oct list and the PRD name a **Save** tile, but P1-12 saves the file to the gallery before this screen shows ("Saved to your gallery · 0:08 · 1080p" is right above the row). A tile called Save would do nothing new. *Considerations:* a button that says Save and doesn't visibly do anything looks broken; opening the saved file in the gallery gives the user a real place to see it and proof it's saved, and costs one `ACTION_VIEW`; a copy to Files or Downloads is a third path nobody asked for (More already offers "Save to Drive").
