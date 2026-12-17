@@ -194,23 +194,47 @@ Work top to bottom within each phase. Each phase has one branch (`phase-<n>`, e.
 | P6-07a | Backend engineer: a copy script (dry run by default, keys unchanged, one-year immutable cache header, content types kept), a verify script (every catalog key answers 200 from the new base with the right type, size and header), the intake scripts able to upload to R2, and a runbook (bucket, custom domain, API token in `.env`, Remote Config switch, rollback by switching back) **Built 16 Dec (provisional accept):** `scripts/media/migrate_to_r2.py`, `r2_client.py`, `verify_media_base.py`, runbook `docs/runbooks/r2-move.md`. | Scripts and runbook in the repo; a dry run lists every catalog key from the database; no app change needed (`media_base_url`) | S | P3-13, P4-15a |
 | P6-07b | **Owner:** Cloudflare account, R2 bucket and token, custom media domain; run the copy and the verify; switch Remote Config; check on the phone; keep Supabase Storage until the check passes | Every catalog file loads from the R2 media domain with immutable cache headers, an installed build picks up the new address without an app update, and no file is served from Supabase Storage | S | P6-07a |
 | P6-06 | Production release with staged rollout (10%, 50%, 100%) and crash monitoring | Crash-free users stay at 99.5% or more at each step | S | P6-01, P6-07b, P5-08 |
+| P6-08 | **App icon** (owner decision A, 17 Dec): the designer draws a real Memix icon (adaptive foreground and background, monochrome layer, 512 store export) in the v2 palette; the engineer swaps the launcher resources; the store icon and feature graphic stay consistent | The new icon shows on the launcher, in the share sheet and as the 512 store export; it lands before the P5-08 closed test | S | P6-03a |
+| P6-09 | **Intake content rule** (flag F5, 17 Dec): `scripts/media/intake_catalog.py` and the sound intake refuse items whose metadata or title shows sexual content, slurs or strong profanity (a word list per app language, in the repo), and `review.md` gets a checklist line for the reviewer to confirm none of these by listening and looking; mild crude humor is allowed; the content-intake skill says the same | A fixture with a refused word fails `check`; `review.md` shows the checklist line; the skill is updated | S | P4-15a, P3-12a |
 
 ## Phase 7 · iOS (weeks 22 to 29, from 8 Mar)
 
 Start the Apple Developer enrollment during phase 5 so it's ready when this phase begins.
 
+> 17 Dec 2026 (owner: "always use your recommendation"; PM kickoff `docs/pm/proposals/2026-12-16-phase-7-kickoff.md`, applied): every ticket is split into an **"a" half written here** (accepted only with CI's iOS framework compile green on this branch, decision 1A) and a **"b" half on the owner's Mac and iPhone** (link, run, Instruments, parity). Order: P7-02a, P7-08a1, P7-03a, P7-05a, P7-06a, P7-04a1, P7-04a2, P7-07a, P7-09a, P7-08a2, P7-10a. Signing is manual in Xcode (2A); the iOS share row is Photos, WhatsApp if it works without an SDK, and More (3A); the tracking prompt is asked once with no custom screen (4A).
+
 | ID | Ticket | Done when | Size | Needs |
 | --- | --- | --- | --- | --- |
-| P7-01 | Apple Developer enrollment, bundle id, signing in CI | CI produces a signed iOS build | S | — |
-| P7-02 | iOS app running the shared UI; fix iOS-only layout and gesture issues | Every screen works on a current iPhone | M | P7-01 |
-| P7-03 | iOS `VideoEngine`, part 1: `AVMutableComposition` tracks and `AVPlayerLayer` preview | A basic project previews like Android; Xcode Instruments Leaks shows no leaks | L | P7-02 |
-| P7-04 | iOS `VideoEngine`, part 2: custom compositor on Metal / Core Image for effects, filters, transitions, masks, keying, overlays | Reference renders match Android side by side | L | P7-03 |
-| P7-05 | iOS export with `AVAssetWriter`, background task and progress | 60 s at 1080p30 exports in about real time on the owner's iPhone; Instruments Leaks shows no leaks | M | P7-04 |
-| P7-06 | iOS audio: mixing, effects, voiceover | Preview and export sound the same as Android | M | P7-03 |
-| P7-07 | iOS `Segmenter`: Vision foreground mask for photos, person segmentation with a sequence handler for video | Cut-outs match the Android behavior | M | P7-02 |
-| P7-08 | iOS platform services: photo picker, share sheet and direct targets, AdMob with UMP and the tracking prompt (ATT), Firebase | All services work on a TestFlight build | M | P7-02 |
-| P7-09 | iOS photo encoders and WhatsApp sticker export | Photo exports match Android | M | P7-02 |
-| P7-10 | TestFlight beta, App Store listing, privacy labels, App Review submission | The app is approved | M | All of phase 7 |
+| P7-01 | **Owner:** Apple Developer enrollment, bundle id, signing by hand in Xcode (decision 2A; no Apple secrets in CI) | The owner archives a signed build in Xcode | S | — |
+| P7-02 | iOS app running the shared UI; fix iOS-only layout and gesture issues. **Split 17 Dec: P7-02a here, P7-02b on the Mac** | Every screen works on a current iPhone | M | P7-01 |
+| P7-02a | **First:** the compile-fix pass, until CI's iOS framework compile is green on this branch (Android-only APIs out of shared code, stub signatures brought up to date). Then the iOS shell: app language switch, portrait lock in the editors, idle timer while recording, safe areas and swipe-back from the designer's "iOS adaptations" note, `InfoPlist.strings` (photo library add, microphone, tracking) in five languages and `checkTranslations` extended to them | CI's iOS compile is green; the shell code is written; `checkTranslations` covers `InfoPlist.strings` | M | — |
+| P7-02b | **Mac and iPhone:** link and run; walk every screen; fix iOS-only layout and gesture issues | Every screen works on a current iPhone | M | P7-02a, P7-01 |
+| P7-03 | iOS `VideoEngine`, part 1. **Split: P7-03a, P7-03b** | A basic project previews like Android; Xcode Instruments Leaks shows no leaks | L | P7-02 |
+| P7-03a | `AVMutableComposition` tracks and an `AVPlayerLayer` preview hosted through `UIKitView` | Written; CI iOS compile green | L | P7-02a |
+| P7-03b | **Mac and iPhone:** a basic project previews like Android; Instruments Leaks | A basic project previews like Android; no leaks | S | P7-03a, P7-02b |
+| P7-04 | iOS `VideoEngine`, part 2: custom compositor. **Split: P7-04a1, P7-04a2, P7-04b** | Reference renders match Android side by side | L | P7-03 |
+| P7-04a1 | Metal / Core Image compositor frame: overlays, transform, crop and turn, masks, keying, filters and LUTs, captions in Core Text | Written; CI iOS compile green | L | P7-03a |
+| P7-04a2 | The 30 effects, the 20 transitions and the text animations on the same compositor | Written; CI iOS compile green | L | P7-04a1 |
+| P7-04b | **Mac and iPhone:** every spec against `docs/qa/references/` side by side with Android | Reference renders match Android side by side | M | P7-04a2, P7-03b |
+| P7-05 | iOS export. **Split: P7-05a, P7-05b** | 60 s at 1080p30 exports in about real time on the owner's iPhone; Instruments Leaks shows no leaks | M | P7-04 |
+| P7-05a | `AVAssetWriter` export with a background task and progress; the result and template preview players | Written; CI iOS compile green | M | P7-03a |
+| P7-05b | **Mac and iPhone:** export time and leaks | 60 s at 1080p30 in about real time; no leaks | S | P7-05a, P7-04b |
+| P7-06 | iOS audio. **Split: P7-06a, P7-06b** | Preview and export sound the same as Android | M | P7-03 |
+| P7-06a | `AVAudioMix` mixing, the audio effects, voiceover (microphone permission), speed | Written; CI iOS compile green | M | P7-03a |
+| P7-06b | **Mac and iPhone:** listen side by side with Android | Preview and export sound the same as Android | S | P7-06a, P7-03b |
+| P7-07 | iOS `Segmenter`. **Split: P7-07a, P7-07b** | Cut-outs match the Android behavior | M | P7-02 |
+| P7-07a | Vision foreground mask for photos (iOS 17+), person segmentation with a sequence handler for video | Written; CI iOS compile green | M | P7-02a |
+| P7-07b | **Mac and iPhone:** cut-outs against Android | Cut-outs match the Android behavior | S | P7-07a |
+| P7-08 | iOS platform services. **Split: P7-08a1, P7-08a2, P7-08b** | All services work on a TestFlight build | M | P7-02 |
+| P7-08a1 | Photo picker (PHPicker), document pickers (audio, stickers), share row on iOS (Photos, WhatsApp if a no-SDK route works, More; decision 3A, designer amends the P5-05 spec), pasteboard, network status, calendar, output volume, the credits lists | Written; CI iOS compile green | M | P7-02a |
+| P7-08a2 | Firebase (Analytics with consent, Crashlytics, Remote Config) and AdMob with UMP and the tracking prompt (asked once, no custom screen; decision 4A); a checklist for the owner to add the Swift packages and `GoogleService-Info.plist` in Xcode | Written; CI iOS compile green; the checklist exists | M | P7-08a1 |
+| P7-08b | **Mac and iPhone:** add the packages and config in Xcode; every service on a TestFlight build | All services work on a TestFlight build | S | P7-08a2, P7-01 |
+| P7-09 | iOS photo encoders and WhatsApp sticker export. **Split: P7-09a, P7-09b** | Photo exports match Android | M | P7-02 |
+| P7-09a | ImageIO encoders (JPG, PNG, WebP with alpha, GIF), the WhatsApp sticker hand-off by pasteboard | Written; CI iOS compile green | M | P7-02a |
+| P7-09b | **Mac and iPhone:** photo exports against Android; a pack reaches WhatsApp | Photo exports match Android | S | P7-09a |
+| P7-10 | TestFlight beta, App Store listing, privacy labels, App Review submission. **Split: P7-10a, P7-10b** | The app is approved | M | All of phase 7 |
+| P7-10a | PM: App Store privacy labels mirroring `docs/pm/policy/play-forms.md`, the tracking-prompt purpose string, a policy paragraph on the tracking prompt, review notes; listing copy reused from P6-03a | Drafts in `docs/pm/policy/`; labels consistent with the policy | S | P7-08a2 |
+| P7-10b | **Owner:** TestFlight, App Store listing, labels, submission | The app is approved | M | All of phase 7 |
 
 ## Later · Improvements (after launch, not scheduled)
 

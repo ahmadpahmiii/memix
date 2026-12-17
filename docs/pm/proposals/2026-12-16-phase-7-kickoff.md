@@ -1,6 +1,6 @@
 # Phase 7 kickoff: iOS ready checks, splits, order, owner decisions
 
-**Date:** 16 Dec 2026 · **Author:** PM · **Status:** **Proposed.** The splits and order apply by delegation when the coordinator starts Phase 7. Decisions 1 to 4 are the owner's: they involve money, accounts or a change to the 17 Nov working mode. TICKETS gets the split rows when the coordinator says "apply".
+**Date:** 16 Dec 2026 · **Author:** PM · **Status:** **Applied 17 Dec** under the owner's standing instruction ("always use your recommendation"): decisions 1A to 4A taken, splits and order in TICKETS. Was: **Proposed.** The splits and order apply by delegation when the coordinator starts Phase 7. Decisions 1 to 4 are the owner's: they involve money, accounts or a change to the 17 Nov working mode. TICKETS gets the split rows when the coordinator says "apply".
 
 Context: Phases 4 to 6 have every buildable half built as provisional accepts. Phase 7 is planned 8 Mar to 2 May 2027 (iOS launch about 2 May). The owner's 17 Nov mode says iOS code is written here and links only on the owner's Mac or in CI.
 

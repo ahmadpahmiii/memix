@@ -135,11 +135,11 @@ Expected result: a low teen-type rating in most regions (for example ESRB Teen o
 
 **F2. Crashlytics and Remote Config run before the consent answer in the EEA, UK and Switzerland** (§10 item 3). The policy says so plainly and declares them as required. Already on decision 2 (legal check). Options if the check says no: hold Crashlytics until the answer (crashes before it are lost), or keep it with a legitimate-interest basis written in the policy.
 
-**F3. "Users can request deletion" answered No.** Honest, because nothing is linked to a person. If the owner prefers "Yes", the support address must actually handle requests, and the only thing we can find is a report note by date and sound.
+**F3. "Users can request deletion" answered No (applied 17 Dec).** Honest, because nothing is linked to a person. If the owner prefers "Yes", the support address must actually handle requests, and the only thing we can find is a report note by date and sound.
 
 **F4. Approximate location declared as collected and shared** (conservative; unverified for Google's side). The policy now says so (section 2.2 "Approximate location", added 16 Dec; the site must be rebuilt from the policy file). Confirm or remove after reading Google's disclosures.
 
-**F5. Content rules behind the rating.** There is no written rule in the intake about profanity, sexual content, drugs or violence in sounds, templates and stickers. The IARC answers above assume none beyond mild crude humor. Recommend one line in the content-intake rules (refuse sexual content, slurs and strong profanity; allow mild crude humor) before P4-15b and P3-12b load real content; otherwise answer profanity "Yes, mild".
+**F5. Content rules behind the rating (applied 17 Dec: ticket P6-09).** There is no written rule in the intake about profanity, sexual content, drugs or violence in sounds, templates and stickers. The IARC answers above assume none beyond mild crude humor. Recommend one line in the content-intake rules (refuse sexual content, slurs and strong profanity; allow mild crude humor) before P4-15b and P3-12b load real content; otherwise answer profanity "Yes, mild".
 
 **F6. Sharing is outside the app.** Users can share memes they made, but only through other apps (Android's share sheet, WhatsApp sticker packs). IARC's "users share content" question is answered No on that reading; confirm when filling the form.
 
