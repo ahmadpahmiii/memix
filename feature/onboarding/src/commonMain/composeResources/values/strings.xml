@@ -11,4 +11,7 @@
     <string name="region_save">Save</string>
     <string name="region_changed_a11y">Region set to %1$s</string>
     <string name="region_first_privacy">Memix collects anonymous usage statistics. You can turn this off under About Memix.</string>
+    <string name="region_language_settings">Change in Settings</string>
+    <string name="region_language_settings_a11y">%1$s, change language in Settings</string>
+    <string name="about_open_settings_a11y">Open in Settings</string>
 </resources>

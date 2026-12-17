@@ -73,6 +73,7 @@ import app.memix.engine.video.CaptionStandIn
 import app.memix.engine.video.VideoPreviewSurface
 import app.memix.engine.video.VideoResultSurface
 import app.memix.feature.export.ExportExit
+import app.memix.feature.export.ExportPhase
 import app.memix.feature.export.ExportScreen
 import app.memix.feature.export.ExportViewModel
 import app.memix.feature.export.PhotoExportedScreen
@@ -147,6 +148,8 @@ import app.memix.feature.videoeditor.VideoEditorViewModel
 import app.memix.platform.services.LockPortraitOnPhones
 import app.memix.platform.services.rememberFreeUpSpaceLauncher
 import app.memix.platform.services.KeepScreenOn
+import app.memix.platform.services.KeepScreenOnWhileWorking
+import app.memix.platform.services.SwipeBackLock
 import app.memix.platform.services.rememberMicrophoneAccess
 import app.memix.platform.services.rememberNotificationPermissionRequest
 import memix.composeapp.generated.resources.Res
@@ -699,6 +702,8 @@ private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, st
     val microphoneAccess = rememberMicrophoneAccess()
     val microphone = remember(microphoneAccess) { MicrophoneHooks(microphoneAccess::isGranted, microphoneAccess::request, microphoneAccess::openSettings) }
     KeepScreenOn(state.voiceover?.keepsScreenOn == true)
+    // iOS locks the phone out from under a playing preview, which pauses it (no effect on Android).
+    KeepScreenOnWhileWorking(state.isPlaying)
     EditorMediaPickers(state.mediaPicker, viewModel::onIntent)
     StickerFilePicker(state.stickerPickRequest, viewModel::onIntent)
     val currentOnClose by rememberUpdatedState(onClose)
@@ -744,6 +749,8 @@ private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, st
             if (!freeUpSpace.launch(requestedBytes)) viewModel.onIntent(VideoEditorIntent.FreeUpSpaceUnavailable)
         },
     )
+    // After the screen, so it comes after the screen's own back handlers and takes the iOS edge swipe (no effect on Android).
+    SwipeBackLock()
 }
 
 /**
@@ -866,6 +873,7 @@ private fun PhotoEditorDestination(
             if (!freeUpSpace.launch(requestedBytes)) viewModel.onIntent(PhotoEditorIntent.FreeUpSpaceUnavailable)
         },
     )
+    SwipeBackLock()
 }
 
 /**
@@ -908,6 +916,10 @@ private fun ExportDestination(onExit: (ExportExit) -> Unit) {
         onFreeUpSpace = if (canFreeUpSpace) ({ neededBytes -> if (!freeUpSpace.launch(neededBytes)) canFreeUpSpace = false }) else null,
         onExit = onExit,
     )
+    // The export pauses when the phone locks, and a stray edge swipe must not leave the screen mid-export (no effect on Android).
+    val exporting = state.phase is ExportPhase.Exporting
+    KeepScreenOnWhileWorking(exporting)
+    if (exporting) SwipeBackLock()
 }
 
 /** The photo Exported screen (P2-08) with the engine's decoder for the saved picture plugged in. [onExit] leaves the screen. */

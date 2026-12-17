@@ -11,4 +11,7 @@
     <string name="region_save">Guardar</string>
     <string name="region_changed_a11y">Región cambiada a %1$s</string>
     <string name="region_first_privacy">Memix recopila estadísticas de uso anónimas. Puedes desactivarlas en Acerca de Memix.</string>
+    <string name="region_language_settings">Cambiar en Ajustes</string>
+    <string name="region_language_settings_a11y">%1$s, cambiar idioma en Ajustes</string>
+    <string name="about_open_settings_a11y">Abrir en Ajustes</string>
 </resources>

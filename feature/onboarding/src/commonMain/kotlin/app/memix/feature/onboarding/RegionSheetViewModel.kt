@@ -6,6 +6,7 @@ import app.memix.core.domain.consent.AwaitConsentUseCase
 import app.memix.core.domain.consent.ObserveAnalyticsNoticeUseCase
 import app.memix.core.domain.region.ConfirmRegionUseCase
 import app.memix.core.domain.region.GetRegionSetupUseCase
+import app.memix.core.domain.region.OpenLanguageSettingsUseCase
 import app.memix.core.domain.region.RegionChoice
 import app.memix.core.domain.region.RegionSetup
 import app.memix.core.model.AppLanguage
@@ -24,6 +25,7 @@ import kotlinx.coroutines.launch
 class RegionSheetViewModel(
     private val getSetup: GetRegionSetupUseCase,
     private val confirmRegion: ConfirmRegionUseCase,
+    private val openLanguageSettings: OpenLanguageSettingsUseCase,
     private val awaitConsent: AwaitConsentUseCase,
     observeAnalyticsNotice: ObserveAnalyticsNoticeUseCase,
 ) : MemixViewModel<RegionSheetUiState, RegionSheetIntent>(RegionSheetUiState()) {
@@ -47,6 +49,7 @@ class RegionSheetViewModel(
         RegionSheetIntent.Open -> open()
         is RegionSheetIntent.SelectRegion -> updateState { it.copy(selectedRegionCode = intent.regionCode) }
         is RegionSheetIntent.SelectLanguage -> updateState { if (it.languageEditable) it.copy(language = intent.language) else it }
+        RegionSheetIntent.OpenLanguageSettings -> openLanguageSettings()
         RegionSheetIntent.Confirm -> confirm()
         RegionSheetIntent.Dismiss -> updateState { it.copy(visible = false) }
         RegionSheetIntent.AnnouncementShown -> updateState { it.copy(announcedRegionName = null) }
@@ -69,6 +72,7 @@ class RegionSheetViewModel(
                 regionNote = setup.regionNote,
                 language = setup.language,
                 languageEditable = setup.canChangeLanguage,
+                languageInSystemSettings = setup.languageInSystemSettings,
                 languageNote = setup.languageNote,
             )
         }

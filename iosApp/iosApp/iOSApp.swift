@@ -9,7 +9,8 @@ struct iOSApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ComposeView().ignoresSafeArea()
+            // Compose reads the safe areas itself; the dark scheme gives light status bar content over the dark canvas.
+            ComposeView().ignoresSafeArea().preferredColorScheme(.dark)
         }
     }
 }

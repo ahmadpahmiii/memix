@@ -15,6 +15,5 @@ actual fun rememberMicrophoneAccess(): MicrophoneAccess = remember {
     }
 }
 
-// TODO(P7-02): UIApplication.idleTimerDisabled while a take records.
 @Composable
-actual fun KeepScreenOn(keepOn: Boolean) = Unit
+actual fun KeepScreenOn(keepOn: Boolean) = HoldIdleTimer(keepOn)

@@ -88,8 +88,9 @@ fun RegionSheet(state: RegionSheetUiState, onIntent: (RegionSheetIntent) -> Unit
                     }
                 }
                 RegionGroup(state.regions, state.selectedRegionCode, state.regionNote) { onIntent(RegionSheetIntent.SelectRegion(it)) }
-                // Where the platform cannot switch the language (iOS until P7-02) the group is left out.
+                // Android switches the language here; iOS leaves that to its Settings page, so one row opens it.
                 if (state.languageEditable) LanguageGroup(state.language, state.languageNote) { onIntent(RegionSheetIntent.SelectLanguage(it)) }
+                if (state.languageInSystemSettings) LanguageSettingsGroup(state.language, state.languageNote) { onIntent(RegionSheetIntent.OpenLanguageSettings) }
             }
             Button(
                 stringResource(if (state.firstRun) Res.string.region_continue else Res.string.region_save),

@@ -28,6 +28,8 @@ data class RegionSetup(
     val regionNote: RegionNote?,
     val language: AppLanguage,
     val canChangeLanguage: Boolean,
+    /** The language is changed in the phone's settings page for Memix (iOS): one row opens it. */
+    val languageInSystemSettings: Boolean,
     val languageNote: String?,
 )
 
@@ -55,6 +57,7 @@ class GetRegionSetupUseCase(
             },
             language = language,
             canChangeLanguage = languageSwitch.canChange,
+            languageInSystemSettings = languageSwitch.changesInSystemSettings,
             languageNote = if (firstRun) unsupportedPhoneLanguageName() else null,
         )
     }

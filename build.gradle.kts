@@ -19,6 +19,7 @@ val checkTranslations = tasks.register<app.memix.l10n.CheckTranslationsTask>("ch
             exclude("**/build/**", "**/.git/**", "**/.gradle/**", "**/node_modules/**", "androidApp/**")
         },
     )
+    infoPlistFiles.from(fileTree(layout.projectDirectory.dir("iosApp")) { include("**/*.lproj/InfoPlist.strings") })
     rootDirectory.set(layout.projectDirectory)
     allowList.set(layout.projectDirectory.file("l10n/allow-same-as-english.txt"))
     stamp.set(layout.buildDirectory.file("l10n/checkTranslations.ok"))

@@ -32,3 +32,16 @@ Known and expected on this build: no sound mixing (volume, fades, pitch; P7-06a)
 ## Report
 
 Fill in per run: device, iOS, build, item number, result, numbers (open to first picture in ms, scrub latency, leaked objects).
+
+## P7-02b: the iOS shell (needs P7-02a)
+
+Set up: build and run the `iosApp` scheme on a Face ID iPhone (iOS 17 or later), Release scheme for anything about feel. Record the device and iOS version. Spec: `docs/ux/specs/P7-ios-adaptations.md`; design: TECHNICAL_DESIGN -> iOS shell.
+
+1. **Language row.** First launch: the Region sheet shows Region tiles, then a Language group with one row (the current language in its own script, "Change in Settings"). Tap it: iOS Settings opens on Memix's page and shows a Language entry (all five languages listed; check that `pt` offers Portuguese on a pt-BR phone). Pick Espanol: iOS relaunches Memix; every string is Spanish (Home, the Region sheet, a Compose string and an Apple one such as the share sheet). Switch back. `region_change` must not appear in the debug log for this.
+2. **Portrait and iPhone only.** Rotate the phone on Home, an editor, the Exporting screen and the Exported screen: nothing rotates. On an iPad, Memix runs as a phone app (compatibility mode).
+3. **Screen stays on.** Auto-Lock set to 30 s. (a) Record a voiceover for 45 s: the screen stays on, and locks 30 s after the take ends. (b) Start an export and leave the phone untouched: the screen stays on until Done or Cancel, then locks after 30 s. (c) Play the preview for 45 s: stays on; pause, and it locks after 30 s. Also press the side button mid-recording and mid-export, then wake the phone: no stuck "always on" afterwards (wait out Auto-Lock once more).
+4. **Safe areas.** On Home, both editors, Exporting and Exported: the top bar sits below the Dynamic Island, the tool bar and Primary buttons above the home indicator (fill runs under it), the status bar is light, and a trim drag that starts at the left edge still works. With the keyboard up (caption field) no extra bottom gap.
+5. **Swipe-back.** Pushed browse screens (Credits list, Templates detail, Sounds search results): an edge swipe pops with the interactive animation. Video editor, photo editor and Exporting: an edge swipe does nothing (also with a panel open), and the top-left close button leaves. If an edge swipe still pops an editor, the "latest handler wins" assumption in `SwipeBackLock` is wrong: report it.
+6. **Haptics.** A sound landing on the timeline, a trim hitting its limit, a long-press that lifts a clip, a finished export: each gives one tick, and no tick while recording. Say whether the success feedback at a sound landing feels too heavy against Android (the spec's fallback is a light impact).
+7. **Font cap.** Settings -> Accessibility -> Display & Text Size -> Larger Text on, slide to the maximum (AX5), then AX2: Home, the Region sheet (Hindi too), an editor tool bar and the Export sheet look the same at AX3 to AX5 as at AX2, and nothing is clipped at AX2.
+8. **Permission prompts.** With the phone set to Indonesian, then Hindi (per-app language is fine): the Photos add-only dialog, the microphone dialog and the tracking dialog show the translated text from `InfoPlist.strings` (the first two need P7-09a and P7-05a; the tracking one P7-08a2). No dialog asks for the full library or the camera.

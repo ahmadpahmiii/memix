@@ -11,6 +11,8 @@ kotlin {
         implementation(libs.kotlinx.serialization.json)
         implementation(project.dependencies.platform(libs.koin.bom))
         implementation(libs.koin.core)
+        // The iOS swipe-back lock registers a back handler (SwipeBackLock).
+        implementation(libs.jetbrains.navigationevent.compose)
     }
     sourceSets.androidMain.dependencies {
         implementation(libs.koin.android)

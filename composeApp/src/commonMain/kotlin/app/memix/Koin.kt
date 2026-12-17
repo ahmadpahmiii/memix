@@ -64,6 +64,7 @@ import app.memix.core.domain.project.SaveProjectUseCase
 import app.memix.core.domain.project.StartEditSessionUseCase
 import app.memix.core.domain.region.ConfirmRegionUseCase
 import app.memix.core.domain.region.GetRegionSetupUseCase
+import app.memix.core.domain.region.OpenLanguageSettingsUseCase
 import app.memix.core.domain.region.ObserveRegionUseCase
 import app.memix.core.domain.segmentation.RemoveBackgroundUseCase
 import app.memix.core.domain.segmentation.VideoCutOutUseCase
@@ -201,6 +202,7 @@ private val appModule = module {
     factoryOf(::ObserveRegionUseCase)
     factoryOf(::GetRegionSetupUseCase)
     factoryOf(::ConfirmRegionUseCase)
+    factoryOf(::OpenLanguageSettingsUseCase)
     // Consent, ads and the analytics switch (P5-01): one gate for the process, in the app's scope.
     single { ConsentGate(get(), get(), get(), get(), get(), get(appScope)) }
     factoryOf(::StartConsentUseCase)

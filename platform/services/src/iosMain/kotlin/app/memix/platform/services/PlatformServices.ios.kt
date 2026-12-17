@@ -87,14 +87,16 @@ private class IosDeviceRegion : DeviceRegion {
         NSLocale(localeIdentifier = language.code).displayNameForKey(NSLocaleCountryCode, regionCode) ?: regionCode
 }
 
-// TODO(P7-02): switch the app language on iOS. The Compose resources guide writes `AppleLanguages` to NSUserDefaults (a
-// restart may be needed on iOS, unverified); until then the app follows the phone and the Region sheet leaves the Language group out.
+// iOS changes one app's language in Settings -> Memix -> Language (listed by CFBundleLocalizations), and relaunches the app. Compose
+// resources read NSLocale.preferredLanguages, which carries that choice, so strings follow with no code; the Region sheet shows one
+// row that opens the Settings page instead of the language tiles.
 private class IosAppLanguageSwitch : AppLanguageSwitch {
     private val phoneTag = NSLocale.preferredLanguages.firstOrNull() as? String
     private val phoneLanguage = AppLanguage.languageSubtag(phoneTag)
 
     override val current: StateFlow<AppLanguage> = MutableStateFlow(AppLanguage.fromTag(phoneTag) ?: AppLanguage.Default)
     override val canChange: Boolean = false
+    override val changesInSystemSettings: Boolean = true
 
     override fun phoneLanguageCode(): String? = phoneLanguage
 
@@ -102,6 +104,8 @@ private class IosAppLanguageSwitch : AppLanguageSwitch {
         NSLocale(localeIdentifier = current.value.code).displayNameForKey(NSLocaleLanguageCode, code) ?: code
 
     override fun apply(language: AppLanguage) = Unit
+
+    override fun openSystemSettings() = openAppSettings()
 }
 
 // TODO(P7-08): Crashlytics breadcrumbs and non-fatals on iOS.

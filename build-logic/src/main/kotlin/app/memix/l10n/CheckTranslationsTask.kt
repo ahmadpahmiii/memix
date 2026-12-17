@@ -33,6 +33,8 @@ import javax.xml.parsers.DocumentBuilderFactory
  * 4. In Compose resources (`composeResources/`) a `%%` fails, because Compose prints both characters; write one `%`.
  *    In Android resources (`res/`) a lone `%` fails, because the formatter wants `%%`.
  *
+ * The iOS permission texts (`InfoPlist.strings`, five languages) follow the rules in [InfoPlistStringsCheck].
+ *
  * Every problem is listed before the build stops, so one run shows all of them.
  */
 @CacheableTask
@@ -41,6 +43,11 @@ abstract class CheckTranslationsTask : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val resourceFiles: ConfigurableFileCollection
+
+    /** Every iOS `InfoPlist.strings` (`iosApp/**/<language>.lproj`): the permission texts, checked by [InfoPlistStringsCheck]. */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val infoPlistFiles: ConfigurableFileCollection
 
     /** Repository root, to print short paths and to tell a resource set's module apart. */
     @get:Internal
@@ -62,6 +69,7 @@ abstract class CheckTranslationsTask : DefaultTask() {
         val problems = mutableListOf<String>()
         val sets = resourceFiles.files.groupBy { it.parentFile.parentFile }
         sets.forEach { (setDir, files) -> checkSet(root, setDir, files, allow, problems) }
+        InfoPlistStringsCheck.check(infoPlistFiles.files, root, allow, problems)
         if (problems.isNotEmpty()) {
             val shown = problems.take(MAX_LISTED)
             val more = if (problems.size > shown.size) "\n... and ${problems.size - shown.size} more." else ""
@@ -71,7 +79,7 @@ abstract class CheckTranslationsTask : DefaultTask() {
             )
         }
         stamp.get().asFile.apply { parentFile.mkdirs() }.writeText("ok\n")
-        logger.lifecycle("Translation check: ${sets.size} resource sets, ${LANGUAGES.size} languages, no problems.")
+        logger.lifecycle("Translation check: ${sets.size} resource sets and ${infoPlistFiles.files.size} iOS InfoPlist.strings files, ${LANGUAGES.size} languages, no problems.")
     }
 
     private fun checkSet(root: File, setDir: File, files: List<File>, allow: AllowList, problems: MutableList<String>) {

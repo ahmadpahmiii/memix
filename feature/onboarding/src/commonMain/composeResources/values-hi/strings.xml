@@ -11,4 +11,7 @@
     <string name="region_save">सेव करें</string>
     <string name="region_changed_a11y">क्षेत्र %1$s पर सेट हुआ</string>
     <string name="region_first_privacy">Memix अनाम उपयोग के आंकड़े इकट्ठा करता है। इन्हें बंद करने के लिए “Memix के बारे में” खोलें।</string>
+    <string name="region_language_settings">सेटिंग में बदलें</string>
+    <string name="region_language_settings_a11y">%1$s, सेटिंग में भाषा बदलें</string>
+    <string name="about_open_settings_a11y">सेटिंग में खोलें</string>
 </resources>

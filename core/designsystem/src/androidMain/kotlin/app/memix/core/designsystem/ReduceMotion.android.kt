@@ -8,3 +8,5 @@ import androidx.compose.ui.platform.LocalContext
 @Composable
 internal actual fun isReduceMotionEnabled(): Boolean =
     Settings.Global.getFloat(LocalContext.current.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
+internal actual val maxFontScale: Float = Float.POSITIVE_INFINITY
