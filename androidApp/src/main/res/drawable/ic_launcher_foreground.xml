@@ -1,10 +1,20 @@
-<!-- Placeholder until a Memix logo exists: the "M" of the Anton wordmark (antislop R-23). -->
+<!-- Memix launcher icon, foreground (P6-08). Concept A: a blue meme-sound pill with a waveform cut out, split by a slot for the white playhead.
+     Source of truth: design/icon/memix-icon.svg (same path data). Everything sits inside the 66 dp safe circle around (54,54).
+     Copy to androidApp/src/main/res/drawable/ic_launcher_foreground.xml (replaces the placeholder "M"). Colours are literal on purpose:
+     they are the brand artwork, not UI chrome (same as the old file). 2BB3F3 = primary, FFFFFF = selection. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:pathData="M38.41,74.00 L38.41,34.00 L50.59,34.00 L53.95,58.39 L57.30,34.00 L69.59,34.00 L69.59,74.00 L62.27,74.00 L62.27,45.18 L57.68,74.00 L50.50,74.00 L45.64,45.18 L45.64,74.00 Z"
-        android:fillColor="#FFF2F2F2" />
+        android:fillColor="#FF2BB3F3"
+        android:fillType="evenOdd"
+        android:pathData="M62,39 H36 A15,15 0 0 0 36,69 H62 Z M26,52 a2,2 0 0 1 4,0 v4 a2,2 0 0 1 -4,0 z M33,48 a2,2 0 0 1 4,0 v12 a2,2 0 0 1 -4,0 z M40,51 a2,2 0 0 1 4,0 v6 a2,2 0 0 1 -4,0 z M47,46 a2,2 0 0 1 4,0 v16 a2,2 0 0 1 -4,0 z M54,50 a2,2 0 0 1 4,0 v8 a2,2 0 0 1 -4,0 z M70,39 H72 A15,15 0 0 1 72,69 H70 Z M74,48 a2,2 0 0 1 4,0 v12 a2,2 0 0 1 -4,0 z M81,52 a2,2 0 0 1 4,0 v4 a2,2 0 0 1 -4,0 z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M64,29 H68 V79 a2,2 0 0 1 -4,0 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M61.5,29.5 a4.5,4.5 0 1 1 9,0 a4.5,4.5 0 1 1 -9,0 Z" />
 </vector>

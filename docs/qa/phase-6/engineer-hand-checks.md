@@ -104,6 +104,18 @@ Fill this table in this file (commit it), one line per measurement, with the pho
 
 Large trace files go in the owner's own storage, not the repo; record the file name only.
 
+## P6-08 · new launcher icon
+
+Sound pill and playhead (design/icon/README.md). Install the `benchmark` or debug build on a phone; one themed-icons check needs Android 13+.
+
+1. **Launcher at 48 dp.** Home screen and app drawer: a blue pill with a waveform, a white playhead through a dark slot, on a near-black tile. No old "M". Try the launcher's circle and squircle masks if it offers them; nothing is cut off.
+2. **App switcher** (recents card) and **Settings > Apps > Memix**: same icon, sharp.
+3. **Share sheet:** share a file to Memix's own entries if any appear, and the "Share" chooser's app row shows the icon.
+4. **Themed icons (Android 13+):** Settings > Wallpaper and style > Themed icons on. The icon turns one tint: pill, waveform holes and playhead still read; the playhead stays separate from the pill (if too thin, widen the slot, see the README).
+5. **Notification icon:** start an export and pull the shade. The status-bar icon is the white clip silhouette (`ic_notification_export`, its own vector, unchanged by this ticket).
+6. **Splash:** cold start. The app sets no splash icon (no `windowSplashScreenAnimatedIcon`), so Android 12+ draws the launcher icon on the system splash: check it shows the new icon on the dark background with no flash of the old one.
+7. Reference renders of the vectors: `docs/ux/reviews/P6-08/`.
+
 ## P6-09 · intake content rule (owner)
 
 No device needed; run from the repo root on any machine with Python 3.
