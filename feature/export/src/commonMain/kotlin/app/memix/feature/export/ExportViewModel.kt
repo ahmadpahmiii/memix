@@ -7,6 +7,7 @@ import app.memix.core.domain.ads.PrepareInterstitialUseCase
 import app.memix.core.domain.ads.ShowInterstitialAfterExportUseCase
 import app.memix.core.domain.project.videoLengthUs
 import app.memix.core.domain.share.ListShareOptionsUseCase
+import app.memix.core.domain.share.SaveToGalleryUseCase
 import app.memix.core.domain.share.ShareTarget
 import app.memix.core.domain.share.ShareToTargetUseCase
 import app.memix.core.domain.share.SharedFile
@@ -24,6 +25,7 @@ import app.memix.core.domain.video.exportSpaceNeededBytes
 import app.memix.core.domain.video.GetExportCapabilitiesUseCase
 import app.memix.core.domain.video.OpenResultPlayerUseCase
 import app.memix.core.domain.video.ResultPlayer
+import app.memix.core.domain.video.SavedTo
 import app.memix.core.domain.video.StartThumbnailsUseCase
 import app.memix.core.model.project.CanvasBackground
 import app.memix.core.model.project.FrameFit
@@ -46,11 +48,12 @@ class ExportViewModel(
     private val notificationPermission: ExportNotificationPermissionUseCase,
     listShareOptions: ListShareOptionsUseCase,
     shareToTarget: ShareToTargetUseCase,
+    private val saveToGallery: SaveToGalleryUseCase,
     private val startThumbnails: StartThumbnailsUseCase,
     private val openResultPlayer: OpenResultPlayerUseCase,
     private val showInterstitial: ShowInterstitialAfterExportUseCase,
     private val prepareInterstitial: PrepareInterstitialUseCase,
-) : MemixViewModel<ExportUiState, ExportIntent>(ExportUiState()) {
+) : MemixViewModel<ExportUiState, ExportIntent>(ExportUiState(keepsRunningWhenLeft = export.keepsRunningWhenLeft)) {
     private var askedPermission = false
     private var frameLoadedFor: String? = null
     private var resultPlayer: ResultPlayer? = null
@@ -75,7 +78,7 @@ class ExportViewModel(
             ExportIntent.Done -> leave(ExportExit.HOME)
             ExportIntent.MakeAnother -> leave(ExportExit.MAKE_ANOTHER)
             is ExportIntent.ShareTo -> shareResult(intent.target, intent.chooserTitle)
-            ExportIntent.RefreshShareTargets -> savedFile()?.let { shareRow.refresh(it, afterResume = true) }
+            ExportIntent.RefreshShareTargets -> refreshAfterResume()
             ExportIntent.ToggleResultPlayback -> resultPlayer?.togglePlayback()
             ExportIntent.LeftScreen -> resultPlayer?.pause()
             ExportIntent.TryAgain -> retry(lower = false)
@@ -128,7 +131,7 @@ class ExportViewModel(
         showResultPlayer(done.video.location)
         updateState {
             it.copy(
-                phase = ExportPhase.Exported(done.video.location, done.video.durationUs, done.job.choice.resolution.label),
+                phase = ExportPhase.Exported(done.video.location, done.video.durationUs, done.job.choice.resolution.label, done.video.savedTo),
                 stopSheetOpen = false,
             )
         }
@@ -185,6 +188,23 @@ class ExportViewModel(
         export.dismiss()
         // The phase stays, so the screen doesn't change its look while it slides away.
         updateState { it.copy(exit = exit) }
+    }
+
+    // Back in front: the share row asks the phone again. A file that is not in Photos yet (access was refused) is saved now, which is how coming back from
+    // Settings with access on turns the denied message into the normal pill (spec P7 adaptations, 2.1).
+    private fun refreshAfterResume() {
+        val exported = state.value.phase as? ExportPhase.Exported ?: return
+        val file = SharedFile(exported.location, VIDEO_MIME)
+        if (exported.savedTo != SavedTo.NOT_SAVED) return shareRow.refresh(file, afterResume = true)
+        viewModelScope.launch {
+            if (saveToGallery(file)) {
+                updateState { current ->
+                    val phase = current.phase as? ExportPhase.Exported
+                    if (phase == null) current else current.copy(phase = phase.copy(savedTo = SavedTo.PHOTOS))
+                }
+            }
+            shareRow.refresh(file, afterResume = true)
+        }
     }
 
     private fun shareResult(target: ShareTarget, chooserTitle: String) {
@@ -255,6 +275,8 @@ data class ExportUiState(
     val stopSheetOpen: Boolean = false,
     /** Ask for the notification permission now (once ever); the screen sends NotificationPermissionAsked. */
     val askNotificationPermission: Boolean = false,
+    /** False on iOS: leaving Memix pauses the export, and the screen says so instead of "you can leave". */
+    val keepsRunningWhenLeft: Boolean = true,
     /** The lower setting "Export at 720p" retries with. */
     val retryChoice: ExportChoice? = null,
     /** Plays the saved file on the Exported screen; null until the export is done. */
@@ -269,8 +291,8 @@ sealed interface ExportPhase {
     /** [percent] 0–100; [secondsLeft] once known. */
     data class Exporting(val percent: Int, val secondsLeft: Long?) : ExportPhase
 
-    /** In the gallery at [location], [durationUs] long, at [resolutionLabel] ("1080p"). */
-    data class Exported(val location: String, val durationUs: Long, val resolutionLabel: String) : ExportPhase
+    /** The file at [location], [durationUs] long, at [resolutionLabel] ("1080p"); [savedTo] says whether it reached the gallery (iOS: Photos may be refused). */
+    data class Exported(val location: String, val durationUs: Long, val resolutionLabel: String, val savedTo: SavedTo = SavedTo.GALLERY) : ExportPhase
 
     /**
      * Ended with [error]; [lowerResolution] ("720p") is offered after an encoder failure when the check allows one;

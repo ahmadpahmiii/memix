@@ -116,6 +116,7 @@ import app.memix.feature.stickerpack.StickerPackScreen
 import app.memix.feature.stickerpack.StickerPackViewModel
 import app.memix.platform.services.rememberWhatsAppPackLauncher
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import app.memix.feature.sounds.HomeSoundsToasts
 import app.memix.feature.sounds.PlaybackClock
@@ -152,6 +153,7 @@ import app.memix.platform.services.KeepScreenOnWhileWorking
 import app.memix.platform.services.SwipeBackLock
 import app.memix.platform.services.rememberMicrophoneAccess
 import app.memix.platform.services.rememberNotificationPermissionRequest
+import app.memix.platform.services.rememberOpenAppSettings
 import memix.composeapp.generated.resources.Res
 import memix.composeapp.generated.resources.nav_create
 import memix.composeapp.generated.resources.nav_drafts
@@ -165,6 +167,9 @@ import kotlin.uuid.Uuid
 import org.koin.core.parameter.parametersOf
 
 private const val DEBUG_TEMPLATES_LIST = "list"
+
+/** The play state of a result player that isn't open yet. */
+private val NotPlaying: StateFlow<Boolean> = MutableStateFlow(false)
 
 private val tabRoutes = listOf(HomeRoute, TemplatesRoute, SoundsRoute, DraftsRoute)
 
@@ -906,6 +911,7 @@ private fun ExportDestination(onExit: (ExportExit) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val notificationPermission = rememberNotificationPermissionRequest()
     val freeUpSpace = rememberFreeUpSpaceLauncher()
+    val openSettings = rememberOpenAppSettings()
     // After a full disk the storage screen opens; when none exists the button goes away.
     var canFreeUpSpace by remember { mutableStateOf(true) }
     ExportScreen(
@@ -914,11 +920,15 @@ private fun ExportDestination(onExit: (ExportExit) -> Unit) {
         resultSurface = { player, modifier -> VideoResultSurface(player, modifier) },
         requestNotificationPermission = notificationPermission::request,
         onFreeUpSpace = if (canFreeUpSpace) ({ neededBytes -> if (!freeUpSpace.launch(neededBytes)) canFreeUpSpace = false }) else null,
+        onOpenSettings = openSettings,
         onExit = onExit,
     )
     // The export pauses when the phone locks, and a stray edge swipe must not leave the screen mid-export (no effect on Android).
     val exporting = state.phase is ExportPhase.Exporting
     KeepScreenOnWhileWorking(exporting)
+    // The result plays with the phone kept awake, like the preview (spec iOS adaptations 1.3); no effect on Android.
+    val resultPlaying by (state.resultPlayer?.isPlaying ?: NotPlaying).collectAsStateWithLifecycle()
+    KeepScreenOnWhileWorking(resultPlaying)
     if (exporting) SwipeBackLock()
 }
 

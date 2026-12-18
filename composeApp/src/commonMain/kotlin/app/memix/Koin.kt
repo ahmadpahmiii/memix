@@ -84,6 +84,7 @@ import app.memix.core.domain.stickerpack.GetStickerPacksRowUseCase
 import app.memix.core.domain.stickerpack.ListStickerPacksUseCase
 import app.memix.core.domain.stickerpack.PrepareStickerPackUseCase
 import app.memix.core.domain.share.ListShareOptionsUseCase
+import app.memix.core.domain.share.SaveToGalleryUseCase
 import app.memix.core.domain.share.ShareToTargetUseCase
 import app.memix.core.domain.sound.GetSavedSoundIdsUseCase
 import app.memix.core.domain.sound.LoadStarterSoundsUseCase
@@ -356,6 +357,7 @@ private val appModule = module {
     factoryOf(::OpenResultPlayerUseCase)
     factoryOf(::ListShareOptionsUseCase)
     factoryOf(::ShareToTargetUseCase)
+    factoryOf(::SaveToGalleryUseCase)
     factoryOf(::EditorExport)
     // Video background removal (P4-13): the use case and the analytics, handed to the editor together.
     factoryOf(::VideoCutOutUseCase)

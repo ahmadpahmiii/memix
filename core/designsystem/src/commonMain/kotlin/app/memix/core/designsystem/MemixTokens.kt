@@ -166,4 +166,7 @@ object MemixMotion {
     const val durationSheet = 200
     const val durationScreen = 320
     const val durationBonk = 240
+
+    /** One sweep of the indeterminate progress bar (3 x [durationScreen]); linear, repeating. See `duration-indeterminate` in the design system. */
+    const val durationIndeterminate = 960
 }

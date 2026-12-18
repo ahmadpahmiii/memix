@@ -32,9 +32,7 @@ import app.memix.core.domain.sound.NetworkStatus
 import app.memix.core.domain.sound.SoundLibrary
 import app.memix.core.domain.stickerpack.WhatsAppStickers
 import app.memix.core.domain.video.AppExitReasons
-import app.memix.core.domain.video.ExportControls
 import app.memix.core.domain.video.ExportForeground
-import app.memix.core.domain.video.ExportNotice
 import app.memix.core.model.AppLanguage
 import kotlin.time.Duration
 import kotlinx.coroutines.Dispatchers
@@ -60,7 +58,7 @@ actual val platformServicesModule = module {
     single<MediaFiles> { IosMediaFiles(Dispatchers.Default, get()) }
     single<MediaInspector> { IosMediaInspector(Dispatchers.Default) }
     single<SoundLibrary> { BundledSoundLibrary(get(), get(), Dispatchers.Default) }
-    single<ExportForeground> { NoExportForeground() }
+    single<ExportForeground> { IosExportForeground(get()) }
     single<Sharer> { IosSharer() }
     single<PictureClipboard> { IosPictureClipboard() }
     single<AppExitReasons> { NoAppExitReasons() }
@@ -165,15 +163,6 @@ private class NoAds : Ads {
     override suspend fun awaitRewardedAd(loadWait: Duration): Boolean = false
 
     override suspend fun showRewarded(onRewardEarned: () -> Unit): RewardedOutcome = RewardedOutcome.NoFill
-}
-
-// TODO(P7-05): iOS exports run as a background task (beginBackgroundTask). Until then nothing exports on iOS.
-private class NoExportForeground : ExportForeground {
-    override fun start(controls: ExportControls): Boolean = false
-
-    override fun showProgress(percent: Int, secondsLeft: Long?) = Unit
-
-    override fun finish(notice: ExportNotice?) = Unit
 }
 
 private class NoAppExitReasons : AppExitReasons {

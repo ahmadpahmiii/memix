@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -25,6 +26,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.LayoutDirection
 import app.memix.core.designsystem.MemixColors
 import app.memix.core.designsystem.MemixMotion
+import app.memix.core.designsystem.MemixShapes
 import app.memix.core.designsystem.MemixSize
 import app.memix.core.designsystem.MemixTheme
 
@@ -37,7 +39,7 @@ import app.memix.core.designsystem.MemixTheme
  * 10 times a second.
  *
  * [IndeterminateProgressBar] is the one exception to "nothing moves on its own": for a wait that has no progress to report (an iCloud video
- * downloading before its copy starts, P7-08a1), always with the count in text beside it.
+ * downloading before its copy starts, P7-08a1), always with a text label beside it.
  */
 @Composable
 fun ProgressBar(progress: Float, stateDescription: String, modifier: Modifier = Modifier) {
@@ -65,17 +67,17 @@ fun ProgressBar(progress: Float, stateDescription: String, modifier: Modifier = 
 }
 
 /**
- * A wait with nothing to measure: a `primary` segment, a third of the rail, sweeps along the `hairline` rail and back (a sweep takes three
- * `duration-screen` steps; the design system has no token for it yet). With reduce motion it stands still at the start. [stateDescription] is what a
- * screen reader says, for example "Adding your media".
+ * A wait with nothing to measure: a `primary` segment, 40% of the rail wide, travels from off the left end to off the right end of the `hairline` rail
+ * (clipped to it) every `duration-indeterminate`, linear, and starts again. With reduce motion it stands still, centered. [stateDescription] is what a
+ * screen reader says, for example "Adding your media". The one exception to "nothing moves on its own" (docs/DESIGN_SYSTEM.md, Progress): only beside a
+ * text label, only where the total cannot be counted.
  */
 @Composable
 fun IndeterminateProgressBar(stateDescription: String, modifier: Modifier = Modifier) {
-    val reduceMotion = MemixTheme.reduceMotion
-    val sweep = if (reduceMotion) null else rememberInfiniteTransition(label = "wait").animateFloat(
+    val sweep = if (MemixTheme.reduceMotion) null else rememberInfiniteTransition(label = "wait").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(MemixMotion.durationScreen * SWEEP_STEPS, easing = LinearEasing), RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(tween(MemixMotion.durationIndeterminate, easing = LinearEasing), RepeatMode.Restart),
         label = "sweep",
     )
     Box(
@@ -86,17 +88,18 @@ fun IndeterminateProgressBar(stateDescription: String, modifier: Modifier = Modi
                 progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
                 this.stateDescription = stateDescription
             }
+            .clip(MemixShapes.radiusFull)
             // The sweep position is read while drawing, so it redraws without recomposing.
             .drawBehind {
                 val radius = CornerRadius(size.height / 2)
                 drawRoundRect(MemixColors.hairline, cornerRadius = radius)
                 val segmentWidth = size.width * SEGMENT_SHARE
-                val start = (size.width - segmentWidth) * (sweep?.value ?: 0f)
+                // Reduce motion: centered. Moving: from fully off the left end to fully off the right end.
+                val start = if (sweep == null) (size.width - segmentWidth) / 2 else -segmentWidth + (size.width + segmentWidth) * sweep.value
                 val left = if (layoutDirection == LayoutDirection.Rtl) size.width - segmentWidth - start else start
                 drawRoundRect(MemixColors.primary, Offset(left, 0f), Size(segmentWidth, size.height), radius)
             },
     )
 }
 
-private const val SWEEP_STEPS = 3
-private const val SEGMENT_SHARE = 1f / 3f
+private const val SEGMENT_SHARE = 0.4f

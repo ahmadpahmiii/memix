@@ -9,14 +9,11 @@ import app.memix.core.domain.mysound.SoundConversion
 import app.memix.core.domain.mysound.SoundImporter
 import app.memix.core.domain.mysound.SoundProbe
 import app.memix.core.domain.sound.SoundPlayer
-import app.memix.core.domain.template.TemplatePreviewPlayer
 import app.memix.core.domain.template.TemplatePreviewPlayers
-import app.memix.core.domain.template.TemplatePreviewState
 import app.memix.core.domain.text.CaptionBlockSize
 import app.memix.core.domain.text.CaptionMeasurer
 import app.memix.core.domain.video.AudioPeaks
 import app.memix.core.domain.video.ExportCapabilities
-import app.memix.core.domain.video.ExportError
 import app.memix.core.domain.video.ExportOutcome
 import app.memix.core.domain.video.ExportSettings
 import app.memix.core.domain.video.PreviewSession
@@ -33,46 +30,34 @@ import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
+import app.memix.engine.video.reverse.IosReversedCopies
 import app.memix.core.ui.scene.NoSceneCaptions
 import app.memix.core.ui.scene.SceneCaptions
 import kotlin.math.ceil
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import org.koin.dsl.module
 
 actual val videoEngineModule = module {
-    single<VideoEngine> { IosVideoEngine(get()) }
+    single { IosReversedCopies(get()) }
+    // The mark's font comes from the caption fonts the composition root reads from the design system's resources (CaptionFontSource).
+    single { IosWatermark(get(), get()) }
+    single { IosExporter(get(), get(), get(), get(), get()) }
+    single<VideoEngine> { IosVideoEngine(get(), get(), get()) }
     single<CaptionMeasurer> { EstimatedCaptionMeasurer }
     single<SoundImporter> { UnavailableSoundImporter }
-    single<TemplatePreviewPlayers> { UnavailableTemplatePreviewPlayers }
+    single<TemplatePreviewPlayers> { IosTemplatePreviewPlayers(get()) }
     single<VoiceRecorder> { UnavailableVoiceRecorder }
     // TODO(P7-04): draw photo text layers with the same Core Text layout; nothing draws captions on iOS until then.
     single<SceneCaptions> { NoSceneCaptions }
 }
 
-// TODO(P7-05): AVPlayer over the cached preview file, muted, three plays. Until then the Template screen keeps the poster and says the preview needs the internet.
-private object UnavailableTemplatePreviewPlayers : TemplatePreviewPlayers {
-    override fun open(url: String, startPlaying: Boolean, startPositionMs: Long): TemplatePreviewPlayer = object : TemplatePreviewPlayer {
-        override val state: StateFlow<TemplatePreviewState> = MutableStateFlow(TemplatePreviewState(failed = true))
-
-        override fun togglePlayback() = Unit
-        override fun pause() = Unit
-        override fun toggleMuted() = Unit
-        override fun positionMs(): Long = 0L
-        override fun close() = Unit
-    }
-}
-
-// TODO(P7-05): AVAudioEngine input tap into an AAC AVAssetWriter, timestamped with the same monotonic clock as the AVPlayer's. Until then recording says it failed.
+// TODO(P7-06a): AVAudioEngine input tap into an AAC AVAssetWriter, timestamped with the same monotonic clock as the AVPlayer's. Until then recording says it failed.
 private object UnavailableVoiceRecorder : VoiceRecorder {
     override fun route() = VoiceRoute.PHONE_SPEAKER
 
     override suspend fun open(destination: String) = VoiceOpening.Failed
 }
 
-// TODO(P7-05): AVAssetExportSession with the Apple M4A preset reads the pick and writes the .m4a (P3-07). Until then every import says the file is not supported.
+// TODO(P7-06a): AVAssetExportSession with the Apple M4A preset reads the pick and writes the .m4a (P3-07). Until then every import says the file is not supported.
 private object UnavailableSoundImporter : SoundImporter {
     override suspend fun probe(origin: MediaOrigin, source: MySoundSource) = SoundProbe(null, null, null, MySoundFailure.UNSUPPORTED)
 
@@ -103,42 +88,34 @@ private object EstimatedCaptionMeasurer : CaptionMeasurer {
     private const val LINE_HEIGHT = 1.2f
 }
 
-// TODO(P7-05): export with AVMutableComposition and AVAssetWriter, built from the same CompositionPlan as Android.
 // TODO(P7-06a): render AudioEffects from the same spec in AVAudioMix and the composition: fades as volume ramps, speed with scaleTimeRange,
 // pitch with AVAudioUnitTimePitch (offline for the export), in the order of AudioEffectsCatalog.CHAIN_ORDER. Until then no sound plays on iOS at all.
 // TODO(P7-06): the P3-09b stages read the same specs (VoiceRecipes, AudioEffects.bassFilter and echoSpec, AudioEffectsCatalog.distortionGain):
 // the pure kernels in engine/video/commonMain/.../audio (BiquadFilter, SoftClip, RingModulator, EchoLine, PeakLimiter) are shared Kotlin, to be
 // run in an AVAudioEngine tap or an offline render; the echo's tail (AudioEffects.tailUs, planned as SoundClip.tailUs) extends the item with silence.
-private class IosVideoEngine(private val logger: Logger) : VideoEngine {
+private class IosVideoEngine(
+    private val logger: Logger,
+    private val exporter: IosExporter,
+    private val reversedCopies: IosReversedCopies,
+) : VideoEngine {
+    // P7-05a: AVAssetReader and AVAssetWriter over the same composition the preview plays, then a copy into Photos (TECHNICAL_DESIGN -> iOS export).
     override suspend fun export(project: Project, settings: ExportSettings, onProgress: (Float) -> Unit): ExportOutcome =
-        ExportOutcome.Failed(ExportError.UNKNOWN)
+        exporter.export(project, settings, onProgress)
 
-    // TODO(P7-05): AVAssetExportSession presets and VTCopySupportedPropertyDictionary. Until then nothing is possible, and
-    // the sheet explains (spec P1-12 → No resolution possible).
-    override suspend fun exportCapabilities(canvasSize: PixelSize): ExportCapabilities = ExportCapabilities(emptyMap(), emptySet())
+    override suspend fun exportCapabilities(canvasSize: PixelSize): ExportCapabilities = IosExportCapabilities.forCanvas(canvasSize)
 
-    // TODO(P7-05): Photos placeholders. Nothing is written yet.
-    override suspend fun discardUnfinishedExports() = Unit
+    override suspend fun discardUnfinishedExports() = exporter.discardAll()
 
     // P7-03a: an AVPlayer over an AVMutableComposition built from the shared CompositionPlan (TECHNICAL_DESIGN -> Video engine, iOS).
-    override fun createPreview(project: Project): PreviewSession = IosPreviewSession(project, logger)
+    override fun createPreview(project: Project): PreviewSession = IosPreviewSession(project, logger, reversedCopies = reversedCopies)
 
     // P7-03c: AVAssetImageGenerator frames and ImageIO photos, one square JPEG tile each (TECHNICAL_DESIGN -> Video engine, iOS).
     override fun openThumbnails(): ThumbnailReader = IosThumbnailReader(logger)
 
-    // TODO(P7-03): decode the sound with AVAssetReader into the same peaks (AudioPeaks, 100 a second). Until then no waveform shows.
+    // TODO(P7-06a): decode the sound with AVAssetReader into the same peaks (AudioPeaks, 100 a second). Until then no waveform shows.
     override suspend fun waveform(source: MediaRef): Outcome<AudioPeaks> = Outcome.Failure(AppError.Unexpected(UnsupportedOperationException("no waveform on iOS yet")))
 
     override fun openSoundPlayer(): SoundPlayer = IosSoundPlayer(logger)
 
-    // TODO(P7-05): AVPlayer on the exported file.
-    override fun openResultPlayer(location: String): ResultPlayer = SilentResultPlayer()
-}
-
-private class SilentResultPlayer : ResultPlayer {
-    override val isPlaying: StateFlow<Boolean> = MutableStateFlow(false)
-
-    override fun togglePlayback() = Unit
-    override fun pause() = Unit
-    override fun close() = Unit
+    override fun openResultPlayer(location: String): ResultPlayer = IosResultPlayer(location, logger)
 }

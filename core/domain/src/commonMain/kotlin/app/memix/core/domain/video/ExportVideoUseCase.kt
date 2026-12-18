@@ -40,6 +40,9 @@ class ExportVideoUseCase(
 ) {
     private val mutableState = MutableStateFlow<ExportJobState>(ExportJobState.Idle)
 
+    /** False when leaving Memix pauses the export (iOS); the Exporting screen words its hint from it. */
+    val keepsRunningWhenLeft: Boolean get() = foreground.keepsRunningWhenLeft
+
     /** The export now, or how the last one ended until [dismiss]. */
     val state: StateFlow<ExportJobState> = mutableState.asStateFlow()
 

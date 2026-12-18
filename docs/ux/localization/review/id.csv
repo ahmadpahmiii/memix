@@ -451,6 +451,11 @@ photo_export_saved,Export and result screens,P2-08-photo-export,Saved to your ga
 photo_export_result_a11y,Export and result screens,P2-08-photo-export,Your exported picture,Gambar yang kamu ekspor,30,23,"Spec note: Result image description (not a control) | Spoken by the screen reader, not shown",docs/ux/reviews/P2-08/
 a11y_gif_pause,Export and result screens,P4-12-stickers-in-video,Pause,Jeda,12,4,"Spec note: Custom action on the Exported GIF result (reuse the shipped Pause word) | Spoken by the screen reader, not shown",docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
 a11y_gif_play,Export and result screens,,Play,Putar,,5,"Spoken by the screen reader, not shown",
+export_saved_ios,Export and result screens,P7-ios-adaptations,Saved to Photos · %1$s · %2$s,Tersimpan di Foto · %1$s · %2$s,50,31,,
+export_photos_denied,Export and result screens,P7-ios-adaptations,"Memix can't save to Photos. Allow it in Settings, or share the video from here.","Memix tidak bisa menyimpan ke Foto. Izinkan di Pengaturan, atau bagikan video dari sini.",100,88,,
+export_leave_ok_ios,Export and result screens,P7-ios-adaptations,"Keep Memix open while it exports. If you leave, it pauses until you come back.","Biarkan Memix terbuka saat ekspor. Jika kamu keluar, ekspor berhenti sementara sampai kamu kembali.",100,99,,
+export_fail_system_ios,Export and result screens,P7-ios-adaptations,Export was interrupted. Your draft is safe. Try again.,Ekspor terhenti. Draftmu aman. Coba lagi.,80,41,,
+export_open_settings,Export and result screens,,Open settings,Buka pengaturan,,15,,
 import_title,Adding media,P1-02-gallery-picker,Adding your media,Menambahkan media kamu,28,22,"Spec note: ""Media"" means videos and photos. If the word sounds stiff, say ""videos and photos"" within budget.",
 import_count,Adding media,P1-02-gallery-picker,%1$d of %2$d,%1$d dari %2$d,16,14,"Spec note: %1$d = the item being added now, %2$d = the total",
 import_time_left_seconds[one],Adding media,P1-02-gallery-picker,About %1$d second left,Sekitar %1$d detik lagi,30,23,Spec note: Plural resource,

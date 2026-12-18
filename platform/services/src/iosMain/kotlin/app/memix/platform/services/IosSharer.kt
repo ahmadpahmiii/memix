@@ -52,6 +52,13 @@ internal class IosSharer : Sharer {
 
     override suspend fun galleryTile(): ShareTarget? = ShareTarget.PHOTOS.takeUnless { PhotosSaver.isRefused() }
 
+    override suspend fun requestGalleryAccess(): Boolean = PhotosSaver.requestAccess()
+
+    override suspend fun saveToGallery(file: SharedFile): Boolean {
+        val url = fileUrlOf(file.location) ?: return file.location.startsWith("ph://")
+        return PhotosSaver.save(url, isVideo = file.mimeType.startsWith("video/"))
+    }
+
     override suspend fun open(target: ShareTarget, file: SharedFile, chooserTitle: String): Boolean =
         openWithResult(target, file, chooserTitle) == ShareOpenResult.OPENED
 

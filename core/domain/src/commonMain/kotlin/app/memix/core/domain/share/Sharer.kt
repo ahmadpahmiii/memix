@@ -26,6 +26,15 @@ interface Sharer {
      * (iOS, Photos refused), so the row offers More only.
      */
     suspend fun galleryTile(): ShareTarget? = ShareTarget.GALLERY
+
+    /**
+     * Asks for the permission that saving to the gallery needs, when it is still undecided (iOS: Photos add-only, the system dialog); true when saving is allowed.
+     * Android's export writes into the gallery itself and needs none.
+     */
+    suspend fun requestGalleryAccess(): Boolean = true
+
+    /** Puts [file] in the phone's gallery when the export did not (iOS: Photos). True when it is there; a file is never saved twice. Android: always true. */
+    suspend fun saveToGallery(file: SharedFile): Boolean = true
 }
 
 /** How a tap on a tile ended. */
@@ -52,4 +61,9 @@ class ShareToTargetUseCase(private val sharer: Sharer, private val analytics: An
         if (result == ShareOpenResult.OPENED) analytics.log(AnalyticsEvent.ShareTarget(target.analyticsValue))
         return result
     }
+}
+
+/** Saves an export to the phone's gallery again, for the Exported screen when the user comes back from Settings with access on (iOS, spec P7 adaptations, 2.1). */
+class SaveToGalleryUseCase(private val sharer: Sharer) {
+    suspend operator fun invoke(file: SharedFile): Boolean = sharer.saveToGallery(file)
 }

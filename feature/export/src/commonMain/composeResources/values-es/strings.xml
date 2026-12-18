@@ -53,4 +53,10 @@
     <!-- P4-12b: the Exported screen's saved GIF is one button; its spoken action is Pause while it plays and Play while it is paused. -->
     <string name="a11y_gif_pause">Pausar</string>
     <string name="a11y_gif_play">Reproducir</string>
+    <!-- P7-05a: the iOS Exporting and Exported screens (spec P7-ios-adaptations 2.1 and 5) -->
+    <string name="export_saved_ios">Guardado en Fotos · %1$s · %2$s</string>
+    <string name="export_photos_denied">Memix no puede guardar en Fotos. Permítelo en Ajustes o comparte el video desde aquí.</string>
+    <string name="export_leave_ok_ios">Mantén Memix abierto mientras exporta. Si sales, se pausa hasta que vuelvas.</string>
+    <string name="export_fail_system_ios">La exportación se interrumpió. Tu borrador está a salvo. Inténtalo de nuevo.</string>
+    <string name="export_open_settings">Abrir configuración</string>
 </resources>

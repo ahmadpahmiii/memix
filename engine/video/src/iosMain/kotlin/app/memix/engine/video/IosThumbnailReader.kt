@@ -57,8 +57,9 @@ private const val LAST_FRAME_MARGIN_US = 40_000L
  * releases every `CGImage` it made, so a long scroll keeps memory flat. Closing or evicting a generator cancels its requests, but the object itself is released
  * when the garbage collector next runs, not at once.
  *
- * `copyCGImageAtTime` is the synchronous call (deprecated since iOS 16, still supported); it suits a serial worker. TODO(P7-05a): the async image API
- * with the other async load calls.
+ * `copyCGImageAtTime` is the synchronous call (deprecated since iOS 16, still supported); it suits this serial background worker, which is never the main
+ * thread. P7-05a looked at the asynchronous image call (iOS 16's `generateCGImageAsynchronouslyForTime`): Kotlin/Native's AVFoundation bindings don't expose it, and
+ * the older multi-time call hands a result to another thread, which would break the per-call autorelease pool and the `CGImage` release below. Kept on purpose.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class, ExperimentalCoroutinesApi::class)
 internal class IosThumbnailReader(private val logger: Logger) : ThumbnailReader {

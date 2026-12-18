@@ -53,6 +53,12 @@ data class UnfinishedExport(val projectId: String, val percent: Int)
  */
 interface ExportForeground {
     /**
+     * True when the export goes on while the user is in another app (Android: the foreground service). False on iOS, which gives a
+     * backgrounded app seconds: the export pauses when Memix is left and continues on return (spec P7 adaptations, 5), and the screen says so.
+     */
+    val keepsRunningWhenLeft: Boolean get() = true
+
+    /**
      * Starts keeping the export alive, from the user's tap while the app is visible. [controls] receive the
      * notification's Cancel and Android's own stop. False when Android refused (the export doesn't start then).
      */

@@ -53,4 +53,10 @@
     <!-- P4-12b: the Exported screen's saved GIF is one button; its spoken action is Pause while it plays and Play while it is paused. -->
     <string name="a11y_gif_pause">रोकें</string>
     <string name="a11y_gif_play">चलाएं</string>
+    <!-- P7-05a: the iOS Exporting and Exported screens (spec P7-ios-adaptations 2.1 and 5) -->
+    <string name="export_saved_ios">फ़ोटो में सेव हुआ · %1$s · %2$s</string>
+    <string name="export_photos_denied">Memix फ़ोटो में सेव नहीं कर सकता। सेटिंग में अनुमति दें, या यहीं से वीडियो शेयर करें।</string>
+    <string name="export_leave_ok_ios">एक्सपोर्ट के दौरान Memix खुला रखें। बाहर जाने पर वह रुक जाता है और लौटने पर फिर चलता है।</string>
+    <string name="export_fail_system_ios">एक्सपोर्ट बीच में रुक गया। आपका ड्राफ़्ट सुरक्षित है। फिर कोशिश करें।</string>
+    <string name="export_open_settings">सेटिंग खोलें</string>
 </resources>

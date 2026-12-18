@@ -54,7 +54,21 @@ data class ExportedVideo(
     val hasAudio: Boolean,
     /** The encoder's average video bitrate, bits per second, when it reported one (for the estimate log). */
     val averageVideoBitrateBps: Int? = null,
+    /** Where the file was put for the user. Android's engine writes straight into the gallery; iOS saves to Photos after the file is complete. */
+    val savedTo: SavedTo = SavedTo.GALLERY,
 )
+
+/** Where a finished export is, besides Memix's own file (spec P7 adaptations, 2.1). */
+enum class SavedTo {
+    /** The phone's gallery (Android's "Saved to your gallery"). */
+    GALLERY,
+
+    /** Photos (iOS, add-only access). */
+    PHOTOS,
+
+    /** Nowhere yet: iOS Photos access is refused; the file only exists inside Memix and can be shared from there. */
+    NOT_SAVED,
+}
 
 /** What [VideoEngine.export] ends with. */
 sealed interface ExportOutcome {

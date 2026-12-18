@@ -455,6 +455,11 @@ photo_export_saved,Export and result screens,P2-08-photo-export,Saved to your ga
 photo_export_result_a11y,Export and result screens,P2-08-photo-export,Your exported picture,Sua imagem exportada,30,20,"Spec note: Result image description (not a control) | Spoken by the screen reader, not shown",docs/ux/reviews/P2-08/
 a11y_gif_pause,Export and result screens,P4-12-stickers-in-video,Pause,Pausar,12,6,"Spec note: Custom action on the Exported GIF result (reuse the shipped Pause word) | Spoken by the screen reader, not shown",docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
 a11y_gif_play,Export and result screens,,Play,Reproduzir,,10,"Spoken by the screen reader, not shown",
+export_saved_ios,Export and result screens,P7-ios-adaptations,Saved to Photos · %1$s · %2$s,Salvo em Fotos · %1$s · %2$s,50,28,,
+export_photos_denied,Export and result screens,P7-ios-adaptations,"Memix can't save to Photos. Allow it in Settings, or share the video from here.",O Memix não pode salvar em Fotos. Permita em Ajustes ou compartilhe o vídeo daqui.,100,82,,
+export_leave_ok_ios,Export and result screens,P7-ios-adaptations,"Keep Memix open while it exports. If you leave, it pauses until you come back.","Mantenha o Memix aberto durante a exportação. Se você sair, ela pausa até você voltar.",100,86,,
+export_fail_system_ios,Export and result screens,P7-ios-adaptations,Export was interrupted. Your draft is safe. Try again.,A exportação foi interrompida. Seu rascunho está seguro. Tente de novo.,80,71,,
+export_open_settings,Export and result screens,,Open settings,Abrir configurações,,19,,
 import_title,Adding media,P1-02-gallery-picker,Adding your media,Adicionando sua mídia,28,21,"Spec note: ""Media"" means videos and photos. If the word sounds stiff, say ""videos and photos"" within budget.",
 import_count,Adding media,P1-02-gallery-picker,%1$d of %2$d,%1$d de %2$d,16,12,"Spec note: %1$d = the item being added now, %2$d = the total",
 import_time_left_seconds[one],Adding media,P1-02-gallery-picker,About %1$d second left,Falta cerca de %1$d segundo,30,27,Spec note: Plural resource,

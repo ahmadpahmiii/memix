@@ -455,6 +455,11 @@ photo_export_saved,Export and result screens,P2-08-photo-export,Saved to your ga
 photo_export_result_a11y,Export and result screens,P2-08-photo-export,Your exported picture,आपकी एक्सपोर्ट की हुई तस्वीर,30,28,"Spec note: Result image description (not a control) | Spoken by the screen reader, not shown",docs/ux/reviews/P2-08/
 a11y_gif_pause,Export and result screens,P4-12-stickers-in-video,Pause,रोकें,12,5,"Spec note: Custom action on the Exported GIF result (reuse the shipped Pause word) | Spoken by the screen reader, not shown",docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
 a11y_gif_play,Export and result screens,,Play,चलाएं,,5,"Spoken by the screen reader, not shown",
+export_saved_ios,Export and result screens,P7-ios-adaptations,Saved to Photos · %1$s · %2$s,फ़ोटो में सेव हुआ · %1$s · %2$s,50,31,,
+export_photos_denied,Export and result screens,P7-ios-adaptations,"Memix can't save to Photos. Allow it in Settings, or share the video from here.","Memix फ़ोटो में सेव नहीं कर सकता। सेटिंग में अनुमति दें, या यहीं से वीडियो शेयर करें।",100,85,,
+export_leave_ok_ios,Export and result screens,P7-ios-adaptations,"Keep Memix open while it exports. If you leave, it pauses until you come back.",एक्सपोर्ट के दौरान Memix खुला रखें। बाहर जाने पर वह रुक जाता है और लौटने पर फिर चलता है।,100,88,,
+export_fail_system_ios,Export and result screens,P7-ios-adaptations,Export was interrupted. Your draft is safe. Try again.,एक्सपोर्ट बीच में रुक गया। आपका ड्राफ़्ट सुरक्षित है। फिर कोशिश करें।,80,69,,
+export_open_settings,Export and result screens,,Open settings,सेटिंग खोलें,,12,,
 import_title,Adding media,P1-02-gallery-picker,Adding your media,आपकी मीडिया जोड़ी जा रही है,28,27,"Spec note: ""Media"" means videos and photos. If the word sounds stiff, say ""videos and photos"" within budget.",
 import_count,Adding media,P1-02-gallery-picker,%1$d of %2$d,%2$d में से %1$d,16,16,"Spec note: %1$d = the item being added now, %2$d = the total",
 import_time_left_seconds[one],Adding media,P1-02-gallery-picker,About %1$d second left,लगभग %1$d सेकंड बाकी,30,20,Spec note: Plural resource,

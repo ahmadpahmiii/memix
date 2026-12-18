@@ -32,6 +32,9 @@ internal object PhotosSaver {
     private val savedFiles = mutableSetOf<String>()
     private val savesInFlight = mutableMapOf<String, CompletableDeferred<Boolean>>()
 
+    /** Asks for add-only access when still undecided (the system dialog, the first time only); true when saving is allowed. Waits for the user's answer. */
+    suspend fun requestAccess(): Boolean = isAllowed(requestIfUndecided())
+
     /** Saves the video or photo at [file] to Photos, asking for access first if undecided. False when access is refused or the system can't save it. Saves a file once. */
     suspend fun save(file: NSURL, isVideo: Boolean): Boolean {
         val key = file.absoluteString ?: return false

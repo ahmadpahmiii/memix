@@ -5,6 +5,13 @@ import app.memix.core.domain.video.PreviewPlayback
 import app.memix.core.domain.video.PreviewSession
 import app.memix.core.domain.project.videoLengthUs
 import app.memix.core.domain.video.PreviewStatus
+import app.memix.core.domain.video.ReverseFailure
+import app.memix.engine.video.reverse.CopyOutcome
+import app.memix.engine.video.reverse.IosReversedCopies
+import app.memix.engine.video.reverse.ReversalKey
+import app.memix.engine.video.reverse.reversalKeys
+import app.memix.engine.video.reverse.reversedItems
+import app.memix.engine.video.reverse.withReversedClips
 import app.memix.core.domain.voiceover.ClockSample
 import app.memix.core.model.project.ChromaKey
 import app.memix.core.model.project.ClipLook
@@ -56,6 +63,7 @@ private const val ITEM_WATCH_INTERVAL_MS = 100L
 
 /** While the timeline is dragged, a seek may land on a frame this far from the asked time (the nearest one that decodes fast), like Android's scrubbing mode. */
 private const val SCRUB_TOLERANCE_US = 500_000L
+private const val PERCENT = 100
 
 /**
  * The iOS [PreviewSession]: an `AVPlayer` over the `AVMutableComposition` that [AvCompositionBuilder] makes from the shared [CompositionPlan], drawn by the
@@ -73,6 +81,7 @@ private const val SCRUB_TOLERANCE_US = 500_000L
 internal class IosPreviewSession(
     project: Project,
     private val logger: Logger,
+    private val reversedCopies: IosReversedCopies,
     private val framing: VideoCompositionFactory = FitFillFraming,
 ) : PreviewSession {
     /** What the surface draws. */
@@ -88,6 +97,9 @@ internal class IosPreviewSession(
     private var shownPlan: CompositionPlan? = null
     private var shownItem: AVPlayerItem? = null
     private var buildJob: Job? = null
+    private var copyJob: Job? = null
+    private var copyingKeys: Set<ReversalKey> = emptySet()
+    private val failedCopies = HashMap<ReversalKey, CopyOutcome.Failed>()
     private var itemWatch: Job? = null
     private var timeObserver: Any? = null
     private var endObserver: NSObjectProtocol? = null
@@ -168,6 +180,7 @@ internal class IosPreviewSession(
         if (closed) return
         closed = true
         scope.cancel()
+        copyJob = null
         positionSink.publishing = false
         timeObserver?.let { player.removeTimeObserver(it) }
         timeObserver = null
@@ -214,12 +227,52 @@ internal class IosPreviewSession(
         }
     }
 
+    // A reversed clip plays black and silent until its copy is made (spec P4-10 shows its first frame on Android; photos and stills are drawn by P7-04a1 here),
+    // and the preview is rebuilt when the copies are ready. Copies are made one at a time, off the main thread; the ones already being made keep going
+    // through an edit that doesn't change which ranges are needed.
+    private fun makeMissingCopies(missing: Set<ReversalKey>, items: List<Pair<String, ReversalKey>>) {
+        val wanted = missing - failedCopies.keys
+        if (wanted == copyingKeys) return
+        copyJob?.cancel()
+        copyingKeys = wanted
+        if (wanted.isEmpty()) {
+            copyJob = null
+            publish { it.copy(reversePercent = null, reverseFailures = failuresOf(items)) }
+            return
+        }
+        copyJob = scope.launch {
+            val keys = wanted.toList()
+            for ((index, key) in keys.withIndex()) {
+                val outcome = reversedCopies.make(key) { fraction -> publishReversePercent(((index + fraction) / keys.size * PERCENT).toInt()) }
+                if (outcome is CopyOutcome.Failed) failedCopies[key] = outcome
+            }
+            copyingKeys = emptySet()
+            publish { it.copy(reversePercent = null, reverseFailures = failuresOf(items)) }
+            // The copies are on disk now: the same project builds again, this time with them.
+            startBuild(currentProject)
+        }
+    }
+
+    private fun failuresOf(items: List<Pair<String, ReversalKey>>): List<ReverseFailure> =
+        items.mapNotNull { (itemId, key) -> failedCopies[key]?.let { ReverseFailure(itemId, it.noSpace, it.tooLong) } }
+
+    private fun publishReversePercent(percent: Int) = publish { if (it.reversePercent == percent) it else it.copy(reversePercent = percent) }
+
     // Runs on a background thread: reads the media files.
-    private fun prepare(project: Project, previousPlan: CompositionPlan?): Prepared = try {
+    private suspend fun prepare(project: Project, previousPlan: CompositionPlan?): Prepared = try {
         when (val planned = CompositionPlanner.plan(project, keepSilentItems = true)) {
             is PlanResult.Unplayable -> Prepared.Failed("the project can't be played: ${planned.problem}")
             // An edit the plan doesn't see (beat markers, a rename) needs no new composition.
-            is PlanResult.Ready -> if (planned.plan == previousPlan) Prepared.Unchanged else Prepared.Ready(planned.plan, AvCompositionBuilder(planned.plan, framing).build())
+            is PlanResult.Ready -> {
+                val keys = planned.plan.reversalKeys()
+                val pieces = keys.associateWith { reversedCopies.readyCopy(it) }
+                val plan = planned.plan.withReversedClips { pieces[it] }
+                if (plan == previousPlan) {
+                    Prepared.Unchanged(keys.filterTo(HashSet()) { pieces[it] == null }, planned.plan.reversedItems())
+                } else {
+                    Prepared.Ready(plan, AvCompositionBuilder(plan, framing).build(), keys.filterTo(HashSet()) { pieces[it] == null }, planned.plan.reversedItems())
+                }
+            }
         }
     } catch (e: CancellationException) {
         throw e
@@ -231,12 +284,18 @@ internal class IosPreviewSession(
     private fun show(prepared: Prepared) {
         if (closed) return
         when (prepared) {
-            Prepared.Unchanged -> publish {
+            is Prepared.Unchanged -> {
+                makeMissingCopies(prepared.missingCopies, prepared.reversedItems)
+                publish {
                 // A failed build earlier leaves the old composition on screen: an equal plan means that picture is right again.
-                it.copy(isCatchingUp = false, status = if (shownItem != null) PreviewStatus.READY else it.status)
+                    it.copy(isCatchingUp = false, status = if (shownItem != null) PreviewStatus.READY else it.status)
+                }
             }
             is Prepared.Failed -> fail(prepared.reason)
-            is Prepared.Ready -> showComposition(prepared.plan, prepared.built)
+            is Prepared.Ready -> {
+                makeMissingCopies(prepared.missingCopies, prepared.reversedItems)
+                showComposition(prepared.plan, prepared.built)
+            }
         }
     }
 
@@ -328,9 +387,9 @@ internal class IosPreviewSession(
     private fun publish(change: (PreviewPlayback) -> PreviewPlayback) = mutablePlayback.update(change)
 
     private sealed interface Prepared {
-        data object Unchanged : Prepared
+        class Unchanged(val missingCopies: Set<ReversalKey>, val reversedItems: List<Pair<String, ReversalKey>>) : Prepared
         class Failed(val reason: String) : Prepared
-        class Ready(val plan: CompositionPlan, val built: BuiltComposition) : Prepared
+        class Ready(val plan: CompositionPlan, val built: BuiltComposition, val missingCopies: Set<ReversalKey>, val reversedItems: List<Pair<String, ReversalKey>>) : Prepared
     }
 
     /** What the player's periodic block writes to; holds no reference to the player or the session. */

@@ -2,6 +2,7 @@ package app.memix.engine.video
 
 import app.memix.core.domain.video.ExportSettings
 import app.memix.core.model.project.FrameFit
+import app.memix.core.model.project.PixelSize
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.cinterop.CValue
@@ -28,8 +29,15 @@ import platform.CoreMedia.CMTimeRangeMake
  */
 @OptIn(ExperimentalForeignApi::class)
 internal object FitFillFraming : VideoCompositionFactory {
-    override fun create(video: ComposedVideo): AVVideoComposition? {
-        val plan = video.plan
+    /** The preview's framing: the canvas's own size at the default frame rate. */
+    override fun create(video: ComposedVideo): AVVideoComposition? =
+        frame(video, video.plan.canvasWidthPx, video.plan.canvasHeightPx, ExportSettings.DEFAULT_FRAME_RATE)
+
+    /** The export's framing: the same picture drawn at [size] (the export resolution, same shape as the canvas) and read at [frameRate] frames a second. */
+    fun forExport(size: PixelSize, frameRate: Int): VideoCompositionFactory =
+        VideoCompositionFactory { video -> frame(video, size.widthPx, size.heightPx, frameRate) }
+
+    private fun frame(video: ComposedVideo, widthPx: Int, heightPx: Int, frameRate: Int): AVVideoComposition? {
         val pieces = video.main.filter { it.durationUs > 0 }
         if (pieces.isEmpty()) return null
         val instructions = pieces.mapIndexed { index, piece ->
@@ -41,20 +49,20 @@ internal object FitFillFraming : VideoCompositionFactory {
             val clip = piece.clip
             if (sourceTrack != null && clip != null) {
                 val layer = AVMutableVideoCompositionLayerInstruction.videoCompositionLayerInstructionWithAssetTrack(video.mainTrack)
-                layer.setTransform(fittedTransform(sourceTrack, plan.canvasWidthPx.toDouble(), plan.canvasHeightPx.toDouble(), clip.fit), microsToCMTime(piece.startUs))
+                layer.setTransform(fittedTransform(sourceTrack, widthPx.toDouble(), heightPx.toDouble(), clip.fit), microsToCMTime(piece.startUs))
                 instruction.setLayerInstructions(listOf(layer))
             }
             instruction
         }
         val composition = AVMutableVideoComposition()
-        composition.setRenderSize(CGSizeMake(plan.canvasWidthPx.toDouble(), plan.canvasHeightPx.toDouble()))
-        composition.setFrameDuration(CMTimeMake(1, ExportSettings.DEFAULT_FRAME_RATE))
+        composition.setRenderSize(CGSizeMake(widthPx.toDouble(), heightPx.toDouble()))
+        composition.setFrameDuration(CMTimeMake(1, frameRate))
         composition.setInstructions(instructions)
         return composition
     }
 
     /** The file's own turn (its preferred transform), then a scale that fits or fills the canvas, then a move that centers it. */
-    private fun fittedTransform(track: AVAssetTrack, canvasWidth: Double, canvasHeight: Double, fit: FrameFit): CValue<CGAffineTransform> {
+    internal fun fittedTransform(track: AVAssetTrack, canvasWidth: Double, canvasHeight: Double, fit: FrameFit): CValue<CGAffineTransform> {
         val shown = track.shownSize()
         val shownWidth = shown.width
         val shownHeight = shown.height

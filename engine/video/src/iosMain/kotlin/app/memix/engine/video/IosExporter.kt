@@ -1,0 +1,334 @@
+package app.memix.engine.video
+
+import app.memix.core.domain.Logger
+import app.memix.core.domain.media.MediaFiles
+import app.memix.core.domain.share.Sharer
+import app.memix.core.domain.share.SharedFile
+import app.memix.core.domain.video.EXPORT_AUDIO_BITRATE_BPS
+import app.memix.core.domain.video.ExportError
+import app.memix.core.domain.video.ExportOutcome
+import app.memix.core.domain.video.ExportSettings
+import app.memix.core.domain.video.ExportedVideo
+import app.memix.core.domain.video.SavedTo
+import app.memix.core.domain.video.VideoCodec
+import app.memix.core.model.project.PixelSize
+import app.memix.core.model.project.Project
+import app.memix.engine.video.reverse.CopyOutcome
+import app.memix.engine.video.reverse.IosReversedCopies
+import app.memix.engine.video.reverse.ReversalKey
+import app.memix.engine.video.reverse.ReversedPiece
+import app.memix.engine.video.reverse.reversalKeys
+import app.memix.engine.video.reverse.withReversedClips
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.TimeSource
+import kotlinx.cinterop.BetaInteropApi
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.ObjCObjectVar
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.useContents
+import kotlinx.cinterop.value
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
+import platform.AVFAudio.AVEncoderBitRateKey
+import platform.AVFAudio.AVFormatIDKey
+import platform.AVFAudio.AVLinearPCMBitDepthKey
+import platform.AVFAudio.AVLinearPCMIsBigEndianKey
+import platform.AVFAudio.AVLinearPCMIsFloatKey
+import platform.AVFAudio.AVLinearPCMIsNonInterleavedKey
+import platform.AVFAudio.AVNumberOfChannelsKey
+import platform.AVFAudio.AVSampleRateKey
+import platform.AVFoundation.AVAssetReader
+import platform.AVFoundation.AVAssetReaderAudioMixOutput
+import platform.AVFoundation.AVAssetReaderVideoCompositionOutput
+import platform.AVFoundation.AVAssetTrack
+import platform.AVFoundation.AVAssetWriter
+import platform.AVFoundation.AVAssetWriterInput
+import platform.AVFoundation.AVFileTypeMPEG4
+import platform.AVFoundation.AVMediaTypeAudio
+import platform.AVFoundation.AVMediaTypeVideo
+import platform.AVFoundation.AVMutableVideoComposition
+import platform.AVFoundation.AVVideoAverageBitRateKey
+import platform.AVFoundation.AVVideoCodecKey
+import platform.AVFoundation.AVVideoCodecTypeH264
+import platform.AVFoundation.AVVideoCodecTypeHEVC
+import platform.AVFoundation.AVVideoCompressionPropertiesKey
+import platform.AVFoundation.AVVideoExpectedSourceFrameRateKey
+import platform.AVFoundation.AVVideoHeightKey
+import platform.AVFoundation.AVVideoMaxKeyFrameIntervalKey
+import platform.AVFoundation.AVVideoProfileLevelH264HighAutoLevel
+import platform.AVFoundation.AVVideoProfileLevelKey
+import platform.AVFoundation.AVVideoWidthKey
+import platform.AVFoundation.timeRange
+import platform.AVFoundation.tracksWithMediaType
+import platform.CoreAudioTypes.kAudioFormatLinearPCM
+import platform.CoreAudioTypes.kAudioFormatMPEG4AAC
+import platform.CoreVideo.kCVPixelBufferPixelFormatTypeKey
+import platform.CoreVideo.kCVPixelFormatType_32BGRA
+import platform.Foundation.NSCachesDirectory
+import platform.Foundation.NSError
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSFileSize
+import platform.Foundation.NSSearchPathForDirectoriesInDomains
+import platform.Foundation.NSURL
+import platform.Foundation.NSUUID
+import platform.Foundation.NSUserDomainMask
+
+/**
+ * Writes a project to an MP4 with `AVAssetReader` and `AVAssetWriter` (P7-05a, the iOS twin of `Media3VideoEngine.export`), then puts it in Photos.
+ *
+ * The same [CompositionPlan] as the preview, built by the same [AvCompositionBuilder], with reversed clips swapped for their copies first. The reader draws
+ * the composition through its video composition at the export's frame size and frame rate (every frame is drawn, so a 60 fps source at 30 drops frames, as
+ * on Android); the writer encodes H.264 or HEVC at the requested bitrate and AAC audio. The file is Memix's own, in the caches folder; Photos gets a copy
+ * only once the file is complete, so the library never shows a half-written video, and only when access was granted (the dialog is asked for while the
+ * export runs, as the spec says, because a user who has left the app can't see it).
+ *
+ * Leaving the app pauses the writing at a frame boundary ([pumpSamples]) and holds the open writer for as long as iOS allows ([AppActivity]); if iOS ended the
+ * writer meanwhile, the export fails as `SYSTEM_STOPPED`. Cancelling deletes the file. A file that stays behind (a kill) is deleted by the next export or by
+ * [discardAll].
+ */
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+internal class IosExporter(
+    private val logger: Logger,
+    private val gallery: Sharer,
+    private val mediaFiles: MediaFiles,
+    private val copies: IosReversedCopies,
+    private val watermark: IosWatermark,
+) {
+    suspend fun export(project: Project, settings: ExportSettings, onProgress: (Float) -> Unit): ExportOutcome {
+        val plan = when (val planned = CompositionPlanner.plan(project, keepSilentItems = false)) {
+            is PlanResult.Unplayable -> return unplayable(planned.problem)
+            is PlanResult.Ready -> planned.plan
+        }
+        val started = TimeSource.Monotonic.markNow()
+        val frame = settings.frameSize ?: frameSizeOf(PixelSize(plan.canvasWidthPx, plan.canvasHeightPx), settings.shortSidePx)
+        val destination = newExportFile() ?: return ExportOutcome.Failed(ExportError.UNKNOWN)
+        val hold = AppActivity.hold()
+        var finished = false
+        try {
+            return coroutineScope {
+                // The Photos dialog (the first time) shows while the export runs, not at its end.
+                val photosAccess = async { gallery.requestGalleryAccess() }
+                try {
+                    val rendered = render(plan, settings, frame, destination, onProgress)
+                    val saved = photosAccess.await() && gallery.saveToGallery(SharedFile(destination.path.orEmpty(), VIDEO_MIME))
+                    finished = true
+                    logger.debug(TAG, "Exported ${plan.durationUs} µs in ${started.elapsedNow().inWholeMilliseconds} ms: ${rendered.sizeBytes} bytes, ${settings.codec} $frame at ${settings.frameRate} fps, saved to Photos: $saved")
+                    ExportOutcome.Done(rendered.video(destination, plan.durationUs, if (saved) SavedTo.PHOTOS else SavedTo.NOT_SAVED))
+                } finally {
+                    photosAccess.cancel()
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Refused) {
+            return ExportOutcome.Failed(e.error)
+        } catch (e: MediaException) {
+            logger.debug(TAG, "Export stopped: ${e.problem} ${e.message}")
+            return ExportOutcome.Failed(errorOf(e.problem))
+        } catch (e: Exception) {
+            logger.error(TAG, "Export failed", e)
+            return ExportOutcome.Failed(ExportError.UNKNOWN)
+        } finally {
+            hold.close()
+            // A cancelled or failed export leaves nothing: not even in the caches folder.
+            if (!finished) withContext(NonCancellable) { NSFileManager.defaultManager.removeItemAtURL(destination, null) }
+        }
+    }
+
+    /** Deletes every file an earlier export left in the caches folder (a kill, or an earlier result nobody needs any more). */
+    fun discardAll() {
+        val folder = exportsFolder() ?: return
+        NSFileManager.defaultManager.removeItemAtURL(folder, null)
+    }
+
+    /** The export is refused before or while it renders, for a reason the user is told in the failure screen. */
+    private class Refused(val error: ExportError) : Exception()
+
+    private class Rendered(val sizeBytes: Long, val hasAudio: Boolean) {
+        fun video(destination: NSURL, durationUs: Long, savedTo: SavedTo) = ExportedVideo(
+            location = destination.path.orEmpty(),
+            durationUs = durationUs,
+            sizeBytes = sizeBytes,
+            hasAudio = hasAudio,
+            averageVideoBitrateBps = if (durationUs > 0) (sizeBytes * BITS_PER_BYTE * MICROS_PER_SECOND / durationUs).toInt() else null,
+            savedTo = savedTo,
+        )
+    }
+
+    private suspend fun render(plan: CompositionPlan, settings: ExportSettings, frame: PixelSize, destination: NSURL, onProgress: (Float) -> Unit): Rendered {
+        if (mediaFiles.allocatableBytes() < estimatedBytes(plan, settings)) throw Refused(ExportError.STORAGE_FULL)
+        val reversed = prepareReversedClips(plan, onProgress)
+        if (settings.watermark) watermark.prepare()
+        val built = withContext(Dispatchers.Default) {
+            AvCompositionBuilder(reversed.plan, FitFillFraming.forExport(frame, settings.frameRate)).build().also { composed ->
+                // The mark goes on last; the compositor of P7-04a1 draws it itself (IosWatermark).
+                if (settings.watermark) (composed.videoComposition as? AVMutableVideoComposition)?.let { watermark.attach(it, frame.widthPx, frame.heightPx) }
+            }
+        }
+        built.notRendered.forEach { logger.debug(TAG, "Not drawn on iOS yet: $it") }
+        if (built.missingItemIds.isNotEmpty()) logger.debug(TAG, "Exporting ${built.missingItemIds.size} missing clip(s) as black")
+        val hasAudio = built.composition.tracksWithMediaType(AVMediaTypeAudio).any { (it as? AVAssetTrack)?.hasContent() == true }
+        val renderShare = 1f - reversed.progressShare
+        write(built, frame, settings, hasAudio, destination, plan.durationUs) { onProgress(reversed.progressShare + renderShare * it) }
+        val size = NSFileManager.defaultManager.attributesOfItemAtPath(destination.path.orEmpty(), null)?.get(NSFileSize) as? Number
+        return Rendered(size?.toLong() ?: 0L, hasAudio)
+    }
+
+    private class PreparedPlan(val plan: CompositionPlan, val progressShare: Float)
+
+    // Reversed clips wait for their copies first; the Exporting screen's progress covers that time (P4-10).
+    private suspend fun prepareReversedClips(plan: CompositionPlan, onProgress: (Float) -> Unit): PreparedPlan {
+        val keys = plan.reversalKeys().toList()
+        if (keys.isEmpty()) return PreparedPlan(plan, progressShare = 0f)
+        val pieces = HashMap<ReversalKey, ReversedPiece>()
+        for ((index, key) in keys.withIndex()) {
+            when (val outcome = copies.make(key) { onProgress((index + it) / keys.size * COPIES_SHARE) }) {
+                is CopyOutcome.Ready -> pieces[key] = outcome.piece
+                is CopyOutcome.Failed -> throw Refused(if (outcome.noSpace) ExportError.STORAGE_FULL else ExportError.ENCODER)
+            }
+        }
+        return PreparedPlan(plan.withReversedClips { pieces[it] }, COPIES_SHARE)
+    }
+
+    private suspend fun write(built: BuiltComposition, frame: PixelSize, settings: ExportSettings, hasAudio: Boolean, destination: NSURL, durationUs: Long, onProgress: (Float) -> Unit) =
+        withContext(Dispatchers.Default) {
+            val composition = built.composition
+            val reader = readerOf(composition)
+            val writer = writerOf(destination)
+            val paths = ArrayList<SamplePath>(2)
+            val videoTracks = composition.tracksWithMediaType(AVMediaTypeVideo)
+            val videoOutput = AVAssetReaderVideoCompositionOutput(videoTracks, mapOf(kCVPixelBufferPixelFormatTypeKey to kCVPixelFormatType_32BGRA))
+            videoOutput.setVideoComposition(built.videoComposition)
+            reader.addOutput(videoOutput)
+            val videoInput = AVAssetWriterInput.assetWriterInputWithMediaType(AVMediaTypeVideo, videoSettings(frame, settings))
+            videoInput.setExpectsMediaDataInRealTime(false)
+            writer.addInput(videoInput)
+            paths += SamplePath(videoOutput, videoInput, isVideo = true)
+            if (hasAudio) {
+                // TODO(P7-06a): the AVAudioMix of volumes, fades, pitch and echo goes on this output; until then every sound plays at full level.
+                val soundOutput = AVAssetReaderAudioMixOutput(composition.tracksWithMediaType(AVMediaTypeAudio), pcmSettings())
+                reader.addOutput(soundOutput)
+                val soundInput = AVAssetWriterInput.assetWriterInputWithMediaType(AVMediaTypeAudio, aacSettings())
+                soundInput.setExpectsMediaDataInRealTime(false)
+                writer.addInput(soundInput)
+                paths += SamplePath(soundOutput, soundInput, isVideo = false)
+            }
+            writer.setShouldOptimizeForNetworkUse(true)
+            var lastReport = TimeSource.Monotonic.markNow()
+            try {
+                pumpSamples(reader, writer, paths) { timeUs ->
+                    if (lastReport.elapsedNow().inWholeMilliseconds >= PROGRESS_EVERY_MS) {
+                        lastReport = TimeSource.Monotonic.markNow()
+                        onProgress((timeUs.toFloat() / durationUs).coerceIn(0f, 1f))
+                    }
+                }
+                onProgress(1f)
+            } catch (e: Exception) {
+                reader.cancelReading()
+                writer.cancelWriting()
+                throw e
+            }
+        }
+
+    private fun videoSettings(frame: PixelSize, settings: ExportSettings): Map<Any?, Any?> {
+        val compression = HashMap<Any?, Any?>()
+        settings.videoBitrateBps?.let { compression[AVVideoAverageBitRateKey] = it }
+        compression[AVVideoExpectedSourceFrameRateKey] = settings.frameRate
+        compression[AVVideoMaxKeyFrameIntervalKey] = settings.frameRate * KEY_FRAME_EVERY_SECONDS
+        if (settings.codec == VideoCodec.H264) compression[AVVideoProfileLevelKey] = AVVideoProfileLevelH264HighAutoLevel
+        return mapOf(
+            AVVideoCodecKey to if (settings.codec == VideoCodec.HEVC) AVVideoCodecTypeHEVC else AVVideoCodecTypeH264,
+            AVVideoWidthKey to frame.widthPx,
+            AVVideoHeightKey to frame.heightPx,
+            AVVideoCompressionPropertiesKey to compression,
+        )
+    }
+
+    private fun pcmSettings(): Map<Any?, Any?> = mapOf(
+        AVFormatIDKey to kAudioFormatLinearPCM,
+        AVLinearPCMBitDepthKey to PCM_BITS,
+        AVLinearPCMIsFloatKey to false,
+        AVLinearPCMIsBigEndianKey to false,
+        AVLinearPCMIsNonInterleavedKey to false,
+        AVSampleRateKey to SAMPLE_RATE,
+        AVNumberOfChannelsKey to CHANNELS,
+    )
+
+    private fun aacSettings(): Map<Any?, Any?> = mapOf(
+        AVFormatIDKey to kAudioFormatMPEG4AAC,
+        AVSampleRateKey to SAMPLE_RATE,
+        AVNumberOfChannelsKey to CHANNELS,
+        AVEncoderBitRateKey to EXPORT_AUDIO_BITRATE_BPS,
+    )
+
+    private fun readerOf(composition: platform.AVFoundation.AVAsset): AVAssetReader = memScoped {
+        val error = alloc<ObjCObjectVar<NSError?>>()
+        AVAssetReader(composition, error.ptr) ?: throw MediaException(problemOf(error.value, reading = true, AppActivity.wasLeftWhileHolding), "No reader: ${error.value?.code}")
+    }
+
+    private fun writerOf(destination: NSURL): AVAssetWriter = memScoped {
+        val error = alloc<ObjCObjectVar<NSError?>>()
+        AVAssetWriter(destination, AVFileTypeMPEG4, error.ptr) ?: throw MediaException(problemOf(error.value, reading = false, AppActivity.wasLeftWhileHolding), "No writer: ${error.value?.code}")
+    }
+
+    // The most the file can be (spec P1-12 → Measured), so a phone too full says so at 0% and not after minutes.
+    private fun estimatedBytes(plan: CompositionPlan, settings: ExportSettings): Long {
+        val videoBps = (settings.videoBitrateBps ?: DEFAULT_VIDEO_BITRATE_BPS).toLong()
+        return ((videoBps + EXPORT_AUDIO_BITRATE_BPS) * plan.durationUs / MICROS_PER_SECOND * CONTAINER_ALLOWANCE / BITS_PER_BYTE).toLong()
+    }
+
+    private fun unplayable(problem: PlanProblem): ExportOutcome {
+        val reason = when (problem) {
+            PlanProblem.EmptyMainTrack -> "the main video track is empty"
+            is PlanProblem.MainClipOutOfPlace -> "main video clip ${problem.itemId} starts before the clip in front of it ends"
+        }
+        logger.error(TAG, "Export refused", IllegalArgumentException("Can't export: $reason"))
+        return ExportOutcome.Failed(ExportError.UNKNOWN)
+    }
+
+    private fun errorOf(problem: MediaProblem) = when (problem) {
+        MediaProblem.STORAGE_FULL -> ExportError.STORAGE_FULL
+        MediaProblem.INTERRUPTED -> ExportError.SYSTEM_STOPPED
+        MediaProblem.MISSING_MEDIA -> ExportError.MISSING_MEDIA
+        MediaProblem.DECODER -> ExportError.DECODER
+        MediaProblem.ENCODER -> ExportError.ENCODER
+    }
+
+    private fun newExportFile(): NSURL? {
+        val folder = exportsFolder() ?: return null
+        val files = NSFileManager.defaultManager
+        // Earlier results are gone from the screens by now: one export runs at a time and the Exported screen of the last one has been left.
+        files.removeItemAtURL(folder, null)
+        if (!files.createDirectoryAtURL(folder, withIntermediateDirectories = true, attributes = null, error = null)) return null
+        return NSURL.fileURLWithPath("${folder.path}/${NSUUID().UUIDString}.mp4")
+    }
+
+    private fun exportsFolder(): NSURL? {
+        val caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true).firstOrNull() as? String ?: return null
+        return NSURL.fileURLWithPath("$caches/exports", isDirectory = true)
+    }
+
+    private fun AVAssetTrack.hasContent(): Boolean = timeRange.useContents { duration.value > 0 }
+
+    private companion object {
+        const val TAG = "MemixIosExport"
+        const val VIDEO_MIME = "video/mp4"
+
+        // The first part of an export's progress when reversed copies had to be made (P4-10); the rest is the render.
+        const val COPIES_SHARE = 0.3f
+        const val PROGRESS_EVERY_MS = 100L
+        const val KEY_FRAME_EVERY_SECONDS = 2
+        const val SAMPLE_RATE = 44_100.0
+        const val CHANNELS = 2
+        const val PCM_BITS = 16
+        const val DEFAULT_VIDEO_BITRATE_BPS = 8_000_000
+        const val CONTAINER_ALLOWANCE = 1.05
+        const val BITS_PER_BYTE = 8
+        const val MICROS_PER_SECOND = 1_000_000L
+    }
+}
