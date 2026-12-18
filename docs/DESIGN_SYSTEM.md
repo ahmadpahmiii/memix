@@ -75,7 +75,7 @@ Memix is a meme maker for photos and videos, built around sound. The look is **n
 - Selected chip, segment (SegmentedChoice) and font tile (FontTile): `selection` fill with `on-primary` text. Selected swatch: a `stroke-selection` white ring 2px outside it. Selected tab: `text` label with a 2px `selection` underline. `surface-raised` never marks a selection (only 1.4:1 against `canvas`, under SC 1.4.11's 3:1); it's the pressed fill of unselected segments (P1-11 spec, P1-10 review).
 - Active tool: `primary` icon and label on `primary-subtle`.
 - Disabled: `text-muted` label. Prefer keeping controls enabled and explaining on tap.
-- Progress: determinate only, a `primary` fill on a `rail-height` rail in `hairline`, always next to a count or percent in text. No looping indeterminate bars (MOTION 2); when the total is unknown, count items or show the amount done.
+- Progress: determinate only, a `primary` fill on a `rail-height` rail in `hairline`, always next to a count or percent in text. No looping indeterminate bars (MOTION 2); when the total is unknown, count items or show the amount done. **One exception (P7-08 review):** `IndeterminateProgressBar`, only while an iCloud video downloads on the import sheet, because iOS gives no byte count there. A 40% `primary` segment sweeps the `hairline` rail every `duration-indeterminate` (960 ms, linear). It always sits beside a text label ("Downloading from iCloud…"), never alone, and Cancel stays reachable. With reduce motion on it is a static 40% segment centered on the rail. Any new use needs the designer's approval; if the total can be counted, use the determinate bar.
 - Focus: `stroke-focus` ring in `focus-ring`, 2px outside the control.
 
 **Motion.**
@@ -485,6 +485,7 @@ Fixed sizes used across screens (dp on Android).
 | `duration-sheet` | `MemixMotion.durationSheet` | `200ms` | Bottom sheets sliding in and out, tab content changes. |
 | `duration-screen` | `MemixMotion.durationScreen` | `320ms` | Screen pushes and pops. |
 | `duration-bonk` | `MemixMotion.durationBonk` | `240ms` | The bonk: content landing on the timeline scales 1 → 1.12 → 1 with a slight overshoot; on the timeline the width grows by the same dp as the height, so long clips don't sweep over their neighbors. Only for placing content. |
+| `duration-indeterminate` | `MemixMotion.durationIndeterminate` | `960ms` | One sweep of the indeterminate progress bar (3 × `duration-screen`), linear, repeating. The segment is 40% of the rail wide and travels from fully off the left end to fully off the right end, clipped to the rail. Reduce motion: no movement, a static 40% segment centered on the rail. See Progress. |
 
 ## Compose implementation notes
 
