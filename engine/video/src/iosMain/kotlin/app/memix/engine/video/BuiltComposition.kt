@@ -11,8 +11,8 @@ import platform.AVFoundation.AVVideoComposition
 /** What [AvCompositionBuilder] made from one [CompositionPlan]. */
 internal class BuiltComposition(
     val composition: AVMutableComposition,
-    /** What draws the picture; null plays the composition's tracks as they are. Made by the [VideoCompositionFactory] the builder was given. */
-    val videoComposition: AVVideoComposition?,
+    /** What draws the picture, made by the [VideoCompositionFactory] the builder was given; null plays the composition's tracks as they are. */
+    val framing: VideoFraming?,
     /** The plan's length, µs. The player's position never goes past it. */
     val durationUs: Long,
     /** Items whose media file is missing or unreadable: they play as black and silence, and the session says so through `missingMedia`. */
@@ -36,7 +36,7 @@ internal class PlacedMain(
     val sourceTrack: AVAssetTrack?,
 )
 
-/** An overlay clip placed in the composition on its layer's track. Placed, but not drawn: compositing is P7-04a1. */
+/** An overlay video clip placed in the composition on its layer's track; the compositor draws it from that track. */
 internal class PlacedOverlay(
     val layer: OverlayLayer,
     val track: AVMutableCompositionTrack,
@@ -45,7 +45,10 @@ internal class PlacedOverlay(
     val sourceTrack: AVAssetTrack,
 )
 
-/** A photo on the main track. It has no video track to read, so its time stays empty (black) until the compositor of P7-04a1 draws the picture. */
+/** A photo overlay: no track to read, the compositor draws the decoded picture during [startUs] until the clip's end. */
+internal class PlacedOverlayStill(val layer: OverlayLayer, val clip: OverlayClip, val startUs: Long)
+
+/** A photo on the main track. It has no video track to read, so its time stays empty and the compositor draws the picture. */
 internal class PlacedStill(val startUs: Long, val durationUs: Long, val clip: VisualClip) {
     val source: MediaRef get() = clip.source
 }
@@ -58,15 +61,20 @@ internal class ComposedVideo(
     val main: List<PlacedMain>,
     val stills: List<PlacedStill>,
     val overlays: List<PlacedOverlay>,
+    val overlayStills: List<PlacedOverlayStill>,
     /** The composition's own length after everything is placed, µs; the last instruction of a video composition must reach it. */
     val lengthUs: Long,
 )
 
+/** What a [VideoCompositionFactory] made: the video composition and what to do when the composition is let go (the compositor empties its photo and sticker caches). */
+internal class VideoFraming(val composition: AVVideoComposition, private val onClose: () -> Unit = {}) {
+    fun close() = onClose()
+}
+
 /**
- * The seam of P7-04a1: turns the placed tracks into the `AVVideoComposition` that draws the picture. The default is [FitFillFraming] (each main clip
- * fitted or filled, upright, no overlays); the Metal / Core Image compositor replaces it with a custom `AVVideoCompositing` that also draws overlays,
- * photos, captions, masks, keys, looks and effects. Called on the building thread.
+ * The seam of the compositor: turns the placed tracks into the video composition that draws the picture. The only factory is the custom
+ * `AVVideoCompositing` of P7-04a1a (`CompositorFraming`), which draws photos, overlays, stickers, the background and the mark. Called on the building thread.
  */
 internal fun interface VideoCompositionFactory {
-    fun create(video: ComposedVideo): AVVideoComposition?
+    fun create(video: ComposedVideo): VideoFraming?
 }

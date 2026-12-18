@@ -5,24 +5,7 @@ import app.memix.core.domain.text.CaptionFontSource
 import app.memix.core.model.project.CaptionCatalog
 import app.memix.core.model.project.WatermarkCatalog
 import kotlinx.cinterop.BetaInteropApi
-import kotlinx.cinterop.alloc
-import kotlinx.cinterop.memScoped
-import kotlinx.cinterop.ptr
-import kotlinx.cinterop.value
-import platform.AVFoundation.AVAssetWriterInput
-import platform.AVFoundation.AVAssetWriterInputPixelBufferAdaptor
-import platform.CoreImage.CIContext
 import platform.CoreImage.CIImage
-import platform.CoreMedia.CMSampleBufferGetImageBuffer
-import platform.CoreMedia.CMSampleBufferGetPresentationTimeStamp
-import platform.CoreMedia.CMSampleBufferRef
-import platform.CoreVideo.CVPixelBufferPoolCreatePixelBuffer
-import platform.CoreVideo.CVPixelBufferRefVar
-import platform.CoreVideo.CVPixelBufferRelease
-import platform.CoreVideo.kCVPixelBufferHeightKey
-import platform.CoreVideo.kCVPixelBufferPixelFormatTypeKey
-import platform.CoreVideo.kCVPixelBufferWidthKey
-import platform.CoreVideo.kCVPixelFormatType_32BGRA
 import platform.UIKit.UIGraphicsBeginImageContextWithOptions
 import platform.UIKit.UIGraphicsEndImageContext
 import platform.UIKit.UIGraphicsGetCurrentContext
@@ -54,12 +37,10 @@ import platform.UIKit.UIColor
  * The "Memix" mark of a free export (spec P1-13): the same text, size (4% of the short side), margins (3% from the left and from the top), white 80% fill and
  * 50% shadow as Android's `WatermarkOverlay`, top-left, in the wordmark font Anton.
  *
- * It is drawn by the export itself, not by Core Animation: `AVVideoCompositionCoreAnimationTool` is documented for export sessions, raises on a player item, and
- * nothing promises it for `AVAssetReaderVideoCompositionOutput`. The mark is rendered once into a transparent picture of the frame's size (a `CATextLayer`
- * drawn into an image context), and [WatermarkedFrames] lays it over each frame with Core Image into a buffer of the writer's pool, keeping the frame's time.
- *
- * **P7-04a1:** the custom compositor draws the mark itself, as the last thing in each frame, and the export stops using [frames]. The mark's left edge is the
- * text origin, not the ink: Android trims the font's left side bearing and this does not (about one pixel at 1080p; a hand check compares both).
+ * It is drawn by the compositor (`FrameRenderer`), not by Core Animation (`AVVideoCompositionCoreAnimationTool` raises on a player item and nothing promises it
+ * for `AVAssetReaderVideoCompositionOutput`): the mark is rendered once into a transparent picture of the frame's size (a `CATextLayer` drawn into an image
+ * context) and laid over the last stage of every export frame. The preview never has one. The mark's left edge is the text origin, not the ink: Android trims
+ * the font's left side bearing and this does not (about one pixel at 1080p; a hand check compares both).
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal class IosWatermark(private val fonts: CaptionFontSource, private val logger: Logger) {
@@ -67,7 +48,7 @@ internal class IosWatermark(private val fonts: CaptionFontSource, private val lo
     private var fontData: NSData? = null
     private var wordmark: CGFontRef? = null
 
-    /** Reads the bundled wordmark font once. Call before [frames]. */
+    /** Reads the bundled wordmark font once. Call before [markFor]. */
     suspend fun prepare() {
         if (wordmark != null) return
         try {
@@ -82,19 +63,10 @@ internal class IosWatermark(private val fonts: CaptionFontSource, private val lo
     }
 
     /**
-     * The mark drawn over each frame of [widthPx] x [heightPx] before it goes to [input] (which must not be added to a started writer yet); null when the mark or
-     * the writer's buffer pool can't be made, which the export treats as a failure: a free export never goes out without its mark.
+     * The mark as a transparent picture of [widthPx] x [heightPx], which the compositor lays over the last stage of every frame; null when it can't be made,
+     * which the export treats as a failure: a free export never goes out without its mark.
      */
-    fun frames(widthPx: Int, heightPx: Int, input: AVAssetWriterInput): WatermarkedFrames? {
-        val mark = markPicture(widthPx, heightPx) ?: return null
-        val attributes: Map<Any?, Any?> = mapOf(
-            kCVPixelBufferPixelFormatTypeKey to kCVPixelFormatType_32BGRA,
-            kCVPixelBufferWidthKey to widthPx,
-            kCVPixelBufferHeightKey to heightPx,
-        )
-        val adaptor = AVAssetWriterInputPixelBufferAdaptor.assetWriterInputPixelBufferAdaptorWithAssetWriterInput(input, attributes)
-        return WatermarkedFrames(adaptor, mark, CIContext.contextWithOptions(null))
-    }
+    fun markFor(widthPx: Int, heightPx: Int): CIImage? = markPicture(widthPx, heightPx)
 
     // A transparent picture of the whole frame with the mark in it, rendered once. UIKit's image context has its origin at the top left, like the margins.
     private fun markPicture(widthPx: Int, heightPx: Int): CIImage? {
@@ -143,28 +115,6 @@ internal class IosWatermark(private val fonts: CaptionFontSource, private val lo
 
         /** "Memix" in a condensed face is about 2.2 em wide; this leaves room for the shadow. */
         const val MARK_WIDTH_EM = 3.0
-    }
-}
-
-/** Lays the mark over each frame and appends the result with the frame's own time. One per export; used from the export's copy loop only. */
-@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-internal class WatermarkedFrames(private val adaptor: AVAssetWriterInputPixelBufferAdaptor, private val mark: CIImage, private val context: CIContext) {
-    /** Draws the mark on [sample]'s picture and appends it; false when anything fails (the writer's error says why). The sample stays the caller's. */
-    fun append(sample: CMSampleBufferRef): Boolean {
-        val source = CMSampleBufferGetImageBuffer(sample) ?: return false
-        val pool = adaptor.pixelBufferPool ?: return false
-        return memScoped {
-            val out = alloc<CVPixelBufferRefVar>()
-            if (CVPixelBufferPoolCreatePixelBuffer(null, pool, out.ptr) != 0) return@memScoped false
-            val target = out.value ?: return@memScoped false
-            try {
-                val frame = CIImage.imageWithCVPixelBuffer(source)
-                context.render(mark.imageByCompositingOverImage(frame), toCVPixelBuffer = target)
-                adaptor.appendPixelBuffer(target, withPresentationTime = CMSampleBufferGetPresentationTimeStamp(sample))
-            } finally {
-                CVPixelBufferRelease(target)
-            }
-        }
     }
 }
 

@@ -64,8 +64,6 @@ internal class SamplePath(
     val output: AVAssetReaderOutput,
     val input: AVAssetWriterInput,
     val isVideo: Boolean,
-    /** Appends a sample in place of `input.appendSampleBuffer` (the watermark draws the frame first); null appends it as it is. Does not release the sample. */
-    val append: ((CMSampleBufferRef) -> Boolean)? = null,
 )
 
 private const val IDLE_WAIT_MS = 4L
@@ -113,7 +111,7 @@ private fun copyOnePerPath(reader: AVAssetReader, writer: AVAssetWriter, open: M
         } else {
             val timeUs = if (path.isVideo) cmTimeToMicros(CMSampleBufferGetPresentationTimeStamp(sample)) else -1L
             val appended = try {
-                path.append?.invoke(sample) ?: path.input.appendSampleBuffer(sample)
+                path.input.appendSampleBuffer(sample)
             } finally {
                 CFRelease(sample)
             }

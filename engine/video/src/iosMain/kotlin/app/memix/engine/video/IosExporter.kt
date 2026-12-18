@@ -13,6 +13,9 @@ import app.memix.core.domain.video.SavedTo
 import app.memix.core.domain.video.VideoCodec
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
+import app.memix.engine.video.compositor.CompositorFraming
+import app.memix.engine.video.compositor.cfKey
+import app.memix.engine.video.compositor.IOS_VIDEO_DECODER_BUDGET
 import app.memix.engine.video.reverse.CopyOutcome
 import app.memix.engine.video.reverse.IosReversedCopies
 import app.memix.engine.video.reverse.ReversalKey
@@ -109,7 +112,7 @@ internal class IosExporter(
     private val watermark: IosWatermark,
 ) {
     suspend fun export(project: Project, settings: ExportSettings, onProgress: (Float) -> Unit): ExportOutcome {
-        val plan = when (val planned = CompositionPlanner.plan(project, keepSilentItems = false)) {
+        val plan = when (val planned = CompositionPlanner.plan(project, keepSilentItems = false, videoDecoderBudget = IOS_VIDEO_DECODER_BUDGET)) {
             is PlanResult.Unplayable -> return unplayable(planned.problem)
             is PlanResult.Ready -> planned.plan
         }
@@ -190,17 +193,25 @@ internal class IosExporter(
         if (mediaFiles.allocatableBytes() < estimatedBytes(plan, settings) * FILES_KEPT) throw Refused(ExportError.STORAGE_FULL)
         val reversed = prepareReversedClips(plan, onProgress)
         if (settings.watermark) watermark.prepare()
+        // A free export never goes out without its mark: no mark, no export.
+        val mark = if (settings.watermark) watermark.markFor(frame.widthPx, frame.heightPx) ?: throw Refused(ExportError.UNKNOWN) else null
         val built = withContext(Dispatchers.Default) {
-            AvCompositionBuilder(reversed.plan, FitFillFraming.forExport(frame, settings.frameRate)).build()
+            AvCompositionBuilder(reversed.plan, CompositorFraming.forExport(frame, settings.frameRate, mark)).build()
         }
         built.notRendered.forEach { logger.debug(TAG, "Not drawn on iOS yet: $it") }
         if (built.missingItemIds.isNotEmpty()) logger.debug(TAG, "Exporting ${built.missingItemIds.size} missing clip(s) as black")
         // Tracks with nothing on them (an empty lane, an overlay layer with no video clip) are left out of the reader.
-        val videoTracks = built.composition.tracksWithMediaType(AVMediaTypeVideo).filterIsInstance<AVAssetTrack>().filter { it.hasContent() }
+        val allVideoTracks = built.composition.tracksWithMediaType(AVMediaTypeVideo).filterIsInstance<AVAssetTrack>()
+        // A project of photos only has no video on any track; the reader still needs one to run the compositor on (unverified on a device, hand check P7-04b 1).
+        val videoTracks = allVideoTracks.filter { it.hasContent() }.ifEmpty { allVideoTracks.take(1) }
         val audioTracks = built.composition.tracksWithMediaType(AVMediaTypeAudio).filterIsInstance<AVAssetTrack>().filter { it.hasContent() }
         val hasAudio = audioTracks.isNotEmpty()
         val renderShare = 1f - reversed.progressShare
-        write(built, videoTracks, audioTracks, frame, settings, destination, plan.durationUs) { onProgress(reversed.progressShare + renderShare * it) }
+        try {
+            write(built, videoTracks, audioTracks, frame, settings, destination, plan.durationUs) { onProgress(reversed.progressShare + renderShare * it) }
+        } finally {
+            built.framing?.close()
+        }
         val size = NSFileManager.defaultManager.attributesOfItemAtPath(destination.path.orEmpty(), null)?.get(NSFileSize) as? Number
         return Rendered(size?.toLong() ?: 0L, hasAudio)
     }
@@ -237,14 +248,12 @@ internal class IosExporter(
             val writer = writerOf(destination)
             val paths = ArrayList<SamplePath>(2)
             val videoOutput = AVAssetReaderVideoCompositionOutput(videoTracks, readerSettings())
-            videoOutput.setVideoComposition(built.videoComposition)
+            videoOutput.setVideoComposition(built.framing?.composition)
             reader.addOutput(videoOutput)
             val videoInput = AVAssetWriterInput.assetWriterInputWithMediaType(AVMediaTypeVideo, videoSettings(frame, settings))
             videoInput.setExpectsMediaDataInRealTime(false)
             writer.addInput(videoInput)
-            // A free export never goes out without its mark: no mark, no export.
-            val marked = if (settings.watermark) watermark.frames(frame.widthPx, frame.heightPx, videoInput) ?: throw Refused(ExportError.UNKNOWN) else null
-            paths += SamplePath(videoOutput, videoInput, isVideo = true, append = marked?.let { frames -> frames::append })
+            paths += SamplePath(videoOutput, videoInput, isVideo = true)
             if (audioTracks.isNotEmpty()) {
                 // The same mix the preview plays (volumes, fades, pitch, voice, bass, echo, limiter), built by the same code: the file sounds like the preview.
                 val soundOutput = AVAssetReaderAudioMixOutput(audioTracks, pcmSettings())
@@ -275,8 +284,8 @@ internal class IosExporter(
 
     // IOSurface-backed buffers let the encoder and Core Image share the frame without a copy; BT.709 stated, so the colors don't depend on a guess.
     private fun readerSettings(): Map<Any?, Any?> = mapOf(
-        kCVPixelBufferPixelFormatTypeKey to kCVPixelFormatType_32BGRA,
-        kCVPixelBufferIOSurfacePropertiesKey to emptyMap<Any?, Any?>(),
+        cfKey(kCVPixelBufferPixelFormatTypeKey) to kCVPixelFormatType_32BGRA,
+        cfKey(kCVPixelBufferIOSurfacePropertiesKey) to emptyMap<Any?, Any?>(),
         AVVideoColorPropertiesKey to bt709(),
     )
 

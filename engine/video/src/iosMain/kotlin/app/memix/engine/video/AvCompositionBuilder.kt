@@ -39,12 +39,11 @@ private const val MIN_FLUSH_TAIL_US = 25_000L
  *
  * What it places (all by time in µs, never by index):
  * - the main video clips on one video track, trimmed, with speed as `scaleTimeRange` per speed piece, and the clip's own sound on a main audio track;
- * - each overlay layer's clips on a track of their own (placed here, drawn by the compositor of P7-04a1) and their sound;
+ * - each overlay layer's clips on a track of their own (placed here, drawn by the compositor of P7-04a1a) and their sound;
  * - each audio lane (meme sounds, audio, voiceover) on an audio track of its own, at its trim, speed and start.
  *
- * What it leaves out, each logged in [BuiltComposition.notRendered]: photos (no video track to read: the stills stay empty, black, until P7-04a1
- * draws them), reversed clips with no copy yet (the plan swaps a reversed clip for its copy before it gets here, `IosReversedCopies`; a clip whose copy isn't made plays as black and silence),
- * transitions, partner sequences, captions, stickers and effects (P7-04a1, P7-04a2). A missing or unreadable file plays as black and silence.
+ * What it leaves out, each logged in [BuiltComposition.notRendered]: reversed clips with no copy yet (the plan swaps a reversed clip for its copy before it gets here, `IosReversedCopies`; a clip whose copy isn't made plays as black and silence),
+ * transitions, partner sequences, captions, keys, masks, looks and effects (P7-04a1b, P7-04a2). A missing or unreadable file plays as black and silence.
  *
  * The sound is mixed by an `AVAudioMix` ([BuiltAudio]): each audio track gets a tap that applies its items' volume, fades, pitch, voice, bass, distortion, echo,
  * limiter and speed-curve joins ([LaneTapState], the same kernels as Android's audio chain). An echo's or a voice's tail is real filler samples after the
@@ -82,10 +81,11 @@ internal class AvCompositionBuilder(
         }
         // A project that ends on a photo or a gap still lasts as long as the plan says.
         mainTrack.padTo(plan.durationUs)
-        val overlays = placeOverlays()
+        val overlayStills = ArrayList<PlacedOverlayStill>()
+        val overlays = placeOverlays(overlayStills)
         placeAudioLanes()
         noteWhatIsNotDrawn()
-        val video = ComposedVideo(plan, composition, mainTrack.track, main, stills, overlays, maxOf(plan.durationUs, cmTimeToMicros(composition.duration)))
+        val video = ComposedVideo(plan, composition, mainTrack.track, main, stills, overlays, overlayStills, maxOf(plan.durationUs, cmTimeToMicros(composition.duration)))
         return BuiltComposition(composition, framing.create(video), plan.durationUs, missingItemIds, notRendered, audioMixOf())
     }
 
@@ -122,7 +122,7 @@ internal class AvCompositionBuilder(
         return PlacedMain(startUs, clip.durationUs, clip, videoTrack)
     }
 
-    private suspend fun placeOverlays(): List<PlacedOverlay> = plan.overlays.flatMap { layer ->
+    private suspend fun placeOverlays(stills: MutableList<PlacedOverlayStill>): List<PlacedOverlay> = plan.overlays.flatMap { layer ->
         val writer = newVideoWriter()
         var audio: AudioTrackItems? = null
         var cursorUs = 0L
@@ -146,8 +146,10 @@ internal class AvCompositionBuilder(
                             notRendered += "Overlay ${segment.itemId} refused by AVFoundation: ${writer.lastError}"
                         }
                     }
+                } else if (segment is OverlayClip && segment.isStill) {
+                    stills += PlacedOverlayStill(layer, segment, cursorUs)
                 } else if (segment is OverlayClip) {
-                    notRendered += "Overlay ${segment.itemId}: a photo is drawn by P7-04a1, a reversed overlay waits for its copy"
+                    notRendered += "Overlay ${segment.itemId}: a reversed overlay waits for its copy"
                 }
                 cursorUs += segment.durationUs
             }
@@ -260,10 +262,11 @@ internal class AvCompositionBuilder(
 
     private fun noteWhatIsNotDrawn() {
         if (plan.hasTransitions) notRendered += "Transitions: P7-04a2"
-        if (plan.captions.isNotEmpty()) notRendered += "Captions: P7-04a1"
-        if (plan.stickers.isNotEmpty()) notRendered += "Stickers: P7-04a1"
+        if (plan.captions.isNotEmpty()) notRendered += "Captions: P7-04a1b"
         if (plan.hasEffects) notRendered += "Effects: P7-04a2"
-        if (plan.hasOverlays) notRendered += "Overlays are placed in the composition but not drawn: P7-04a1"
+        plan.chromaKeys.keys.forEach { notRendered += "Green screen of $it: P7-04a1b" }
+        plan.masks.keys.forEach { notRendered += "Mask of $it: P7-04a1b" }
+        plan.looks.keys.forEach { notRendered += "Filter or adjustments of $it: P7-04a1b" }
     }
 
     /** Where in the file a clip plays from and how long, with the speed pieces that fit what the file really holds. */

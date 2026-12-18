@@ -13,7 +13,17 @@ import app.memix.engine.video.reverse.reversalKeys
 import app.memix.engine.video.reverse.reversedItems
 import app.memix.engine.video.reverse.withReversedClips
 import app.memix.core.domain.voiceover.ClockSample
+import app.memix.core.domain.video.ExportSettings
 import app.memix.core.model.project.ChromaKey
+import app.memix.core.model.project.MediaKind
+import app.memix.core.model.project.Track
+import app.memix.core.model.project.TrackKind
+import app.memix.core.model.project.VideoTimeline
+import app.memix.engine.video.compositor.CompositorFraming
+import app.memix.engine.video.compositor.IOS_VIDEO_DECODER_BUDGET
+import app.memix.engine.video.compositor.LiveClipFraming
+import app.memix.engine.video.compositor.LiveFrameState
+import app.memix.engine.video.compositor.LiveOpacity
 import app.memix.core.model.project.ClipLook
 import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.MediaClip
@@ -67,14 +77,37 @@ private const val ITEM_WATCH_INTERVAL_MS = 100L
 private const val SCRUB_TOLERANCE_US = 500_000L
 private const val PERCENT = 100
 
+/** A photo shows the same picture at every time; one second is enough to hold it while a trim handle is dragged. */
+private const val PHOTO_TRIM_PREVIEW_US = 1_000_000L
+
+/** One frame at the default frame rate: the last frame of a source starts this long before its end. */
+private const val FRAME_US = 1_000_000L / ExportSettings.DEFAULT_FRAME_RATE
+
+private const val TRIM_TRACK_ID = "trim-preview"
+
+/** [clip] over its whole source, from 0:00, silent, at 1x and forward: the composition a trim drag seeks in (the twin of Android's `wholeSourceOf`). */
+private fun wholeSourceOf(clip: MediaClip): MediaClip {
+    val lengthUs = when (clip.source.kind) {
+        MediaKind.IMAGE -> PHOTO_TRIM_PREVIEW_US
+        MediaKind.VIDEO, MediaKind.AUDIO -> clip.source.durationUs ?: clip.trimOutUs
+    }
+    return clip.copy(startUs = 0, trimInUs = 0, trimOutUs = lengthUs, audioDetached = true, speed = 1f, speedCurve = null, reversed = false)
+}
+
+private fun lastFrameUs(wholeSource: MediaClip): Long = (wholeSource.trimOutUs - FRAME_US).coerceAtLeast(0L)
+
+/** The project with only [wholeSource] on its main track: same canvas and frame, nothing else to decode. */
+private fun trimProjectOf(project: Project, wholeSource: MediaClip): Project =
+    project.copy(video = VideoTimeline(listOf(Track(TRIM_TRACK_ID, TrackKind.MAIN_VIDEO, listOf(wholeSource)))))
+
 /**
  * The iOS [PreviewSession]: an `AVPlayer` over the `AVMutableComposition` that [AvCompositionBuilder] makes from the shared [CompositionPlan], drawn by the
  * `AVPlayerLayer` that [VideoPreviewSurface] hosts. Main thread only, like the interface says; the composition is built on a background dispatcher and
  * shown from the main one.
  *
  * Playing, pausing, seeking (exact at rest, within [SCRUB_TOLERANCE_US] while scrubbing), edits through [update] (the last project wins; the old picture stays
- * until the new composition is ready) and the position flow work. What the compositor adds later is a call that logs once and does nothing,
- * each naming its ticket: it never throws.
+ * until the new composition is ready), the position flow, the trim frames and the live edits of overlays, opacity and framing work (drawn by the compositor,
+ * `compositor/`). What a later ticket adds is a call that logs once and does nothing, naming its ticket: it never throws.
  *
  * Memory: the player's periodic time observer and the end-of-item observer are removed on every item swap or [close], and the periodic block captures only a
  * [PositionSink], never this session, so no reference cycle runs through the player's retained block.
@@ -84,7 +117,6 @@ internal class IosPreviewSession(
     project: Project,
     private val logger: Logger,
     private val reversedCopies: IosReversedCopies,
-    private val framing: VideoCompositionFactory = FitFillFraming,
 ) : PreviewSession {
     /** What the surface draws. */
     val player = AVPlayer()
@@ -94,6 +126,18 @@ internal class IosPreviewSession(
     private val mutablePosition = MutableStateFlow(0L)
     private val positionSink = PositionSink(mutablePosition)
     private val loggedUnsupported = HashSet<String>()
+
+    // What the editor changes while a gesture runs; the compositor of every composition of this session reads it per frame, so none of it rebuilds anything.
+    private val live = LiveFrameState()
+    private val framing: VideoCompositionFactory = CompositorFraming.forPreview(live)
+    private var shownFraming: VideoFraming? = null
+    private var staleGestures: LiveFrameState.Snapshot? = null
+
+    // A trim drag shows the whole source of its clip in a composition of its own (P1-06): [trimClip] is that source, [trimShown] says the player holds it.
+    private var trimClip: MediaClip? = null
+    private var trimShown = false
+    private var trimSourceUs = 0L
+    private var trimJob: Job? = null
 
     // Taken when playback starts and given back about 3 s after it stops (and at once in close()), so the user's music isn't held paused by an idle editor.
     private val sessionHold = PlaybackHold(scope)
@@ -143,7 +187,7 @@ internal class IosPreviewSession(
         if (closed) return
         wantsToPlay = true
         publish { it.copy(isPlaying = true) }
-        if (shownItem == null || scrubbing) return
+        if (shownItem == null || scrubbing || trimShown) return
         // At the end, play starts over from the start, as a player's play button does.
         if (mutablePosition.value >= positionSink.lengthUs) seekTo(0L)
         startPlayer()
@@ -160,7 +204,7 @@ internal class IosPreviewSession(
         if (closed) return
         val clampedUs = positionUs.coerceIn(0L, positionSink.lengthUs)
         mutablePosition.value = clampedUs
-        if (shownItem != null) seekPlayer(clampedUs, exact = !scrubbing) { }
+        if (shownItem != null && !trimShown) seekPlayer(clampedUs, exact = !scrubbing) { }
     }
 
     override fun setScrubbing(scrubbing: Boolean) {
@@ -180,6 +224,8 @@ internal class IosPreviewSession(
         positionSink.lengthUs = project.videoLengthUs()
         mutablePosition.value = mutablePosition.value.coerceIn(0L, positionSink.lengthUs)
         publish { it.copy(isCatchingUp = true) }
+        // A committed edit ends the gestures that showed it early: the new composition draws the project's own values (see showComposition).
+        staleGestures = live.snapshot()
         startBuild(project)
     }
 
@@ -201,7 +247,13 @@ internal class IosPreviewSession(
     }
 
     override fun redrawFrame() {
-        if (closed || shownItem == null) return
+        if (closed || shownItem == null || trimShown) return
+        seekPlayer(mutablePosition.value, exact = true) { }
+    }
+
+    // Playing, the next frame draws the change by itself; paused, a seek to where it is draws the frame again through the compositor.
+    private fun redrawWhenPaused() {
+        if (closed || shownItem == null || trimShown || mutablePlayback.value.isPlaying) return
         seekPlayer(mutablePosition.value, exact = true) { }
     }
 
@@ -213,7 +265,7 @@ internal class IosPreviewSession(
     // The player's time is what it is rendering now; the sound reaches the ear [IosAudioSession.outputLatencyUs] later (a few ms from the speaker, about 200 over
     // Bluetooth), and the voiceover is placed by what the user hears. The clock is the one the recorder stamps its first sample with.
     override fun sampleClock(): ClockSample? {
-        if (closed || shownItem == null) return null
+        if (closed || shownItem == null || trimShown) return null
         val renderedUs = cmTimeToMicros(player.currentTime())
         return ClockSample((renderedUs - IosAudioSession.outputLatencyUs()).coerceAtLeast(0L), MonotonicClock.nowNanos())
     }
@@ -230,28 +282,114 @@ internal class IosPreviewSession(
         player.pause()
         player.replaceCurrentItemWithPlayerItem(null)
         shownItem = null
+        trimJob = null
+        shownFraming?.close()
+        shownFraming = null
         liveAudio = emptyMap()
         sessionHold.closeNow()
         AudioTaps.reportTiming()
     }
 
-    // The calls below belong to the compositor (P7-04a1, P7-04a2). Each logs once and does nothing: no call may crash the editor.
+    // ---- live edits (P7-04a1a): written here, read by the compositor on every frame.
 
-    // TODO(P7-04a1): a whole-source composition of the clip, framed as the project frames it.
-    override fun showTrimFrame(clip: MediaClip, sourceTimeUs: Long) = unsupported("showTrimFrame", "P7-04a1")
-    override fun endTrimFrames() = Unit
+    override fun hideOverlay(itemId: String?) {
+        if (closed) return
+        live.hiddenOverlayId = itemId
+        // Showing it again on a frame an update is about to replace would flash the old picture: leave that frame.
+        if (itemId == null && mutablePlayback.value.isCatchingUp) return
+        redrawWhenPaused()
+    }
 
-    // TODO(P7-04a1): the compositor reads these live per frame.
-    override fun hideCaption(itemId: String?) = unsupported("hideCaption", "P7-04a1")
-    override fun hideOverlay(itemId: String?) = unsupported("hideOverlay", "P7-04a1")
-    override fun previewOpacity(itemId: String, opacity: Float?) = unsupported("previewOpacity", "P7-04a1")
-    override fun previewChromaKey(itemId: String, key: ChromaKey) = unsupported("previewChromaKey", "P7-04a1")
-    override fun previewMask(itemId: String, mask: ClipMask) = unsupported("previewMask", "P7-04a1")
-    override fun previewClipFraming(itemId: String, framing: Transform?) = unsupported("previewClipFraming", "P7-04a1")
-    override fun armClipFraming(itemId: String?) = unsupported("armClipFraming", "P7-04a1")
-    override fun showOnlyClip(itemId: String?) = unsupported("showOnlyClip", "P7-04a1")
-    override fun previewCutOut(itemId: String, settings: VideoCutOut?) = unsupported("previewCutOut", "P7-04a1")
-    override fun previewLook(itemId: String, look: ClipLook) = unsupported("previewLook", "P7-04a1")
+    override fun previewOpacity(itemId: String, opacity: Float?) {
+        if (closed) return
+        live.opacity = opacity?.let { LiveOpacity(itemId, it) }
+        if (opacity != null) redrawWhenPaused()
+    }
+
+    override fun previewClipFraming(itemId: String, framing: Transform?) {
+        if (closed) return
+        live.framing = framing?.let { LiveClipFraming(itemId, it) }
+        redrawWhenPaused()
+    }
+
+    // Any main clip can be drawn framed at any frame, so there is nothing to prepare (Android rebuilds a movable composition once per selection).
+    override fun armClipFraming(itemId: String?) = Unit
+
+    // ---- trim frames
+
+    override fun showTrimFrame(clip: MediaClip, sourceTimeUs: Long) {
+        if (closed) return
+        val whole = wholeSourceOf(clip)
+        trimSourceUs = sourceTimeUs.coerceIn(0L, lastFrameUs(whole))
+        if (trimClip != whole) {
+            // The first frame of a drag: build the clip's composition; it starts at the newest time asked for.
+            trimClip = whole
+            trimShown = false
+            startTrimBuild(whole)
+            return
+        }
+        if (trimShown) seekPlayer(trimSourceUs, exact = false) { }
+    }
+
+    override fun endTrimFrames() {
+        if (closed || trimClip == null) return
+        trimJob?.cancel()
+        trimJob = null
+        trimClip = null
+        if (!trimShown) return
+        // The project's composition is built again at the position the editor holds (the editor commits the trim first, so it is the new one).
+        trimShown = false
+        shownPlan = null
+        startBuild(currentProject)
+    }
+
+    private fun startTrimBuild(whole: MediaClip) {
+        trimJob?.cancel()
+        val project = currentProject
+        trimJob = scope.launch {
+            val built = withContext(Dispatchers.Default) { buildTrimComposition(project, whole) }
+            if (closed || trimClip != whole) return@launch built?.framing?.close() ?: Unit
+            if (built == null) return@launch logger.error(TAG, "Trim preview unavailable")
+            showTrim(built)
+        }
+    }
+
+    // A trim preview that can't be built leaves the last frame on screen: the drag and the project still work.
+    private suspend fun buildTrimComposition(project: Project, whole: MediaClip): BuiltComposition? = try {
+        val plan = (CompositionPlanner.plan(trimProjectOf(project, whole), keepSilentItems = false, videoDecoderBudget = IOS_VIDEO_DECODER_BUDGET) as? PlanResult.Ready)?.plan
+        plan?.let { AvCompositionBuilder(it, framing).build() }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun showTrim(built: BuiltComposition) {
+        val item = AVPlayerItem(built.composition)
+        built.framing?.let { item.videoComposition = it.composition }
+        item.forwardPlaybackEndTime = microsToCMTime(built.durationUs)
+        val previous = shownFraming
+        swapItem(item)
+        shownFraming = built.framing
+        previous?.close()
+        trimShown = true
+        shownPlan = null
+        liveAudio = emptyMap()
+        positionSink.publishing = false
+        seekPlayer(trimSourceUs, exact = false) { }
+    }
+
+    // ---- not drawn yet
+
+    // TODO(P7-04a1b): captions, keys, masks, cut-outs and looks.
+    override fun hideCaption(itemId: String?) = unsupported("hideCaption", "P7-04a1b")
+    override fun previewChromaKey(itemId: String, key: ChromaKey) = unsupported("previewChromaKey", "P7-04a1b")
+    override fun previewMask(itemId: String, mask: ClipMask) = unsupported("previewMask", "P7-04a1b")
+    override fun showOnlyClip(itemId: String?) = unsupported("showOnlyClip", "P7-04a1b")
+    override fun previewCutOut(itemId: String, settings: VideoCutOut?) = unsupported("previewCutOut", "P7-04a1b")
+    override fun previewLook(itemId: String, look: ClipLook) = unsupported("previewLook", "P7-04a1b")
+
+    // TODO(P7-04a2): effects.
     override fun previewEffectIntensity(itemId: String, intensity: Float) = unsupported("previewEffectIntensity", "P7-04a2")
 
     private fun unsupported(call: String, ticket: String) {
@@ -300,7 +438,7 @@ internal class IosPreviewSession(
 
     // Runs on a background thread: reads the media files.
     private suspend fun prepare(project: Project, previousPlan: CompositionPlan?): Prepared = try {
-        when (val planned = CompositionPlanner.plan(project, keepSilentItems = true)) {
+        when (val planned = CompositionPlanner.plan(project, keepSilentItems = true, videoDecoderBudget = IOS_VIDEO_DECODER_BUDGET)) {
             is PlanResult.Unplayable -> Prepared.Failed("the project can't be played: ${planned.problem}")
             // An edit the plan doesn't see (beat markers, a rename) needs no new composition.
             is PlanResult.Ready -> {
@@ -341,16 +479,23 @@ internal class IosPreviewSession(
 
     private fun showComposition(plan: CompositionPlan, built: BuiltComposition) {
         built.notRendered.forEach { logger.debug(TAG, "Not drawn on iOS yet: $it") }
+        // While a trim drag shows the whole source, the project's picture waits: endTrimFrames builds the newest project.
+        if (trimClip != null) return built.framing?.close() ?: Unit
         positionSink.lengthUs = built.durationUs
         positionSink.publishing = false
         val item = AVPlayerItem(built.composition)
-        built.videoComposition?.let { item.videoComposition = it }
+        built.framing?.let { item.videoComposition = it.composition }
         item.audioMix = built.audio?.mix
         liveAudio = built.audio?.live.orEmpty()
         // A guard: nothing past the plan's length plays, whatever the tracks hold.
         item.forwardPlaybackEndTime = microsToCMTime(built.durationUs)
+        val previousFraming = shownFraming
         swapItem(item)
+        shownFraming = built.framing
+        previousFraming?.close()
         shownPlan = plan
+        staleGestures?.let { live.clearIfUnchanged(it) }
+        staleGestures = null
         val atUs = mutablePosition.value.coerceIn(0L, built.durationUs)
         mutablePosition.value = atUs
         seekPlayer(atUs, exact = true) { _ -> onFirstPictureReady(item, plan, built) }
@@ -414,7 +559,7 @@ internal class IosPreviewSession(
         positionSink.publishing = false
         player.pause()
         sessionHold.release()
-        if (wasPlaying && shownItem != null) mutablePosition.value = cmTimeToMicros(player.currentTime()).coerceIn(0L, positionSink.lengthUs)
+        if (wasPlaying && shownItem != null && !trimShown) mutablePosition.value = cmTimeToMicros(player.currentTime()).coerceIn(0L, positionSink.lengthUs)
     }
 
     private fun seekPlayer(timeUs: Long, exact: Boolean, onDone: (Boolean) -> Unit) {
