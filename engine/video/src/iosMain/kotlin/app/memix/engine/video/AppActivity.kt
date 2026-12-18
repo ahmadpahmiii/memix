@@ -1,7 +1,11 @@
 package app.memix.engine.video
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 import platform.UIKit.UIApplication
@@ -23,6 +27,7 @@ internal object AppActivity {
     private val mutableActive = MutableStateFlow(UIApplication.sharedApplication.applicationState == UIApplicationState.UIApplicationStateActive)
     private val mutableHolding = MutableStateFlow(false)
     private var graceTask = UIBackgroundTaskInvalid
+    private const val RECHECK_MS = 500L
 
     /** False from the moment the app is about to be left (also for a system dialog or the control center) until it is in front again. */
     val isActive: StateFlow<Boolean> = mutableActive
@@ -44,6 +49,21 @@ internal object AppActivity {
             mutableActive.value = true
             endGrace()
         }
+    }
+
+    /**
+     * Returns once the app is in front. Waits for the notification, and now and then asks the system itself: the state read when this object was made (during
+     * a launch, say) could be a moment that the "became active" notification, fired before the observer existed, will never correct.
+     */
+    suspend fun awaitActive() {
+        while (!mutableActive.value) {
+            withTimeoutOrNull(RECHECK_MS) { mutableActive.first { it } } ?: syncFromSystem()
+        }
+    }
+
+    private suspend fun syncFromSystem() {
+        val active = withContext(Dispatchers.Main) { UIApplication.sharedApplication.applicationState == UIApplicationState.UIApplicationStateActive }
+        if (active) mutableActive.value = true
     }
 
     /** An export starts: leaving the app from now on takes the grace period. Close the result when the export ends. */

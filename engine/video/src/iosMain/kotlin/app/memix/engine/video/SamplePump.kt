@@ -5,7 +5,6 @@ import kotlin.coroutines.resume
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.AVFoundation.AVAssetReader
 import platform.AVFoundation.AVAssetReaderOutput
@@ -52,9 +51,7 @@ internal fun problemOf(error: NSError?, reading: Boolean, leftWhileHolding: Bool
 }
 
 /** Suspends while the app is not in front: an export holds still between samples then (spec P7 adaptations, 5). */
-internal suspend fun awaitForeground() {
-    if (!AppActivity.isActive.value) AppActivity.isActive.first { it }
-}
+internal suspend fun awaitForeground() = AppActivity.awaitActive()
 
 /** One reader output feeding one writer input. [isVideo] paths report their time to the caller as progress. */
 internal class SamplePath(val output: AVAssetReaderOutput, val input: AVAssetWriterInput, val isVideo: Boolean)
