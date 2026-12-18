@@ -15,9 +15,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import platform.AVFAudio.AVAudioSession
-import platform.AVFAudio.AVAudioSessionCategoryAmbient
-import platform.AVFAudio.AVAudioSessionCategoryPlayback
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerActionAtItemEndPause
 import platform.AVFoundation.AVPlayerItem
@@ -71,6 +68,7 @@ internal class IosTemplatePreviewPlayer(
     override val state: StateFlow<TemplatePreviewState> = mutableState
 
     private var endObserver: NSObjectProtocol? = null
+    private var sessionLease: IosAudioSession.Lease? = null
     private var wantsToPlay = startPlaying
     private val plays = PlayCounter()
 
@@ -78,7 +76,7 @@ internal class IosTemplatePreviewPlayer(
         // Muted from the first frame; Ambient so a muted preview never interrupts the user's music.
         player.muted = true
         player.actionAtItemEnd = AVPlayerActionAtItemEndPause
-        AVAudioSession.sharedInstance().setCategory(AVAudioSessionCategoryAmbient, error = null)
+        sessionLease = IosAudioSession.acquire(SessionUse.AMBIENT)
         scope.launch { open() }
     }
 
@@ -142,8 +140,10 @@ internal class IosTemplatePreviewPlayer(
 
     override fun toggleMuted() {
         val muted = !mutableState.value.muted
-        // The session takes the sound's side only while there is sound.
-        AVAudioSession.sharedInstance().setCategory(if (muted) AVAudioSessionCategoryAmbient else AVAudioSessionCategoryPlayback, error = null)
+        // The session takes the sound's side only while there is sound: the new lease is taken before the old one is given back, so the session never lapses between them.
+        val next = IosAudioSession.acquire(if (muted) SessionUse.AMBIENT else SessionUse.PLAYBACK)
+        sessionLease?.close()
+        sessionLease = next
         player.muted = muted
         mutableState.update { it.copy(muted = muted) }
     }
@@ -155,6 +155,8 @@ internal class IosTemplatePreviewPlayer(
         player.pause()
         player.replaceCurrentItemWithPlayerItem(null)
         mutableState.update { it.copy(playing = false) }
+        sessionLease?.close()
+        sessionLease = null
     }
 
     private fun fail(reason: String) {

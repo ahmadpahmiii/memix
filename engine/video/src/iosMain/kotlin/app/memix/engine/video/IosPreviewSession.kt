@@ -21,6 +21,7 @@ import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.Transform
 import app.memix.core.model.project.VideoCutOut
+import app.memix.engine.video.audio.LiveAudio
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +42,7 @@ import platform.AVFoundation.AVPlayerItemDidPlayToEndTimeNotification
 import platform.AVFoundation.AVPlayerItemStatusFailed
 import platform.AVFoundation.AVPlayerItemStatusUnknown
 import platform.AVFoundation.actionAtItemEnd
+import platform.AVFoundation.audioMix
 import platform.AVFoundation.volume
 import platform.AVFoundation.removeTimeObserver
 import platform.AVFoundation.pause
@@ -71,7 +73,7 @@ private const val PERCENT = 100
  * shown from the main one.
  *
  * Playing, pausing, seeking (exact at rest, within [SCRUB_TOLERANCE_US] while scrubbing), edits through [update] (the last project wins; the old picture stays
- * until the new composition is ready) and the position flow work. What the compositor and the audio mix add later is a call that logs once and does nothing,
+ * until the new composition is ready) and the position flow work. What the compositor adds later is a call that logs once and does nothing,
  * each naming its ticket: it never throws.
  *
  * Memory: the player's periodic time observer and the end-of-item observer are removed on every item swap or [close], and the periodic block captures only a
@@ -92,6 +94,10 @@ internal class IosPreviewSession(
     private val mutablePosition = MutableStateFlow(0L)
     private val positionSink = PositionSink(mutablePosition)
     private val loggedUnsupported = HashSet<String>()
+
+    // Taken now (the category is set; the player starts the session when it plays) and given back in close(), so other apps' music resumes after the editor.
+    private val sessionLease = IosAudioSession.acquire(SessionUse.PLAYBACK)
+    private var liveAudio: Map<String, LiveAudio> = emptyMap()
 
     private var currentProject = project
     private var shownPlan: CompositionPlan? = null
@@ -163,6 +169,26 @@ internal class IosPreviewSession(
         startBuild(project)
     }
 
+    // The sliders of the Volume and Audio effects panels: the item's tap reads these values on the audio thread, so the change is heard at once with no rebuild,
+    // also when a 0% item is raised. The next [update] builds new taps from the project's values, which replaces them.
+    override fun previewVolume(itemId: String, volume: Float) {
+        liveAudio[itemId]?.volume = volume
+    }
+
+    override fun previewFades(itemId: String, fadeInUs: Long, fadeOutUs: Long) {
+        liveAudio[itemId]?.let {
+            it.fadeInUs = fadeInUs
+            it.fadeOutUs = fadeOutUs
+        }
+    }
+
+    override fun previewBass(itemId: String, bassBoost: Float, distortion: Float) {
+        liveAudio[itemId]?.let {
+            it.bassBoost = bassBoost
+            it.distortion = distortion
+        }
+    }
+
     override fun redrawFrame() {
         if (closed || shownItem == null) return
         seekPlayer(mutablePosition.value, exact = true) { }
@@ -173,8 +199,13 @@ internal class IosPreviewSession(
         player.volume = if (silent) 0f else 1f
     }
 
-    // TODO(P7-06a): the same monotonic reading as the voice recorder's, taken with the player's current time.
-    override fun sampleClock(): ClockSample? = null
+    // The player's time is what it is rendering now; the sound reaches the ear [IosAudioSession.outputLatencyUs] later (a few ms from the speaker, about 200 over
+    // Bluetooth), and the voiceover is placed by what the user hears. The clock is the one the recorder stamps its first sample with.
+    override fun sampleClock(): ClockSample? {
+        if (closed || shownItem == null) return null
+        val renderedUs = cmTimeToMicros(player.currentTime())
+        return ClockSample((renderedUs - IosAudioSession.outputLatencyUs()).coerceAtLeast(0L), MonotonicClock.nowNanos())
+    }
 
     override fun close() {
         if (closed) return
@@ -188,18 +219,15 @@ internal class IosPreviewSession(
         player.pause()
         player.replaceCurrentItemWithPlayerItem(null)
         shownItem = null
+        liveAudio = emptyMap()
+        sessionLease.close()
     }
 
-    // The calls below belong to the compositor (P7-04a1, P7-04a2) and the audio mix (P7-06a). Each logs once and does nothing: no call may crash the editor.
+    // The calls below belong to the compositor (P7-04a1, P7-04a2). Each logs once and does nothing: no call may crash the editor.
 
     // TODO(P7-04a1): a whole-source composition of the clip, framed as the project frames it.
     override fun showTrimFrame(clip: MediaClip, sourceTimeUs: Long) = unsupported("showTrimFrame", "P7-04a1")
     override fun endTrimFrames() = Unit
-
-    // TODO(P7-06a): AVAudioMix volume, fade and bass ramps on the clip's audio track.
-    override fun previewVolume(itemId: String, volume: Float) = unsupported("previewVolume", "P7-06a")
-    override fun previewFades(itemId: String, fadeInUs: Long, fadeOutUs: Long) = unsupported("previewFades", "P7-06a")
-    override fun previewBass(itemId: String, bassBoost: Float, distortion: Float) = unsupported("previewBass", "P7-06a")
 
     // TODO(P7-04a1): the compositor reads these live per frame.
     override fun hideCaption(itemId: String?) = unsupported("hideCaption", "P7-04a1")
@@ -270,7 +298,7 @@ internal class IosPreviewSession(
                 if (plan == previousPlan) {
                     Prepared.Unchanged(keys.filterTo(HashSet()) { pieces[it] == null }, planned.plan.reversedItems())
                 } else {
-                    Prepared.Ready(plan, AvCompositionBuilder(plan, framing).build(), keys.filterTo(HashSet()) { pieces[it] == null }, planned.plan.reversedItems())
+                    Prepared.Ready(plan, AvCompositionBuilder(plan, framing, liveAudio = true).build(), keys.filterTo(HashSet()) { pieces[it] == null }, planned.plan.reversedItems())
                 }
             }
         }
@@ -305,6 +333,8 @@ internal class IosPreviewSession(
         positionSink.publishing = false
         val item = AVPlayerItem(built.composition)
         built.videoComposition?.let { item.videoComposition = it }
+        item.audioMix = built.audio?.mix
+        liveAudio = built.audio?.live.orEmpty()
         // A guard: nothing past the plan's length plays, whatever the tracks hold.
         item.forwardPlaybackEndTime = microsToCMTime(built.durationUs)
         swapItem(item)

@@ -14,17 +14,13 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import platform.AVFAudio.AVAudioPlayer
 import platform.AVFAudio.AVAudioPlayerDelegateProtocol
-import platform.AVFAudio.AVAudioSession
-import platform.AVFAudio.AVAudioSessionCategoryPlayback
-import platform.AVFAudio.AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
-import platform.AVFAudio.setActive
 import platform.darwin.NSObject
 
 /**
  * Plays single sounds with one `AVAudioPlayer` (the sounds sheet's previews; pause, resume and the position for the Sounds screen's waveform), the
  * same contract as Android's `Media3SoundPlayer`: one sound at a time, [playing] and [paused] never both set, an ended, stopped or failed sound clears both.
- * Previews use the playback category so they are heard with the ring/silent switch on, like Android's music stream (P7-06a owns the editor's audio
- * session and may move this). Main thread only. [close] releases the player.
+ * Previews hold a playback lease of [IosAudioSession] while a sound is loaded, so they are heard with the ring/silent switch on, like Android's music stream,
+ * and another app's music resumes when the sound stops. Main thread only. [close] releases the player and the lease.
  */
 internal class IosSoundPlayer(private val logger: Logger) : SoundPlayer {
     private val mutablePlaying = MutableStateFlow<MediaRef?>(null)
@@ -35,24 +31,26 @@ internal class IosSoundPlayer(private val logger: Logger) : SoundPlayer {
     override val failures: Flow<MediaRef> = mutableFailures.asSharedFlow()
 
     private var player: AVAudioPlayer? = null
+    private var sessionLease: IosAudioSession.Lease? = null
 
     // AVAudioPlayer keeps its delegate weakly, so this object is held here.
     private val delegate = object : NSObject(), AVAudioPlayerDelegateProtocol {
         override fun audioPlayerDidFinishPlaying(player: AVAudioPlayer, successfully: Boolean) {
             clearState()
-            deactivateSession()
+            releaseSession()
         }
 
         override fun audioPlayerDecodeErrorDidOccur(player: AVAudioPlayer, error: platform.Foundation.NSError?) {
             logger.error(TAG, "Sound preview failed to decode")
             (mutablePlaying.value ?: mutablePaused.value)?.let { mutableFailures.tryEmit(it) }
             clearState()
+            releaseSession()
         }
     }
 
     // The player is made per sound (AVAudioPlayer has one file for life), so there is nothing to keep warm but the session.
     override fun warmUp() {
-        AVAudioSession.sharedInstance().setCategory(AVAudioSessionCategoryPlayback, error = null)
+        if (sessionLease == null) sessionLease = IosAudioSession.acquire(SessionUse.PLAYBACK)
     }
 
     override fun play(sound: MediaRef) {
@@ -63,6 +61,7 @@ internal class IosSoundPlayer(private val logger: Logger) : SoundPlayer {
             logger.error(TAG, "Sound preview could not start")
             mutableFailures.tryEmit(sound)
             clearState()
+            releaseSession()
             return
         }
         player = next
@@ -72,7 +71,6 @@ internal class IosSoundPlayer(private val logger: Logger) : SoundPlayer {
 
     private fun startPlaying(next: AVAudioPlayer): Boolean {
         warmUp()
-        AVAudioSession.sharedInstance().setActive(true, error = null)
         next.delegate = delegate
         return next.prepareToPlay() && next.play()
     }
@@ -95,7 +93,7 @@ internal class IosSoundPlayer(private val logger: Logger) : SoundPlayer {
     override fun stop() {
         releasePlayer()
         clearState()
-        deactivateSession()
+        releaseSession()
     }
 
     override fun positionUs(): Long {
@@ -111,9 +109,10 @@ internal class IosSoundPlayer(private val logger: Logger) : SoundPlayer {
         player = null
     }
 
-    // Other apps' music was paused when the session went active; this lets it resume. (P7-06a owns the audio session once the editor plays sound.)
-    private fun deactivateSession() {
-        AVAudioSession.sharedInstance().setActive(false, withOptions = AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation, error = null)
+    // Other apps' music was paused when the player started; giving the lease back lets the owner end the session so it resumes.
+    private fun releaseSession() {
+        sessionLease?.close()
+        sessionLease = null
     }
 
     private fun clearState() {

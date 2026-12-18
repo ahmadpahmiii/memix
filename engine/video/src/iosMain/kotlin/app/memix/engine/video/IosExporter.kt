@@ -45,6 +45,7 @@ import platform.AVFAudio.AVNumberOfChannelsKey
 import platform.AVFAudio.AVSampleRateKey
 import platform.AVFoundation.AVAssetReader
 import platform.AVFoundation.AVAssetReaderAudioMixOutput
+import platform.AVFoundation.AVAudioTimePitchAlgorithmSpectral
 import platform.AVFoundation.AVAssetReaderVideoCompositionOutput
 import platform.AVFoundation.AVAssetTrack
 import platform.AVFoundation.AVAssetWriter
@@ -245,8 +246,10 @@ internal class IosExporter(
             val marked = if (settings.watermark) watermark.frames(frame.widthPx, frame.heightPx, videoInput) ?: throw Refused(ExportError.UNKNOWN) else null
             paths += SamplePath(videoOutput, videoInput, isVideo = true, append = marked?.let { frames -> frames::append })
             if (audioTracks.isNotEmpty()) {
-                // TODO(P7-06a): the AVAudioMix of volumes, fades, pitch and echo goes on this output; until then every sound plays at full level.
+                // The same mix the preview plays (volumes, fades, pitch, voice, bass, echo, limiter), built by the same code: the file sounds like the preview.
                 val soundOutput = AVAssetReaderAudioMixOutput(audioTracks, pcmSettings())
+                soundOutput.setAudioMix(built.audio?.mix)
+                soundOutput.setAudioTimePitchAlgorithm(AVAudioTimePitchAlgorithmSpectral)
                 reader.addOutput(soundOutput)
                 val soundInput = AVAssetWriterInput.assetWriterInputWithMediaType(AVMediaTypeAudio, aacSettings())
                 soundInput.setExpectsMediaDataInRealTime(false)

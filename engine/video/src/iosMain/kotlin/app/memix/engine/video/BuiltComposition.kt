@@ -1,6 +1,8 @@
 package app.memix.engine.video
 
 import app.memix.core.model.project.MediaRef
+import app.memix.engine.video.audio.LiveAudio
+import platform.AVFoundation.AVAudioMix
 import platform.AVFoundation.AVAssetTrack
 import platform.AVFoundation.AVMutableComposition
 import platform.AVFoundation.AVMutableCompositionTrack
@@ -17,7 +19,12 @@ internal class BuiltComposition(
     val missingItemIds: Set<String>,
     /** One line per thing in the project this build leaves out, naming the ticket that adds it (logged once per build). */
     val notRendered: List<String>,
+    /** The audio mix with the taps that apply volume, fades and effects; null when the composition has no sound. */
+    val audio: BuiltAudio? = null,
 )
+
+/** The `AVAudioMix` of a composition, set on the player item or the export's audio output, and the preview's slider hooks by item id (empty in an export). */
+internal class BuiltAudio(val mix: AVAudioMix, val live: Map<String, LiveAudio>)
 
 /** Where one piece of the main video sequence sits on the composition's main video track. */
 internal class PlacedMain(

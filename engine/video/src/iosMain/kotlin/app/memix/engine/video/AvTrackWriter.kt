@@ -62,6 +62,28 @@ internal class AvTrackWriter(val track: AVMutableCompositionTrack) {
         return true
     }
 
+    /**
+     * Fills [lengthUs] of the timeline from [atUs] with real sound from [from] (the start of its file, repeated if the file is shorter), for the tail an echo or a
+     * voice rings out in. An empty time range would give the audio tap no frames to process, so the filler is real samples; the tap silences them
+     * ([LaneTapState]), so what is heard is only what the effects ring out of nothing. Returns false, leaving the track as it was, when AVFoundation refuses it.
+     */
+    fun appendFiller(from: AVAssetTrack, fileDurationUs: Long, atUs: Long, lengthUs: Long): Boolean {
+        if (lengthUs <= 0) return true
+        if (fileDurationUs <= 0) return false
+        padTo(atUs)
+        var placedUs = 0L
+        while (placedUs < lengthUs) {
+            val pieceUs = minOf(fileDurationUs, lengthUs - placedUs)
+            if (!insert(from, 0L, pieceUs, atUs + placedUs)) {
+                if (placedUs > 0) track.removeTimeRange(CMTimeRangeMake(microsToCMTime(atUs), microsToCMTime(placedUs)))
+                return false
+            }
+            placedUs += pieceUs
+        }
+        endUs = atUs + lengthUs
+        return true
+    }
+
     private fun List<SpeedPiece>.withLastAbsorbing(totalUs: Long): List<SpeedPiece> {
         if (isEmpty()) return this
         val restUs = dropLast(1).sumOf { it.timelineLengthUs }

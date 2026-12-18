@@ -1,13 +1,18 @@
 package app.memix.engine.video
 
+import app.memix.core.model.project.AudioEffects
+import app.memix.core.model.project.Keyframe
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.Retime
 import app.memix.core.model.project.SpeedSegments
+import app.memix.engine.video.audio.ItemAudioSpec
+import app.memix.engine.video.audio.LiveAudio
 import kotlin.coroutines.resume
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.AVFoundation.AVAssetTrack
+import platform.AVFoundation.AVMutableAudioMix
 import platform.AVFoundation.AVMediaTypeAudio
 import platform.AVFoundation.AVMediaTypeVideo
 import platform.AVFoundation.AVMutableComposition
@@ -34,8 +39,13 @@ private const val KEY_DURATION = "duration"
  * - each audio lane (meme sounds, audio, voiceover) on an audio track of its own, at its trim, speed and start.
  *
  * What it leaves out, each logged in [BuiltComposition.notRendered]: photos (no video track to read: the stills stay empty, black, until P7-04a1
- * draws them), reversed clips with no copy yet (the plan swaps a reversed clip for its copy before it gets here, `IosReversedCopies`; a clip whose copy isn't made plays as black and silence), volume, fades, pitch and the effects' tail (the `AVAudioMix` of P7-06a),
+ * draws them), reversed clips with no copy yet (the plan swaps a reversed clip for its copy before it gets here, `IosReversedCopies`; a clip whose copy isn't made plays as black and silence),
  * transitions, partner sequences, captions, stickers and effects (P7-04a1, P7-04a2). A missing or unreadable file plays as black and silence.
+ *
+ * The sound is mixed by an `AVAudioMix` ([BuiltAudio]): each audio track gets a tap that applies its items' volume, fades, pitch, voice, bass, distortion, echo,
+ * limiter and speed-curve joins ([LaneTapState], the same kernels as Android's audio chain). An echo's or a voice's tail is real filler samples after the
+ * sound, which the tap silences. With [liveAudio] (the preview) every item with sound gets a tap and a [LiveAudio], so the sliders are heard as they move and a
+ * 0% item stays in the composition to be raised; an export builds a tap only for a track with something to apply.
  *
  * Loads each file's tracks and duration with the asset's asynchronous key loading, then reads them without waiting; the placing itself is quick but not
  * free, so call it off the main thread.
@@ -44,15 +54,18 @@ private const val KEY_DURATION = "duration"
 internal class AvCompositionBuilder(
     private val plan: CompositionPlan,
     private val framing: VideoCompositionFactory,
+    private val liveAudio: Boolean = false,
 ) {
     private val composition = AVMutableComposition()
     private val sources = HashMap<String, OpenedSource?>()
     private val missingItemIds = LinkedHashSet<String>()
     private val notRendered = plan.notRendered.toMutableList()
+    private val audioTracks = ArrayList<AudioTrackItems>()
+    private val liveItems = HashMap<String, LiveAudio>()
 
     suspend fun build(): BuiltComposition {
         val mainTrack = newVideoWriter()
-        val mainAudio by lazy { newAudioWriter() }
+        val mainAudio by lazy { newAudioTrack() }
         val main = ArrayList<PlacedMain>()
         val stills = ArrayList<PlacedStill>()
         var cursorUs = 0L
@@ -69,14 +82,14 @@ internal class AvCompositionBuilder(
         placeAudioLanes()
         noteWhatIsNotDrawn()
         val video = ComposedVideo(plan, composition, mainTrack.track, main, stills, overlays, maxOf(plan.durationUs, cmTimeToMicros(composition.duration)))
-        return BuiltComposition(composition, framing.create(video), plan.durationUs, missingItemIds, notRendered)
+        return BuiltComposition(composition, framing.create(video), plan.durationUs, missingItemIds, notRendered, audioMixOf())
     }
 
     private suspend fun placeVisual(
         clip: VisualClip,
         startUs: Long,
         mainTrack: AvTrackWriter,
-        mainAudio: () -> AvTrackWriter,
+        mainAudio: () -> AudioTrackItems,
         stills: MutableList<PlacedStill>,
     ): PlacedMain {
         if (clip.isStill) {
@@ -96,13 +109,18 @@ internal class AvCompositionBuilder(
             notRendered += "Clip ${clip.itemId} refused by AVFoundation: ${mainTrack.lastError}"
             return PlacedMain(startUs, clip.durationUs, clip, null)
         }
-        if (clip.playsOwnAudio && clip.audibleAtAll()) source.audio?.let { mainAudio().append(it, range.startUs, range.lengthUs, startUs, clip.durationUs, range.pieces) }
+        if (clip.playsOwnAudio) source.audio?.let { sound ->
+            val track = mainAudio()
+            if (track.writer.append(sound, range.startUs, range.lengthUs, startUs, clip.durationUs, range.pieces)) {
+                track.items += LaneItem(clip.itemId, startUs, clip.durationUs, 0L, clipSpec(clip.volume, clip.keyframes, clip.retime, clip.durationUs), liveFor(clip.itemId))
+            }
+        }
         return PlacedMain(startUs, clip.durationUs, clip, videoTrack)
     }
 
     private suspend fun placeOverlays(): List<PlacedOverlay> = plan.overlays.flatMap { layer ->
         val writer = newVideoWriter()
-        var audio: AvTrackWriter? = null
+        var audio: AudioTrackItems? = null
         var cursorUs = 0L
         buildList {
             for (segment in layer.segments) {
@@ -114,8 +132,10 @@ internal class AvCompositionBuilder(
                         if (writer.append(videoTrack, range.startUs, range.lengthUs, cursorUs, segment.durationUs, range.pieces)) {
                             add(PlacedOverlay(layer, writer.track, segment, cursorUs, videoTrack))
                             if (segment.playsOwnAudio) source.audio?.let { sound ->
-                                audio = audio ?: newAudioWriter()
-                                audio?.append(sound, range.startUs, range.lengthUs, cursorUs, segment.durationUs, range.pieces)
+                                val track = audio ?: newAudioTrack().also { audio = it }
+                                if (track.writer.append(sound, range.startUs, range.lengthUs, cursorUs, segment.durationUs, range.pieces)) {
+                                    track.items += LaneItem(segment.itemId, cursorUs, segment.durationUs, 0L, clipSpec(segment.volume, segment.keyframes, segment.retime, segment.durationUs), liveFor(segment.itemId))
+                                }
                             }
                         } else {
                             missingItemIds += segment.itemId
@@ -132,16 +152,17 @@ internal class AvCompositionBuilder(
 
     private suspend fun placeAudioLanes() {
         for (lane in plan.audioLanes) {
-            val writer = newAudioWriter()
+            val track = newAudioTrack()
             var cursorUs = 0L
             for (segment in lane.segments) {
-                if (segment is SoundClip && segment.audibleAtAll()) placeSound(segment, cursorUs, writer)
+                if (segment is SoundClip) placeSound(segment, cursorUs, track)
                 cursorUs += segment.durationUs
             }
         }
     }
 
-    private suspend fun placeSound(sound: SoundClip, startUs: Long, writer: AvTrackWriter) {
+    private suspend fun placeSound(sound: SoundClip, startUs: Long, track: AudioTrackItems) {
+        val writer = track.writer
         val source = open(sound.itemId, sound.source) ?: return
         val audioTrack = source.audio ?: return
         val wantedUs = sound.trimOutUs - sound.trimInUs
@@ -155,7 +176,16 @@ internal class AvCompositionBuilder(
         if (!writer.append(audioTrack, sound.trimInUs, availableUs, startUs, timelineLengthUs, listOf(SpeedPiece(0, availableUs, timelineLengthUs)))) {
             missingItemIds += sound.itemId
             notRendered += "Sound ${sound.itemId} refused by AVFoundation: ${writer.lastError}"
+            return
         }
+        // The tail rings on after the sound: real filler samples the tap silences, so the effects have frames to ring out in.
+        var tailUs = sound.tailUs
+        if (tailUs > 0 && !writer.appendFiller(audioTrack, source.durationUs, startUs + timelineLengthUs, tailUs)) {
+            notRendered += "Sound ${sound.itemId}: the echo's tail couldn't be placed (${writer.lastError ?: "AVFoundation refused the filler"}); it ends with the sound"
+            tailUs = 0L
+        }
+        val spec = ItemAudioSpec(sound.volume, sound.keyframes, sound.effects, sound.clipLengthUs)
+        track.items += LaneItem(sound.itemId, startUs, timelineLengthUs, tailUs, spec, liveFor(sound.itemId, sound.effects))
     }
 
     /** Opens each file once per build. A file that isn't there, or has no usable tracks, marks [itemId] missing and returns null. */
@@ -181,8 +211,35 @@ internal class AvCompositionBuilder(
     private fun newVideoWriter(): AvTrackWriter =
         AvTrackWriter(checkNotNull(composition.addMutableTrackWithMediaType(AVMediaTypeVideo, AUTOMATIC_TRACK_ID)) { "AVFoundation gave no video track" })
 
-    private fun newAudioWriter(): AvTrackWriter =
-        AvTrackWriter(checkNotNull(composition.addMutableTrackWithMediaType(AVMediaTypeAudio, AUTOMATIC_TRACK_ID)) { "AVFoundation gave no audio track" })
+    private fun newAudioTrack(): AudioTrackItems {
+        val writer = AvTrackWriter(checkNotNull(composition.addMutableTrackWithMediaType(AVMediaTypeAudio, AUTOMATIC_TRACK_ID)) { "AVFoundation gave no audio track" })
+        return AudioTrackItems(writer).also { audioTracks += it }
+    }
+
+    private fun liveFor(itemId: String, effects: AudioEffects = AudioEffects()): LiveAudio? =
+        if (liveAudio) liveItems.getOrPut(itemId) { LiveAudio(effects) } else null
+
+    // A video clip's own sound has no Audio effects; its speed curve's joins are dipped like Android's JoinSmootherProcessor does.
+    private fun clipSpec(volume: Float, keyframes: List<Keyframe>, retime: Retime, lengthUs: Long): ItemAudioSpec {
+        val segments = retime as? SpeedSegments ?: return ItemAudioSpec(volume, keyframes, AudioEffects(), lengthUs)
+        return ItemAudioSpec(volume, keyframes, AudioEffects(), lengthUs, segments.joinTimesUs, FloatArray(segments.count - 1) { segments.speeds[it] })
+    }
+
+    // The mix has one input per audio track that has sound on it; the tap is on the tracks with something to apply (all of them in the preview).
+    private fun audioMixOf(): BuiltAudio? {
+        val inputs = audioTracks.filter { it.writer.endUs > 0 }.map { track ->
+            val items = if (liveAudio) track.items else track.items.filter { !it.spec.isPlain }
+            AudioTaps.parametersFor(track.writer.track, if (items.isEmpty()) null else LaneTapState(items))
+        }
+        if (inputs.isEmpty()) return null
+        val mix = AVMutableAudioMix()
+        mix.setInputParameters(inputs)
+        return BuiltAudio(mix, liveItems)
+    }
+
+    private class AudioTrackItems(val writer: AvTrackWriter) {
+        val items = ArrayList<LaneItem>()
+    }
 
     private fun noteWhatIsNotDrawn() {
         if (plan.hasTransitions) notRendered += "Transitions: P7-04a2"
@@ -190,7 +247,6 @@ internal class AvCompositionBuilder(
         if (plan.stickers.isNotEmpty()) notRendered += "Stickers: P7-04a1"
         if (plan.hasEffects) notRendered += "Effects: P7-04a2"
         if (plan.hasOverlays) notRendered += "Overlays are placed in the composition but not drawn: P7-04a1"
-        notRendered += "Volume, fades, pitch and echo tails: P7-06a (AVAudioMix)"
     }
 
     /** Where in the file a clip plays from and how long, with the speed pieces that fit what the file really holds. */
@@ -218,11 +274,6 @@ internal class AvCompositionBuilder(
     }
 
     private class OpenedSource(val video: AVAssetTrack?, val audio: AVAssetTrack?, val durationUs: Long)
-
-    // A 0% item plays silent until the AVAudioMix of P7-06a can raise it live; until then it is left out rather than heard at full level.
-    private fun VisualClip.audibleAtAll(): Boolean = keyframes.isNotEmpty() || volume > 0f
-
-    private fun SoundClip.audibleAtAll(): Boolean = keyframes.isNotEmpty() || volume > 0f
 
     // True when every key loaded; a file that is missing, damaged or not media fails one of them, and plays as black and silence.
     private suspend fun AVURLAsset.loadKeys(keys: List<String>): Boolean {

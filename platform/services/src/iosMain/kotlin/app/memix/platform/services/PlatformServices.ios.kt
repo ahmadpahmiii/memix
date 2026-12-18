@@ -27,7 +27,6 @@ import app.memix.core.domain.share.ShareOption
 import app.memix.core.domain.share.ShareTarget
 import app.memix.core.domain.share.SharedFile
 import app.memix.core.domain.share.Sharer
-import app.memix.core.domain.sound.MediaVolume
 import app.memix.core.domain.sound.NetworkStatus
 import app.memix.core.domain.sound.SoundLibrary
 import app.memix.core.domain.stickerpack.WhatsAppStickers
@@ -63,7 +62,6 @@ actual val platformServicesModule = module {
     single<PictureClipboard> { IosPictureClipboard() }
     single<AppExitReasons> { NoAppExitReasons() }
     single<LocalCalendar> { IosLocalCalendar() }
-    single<MediaVolume> { IosMediaVolume() }
     single<NetworkStatus> { IosNetworkStatus() }
     single<WhatsAppStickers> { NoWhatsAppStickers() }
     single<LicenseNotices> { iosLicenseNotices(get()) }
