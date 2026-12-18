@@ -43,6 +43,35 @@ val generateIosBundledNotices = tasks.register<app.memix.licenses.GenerateBundle
     outputDir.set(layout.buildDirectory.dir("generated/iosCredits/files"))
 }
 
+// The Open-source software list for iOS from the same file the Android build writes (AboutLibraries, release classpath, so one source of truth and
+// the same license allow-list that fails the build on a GPL or LGPL library), minus the groups that only exist in the Android app. Over-including a
+// shared library is harmless; the Swift packages (Firebase, Google Mobile Ads, UMP) are added by P7-08a2 as `assets` in bundled-notices.json.
+val androidOnlyLibraryGroups = listOf(
+    "androidx.media3", "androidx.appcompat", "androidx.fragment", "androidx.emoji2", "androidx.privacysandbox", "androidx.customview", "androidx.profileinstaller",
+    "androidx.startup", "androidx.work", "androidx.activity", "com.google.mlkit", "com.google.mediapipe", "com.google.android.", "com.google.firebase",
+    "com.google.guava", "com.squareup.okhttp3", "io.ktor:ktor-client-okhttp",
+)
+val generateIosAboutLibraries = tasks.register("generateIosAboutLibraries") {
+    val androidList = rootProject.layout.projectDirectory.file("androidApp/build/generated/aboutLibraries/release/res/raw/aboutlibraries.json")
+    val output = layout.buildDirectory.file("generated/iosCredits/files/credits/aboutlibraries.json")
+    // A local copy: the task's action must not reach back into the script object (configuration cache).
+    val excludedGroups = androidOnlyLibraryGroups.toList()
+    dependsOn(":androidApp:prepareLibraryDefinitionsRelease")
+    inputs.files(androidList)
+    inputs.property("excludedGroups", excludedGroups)
+    outputs.file(output)
+    doLast {
+        @Suppress("UNCHECKED_CAST")
+        val all = groovy.json.JsonSlurper().parse(androidList.asFile) as MutableMap<String, Any?>
+        val libraries = (all["libraries"] as List<Map<String, Any?>>).filter { library ->
+            val id = library["uniqueId"] as String
+            excludedGroups.none { id.startsWith(it) }
+        }
+        all["libraries"] = libraries
+        output.get().asFile.apply { parentFile.mkdirs() }.writeText(groovy.json.JsonOutput.toJson(all))
+    }
+}
+
 compose.resources {
-    customDirectory(sourceSetName = "iosMain", directoryProvider = generateIosBundledNotices.flatMap { layout.buildDirectory.dir("generated/iosCredits") })
+    customDirectory(sourceSetName = "iosMain", directoryProvider = generateIosBundledNotices.flatMap { generateIosAboutLibraries.map { layout.buildDirectory.dir("generated/iosCredits").get() } })
 }

@@ -62,6 +62,7 @@ import memix.feature.export.generated.resources.share_more
 import memix.feature.export.generated.resources.share_photos
 import memix.feature.export.generated.resources.share_photos_a11y
 import memix.feature.export.generated.resources.share_photos_failed
+import memix.feature.export.generated.resources.share_photos_save_failed
 import memix.feature.export.generated.resources.share_more_a11y
 import memix.feature.export.generated.resources.share_shorts
 import memix.feature.export.generated.resources.share_shorts_a11y
@@ -103,6 +104,7 @@ internal fun shareNoticeText(notice: ShareNotice): String = when (notice) {
     is ShareNotice.AppFailed -> stringResource(Res.string.share_failed, targetName(notice.target))
     ShareNotice.GalleryFailed -> stringResource(Res.string.share_gallery_failed)
     ShareNotice.PhotosFailed -> stringResource(Res.string.share_photos_failed)
+    ShareNotice.PhotosSaveFailed -> stringResource(Res.string.share_photos_save_failed)
 }
 
 @Composable

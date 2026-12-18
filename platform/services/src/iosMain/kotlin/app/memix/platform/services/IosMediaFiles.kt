@@ -17,6 +17,9 @@ import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import platform.Foundation.NSData
@@ -49,6 +52,7 @@ internal class IosMediaFiles(
     private val fileManager: NSFileManager get() = NSFileManager.defaultManager
 
     override suspend fun describe(origin: MediaOrigin): PickedFile? = withContext(ioDispatcher) {
+        origin.pickedItem()?.let { return@withContext it.describe() }
         val path = origin.stagedPath() ?: return@withContext null
         if (!fileManager.isReadableFileAtPath(path)) return@withContext null
         val extension = path.substringAfterLast('.', missingDelimiterValue = "").lowercase().ifEmpty { null }
@@ -61,7 +65,10 @@ internal class IosMediaFiles(
     }
 
     override suspend fun copy(origin: MediaOrigin, destination: String, onBytesCopied: (Long) -> Unit): CopyResult =
-        withContext(ioDispatcher) { copyFileTo(origin.stagedPath(), destination, onBytesCopied) }
+        withContext(ioDispatcher) {
+            val picked = origin.pickedItem()
+            if (picked != null) copyPicked(origin, picked, destination, onBytesCopied) else copyStaged(origin.stagedPath(), destination, onBytesCopied)
+        }
 
     override suspend fun write(bytes: ByteArray, destination: String): CopyResult = withContext(ioDispatcher) {
         if (!AppFileSystem.prepareFolderFor(destination)) return@withContext CopyResult.UNREADABLE
@@ -126,6 +133,36 @@ internal class IosMediaFiles(
     // iOS makes room itself: "important usage" capacity already counts what the system would purge, and it purges when the write needs it.
     override suspend fun reserveBytes(bytes: Long): Boolean = withContext(ioDispatcher) { freeBytes() >= bytes }
 
+    // A document-picker file is deleted once copied (a retry after a full disk keeps it, as the import copies the same origin again).
+    private suspend fun copyStaged(path: String?, destination: String, onBytesCopied: (Long) -> Unit): CopyResult =
+        copyFileTo(path, destination, onBytesCopied).also { if (it == CopyResult.COPIED && path != null) StagedPicks.deleteIfStaged(path) }
+
+    // A PHPicker item: load it first (an iCloud video downloads here, with no bytes reported, while the import screen shows its waiting look), then copy
+    // the staged file. The staged file goes whatever happens; a retry after a full disk loads the item again.
+    private suspend fun copyPicked(origin: MediaOrigin, item: PickedItem, destination: String, onBytesCopied: (Long) -> Unit): CopyResult {
+        var finished = false
+        var staged: NSURL? = null
+        try {
+            staged = loadStaged(item)
+            val result = copyFileTo(staged?.path, destination, onBytesCopied)
+            finished = result != CopyResult.STORAGE_FULL
+            return result
+        } finally {
+            staged?.path?.let(StagedPicks::deleteIfStaged)
+            // Cancelled counts as finished: the discarded batch never copies this item again.
+            if (finished || !currentCoroutineContext().isActive) (origin as? MediaOrigin.GalleryUri)?.let { PickedItems.remove(it.uri) }
+        }
+    }
+
+    private suspend fun loadStaged(item: PickedItem): NSURL? = suspendCancellableCoroutine { continuation ->
+        val progress = item.provider.loadFileRepresentationForTypeIdentifier(item.typeIdentifier) { url, _ ->
+            // The system deletes `url` when this callback returns, so it is moved out right here.
+            val staged = url?.let(StagedPicks::stagedFile)
+            if (continuation.isActive) continuation.resume(staged) else staged?.path?.let(StagedPicks::deleteIfStaged)
+        }
+        continuation.invokeOnCancellation { progress.cancel() }
+    }
+
     private suspend fun copyFileTo(sourcePath: String?, destination: String, onBytesCopied: (Long) -> Unit): CopyResult {
         if (sourcePath == null || !AppFileSystem.prepareFolderFor(destination)) return CopyResult.UNREADABLE
         val target = AppFileSystem.absolutePath(destination)
@@ -134,7 +171,12 @@ internal class IosMediaFiles(
         try {
             val reader = openForReading(sourcePath) ?: return CopyResult.UNREADABLE
             fileManager.createFileAtPath(unfinished, null, null)
-            val writer = openForWriting(unfinished) ?: return CopyResult.UNREADABLE.also { closeQuietly(reader) }
+            val writer = openForWriting(unfinished)
+            if (writer == null) {
+                closeQuietly(reader)
+                // A disk with no room for even the empty file is the likeliest reason this fails.
+                return if (freeBytes() < COPY_CHUNK_BYTES.toLong()) CopyResult.STORAGE_FULL else CopyResult.UNREADABLE
+            }
             val result = try {
                 copyChunks(reader, writer, onBytesCopied)
             } finally {
@@ -180,10 +222,13 @@ internal class IosMediaFiles(
         return if (synced) CopyResult.COPIED else CopyResult.UNREADABLE
     }
 
-    private fun replace(from: String, to: String): Boolean {
-        fileManager.removeItemAtPath(to, null)
-        return fileManager.moveItemAtPath(from, toPath = to, error = null)
-    }
+    // Replaces an existing file in one step, so nothing ever sees the target missing.
+    private fun replace(from: String, to: String): Boolean =
+        if (fileManager.fileExistsAtPath(to)) {
+            fileManager.replaceItemAtURL(NSURL.fileURLWithPath(to), withItemAtURL = NSURL.fileURLWithPath(from), backupItemName = null, options = 0u, resultingItemURL = null, error = null)
+        } else {
+            fileManager.moveItemAtPath(from, toPath = to, error = null)
+        }
 
     private fun openForReading(path: String): NSFileHandle? = withError { NSFileHandle.fileHandleForReadingFromURL(NSURL.fileURLWithPath(path), error = it) }.first
 
@@ -215,6 +260,8 @@ internal class IosMediaFiles(
 }
 
 /** The file a picker staged for [this], as a path; null for any other origin. Accepts a `file://` URL or a plain path. */
+private fun MediaOrigin.pickedItem(): PickedItem? = (this as? MediaOrigin.GalleryUri)?.uri?.let(PickedItems::find)
+
 private fun MediaOrigin.stagedPath(): String? {
     val uri = (this as? MediaOrigin.GalleryUri)?.uri ?: return null
     return if (uri.startsWith("file:")) NSURL.URLWithString(uri)?.path else uri

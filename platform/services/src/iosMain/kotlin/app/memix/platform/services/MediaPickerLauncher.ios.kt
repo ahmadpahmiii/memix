@@ -7,7 +7,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import app.memix.core.model.project.MediaOrigin
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
-import platform.Foundation.NSItemProvider
 import platform.PhotosUI.PHPickerConfiguration
 import platform.PhotosUI.PHPickerConfigurationAssetRepresentationModeCurrent
 import platform.PhotosUI.PHPickerConfigurationSelectionOrdered
@@ -15,14 +14,7 @@ import platform.PhotosUI.PHPickerFilter
 import platform.PhotosUI.PHPickerResult
 import platform.PhotosUI.PHPickerViewController
 import platform.PhotosUI.PHPickerViewControllerDelegateProtocol
-import platform.UniformTypeIdentifiers.UTTypeImage
-import platform.UniformTypeIdentifiers.UTTypeMovie
 import platform.darwin.NSObject
-import platform.darwin.dispatch_get_main_queue
-import platform.darwin.dispatch_group_create
-import platform.darwin.dispatch_group_enter
-import platform.darwin.dispatch_group_leave
-import platform.darwin.dispatch_group_notify
 
 /**
  * PHPicker (iOS 14+) in its own process: no permission and no Info.plist key, and Memix only ever sees what the user picks (the same promise as
@@ -43,11 +35,13 @@ private class IosMediaPicker(
 ) : MediaPickerLauncher {
     // UIKit keeps its delegate weakly, so the picker's own delegate is held here for as long as the picker can call it.
     private var delegate: PickerDelegate? = null
+    private var shownPicker: PHPickerViewController? = null
 
     override fun launch(): Boolean {
-        if (delegate != null) return true
+        // Busy only while the picker is really on screen: if it was never presented or was dismissed without a callback, a new tap starts over.
+        if (delegate != null && shownPicker?.presentingViewController != null) return true
         val presenter = topViewController() ?: return false
-        StagedPicks.deleteOldFiles()
+        StagedPicks.deleteOldFilesInBackground()
         val configuration = PHPickerConfiguration().apply {
             selectionLimit = maxItems.toLong()
             filter = filterFor(media)
@@ -61,8 +55,11 @@ private class IosMediaPicker(
             onPicked(results)
         }
         delegate = pickerDelegate
+        shownPicker = picker
         picker.delegate = pickerDelegate
-        presenter.presentViewController(picker, animated = true, completion = null)
+        presenter.presentViewController(picker, animated = true) {
+            if (picker.presentingViewController == null) delegate = null
+        }
         return true
     }
 
@@ -76,22 +73,8 @@ private class IosMediaPicker(
 private class PickerDelegate(private val onFinished: (List<MediaOrigin>) -> Unit) : NSObject(), PHPickerViewControllerDelegateProtocol {
     override fun picker(picker: PHPickerViewController, didFinishPicking: List<*>) {
         picker.dismissViewControllerAnimated(true, completion = null)
-        val providers = didFinishPicking.filterIsInstance<PHPickerResult>().map { it.itemProvider }
-        if (providers.isEmpty()) return onFinished(emptyList())
-        // The file handed to each load callback is deleted when the callback returns, so each is moved out inside it; the loads run side by side.
-        val staged = arrayOfNulls<String>(providers.size)
-        val allLoaded = dispatch_group_create()
-        providers.forEachIndexed { index, provider ->
-            dispatch_group_enter(allLoaded)
-            provider.loadFile { url -> staged[index] = url?.let(StagedPicks::stage) ; dispatch_group_leave(allLoaded) }
-        }
-        dispatch_group_notify(allLoaded, dispatch_get_main_queue()) {
-            onFinished(staged.map { MediaOrigin.GalleryUri(it ?: StagedPicks.unavailable()) })
-        }
+        // Nothing is loaded here: the import screen shows at once and loads each item in pick order.
+        val origins = didFinishPicking.filterIsInstance<PHPickerResult>().map { MediaOrigin.GalleryUri(PickedItems.register(it.itemProvider)) }
+        onFinished(origins)
     }
-}
-
-private fun NSItemProvider.loadFile(onLoaded: (platform.Foundation.NSURL?) -> Unit) {
-    val type = if (hasItemConformingToTypeIdentifier(UTTypeMovie.identifier)) UTTypeMovie else UTTypeImage
-    loadFileRepresentationForTypeIdentifier(type.identifier) { url, _ -> onLoaded(url) }
 }

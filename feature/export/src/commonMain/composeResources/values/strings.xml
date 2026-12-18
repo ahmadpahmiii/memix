@@ -28,6 +28,7 @@
     <string name="share_photos">Photos</string>
     <string name="share_photos_a11y">Open Photos</string>
     <string name="share_photos_failed">Couldn't open Photos. Your file is saved there.</string>
+    <string name="share_photos_save_failed">Couldn't save to Photos. Allow access in Settings.</string>
     <string name="export_share_sheet_title">Share your meme</string>
     <string name="export_play_a11y">Play your video</string>
     <string name="export_pause_a11y">Pause your video</string>

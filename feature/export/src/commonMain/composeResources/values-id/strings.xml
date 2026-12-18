@@ -28,6 +28,7 @@
     <string name="share_photos">Foto</string>
     <string name="share_photos_a11y">Buka Foto</string>
     <string name="share_photos_failed">Foto tidak bisa dibuka. Filemu tersimpan di sana.</string>
+    <string name="share_photos_save_failed">Tidak bisa menyimpan ke Foto. Izinkan akses di Pengaturan.</string>
     <string name="export_share_sheet_title">Bagikan meme kamu</string>
     <string name="export_play_a11y">Putar video kamu</string>
     <string name="export_pause_a11y">Jeda video kamu</string>

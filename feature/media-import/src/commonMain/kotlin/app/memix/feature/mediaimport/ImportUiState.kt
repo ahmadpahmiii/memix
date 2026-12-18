@@ -87,6 +87,8 @@ data class CopyProgressUi(
     val timeLeft: TimeLeft?,
     /** Bytes copied of the current file, only while a file of unknown size copies (there's no time left then). */
     val currentFileCopiedBytes: Long?,
+    /** The platform is still fetching the current item (an iCloud video): the sheet shows the count and an indeterminate bar, no percent or time left. */
+    val preparing: Boolean = false,
 ) {
     companion object {
         fun startingAt(itemNumber: Int, itemCount: Int) = CopyProgressUi(itemNumber, itemCount, 0f, 0, null, null)

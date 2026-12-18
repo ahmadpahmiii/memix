@@ -318,6 +318,9 @@ region_continue,Region and language sheet,P3-11-region-sheet,Continue,Continuar,
 region_save,Region and language sheet,P3-11-region-sheet,Save,Salvar,14,6,,docs/ux/reviews/P3-11/
 region_changed_a11y,Region and language sheet,P3-11-region-sheet,Region set to %1$s,Região definida como %1$s,30,25,"Spoken by the screen reader, not shown",docs/ux/reviews/P3-11/
 region_first_privacy,Region and language sheet,P5-01-consent-privacy-and-about,Memix collects anonymous usage statistics. You can turn this off under About Memix.,O Memix coleta estatísticas de uso anônimas. Você pode desativar em Sobre o Memix.,100,82,,docs/ux/reviews/P5-01/
+region_language_settings,Region and language sheet,P7-ios-adaptations,Change in Settings,Mudar em Ajustes,28,16,,
+region_language_settings_a11y,Region and language sheet,P7-ios-adaptations,"%1$s, change language in Settings","%1$s, mudar idioma em Ajustes",44,29,"Spoken by the screen reader, not shown",
+about_open_settings_a11y,Region and language sheet,P7-ios-adaptations,Open in Settings,Abrir em Ajustes,28,16,"Spoken by the screen reader, not shown",
 credits_title,Credits and licenses,P5-07-credits-and-licenses,Credits and licenses,Créditos e licenças,28,19,,docs/ux/reviews/P5-07/
 credits_intro,Credits and licenses,P5-07-credits-and-licenses,"Memix uses sounds, templates, fonts and software that other people made and shared. Thank you.","O Memix usa sons, modelos, fontes e software que outras pessoas criaram e compartilharam. Obrigado.",110,99,,docs/ux/reviews/P5-07/
 credits_sounds,Credits and licenses,P5-07-credits-and-licenses,Meme sounds,Sons de meme,24,12,,docs/ux/reviews/P5-07/
@@ -426,6 +429,10 @@ share_gallery_a11y,Export and result screens,P5-05-share-row,Open in your galler
 share_more_a11y,Export and result screens,P5-05-share-row,More ways to share,Mais formas de compartilhar,28,27,"Spoken by the screen reader, not shown",docs/ux/reviews/P5-05/
 share_failed,Export and result screens,P5-05-share-row,Couldn't open %1$s. Try More instead.,Não foi possível abrir %1$s. Tente Mais.,56,40,,docs/ux/reviews/P5-05/
 share_gallery_failed,Export and result screens,P5-05-share-row,Couldn't open your gallery. Your file is saved in the Memix album.,Não foi possível abrir a galeria. Seu arquivo está no álbum Memix.,80,66,,docs/ux/reviews/P5-05/
+share_photos,Export and result screens,P7-ios-adaptations,Photos,Fotos,12,5,,
+share_photos_a11y,Export and result screens,P7-ios-adaptations,Open Photos,Abrir Fotos,28,11,"Spoken by the screen reader, not shown",
+share_photos_failed,Export and result screens,P7-ios-adaptations,Couldn't open Photos. Your file is saved there.,Não foi possível abrir Fotos. Seu arquivo está salvo lá.,70,56,,
+share_photos_save_failed,Export and result screens,,Couldn't save to Photos. Allow access in Settings.,Não foi possível salvar no Fotos. Permita o acesso nos Ajustes.,,63,,
 export_share_sheet_title,Export and result screens,P1-12-export,Share your meme,Compartilhe seu meme,40,20,Spec note: Title passed to Android's share sheet,
 export_play_a11y,Export and result screens,P1-12-export,Play your video,Reproduzir seu vídeo,24,20,"Spoken by the screen reader, not shown",
 export_pause_a11y,Export and result screens,P1-12-export,Pause your video,Pausar seu vídeo,24,16,"Spec note: The result's name while it plays (added in the build) | Spoken by the screen reader, not shown",

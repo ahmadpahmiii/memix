@@ -86,6 +86,11 @@ data class PickedFile(
     val sizeBytes: Long?,
     /** A file extension that matches the content, without the dot ("mp4", "heic"); the engine detects photos by it. */
     val extension: String?,
+    /**
+     * True when the platform must fetch the item before the first byte can be copied (iOS: an iCloud-only video downloads inside [MediaFiles.copy]).
+     * The import sheet then shows its waiting look, an indeterminate bar and the count, until the first bytes arrive.
+     */
+    val downloadsBeforeCopy: Boolean = false,
 ) {
     /** Video or photo by MIME type; null for anything else, which Memix can't use. */
     val kind: MediaKind?

@@ -171,7 +171,10 @@ def fill(value):
 def renders(root, spec):
     if not spec:
         return ""
-    ticket = re.match(r"(P\d-\d+[ab]?)", spec).group(1)
+    match = re.match(r"(P\d-\d+[ab]?)", spec)
+    if match is None:  # a spec named for a phase, like P7-ios-adaptations.md, has no ticket folder of its own
+        return ""
+    ticket = match.group(1)
     folders = sorted(glob.glob(os.path.join(root, "docs/ux/reviews", ticket + "*/")))
     return " ".join(os.path.relpath(f, root) + "/" for f in folders)
 

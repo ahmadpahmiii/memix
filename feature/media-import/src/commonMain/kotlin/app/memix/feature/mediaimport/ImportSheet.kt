@@ -45,6 +45,7 @@ import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.Text
 import app.memix.core.designsystem.component.Button
 import app.memix.core.designsystem.component.ButtonVariant
+import app.memix.core.designsystem.component.IndeterminateProgressBar
 import app.memix.core.designsystem.component.ProgressBar
 import app.memix.core.designsystem.component.Sheet
 import app.memix.core.domain.media.ImportFailure
@@ -184,11 +185,16 @@ private fun CopyingContent(state: ImportUiState.Copying, wording: ImportWording,
                     color = MemixColors.textSecondary,
                 )
             }
-            Text(percentText, MemixTheme.type.timecode, color = MemixColors.textSecondary)
+            // No percent while the phone is still fetching the item: there is nothing to measure yet.
+            if (!progress.preparing) Text(percentText, MemixTheme.type.timecode, color = MemixColors.textSecondary)
         }
         Spacer(Modifier.height(MemixSpacing.space2))
-        ProgressBar(progress.fraction, stateDescription = percentText)
-        val detail = copyingDetail(progress)
+        if (progress.preparing) {
+            IndeterminateProgressBar(stateDescription = stringResource(Res.string.import_title))
+        } else {
+            ProgressBar(progress.fraction, stateDescription = percentText)
+        }
+        val detail = if (progress.preparing) null else copyingDetail(progress)
         if (detail != null) {
             Spacer(Modifier.height(MemixSpacing.space2))
             Text(detail, MemixTheme.type.label, color = MemixColors.textMuted)

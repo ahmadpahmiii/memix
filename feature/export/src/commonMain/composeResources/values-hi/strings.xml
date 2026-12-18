@@ -28,6 +28,7 @@
     <string name="share_photos">फ़ोटो</string>
     <string name="share_photos_a11y">फ़ोटो खोलें</string>
     <string name="share_photos_failed">फ़ोटो नहीं खुला। आपकी फ़ाइल वहीं सेव है।</string>
+    <string name="share_photos_save_failed">फ़ोटो में सेव नहीं हो सका। सेटिंग्स में अनुमति दें।</string>
     <string name="export_share_sheet_title">अपना मीम शेयर करें</string>
     <string name="export_play_a11y">अपना वीडियो चलाएं</string>
     <string name="export_pause_a11y">अपना वीडियो रोकें</string>

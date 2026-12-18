@@ -2,6 +2,7 @@
 
 package app.memix.platform.services
 
+import app.memix.core.domain.share.ShareOpenResult
 import app.memix.core.domain.share.ShareOption
 import app.memix.core.domain.share.ShareTarget
 import app.memix.core.domain.share.SharedFile
@@ -28,6 +29,7 @@ import platform.UIKit.UIDocumentInteractionController
  */
 private const val WHATSAPP_ROUTE_PASSED_TEST = false
 
+// Apple does not document this URL; it has opened the Photos app since iOS 13 and apps ship it, but it is an App Review risk (P7-08b notes).
 private const val PHOTOS_URL = "photos-redirect://"
 private const val WHATSAPP_PROBE_URL = "whatsapp://"
 private const val WHATSAPP_VIDEO_UTI = "net.whatsapp.movie"
@@ -50,21 +52,26 @@ internal class IosSharer : Sharer {
 
     override suspend fun galleryTile(): ShareTarget? = ShareTarget.PHOTOS.takeUnless { PhotosSaver.isRefused() }
 
-    override suspend fun open(target: ShareTarget, file: SharedFile, chooserTitle: String): Boolean = withContext(Dispatchers.Main) {
+    override suspend fun open(target: ShareTarget, file: SharedFile, chooserTitle: String): Boolean =
+        openWithResult(target, file, chooserTitle) == ShareOpenResult.OPENED
+
+    override suspend fun openWithResult(target: ShareTarget, file: SharedFile, chooserTitle: String): ShareOpenResult = withContext(Dispatchers.Main) {
         when (target) {
             ShareTarget.PHOTOS, ShareTarget.GALLERY -> openPhotos(file)
-            ShareTarget.MORE -> openShareSheet(file)
-            ShareTarget.WHATSAPP -> WHATSAPP_ROUTE_PASSED_TEST && openWhatsApp(file)
-            ShareTarget.TIKTOK, ShareTarget.INSTAGRAM, ShareTarget.YOUTUBE_SHORTS -> false
+            ShareTarget.MORE -> resultOf(openShareSheet(file))
+            ShareTarget.WHATSAPP -> resultOf(WHATSAPP_ROUTE_PASSED_TEST && openWhatsApp(file))
+            ShareTarget.TIKTOK, ShareTarget.INSTAGRAM, ShareTarget.YOUTUBE_SHORTS -> ShareOpenResult.FAILED
         }
     }
 
+    private fun resultOf(opened: Boolean) = if (opened) ShareOpenResult.OPENED else ShareOpenResult.FAILED
+
     // The Photos app has no link to one asset, so it opens where the user left it (Recents, where the new file is first). A file that the export has not
     // put in Photos yet is saved first.
-    private suspend fun openPhotos(file: SharedFile): Boolean {
+    private suspend fun openPhotos(file: SharedFile): ShareOpenResult {
         val url = fileUrlOf(file.location)
-        if (url != null && !PhotosSaver.save(url, isVideo = file.mimeType.startsWith("video/"))) return false
-        return openUrl(PHOTOS_URL)
+        if (url != null && !PhotosSaver.save(url, isVideo = file.mimeType.startsWith("video/"))) return ShareOpenResult.SAVE_FAILED
+        return resultOf(openUrl(PHOTOS_URL))
     }
 
     private fun openShareSheet(file: SharedFile): Boolean {

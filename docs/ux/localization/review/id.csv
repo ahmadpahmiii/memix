@@ -317,6 +317,9 @@ region_continue,Region and language sheet,P3-11-region-sheet,Continue,Lanjut,16,
 region_save,Region and language sheet,P3-11-region-sheet,Save,Simpan,14,6,,docs/ux/reviews/P3-11/
 region_changed_a11y,Region and language sheet,P3-11-region-sheet,Region set to %1$s,Wilayah diatur ke %1$s,30,22,"Spoken by the screen reader, not shown",docs/ux/reviews/P3-11/
 region_first_privacy,Region and language sheet,P5-01-consent-privacy-and-about,Memix collects anonymous usage statistics. You can turn this off under About Memix.,Memix mengumpulkan statistik penggunaan anonim. Kamu bisa mematikannya di Tentang Memix.,100,88,,docs/ux/reviews/P5-01/
+region_language_settings,Region and language sheet,P7-ios-adaptations,Change in Settings,Ubah di Pengaturan,28,18,,
+region_language_settings_a11y,Region and language sheet,P7-ios-adaptations,"%1$s, change language in Settings","%1$s, ubah bahasa di Pengaturan",44,31,"Spoken by the screen reader, not shown",
+about_open_settings_a11y,Region and language sheet,P7-ios-adaptations,Open in Settings,Buka di Pengaturan,28,18,"Spoken by the screen reader, not shown",
 credits_title,Credits and licenses,P5-07-credits-and-licenses,Credits and licenses,Kredit dan lisensi,28,18,,docs/ux/reviews/P5-07/
 credits_intro,Credits and licenses,P5-07-credits-and-licenses,"Memix uses sounds, templates, fonts and software that other people made and shared. Thank you.","Memix memakai suara, template, font, dan perangkat lunak buatan orang lain yang mereka bagikan. Terima kasih.",110,109,"Known fix: I14, I25",docs/ux/reviews/P5-07/
 credits_sounds,Credits and licenses,P5-07-credits-and-licenses,Meme sounds,Suara meme,24,10,,docs/ux/reviews/P5-07/
@@ -422,6 +425,10 @@ share_gallery_a11y,Export and result screens,P5-05-share-row,Open in your galler
 share_more_a11y,Export and result screens,P5-05-share-row,More ways to share,Cara berbagi lainnya,28,20,"Spoken by the screen reader, not shown",docs/ux/reviews/P5-05/
 share_failed,Export and result screens,P5-05-share-row,Couldn't open %1$s. Try More instead.,%1$s tidak bisa dibuka. Coba Lainnya.,56,37,,docs/ux/reviews/P5-05/
 share_gallery_failed,Export and result screens,P5-05-share-row,Couldn't open your gallery. Your file is saved in the Memix album.,Galeri tidak bisa dibuka. Filemu tersimpan di album Memix.,80,58,,docs/ux/reviews/P5-05/
+share_photos,Export and result screens,P7-ios-adaptations,Photos,Foto,12,4,,
+share_photos_a11y,Export and result screens,P7-ios-adaptations,Open Photos,Buka Foto,28,9,"Spoken by the screen reader, not shown",
+share_photos_failed,Export and result screens,P7-ios-adaptations,Couldn't open Photos. Your file is saved there.,Foto tidak bisa dibuka. Filemu tersimpan di sana.,70,49,,
+share_photos_save_failed,Export and result screens,,Couldn't save to Photos. Allow access in Settings.,Tidak bisa menyimpan ke Foto. Izinkan akses di Pengaturan.,,58,,
 export_share_sheet_title,Export and result screens,P1-12-export,Share your meme,Bagikan meme kamu,40,17,Spec note: Title passed to Android's share sheet,
 export_play_a11y,Export and result screens,P1-12-export,Play your video,Putar video kamu,24,16,"Spoken by the screen reader, not shown",
 export_pause_a11y,Export and result screens,P1-12-export,Pause your video,Jeda video kamu,24,15,"Spec note: The result's name while it plays (added in the build) | Spoken by the screen reader, not shown",

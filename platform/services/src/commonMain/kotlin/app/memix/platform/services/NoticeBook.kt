@@ -39,7 +39,8 @@ internal class NoticeBook(
     }
 
     private suspend fun readSoftware(): Map<String, Notice> {
-        val library = decode<LibraryFile>(softwareJson()) ?: return emptyMap()
+        // Without the library file the bundled assets still show, as far as their license is defined (a missing file is logged by decode, never a crash).
+        val library = decode<LibraryFile>(softwareJson()) ?: LibraryFile()
         val bundled = decode<BundledFile>(bundledJson())
         val overrides = bundled?.copyrightOverrides.orEmpty()
         fun licenseOf(id: String) = library.licenses[id]

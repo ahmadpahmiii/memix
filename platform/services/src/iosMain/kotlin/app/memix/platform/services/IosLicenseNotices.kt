@@ -8,9 +8,9 @@ private const val BUNDLED_RESOURCE = "files/credits/bundled_notices.json"
 private const val SOFTWARE_RESOURCE = "files/credits/aboutlibraries.json"
 
 /**
- * The Credits lists on iOS, from the app's resources. Fonts come from the same manifest and generator as Android (`generateIosBundledNotices`, one
- * source of truth). The Open-source software list needs an AboutLibraries export of the iOS dependencies, `files/credits/aboutlibraries.json`, which
- * does not exist yet (P7-08b step in TECHNICAL_DESIGN, iOS platform services); until it does, that list is empty and logs once, as an unreadable file does.
+ * The Credits lists on iOS, from the app's resources, both made at build time from the Android build's own sources (one source of truth):
+ * Fonts and bundled assets from the manifest (`generateIosBundledNotices`), Open-source software from the AboutLibraries export with the Android-only
+ * groups left out (`generateIosAboutLibraries`). A file that can't be read gives an empty list and a log line. The Swift packages are P7-08a2's entries.
  */
 internal fun iosLicenseNotices(logger: Logger): LicenseNotices = NoticeBook(
     softwareJson = { readResource(SOFTWARE_RESOURCE) },

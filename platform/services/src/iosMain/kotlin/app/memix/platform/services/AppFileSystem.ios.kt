@@ -32,9 +32,6 @@ internal object AppFileSystem {
 
     private val fileManager: NSFileManager get() = NSFileManager.defaultManager
 
-    // Roots already made and marked in this run, so a copy of 200 files checks the disk once.
-    private val preparedRoots = mutableSetOf<String>()
-
     val rootPath: String
         get() = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).firstOrNull() as? String
             ?: error("No Application Support directory")
@@ -44,10 +41,8 @@ internal object AppFileSystem {
     /** Makes the folder that will hold [relativePath] (and the files directory above it), marking the backup-excluded roots on the way. False when it can't be made. */
     fun prepareFolderFor(relativePath: String): Boolean {
         val root = relativePath.substringBefore('/')
-        if (root in BACKUP_EXCLUDED_ROOTS && root !in preparedRoots) {
-            if (!createFolder("$rootPath/$root") || !excludeFromBackup("$rootPath/$root")) return false
-            preparedRoots += root
-        }
+        // Made and marked on every call, from any thread: both are idempotent and cost microseconds, and a remembered "done" would be a race.
+        if (root in BACKUP_EXCLUDED_ROOTS && (!createFolder("$rootPath/$root") || !excludeFromBackup("$rootPath/$root"))) return false
         return createFolder(absolutePath(relativePath).substringBeforeLast('/'))
     }
 

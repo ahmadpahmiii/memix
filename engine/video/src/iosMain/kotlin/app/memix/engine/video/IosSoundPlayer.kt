@@ -16,6 +16,7 @@ import platform.AVFAudio.AVAudioPlayer
 import platform.AVFAudio.AVAudioPlayerDelegateProtocol
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
+import platform.AVFAudio.AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
 import platform.AVFAudio.setActive
 import platform.darwin.NSObject
 
@@ -37,7 +38,10 @@ internal class IosSoundPlayer(private val logger: Logger) : SoundPlayer {
 
     // AVAudioPlayer keeps its delegate weakly, so this object is held here.
     private val delegate = object : NSObject(), AVAudioPlayerDelegateProtocol {
-        override fun audioPlayerDidFinishPlaying(player: AVAudioPlayer, successfully: Boolean) = clearState()
+        override fun audioPlayerDidFinishPlaying(player: AVAudioPlayer, successfully: Boolean) {
+            clearState()
+            deactivateSession()
+        }
 
         override fun audioPlayerDecodeErrorDidOccur(player: AVAudioPlayer, error: platform.Foundation.NSError?) {
             logger.error(TAG, "Sound preview failed to decode")
@@ -91,6 +95,7 @@ internal class IosSoundPlayer(private val logger: Logger) : SoundPlayer {
     override fun stop() {
         releasePlayer()
         clearState()
+        deactivateSession()
     }
 
     override fun positionUs(): Long {
@@ -104,6 +109,11 @@ internal class IosSoundPlayer(private val logger: Logger) : SoundPlayer {
         player?.stop()
         player?.delegate = null
         player = null
+    }
+
+    // Other apps' music was paused when the session went active; this lets it resume. (P7-06a owns the audio session once the editor plays sound.)
+    private fun deactivateSession() {
+        AVAudioSession.sharedInstance().setActive(false, withOptions = AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation, error = null)
     }
 
     private fun clearState() {

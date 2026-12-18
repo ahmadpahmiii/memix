@@ -17,11 +17,26 @@ interface Sharer {
      */
     suspend fun open(target: ShareTarget, file: SharedFile, chooserTitle: String): Boolean
 
+    /** Like [open], but says when the failure was Memix not being able to save the file to the gallery (iOS, Photos refused or the save failed). Android never says it. */
+    suspend fun openWithResult(target: ShareTarget, file: SharedFile, chooserTitle: String): ShareOpenResult =
+        if (open(target, file, chooserTitle)) ShareOpenResult.OPENED else ShareOpenResult.FAILED
+
     /**
      * The tile for the phone's own gallery: [ShareTarget.GALLERY] (Android), [ShareTarget.PHOTOS] (iOS), or null when Memix may not save there
      * (iOS, Photos refused), so the row offers More only.
      */
     suspend fun galleryTile(): ShareTarget? = ShareTarget.GALLERY
+}
+
+/** How a tap on a tile ended. */
+enum class ShareOpenResult {
+    OPENED,
+
+    /** The target (an app, the gallery or the share sheet) would not open. */
+    FAILED,
+
+    /** The file could not be saved to the phone's gallery first: access refused, or the save itself failed. */
+    SAVE_FAILED,
 }
 
 /** The tiles of the Exported screens' share row for [file], in the fixed order (spec P5-05). Asked again each time the screen resumes. */
@@ -32,9 +47,9 @@ class ListShareOptionsUseCase(private val sharer: Sharer) {
 
 /** A tap on a tile: opens the target and, only when it opened, counts `share_target` with the target's value. */
 class ShareToTargetUseCase(private val sharer: Sharer, private val analytics: Analytics) {
-    suspend operator fun invoke(target: ShareTarget, file: SharedFile, chooserTitle: String): Boolean {
-        val opened = sharer.open(target, file, chooserTitle)
-        if (opened) analytics.log(AnalyticsEvent.ShareTarget(target.analyticsValue))
-        return opened
+    suspend operator fun invoke(target: ShareTarget, file: SharedFile, chooserTitle: String): ShareOpenResult {
+        val result = sharer.openWithResult(target, file, chooserTitle)
+        if (result == ShareOpenResult.OPENED) analytics.log(AnalyticsEvent.ShareTarget(target.analyticsValue))
+        return result
     }
 }

@@ -3,6 +3,7 @@ package app.memix.feature.export
 import androidx.compose.runtime.Immutable
 import app.memix.core.domain.share.ListShareOptionsUseCase
 import app.memix.core.domain.share.ShareTarget
+import app.memix.core.domain.share.ShareOpenResult
 import app.memix.core.domain.share.ShareToTargetUseCase
 import app.memix.core.domain.share.SharedFile
 import kotlin.time.Duration.Companion.seconds
@@ -30,6 +31,9 @@ sealed interface ShareNotice {
 
     /** The Photos tile (iOS) could not open the Photos app; the file is saved there already. */
     data object PhotosFailed : ShareNotice
+
+    /** The Photos tile (iOS) could not save the file to Photos: access refused, or the save failed. */
+    data object PhotosSaveFailed : ShareNotice
 }
 
 /**
@@ -65,7 +69,15 @@ internal class ShareRowController(
         if (lastTap.elapsedNow() < TAP_LOCKOUT) return
         lastTap = TimeSource.Monotonic.markNow()
         scope.launch {
-            if (!shareToTarget(target, file, chooserTitle)) showFailure(target)
+            when (shareToTarget(target, file, chooserTitle)) {
+                ShareOpenResult.OPENED -> Unit
+                ShareOpenResult.FAILED -> showFailure(target)
+                // The tile goes at once when access was refused (the row asks the phone again), and the toast says what to do.
+                ShareOpenResult.SAVE_FAILED -> {
+                    refresh(file)
+                    showNotice(ShareNotice.PhotosSaveFailed)
+                }
+            }
         }
     }
 

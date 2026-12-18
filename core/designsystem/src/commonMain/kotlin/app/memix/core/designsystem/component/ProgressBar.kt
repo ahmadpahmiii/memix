@@ -2,7 +2,11 @@ package app.memix.core.designsystem.component
 
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -31,6 +35,9 @@ import app.memix.core.designsystem.MemixTheme
  *
  * The fill moves to each new value over `duration-press` (it jumps with reduce motion), so update it at most
  * 10 times a second.
+ *
+ * [IndeterminateProgressBar] is the one exception to "nothing moves on its own": for a wait that has no progress to report (an iCloud video
+ * downloading before its copy starts, P7-08a1), always with the count in text beside it.
  */
 @Composable
 fun ProgressBar(progress: Float, stateDescription: String, modifier: Modifier = Modifier) {
@@ -56,3 +63,40 @@ fun ProgressBar(progress: Float, stateDescription: String, modifier: Modifier = 
             },
     )
 }
+
+/**
+ * A wait with nothing to measure: a `primary` segment, a third of the rail, sweeps along the `hairline` rail and back (a sweep takes three
+ * `duration-screen` steps; the design system has no token for it yet). With reduce motion it stands still at the start. [stateDescription] is what a
+ * screen reader says, for example "Adding your media".
+ */
+@Composable
+fun IndeterminateProgressBar(stateDescription: String, modifier: Modifier = Modifier) {
+    val reduceMotion = MemixTheme.reduceMotion
+    val sweep = if (reduceMotion) null else rememberInfiniteTransition(label = "wait").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(MemixMotion.durationScreen * SWEEP_STEPS, easing = LinearEasing), RepeatMode.Reverse),
+        label = "sweep",
+    )
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(MemixSize.railHeight)
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+                this.stateDescription = stateDescription
+            }
+            // The sweep position is read while drawing, so it redraws without recomposing.
+            .drawBehind {
+                val radius = CornerRadius(size.height / 2)
+                drawRoundRect(MemixColors.hairline, cornerRadius = radius)
+                val segmentWidth = size.width * SEGMENT_SHARE
+                val start = (size.width - segmentWidth) * (sweep?.value ?: 0f)
+                val left = if (layoutDirection == LayoutDirection.Rtl) size.width - segmentWidth - start else start
+                drawRoundRect(MemixColors.primary, Offset(left, 0f), Size(segmentWidth, size.height), radius)
+            },
+    )
+}
+
+private const val SWEEP_STEPS = 3
+private const val SEGMENT_SHARE = 1f / 3f

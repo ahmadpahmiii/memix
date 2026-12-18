@@ -4,6 +4,7 @@ package app.memix.platform.services
 
 import kotlin.coroutines.resume
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.Foundation.NSURL
 import platform.Photos.PHAccessLevelAddOnly
@@ -27,8 +28,29 @@ internal object PhotosSaver {
         else -> false
     }
 
-    /** Saves the video or photo at [file] to Photos, asking for access first if undecided. False when access is refused or the system can't save it. */
+    // Main thread only (the sharer calls from there). A file saved this session is never saved twice, and a second tap during a save waits for it.
+    private val savedFiles = mutableSetOf<String>()
+    private val savesInFlight = mutableMapOf<String, CompletableDeferred<Boolean>>()
+
+    /** Saves the video or photo at [file] to Photos, asking for access first if undecided. False when access is refused or the system can't save it. Saves a file once. */
     suspend fun save(file: NSURL, isVideo: Boolean): Boolean {
+        val key = file.absoluteString ?: return false
+        if (key in savedFiles) return true
+        savesInFlight[key]?.let { return it.await() }
+        val result = CompletableDeferred<Boolean>()
+        savesInFlight[key] = result
+        var saved = false
+        try {
+            saved = saveOnce(file, isVideo)
+            if (saved) savedFiles += key
+            return saved
+        } finally {
+            savesInFlight.remove(key)
+            result.complete(saved)
+        }
+    }
+
+    private suspend fun saveOnce(file: NSURL, isVideo: Boolean): Boolean {
         if (!isAllowed(requestIfUndecided())) return false
         return suspendCancellableCoroutine { continuation ->
             PHPhotoLibrary.sharedPhotoLibrary().performChanges({

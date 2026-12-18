@@ -15,11 +15,13 @@ import platform.darwin.NSObject
 internal class IosDocumentPicker(private val types: List<UTType>, private val onPicked: (MediaOrigin?) -> Unit) {
     // UIKit keeps its delegate weakly, so it is held here for as long as the picker can call it.
     private var delegate: DocumentDelegate? = null
+    private var shownPicker: UIDocumentPickerViewController? = null
 
     fun launch(): Boolean {
-        if (delegate != null) return true
+        // Busy only while the picker is really on screen (see the photo picker).
+        if (delegate != null && shownPicker?.presentingViewController != null) return true
         val presenter = topViewController() ?: return false
-        StagedPicks.deleteOldFiles()
+        StagedPicks.deleteOldFilesInBackground()
         val pickerDelegate = DocumentDelegate { origin ->
             delegate = null
             onPicked(origin)
@@ -27,8 +29,11 @@ internal class IosDocumentPicker(private val types: List<UTType>, private val on
         val picker = UIDocumentPickerViewController(forOpeningContentTypes = types, asCopy = true)
         picker.allowsMultipleSelection = false
         delegate = pickerDelegate
+        shownPicker = picker
         picker.delegate = pickerDelegate
-        presenter.presentViewController(picker, animated = true, completion = null)
+        presenter.presentViewController(picker, animated = true) {
+            if (picker.presentingViewController == null) delegate = null
+        }
         return true
     }
 }

@@ -318,6 +318,9 @@ region_continue,Region and language sheet,P3-11-region-sheet,Continue,जार�
 region_save,Region and language sheet,P3-11-region-sheet,Save,सेव करें,14,8,,docs/ux/reviews/P3-11/
 region_changed_a11y,Region and language sheet,P3-11-region-sheet,Region set to %1$s,क्षेत्र %1$s पर सेट हुआ,30,23,"Spoken by the screen reader, not shown",docs/ux/reviews/P3-11/
 region_first_privacy,Region and language sheet,P5-01-consent-privacy-and-about,Memix collects anonymous usage statistics. You can turn this off under About Memix.,Memix अनाम उपयोग के आंकड़े इकट्ठा करता है। इन्हें बंद करने के लिए “Memix के बारे में” खोलें।,100,92,Known fix: H20,docs/ux/reviews/P5-01/
+region_language_settings,Region and language sheet,P7-ios-adaptations,Change in Settings,सेटिंग में बदलें,28,16,,
+region_language_settings_a11y,Region and language sheet,P7-ios-adaptations,"%1$s, change language in Settings","%1$s, सेटिंग में भाषा बदलें",44,27,"Spoken by the screen reader, not shown",
+about_open_settings_a11y,Region and language sheet,P7-ios-adaptations,Open in Settings,सेटिंग में खोलें,28,16,"Spoken by the screen reader, not shown",
 credits_title,Credits and licenses,P5-07-credits-and-licenses,Credits and licenses,क्रेडिट और लाइसेंस,28,18,,docs/ux/reviews/P5-07/
 credits_intro,Credits and licenses,P5-07-credits-and-licenses,"Memix uses sounds, templates, fonts and software that other people made and shared. Thank you.","Memix में दूसरों के बनाए और साझा किए साउंड, टेम्पलेट, फ़ॉन्ट और सॉफ़्टवेयर हैं। धन्यवाद।",110,88,Known fix: H22,docs/ux/reviews/P5-07/
 credits_sounds,Credits and licenses,P5-07-credits-and-licenses,Meme sounds,मीम साउंड,24,9,,docs/ux/reviews/P5-07/
@@ -426,6 +429,10 @@ share_gallery_a11y,Export and result screens,P5-05-share-row,Open in your galler
 share_more_a11y,Export and result screens,P5-05-share-row,More ways to share,शेयर करने के और तरीके,28,21,"Spoken by the screen reader, not shown",docs/ux/reviews/P5-05/
 share_failed,Export and result screens,P5-05-share-row,Couldn't open %1$s. Try More instead.,%1$s नहीं खुल सका। “और” आज़माएं।,56,32,,docs/ux/reviews/P5-05/
 share_gallery_failed,Export and result screens,P5-05-share-row,Couldn't open your gallery. Your file is saved in the Memix album.,गैलरी नहीं खुली। आपकी फ़ाइल Memix एल्बम में सेव है।,80,51,,docs/ux/reviews/P5-05/
+share_photos,Export and result screens,P7-ios-adaptations,Photos,फ़ोटो,12,5,,
+share_photos_a11y,Export and result screens,P7-ios-adaptations,Open Photos,फ़ोटो खोलें,28,11,"Spoken by the screen reader, not shown",
+share_photos_failed,Export and result screens,P7-ios-adaptations,Couldn't open Photos. Your file is saved there.,फ़ोटो नहीं खुला। आपकी फ़ाइल वहीं सेव है।,70,40,,
+share_photos_save_failed,Export and result screens,,Couldn't save to Photos. Allow access in Settings.,फ़ोटो में सेव नहीं हो सका। सेटिंग्स में अनुमति दें।,,51,,
 export_share_sheet_title,Export and result screens,P1-12-export,Share your meme,अपना मीम शेयर करें,40,18,Spec note: Title passed to Android's share sheet,
 export_play_a11y,Export and result screens,P1-12-export,Play your video,अपना वीडियो चलाएं,24,17,"Spoken by the screen reader, not shown",
 export_pause_a11y,Export and result screens,P1-12-export,Pause your video,अपना वीडियो रोकें,24,17,"Spec note: The result's name while it plays (added in the build) | Spoken by the screen reader, not shown",

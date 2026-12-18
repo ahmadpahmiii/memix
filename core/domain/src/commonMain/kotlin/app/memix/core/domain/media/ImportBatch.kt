@@ -66,6 +66,8 @@ data class ImportProgress(
     val totalBytes: Long?,
     val currentItemCopiedBytes: Long,
     val currentItemSizeKnown: Boolean,
+    /** The current item is being fetched by the platform and nothing has been copied yet ([PickedFile.downloadsBeforeCopy]). */
+    val preparing: Boolean = false,
 )
 
 /**
@@ -94,5 +96,6 @@ internal fun ImportBatch.progressAt(index: Int, copiedInItem: Long): ImportProgr
         totalBytes = totalBytes,
         currentItemCopiedBytes = copiedInItem,
         currentItemSizeKnown = currentSize != null,
+        preparing = copiedInItem == 0L && items[index].file?.downloadsBeforeCopy == true,
     )
 }
