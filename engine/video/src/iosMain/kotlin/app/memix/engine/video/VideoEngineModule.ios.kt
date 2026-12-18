@@ -129,8 +129,7 @@ private class IosVideoEngine(private val logger: Logger) : VideoEngine {
     // TODO(P7-03): decode the sound with AVAssetReader into the same peaks (AudioPeaks, 100 a second). Until then no waveform shows.
     override suspend fun waveform(source: MediaRef): Outcome<AudioPeaks> = Outcome.Failure(AppError.Unexpected(UnsupportedOperationException("no waveform on iOS yet")))
 
-    // TODO(P7-03): AVAudioPlayer. Until then the sounds sheet's play buttons do nothing.
-    override fun openSoundPlayer(): SoundPlayer = SilentSoundPlayer()
+    override fun openSoundPlayer(): SoundPlayer = IosSoundPlayer(logger)
 
     // TODO(P7-05): AVPlayer on the exported file.
     override fun openResultPlayer(location: String): ResultPlayer = SilentResultPlayer()
@@ -141,19 +140,5 @@ private class SilentResultPlayer : ResultPlayer {
 
     override fun togglePlayback() = Unit
     override fun pause() = Unit
-    override fun close() = Unit
-}
-
-private class SilentSoundPlayer : SoundPlayer {
-    override val playing: StateFlow<MediaRef?> = MutableStateFlow(null)
-    override val paused: StateFlow<MediaRef?> = MutableStateFlow(null)
-    override val failures: Flow<MediaRef> = emptyFlow()
-
-    override fun warmUp() = Unit
-    override fun play(sound: MediaRef) = Unit
-    override fun pause() = Unit
-    override fun resume() = Unit
-    override fun stop() = Unit
-    override fun positionUs(): Long = 0L
     override fun close() = Unit
 }

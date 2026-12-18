@@ -57,26 +57,18 @@ actual val platformServicesModule = module {
     single<Analytics> { NoAnalytics() }
     single<AdsConsent> { NoAdsConsent() }
     single<Ads> { NoAds() }
-    single<MediaFiles> { NoMediaFiles() }
-    single<MediaInspector> { NoMediaInspector() }
+    single<MediaFiles> { IosMediaFiles(Dispatchers.Default, get()) }
+    single<MediaInspector> { IosMediaInspector(Dispatchers.Default) }
     single<SoundLibrary> { BundledSoundLibrary(get(), get(), Dispatchers.Default) }
     single<ExportForeground> { NoExportForeground() }
-    single<Sharer> { NoSharer() }
-    single<PictureClipboard> { NoPictureClipboard() }
+    single<Sharer> { IosSharer() }
+    single<PictureClipboard> { IosPictureClipboard() }
     single<AppExitReasons> { NoAppExitReasons() }
     single<LocalCalendar> { IosLocalCalendar() }
-    single<MediaVolume> { NoMediaVolume() }
-    single<NetworkStatus> { NoNetworkStatus() }
+    single<MediaVolume> { IosMediaVolume() }
+    single<NetworkStatus> { IosNetworkStatus() }
     single<WhatsAppStickers> { NoWhatsAppStickers() }
-    single<LicenseNotices> { NoLicenseNotices() }
-}
-
-// TODO(P7-08): write the Fonts and Open-source software lists for iOS. The Android build writes them from its own classpath; the iOS
-// build needs the same AboutLibraries export for the iOS targets and the same bundled-notices file (NoticeBook already reads both formats).
-private class NoLicenseNotices : LicenseNotices {
-    override suspend fun list(kind: NoticeKind): List<NoticeSummary> = emptyList()
-
-    override suspend fun text(kind: NoticeKind, id: String): NoticeText? = null
+    single<LicenseNotices> { iosLicenseNotices(get()) }
 }
 
 // iOS keeps the system region in currentLocale even when the app has its own language.
@@ -184,30 +176,6 @@ private class NoExportForeground : ExportForeground {
     override fun finish(notice: ExportNotice?) = Unit
 }
 
-// TODO(P7-09): UIActivityViewController.
-private class NoSharer : Sharer {
-    override suspend fun installedTargets(mimeType: String, iconSizePx: Int): List<ShareOption> = emptyList()
-
-    override suspend fun open(target: ShareTarget, file: SharedFile, chooserTitle: String): Boolean = false
-}
-
-// TODO(P7-09): UIPasteboard with the picture as an image.
-private class NoPictureClipboard : PictureClipboard {
-    override val confirmsCopyItself: Boolean = false
-
-    override fun copyPicture(path: String, mimeType: String): Boolean = false
-}
-
 private class NoAppExitReasons : AppExitReasons {
     override suspend fun lastRunStoppedByUser(): Boolean? = null
-}
-
-// TODO(P7-08): AVAudioSession.outputVolume. Until then iOS never warns; nothing on iOS plays previews before P7-03.
-private class NoMediaVolume : MediaVolume {
-    override fun isSilent(): Boolean = false
-}
-
-// TODO(P7-08): NWPathMonitor. Until then iOS always counts as online and a failed download shows its own Failed look.
-private class NoNetworkStatus : NetworkStatus {
-    override fun observeOnline(): Flow<Boolean> = flowOf(true)
 }

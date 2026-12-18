@@ -5,6 +5,8 @@ import app.memix.core.domain.credits.LicenseNotices
 import app.memix.core.model.credits.NoticeKind
 import app.memix.core.model.credits.NoticeSummary
 import app.memix.core.model.credits.NoticeText
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -18,21 +20,25 @@ private val json = Json { ignoreUnknownKeys = true }
  * because the screen must open. The files hold licensed text, which is shown exactly as it is.
  */
 internal class NoticeBook(
-    private val softwareJson: () -> String?,
-    private val bundledJson: () -> String?,
+    private val softwareJson: suspend () -> String?,
+    private val bundledJson: suspend () -> String?,
     private val logger: Logger,
 ) : LicenseNotices {
-    private val software: Map<String, Notice> by lazy { readSoftware() }
-    private val fonts: Map<String, Notice> by lazy { readFonts() }
+    // Read on first use, once: the lists are the same for the whole run. The files are read suspending (iOS reads them as app resources).
+    private val loading = Mutex()
+    private var software: Map<String, Notice>? = null
+    private var fonts: Map<String, Notice>? = null
 
     override suspend fun list(kind: NoticeKind): List<NoticeSummary> =
         notices(kind).values.map { it.summary }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
 
     override suspend fun text(kind: NoticeKind, id: String): NoticeText? = notices(kind)[id]?.text
 
-    private fun notices(kind: NoticeKind) = if (kind == NoticeKind.FONTS) fonts else software
+    private suspend fun notices(kind: NoticeKind): Map<String, Notice> = loading.withLock {
+        if (kind == NoticeKind.FONTS) fonts ?: readFonts().also { fonts = it } else software ?: readSoftware().also { software = it }
+    }
 
-    private fun readSoftware(): Map<String, Notice> {
+    private suspend fun readSoftware(): Map<String, Notice> {
         val library = decode<LibraryFile>(softwareJson()) ?: return emptyMap()
         val bundled = decode<BundledFile>(bundledJson())
         val overrides = bundled?.copyrightOverrides.orEmpty()
@@ -59,7 +65,7 @@ internal class NoticeBook(
         return (fromMaven + assets).associateBy { it.summary.id }
     }
 
-    private fun readFonts(): Map<String, Notice> =
+    private suspend fun readFonts(): Map<String, Notice> =
         decode<BundledFile>(bundledJson())?.fonts.orEmpty().associate { font ->
             font.id to Notice(
                 NoticeSummary(font.id, font.name, font.licenseName, version = null),

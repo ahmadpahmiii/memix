@@ -26,3 +26,23 @@ kotlin {
         implementation(libs.user.messaging.platform)
     }
 }
+
+// The Fonts list for the iOS Credits screen (P7-08a1): the same manifest, license texts and generator as Android's `generateBundledNotices*`
+// (androidApp), written into a Compose resources folder that only the iOS source set bundles, as `files/credits/bundled_notices.json`.
+// The check that every font and model file has a manifest entry runs here too.
+val generateIosBundledNotices = tasks.register<app.memix.licenses.GenerateBundledNoticesTask>("generateIosBundledNotices") {
+    manifest.set(rootProject.layout.projectDirectory.file("androidApp/license-config/bundled-notices.json"))
+    licenseTexts.set(rootProject.layout.projectDirectory.dir("core/designsystem/licenses"))
+    fontFiles.set(rootProject.layout.projectDirectory.dir("core/designsystem/src/commonMain/composeResources/font"))
+    modelFiles.from(
+        rootProject.fileTree(rootProject.layout.projectDirectory) {
+            listOf("assets", "resources", "composeResources").forEach { dir -> listOf("tflite", "task", "bin").forEach { ext -> include("**/src/*/$dir/**/*.$ext") } }
+            exclude("**/build/**", "**/.git/**", "**/.gradle/**")
+        },
+    )
+    outputDir.set(layout.buildDirectory.dir("generated/iosCredits/files"))
+}
+
+compose.resources {
+    customDirectory(sourceSetName = "iosMain", directoryProvider = generateIosBundledNotices.flatMap { layout.buildDirectory.dir("generated/iosCredits") })
+}

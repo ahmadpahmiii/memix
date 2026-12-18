@@ -29,6 +29,10 @@
 	<string>Memix uses the microphone only while you record a voiceover.</string>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>Memix uses this to show ads that fit you better. Memix works the same if you say no.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>whatsapp</string>
+	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 </dict>
