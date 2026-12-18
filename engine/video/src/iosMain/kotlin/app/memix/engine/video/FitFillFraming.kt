@@ -7,7 +7,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.useContents
 import platform.AVFoundation.AVAssetTrack
 import platform.AVFoundation.AVMutableVideoComposition
 import platform.AVFoundation.AVMutableVideoCompositionInstruction

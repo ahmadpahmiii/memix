@@ -3,7 +3,9 @@ package app.memix.engine.video
 import app.memix.core.domain.Logger
 import kotlin.coroutines.resume
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSDate
 import platform.Foundation.NSFileManager
@@ -47,7 +49,8 @@ internal class TemplatePreviewCache(private val logger: Logger) {
             task.resume()
         }
         if (!fetched) return null
-        trim()
+        // A walk over the folder: off the main thread.
+        withContext(Dispatchers.Default) { trim() }
         return target
     }
 

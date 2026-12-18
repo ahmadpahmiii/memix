@@ -21,11 +21,9 @@ import kotlin.math.roundToInt
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectVar
-import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
-import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -68,16 +66,8 @@ import platform.AVFoundation.duration
 import platform.AVFoundation.tracksWithMediaType
 import platform.CoreAudioTypes.kAudioFormatMPEG4AAC
 import platform.CoreFoundation.CFRelease
-import platform.CoreMedia.CMBlockBufferCopyDataBytes
-import platform.CoreMedia.CMBlockBufferCreateWithMemoryBlock
-import platform.CoreMedia.CMBlockBufferGetDataLength
-import platform.CoreMedia.CMBlockBufferRefVar
-import platform.CoreMedia.CMBlockBufferReplaceDataBytes
-import platform.CoreMedia.CMSampleBufferCreate
 import platform.CoreMedia.CMSampleBufferCreateCopyWithNewTiming
-import platform.CoreMedia.CMSampleBufferGetDataBuffer
 import platform.CoreMedia.CMSampleBufferGetFormatDescription
-import platform.CoreMedia.CMSampleBufferGetNumSamples
 import platform.CoreMedia.CMSampleBufferGetPresentationTimeStamp
 import platform.CoreMedia.CMSampleBufferGetTotalSampleSize
 import platform.CoreMedia.CMSampleBufferRef
@@ -85,15 +75,12 @@ import platform.CoreMedia.CMSampleBufferRefVar
 import platform.CoreMedia.CMSampleTimingInfo
 import platform.CoreMedia.CMTimeMake
 import platform.CoreMedia.CMTimeRangeMake
-import platform.CoreMedia.kCMBlockBufferAssureMemoryNowFlag
 import platform.CoreMedia.kCMTimeFlags_Valid
-import platform.CoreMedia.kCMTimeInvalid
 import platform.CoreVideo.kCVPixelBufferPixelFormatTypeKey
 import platform.CoreVideo.kCVPixelFormatType_32BGRA
 import platform.Foundation.NSError
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSURL
-import platform.posix.size_tVar
 
 /**
  * Makes the reversed copy of one range of a video (P4-10), the iOS twin of Android's `ReverseCopyMaker`, with AVFoundation only:

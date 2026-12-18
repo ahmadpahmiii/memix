@@ -98,6 +98,11 @@ private class IosVideoEngine(
     private val exporter: IosExporter,
     private val reversedCopies: IosReversedCopies,
 ) : VideoEngine {
+    init {
+        // The engine is made on the main thread; this makes the app-state observers there too, before a background worker first reads the state.
+        AppActivity.isActive
+    }
+
     // P7-05a: AVAssetReader and AVAssetWriter over the same composition the preview plays, then a copy into Photos (TECHNICAL_DESIGN -> iOS export).
     override suspend fun export(project: Project, settings: ExportSettings, onProgress: (Float) -> Unit): ExportOutcome =
         exporter.export(project, settings, onProgress)

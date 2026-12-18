@@ -172,9 +172,12 @@ internal class IosExporter(
         }
         built.notRendered.forEach { logger.debug(TAG, "Not drawn on iOS yet: $it") }
         if (built.missingItemIds.isNotEmpty()) logger.debug(TAG, "Exporting ${built.missingItemIds.size} missing clip(s) as black")
-        val hasAudio = built.composition.tracksWithMediaType(AVMediaTypeAudio).any { (it as? AVAssetTrack)?.hasContent() == true }
+        // Tracks with nothing on them (an empty lane, an overlay layer with no video clip) are left out of the reader.
+        val videoTracks = built.composition.tracksWithMediaType(AVMediaTypeVideo).filterIsInstance<AVAssetTrack>().filter { it.hasContent() }
+        val audioTracks = built.composition.tracksWithMediaType(AVMediaTypeAudio).filterIsInstance<AVAssetTrack>().filter { it.hasContent() }
+        val hasAudio = audioTracks.isNotEmpty()
         val renderShare = 1f - reversed.progressShare
-        write(built, frame, settings, hasAudio, destination, plan.durationUs) { onProgress(reversed.progressShare + renderShare * it) }
+        write(built, videoTracks, audioTracks, frame, settings, destination, plan.durationUs) { onProgress(reversed.progressShare + renderShare * it) }
         val size = NSFileManager.defaultManager.attributesOfItemAtPath(destination.path.orEmpty(), null)?.get(NSFileSize) as? Number
         return Rendered(size?.toLong() ?: 0L, hasAudio)
     }
@@ -195,13 +198,21 @@ internal class IosExporter(
         return PreparedPlan(plan.withReversedClips { pieces[it] }, COPIES_SHARE)
     }
 
-    private suspend fun write(built: BuiltComposition, frame: PixelSize, settings: ExportSettings, hasAudio: Boolean, destination: NSURL, durationUs: Long, onProgress: (Float) -> Unit) =
+    private suspend fun write(
+        built: BuiltComposition,
+        videoTracks: List<AVAssetTrack>,
+        audioTracks: List<AVAssetTrack>,
+        frame: PixelSize,
+        settings: ExportSettings,
+        destination: NSURL,
+        durationUs: Long,
+        onProgress: (Float) -> Unit,
+    ) =
         withContext(Dispatchers.Default) {
             val composition = built.composition
             val reader = readerOf(composition)
             val writer = writerOf(destination)
             val paths = ArrayList<SamplePath>(2)
-            val videoTracks = composition.tracksWithMediaType(AVMediaTypeVideo)
             val videoOutput = AVAssetReaderVideoCompositionOutput(videoTracks, mapOf(kCVPixelBufferPixelFormatTypeKey to kCVPixelFormatType_32BGRA))
             videoOutput.setVideoComposition(built.videoComposition)
             reader.addOutput(videoOutput)
@@ -209,9 +220,9 @@ internal class IosExporter(
             videoInput.setExpectsMediaDataInRealTime(false)
             writer.addInput(videoInput)
             paths += SamplePath(videoOutput, videoInput, isVideo = true)
-            if (hasAudio) {
+            if (audioTracks.isNotEmpty()) {
                 // TODO(P7-06a): the AVAudioMix of volumes, fades, pitch and echo goes on this output; until then every sound plays at full level.
-                val soundOutput = AVAssetReaderAudioMixOutput(composition.tracksWithMediaType(AVMediaTypeAudio), pcmSettings())
+                val soundOutput = AVAssetReaderAudioMixOutput(audioTracks, pcmSettings())
                 reader.addOutput(soundOutput)
                 val soundInput = AVAssetWriterInput.assetWriterInputWithMediaType(AVMediaTypeAudio, aacSettings())
                 soundInput.setExpectsMediaDataInRealTime(false)

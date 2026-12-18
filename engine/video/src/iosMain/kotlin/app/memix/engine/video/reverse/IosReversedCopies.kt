@@ -13,7 +13,6 @@ import kotlinx.coroutines.sync.withLock
 import platform.Foundation.NSDate
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSURL
-import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSURLContentModificationDateKey
 import platform.Foundation.NSURLIsRegularFileKey
 import platform.Foundation.timeIntervalSinceNow
