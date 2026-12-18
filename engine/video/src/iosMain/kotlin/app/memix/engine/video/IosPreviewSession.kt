@@ -129,7 +129,7 @@ internal class IosPreviewSession(
 
     // What the editor changes while a gesture runs; the compositor of every composition of this session reads it per frame, so none of it rebuilds anything.
     private val live = LiveFrameState()
-    private val framing: VideoCompositionFactory = CompositorFraming.forPreview(live)
+    private val framing: VideoCompositionFactory = CompositorFraming.forPreview(live, logger)
     private var shownFraming: VideoFraming? = null
     private var staleGestures: LiveFrameState.Snapshot? = null
 
@@ -138,6 +138,8 @@ internal class IosPreviewSession(
     private var trimShown = false
     private var trimSourceUs = 0L
     private var trimJob: Job? = null
+    private var redrawInFlight = false
+    private var redrawAgain = false
 
     // Taken when playback starts and given back about 3 s after it stops (and at once in close()), so the user's music isn't held paused by an idle editor.
     private val sessionHold = PlaybackHold(scope)
@@ -252,9 +254,23 @@ internal class IosPreviewSession(
     }
 
     // Playing, the next frame draws the change by itself; paused, a seek to where it is draws the frame again through the compositor.
+    // One seek in flight: a finger that moves meanwhile only remembers that another is due, and the completion handler issues it at the newest position (the chase
+    // pattern), so a drag never queues a seek per touch. Hand check P7-04b 7: a seek to the time the player is at must make the compositor draw again; if it does
+    // not, the fallback is to set `item.videoComposition` again here, which forces a new frame.
     private fun redrawWhenPaused() {
         if (closed || shownItem == null || trimShown || mutablePlayback.value.isPlaying) return
-        seekPlayer(mutablePosition.value, exact = true) { }
+        if (redrawInFlight) {
+            redrawAgain = true
+            return
+        }
+        redrawInFlight = true
+        seekPlayer(mutablePosition.value, exact = true) { _ ->
+            redrawInFlight = false
+            if (redrawAgain) {
+                redrawAgain = false
+                redrawWhenPaused()
+            }
+        }
     }
 
     override fun setSilent(silent: Boolean) {
@@ -294,9 +310,9 @@ internal class IosPreviewSession(
 
     override fun hideOverlay(itemId: String?) {
         if (closed) return
-        live.hiddenOverlayId = itemId
-        // Showing it again on a frame an update is about to replace would flash the old picture: leave that frame.
+        // Showing it again on a frame an update is about to replace would flash the old picture: leave the flag set, the new composition's arrival clears it.
         if (itemId == null && mutablePlayback.value.isCatchingUp) return
+        live.hiddenOverlayId = itemId
         redrawWhenPaused()
     }
 
@@ -522,6 +538,8 @@ internal class IosPreviewSession(
     private fun swapItem(item: AVPlayerItem) {
         removeEndObserver()
         itemWatch?.cancel()
+        redrawInFlight = false
+        redrawAgain = false
         // The old item must not play on while the new one waits for its first seek; onFirstPictureReady plays again through wantsToPlay.
         stopPlayer()
         player.replaceCurrentItemWithPlayerItem(item)

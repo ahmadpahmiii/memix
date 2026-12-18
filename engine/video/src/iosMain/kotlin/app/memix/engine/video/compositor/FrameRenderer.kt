@@ -1,9 +1,10 @@
 package app.memix.engine.video.compositor
 
+import app.memix.core.model.project.CanvasCatalog
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.ItemLook
 import app.memix.core.model.project.PixelSize
-import app.memix.core.model.project.CanvasCatalog
+import app.memix.core.model.project.Transform
 import app.memix.core.model.project.stickerSizeAtScaleOne
 import app.memix.engine.video.BLACK_ARGB
 import app.memix.engine.video.CompositionPlan
@@ -11,7 +12,6 @@ import app.memix.engine.video.OverlayPlacement
 import app.memix.engine.video.PlanBackground
 import app.memix.engine.video.StickerClip
 import app.memix.engine.video.VisualClip
-import app.memix.engine.video.cmTimeToMicros
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -42,14 +42,36 @@ internal class FrameRenderer(
     private val stickers = StickerPictures(max(frame.widthPx, frame.heightPx))
     private val frameHeight = frame.heightPx.toDouble()
     private val canvasRect = PixelRect(0.0, 0.0, frame.widthPx.toDouble(), frame.heightPx.toDouble())
+    private var sourceBytes = 0L
+
+    /**
+     * Set when the composition is let go (any thread). Requests of the swapped-out item still in the queue then draw black and decode nothing, so they can't fill
+     * the caches again after [clear].
+     */
+    @kotlin.concurrent.Volatile
+    var closed = false
 
     /** The picture of the frame at composition time [timeUs]; its extent covers the frame (the caller crops to it). */
     fun draw(request: AVAsynchronousVideoCompositionRequest, segment: FrameSegment, timeUs: Long): CIImage {
         var picture = black()
-        picture = drawMain(request, segment.main)?.imageByCompositingOverImage(picture) ?: picture
+        if (closed) return picture
+        photos.beginFrame()
+        picture = drawMain(request, segment.main, timeUs)?.imageByCompositingOverImage(picture) ?: picture
         for (overlay in segment.overlays) picture = drawOverlay(request, overlay, timeUs)?.imageByCompositingOverImage(picture) ?: picture
         picture = drawStickers(timeUs, picture)
         return mark?.imageByCompositingOverImage(picture) ?: picture
+    }
+
+    /** The bytes of the source frames drawn since the last call: what the compositor holds through Core Image wrappers until Kotlin's collector runs. */
+    fun takeSourceBytes(): Long = sourceBytes.also { sourceBytes = 0L }
+
+    /** Decodes what the first frames of [segment] draw, so the first request doesn't wait for a photo. */
+    fun prefetch(segment: FrameSegment) {
+        if (closed) return
+        photos.beginFrame()
+        (segment.main as? MainFill.Still)?.let { stillPhoto(it.clip) }
+        for (overlay in segment.overlays) if (overlay.trackId == null) overlay.clip.source.cachedCopyPath?.let { photos.photo(it, max(frame.widthPx, frame.heightPx)) }
+        (plan.background as? PlanBackground.Image)?.source?.cachedCopyPath?.let { photos.cover(it, frame) }
     }
 
     fun clear() {
@@ -61,21 +83,26 @@ internal class FrameRenderer(
 
     // ---- main clip
 
-    private fun drawMain(request: AVAsynchronousVideoCompositionRequest, main: MainFill): CIImage? = when (main) {
+    private fun drawMain(request: AVAsynchronousVideoCompositionRequest, main: MainFill, timeUs: Long): CIImage? = when (main) {
         MainFill.Empty -> null
         is MainFill.Video -> {
             val buffer = request.sourceFrameByTrackID(main.trackId)
-            if (buffer == null) null else drawClip(main.clip, buffer.asImage(), pictureSizeOf(buffer), main.turn, request.compositionTimeUs())
+            if (buffer == null) null else drawClip(main.clip, buffer.asImage(), pictureSizeOf(buffer), main.turn, timeUs - main.startUs, opaque = false)
         }
-        is MainFill.Still -> drawStill(main.clip)
+        is MainFill.Still -> drawStill(main.clip, timeUs - main.startUs)
     }
 
-    private fun drawStill(clip: VisualClip): CIImage? {
+    private fun drawStill(clip: VisualClip, offsetUs: Long): CIImage? {
+        val photo = stillPhoto(clip) ?: return null
+        // A transparent photo is black behind its own rectangle, as on Android (where the bars are all that shows the background).
+        return drawClip(clip, photo.image, PictureSize(photo.widthPx, photo.heightPx), Affine.IDENTITY, offsetUs, opaque = photo.hasAlpha)
+    }
+
+    private fun stillPhoto(clip: VisualClip): DecodedPhoto? {
         val path = clip.source.cachedCopyPath ?: return null
         val source = clip.source.pixelSize
         val needed = neededScale(source?.widthPx, source?.heightPx, clip)
-        val photo = photos.photo(path, photoDecodeLongSide(source?.widthPx, source?.heightPx, needed, max(frame.widthPx, frame.heightPx))) ?: return null
-        return drawClip(clip, photo.image, PictureSize(photo.widthPx, photo.heightPx), Affine.IDENTITY, 0L)
+        return photos.photo(path, photoDecodeLongSide(source?.widthPx, source?.heightPx, needed, max(frame.widthPx, frame.heightPx)))
     }
 
     // Canvas pixels per source pixel of the shown part, to decode a photo no bigger than it is drawn.
@@ -85,7 +112,7 @@ internal class FrameRenderer(
         return FrameGeometry.place(shaped.width, shaped.height, frame, clip.fit, clip.pixelSize != null).scaleX.coerceAtLeast(MIN_DECODE_SCALE)
     }
 
-    private fun drawClip(clip: VisualClip, source: CIImage, size: PictureSize, turn: Affine, offsetUs: Long): CIImage {
+    private fun drawClip(clip: VisualClip, source: CIImage, size: PictureSize, turn: Affine, offsetUs: Long, opaque: Boolean): CIImage {
         // The file's own turn first: the buffer is as the file stores it, the preferred transform says how to stand it up.
         val standing = turn.boundsOf(size.width.toDouble(), size.height.toDouble())
         val upright = turn then Affine.translate(-standing.left, -standing.top)
@@ -94,7 +121,8 @@ internal class FrameRenderer(
         val placed = FrameGeometry.place(shaped.width, shaped.height, frame, clip.fit, sizeKnown)
         val toFrame = upright then shaped.map then placed.map
         val visible = placed.rect().intersect(canvasRect)
-        val clipImage = source.transformed(toFrame, size.height.toDouble()).imageByCroppingToRect(visible.toCi(frameHeight))
+        val clipped = source.transformed(toFrame, size.height.toDouble()).imageByCroppingToRect(visible.toCi(frameHeight))
+        val clipImage = if (opaque) clipped.imageByCompositingOverImage(black().imageByCroppingToRect(visible.toCi(frameHeight))) else clipped
 
         val framing = framingOf(clip, offsetUs)
         val framed = framing != null
@@ -102,11 +130,12 @@ internal class FrameRenderer(
         val leavesBars = placed.width < frame.widthPx || placed.height < frame.heightPx
         val needsBackdrop = framed || (sizeKnown && leavesBars)
         if (!needsBackdrop) return moved
-        return moved.imageByCompositingOverImage(backdrop(clip, framed, source, size, upright, shaped))
+        return moved.imageByCompositingOverImage(backdrop(framed, source, size, upright, shaped))
     }
 
     // The framing the clip is drawn with: a finger's place while it moves the clip, else its own (keyframes or fixed); null at the standard place.
-    private fun framingOf(clip: VisualClip, offsetUs: Long): app.memix.core.model.project.Transform? {
+    // [offsetUs] is the time since the clip started: keyframes count from there.
+    private fun framingOf(clip: VisualClip, offsetUs: Long): Transform? {
         val liveFraming = live?.framing
         if (liveFraming != null && liveFraming.itemId == clip.itemId) return liveFraming.framing
         return if (clip.isFramed) clip.framingAt(offsetUs) else null
@@ -114,17 +143,16 @@ internal class FrameRenderer(
 
     /**
      * What shows around and behind the clip (spec P1-11): a colour; the picture; or, for Blur, the clip itself filled over the frame and blurred. A framed clip has
-     * its background behind the whole frame instead, and a blur of the clip would slide with it, so Blur is black then (as on Android, P4-16).
+     * its background behind the whole frame instead, and a blur of the clip would slide with it, so Blur is black then (as on Android, P4-16). The transparency
+     * pattern is only for a cut-out clip shown alone (P7-04a1b), black until then.
      */
-    private fun backdrop(clip: VisualClip, framed: Boolean, source: CIImage, size: PictureSize, upright: Affine, shaped: FrameGeometry.Shaped): CIImage {
-        val background = plan.background
-        return when {
-            background is PlanBackground.Color -> solidColour(background.argb).imageByCroppingToRect(canvasRect.toCi(frameHeight))
-            background is PlanBackground.Image -> pictureBackdrop(background) ?: black()
-            background == PlanBackground.Blur && !framed -> blurredFill(source, size, upright, shaped)
-            else -> black()
+    private fun backdrop(framed: Boolean, source: CIImage, size: PictureSize, upright: Affine, shaped: FrameGeometry.Shaped): CIImage =
+        when (val background = plan.background) {
+            is PlanBackground.Color -> solidColour(background.argb).imageByCroppingToRect(canvasRect.toCi(frameHeight))
+            is PlanBackground.Image -> pictureBackdrop(background) ?: black()
+            PlanBackground.Blur -> if (framed) black() else blurredFill(source, size, upright, shaped)
+            PlanBackground.Checkerboard -> black()
         }
-    }
 
     private fun pictureBackdrop(background: PlanBackground.Image): CIImage? {
         val path = background.source.cachedCopyPath ?: return null
@@ -219,7 +247,7 @@ internal class FrameRenderer(
 
     // ---- helpers
 
-    // [source]'s map [toFrame] (top-left to top-left) applied to a Core Image picture [sourceHeight] tall, into a frame [targetHeight] tall.
+    // [toFrame] (top-left to top-left) applied to a Core Image picture [sourceHeight] tall, into a frame [targetHeight] tall.
     private fun CIImage.transformed(toFrame: Affine, sourceHeight: Double, targetHeight: Double = frameHeight): CIImage {
         val scale = min(abs(toFrame.a) + abs(toFrame.b), abs(toFrame.c) + abs(toFrame.d))
         return imageByApplyingTransform(toFrame.flipped(sourceHeight, targetHeight).toCg(), scale < DOWNSAMPLE_BELOW_SCALE)
@@ -231,9 +259,12 @@ internal class FrameRenderer(
         return image.imageByApplyingFilter("CIColorMatrix", mapOf<Any?, Any?>("inputAVector" to alpha))
     }
 
-    private fun pictureSizeOf(buffer: CVPixelBufferRef) = PictureSize(CVPixelBufferGetWidth(buffer).toInt(), CVPixelBufferGetHeight(buffer).toInt())
-
-    private fun AVAsynchronousVideoCompositionRequest.compositionTimeUs(): Long = cmTimeToMicros(compositionTime)
+    private fun pictureSizeOf(buffer: CVPixelBufferRef): PictureSize {
+        val width = CVPixelBufferGetWidth(buffer).toInt()
+        val height = CVPixelBufferGetHeight(buffer).toInt()
+        sourceBytes += width.toLong() * height * BYTES_PER_PIXEL
+        return PictureSize(width, height)
+    }
 
     class PictureSize(val width: Int, val height: Int)
 
@@ -241,5 +272,6 @@ internal class FrameRenderer(
         const val BLUR_DOWNSCALE = 4.0
         const val DOWNSAMPLE_BELOW_SCALE = 0.6
         const val MIN_DECODE_SCALE = 0.05
+        const val BYTES_PER_PIXEL = 4L
     }
 }

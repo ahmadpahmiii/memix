@@ -13,6 +13,7 @@ import kotlin.coroutines.resume
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.AVFoundation.AVAssetTrack
+import platform.CoreMedia.CMTimeMaximum
 import platform.AVFoundation.AVMutableAudioMix
 import platform.AVFoundation.AVMediaTypeAudio
 import platform.AVFoundation.AVMediaTypeVideo
@@ -33,6 +34,9 @@ private const val KEY_DURATION = "duration"
 
 /** The least a sound with pitch or a limiter rings on, so the delay of those stages is played out (P7-06a). */
 private const val MIN_FLUSH_TAIL_US = 25_000L
+
+/** A range shorter than this gets no black filler (a stretch of a few µs is not worth a segment). */
+private const val MIN_FILL_US = 1_000L
 
 /**
  * Translates a [CompositionPlan] into an `AVMutableComposition`, the iOS twin of `Media3CompositionBuilder`. One builder builds one composition.
@@ -71,12 +75,16 @@ internal class AvCompositionBuilder(
         val mainAudio by lazy { newAudioTrack() }
         val main = ArrayList<PlacedMain>()
         val stills = ArrayList<PlacedStill>()
+        // Real (black) media under the time that has none of its own, so the export's reader always has video to run the compositor on.
+        val filler = BlackFiller.open()
         var cursorUs = 0L
         for (segment in plan.mainVideo) {
-            when (segment) {
-                is Gap -> main += PlacedMain(cursorUs, segment.durationUs, null, null)
-                is VisualClip -> main += placeVisual(segment, cursorUs, mainTrack, { mainAudio }, stills)
+            val placed = when (segment) {
+                is Gap -> PlacedMain(cursorUs, segment.durationUs, null, null)
+                is VisualClip -> placeVisual(segment, cursorUs, mainTrack, { mainAudio }, stills)
             }
+            main += placed
+            if (placed.sourceTrack == null && filler != null) fillWithBlack(mainTrack, filler, cursorUs, segment.durationUs)
             cursorUs += segment.durationUs
         }
         // A project that ends on a photo or a gap still lasts as long as the plan says.
@@ -85,8 +93,15 @@ internal class AvCompositionBuilder(
         val overlays = placeOverlays(overlayStills)
         placeAudioLanes()
         noteWhatIsNotDrawn()
-        val video = ComposedVideo(plan, composition, mainTrack.track, main, stills, overlays, overlayStills, maxOf(plan.durationUs, cmTimeToMicros(composition.duration)))
+        val endTime = CMTimeMaximum(microsToCMTime(plan.durationUs), composition.duration)
+        val video = ComposedVideo(plan, composition, mainTrack.track, main, stills, overlays, overlayStills, maxOf(plan.durationUs, cmTimeToMicros(composition.duration)), endTime)
         return BuiltComposition(composition, framing.create(video), plan.durationUs, missingItemIds, notRendered, audioMixOf())
+    }
+
+    // The filler's few frames stretched over [lengthUs] (a photo's or a gap's time). Failing leaves the time empty, which the compositor draws all the same.
+    private fun fillWithBlack(track: AvTrackWriter, filler: BlackFiller.Source, startUs: Long, lengthUs: Long) {
+        if (lengthUs < MIN_FILL_US) return
+        track.append(filler.track, 0L, filler.durationUs, startUs, lengthUs, listOf(SpeedPiece(0L, filler.durationUs, lengthUs)))
     }
 
     private suspend fun placeVisual(

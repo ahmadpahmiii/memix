@@ -1,25 +1,29 @@
 package app.memix.engine.video.compositor
 
+import app.memix.engine.video.cfKey
 import app.memix.engine.video.cmTimeToMicros
 import kotlin.native.runtime.GC
 import kotlin.native.runtime.NativeRuntimeApi
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.autoreleasepool
+import kotlinx.cinterop.objcPtr
 import platform.AVFoundation.AVAsynchronousVideoCompositionRequest
 import platform.AVFoundation.AVVideoCompositingProtocol
 import platform.AVFoundation.AVVideoCompositionRenderContext
 import platform.CoreGraphics.CGRectMake
 import platform.CoreVideo.CVBufferSetAttachment
+import platform.CoreVideo.CVPixelBufferGetHeight
+import platform.CoreVideo.CVPixelBufferGetWidth
 import platform.CoreVideo.CVPixelBufferRef
 import platform.CoreVideo.CVPixelBufferRelease
 import platform.CoreVideo.kCVAttachmentMode_ShouldPropagate
-import platform.CoreVideo.kCVImageBufferColorPrimaries_ITU_R_709_2
 import platform.CoreVideo.kCVImageBufferColorPrimariesKey
-import platform.CoreVideo.kCVImageBufferTransferFunction_ITU_R_709_2
+import platform.CoreVideo.kCVImageBufferColorPrimaries_ITU_R_709_2
 import platform.CoreVideo.kCVImageBufferTransferFunctionKey
-import platform.CoreVideo.kCVImageBufferYCbCrMatrix_ITU_R_709_2
+import platform.CoreVideo.kCVImageBufferTransferFunction_ITU_R_709_2
 import platform.CoreVideo.kCVImageBufferYCbCrMatrixKey
+import platform.CoreVideo.kCVImageBufferYCbCrMatrix_ITU_R_709_2
 import platform.CoreVideo.kCVPixelBufferIOSurfacePropertiesKey
 import platform.CoreVideo.kCVPixelBufferMetalCompatibilityKey
 import platform.CoreVideo.kCVPixelBufferPixelFormatTypeKey
@@ -46,15 +50,19 @@ internal class MemixCompositor : NSObject(), AVVideoCompositingProtocol {
 
     override fun startVideoCompositionRequest(asyncVideoCompositionRequest: AVAsynchronousVideoCompositionRequest) {
         val request = asyncVideoCompositionRequest
-        val queuedUnder = CompositorQueue.currentGeneration()
+        val owner = instanceId()
+        val stamp = CompositorQueue.stamp()
         CompositorQueue.run {
             autoreleasepool {
-                if (CompositorQueue.isCancelled(queuedUnder)) request.finishCancelledRequest() else compose(request)
+                if (CompositorQueue.isCancelled(owner, stamp)) request.finishCancelledRequest() else compose(request)
             }
         }
     }
 
-    override fun cancelAllPendingVideoCompositionRequests() = CompositorQueue.cancelAll()
+    override fun cancelAllPendingVideoCompositionRequests() = CompositorQueue.cancelAll(instanceId())
+
+    // This instance's address: the key of its cancels.
+    private fun instanceId(): Long = objcPtr().toLong()
 
     private fun compose(request: AVAsynchronousVideoCompositionRequest) {
         val instruction = request.videoCompositionInstruction as? MemixInstruction
@@ -64,27 +72,32 @@ internal class MemixCompositor : NSObject(), AVVideoCompositingProtocol {
             return request.finishWithError(failure("No picture could be started"))
         }
         try {
-            val timeUs = cmTimeToMicros(request.compositionTime)
-            render(request, instruction, timeUs, output)
+            instruction.recipe.countRequest()
+            render(request, instruction, cmTimeToMicros(request.compositionTime), output)
             request.finishWithComposedVideoFrame(output)
         } catch (e: Exception) {
             request.finishWithError(failure(e.message ?: "The frame couldn't be drawn"))
         } finally {
             CVPixelBufferRelease(output)
         }
-        // Each frame leaves Core Image wrappers that hold decoded buffers until Kotlin's collector runs; asking now and then keeps them from piling up.
+        collectIfDue(instruction.recipe.renderer.takeSourceBytes())
+    }
+
+    // Each frame leaves Core Image wrappers that hold decoded buffers until Kotlin's collector runs, and it can't see how big those buffers are: ask for a collection
+    // by the bytes the frames read, or every few frames, whichever comes first.
+    private fun collectIfDue(readBytes: Long) {
         framesSinceCollection += 1
-        if (framesSinceCollection >= FRAMES_PER_COLLECTION) {
+        bytesSinceCollection += readBytes
+        if (framesSinceCollection >= FRAMES_PER_COLLECTION || bytesSinceCollection >= BYTES_PER_COLLECTION) {
             framesSinceCollection = 0
+            bytesSinceCollection = 0L
             GC.schedule()
         }
     }
 
     private fun render(request: AVAsynchronousVideoCompositionRequest, instruction: MemixInstruction, timeUs: Long, output: CVPixelBufferRef) {
-        val recipe = instruction.recipe
-        val frame = recipe.frame
-        val picture = recipe.renderer.draw(request, instruction.segment, timeUs)
-        val bounds = CGRectMake(0.0, 0.0, frame.widthPx.toDouble(), frame.heightPx.toDouble())
+        val picture = instruction.recipe.renderer.draw(request, instruction.segment, timeUs)
+        val bounds = CGRectMake(0.0, 0.0, CVPixelBufferGetWidth(output).toDouble(), CVPixelBufferGetHeight(output).toDouble())
         // No colour space: the values are written as they are (the context does no colour management), then stated as BT.709.
         SharedCoreImage.context.render(picture.imageByCroppingToRect(bounds), toCVPixelBuffer = output, bounds = bounds, colorSpace = null)
         tagAsRec709(output)
@@ -106,10 +119,12 @@ internal class MemixCompositor : NSObject(), AVVideoCompositingProtocol {
 }
 
 private const val ERROR_DOMAIN = "app.memix.compositor"
-private const val FRAMES_PER_COLLECTION = 8
+private const val FRAMES_PER_COLLECTION = 4
+private const val BYTES_PER_COLLECTION = 96L * 1024 * 1024
 
-// Touched on the render queue only. (A companion of a subclass of an Objective-C class can't hold fields, so it is a file-level value.)
+// Touched on the render queue only. (A companion of a subclass of an Objective-C class can't hold fields, so these are file-level values.)
 private var framesSinceCollection = 0
+private var bytesSinceCollection = 0L
 
 /** The class object AVFoundation instantiates for a video composition (`customVideoCompositorClass`). */
-internal fun compositorClass(): Any? = platform.objc.object_getClass(MemixCompositor())
+internal fun compositorClass(): Any? = MemixCompositor().`class`()

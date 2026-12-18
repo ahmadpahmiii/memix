@@ -1,5 +1,6 @@
 package app.memix.engine.video.compositor
 
+import app.memix.core.domain.Logger
 import app.memix.core.model.project.PixelSize
 import app.memix.engine.video.CompositionPlan
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -10,8 +11,33 @@ import platform.CoreImage.CIImage
  * Made by [CompositorFraming] with the composition and released with it ([close]), which empties the caches on the render queue.
  */
 @OptIn(ExperimentalForeignApi::class)
-internal class CompositorRecipe(plan: CompositionPlan, val frame: PixelSize, live: LiveFrameState?, mark: CIImage?) {
+internal class CompositorRecipe(plan: CompositionPlan, val frame: PixelSize, live: LiveFrameState?, mark: CIImage?, private val logger: Logger?) {
     val renderer = FrameRenderer(plan, frame, live, mark)
 
-    fun close() = CompositorQueue.run { renderer.clear() }
+    // Counted on the render queue, read when the recipe closes: a debug check that AVFoundation really asked this compositor for frames.
+    @kotlin.concurrent.Volatile
+    private var requests = 0
+
+    init {
+        // The context makes its GPU state on first use; do it now, off the first frame.
+        SharedCoreImage.context
+    }
+
+    fun countRequest() {
+        requests += 1
+    }
+
+    /** Decodes the photos of the first stretch ahead of the first request, on the render queue (the caches belong to it). */
+    fun prefetch(first: FrameSegment) = CompositorQueue.run { renderer.prefetch(first) }
+
+    fun close() {
+        // At once, so a request of the item being let go that is still queued decodes nothing; the caches are emptied on the queue.
+        renderer.closed = true
+        logger?.debug(TAG, "Compositor closed after $requests frame request(s)")
+        CompositorQueue.run { renderer.clear() }
+    }
+
+    private companion object {
+        const val TAG = "IosCompositor"
+    }
 }

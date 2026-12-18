@@ -3,7 +3,9 @@ package app.memix.engine.video.compositor
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.AVFoundation.AVVideoCompositionInstructionProtocol
+import platform.CoreMedia.CMTime
 import platform.CoreMedia.CMTimeRange
+import platform.CoreMedia.CMTimeRangeFromTimeToTime
 import platform.CoreMedia.CMTimeRangeMake
 import platform.darwin.NSObject
 import app.memix.engine.video.microsToCMTime
@@ -14,8 +16,11 @@ import app.memix.engine.video.microsToCMTime
  * constructor. Everything a frame needs hangs off [recipe].
  */
 @OptIn(ExperimentalForeignApi::class)
-internal class MemixInstruction(val segment: FrameSegment, val recipe: CompositorRecipe) : NSObject(), AVVideoCompositionInstructionProtocol {
-    private val range: CValue<CMTimeRange> = CMTimeRangeMake(microsToCMTime(segment.startUs), microsToCMTime(segment.endUs - segment.startUs))
+internal class MemixInstruction(val segment: FrameSegment, val recipe: CompositorRecipe, endTime: CValue<CMTime>? = null) : NSObject(), AVVideoCompositionInstructionProtocol {
+    // The last instruction ends exactly at the composition's own duration ([endTime]), which AVFoundation checks and a µs rounding could miss by a tick.
+    private val range: CValue<CMTimeRange> =
+        if (endTime != null) CMTimeRangeFromTimeToTime(microsToCMTime(segment.startUs), endTime)
+        else CMTimeRangeMake(microsToCMTime(segment.startUs), microsToCMTime(segment.endUs - segment.startUs))
     private val trackIds: List<Int> = segment.requiredTrackIds
 
     override fun timeRange(): CValue<CMTimeRange> = range

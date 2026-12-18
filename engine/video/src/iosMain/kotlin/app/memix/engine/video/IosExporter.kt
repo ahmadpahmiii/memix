@@ -14,8 +14,8 @@ import app.memix.core.domain.video.VideoCodec
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
 import app.memix.engine.video.compositor.CompositorFraming
-import app.memix.engine.video.compositor.cfKey
 import app.memix.engine.video.compositor.IOS_VIDEO_DECODER_BUDGET
+import app.memix.engine.video.compositor.SharedCoreImage
 import app.memix.engine.video.reverse.CopyOutcome
 import app.memix.engine.video.reverse.IosReversedCopies
 import app.memix.engine.video.reverse.ReversalKey
@@ -194,10 +194,13 @@ internal class IosExporter(
         val reversed = prepareReversedClips(plan, onProgress)
         if (settings.watermark) watermark.prepare()
         // A free export never goes out without its mark: no mark, no export.
-        val mark = if (settings.watermark) watermark.markFor(frame.widthPx, frame.heightPx) ?: throw Refused(ExportError.UNKNOWN) else null
+        // Off the main thread: UIKit's image contexts (what the mark is drawn into) may be used from any thread since iOS 4.
+        val mark = if (settings.watermark) withContext(Dispatchers.Default) { watermark.markFor(frame.widthPx, frame.heightPx) } ?: throw Refused(ExportError.UNKNOWN) else null
         val built = withContext(Dispatchers.Default) {
-            AvCompositionBuilder(reversed.plan, CompositorFraming.forExport(frame, settings.frameRate, mark)).build()
+            AvCompositionBuilder(reversed.plan, CompositorFraming.forExport(frame, settings.frameRate, mark, logger)).build()
         }
+        // The compositor is what draws the mark: without it a free export would go out unmarked, and without it nothing is drawn at all.
+        val framing = built.framing ?: if (settings.watermark) throw Refused(ExportError.UNKNOWN) else checkNotNull(built.framing) { "The export has no compositor" }
         built.notRendered.forEach { logger.debug(TAG, "Not drawn on iOS yet: $it") }
         if (built.missingItemIds.isNotEmpty()) logger.debug(TAG, "Exporting ${built.missingItemIds.size} missing clip(s) as black")
         // Tracks with nothing on them (an empty lane, an overlay layer with no video clip) are left out of the reader.
@@ -208,9 +211,10 @@ internal class IosExporter(
         val hasAudio = audioTracks.isNotEmpty()
         val renderShare = 1f - reversed.progressShare
         try {
-            write(built, videoTracks, audioTracks, frame, settings, destination, plan.durationUs) { onProgress(reversed.progressShare + renderShare * it) }
+            write(built, framing, videoTracks, audioTracks, frame, settings, destination, plan.durationUs) { onProgress(reversed.progressShare + renderShare * it) }
         } finally {
-            built.framing?.close()
+            framing.close()
+            SharedCoreImage.clearCaches()
         }
         val size = NSFileManager.defaultManager.attributesOfItemAtPath(destination.path.orEmpty(), null)?.get(NSFileSize) as? Number
         return Rendered(size?.toLong() ?: 0L, hasAudio)
@@ -234,6 +238,7 @@ internal class IosExporter(
 
     private suspend fun write(
         built: BuiltComposition,
+        framing: VideoFraming,
         videoTracks: List<AVAssetTrack>,
         audioTracks: List<AVAssetTrack>,
         frame: PixelSize,
@@ -248,7 +253,7 @@ internal class IosExporter(
             val writer = writerOf(destination)
             val paths = ArrayList<SamplePath>(2)
             val videoOutput = AVAssetReaderVideoCompositionOutput(videoTracks, readerSettings())
-            videoOutput.setVideoComposition(built.framing?.composition)
+            videoOutput.setVideoComposition(framing.composition)
             reader.addOutput(videoOutput)
             val videoInput = AVAssetWriterInput.assetWriterInputWithMediaType(AVMediaTypeVideo, videoSettings(frame, settings))
             videoInput.setExpectsMediaDataInRealTime(false)

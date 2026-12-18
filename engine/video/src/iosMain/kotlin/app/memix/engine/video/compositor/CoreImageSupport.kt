@@ -2,7 +2,6 @@ package app.memix.engine.video.compositor
 
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
-import platform.CoreFoundation.CFRetain
 import platform.CoreGraphics.CGAffineTransform
 import platform.CoreGraphics.CGAffineTransformMake
 import platform.CoreGraphics.CGRect
@@ -17,10 +16,9 @@ import platform.CoreImage.kCIContextWorkingFormat
 import platform.CoreImage.kCIFormatRGBA8
 import platform.CoreImage.kCIImageColorSpace
 import platform.CoreVideo.CVPixelBufferRef
-import platform.Foundation.CFBridgingRelease
+import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSNull
-import kotlinx.cinterop.CPointer
-import kotlinx.cinterop.CPointed
+import platform.UIKit.UIApplicationDidReceiveMemoryWarningNotification
 
 /**
  * The one Core Image context of the app's video compositing, shared by the preview, the export and every frame (a context holds the GPU state and its caches, so
@@ -32,7 +30,7 @@ import kotlinx.cinterop.CPointed
 internal object SharedCoreImage {
     val context: CIContext by lazy {
         val none = NSNull.`null`()
-        CIContext.contextWithOptions(
+        val made = CIContext.contextWithOptions(
             mapOf<Any?, Any?>(
                 kCIContextWorkingColorSpace to none,
                 kCIContextOutputColorSpace to none,
@@ -40,7 +38,13 @@ internal object SharedCoreImage {
                 kCIContextCacheIntermediates to false,
             ),
         )
+        // The system asks apps to give memory back: Core Image's own caches are the first to go.
+        NSNotificationCenter.defaultCenter.addObserverForName(UIApplicationDidReceiveMemoryWarningNotification, null, null) { _ -> made.clearCaches() }
+        made
     }
+
+    /** Lets Core Image drop its caches, when an export ends. */
+    fun clearCaches() = context.clearCaches()
 
     /** Options for an image made from a decoded buffer: its pixels are already in the working space. */
     val uncolouredImage: Map<Any?, Any?> by lazy { mapOf<Any?, Any?>(kCIImageColorSpace to NSNull.`null`()) }
@@ -63,13 +67,6 @@ internal fun solidColour(argb: Long): CIImage {
     val blue = (argb and BYTE) / BYTE_MAX
     return CIImage.imageWithColor(CIColor.colorWithRed(red, green, blue, alpha))
 }
-
-/**
- * A CoreFoundation string constant as the Foundation object a Kotlin map must hold as a key: the constants of CoreVideo come as `CFStringRef` pointers, which
- * Kotlin would box as a pointer value, not as the `NSString` the dictionary needs.
- */
-@OptIn(ExperimentalForeignApi::class)
-internal fun cfKey(constant: CPointer<out CPointed>?): Any? = CFBridgingRelease(CFRetain(constant))
 
 @OptIn(ExperimentalForeignApi::class)
 internal fun CVPixelBufferRef.asImage(): CIImage = CIImage.imageWithCVPixelBuffer(this, SharedCoreImage.uncolouredImage)

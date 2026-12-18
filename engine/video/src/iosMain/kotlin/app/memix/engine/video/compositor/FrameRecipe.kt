@@ -9,11 +9,14 @@ internal sealed interface MainFill {
     /** A gap, or a clip that can't be played (missing file, reversed copy not made yet): black. */
     data object Empty : MainFill
 
-    /** A video clip, read from the main composition track [trackId]; [turn] is the linear part of the file's preferred transform (top-left space). */
-    class Video(val clip: VisualClip, val trackId: Int, val turn: Affine) : MainFill
+    /**
+     * A video clip, read from the main composition track [trackId]; [turn] is the linear part of the file's preferred transform (top-left space). [startUs] is where
+     * the clip starts in the composition: its keyframes count from there.
+     */
+    class Video(val clip: VisualClip, val trackId: Int, val turn: Affine, val startUs: Long) : MainFill
 
-    /** A photo: no track, the compositor draws the decoded picture. */
-    class Still(val clip: VisualClip) : MainFill
+    /** A photo: no track to read, the compositor draws the decoded picture. [startUs] is where the clip starts in the composition. */
+    class Still(val clip: VisualClip, val startUs: Long) : MainFill
 }
 
 /** An overlay clip showing during a segment: a video read from the track [trackId], or a photo ([trackId] null). */

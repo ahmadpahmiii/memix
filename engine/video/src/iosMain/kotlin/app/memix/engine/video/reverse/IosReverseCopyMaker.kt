@@ -5,6 +5,7 @@ import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.FreezeReverseCatalog
 import app.memix.engine.video.AppActivity
 import app.memix.engine.video.FitFillFraming
+import app.memix.engine.video.cfKey
 import app.memix.engine.video.MediaException
 import app.memix.engine.video.MediaProblem
 import app.memix.engine.video.SamplePath
@@ -155,7 +156,7 @@ internal class IosReverseCopyMaker(private val logger: Logger) {
         videoComposition.setInstructions(listOf(instruction))
 
         val reader = readerOf(composition)
-        val output = AVAssetReaderVideoCompositionOutput(listOf(track), mapOf(kCVPixelBufferPixelFormatTypeKey to kCVPixelFormatType_32BGRA))
+        val output = AVAssetReaderVideoCompositionOutput(listOf(track), mapOf(cfKey(kCVPixelBufferPixelFormatTypeKey) to kCVPixelFormatType_32BGRA))
         output.setVideoComposition(videoComposition)
         reader.addOutput(output)
         val writer = writerOf(intra)

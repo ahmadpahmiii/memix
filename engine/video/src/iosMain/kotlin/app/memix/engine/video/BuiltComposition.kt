@@ -1,6 +1,9 @@
 package app.memix.engine.video
 
 import app.memix.core.model.project.MediaRef
+import kotlinx.cinterop.CValue
+import kotlinx.cinterop.ExperimentalForeignApi
+import platform.CoreMedia.CMTime
 import app.memix.engine.video.audio.LiveAudio
 import platform.AVFoundation.AVAudioMix
 import platform.AVFoundation.AVAssetTrack
@@ -54,6 +57,7 @@ internal class PlacedStill(val startUs: Long, val durationUs: Long, val clip: Vi
 }
 
 /** What a [VideoCompositionFactory] reads: the tracks of the composition and where every clip sits on them. */
+@OptIn(ExperimentalForeignApi::class)
 internal class ComposedVideo(
     val plan: CompositionPlan,
     val composition: AVMutableComposition,
@@ -64,6 +68,8 @@ internal class ComposedVideo(
     val overlayStills: List<PlacedOverlayStill>,
     /** The composition's own length after everything is placed, µs; the last instruction of a video composition must reach it. */
     val lengthUs: Long,
+    /** The same length as AVFoundation's time (its timescale, not ours): the last instruction ends exactly here. */
+    val endTime: CValue<CMTime>,
 )
 
 /** What a [VideoCompositionFactory] made: the video composition and what to do when the composition is let go (the compositor empties its photo and sticker caches). */

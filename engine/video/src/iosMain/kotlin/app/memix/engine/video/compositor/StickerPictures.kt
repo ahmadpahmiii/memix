@@ -112,10 +112,13 @@ internal class StickerPicture private constructor(
             val source = CGImageSourceCreateWithURL(urlRef.reinterpret(), null)
             CFRelease(urlRef)
             if (source == null) return null
+            // Never decoded above the file's own size: ImageIO would scale a small sticker up to the limit.
+            val own = shownPixelSize(source, 0)
+            val limit = if (own == null) maxPixels else minOf(maxPixels, maxOf(own.widthPx, own.heightPx))
             val count = CGImageSourceGetCount(source).toInt()
             val measured = clip.source.animation
             val animated = count > 1 && (measured == null || measured.frameCount == count)
-            return StickerPicture(source, if (animated) FrameTimeline(delaysOf(source, count)) else null, maxPixels)
+            return StickerPicture(source, if (animated) FrameTimeline(delaysOf(source, count)) else null, limit)
         }
 
         // The file's own delays, in µs, as the GIF or WebP dictionary of each frame gives them (the unclamped value when there is one).
@@ -155,7 +158,9 @@ internal class StickerPictures(private val maxPixels: Int) {
     /** The picture of [clip] if it is within the open window at [timeUs] and could be opened; also lets go of pictures that are far away. */
     fun pictureFor(clip: StickerClip, timeUs: Long): StickerPicture? {
         if (timeUs < clip.startUs - OPEN_LEAD_US || timeUs >= clip.endUs + CLOSE_MARGIN_US) return null
-        return open.getOrPut(clip.itemId) { StickerPicture.open(clip, maxPixels) }
+        // A file that can't be opened is remembered as null, so it isn't tried again on every frame.
+        if (!open.containsKey(clip.itemId)) open[clip.itemId] = StickerPicture.open(clip, maxPixels)
+        return open[clip.itemId]
     }
 
     /** Closes the pictures whose stickers are not near [timeUs]. */
