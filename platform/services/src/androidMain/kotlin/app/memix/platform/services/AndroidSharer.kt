@@ -44,7 +44,7 @@ internal class AndroidSharer(
     override suspend fun open(target: ShareTarget, file: SharedFile, chooserTitle: String): Boolean {
         val uri = Uri.parse(file.location)
         val intent = when (target) {
-            ShareTarget.GALLERY -> viewIntent(uri, file.mimeType)
+            ShareTarget.GALLERY, ShareTarget.PHOTOS -> viewIntent(uri, file.mimeType)
             ShareTarget.MORE -> Intent.createChooser(sendIntent(uri, file.mimeType), chooserTitle)
             // The app may have been removed since the screen last checked.
             else -> sendIntent(uri, file.mimeType).setPackage(withContext(ioDispatcher) { installedPackageOf(target, file.mimeType) } ?: return false)
@@ -124,7 +124,7 @@ internal class AndroidSharer(
         ShareTarget.INSTAGRAM -> listOf("com.instagram.android")
         ShareTarget.WHATSAPP -> listOf("com.whatsapp", "com.whatsapp.w4b")
         ShareTarget.YOUTUBE_SHORTS -> listOf("com.google.android.youtube")
-        ShareTarget.GALLERY, ShareTarget.MORE -> emptyList()
+        ShareTarget.GALLERY, ShareTarget.PHOTOS, ShareTarget.MORE -> emptyList()
     }
 
     private companion object {

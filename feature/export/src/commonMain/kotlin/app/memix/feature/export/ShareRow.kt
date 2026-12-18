@@ -59,6 +59,9 @@ import memix.feature.export.generated.resources.share_gallery_failed
 import memix.feature.export.generated.resources.share_heading
 import memix.feature.export.generated.resources.share_instagram
 import memix.feature.export.generated.resources.share_more
+import memix.feature.export.generated.resources.share_photos
+import memix.feature.export.generated.resources.share_photos_a11y
+import memix.feature.export.generated.resources.share_photos_failed
 import memix.feature.export.generated.resources.share_more_a11y
 import memix.feature.export.generated.resources.share_shorts
 import memix.feature.export.generated.resources.share_shorts_a11y
@@ -99,6 +102,7 @@ internal fun ShareRow(row: ShareRowUi, onShare: (ShareTarget) -> Unit, modifier:
 internal fun shareNoticeText(notice: ShareNotice): String = when (notice) {
     is ShareNotice.AppFailed -> stringResource(Res.string.share_failed, targetName(notice.target))
     ShareNotice.GalleryFailed -> stringResource(Res.string.share_gallery_failed)
+    ShareNotice.PhotosFailed -> stringResource(Res.string.share_photos_failed)
 }
 
 @Composable
@@ -109,6 +113,7 @@ private fun targetName(target: ShareTarget): String = stringResource(
         ShareTarget.WHATSAPP -> Res.string.share_whatsapp
         ShareTarget.YOUTUBE_SHORTS -> Res.string.share_shorts
         ShareTarget.GALLERY -> Res.string.share_gallery
+        ShareTarget.PHOTOS -> Res.string.share_photos
         ShareTarget.MORE -> Res.string.share_more
     },
 )
@@ -117,6 +122,7 @@ private fun targetName(target: ShareTarget): String = stringResource(
 private fun targetDescription(target: ShareTarget): String = when (target) {
     ShareTarget.YOUTUBE_SHORTS -> stringResource(Res.string.share_shorts_a11y)
     ShareTarget.GALLERY -> stringResource(Res.string.share_gallery_a11y)
+    ShareTarget.PHOTOS -> stringResource(Res.string.share_photos_a11y)
     ShareTarget.MORE -> stringResource(Res.string.share_more_a11y)
     ShareTarget.TIKTOK, ShareTarget.INSTAGRAM, ShareTarget.WHATSAPP -> stringResource(Res.string.share_to_a11y, targetName(target))
 }
@@ -160,7 +166,7 @@ private fun TileIcon(tile: ShareTileUi) {
         when (icon) {
             AppIcon.Decoding -> Unit
             is AppIcon.Ready -> Image(icon.bitmap, contentDescription = null, modifier = Modifier.size(MemixSize.appIconSize).clip(MemixShapes.radiusSm))
-            AppIcon.None -> Icon(if (tile.target == ShareTarget.GALLERY) MemixIcons.Photo else MemixIcons.Share, contentDescription = null, tint = MemixColors.textSecondary)
+            AppIcon.None -> Icon(if (tile.target == ShareTarget.GALLERY || tile.target == ShareTarget.PHOTOS) MemixIcons.Photo else MemixIcons.Share, contentDescription = null, tint = MemixColors.textSecondary)
         }
     }
 }

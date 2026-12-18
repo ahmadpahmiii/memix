@@ -25,6 +25,9 @@
     <string name="share_more_a11y">शेयर करने के और तरीके</string>
     <string name="share_failed">%1$s नहीं खुल सका। “और” आज़माएं।</string>
     <string name="share_gallery_failed">गैलरी नहीं खुली। आपकी फ़ाइल Memix एल्बम में सेव है।</string>
+    <string name="share_photos">फ़ोटो</string>
+    <string name="share_photos_a11y">फ़ोटो खोलें</string>
+    <string name="share_photos_failed">फ़ोटो नहीं खुला। आपकी फ़ाइल वहीं सेव है।</string>
     <string name="export_share_sheet_title">अपना मीम शेयर करें</string>
     <string name="export_play_a11y">अपना वीडियो चलाएं</string>
     <string name="export_pause_a11y">अपना वीडियो रोकें</string>

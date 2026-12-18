@@ -3,7 +3,7 @@ package app.memix.core.domain.share
 import app.memix.core.domain.Analytics
 import app.memix.core.domain.AnalyticsEvent
 
-/** What the phone can do with the saved file (Android: `ACTION_SEND` and `ACTION_VIEW`; iOS: its own share sheet later). Sharing only hands the file to another app on the phone; Memix uploads nothing. */
+/** What the phone can do with the saved file (Android: `ACTION_SEND` and `ACTION_VIEW`; iOS: Photos, the system share sheet and, if its test passes, WhatsApp). Sharing only hands the file to another app on the phone; Memix uploads nothing. */
 interface Sharer {
     /**
      * The app targets (never Gallery or More) installed on the phone that accept [mimeType], each with its launcher icon as a PNG of
@@ -16,12 +16,18 @@ interface Sharer {
      * nothing could open it (the app was removed since the check, a security block, no viewer for Gallery). The target app takes over.
      */
     suspend fun open(target: ShareTarget, file: SharedFile, chooserTitle: String): Boolean
+
+    /**
+     * The tile for the phone's own gallery: [ShareTarget.GALLERY] (Android), [ShareTarget.PHOTOS] (iOS), or null when Memix may not save there
+     * (iOS, Photos refused), so the row offers More only.
+     */
+    suspend fun galleryTile(): ShareTarget? = ShareTarget.GALLERY
 }
 
 /** The tiles of the Exported screens' share row for [file], in the fixed order (spec P5-05). Asked again each time the screen resumes. */
 class ListShareOptionsUseCase(private val sharer: Sharer) {
     suspend operator fun invoke(file: SharedFile, iconSizePx: Int): List<ShareOption> =
-        shareRowOf(file, sharer.installedTargets(file.mimeType, iconSizePx))
+        shareRowOf(file, sharer.installedTargets(file.mimeType, iconSizePx), sharer.galleryTile())
 }
 
 /** A tap on a tile: opens the target and, only when it opened, counts `share_target` with the target's value. */

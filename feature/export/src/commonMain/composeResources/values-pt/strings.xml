@@ -25,6 +25,9 @@
     <string name="share_more_a11y">Mais formas de compartilhar</string>
     <string name="share_failed">Não foi possível abrir %1$s. Tente Mais.</string>
     <string name="share_gallery_failed">Não foi possível abrir a galeria. Seu arquivo está no álbum Memix.</string>
+    <string name="share_photos">Fotos</string>
+    <string name="share_photos_a11y">Abrir Fotos</string>
+    <string name="share_photos_failed">Não foi possível abrir Fotos. Seu arquivo está salvo lá.</string>
     <string name="export_share_sheet_title">Compartilhe seu meme</string>
     <string name="export_play_a11y">Reproduzir seu vídeo</string>
     <string name="export_pause_a11y">Pausar seu vídeo</string>

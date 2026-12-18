@@ -12,15 +12,18 @@ enum class ShareTarget(val analyticsValue: String, val takesPictures: Boolean = 
     /** The YouTube app: it takes video only. Whether it lands in Shorts is YouTube's call (decision 9A: relabel the tile if it doesn't). */
     YOUTUBE_SHORTS("youtube_shorts", takesPictures = false),
 
-    /** The phone's gallery app opening the saved file. Always offered. */
+    /** The phone's gallery app opening the saved file. Always offered on Android. */
     GALLERY("gallery"),
+
+    /** iOS's own name for [GALLERY]: the Photos app, with its own label and the same `share_target` value. Offered only on iOS, unless the user refused Photos. */
+    PHOTOS("gallery"),
 
     /** The system share sheet, the way to every other app. Always offered. */
     MORE("more"),
     ;
 
     /** True for the targets that are another app on the phone, which may not be installed. */
-    val isApp: Boolean get() = this != GALLERY && this != MORE
+    val isApp: Boolean get() = this != GALLERY && this != PHOTOS && this != MORE
 }
 
 /** The saved file to share: the gallery item's content URI as [location] and its [mimeType] (`video/mp4`, `image/jpeg`, ...). */
@@ -32,13 +35,14 @@ class ShareOption(val target: ShareTarget, val iconPng: ByteArray? = null)
 /**
  * The tiles to show, in the fixed order: the apps the phone answered for [installed] that can take this file's type, then Gallery and More,
  * which are always there (so the row never lacks a way out). Anything in [installed] that isn't an app target, or repeats one, is ignored.
+ * [galleryTile] is the phone's own gallery tile ([ShareTarget.GALLERY] or, on iOS, [ShareTarget.PHOTOS]), or null when there is none (iOS, Photos refused: More stays).
  */
-fun shareRowOf(file: SharedFile, installed: List<ShareOption>): List<ShareOption> {
+fun shareRowOf(file: SharedFile, installed: List<ShareOption>, galleryTile: ShareTarget? = ShareTarget.GALLERY): List<ShareOption> {
     val isPicture = file.mimeType.startsWith(PICTURE_MIME_PREFIX)
     val apps = installed
         .filter { it.target.isApp && (it.target.takesPictures || !isPicture) }
         .distinctBy { it.target }
-    val always = listOf(ShareOption(ShareTarget.GALLERY), ShareOption(ShareTarget.MORE))
+    val always = listOfNotNull(galleryTile, ShareTarget.MORE).map { ShareOption(it) }
     return (apps + always).sortedBy { it.target.ordinal }
 }
 

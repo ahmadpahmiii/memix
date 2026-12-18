@@ -27,6 +27,9 @@ sealed interface ShareNotice {
 
     /** No gallery app opened the file: says where the file is. */
     data object GalleryFailed : ShareNotice
+
+    /** The Photos tile (iOS) could not open the Photos app; the file is saved there already. */
+    data object PhotosFailed : ShareNotice
 }
 
 /**
@@ -76,6 +79,7 @@ internal class ShareRowController(
                 showNotice(ShareNotice.AppFailed(target))
             }
             target == ShareTarget.GALLERY -> showNotice(ShareNotice.GalleryFailed)
+            target == ShareTarget.PHOTOS -> showNotice(ShareNotice.PhotosFailed)
             else -> Unit
         }
     }
