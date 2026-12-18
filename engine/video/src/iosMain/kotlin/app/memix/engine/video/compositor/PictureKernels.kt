@@ -17,7 +17,7 @@ import platform.CoreImage.CIVector
  * mask's signed-distance shapes and the removed background's ramp. Written in the Core Image Kernel Language (`CIColorKernel(source:)`, `CIKernel(source:)`),
  * the one way to make a kernel from source at run time: a Metal kernel needs a library compiled by Xcode, which this module's Linux build can't make. The
  * language is deprecated since iOS 12 (Apple's API reference) but still runs; if a build ever refuses it, [colour] and [general] return null and each stage
- * draws the clip without its effect and says so once (hand check P7-04b 20). Each kernel is made once, on first use.
+ * draws the clip without its effect and says so once (hand check P7-04b 11). Each kernel is made once, on first use.
  *
  * The kernels work on Core Image's premultiplied pictures: colour kernels take the pixel through `unpremultiply` and give it back through `premultiply`, so
  * they do what Android's shaders do on straight alpha. Positions are `destCoord()` (the pixel's centre, y up from the picture's bottom edge); every picture a
