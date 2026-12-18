@@ -1,7 +1,10 @@
 package app.memix.engine.video.compositor
 
+import kotlinx.cinterop.CPointed
+import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
+import platform.CoreFoundation.CFRelease
 import platform.CoreGraphics.CGAffineTransform
 import platform.CoreGraphics.CGAffineTransformMake
 import platform.CoreGraphics.CGRect
@@ -66,6 +69,24 @@ internal fun solidColour(argb: Long): CIImage {
     val green = ((argb shr GREEN_SHIFT) and BYTE) / BYTE_MAX
     val blue = (argb and BYTE) / BYTE_MAX
     return CIImage.imageWithColor(CIColor.colorWithRed(red, green, blue, alpha))
+}
+
+/**
+ * [toFrame] (top-left pixels to top-left pixels) applied to this picture, which is [sourceHeight] tall, into a frame [targetHeight] tall. Told to sample
+ * down-scaled pictures with Core Image's high-quality downsample when the map shrinks them a lot.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal fun CIImage.placedBy(toFrame: Affine, sourceHeight: Double, targetHeight: Double): CIImage {
+    val scale = minOf(kotlin.math.abs(toFrame.a) + kotlin.math.abs(toFrame.b), kotlin.math.abs(toFrame.c) + kotlin.math.abs(toFrame.d))
+    return imageByApplyingTransform(toFrame.flipped(sourceHeight, targetHeight).toCg(), scale < DOWNSAMPLE_BELOW_SCALE)
+}
+
+private const val DOWNSAMPLE_BELOW_SCALE = 0.6
+
+/** Lets go of a Core Foundation object this code made or retained; one that was never made (null) is left alone, which `CFRelease` itself would crash on. */
+@OptIn(ExperimentalForeignApi::class)
+internal fun CPointer<out CPointed>?.releaseIfSet() {
+    if (this != null) CFRelease(this)
 }
 
 @OptIn(ExperimentalForeignApi::class)

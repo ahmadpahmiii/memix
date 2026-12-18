@@ -36,12 +36,13 @@ internal class CompositorFraming private constructor(
     private val frameSize: PixelSize?,
     private val frameRate: Int,
     private val mark: CIImage?,
+    private val assets: CompositorAssets,
     private val logger: Logger?,
 ) : VideoCompositionFactory {
     override fun create(video: ComposedVideo): VideoFraming? {
         val plan = video.plan
         val frame = frameSize ?: PixelSize(plan.canvasWidthPx, plan.canvasHeightPx)
-        val recipe = CompositorRecipe(plan, frame, live, mark, logger)
+        val recipe = CompositorRecipe(plan, frame, live, mark, assets, logger)
         val segments = segmentsOf(video, frame)
         val composition = AVMutableVideoComposition()
         composition.setRenderSize(CGSizeMake(frame.widthPx.toDouble(), frame.heightPx.toDouble()))
@@ -115,10 +116,12 @@ internal class CompositorFraming private constructor(
         private const val TAG = "IosCompositor"
 
         /** The preview: the canvas's own size at the default frame rate, with the editor's live edits. No mark, ever. */
-        fun forPreview(live: LiveFrameState, logger: Logger): VideoCompositionFactory = CompositorFraming(live, null, ExportSettings.DEFAULT_FRAME_RATE, null, logger)
+        fun forPreview(live: LiveFrameState, assets: CompositorAssets, logger: Logger): VideoCompositionFactory =
+            CompositorFraming(live, null, ExportSettings.DEFAULT_FRAME_RATE, null, assets, logger)
 
         /** An export: the picture drawn at [size] (the export resolution, the canvas's shape) and read at [frameRate]; [mark] is the free export's watermark. */
-        fun forExport(size: PixelSize, frameRate: Int, mark: CIImage?, logger: Logger): VideoCompositionFactory = CompositorFraming(null, size, frameRate, mark, logger)
+        fun forExport(size: PixelSize, frameRate: Int, mark: CIImage?, assets: CompositorAssets, logger: Logger): VideoCompositionFactory =
+            CompositorFraming(null, size, frameRate, mark, assets, logger)
     }
 }
 

@@ -1,12 +1,28 @@
 package app.memix.engine.video.compositor
 
+import app.memix.core.model.project.ChromaKey
+import app.memix.core.model.project.ClipLook
+import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.Transform
+import app.memix.core.model.project.VideoCutOut
 
 /** An opacity a slider is moving, for the overlay or sticker [itemId] (the twin of Android's `LiveOpacity`). Immutable: one reference is swapped whole. */
 internal class LiveOpacity(val itemId: String, val opacity: Float)
 
 /** A main clip's framing while a finger or a held Position arrow moves it (P4-16). */
 internal class LiveClipFraming(val itemId: String, val framing: Transform)
+
+/** A green screen a slider is moving, for the clip [itemId] (the twin of Android's `LiveChromaKey`). */
+internal class LiveClipKey(val itemId: String, val key: ChromaKey)
+
+/** A shape mask a finger or slider is moving, for the clip [itemId] (the twin of `LiveMask`). */
+internal class LiveClipMask(val itemId: String, val mask: ClipMask)
+
+/** The looks the filter strip or an Adjust slider is moving, by clip id (the twin of `LiveLook`). Never changed after it is made: a new one is swapped in. */
+internal class LiveClipLooks(val byItem: Map<String, ClipLook>)
+
+/** The removed-background settings a slider is moving, by clip id (the twin of `CutOutMaskSource.preview`). */
+internal class LiveClipCutOuts(val byItem: Map<String, VideoCutOut>)
 
 /**
  * What the editor changes while a gesture runs, which the compositor reads on every frame, so an edit needs no new composition (the audio twin is `LiveAudio`).
@@ -24,10 +40,35 @@ internal class LiveFrameState {
     @kotlin.concurrent.Volatile
     var framing: LiveClipFraming? = null
 
-    /** What the gestures hold now, taken when an edit is committed. */
-    class Snapshot(val hiddenOverlayId: String?, val opacity: LiveOpacity?, val framing: LiveClipFraming?)
+    /** The caption the editor's stand-in draws instead (typed or moved): the compositor leaves it out. */
+    @kotlin.concurrent.Volatile
+    var hiddenCaptionId: String? = null
 
-    fun snapshot() = Snapshot(hiddenOverlayId, opacity, framing)
+    @kotlin.concurrent.Volatile
+    var key: LiveClipKey? = null
+
+    @kotlin.concurrent.Volatile
+    var mask: LiveClipMask? = null
+
+    @kotlin.concurrent.Volatile
+    var looks: LiveClipLooks? = null
+
+    @kotlin.concurrent.Volatile
+    var cutOuts: LiveClipCutOuts? = null
+
+    /** What the gestures hold now, taken when an edit is committed. */
+    class Snapshot(
+        val hiddenOverlayId: String?,
+        val opacity: LiveOpacity?,
+        val framing: LiveClipFraming?,
+        val hiddenCaptionId: String?,
+        val key: LiveClipKey?,
+        val mask: LiveClipMask?,
+        val looks: LiveClipLooks?,
+        val cutOuts: LiveClipCutOuts?,
+    )
+
+    fun snapshot() = Snapshot(hiddenOverlayId, opacity, framing, hiddenCaptionId, key, mask, looks, cutOuts)
 
     /**
      * Lets go of what a committed edit replaced (the rebuilt composition draws the project's own values), once that composition is shown: only the values that
@@ -37,5 +78,10 @@ internal class LiveFrameState {
         if (hiddenOverlayId == taken.hiddenOverlayId) hiddenOverlayId = null
         if (opacity === taken.opacity) opacity = null
         if (framing === taken.framing) framing = null
+        if (hiddenCaptionId == taken.hiddenCaptionId) hiddenCaptionId = null
+        if (key === taken.key) key = null
+        if (mask === taken.mask) mask = null
+        if (looks === taken.looks) looks = null
+        if (cutOuts === taken.cutOuts) cutOuts = null
     }
 }

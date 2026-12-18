@@ -84,13 +84,16 @@ internal object FrameGeometry {
      * An overlay's drawing ([OverlayPlacement]): its picture, [shapedWidth] x [shapedHeight] after the crop and turns, is stretched to the texture size, drawn at the
      * texture's pixels times the scale, turned about its center (the placement turns counterclockwise, GL's way) and put at the anchor (-1..1, y up).
      */
-    fun overlay(placement: OverlayPlacement, shapedWidth: Double, shapedHeight: Double, frame: PixelSize): Affine {
+    fun overlay(placement: OverlayPlacement, shapedWidth: Double, shapedHeight: Double, frame: PixelSize): Affine =
+        Affine.scale(placement.textureSize.widthPx / shapedWidth, placement.textureSize.heightPx / shapedHeight).then(overlayFromTexture(placement, frame))
+
+    /** The part of [overlay] after the picture is stretched to the texture size: what an overlay that is filtered or masked in its texture is drawn with. */
+    fun overlayFromTexture(placement: OverlayPlacement, frame: PixelSize): Affine {
         val textureW = placement.textureSize.widthPx.toDouble()
         val textureH = placement.textureSize.heightPx.toDouble()
         val centerX = (placement.anchorX + 1.0) / 2.0 * frame.widthPx
         val centerY = (1.0 - placement.anchorY) / 2.0 * frame.heightPx
-        return Affine.scale(textureW / shapedWidth, textureH / shapedHeight)
-            .then(Affine.translate(-textureW / 2, -textureH / 2))
+        return Affine.translate(-textureW / 2, -textureH / 2)
             .then(Affine.scale(placement.scaleX.toDouble(), placement.scaleY.toDouble()))
             .then(Affine.rotateClockwise(-placement.rotationDegrees.toDouble()))
             .then(Affine.translate(centerX, centerY))

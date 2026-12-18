@@ -11,8 +11,8 @@ import platform.CoreImage.CIImage
  * Made by [CompositorFraming] with the composition and released with it ([close]), which empties the caches on the render queue.
  */
 @OptIn(ExperimentalForeignApi::class)
-internal class CompositorRecipe(plan: CompositionPlan, val frame: PixelSize, live: LiveFrameState?, mark: CIImage?, private val logger: Logger?) {
-    val renderer = FrameRenderer(plan, frame, live, mark)
+internal class CompositorRecipe(plan: CompositionPlan, val frame: PixelSize, live: LiveFrameState?, mark: CIImage?, assets: CompositorAssets, private val logger: Logger?) {
+    val renderer = FrameRenderer(plan, frame, live, mark, assets, logger)
 
     // Counted on the render queue, read when the recipe closes: a debug check that AVFoundation really asked this compositor for frames.
     @kotlin.concurrent.Volatile

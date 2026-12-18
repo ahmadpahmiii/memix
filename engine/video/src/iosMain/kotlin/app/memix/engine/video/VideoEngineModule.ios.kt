@@ -6,7 +6,6 @@ import app.memix.core.domain.mysound.SoundImporter
 import app.memix.core.domain.sound.MediaVolume
 import app.memix.core.domain.sound.SoundPlayer
 import app.memix.core.domain.template.TemplatePreviewPlayers
-import app.memix.core.domain.text.CaptionBlockSize
 import app.memix.core.domain.text.CaptionMeasurer
 import app.memix.core.domain.video.AudioPeaks
 import app.memix.core.domain.video.ExportCapabilities
@@ -17,55 +16,32 @@ import app.memix.core.domain.video.ResultPlayer
 import app.memix.core.domain.video.ThumbnailReader
 import app.memix.core.domain.video.VideoEngine
 import app.memix.core.domain.voiceover.VoiceRecorder
-import app.memix.core.model.project.CaptionCatalog
-import app.memix.core.model.project.CaptionLook
-import app.memix.core.model.project.CaptionStyle
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
+import app.memix.engine.video.compositor.CompositorAssets
+import app.memix.engine.video.compositor.CoreTextCaptionMeasurer
 import app.memix.engine.video.reverse.IosReversedCopies
 import app.memix.core.ui.scene.NoSceneCaptions
 import app.memix.core.ui.scene.SceneCaptions
-import kotlin.math.ceil
 import org.koin.dsl.module
 
 actual val videoEngineModule = module {
     single { IosReversedCopies(get()) }
     // The mark's font comes from the caption fonts the composition root reads from the design system's resources (CaptionFontSource).
     single { IosWatermark(get(), get()) }
-    single { IosExporter(get(), get(), get(), get(), get()) }
-    single<VideoEngine> { IosVideoEngine(get(), get(), get(), IosPeaksReader(get())) }
-    single<CaptionMeasurer> { EstimatedCaptionMeasurer }
+    // The caption fonts, the filters' tables and the cut-out source the compositor reads (P7-04a1b).
+    single { CompositorAssets(get(), get()) }
+    single { IosExporter(get(), get(), get(), get(), get(), get()) }
+    single<VideoEngine> { IosVideoEngine(get(), get(), get(), IosPeaksReader(get()), get()) }
+    single<CaptionMeasurer> { CoreTextCaptionMeasurer(get<CompositorAssets>().typefaces) }
     single<SoundImporter> { IosSoundImporter(get()) }
     // One module owns the audio session, so the volume read lives here and not in :platform:services (P7-06a).
     single<MediaVolume> { IosMediaVolume() }
     single<TemplatePreviewPlayers> { IosTemplatePreviewPlayers(get()) }
     single<VoiceRecorder> { IosVoiceRecorder(get()) }
-    // TODO(P7-04): draw photo text layers with the same Core Text layout; nothing draws captions on iOS until then.
+    // TODO(P7-09): draw photo text layers with the same Core Text layout (CoreTextCaptionLayout, CaptionPainter): the photo scene is drawn by Compose, which the compositor does not serve.
     single<SceneCaptions> { NoSceneCaptions }
-}
-
-// TODO(P7-04): measure with Core Text and the bundled fonts, the same rules as Android's AndroidCaptionRenderer. Until
-// then an estimate sizes the editor's selection frame; nothing draws captions on iOS.
-private object EstimatedCaptionMeasurer : CaptionMeasurer {
-    override suspend fun prepare() = Unit
-
-    override fun measure(text: String, style: CaptionStyle, canvasWidthPx: Int, canvasHeightPx: Int, look: CaptionLook): CaptionBlockSize {
-        val shortSidePx = minOf(canvasWidthPx, canvasHeightPx).toFloat()
-        val fontSizePx = shortSidePx * CaptionCatalog.FONT_SIZE_OF_SHORT_SIDE * look.sizeFactor
-        val wrapPx = shortSidePx * look.wrapOfShortSide
-        val lines = text.lines()
-        val widestPx = lines.maxOf { it.length } * fontSizePx * AVERAGE_GLYPH_WIDTH
-        val wrappedLines = lines.sumOf { maxOf(1, ceil(it.length * fontSizePx * AVERAGE_GLYPH_WIDTH / wrapPx).toInt()) }
-        // A box adds its padding to the block (spec P2-11); a bubble's words have none.
-        val hasBox = style.box != null && look.drawsBox
-        val paddingX = if (hasBox) 2f * CaptionCatalog.BOX_PADDING_X_EM * fontSizePx else 0f
-        val paddingY = if (hasBox) 2f * CaptionCatalog.BOX_PADDING_Y_EM * fontSizePx else 0f
-        return CaptionBlockSize(minOf(widestPx, wrapPx) + paddingX, wrappedLines * fontSizePx * LINE_HEIGHT + paddingY)
-    }
-
-    private const val AVERAGE_GLYPH_WIDTH = 0.5f
-    private const val LINE_HEIGHT = 1.2f
 }
 
 // The sound is mixed by the AVAudioMix of the composition both the preview and the export build (P7-06a, TECHNICAL_DESIGN -> iOS audio).
@@ -74,6 +50,7 @@ private class IosVideoEngine(
     private val exporter: IosExporter,
     private val reversedCopies: IosReversedCopies,
     private val peaks: IosPeaksReader,
+    private val assets: CompositorAssets,
 ) : VideoEngine {
     init {
         // The engine is made on the main thread; this makes the app-state observers there too, before a background worker first reads the state.
@@ -90,7 +67,7 @@ private class IosVideoEngine(
     override suspend fun discardUnfinishedExports() = exporter.discardAll()
 
     // P7-03a: an AVPlayer over an AVMutableComposition built from the shared CompositionPlan (TECHNICAL_DESIGN -> Video engine, iOS).
-    override fun createPreview(project: Project): PreviewSession = IosPreviewSession(project, logger, reversedCopies = reversedCopies)
+    override fun createPreview(project: Project): PreviewSession = IosPreviewSession(project, logger, reversedCopies = reversedCopies, assets = assets)
 
     // P7-03c: AVAssetImageGenerator frames and ImageIO photos, one square JPEG tile each (TECHNICAL_DESIGN -> Video engine, iOS).
     override fun openThumbnails(): ThumbnailReader = IosThumbnailReader(logger)

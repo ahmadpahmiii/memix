@@ -1,10 +1,15 @@
 package app.memix.engine.video.compositor
 
+import app.memix.core.domain.Logger
 import app.memix.core.model.project.CanvasCatalog
+import app.memix.core.model.project.ChromaKey
+import app.memix.core.model.project.ClipLook
+import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.ItemLook
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Transform
+import app.memix.core.model.project.hasSameShape
 import app.memix.core.model.project.stickerSizeAtScaleOne
 import app.memix.engine.video.BLACK_ARGB
 import app.memix.engine.video.CompositionPlan
@@ -12,9 +17,9 @@ import app.memix.engine.video.OverlayPlacement
 import app.memix.engine.video.PlanBackground
 import app.memix.engine.video.StickerClip
 import app.memix.engine.video.VisualClip
-import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.AVFoundation.AVAsynchronousVideoCompositionRequest
 import platform.CoreImage.CIImage
@@ -37,9 +42,17 @@ internal class FrameRenderer(
     private val live: LiveFrameState?,
     /** The mark of a free export, drawn last; null in the preview and in a paid export. */
     private val mark: CIImage?,
+    assets: CompositorAssets,
+    logger: Logger?,
 ) {
     private val photos = PhotoCache()
     private val stickers = StickerPictures(max(frame.widthPx, frame.heightPx))
+    private val once = OnceLog(logger)
+    private val keys = KeyStage(once)
+    private val masks = MaskStage(once)
+    private val looks = LookStage(assets.luts, once)
+    private val cutOuts = CutOutStage(assets.cutOuts, live, once)
+    private val captions = CaptionStage(assets.typefaces, live, PixelSize(plan.canvasWidthPx, plan.canvasHeightPx), frame)
     private val frameHeight = frame.heightPx.toDouble()
     private val canvasRect = PixelRect(0.0, 0.0, frame.widthPx.toDouble(), frame.heightPx.toDouble())
     private var sourceBytes = 0L
@@ -59,11 +72,12 @@ internal class FrameRenderer(
         picture = drawMain(request, segment.main, timeUs)?.imageByCompositingOverImage(picture) ?: picture
         for (overlay in segment.overlays) picture = drawOverlay(request, overlay, timeUs)?.imageByCompositingOverImage(picture) ?: picture
         picture = drawStickers(timeUs, picture)
+        picture = captions.draw(plan.captions, timeUs, picture)
         return mark?.imageByCompositingOverImage(picture) ?: picture
     }
 
     /** The bytes of the source frames drawn since the last call: what the compositor holds through Core Image wrappers until Kotlin's collector runs. */
-    fun takeSourceBytes(): Long = sourceBytes.also { sourceBytes = 0L }
+    fun takeSourceBytes(): Long = (sourceBytes + captions.takeReleasedBytes()).also { sourceBytes = 0L }
 
     /** Decodes what the first frames of [segment] draw, so the first request doesn't wait for a photo. */
     fun prefetch(segment: FrameSegment) {
@@ -72,11 +86,15 @@ internal class FrameRenderer(
         (segment.main as? MainFill.Still)?.let { stillPhoto(it.clip) }
         for (overlay in segment.overlays) if (overlay.trackId == null) overlay.clip.source.cachedCopyPath?.let { photos.photo(it, max(frame.widthPx, frame.heightPx)) }
         (plan.background as? PlanBackground.Image)?.source?.cachedCopyPath?.let { photos.cover(it, frame) }
+        captions.prepare(plan.captions, segment.startUs, segment.endUs)
     }
 
     fun clear() {
         photos.clear()
         stickers.clear()
+        captions.clear()
+        looks.clear()
+        cutOuts.clear()
     }
 
     private fun black(): CIImage = solidColour(BLACK_ARGB)
@@ -121,17 +139,61 @@ internal class FrameRenderer(
         val placed = FrameGeometry.place(shaped.width, shaped.height, frame, clip.fit, sizeKnown)
         val toFrame = upright then shaped.map then placed.map
         val visible = placed.rect().intersect(canvasRect)
-        val clipped = source.transformed(toFrame, size.height.toDouble()).imageByCroppingToRect(visible.toCi(frameHeight))
-        val clipImage = if (opaque) clipped.imageByCompositingOverImage(black().imageByCroppingToRect(visible.toCi(frameHeight))) else clipped
+        val key = keyOf(clip.itemId, clip.chromaKey)
+        val look = lookOf(clip.itemId, clip.look)
+        val cutOut = clip.cutOut
+        val onOwnPicture = key != null || !look.isNeutral || cutOut != null
+        // A clip with a cut, a key or a look is worked on its own picture, after the crop and turns and before Fit or Fill (Android's order); one without goes
+        // from the file's picture to the frame in one step.
+        val placedPicture = if (onOwnPicture) {
+            val own = ownPicture(clip, source, size, upright then shaped.map, shaped, key, look, offsetUs)
+            own.transformed(placed.map, shaped.height)
+        } else {
+            source.transformed(toFrame, size.height.toDouble())
+        }
+        val clipped = placedPicture.imageByCroppingToRect(visible.toCi(frameHeight))
+        val masked = clip.mask?.let { masks.apply(clipped, liveMaskOf(clip.itemId, it), frame.widthPx.toDouble(), frameHeight, maskBoxOf(clip, placed), maskBoxHeightOf(clip, placed)) } ?: clipped
+        val clipImage = if (opaque) masked.imageByCompositingOverImage(black().imageByCroppingToRect(visible.toCi(frameHeight))) else masked
 
         val framing = framingOf(clip, offsetUs)
         val framed = framing != null
         val moved = if (framing == null) clipImage else clipImage.imageByApplyingTransform(FrameGeometry.framing(frame, framing).flipped(frameHeight, frameHeight).toCg())
         val leavesBars = placed.width < frame.widthPx || placed.height < frame.heightPx
-        val needsBackdrop = framed || (sizeKnown && leavesBars)
-        if (!needsBackdrop) return moved
-        return moved.imageByCompositingOverImage(backdrop(framed, source, size, upright, shaped))
+        // A clip with a hole in it (framed, keyed, masked or cut out) has its background behind the whole frame, not as bars (Android's `layeredEffects`).
+        val layered = framed || key != null || clip.mask != null || cutOut != null
+        if (!layered && !(sizeKnown && leavesBars)) return moved
+        return moved.imageByCompositingOverImage(backdrop(layered, source, size, upright, shaped))
     }
+
+    // The clip's own picture, [shaped] big after the crop and turns, with the cut, the key and the look on it; starts at (0, 0), as the kernels expect.
+    private fun ownPicture(
+        clip: VisualClip, source: CIImage, size: PictureSize, uprightShaped: Affine, shaped: FrameGeometry.Shaped, key: ChromaKey?, look: ClipLook, offsetUs: Long,
+    ): CIImage {
+        val cut = clip.cutOut?.let { cutOuts.apply(source, it, clip.retime, offsetUs, size.width.toDouble(), size.height.toDouble()) } ?: source
+        var own = cut.transformed(uprightShaped, size.height.toDouble(), targetHeight = shaped.height)
+            .imageByCroppingToRect(PixelRect(0.0, 0.0, shaped.width, shaped.height).toCi(shaped.height))
+        if (key != null) own = keys.apply(own, key)
+        if (!look.isNeutral) own = looks.apply(own, look, shaped.width.roundToInt(), shaped.height.roundToInt())
+        return own
+    }
+
+    // The box a main clip's mask is measured in: the picture fitted inside the frame, or the whole frame with Fill, a picture of the frame's shape or an unknown size.
+    private fun maskBoxOf(clip: VisualClip, placed: FrameGeometry.Placed): Double = if (maskBoxIsFitted(clip)) placed.width else frame.widthPx.toDouble()
+
+    private fun maskBoxHeightOf(clip: VisualClip, placed: FrameGeometry.Placed): Double = if (maskBoxIsFitted(clip)) placed.height else frameHeight
+
+    private fun maskBoxIsFitted(clip: VisualClip): Boolean {
+        val picture = clip.pixelSize?.takeIf { it.widthPx > 0 && it.heightPx > 0 } ?: return false
+        return clip.fit == FrameFit.FIT && !hasSameShape(picture, frame)
+    }
+
+    // What a clip is drawn with: the live edit while a slider or finger moves it, else the plan's own. A key and a mask are live only for a clip the plan keys or masks
+    // (as Android's); a look is live for any clip, because nothing needs building for it.
+    private fun keyOf(itemId: String, planned: ChromaKey?): ChromaKey? = planned?.let { live?.key?.takeIf { live -> live.itemId == itemId }?.key ?: it }
+
+    private fun liveMaskOf(itemId: String, planned: ClipMask): ClipMask = live?.mask?.takeIf { it.itemId == itemId }?.mask ?: planned
+
+    private fun lookOf(itemId: String, planned: ClipLook): ClipLook = live?.looks?.byItem?.get(itemId) ?: planned
 
     // The framing the clip is drawn with: a finger's place while it moves the clip, else its own (keyframes or fixed); null at the standard place.
     // [offsetUs] is the time since the clip started: keyframes count from there.
@@ -143,14 +205,14 @@ internal class FrameRenderer(
 
     /**
      * What shows around and behind the clip (spec P1-11): a colour; the picture; or, for Blur, the clip itself filled over the frame and blurred. A framed clip has
-     * its background behind the whole frame instead, and a blur of the clip would slide with it, so Blur is black then (as on Android, P4-16). The transparency
-     * pattern is only for a cut-out clip shown alone (P7-04a1b), black until then.
+     * its background behind the whole frame instead, and a blur of the clip would slide with it (or show what a key, a mask or a cut took away), so Blur is black
+     * then (as on Android, P4-16, P4-04, P4-03b). The transparency pattern is only for a cut-out clip shown alone (P7-07a), black until then.
      */
-    private fun backdrop(framed: Boolean, source: CIImage, size: PictureSize, upright: Affine, shaped: FrameGeometry.Shaped): CIImage =
+    private fun backdrop(layered: Boolean, source: CIImage, size: PictureSize, upright: Affine, shaped: FrameGeometry.Shaped): CIImage =
         when (val background = plan.background) {
             is PlanBackground.Color -> solidColour(background.argb).imageByCroppingToRect(canvasRect.toCi(frameHeight))
             is PlanBackground.Image -> pictureBackdrop(background) ?: black()
-            PlanBackground.Blur -> if (framed) black() else blurredFill(source, size, upright, shaped)
+            PlanBackground.Blur -> if (layered) black() else blurredFill(source, size, upright, shaped)
             PlanBackground.Checkerboard -> black()
         }
 
@@ -202,10 +264,26 @@ internal class FrameRenderer(
         val standing = draw.turn.boundsOf(size.width.toDouble(), size.height.toDouble())
         val upright = draw.turn then Affine.translate(-standing.left, -standing.top)
         val shaped = FrameGeometry.shape(standing.width, standing.height, clip.geometry)
+        val cut = clip.cutOut?.let { cutOuts.apply(source, it, clip.retime, timeUs - draw.startUs, size.width.toDouble(), size.height.toDouble()) } ?: source
         // Cropped in the picture's own space, before it is moved, so the turn and scale don't cut at an angle.
-        val shapedImage = source.transformed(upright then shaped.map, size.height.toDouble(), targetHeight = shaped.height)
+        var shapedImage = cut.transformed(upright then shaped.map, size.height.toDouble(), targetHeight = shaped.height)
             .imageByCroppingToRect(PixelRect(0.0, 0.0, shaped.width, shaped.height).toCi(shaped.height))
-        val drawn = shapedImage.imageByApplyingTransform(FrameGeometry.overlay(placement, shaped.width, shaped.height, frame).flipped(shaped.height, frameHeight).toCg())
+        clip.chromaKey?.let { shapedImage = keys.apply(shapedImage, keyOf(clip.itemId, it) ?: it) }
+        val look = lookOf(clip.itemId, clip.look)
+        val mask = clip.mask?.let { liveMaskOf(clip.itemId, it) }
+        if (look.isNeutral && mask == null) {
+            val drawn = shapedImage.imageByApplyingTransform(FrameGeometry.overlay(placement, shaped.width, shaped.height, frame).flipped(shaped.height, frameHeight).toCg())
+            return withOpacity(drawn, placement.alpha)
+        }
+        // A filtered or masked overlay is stretched to its texture first: Android's look and mask run on the texture (the sharpen's reach and the mask's box are
+        // measured there), then the compositor moves, scales and turns it.
+        val textureW = placement.textureSize.widthPx.toDouble()
+        val textureH = placement.textureSize.heightPx.toDouble()
+        var texture = shapedImage.transformed(Affine.scale(textureW / shaped.width, textureH / shaped.height), shaped.height, targetHeight = textureH)
+            .imageByCroppingToRect(PixelRect(0.0, 0.0, textureW, textureH).toCi(textureH))
+        if (!look.isNeutral) texture = looks.apply(texture, look, placement.textureSize.widthPx, placement.textureSize.heightPx)
+        if (mask != null) texture = masks.apply(texture, mask, textureW, textureH, textureW, textureH)
+        val drawn = texture.imageByApplyingTransform(FrameGeometry.overlayFromTexture(placement, frame).flipped(textureH, frameHeight).toCg())
         return withOpacity(drawn, placement.alpha)
     }
 
@@ -248,10 +326,7 @@ internal class FrameRenderer(
     // ---- helpers
 
     // [toFrame] (top-left to top-left) applied to a Core Image picture [sourceHeight] tall, into a frame [targetHeight] tall.
-    private fun CIImage.transformed(toFrame: Affine, sourceHeight: Double, targetHeight: Double = frameHeight): CIImage {
-        val scale = min(abs(toFrame.a) + abs(toFrame.b), abs(toFrame.c) + abs(toFrame.d))
-        return imageByApplyingTransform(toFrame.flipped(sourceHeight, targetHeight).toCg(), scale < DOWNSAMPLE_BELOW_SCALE)
-    }
+    private fun CIImage.transformed(toFrame: Affine, sourceHeight: Double, targetHeight: Double = frameHeight): CIImage = placedBy(toFrame, sourceHeight, targetHeight)
 
     private fun withOpacity(image: CIImage, opacity: Float): CIImage {
         if (opacity >= 1f) return image
@@ -270,7 +345,6 @@ internal class FrameRenderer(
 
     private companion object {
         const val BLUR_DOWNSCALE = 4.0
-        const val DOWNSAMPLE_BELOW_SCALE = 0.6
         const val MIN_DECODE_SCALE = 0.05
         const val BYTES_PER_PIXEL = 4L
     }

@@ -19,7 +19,12 @@ import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.Track
 import app.memix.core.model.project.TrackKind
 import app.memix.core.model.project.VideoTimeline
+import app.memix.engine.video.compositor.CompositorAssets
 import app.memix.engine.video.compositor.CompositorFraming
+import app.memix.engine.video.compositor.LiveClipCutOuts
+import app.memix.engine.video.compositor.LiveClipKey
+import app.memix.engine.video.compositor.LiveClipLooks
+import app.memix.engine.video.compositor.LiveClipMask
 import app.memix.engine.video.compositor.IOS_VIDEO_DECODER_BUDGET
 import app.memix.engine.video.compositor.LiveClipFraming
 import app.memix.engine.video.compositor.LiveFrameState
@@ -117,6 +122,7 @@ internal class IosPreviewSession(
     project: Project,
     private val logger: Logger,
     private val reversedCopies: IosReversedCopies,
+    private val assets: CompositorAssets,
 ) : PreviewSession {
     /** What the surface draws. */
     val player = AVPlayer()
@@ -129,7 +135,7 @@ internal class IosPreviewSession(
 
     // What the editor changes while a gesture runs; the compositor of every composition of this session reads it per frame, so none of it rebuilds anything.
     private val live = LiveFrameState()
-    private val framing: VideoCompositionFactory = CompositorFraming.forPreview(live, logger)
+    private val framing: VideoCompositionFactory = CompositorFraming.forPreview(live, assets, logger)
     private var shownFraming: VideoFraming? = null
     private var staleGestures: LiveFrameState.Snapshot? = null
 
@@ -395,15 +401,45 @@ internal class IosPreviewSession(
         seekPlayer(trimSourceUs, exact = false) { }
     }
 
-    // ---- not drawn yet
+    // ---- keys, masks, looks, cut-out settings and caption hiding (P7-04a1b): written here, read by the compositor on every frame, so a slider needs no rebuild.
 
-    // TODO(P7-04a1b): captions, keys, masks, cut-outs and looks.
-    override fun hideCaption(itemId: String?) = unsupported("hideCaption", "P7-04a1b")
-    override fun previewChromaKey(itemId: String, key: ChromaKey) = unsupported("previewChromaKey", "P7-04a1b")
-    override fun previewMask(itemId: String, mask: ClipMask) = unsupported("previewMask", "P7-04a1b")
-    override fun showOnlyClip(itemId: String?) = unsupported("showOnlyClip", "P7-04a1b")
-    override fun previewCutOut(itemId: String, settings: VideoCutOut?) = unsupported("previewCutOut", "P7-04a1b")
-    override fun previewLook(itemId: String, look: ClipLook) = unsupported("previewLook", "P7-04a1b")
+    override fun hideCaption(itemId: String?) {
+        if (closed) return
+        live.hiddenCaptionId = itemId
+        redrawWhenPaused()
+    }
+
+    override fun previewChromaKey(itemId: String, key: ChromaKey) {
+        if (closed) return
+        live.key = LiveClipKey(itemId, key)
+        redrawWhenPaused()
+    }
+
+    override fun previewMask(itemId: String, mask: ClipMask) {
+        if (closed) return
+        live.mask = LiveClipMask(itemId, mask)
+        redrawWhenPaused()
+    }
+
+    override fun previewCutOut(itemId: String, settings: VideoCutOut?) {
+        if (closed) return
+        val others = live.cutOuts?.byItem.orEmpty() - itemId
+        live.cutOuts = LiveClipCutOuts(if (settings == null) others else others + (itemId to settings))
+        redrawWhenPaused()
+    }
+
+    // A filter the composition wasn't built with has its table read first (a few milliseconds), then the frame is drawn with it.
+    override fun previewLook(itemId: String, look: ClipLook) {
+        if (closed) return
+        live.looks = LiveClipLooks(live.looks?.byItem.orEmpty() + (itemId to look))
+        scope.launch {
+            withContext(Dispatchers.Default) { assets.prepare(look) }
+            if (!closed) redrawWhenPaused()
+        }
+    }
+
+    // TODO(P7-07a): the cut-out clip shown alone over the transparency pattern.
+    override fun showOnlyClip(itemId: String?) = unsupported("showOnlyClip", "P7-07a")
 
     // TODO(P7-04a2): effects.
     override fun previewEffectIntensity(itemId: String, intensity: Float) = unsupported("previewEffectIntensity", "P7-04a2")
@@ -461,6 +497,7 @@ internal class IosPreviewSession(
                 val keys = planned.plan.reversalKeys()
                 val pieces = keys.associateWith { reversedCopies.readyCopy(it) }
                 val plan = planned.plan.withReversedClips { pieces[it] }
+                assets.prepare(plan)
                 if (plan == previousPlan) {
                     Prepared.Unchanged(keys.filterTo(HashSet()) { pieces[it] == null }, planned.plan.reversedItems())
                 } else {

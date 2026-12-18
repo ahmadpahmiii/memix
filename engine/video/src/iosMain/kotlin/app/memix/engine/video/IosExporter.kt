@@ -13,6 +13,7 @@ import app.memix.core.domain.video.SavedTo
 import app.memix.core.domain.video.VideoCodec
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
+import app.memix.engine.video.compositor.CompositorAssets
 import app.memix.engine.video.compositor.CompositorFraming
 import app.memix.engine.video.compositor.IOS_VIDEO_DECODER_BUDGET
 import app.memix.engine.video.compositor.SharedCoreImage
@@ -110,6 +111,7 @@ internal class IosExporter(
     private val mediaFiles: MediaFiles,
     private val copies: IosReversedCopies,
     private val watermark: IosWatermark,
+    private val assets: CompositorAssets,
 ) {
     suspend fun export(project: Project, settings: ExportSettings, onProgress: (Float) -> Unit): ExportOutcome {
         val plan = when (val planned = CompositionPlanner.plan(project, keepSilentItems = false, videoDecoderBudget = IOS_VIDEO_DECODER_BUDGET)) {
@@ -196,8 +198,9 @@ internal class IosExporter(
         // A free export never goes out without its mark: no mark, no export.
         // Off the main thread: UIKit's image contexts (what the mark is drawn into) may be used from any thread since iOS 4.
         val mark = if (settings.watermark) withContext(Dispatchers.Default) { watermark.markFor(frame.widthPx, frame.heightPx) } ?: throw Refused(ExportError.UNKNOWN) else null
+        withContext(Dispatchers.Default) { assets.prepare(reversed.plan) }
         val built = withContext(Dispatchers.Default) {
-            AvCompositionBuilder(reversed.plan, CompositorFraming.forExport(frame, settings.frameRate, mark, logger)).build()
+            AvCompositionBuilder(reversed.plan, CompositorFraming.forExport(frame, settings.frameRate, mark, assets, logger)).build()
         }
         // The compositor is what draws the mark: without it a free export would go out unmarked, and without it nothing is drawn at all.
         val framing = built.framing ?: if (settings.watermark) throw Refused(ExportError.UNKNOWN) else checkNotNull(built.framing) { "The export has no compositor" }
