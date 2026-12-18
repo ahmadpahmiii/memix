@@ -190,12 +190,12 @@ class ExportViewModel(
         updateState { it.copy(exit = exit) }
     }
 
-    // Back in front: the share row asks the phone again. A file that is not in Photos yet (access was refused) is saved now, which is how coming back from
+    // Back in front: the share row asks the phone again. A file that is not in Photos yet (access was refused, or the save failed) is saved now, which is how coming back from
     // Settings with access on turns the denied message into the normal pill (spec P7 adaptations, 2.1).
     private fun refreshAfterResume() {
         val exported = state.value.phase as? ExportPhase.Exported ?: return
         val file = SharedFile(exported.location, VIDEO_MIME)
-        if (exported.savedTo != SavedTo.NOT_SAVED) return shareRow.refresh(file, afterResume = true)
+        if (exported.savedTo == SavedTo.GALLERY || exported.savedTo == SavedTo.PHOTOS) return shareRow.refresh(file, afterResume = true)
         viewModelScope.launch {
             if (saveToGallery(file)) {
                 updateState { current ->

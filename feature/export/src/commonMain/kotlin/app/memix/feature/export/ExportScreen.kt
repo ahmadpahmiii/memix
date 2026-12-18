@@ -111,6 +111,7 @@ import memix.feature.export.generated.resources.export_play_a11y
 import memix.feature.export.generated.resources.export_progress_title
 import memix.feature.export.generated.resources.export_saved
 import memix.feature.export.generated.resources.export_share_sheet_title
+import memix.feature.export.generated.resources.share_photos_save_failed
 import memix.feature.export.generated.resources.export_stop
 import memix.feature.export.generated.resources.export_stop_title
 import memix.feature.export.generated.resources.export_time_left
@@ -345,13 +346,20 @@ private fun Exported(
     }
 }
 
-// Where the file went: the pill, or on iOS with Photos refused the reason and the way to fix it (spec P7 adaptations, 2.1). The file still plays and shares.
+// Where the file went: the pill, or on iOS with Photos refused the reason and the way to fix it, or a failed save's message (spec P7 adaptations, 2.1). The file still plays and shares.
 @Composable
 private fun SavedStatus(exported: ExportPhase.Exported, onOpenSettings: () -> Unit) {
     val length = lengthLabelOf(exported.durationUs)
     when (exported.savedTo) {
         SavedTo.GALLERY -> StatusPill(stringResource(Res.string.export_saved, length, exported.resolutionLabel))
         SavedTo.PHOTOS -> StatusPill(stringResource(Res.string.export_saved_ios, length, exported.resolutionLabel))
+        // Access is on but the save failed: nothing to fix in Settings, so no button; the file still plays and shares.
+        SavedTo.SAVE_FAILED -> Text(
+            stringResource(Res.string.share_photos_save_failed),
+            MemixTheme.type.body,
+            Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            color = MemixColors.textSecondary,
+        )
         SavedTo.NOT_SAVED -> {
             Text(
                 stringResource(Res.string.export_photos_denied),

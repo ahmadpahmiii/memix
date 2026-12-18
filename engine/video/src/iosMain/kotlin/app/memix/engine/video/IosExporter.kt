@@ -29,6 +29,7 @@ import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.useContents
 import kotlinx.cinterop.value
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
@@ -51,9 +52,15 @@ import platform.AVFoundation.AVAssetWriterInput
 import platform.AVFoundation.AVFileTypeMPEG4
 import platform.AVFoundation.AVMediaTypeAudio
 import platform.AVFoundation.AVMediaTypeVideo
-import platform.AVFoundation.AVMutableVideoComposition
 import platform.AVFoundation.AVVideoAverageBitRateKey
 import platform.AVFoundation.AVVideoCodecKey
+import platform.AVFoundation.AVVideoColorPrimariesKey
+import platform.AVFoundation.AVVideoColorPrimaries_ITU_R_709_2
+import platform.AVFoundation.AVVideoColorPropertiesKey
+import platform.AVFoundation.AVVideoTransferFunctionKey
+import platform.AVFoundation.AVVideoTransferFunction_ITU_R_709_2
+import platform.AVFoundation.AVVideoYCbCrMatrixKey
+import platform.AVFoundation.AVVideoYCbCrMatrix_ITU_R_709_2
 import platform.AVFoundation.AVVideoCodecTypeH264
 import platform.AVFoundation.AVVideoCodecTypeHEVC
 import platform.AVFoundation.AVVideoCompressionPropertiesKey
@@ -67,6 +74,7 @@ import platform.AVFoundation.timeRange
 import platform.AVFoundation.tracksWithMediaType
 import platform.CoreAudioTypes.kAudioFormatLinearPCM
 import platform.CoreAudioTypes.kAudioFormatMPEG4AAC
+import platform.CoreVideo.kCVPixelBufferIOSurfacePropertiesKey
 import platform.CoreVideo.kCVPixelBufferPixelFormatTypeKey
 import platform.CoreVideo.kCVPixelFormatType_32BGRA
 import platform.Foundation.NSCachesDirectory
@@ -112,13 +120,15 @@ internal class IosExporter(
         try {
             return coroutineScope {
                 // The Photos dialog (the first time) shows while the export runs, not at its end.
-                val photosAccess = async { gallery.requestGalleryAccess() }
+                // Null when asking failed: that is a failed save, not a refusal.
+                val photosAccess = async { try { gallery.requestGalleryAccess() } catch (e: CancellationException) { throw e } catch (e: Exception) { null } }
                 try {
                     val rendered = render(plan, settings, frame, destination, onProgress)
-                    val saved = photosAccess.await() && gallery.saveToGallery(SharedFile(destination.path.orEmpty(), VIDEO_MIME))
+                    // The file is whole: whatever Photos does, it is never deleted from here on.
                     finished = true
-                    logger.debug(TAG, "Exported ${plan.durationUs} µs in ${started.elapsedNow().inWholeMilliseconds} ms: ${rendered.sizeBytes} bytes, ${settings.codec} $frame at ${settings.frameRate} fps, saved to Photos: $saved")
-                    ExportOutcome.Done(rendered.video(destination, plan.durationUs, if (saved) SavedTo.PHOTOS else SavedTo.NOT_SAVED))
+                    val savedTo = saveToPhotos(photosAccess, destination)
+                    logger.debug(TAG, "Exported ${plan.durationUs} µs in ${started.elapsedNow().inWholeMilliseconds} ms: ${rendered.sizeBytes} bytes, ${settings.codec} $frame at ${settings.frameRate} fps, saved: $savedTo")
+                    ExportOutcome.Done(rendered.video(destination, plan.durationUs, savedTo))
                 } finally {
                     photosAccess.cancel()
                 }
@@ -138,6 +148,20 @@ internal class IosExporter(
             // A cancelled or failed export leaves nothing: not even in the caches folder.
             if (!finished) withContext(NonCancellable) { NSFileManager.defaultManager.removeItemAtURL(destination, null) }
         }
+    }
+
+    // A refusal (access said no) and a failed save are different to the user: one is fixed in Settings, the other is not.
+    private suspend fun saveToPhotos(access: Deferred<Boolean?>, file: NSURL): SavedTo = try {
+        when (access.await()) {
+            null -> SavedTo.SAVE_FAILED
+            false -> SavedTo.NOT_SAVED
+            true -> if (gallery.saveToGallery(SharedFile(file.path.orEmpty(), VIDEO_MIME))) SavedTo.PHOTOS else SavedTo.SAVE_FAILED
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logger.error(TAG, "Saving to Photos failed", e)
+        SavedTo.SAVE_FAILED
     }
 
     /** Deletes every file an earlier export left in the caches folder (a kill, or an earlier result nobody needs any more). */
@@ -161,14 +185,12 @@ internal class IosExporter(
     }
 
     private suspend fun render(plan: CompositionPlan, settings: ExportSettings, frame: PixelSize, destination: NSURL, onProgress: (Float) -> Unit): Rendered {
-        if (mediaFiles.allocatableBytes() < estimatedBytes(plan, settings)) throw Refused(ExportError.STORAGE_FULL)
+        // The file Memix keeps and the copy Photos takes both need room.
+        if (mediaFiles.allocatableBytes() < estimatedBytes(plan, settings) * FILES_KEPT) throw Refused(ExportError.STORAGE_FULL)
         val reversed = prepareReversedClips(plan, onProgress)
         if (settings.watermark) watermark.prepare()
         val built = withContext(Dispatchers.Default) {
-            AvCompositionBuilder(reversed.plan, FitFillFraming.forExport(frame, settings.frameRate)).build().also { composed ->
-                // The mark goes on last; the compositor of P7-04a1 draws it itself (IosWatermark).
-                if (settings.watermark) (composed.videoComposition as? AVMutableVideoComposition)?.let { watermark.attach(it, frame.widthPx, frame.heightPx) }
-            }
+            AvCompositionBuilder(reversed.plan, FitFillFraming.forExport(frame, settings.frameRate)).build()
         }
         built.notRendered.forEach { logger.debug(TAG, "Not drawn on iOS yet: $it") }
         if (built.missingItemIds.isNotEmpty()) logger.debug(TAG, "Exporting ${built.missingItemIds.size} missing clip(s) as black")
@@ -213,13 +235,15 @@ internal class IosExporter(
             val reader = readerOf(composition)
             val writer = writerOf(destination)
             val paths = ArrayList<SamplePath>(2)
-            val videoOutput = AVAssetReaderVideoCompositionOutput(videoTracks, mapOf(kCVPixelBufferPixelFormatTypeKey to kCVPixelFormatType_32BGRA))
+            val videoOutput = AVAssetReaderVideoCompositionOutput(videoTracks, readerSettings())
             videoOutput.setVideoComposition(built.videoComposition)
             reader.addOutput(videoOutput)
             val videoInput = AVAssetWriterInput.assetWriterInputWithMediaType(AVMediaTypeVideo, videoSettings(frame, settings))
             videoInput.setExpectsMediaDataInRealTime(false)
             writer.addInput(videoInput)
-            paths += SamplePath(videoOutput, videoInput, isVideo = true)
+            // A free export never goes out without its mark: no mark, no export.
+            val marked = if (settings.watermark) watermark.frames(frame.widthPx, frame.heightPx, videoInput) ?: throw Refused(ExportError.UNKNOWN) else null
+            paths += SamplePath(videoOutput, videoInput, isVideo = true, append = marked?.let { frames -> frames::append })
             if (audioTracks.isNotEmpty()) {
                 // TODO(P7-06a): the AVAudioMix of volumes, fades, pitch and echo goes on this output; until then every sound plays at full level.
                 val soundOutput = AVAssetReaderAudioMixOutput(audioTracks, pcmSettings())
@@ -241,10 +265,23 @@ internal class IosExporter(
                 onProgress(1f)
             } catch (e: Exception) {
                 reader.cancelReading()
-                writer.cancelWriting()
+                writer.abandon()
                 throw e
             }
         }
+
+    // IOSurface-backed buffers let the encoder and Core Image share the frame without a copy; BT.709 stated, so the colors don't depend on a guess.
+    private fun readerSettings(): Map<Any?, Any?> = mapOf(
+        kCVPixelBufferPixelFormatTypeKey to kCVPixelFormatType_32BGRA,
+        kCVPixelBufferIOSurfacePropertiesKey to emptyMap<Any?, Any?>(),
+        AVVideoColorPropertiesKey to bt709(),
+    )
+
+    private fun bt709(): Map<Any?, Any?> = mapOf(
+        AVVideoColorPrimariesKey to AVVideoColorPrimaries_ITU_R_709_2,
+        AVVideoTransferFunctionKey to AVVideoTransferFunction_ITU_R_709_2,
+        AVVideoYCbCrMatrixKey to AVVideoYCbCrMatrix_ITU_R_709_2,
+    )
 
     private fun videoSettings(frame: PixelSize, settings: ExportSettings): Map<Any?, Any?> {
         val compression = HashMap<Any?, Any?>()
@@ -257,6 +294,7 @@ internal class IosExporter(
             AVVideoWidthKey to frame.widthPx,
             AVVideoHeightKey to frame.heightPx,
             AVVideoCompressionPropertiesKey to compression,
+            AVVideoColorPropertiesKey to bt709(),
         )
     }
 
@@ -338,6 +376,7 @@ internal class IosExporter(
         const val CHANNELS = 2
         const val PCM_BITS = 16
         const val DEFAULT_VIDEO_BITRATE_BPS = 8_000_000
+        const val FILES_KEPT = 2
         const val CONTAINER_ALLOWANCE = 1.05
         const val BITS_PER_BYTE = 8
         const val MICROS_PER_SECOND = 1_000_000L

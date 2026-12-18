@@ -28,7 +28,7 @@
     <string name="share_photos">फ़ोटो</string>
     <string name="share_photos_a11y">फ़ोटो खोलें</string>
     <string name="share_photos_failed">फ़ोटो नहीं खुला। आपकी फ़ाइल वहीं सेव है।</string>
-    <string name="share_photos_save_failed">फ़ोटो में सेव नहीं हो सका। सेटिंग्स में अनुमति दें।</string>
+    <string name="share_photos_save_failed">फ़ोटो में सेव नहीं हो सका। सेटिंग में अनुमति दें।</string>
     <string name="export_share_sheet_title">अपना मीम शेयर करें</string>
     <string name="export_play_a11y">अपना वीडियो चलाएं</string>
     <string name="export_pause_a11y">अपना वीडियो रोकें</string>
@@ -55,7 +55,7 @@
     <string name="a11y_gif_play">चलाएं</string>
     <!-- P7-05a: the iOS Exporting and Exported screens (spec P7-ios-adaptations 2.1 and 5) -->
     <string name="export_saved_ios">फ़ोटो में सेव हुआ · %1$s · %2$s</string>
-    <string name="export_photos_denied">Memix फ़ोटो में सेव नहीं कर सकता। सेटिंग में अनुमति दें, या यहीं से वीडियो शेयर करें।</string>
+    <string name="export_photos_denied">Memix फ़ोटो में सेव नहीं कर सका। सेटिंग में एक्सेस जाँचें, या यहीं से वीडियो शेयर करें।</string>
     <string name="export_leave_ok_ios">एक्सपोर्ट के दौरान Memix खुला रखें। बाहर जाने पर वह रुक जाता है और लौटने पर फिर चलता है।</string>
     <string name="export_fail_system_ios">एक्सपोर्ट बीच में रुक गया। आपका ड्राफ़्ट सुरक्षित है। फिर कोशिश करें।</string>
     <string name="export_open_settings">सेटिंग खोलें</string>

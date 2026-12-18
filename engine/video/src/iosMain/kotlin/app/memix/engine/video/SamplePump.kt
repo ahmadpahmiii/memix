@@ -2,16 +2,21 @@ package app.memix.engine.video
 
 import kotlin.coroutines.coroutineContext
 import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.autoreleasepool
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import platform.AVFoundation.AVAssetReader
 import platform.AVFoundation.AVAssetReaderOutput
 import platform.AVFoundation.AVAssetReaderStatusFailed
 import platform.AVFoundation.AVAssetWriter
 import platform.AVFoundation.AVAssetWriterInput
 import platform.AVFoundation.AVAssetWriterStatusFailed
+import platform.AVFoundation.AVAssetWriterStatusWriting
 import platform.CoreFoundation.CFRelease
 import platform.CoreMedia.CMSampleBufferGetPresentationTimeStamp
 import platform.CoreMedia.CMSampleBufferRef
@@ -54,7 +59,14 @@ internal fun problemOf(error: NSError?, reading: Boolean, leftWhileHolding: Bool
 internal suspend fun awaitForeground() = AppActivity.awaitActive()
 
 /** One reader output feeding one writer input. [isVideo] paths report their time to the caller as progress. */
-internal class SamplePath(val output: AVAssetReaderOutput, val input: AVAssetWriterInput, val isVideo: Boolean)
+@OptIn(ExperimentalForeignApi::class)
+internal class SamplePath(
+    val output: AVAssetReaderOutput,
+    val input: AVAssetWriterInput,
+    val isVideo: Boolean,
+    /** Appends a sample in place of `input.appendSampleBuffer` (the watermark draws the frame first); null appends it as it is. Does not release the sample. */
+    val append: ((CMSampleBufferRef) -> Boolean)? = null,
+)
 
 private const val IDLE_WAIT_MS = 4L
 
@@ -78,38 +90,55 @@ internal suspend fun pumpSamples(
     while (open.isNotEmpty()) {
         coroutineContext.ensureActive()
         awaitForeground()
-        var moved = false
-        val iterator = open.iterator()
-        while (iterator.hasNext()) {
-            val path = iterator.next()
-            if (!path.input.readyForMoreMediaData) continue
-            val sample = path.output.copyNextSampleBuffer()
-            if (sample == null) {
-                if (reader.status == AVAssetReaderStatusFailed) throw MediaException(problemOf(reader.error, reading = true, AppActivity.wasLeftWhileHolding), "The source stopped: ${reader.error?.code}")
-                path.input.markAsFinished()
-                iterator.remove()
-            } else {
-                val appended = appendAndRelease(path.input, sample, path.isVideo, onVideoTimeUs)
-                if (!appended) throw MediaException(problemOf(writer.error, reading = false, AppActivity.wasLeftWhileHolding), "The file stopped: ${writer.error?.code}")
-            }
-            moved = true
-        }
-        if (writer.status == AVAssetWriterStatusFailed) throw MediaException(problemOf(writer.error, reading = false, AppActivity.wasLeftWhileHolding), "The file failed: ${writer.error?.code}")
+        // One pass over the open paths, in an autorelease pool: the frames and buffers AVFoundation hands back stay flat in memory (it cannot suspend).
+        val moved = autoreleasepool { copyOnePerPath(reader, writer, open, onVideoTimeUs) }
         if (!moved) delay(IDLE_WAIT_MS)
     }
     finish(writer)
 }
 
-@OptIn(ExperimentalForeignApi::class)
-private fun appendAndRelease(input: AVAssetWriterInput, sample: CMSampleBufferRef, isVideo: Boolean, onVideoTimeUs: (Long) -> Unit): Boolean {
-    if (isVideo) onVideoTimeUs(cmTimeToMicros(CMSampleBufferGetPresentationTimeStamp(sample)))
-    val appended = input.appendSampleBuffer(sample)
-    CFRelease(sample)
-    return appended
+// One sample from each path whose input is ready; true when anything moved.
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+private fun copyOnePerPath(reader: AVAssetReader, writer: AVAssetWriter, open: MutableList<SamplePath>, onVideoTimeUs: (Long) -> Unit): Boolean {
+    var moved = false
+    val iterator = open.iterator()
+    while (iterator.hasNext()) {
+        val path = iterator.next()
+        if (!path.input.readyForMoreMediaData) continue
+        val sample = path.output.copyNextSampleBuffer()
+        if (sample == null) {
+            if (reader.status == AVAssetReaderStatusFailed) throw MediaException(problemOf(reader.error, reading = true, AppActivity.wasLeftWhileHolding), "The source stopped: ${reader.error?.code}")
+            path.input.markAsFinished()
+            iterator.remove()
+        } else {
+            val timeUs = if (path.isVideo) cmTimeToMicros(CMSampleBufferGetPresentationTimeStamp(sample)) else -1L
+            val appended = try {
+                path.append?.invoke(sample) ?: path.input.appendSampleBuffer(sample)
+            } finally {
+                CFRelease(sample)
+            }
+            if (!appended) throw MediaException(problemOf(writer.error, reading = false, AppActivity.wasLeftWhileHolding), "The file stopped: ${writer.error?.code}")
+            if (timeUs >= 0) onVideoTimeUs(timeUs)
+        }
+        moved = true
+    }
+    if (writer.status == AVAssetWriterStatusFailed) throw MediaException(problemOf(writer.error, reading = false, AppActivity.wasLeftWhileHolding), "The file failed: ${writer.error?.code}")
+    return moved
+}
+
+/**
+ * Stops a writer that failed or was cancelled without crashing: `cancelWriting` raises an exception unless the writer is still writing, and once
+ * `finishWriting` has been called there is nothing left to cancel ([finish] never lets itself be cancelled for that reason).
+ */
+internal fun AVAssetWriter.abandon() {
+    if (status == AVAssetWriterStatusWriting) cancelWriting()
 }
 
 /** Waits for the writer to close the file; a failure to close is as much a failure as any other. */
 internal suspend fun finish(writer: AVAssetWriter) {
-    suspendCancellableCoroutine { continuation -> writer.finishWritingWithCompletionHandler { continuation.resume(Unit) } }
+    // Not cancellable: a coroutine that stops waiting here would go on to cancel a writer that is already finishing, which crashes.
+    withContext(NonCancellable) {
+        suspendCoroutine { continuation -> writer.finishWritingWithCompletionHandler { continuation.resume(Unit) } }
+    }
     if (writer.status == AVAssetWriterStatusFailed) throw MediaException(problemOf(writer.error, reading = false, AppActivity.wasLeftWhileHolding), "The file couldn't be closed: ${writer.error?.code}")
 }

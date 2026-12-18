@@ -8,8 +8,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
+import platform.Foundation.NSThread
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationDidBecomeActiveNotification
+import platform.UIKit.UIApplicationDidEnterBackgroundNotification
 import platform.UIKit.UIApplicationState
 import platform.UIKit.UIApplicationWillResignActiveNotification
 import platform.UIKit.UIBackgroundTaskInvalid
@@ -21,7 +25,7 @@ import platform.UIKit.UIBackgroundTaskInvalid
  *
  * The grace period (`beginBackgroundTask`) is taken only while an export is [holding] it, from the moment the app resigns active, and ended when the app
  * is active again, when the export ends, or when iOS says time is up. It buys the seconds in which the writer can stay open and the "Export paused"
- * notification can be posted; it is not used to keep rendering. Observers live as long as the process. Reads are safe from any thread.
+ * notification can be posted; it is not used to keep rendering. [wasLeftWhileHolding] is set only when the app really goes to the background. Observers live as long as the process. Reads are safe from any thread.
  */
 internal object AppActivity {
     private val mutableActive = MutableStateFlow(UIApplication.sharedApplication.applicationState == UIApplicationState.UIApplicationStateActive)
@@ -33,6 +37,7 @@ internal object AppActivity {
     val isActive: StateFlow<Boolean> = mutableActive
 
     /** True once the app was left during the current hold: a writer that failed after that failed because of it, not because of the media. */
+    @kotlin.concurrent.Volatile
     var wasLeftWhileHolding = false
         private set
 
@@ -40,10 +45,11 @@ internal object AppActivity {
         val center = NSNotificationCenter.defaultCenter
         center.addObserverForName(UIApplicationWillResignActiveNotification, null, NSOperationQueue.mainQueue) {
             mutableActive.value = false
-            if (mutableHolding.value) {
-                wasLeftWhileHolding = true
-                beginGrace()
-            }
+            if (mutableHolding.value) beginGrace()
+        }
+        // Only the background marks the export as left: a system dialog or the control centre resigns active for a moment and must not turn a later error into an interruption.
+        center.addObserverForName(UIApplicationDidEnterBackgroundNotification, null, NSOperationQueue.mainQueue) {
+            if (mutableHolding.value) wasLeftWhileHolding = true
         }
         center.addObserverForName(UIApplicationDidBecomeActiveNotification, null, NSOperationQueue.mainQueue) {
             mutableActive.value = true
@@ -72,7 +78,8 @@ internal object AppActivity {
         mutableHolding.value = true
         return AutoCloseable {
             mutableHolding.value = false
-            endGrace()
+            // The task belongs to the main thread; the export may close from another.
+            if (NSThread.isMainThread) endGrace() else dispatch_async(dispatch_get_main_queue()) { endGrace() }
         }
     }
 

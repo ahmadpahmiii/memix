@@ -55,7 +55,7 @@
     <string name="a11y_gif_play">Putar</string>
     <!-- P7-05a: the iOS Exporting and Exported screens (spec P7-ios-adaptations 2.1 and 5) -->
     <string name="export_saved_ios">Tersimpan di Foto · %1$s · %2$s</string>
-    <string name="export_photos_denied">Memix tidak bisa menyimpan ke Foto. Izinkan di Pengaturan, atau bagikan video dari sini.</string>
+    <string name="export_photos_denied">Memix tidak bisa menyimpan ke Foto. Cek akses di Pengaturan, atau bagikan video dari sini.</string>
     <string name="export_leave_ok_ios">Biarkan Memix terbuka saat ekspor. Jika kamu keluar, ekspor berhenti sementara sampai kamu kembali.</string>
     <string name="export_fail_system_ios">Ekspor terhenti. Draftmu aman. Coba lagi.</string>
     <string name="export_open_settings">Buka pengaturan</string>

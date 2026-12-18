@@ -432,7 +432,7 @@ share_gallery_failed,Export and result screens,P5-05-share-row,Couldn't open you
 share_photos,Export and result screens,P7-ios-adaptations,Photos,फ़ोटो,12,5,,
 share_photos_a11y,Export and result screens,P7-ios-adaptations,Open Photos,फ़ोटो खोलें,28,11,"Spoken by the screen reader, not shown",
 share_photos_failed,Export and result screens,P7-ios-adaptations,Couldn't open Photos. Your file is saved there.,फ़ोटो नहीं खुला। आपकी फ़ाइल वहीं सेव है।,70,40,,
-share_photos_save_failed,Export and result screens,,Couldn't save to Photos. Allow access in Settings.,फ़ोटो में सेव नहीं हो सका। सेटिंग्स में अनुमति दें।,,51,,
+share_photos_save_failed,Export and result screens,,Couldn't save to Photos. Allow access in Settings.,फ़ोटो में सेव नहीं हो सका। सेटिंग में अनुमति दें।,,49,,
 export_share_sheet_title,Export and result screens,P1-12-export,Share your meme,अपना मीम शेयर करें,40,18,Spec note: Title passed to Android's share sheet,
 export_play_a11y,Export and result screens,P1-12-export,Play your video,अपना वीडियो चलाएं,24,17,"Spoken by the screen reader, not shown",
 export_pause_a11y,Export and result screens,P1-12-export,Pause your video,अपना वीडियो रोकें,24,17,"Spec note: The result's name while it plays (added in the build) | Spoken by the screen reader, not shown",
@@ -456,7 +456,7 @@ photo_export_result_a11y,Export and result screens,P2-08-photo-export,Your expor
 a11y_gif_pause,Export and result screens,P4-12-stickers-in-video,Pause,रोकें,12,5,"Spec note: Custom action on the Exported GIF result (reuse the shipped Pause word) | Spoken by the screen reader, not shown",docs/ux/reviews/P4-12a/ docs/ux/reviews/P4-12b/
 a11y_gif_play,Export and result screens,,Play,चलाएं,,5,"Spoken by the screen reader, not shown",
 export_saved_ios,Export and result screens,P7-ios-adaptations,Saved to Photos · %1$s · %2$s,फ़ोटो में सेव हुआ · %1$s · %2$s,50,31,,
-export_photos_denied,Export and result screens,P7-ios-adaptations,"Memix can't save to Photos. Allow it in Settings, or share the video from here.","Memix फ़ोटो में सेव नहीं कर सकता। सेटिंग में अनुमति दें, या यहीं से वीडियो शेयर करें।",100,85,,
+export_photos_denied,Export and result screens,P7-ios-adaptations,"Memix couldn't save to Photos. Check access in Settings, or share the video from here.","Memix फ़ोटो में सेव नहीं कर सका। सेटिंग में एक्सेस जाँचें, या यहीं से वीडियो शेयर करें।",100,87,,
 export_leave_ok_ios,Export and result screens,P7-ios-adaptations,"Keep Memix open while it exports. If you leave, it pauses until you come back.",एक्सपोर्ट के दौरान Memix खुला रखें। बाहर जाने पर वह रुक जाता है और लौटने पर फिर चलता है।,100,88,,
 export_fail_system_ios,Export and result screens,P7-ios-adaptations,Export was interrupted. Your draft is safe. Try again.,एक्सपोर्ट बीच में रुक गया। आपका ड्राफ़्ट सुरक्षित है। फिर कोशिश करें।,80,69,,
 export_open_settings,Export and result screens,,Open settings,सेटिंग खोलें,,12,,

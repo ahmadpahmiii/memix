@@ -6,6 +6,7 @@ import app.memix.core.domain.template.TemplatePreviewPlayers
 import app.memix.core.domain.template.TemplatePreviewState
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -95,12 +96,30 @@ internal class IosTemplatePreviewPlayer(
         }
         if (startPositionMs > 0) player.seekToTime(microsToCMTime(startPositionMs * MILLIS_PER_SECOND_US))
         if (wantsToPlay) player.play()
-        // No KVO: poll the item until it can show its first picture; a failure arrives here too. The playing flag follows the player's rate.
-        while (true) {
-            val status = item.status
-            if (status == AVPlayerItemStatusFailed) return fail("the player item failed: ${item.error?.localizedDescription}")
-            mutableState.update { it.copy(playing = player.rate > 0f, firstFrameShown = it.firstFrameShown || status == AVPlayerItemStatusReadyToPlay) }
-            delay(ITEM_WATCH_MS)
+        watch(item)
+    }
+
+    private var watchJob: Job? = null
+
+    // No KVO: a 10 Hz look at the item while there is something to see (it can't show a picture yet, or it plays); it stops once the item is ready and paused,
+    // and togglePlayback starts it again.
+    private fun watch(item: AVPlayerItem) {
+        watchJob?.cancel()
+        watchJob = scope.launch {
+            while (true) {
+                val status = item.status
+                if (status == AVPlayerItemStatusFailed) return@launch fail("the player item failed: ${item.error?.localizedDescription}")
+                val playing = player.rate > 0f
+                mutableState.update { it.copy(playing = playing, firstFrameShown = it.firstFrameShown || status == AVPlayerItemStatusReadyToPlay) }
+                // Between two loops the rate is zero for an instant while the player is still wanted playing.
+                val settled = !playing && !wantsToPlay && status == AVPlayerItemStatusReadyToPlay
+                if (plays.finished >= TemplatePreviewPlayer.LOOP_COUNT) {
+                    mutableState.update { it.copy(playing = false) }
+                    return@launch
+                }
+                if (settled) return@launch
+                delay(ITEM_WATCH_MS)
+            }
         }
     }
 
@@ -110,6 +129,7 @@ internal class IosTemplatePreviewPlayer(
         if (plays.finished >= TemplatePreviewPlayer.LOOP_COUNT) plays.finished = 0
         wantsToPlay = true
         player.play()
+        player.currentItem?.let(::watch)
     }
 
     override fun pause() {

@@ -5,6 +5,7 @@ import app.memix.core.domain.video.ExportControls
 import app.memix.core.domain.video.ExportForeground
 import app.memix.core.domain.video.ExportNotice
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
@@ -42,7 +43,12 @@ internal class IosExportForeground(private val logger: Logger) : ExportForegroun
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var running = false
 
+    // One notification at a time through one path: a newer post cancels an older one still reading its text, so "paused" can never land after "done".
+    private var postJob: Job? = null
+
     init {
+        // A notification a previous run left (the app was killed mid-export) has no meaning any more.
+        takeDownNotification()
         val center = NSNotificationCenter.defaultCenter
         center.addObserverForName(UIApplicationDidEnterBackgroundNotification, null, NSOperationQueue.mainQueue) { if (running) post(::pausedContent) }
         center.addObserverForName(UIApplicationWillEnterForegroundNotification, null, NSOperationQueue.mainQueue) { takeDownNotification() }
@@ -73,7 +79,8 @@ internal class IosExportForeground(private val logger: Logger) : ExportForegroun
     }
 
     private fun post(content: suspend () -> Pair<String, String>) {
-        scope.launch {
+        postJob?.cancel()
+        postJob = scope.launch {
             val (title, text) = try {
                 content()
             } catch (e: Exception) {
@@ -93,6 +100,7 @@ internal class IosExportForeground(private val logger: Logger) : ExportForegroun
     }
 
     private fun takeDownNotification() {
+        postJob?.cancel()
         val center = UNUserNotificationCenter.currentNotificationCenter()
         center.removeDeliveredNotificationsWithIdentifiers(listOf(NOTIFICATION_ID))
         center.removePendingNotificationRequestsWithIdentifiers(listOf(NOTIFICATION_ID))

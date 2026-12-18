@@ -5,11 +5,31 @@ import app.memix.core.domain.text.CaptionFontSource
 import app.memix.core.model.project.CaptionCatalog
 import app.memix.core.model.project.WatermarkCatalog
 import kotlinx.cinterop.BetaInteropApi
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.value
+import platform.AVFoundation.AVAssetWriterInput
+import platform.AVFoundation.AVAssetWriterInputPixelBufferAdaptor
+import platform.CoreImage.CIContext
+import platform.CoreImage.CIImage
+import platform.CoreMedia.CMSampleBufferGetImageBuffer
+import platform.CoreMedia.CMSampleBufferGetPresentationTimeStamp
+import platform.CoreMedia.CMSampleBufferRef
+import platform.CoreVideo.CVPixelBufferPoolCreatePixelBuffer
+import platform.CoreVideo.CVPixelBufferRefVar
+import platform.CoreVideo.CVPixelBufferRelease
+import platform.CoreVideo.kCVPixelBufferHeightKey
+import platform.CoreVideo.kCVPixelBufferPixelFormatTypeKey
+import platform.CoreVideo.kCVPixelBufferWidthKey
+import platform.CoreVideo.kCVPixelFormatType_32BGRA
+import platform.UIKit.UIGraphicsBeginImageContextWithOptions
+import platform.UIKit.UIGraphicsEndImageContext
+import platform.UIKit.UIGraphicsGetCurrentContext
+import platform.UIKit.UIGraphicsGetImageFromCurrentImageContext
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
-import platform.AVFoundation.AVMutableVideoComposition
-import platform.AVFoundation.AVVideoCompositionCoreAnimationTool
 import platform.CoreGraphics.CGFontCreateWithDataProvider
 import platform.CoreGraphics.CGFontRef
 import platform.CoreGraphics.CGDataProviderCreateWithData
@@ -29,18 +49,17 @@ import platform.QuartzCore.CATextLayer
 import platform.QuartzCore.kCAAlignmentLeft
 import platform.UIKit.UIColor
 
-private const val WHITE_ALPHA = 0.8
-private const val SHADOW_ALPHA = 0.5f
 
 /**
- * The "Memix" mark of a free export (spec P1-13): the same text, size, margins, color and shadow as Android's `WatermarkOverlay`, top-left, drawn in
- * the wordmark font Anton. It is a Core Animation layer composited by `AVVideoCompositionCoreAnimationTool`, which AVFoundation applies after its own
- * instructions in an export, so the frame size is all it needs.
+ * The "Memix" mark of a free export (spec P1-13): the same text, size (4% of the short side), margins (3% from the left and from the top), white 80% fill and
+ * 50% shadow as Android's `WatermarkOverlay`, top-left, in the wordmark font Anton.
  *
- * **Seam for P7-04a1:** the animation tool only works with the built-in compositor. The custom compositor of P7-04a1 draws the mark itself, as the last
- * thing in each frame, and stops calling [attach]. A Core Animation layer's origin is at the lower left in video, which is why the top margin is
- * measured down from the frame's height. The mark's left edge is the text origin, not the ink: Android trims the font's left side bearing and this does
- * not, which moves the mark about one pixel at 1080p (a hand check compares both).
+ * It is drawn by the export itself, not by Core Animation: `AVVideoCompositionCoreAnimationTool` is documented for export sessions, raises on a player item, and
+ * nothing promises it for `AVAssetReaderVideoCompositionOutput`. The mark is rendered once into a transparent picture of the frame's size (a `CATextLayer`
+ * drawn into an image context), and [WatermarkedFrames] lays it over each frame with Core Image into a buffer of the writer's pool, keeping the frame's time.
+ *
+ * **P7-04a1:** the custom compositor draws the mark itself, as the last thing in each frame, and the export stops using [frames]. The mark's left edge is the
+ * text origin, not the ink: Android trims the font's left side bearing and this does not (about one pixel at 1080p; a hand check compares both).
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal class IosWatermark(private val fonts: CaptionFontSource, private val logger: Logger) {
@@ -48,7 +67,7 @@ internal class IosWatermark(private val fonts: CaptionFontSource, private val lo
     private var fontData: NSData? = null
     private var wordmark: CGFontRef? = null
 
-    /** Reads the bundled wordmark font once. Call before [attach]. */
+    /** Reads the bundled wordmark font once. Call before [frames]. */
     suspend fun prepare() {
         if (wordmark != null) return
         try {
@@ -62,40 +81,56 @@ internal class IosWatermark(private val fonts: CaptionFontSource, private val lo
         }
     }
 
-    /** Puts the mark on [composition], which renders frames of [widthPx] x [heightPx]. */
-    fun attach(composition: AVMutableVideoComposition, widthPx: Int, heightPx: Int) {
+    /**
+     * The mark drawn over each frame of [widthPx] x [heightPx] before it goes to [input] (which must not be added to a started writer yet); null when the mark or
+     * the writer's buffer pool can't be made, which the export treats as a failure: a free export never goes out without its mark.
+     */
+    fun frames(widthPx: Int, heightPx: Int, input: AVAssetWriterInput): WatermarkedFrames? {
+        val mark = markPicture(widthPx, heightPx) ?: return null
+        val attributes: Map<Any?, Any?> = mapOf(
+            kCVPixelBufferPixelFormatTypeKey to kCVPixelFormatType_32BGRA,
+            kCVPixelBufferWidthKey to widthPx,
+            kCVPixelBufferHeightKey to heightPx,
+        )
+        val adaptor = AVAssetWriterInputPixelBufferAdaptor.assetWriterInputPixelBufferAdaptorWithAssetWriterInput(input, attributes)
+        return WatermarkedFrames(adaptor, mark, CIContext.contextWithOptions(null))
+    }
+
+    // A transparent picture of the whole frame with the mark in it, rendered once. UIKit's image context has its origin at the top left, like the margins.
+    private fun markPicture(widthPx: Int, heightPx: Int): CIImage? {
         val shortSidePx = minOf(widthPx, heightPx)
         val fontSizePx = WatermarkCatalog.fontSizePx(shortSidePx).toDouble()
         val font = fontOf(fontSizePx)
         val ascent = CTFontGetAscent(font)
         val capHeight = CTFontGetCapHeight(font)
         val lineHeight = ascent + CTFontGetDescent(font)
-        // The layer's top sits so the capital letters' top edge is the margin below the frame's top (origin at the lower left).
-        val layerTop = heightPx - WatermarkCatalog.marginTopPx(shortSidePx) + ascent - capHeight
 
         val mark = CATextLayer()
         mark.string = WatermarkCatalog.TEXT
         mark.font = font
         mark.fontSize = fontSizePx
         mark.alignmentMode = kCAAlignmentLeft
-        // Pixels, not points: the frame is rendered offscreen at its own size.
+        // Pixels, not points: the picture is made at the frame's own size.
         mark.contentsScale = 1.0
         mark.foregroundColor = UIColor.whiteColor.colorWithAlphaComponent(WHITE_ALPHA).CGColor
         mark.shadowColor = UIColor.blackColor.CGColor
         mark.shadowOpacity = SHADOW_ALPHA
         mark.shadowRadius = fontSizePx * WatermarkCatalog.SHADOW_BLUR_OF_FONT_SIZE
         mark.shadowOffset = CGSizeMake(0.0, 0.0)
-        // A little wider and taller than the text so the shadow isn't cut off.
-        mark.frame = CGRectMake(WatermarkCatalog.marginLeftPx(shortSidePx).toDouble(), layerTop - lineHeight, fontSizePx * MARK_WIDTH_EM, lineHeight)
+        // The layer's top sits so the capital letters' top edge is the margin below the frame's top; a little wider than the text so the shadow isn't cut off.
+        val layerTop = WatermarkCatalog.marginTopPx(shortSidePx) - (ascent - capHeight)
+        mark.frame = CGRectMake(WatermarkCatalog.marginLeftPx(shortSidePx).toDouble(), layerTop, fontSizePx * MARK_WIDTH_EM, lineHeight)
 
-        val frame = CGRectMake(0.0, 0.0, widthPx.toDouble(), heightPx.toDouble())
         val parent = CALayer()
-        parent.frame = frame
-        val video = CALayer()
-        video.frame = frame
-        parent.addSublayer(video)
+        parent.frame = CGRectMake(0.0, 0.0, widthPx.toDouble(), heightPx.toDouble())
         parent.addSublayer(mark)
-        composition.setAnimationTool(AVVideoCompositionCoreAnimationTool.videoCompositionCoreAnimationToolWithPostProcessingAsVideoLayer(video, inLayer = parent))
+        UIGraphicsBeginImageContextWithOptions(CGSizeMake(widthPx.toDouble(), heightPx.toDouble()), false, 1.0)
+        val context = UIGraphicsGetCurrentContext()
+        parent.renderInContext(context)
+        val picture = UIGraphicsGetImageFromCurrentImageContext()
+        UIGraphicsEndImageContext()
+        val cgImage = picture?.CGImage ?: return null
+        return CIImage(cGImage = cgImage)
     }
 
     private fun fontOf(sizePx: Double): CTFontRef? {
@@ -110,3 +145,28 @@ internal class IosWatermark(private val fonts: CaptionFontSource, private val lo
         const val MARK_WIDTH_EM = 3.0
     }
 }
+
+/** Lays the mark over each frame and appends the result with the frame's own time. One per export; used from the export's copy loop only. */
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+internal class WatermarkedFrames(private val adaptor: AVAssetWriterInputPixelBufferAdaptor, private val mark: CIImage, private val context: CIContext) {
+    /** Draws the mark on [sample]'s picture and appends it; false when anything fails (the writer's error says why). The sample stays the caller's. */
+    fun append(sample: CMSampleBufferRef): Boolean {
+        val source = CMSampleBufferGetImageBuffer(sample) ?: return false
+        val pool = adaptor.pixelBufferPool ?: return false
+        return memScoped {
+            val out = alloc<CVPixelBufferRefVar>()
+            if (CVPixelBufferPoolCreatePixelBuffer(null, pool, out.ptr) != 0) return@memScoped false
+            val target = out.value ?: return@memScoped false
+            try {
+                val frame = CIImage.imageWithCVPixelBuffer(source)
+                context.render(mark.imageByCompositingOverImage(frame), toCVPixelBuffer = target)
+                adaptor.appendPixelBuffer(target, withPresentationTime = CMSampleBufferGetPresentationTimeStamp(sample))
+            } finally {
+                CVPixelBufferRelease(target)
+            }
+        }
+    }
+}
+
+private const val WHITE_ALPHA = 0.8
+private const val SHADOW_ALPHA = 0.5f

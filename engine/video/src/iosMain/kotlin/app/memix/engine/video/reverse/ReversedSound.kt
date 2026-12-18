@@ -9,6 +9,7 @@ import kotlin.coroutines.coroutineContext
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.autoreleasepool
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
@@ -56,10 +57,11 @@ import platform.posix.size_tVar
 /**
  * The sound of a reversed range, turned around in memory (P4-10): the file's sound as 16-bit interleaved PCM at [SAMPLE_RATE], each chunk the reader returned
  * turned around frame by frame and the chunks kept last first, so playing them in this order is the whole range backward. About 10 MB for 60 s of stereo.
- * A source with more than two channels is mixed down by the reader.
+ * A source with more than two channels is mixed down by the reader. The sound is placed to END where the picture ends ([startFrame]): reversed, the file's
+ * silent tail (a sound shorter than its picture) becomes a silent lead-in, which is what keeps the lips in step.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-internal class ReversedSound private constructor(private val chunks: List<Chunk>, val format: CMFormatDescriptionRef) {
+internal class ReversedSound private constructor(private val chunks: List<Chunk>, val format: CMFormatDescriptionRef, val startFrame: Long) {
     private class Chunk(val bytes: ByteArray, val frames: Int)
 
     /** Lets go of the format the sound kept. */
@@ -75,13 +77,14 @@ internal class ReversedSound private constructor(private val chunks: List<Chunk>
 
     companion object {
         const val SAMPLE_RATE = 44_100.0
+        private const val MICROS_PER_SECOND = 1_000_000L
         const val CHANNELS = 2
         private const val BYTES_PER_SAMPLE = 2
         private const val BITS_PER_SAMPLE = 16
         private const val BYTES_PER_FRAME = CHANNELS * BYTES_PER_SAMPLE
 
         /** The sound of [key]'s range in [source], or null when the file has none (the copy is then silent, as the original was). */
-        suspend fun read(source: NSURL, key: ReversalKey): ReversedSound? {
+        suspend fun read(source: NSURL, key: ReversalKey, spanUs: Long): ReversedSound? {
             val asset = AVURLAsset(source, mapOf(AVURLAssetPreferPreciseDurationAndTimingKey to true))
             val track = asset.tracksWithMediaType(AVMediaTypeAudio).firstOrNull() as? AVAssetTrack ?: return null
             val reader = memScoped {
@@ -95,23 +98,34 @@ internal class ReversedSound private constructor(private val chunks: List<Chunk>
             if (!reader.startReading()) throw MediaException(problemOf(reader.error, reading = true, leftWhileHolding = false), "The sound couldn't be read: ${reader.error?.code}")
             val chunks = ArrayList<Chunk>()
             var format: CMFormatDescriptionRef? = null
-            while (true) {
-                coroutineContext.ensureActive()
-                val sample = output.copyNextSampleBuffer() ?: break
-                try {
-                    if (format == null) format = CMSampleBufferGetFormatDescription(sample)?.also { CFRetain(it) }
-                    chunkOf(sample)?.let { chunks += it }
-                } finally {
-                    CFRelease(sample)
+            try {
+                while (true) {
+                    coroutineContext.ensureActive()
+                    val more = autoreleasepool {
+                        val sample = output.copyNextSampleBuffer() ?: return@autoreleasepool false
+                        try {
+                            if (format == null) format = CMSampleBufferGetFormatDescription(sample)?.also { CFRetain(it) }
+                            chunkOf(sample)?.let { chunks += it }
+                        } finally {
+                            CFRelease(sample)
+                        }
+                        true
+                    }
+                    if (!more) break
                 }
+            } catch (e: Exception) {
+                format?.let { CFRelease(it) }
+                throw e
             }
             val shared = format ?: return null
             if (chunks.isEmpty()) {
                 CFRelease(shared)
                 return null
             }
+            val totalFrames = chunks.sumOf { it.frames.toLong() }
+            val spanFrames = (spanUs * SAMPLE_RATE / MICROS_PER_SECOND).toLong()
             chunks.reverse()
-            return ReversedSound(chunks, shared)
+            return ReversedSound(chunks, shared, startFrame = maxOf(0L, spanFrames - totalFrames))
         }
 
         private fun pcmSettings(): Map<Any?, Any?> = mapOf(
@@ -182,7 +196,7 @@ internal class ReversedSound private constructor(private val chunks: List<Chunk>
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal class SoundFeed(private val sound: ReversedSound, private val input: AVAssetWriterInput, private val writer: AVAssetWriter) {
     private var next = 0
-    private var framesFed = 0L
+    private var framesFed = sound.startFrame
 
     fun feedUpTo(untilUs: Long) {
         while (next < sound.chunkCount() && framesFed * MICROS_PER_SECOND / ReversedSound.SAMPLE_RATE.toLong() <= untilUs && input.readyForMoreMediaData) append()

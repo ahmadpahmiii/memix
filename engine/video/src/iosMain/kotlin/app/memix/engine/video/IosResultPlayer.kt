@@ -8,11 +8,14 @@ import kotlinx.coroutines.flow.StateFlow
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
 import platform.AVFAudio.AVAudioSessionInterruptionNotification
+import platform.AVFAudio.AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
 import platform.AVFAudio.setActive
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerActionAtItemEndPause
 import platform.AVFoundation.AVPlayerItem
 import platform.AVFoundation.AVPlayerItemDidPlayToEndTimeNotification
+import platform.AVFoundation.AVPlayerRateDidChangeNotification
+import platform.AVFoundation.rate
 import platform.AVFoundation.actionAtItemEnd
 import platform.AVFoundation.currentItem
 import platform.AVFoundation.pause
@@ -59,6 +62,8 @@ internal class IosResultPlayer(location: String, logger: Logger) : ResultPlayer 
             }
             // A call or another app's audio pauses the player itself; the play disc must come back.
             observers += center.addObserverForName(AVAudioSessionInterruptionNotification, null, NSOperationQueue.mainQueue) { _ -> playing.value = false }
+            // The system changes the rate too (AirPods taken out, the control centre): the play disc follows what the player really does.
+            observers += center.addObserverForName(AVPlayerRateDidChangeNotification, avPlayer, NSOperationQueue.mainQueue) { _ -> playing.value = avPlayer.rate > 0f }
         }
     }
 
@@ -82,6 +87,8 @@ internal class IosResultPlayer(location: String, logger: Logger) : ResultPlayer 
         player.pause()
         player.replaceCurrentItemWithPlayerItem(null)
         mutablePlaying.value = false
+        // Lets other apps' audio come back; refused while another player of ours still plays, which is fine.
+        AVAudioSession.sharedInstance().setActive(false, withOptions = AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation, error = null)
     }
 
     private fun urlOf(location: String): NSURL? = when {

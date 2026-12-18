@@ -8,6 +8,7 @@ import app.memix.engine.video.FitFillFraming
 import app.memix.engine.video.MediaException
 import app.memix.engine.video.MediaProblem
 import app.memix.engine.video.SamplePath
+import app.memix.engine.video.abandon
 import app.memix.engine.video.awaitForeground
 import app.memix.engine.video.cmTimeToMicros
 import app.memix.engine.video.finish
@@ -22,6 +23,7 @@ import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectVar
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.autoreleasepool
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
@@ -164,7 +166,7 @@ internal class IosReverseCopyMaker(private val logger: Logger) {
             pumpSamples(reader, writer, listOf(SamplePath(output, input, isVideo = true))) { timeUs -> onProgress((timeUs.toFloat() / key.spanUs).coerceIn(0f, 1f)) }
         } catch (e: Exception) {
             reader.cancelReading()
-            writer.cancelWriting()
+            writer.abandon()
             throw e
         }
     }
@@ -189,31 +191,35 @@ internal class IosReverseCopyMaker(private val logger: Logger) {
         val intraAsset = AVURLAsset(intra, mapOf(AVURLAssetPreferPreciseDurationAndTimingKey to true))
         val intraTrack = intraAsset.tracksWithMediaType(AVMediaTypeVideo).firstOrNull() as? AVAssetTrack ?: throw ReverseException("The intra file has no picture")
         val scan = scan(intraAsset, intraTrack)
-        val span = ReverseMath.spanOf(scan.startsUs, FALLBACK_FRAME_US)
-        val reversedStarts = ReverseMath.reversedStartsUs(scan.startsUs, span)
-        val sound = ReversedSound.read(source, key)
-
-        val writer = writerOf(output)
-        val videoInput = AVAssetWriterInput.assetWriterInputWithMediaType(AVMediaTypeVideo, null, sourceFormatHint = scan.format)
-        videoInput.setExpectsMediaDataInRealTime(false)
-        writer.addInput(videoInput)
-        val soundInput = sound?.let {
-            AVAssetWriterInput.assetWriterInputWithMediaType(AVMediaTypeAudio, aacSettings(), sourceFormatHint = it.format).also { input ->
-                input.setExpectsMediaDataInRealTime(false)
-                writer.addInput(input)
-            }
-        }
+        // From here the scan holds a retained format; every way out lets go of it.
+        var sound: ReversedSound? = null
         try {
-            if (!writer.startWriting()) throw MediaException(problemOf(writer.error, reading = false, AppActivity.wasLeftWhileHolding), "The copy couldn't be started: ${writer.error?.code}")
-            writer.startSessionAtSourceTime(microsToCMTime(0L))
-            val soundFeed = sound?.let { SoundFeed(it, checkNotNull(soundInput), writer) }
-            writeBlocks(intraAsset, intraTrack, scan, reversedStarts, span, videoInput, writer, soundFeed, onProgress)
-            videoInput.markAsFinished()
-            soundFeed?.finish()
-            finish(writer)
-        } catch (e: Exception) {
-            writer.cancelWriting()
-            throw e
+            val span = ReverseMath.spanOf(scan.startsUs, FALLBACK_FRAME_US)
+            val reversedStarts = ReverseMath.reversedStartsUs(scan.startsUs, span)
+            sound = ReversedSound.read(source, key, span)
+
+            val writer = writerOf(output)
+            val videoInput = AVAssetWriterInput.assetWriterInputWithMediaType(AVMediaTypeVideo, null, sourceFormatHint = scan.format)
+            videoInput.setExpectsMediaDataInRealTime(false)
+            writer.addInput(videoInput)
+            val soundInput = sound?.let {
+                AVAssetWriterInput.assetWriterInputWithMediaType(AVMediaTypeAudio, aacSettings(), sourceFormatHint = it.format).also { input ->
+                    input.setExpectsMediaDataInRealTime(false)
+                    writer.addInput(input)
+                }
+            }
+            try {
+                if (!writer.startWriting()) throw MediaException(problemOf(writer.error, reading = false, AppActivity.wasLeftWhileHolding), "The copy couldn't be started: ${writer.error?.code}")
+                writer.startSessionAtSourceTime(microsToCMTime(0L))
+                val soundFeed = sound?.let { SoundFeed(it, checkNotNull(soundInput), writer) }
+                writeBlocks(intraAsset, intraTrack, scan, reversedStarts, span, videoInput, writer, soundFeed, onProgress)
+                videoInput.markAsFinished()
+                soundFeed?.finish()
+                finish(writer)
+            } catch (e: Exception) {
+                writer.abandon()
+                throw e
+            }
         } finally {
             sound?.release()
             scan.format?.let { CFRelease(it) }
@@ -237,16 +243,28 @@ internal class IosReverseCopyMaker(private val logger: Logger) {
         val starts = ArrayList<Long>()
         val sizes = ArrayList<Int>()
         var format: platform.CoreMedia.CMFormatDescriptionRef? = null
-        while (true) {
-            coroutineContext.ensureActive()
-            val sample = output.copyNextSampleBuffer() ?: break
-            if (format == null) format = CMSampleBufferGetFormatDescription(sample)?.also { platform.CoreFoundation.CFRetain(it) }
-            starts += cmTimeToMicros(CMSampleBufferGetPresentationTimeStamp(sample))
-            sizes += CMSampleBufferGetTotalSampleSize(sample).toInt()
-            CFRelease(sample)
+        try {
+            while (true) {
+                coroutineContext.ensureActive()
+                val more = autoreleasepool {
+                    val sample = output.copyNextSampleBuffer() ?: return@autoreleasepool false
+                    try {
+                        if (format == null) format = CMSampleBufferGetFormatDescription(sample)?.also { platform.CoreFoundation.CFRetain(it) }
+                        starts += cmTimeToMicros(CMSampleBufferGetPresentationTimeStamp(sample))
+                        sizes += CMSampleBufferGetTotalSampleSize(sample).toInt()
+                    } finally {
+                        CFRelease(sample)
+                    }
+                    true
+                }
+                if (!more) break
+            }
+            if (reader.status == AVAssetReaderStatusFailed) throw MediaException(problemOf(reader.error, reading = true, leftWhileHolding = false), "The intra file stopped: ${reader.error?.code}")
+            if (starts.isEmpty()) throw ReverseException("The intra file has no frames")
+        } catch (e: Exception) {
+            format?.let { CFRelease(it) }
+            throw e
         }
-        if (reader.status == AVAssetReaderStatusFailed) throw MediaException(problemOf(reader.error, reading = true, leftWhileHolding = false), "The intra file stopped: ${reader.error?.code}")
-        if (starts.isEmpty()) throw ReverseException("The intra file has no frames")
         return Scan(starts.toLongArray(), sizes.toIntArray(), format)
     }
 
@@ -270,11 +288,13 @@ internal class IosReverseCopyMaker(private val logger: Logger) {
                 for (frame in block.reversed()) {
                     val durationUs = (if (frame + 1 < scan.startsUs.size) scan.startsUs[frame + 1] else spanUs) - scan.startsUs[frame]
                     awaitReady(input, writer)
-                    val turned = withNewTiming(samples[frame - block.first], reversedStarts[frame], durationUs)
-                    val appended = input.appendSampleBuffer(turned)
-                    CFRelease(turned)
-                    if (!appended) throw MediaException(problemOf(writer.error, reading = false, AppActivity.wasLeftWhileHolding), "The copy stopped: ${writer.error?.code}")
-                    soundFeed?.feedUpTo(reversedStarts[frame] + SOUND_LEAD_US)
+                    autoreleasepool {
+                        val turned = withNewTiming(samples[frame - block.first], reversedStarts[frame], durationUs)
+                        val appended = input.appendSampleBuffer(turned)
+                        CFRelease(turned)
+                        if (!appended) throw MediaException(problemOf(writer.error, reading = false, AppActivity.wasLeftWhileHolding), "The copy stopped: ${writer.error?.code}")
+                        soundFeed?.feedUpTo(reversedStarts[frame] + SOUND_LEAD_US)
+                    }
                     written++
                 }
             } finally {

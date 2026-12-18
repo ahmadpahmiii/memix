@@ -21,7 +21,8 @@ import platform.Foundation.NSUserDomainMask
 /**
  * The on-disk cache of the Template screen's preview files, the iOS twin of Android's `SimpleCache` (spec P4-05 → Posters and the cache): a preview that has
  * played once plays again offline. One file per URL in the caches folder, named by a hash of the URL, at most [MAX_BYTES] in all, the least recently used
- * dropped first. The caches folder is the system's to clear when the phone is short of room, which is right for files that can be downloaded again.
+ * dropped first. Safe from any thread: two fetches of one URL download twice and the later move wins, and a trim that meets a file another fetch is moving only
+ * skips it; both are harmless. The caches folder is the system's to clear when the phone is short of room, which is right for files that can be downloaded again.
  */
 @OptIn(ExperimentalForeignApi::class)
 internal class TemplatePreviewCache(private val logger: Logger) {

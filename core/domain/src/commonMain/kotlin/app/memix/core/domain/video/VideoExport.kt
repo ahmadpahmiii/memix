@@ -66,8 +66,11 @@ enum class SavedTo {
     /** Photos (iOS, add-only access). */
     PHOTOS,
 
-    /** Nowhere yet: iOS Photos access is refused; the file only exists inside Memix and can be shared from there. */
+    /** Nowhere yet because iOS Photos access is refused; the file only exists inside Memix and can be shared from there. */
     NOT_SAVED,
+
+    /** Photos access is allowed but the save itself failed; the file only exists inside Memix and can be shared from there. */
+    SAVE_FAILED,
 }
 
 /** What [VideoEngine.export] ends with. */
