@@ -93,7 +93,7 @@ internal class IosTemplatePreviewPlayer(
             if (counter.finished < TemplatePreviewPlayer.LOOP_COUNT) avPlayer.play() else avPlayer.pause()
         }
         if (startPositionMs > 0) player.seekToTime(microsToCMTime(startPositionMs * MILLIS_PER_SECOND_US))
-        if (wantsToPlay) player.play()
+        if (wantsToPlay) playAudibly()
         watch(item)
     }
 
@@ -126,8 +126,14 @@ internal class IosTemplatePreviewPlayer(
         if (player.rate > 0f) return pause()
         if (plays.finished >= TemplatePreviewPlayer.LOOP_COUNT) plays.finished = 0
         wantsToPlay = true
-        player.play()
+        playAudibly()
         player.currentItem?.let(::watch)
+    }
+
+    // The session is taken for the sound only while the preview is unmuted; a muted one is ambient and never pauses the user's music.
+    private fun playAudibly() {
+        if (!mutableState.value.muted) IosAudioSession.activateForPlayback()
+        player.play()
     }
 
     override fun pause() {
@@ -144,6 +150,7 @@ internal class IosTemplatePreviewPlayer(
         val next = IosAudioSession.acquire(if (muted) SessionUse.AMBIENT else SessionUse.PLAYBACK)
         sessionLease?.close()
         sessionLease = next
+        if (!muted && player.rate > 0f) IosAudioSession.activateForPlayback()
         player.muted = muted
         mutableState.update { it.copy(muted = muted) }
     }

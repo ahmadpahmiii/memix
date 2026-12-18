@@ -71,6 +71,8 @@ internal class IosSoundPlayer(private val logger: Logger) : SoundPlayer {
 
     private fun startPlaying(next: AVAudioPlayer): Boolean {
         warmUp()
+        // The user's music pauses now, for the sound they chose.
+        IosAudioSession.activateForPlayback()
         next.delegate = delegate
         return next.prepareToPlay() && next.play()
     }

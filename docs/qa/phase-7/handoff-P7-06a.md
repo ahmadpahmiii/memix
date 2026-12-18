@@ -50,3 +50,9 @@ See the decision-log rows dated 18 Dec "P7-06a builder choices". Short list:
 - The Android processors were not touched (see decision 3), so there is no Android regression hand check to add.
 - `primingUs` is 0 on the assumption that `AVAssetWriter`'s m4a edit list is honored on read; the clap test in P7-06b 5f proves it.
 - `IosMediaVolume` reads `outputVolume` without activating the session; P7-06b 10 says what to do if it reads 0.
+
+## Review fixes (second pass)
+
+Done: M1 cancel-safe `open` (take kept outside the blocks, discarded in `NonCancellable`); M2 `TakeSink` lock and `closed` flag, counters read after `close()`; M3 `activateForPlayback()` before each play and the generation counter on deactivation; M4 `compositionFrame` seam, span bound, debug (reported, expected) log, `LaneItem.pieces`; M5 range check, `LiveAudio.setBass` on the main thread (the chain keeps the committed shelf too), callback path re-read (no `in` ranges, lambdas, boxing or collections: `flagsOut` and the live values are read with `if`); S1 `PlaybackHold` (3 s) in the preview and result player; S2 interruption and reset events from the owner; S3 25 ms flush tail and the P7-06c note; S4 seek by flag or over 1 s; S5 one `hasContent()`; S6 debug tap timing; S7 `finally { cancelReading() }`; S8, S9 and the gate in the hand checks; S10 sync comments on the Android side (comments only); nits (unused imports, overlap check before the copy, setCategory note, config-change check 13).
+
+Still open for a device: everything in the risks list above, plus whether a take survives `AVAudioEngineConfigurationChange` at its start (check 13).

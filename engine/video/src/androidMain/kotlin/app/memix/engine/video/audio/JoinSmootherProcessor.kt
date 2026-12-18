@@ -18,6 +18,7 @@ import kotlin.math.cos
  * microseconds, since Sonic's output of a piece is not exactly its length over the speed). Time counts from the item's start; Media3 flushes with the
  * position inside the item, so a seek lands at the right place ([KeyframedGainProcessor] relies on the same).
  */
+// Keep in sync with commonMain audio/JoinDips.kt (the iOS copy of these dips and their numbers).
 @OptIn(UnstableApi::class)
 internal class JoinSmootherProcessor(private val speedProvider: SpeedProvider) : FramesProcessor() {
     private var dips = emptyList<Dip>()  // an ArrayList: indexed, not iterated

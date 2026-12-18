@@ -3,10 +3,12 @@ package app.memix.engine.video
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.useContents
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
 import platform.AVFoundation.AVAssetTrack
+import platform.AVFoundation.timeRange
 import platform.AVFoundation.AVMutableCompositionTrack
 import platform.CoreMedia.CMTimeRangeMake
 import platform.Foundation.NSError
@@ -102,3 +104,10 @@ internal class AvTrackWriter(val track: AVMutableCompositionTrack) {
         inserted
     }
 }
+
+/**
+ * Whether the track has anything on it. The one predicate for "this track is read": the export's reader takes only such tracks, and the audio mix gets an input
+ * only for such tracks, so the mix never names a track the reader output doesn't have.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal fun AVAssetTrack.hasContent(): Boolean = timeRange.useContents { duration.value > 0 }

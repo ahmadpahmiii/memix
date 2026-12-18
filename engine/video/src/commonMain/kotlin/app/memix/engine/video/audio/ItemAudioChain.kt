@@ -51,22 +51,25 @@ internal class LiveAudio(effects: AudioEffects) {
 
     @kotlin.concurrent.Volatile
     var bassBoost: Float = effects.bassBoost
+        private set
 
     @kotlin.concurrent.Volatile
     var distortion: Float = effects.distortion
+        private set
 
-    // The audio thread asks for the bass shelf once per buffer; it is rebuilt only when the slider has moved, so no buffer allocates.
-    private var cachedBoost = Float.NaN
-    private var cachedFilter: BiquadSpec? = null
+    /**
+     * The bass shelf for [bassBoost], null while it is off. Built by [setBass] on the main thread and only read by the audio thread, so no buffer allocates;
+     * it is published after the two values above, which the limiter's gate reads.
+     */
+    @kotlin.concurrent.Volatile
+    var bassSpec: BiquadSpec? = AudioEffectsCatalog.bassFilter(effects.bassBoost)
+        private set
 
-    /** The shelf for the current [bassBoost], null while it is off. Audio thread only. */
-    fun bassFilter(): BiquadSpec? {
-        val boost = bassBoost
-        if (boost != cachedBoost) {
-            cachedFilter = AudioEffectsCatalog.bassFilter(boost)
-            cachedBoost = boost
-        }
-        return cachedFilter
+    /** The Bass boost and Distortion sliders' values (0 to 1). Main thread. */
+    fun setBass(boost: Float, distortionLevel: Float) {
+        bassBoost = boost
+        distortion = distortionLevel
+        bassSpec = AudioEffectsCatalog.bassFilter(boost)
     }
 }
 
@@ -100,6 +103,7 @@ internal class ItemAudioChain(
     // The preview always has the bass stage (a slider moved from 0 is heard at once); an export has it when a bass boost is set.
     private val bass = if (live != null || effects.bassBoost > 0f) BiquadFilter(sampleRate, channelCount) else null
     private var bassCurrent: BiquadSpec? = null
+    private val committedShelf = effects.bassFilter
     private val echo = effects.echoSpec?.let { EchoLine(it, sampleRate, channelCount) }
 
     // Only an item whose effects can raise the level has the limiter, so the delay it brings never reaches a plain sound; a slider raised from 0 on a
@@ -133,7 +137,7 @@ internal class ItemAudioChain(
     }
 
     private fun bassAndDistortion(samples: FloatArray, frameCount: Int) {
-        val shelf = if (live != null) live.bassFilter() else effects.bassFilter
+        val shelf = if (live != null) live.bassSpec else committedShelf
         if (bass != null) {
             if (shelf == null) {
                 // Switched off: forget what the filter held, so switching it on again starts clean.

@@ -17,7 +17,6 @@ import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -91,6 +90,8 @@ internal class IosPeaksReader(private val logger: Logger) {
         val accumulator = PeakAccumulator(SAMPLE_RATE, CHANNELS)
         var samples = ShortArray(INITIAL_SAMPLES)
         val started = TimeSource.Monotonic.markNow()
+        // Checked before cancelReading below, which sets the status to cancelled.
+        var failed = false
         try {
             while (true) {
                 currentCoroutineContext().ensureActive()
@@ -112,12 +113,13 @@ internal class IosPeaksReader(private val logger: Logger) {
                 if (count < 0) break
                 accumulator.add(samples, count)
             }
-        } catch (e: CancellationException) {
+            failed = reader.status == AVAssetReaderStatusFailed
+        } finally {
+            // Every exit lets the reader go: a finished read, a time-out, a failure and a cancel.
             reader.cancelReading()
-            throw e
         }
         // A read that failed part-way would show half a waveform: better none, the spec's answer for a sound that can't be decoded.
-        if (reader.status == AVAssetReaderStatusFailed) return null
+        if (failed) return null
         return accumulator.finish()
     }
 

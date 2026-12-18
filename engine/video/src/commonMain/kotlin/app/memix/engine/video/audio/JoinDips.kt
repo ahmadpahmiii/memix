@@ -17,7 +17,7 @@ internal class JoinDips(joinTimesUs: LongArray, speedsBefore: FloatArray, sample
         fun gainAt(position: Long): Float {
             val distance = position - frame
             return when {
-                distance in -holdBefore..holdAfter -> 0f
+                distance >= -holdBefore && distance <= holdAfter -> 0f
                 distance < 0 -> rise((-distance - holdBefore).toFloat() / rampBefore)
                 else -> rise((distance - holdAfter).toFloat() / rampAfter)
             }

@@ -35,6 +35,7 @@ import kotlin.math.pow
  * and the preview and the export both build their composition with that builder, so the two play the same chain. Nothing here
  * knows which of them it is; the preview's live gain is the one extra, and it changes nothing at 1.
  */
+// Keep in sync with commonMain audio/ItemAudioChain.kt: the iOS tap runs the same chain in the same order (P7-06a); a change of order or of a stage rule is made in both.
 @OptIn(UnstableApi::class)
 internal object AudioChain {
     /**
@@ -192,6 +193,7 @@ internal class LiveFades(fadeInUs: Long, fadeOutUs: Long) {
  * ([END_MARGIN_US]) and anything after is silent, so Sonic's output being a sample or two shorter than the plan can't leave a click.
  * With [isLive] the values may change while it plays: the stage then never reports "unity to the end", which would switch it off.
  */
+// Keep in sync with commonMain audio/FadeCurve.kt (the iOS copy of this curve).
 @OptIn(UnstableApi::class)
 internal class FadeGains(
     private val fades: LiveFades,

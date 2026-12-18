@@ -1,7 +1,8 @@
-@file:OptIn(ExperimentalForeignApi::class)
+@file:OptIn(ExperimentalForeignApi::class, kotlin.experimental.ExperimentalNativeApi::class)
 
 package app.memix.engine.video
 
+import app.memix.core.domain.Logger
 import app.memix.engine.video.audio.ItemAudioChain
 import app.memix.engine.video.audio.ItemAudioSpec
 import app.memix.engine.video.audio.LiveAudio
@@ -14,6 +15,7 @@ import kotlinx.cinterop.FloatVar
 import kotlinx.cinterop.IntVar
 import kotlinx.cinterop.LongVar
 import kotlinx.cinterop.ShortVar
+import kotlin.native.Platform
 import kotlinx.cinterop.StableRef
 import kotlinx.cinterop.UIntVar
 import kotlinx.cinterop.alloc
@@ -22,7 +24,6 @@ import kotlinx.cinterop.asStableRef
 import kotlinx.cinterop.get
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.nativeHeap
-import kotlinx.cinterop.plus
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.set
@@ -64,6 +65,11 @@ internal class LaneItem(
     val spec: ItemAudioSpec,
     /** The preview's slider hooks; null in an export. */
     val live: LiveAudio?,
+    /**
+     * How the item's source time maps to the timeline (its speed pieces, as `AvTrackWriter` placed them). Unused while the tap's time range is composition time;
+     * [LaneTapState.compositionFrame] is where a source-time to composition-time inverse built from these goes if the debug log shows the range is source time.
+     */
+    val pieces: List<SpeedPiece> = emptyList(),
 )
 
 /**
@@ -90,6 +96,8 @@ internal class LaneTapState(private val items: List<LaneItem>) {
     private var scratch = FloatArray(0)
     private var chunk = FloatArray(0)
     private var expectedNextFrame = 0L
+    private var trackEndFrames = 0L
+    private var debugPairsLeft = 0
 
     /** Where the source frames report their time range; read right after [MTAudioProcessingTapGetSourceAudio]. */
     internal var timeRange: CPointer<CMTimeRange>? = null
@@ -110,6 +118,8 @@ internal class LaneTapState(private val items: List<LaneItem>) {
         startFrames = LongArray(items.size) { framesOf(items[it].startUs) }
         clipEndFrames = LongArray(items.size) { startFrames[it] + framesOf(items[it].clipLengthUs) }
         endFrames = LongArray(items.size) { clipEndFrames[it] + framesOf(items[it].tailUs) }
+        trackEndFrames = endFrames.maxOrNull() ?: 0L
+        debugPairsLeft = if (AudioTaps.debugLogging) DEBUG_PAIRS else 0
         scratch = FloatArray(maxFrames * channelCount)
         chunk = FloatArray(maxFrames * channelCount)
         expectedNextFrame = 0L
@@ -130,9 +140,12 @@ internal class LaneTapState(private val items: List<LaneItem>) {
      * Works on the [frames] frames [list] holds, already filled with the source sound. The frame number of the first is read from the source's time range; a block
      * that follows the last one to within [CONTINUITY_FRAMES] counts as its continuation, so the rounding of two time stamps never looks like a seek.
      */
-    fun process(list: CPointer<AudioBufferList>, frames: Int) {
+    fun process(list: CPointer<AudioBufferList>, frames: Int, flags: UInt) {
         if (!supported || frames <= 0 || frames > maxFrames || bufferCountOf(list) < expectedBuffers()) return
-        val base = blockStartFrame()
+        val base = blockStartFrame(flags)
+        expectedNextFrame = base + frames
+        // Most blocks of a project with a few sounds touch no item: they pass untouched, without a copy in or out.
+        if (!overlapsAnyItem(base, frames)) return
         read(list, frames)
         for (index in chains.indices) {
             val first = maxOf(base, startFrames[index])
@@ -146,7 +159,13 @@ internal class LaneTapState(private val items: List<LaneItem>) {
             chunk.copyInto(scratch, offset * channelCount, 0, count * channelCount)
         }
         write(list, frames)
-        expectedNextFrame = base + frames
+    }
+
+    private fun overlapsAnyItem(base: Long, frames: Int): Boolean {
+        for (index in chains.indices) {
+            if (base < endFrames[index] && base + frames > startFrames[index]) return true
+        }
+        return false
     }
 
     // The filler after the sound is not the sound: it goes into the effects as silence, so only what the effects themselves ring out is heard.
@@ -155,16 +174,31 @@ internal class LaneTapState(private val items: List<LaneItem>) {
         if (from < count) chunk.fill(0f, from * channelCount, count * channelCount)
     }
 
+    /**
+     * The one place that turns what the source frames report into a frame of the composition. Identity while the tap's time range is read as composition time
+     * (Apple's page says only "asset time range"); if the debug log shows source-file time, the inverse of the item's [LaneItem.pieces] goes here.
+     */
+    private fun compositionFrame(reported: Long): Long = reported
+
     // The start of a CMTimeRange is a CMTime: an Int64 value at byte 0, an Int32 timescale at 8 and UInt32 flags at 12 (bit 0: valid). Read by address, so the
-    // callback creates no struct wrapper.
-    private fun blockStartFrame(): Long {
+    // callback creates no struct wrapper. A jump is a seek only when the system says so (the start-of-stream flag, set after a discontinuity) or is more than a
+    // second; anything less is the rounding of two time stamps. A start outside the track's own span falls back to the continuation.
+    private fun blockStartFrame(flags: UInt): Long {
         val range = timeRange ?: return expectedNextFrame
         val value = range.reinterpret<LongVar>()[0]
         val timescale = range.reinterpret<IntVar>()[TIMESCALE_INDEX]
         val valid = range.reinterpret<UIntVar>()[FLAGS_INDEX] and VALID_FLAG != 0u
         if (!valid || timescale <= 0) return expectedNextFrame
-        val reported = value * sampleRate / timescale
-        return if (abs(reported - expectedNextFrame) <= CONTINUITY_FRAMES) expectedNextFrame else reported
+        val reported = compositionFrame(value * sampleRate / timescale)
+        val startOfStream = flags and kMTAudioProcessingTapFlag_StartOfStream != 0u
+        val outOfSpan = reported < 0 || reported > trackEndFrames
+        val jumped = startOfStream || abs(reported - expectedNextFrame) > sampleRate
+        if (AudioTaps.debugLogging && (startOfStream || jumped)) debugPairsLeft = DEBUG_PAIRS
+        if (debugPairsLeft > 0) {
+            debugPairsLeft--
+            AudioTaps.debug("reported=$reported expected=$expectedNextFrame flags=$flags continuous=${abs(reported - expectedNextFrame) <= CONTINUITY_FRAMES} outOfSpan=$outOfSpan")
+        }
+        return if (jumped && !outOfSpan) reported else expectedNextFrame
     }
 
     private fun read(list: CPointer<AudioBufferList>, frames: Int) {
@@ -225,6 +259,7 @@ internal class LaneTapState(private val items: List<LaneItem>) {
         const val INT16_BITS = 16u
         const val SHORT_SCALE = 32768f
         const val CONTINUITY_FRAMES = 64L
+        const val DEBUG_PAIRS = 3
         const val MICROS_PER_SECOND = 1_000_000L
         const val TIMESCALE_INDEX = 2
         const val FLAGS_INDEX = 3
@@ -241,6 +276,44 @@ internal class LaneTapState(private val items: List<LaneItem>) {
  * the composition's effects (`PostEffects`), and the track's scaled edits are time-stretched with the Spectral algorithm (the P7-06a decision for speech and meme sounds, pitch kept).
  */
 internal object AudioTaps {
+    /** Debug binaries log the first block times after each prepare or seek and time every callback; a release binary does neither. */
+    val debugLogging: Boolean = Platform.isDebugBinary
+
+    /** Where the debug lines go; set by the engine. */
+    var logger: Logger? = null
+
+    @kotlin.concurrent.Volatile
+    private var callbacks = 0L
+
+    @kotlin.concurrent.Volatile
+    private var slowCallbacks = 0L
+
+    @kotlin.concurrent.Volatile
+    private var slowestNanos = 0L
+
+    fun debug(line: String) {
+        logger?.debug(TAG, line)
+    }
+
+    internal fun noteCallback(nanos: Long) {
+        callbacks++
+        if (nanos > SLOW_CALLBACK_NANOS) slowCallbacks++
+        if (nanos > slowestNanos) slowestNanos = nanos
+    }
+
+    /** Logs how long the tap's callbacks took since the last report (a preview's close calls it) and starts counting again. */
+    fun reportTiming() {
+        if (!debugLogging || callbacks == 0L) return
+        debug("tap callbacks=$callbacks over2ms=$slowCallbacks slowest=${slowestNanos / NANOS_PER_MICRO} us")
+        callbacks = 0L
+        slowCallbacks = 0L
+        slowestNanos = 0L
+    }
+
+    private const val TAG = "MemixAudioTap"
+    private const val SLOW_CALLBACK_NANOS = 2_000_000L
+    private const val NANOS_PER_MICRO = 1_000L
+
     /** Puts the tap for [state] on [parameters]; false, with the track playing unprocessed, when AVFoundation refuses it. */
     fun attach(parameters: AVMutableAudioMixInputParameters, state: LaneTapState): Boolean {
         val reference = StableRef.create(state)
@@ -305,6 +378,7 @@ private fun onTapProcess(
     flagsOut: CPointer<MTAudioProcessingTapFlagsVar>?,
 ) {
     val state = stateOf(tap)
+    val startedAt = if (AudioTaps.debugLogging) MonotonicClock.nowNanos() else 0L
     // The source sound goes straight into the system's own buffers: this tap works in place.
     val status = MTAudioProcessingTapGetSourceAudio(tap, frames, list, flagsOut, state?.timeRange, framesOut)
     if (status != 0 || state == null || list == null || framesOut == null) {
@@ -313,10 +387,11 @@ private fun onTapProcess(
     }
     // An exception must never leave a C callback (it would end the app): the sound goes on as the source made it.
     try {
-        state.process(list, framesOut[0].toInt())
+        state.process(list, framesOut[0].toInt(), if (flagsOut != null) flagsOut[0] else 0u)
     } catch (e: Exception) {
         return
     }
+    if (AudioTaps.debugLogging) AudioTaps.noteCallback(MonotonicClock.nowNanos() - startedAt)
 }
 
 private fun stateOf(tap: MTAudioProcessingTapRef?): LaneTapState? = MTAudioProcessingTapGetStorage(tap)?.asStableRef<LaneTapState>()?.get()

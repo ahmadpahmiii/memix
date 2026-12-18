@@ -78,6 +78,7 @@ private class IosVideoEngine(
     init {
         // The engine is made on the main thread; this makes the app-state observers there too, before a background worker first reads the state.
         AppActivity.isActive
+        AudioTaps.logger = logger
     }
 
     // P7-05a: AVAssetReader and AVAssetWriter over the same composition the preview plays, then a copy into Photos (TECHNICAL_DESIGN -> iOS export).

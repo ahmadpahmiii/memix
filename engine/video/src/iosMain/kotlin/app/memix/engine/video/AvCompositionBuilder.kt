@@ -6,6 +6,7 @@ import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.Retime
 import app.memix.core.model.project.SpeedSegments
+import app.memix.core.model.project.VoiceRecipes
 import app.memix.engine.video.audio.ItemAudioSpec
 import app.memix.engine.video.audio.LiveAudio
 import kotlin.coroutines.resume
@@ -29,6 +30,9 @@ private const val AUTOMATIC_TRACK_ID = 0
 
 private const val KEY_TRACKS = "tracks"
 private const val KEY_DURATION = "duration"
+
+/** The least a sound with pitch or a limiter rings on, so the delay of those stages is played out (P7-06a). */
+private const val MIN_FLUSH_TAIL_US = 25_000L
 
 /**
  * Translates a [CompositionPlan] into an `AVMutableComposition`, the iOS twin of `Media3CompositionBuilder`. One builder builds one composition.
@@ -112,7 +116,7 @@ internal class AvCompositionBuilder(
         if (clip.playsOwnAudio) source.audio?.let { sound ->
             val track = mainAudio()
             if (track.writer.append(sound, range.startUs, range.lengthUs, startUs, clip.durationUs, range.pieces)) {
-                track.items += LaneItem(clip.itemId, startUs, clip.durationUs, 0L, clipSpec(clip.volume, clip.keyframes, clip.retime, clip.durationUs), liveFor(clip.itemId))
+                track.items += LaneItem(clip.itemId, startUs, clip.durationUs, 0L, clipSpec(clip.volume, clip.keyframes, clip.retime, clip.durationUs), liveFor(clip.itemId), range.pieces)
             }
         }
         return PlacedMain(startUs, clip.durationUs, clip, videoTrack)
@@ -134,7 +138,7 @@ internal class AvCompositionBuilder(
                             if (segment.playsOwnAudio) source.audio?.let { sound ->
                                 val track = audio ?: newAudioTrack().also { audio = it }
                                 if (track.writer.append(sound, range.startUs, range.lengthUs, cursorUs, segment.durationUs, range.pieces)) {
-                                    track.items += LaneItem(segment.itemId, cursorUs, segment.durationUs, 0L, clipSpec(segment.volume, segment.keyframes, segment.retime, segment.durationUs), liveFor(segment.itemId))
+                                    track.items += LaneItem(segment.itemId, cursorUs, segment.durationUs, 0L, clipSpec(segment.volume, segment.keyframes, segment.retime, segment.durationUs), liveFor(segment.itemId), range.pieces)
                                 }
                             }
                         } else {
@@ -154,14 +158,20 @@ internal class AvCompositionBuilder(
         for (lane in plan.audioLanes) {
             val track = newAudioTrack()
             var cursorUs = 0L
-            for (segment in lane.segments) {
-                if (segment is SoundClip) placeSound(segment, cursorUs, track)
+            for ((index, segment) in lane.segments.withIndex()) {
+                // Empty time after the sound (a gap, or the rest of the video after the last one) is where a flush tail may go; a sound that is followed by another has none.
+                val roomUs = when (val next = lane.segments.getOrNull(index + 1)) {
+                    null -> plan.durationUs - cursorUs - segment.durationUs
+                    is Gap -> next.durationUs
+                    else -> 0L
+                }
+                if (segment is SoundClip) placeSound(segment, cursorUs, track, roomUs.coerceAtLeast(0L))
                 cursorUs += segment.durationUs
             }
         }
     }
 
-    private suspend fun placeSound(sound: SoundClip, startUs: Long, track: AudioTrackItems) {
+    private suspend fun placeSound(sound: SoundClip, startUs: Long, track: AudioTrackItems, roomAfterUs: Long) {
         val writer = track.writer
         val source = open(sound.itemId, sound.source) ?: return
         val audioTrack = source.audio ?: return
@@ -179,13 +189,20 @@ internal class AvCompositionBuilder(
             return
         }
         // The tail rings on after the sound: real filler samples the tap silences, so the effects have frames to ring out in.
-        var tailUs = sound.tailUs
+        var tailUs = maxOf(sound.tailUs, flushTailUs(sound, roomAfterUs))
         if (tailUs > 0 && !writer.appendFiller(audioTrack, source.durationUs, startUs + timelineLengthUs, tailUs)) {
             notRendered += "Sound ${sound.itemId}: the echo's tail couldn't be placed (${writer.lastError ?: "AVFoundation refused the filler"}); it ends with the sound"
             tailUs = 0L
         }
         val spec = ItemAudioSpec(sound.volume, sound.keyframes, sound.effects, sound.clipLengthUs)
-        track.items += LaneItem(sound.itemId, startUs, timelineLengthUs, tailUs, spec, liveFor(sound.itemId, sound.effects))
+        track.items += LaneItem(sound.itemId, startUs, timelineLengthUs, tailUs, spec, liveFor(sound.itemId, sound.effects), listOf(SpeedPiece(0, availableUs, timelineLengthUs)))
+    }
+
+    // The pitch shifter and the limiter hold sound back by their delay; a short silent tail lets them play it out instead of cutting it. Only where there is room.
+    private fun flushTailUs(sound: SoundClip, roomAfterUs: Long): Long {
+        val recipePitch = VoiceRecipes.of(sound.effects.voice)?.pitchSemitones ?: 0
+        val delays = sound.effects.pitchSemitones != 0 || recipePitch != 0 || sound.effects.needsLimiter
+        return if (delays) minOf(MIN_FLUSH_TAIL_US, roomAfterUs) else 0L
     }
 
     /** Opens each file once per build. A file that isn't there, or has no usable tracks, marks [itemId] missing and returns null. */
@@ -227,7 +244,7 @@ internal class AvCompositionBuilder(
 
     // The mix has one input per audio track that has sound on it; the tap is on the tracks with something to apply (all of them in the preview).
     private fun audioMixOf(): BuiltAudio? {
-        val inputs = audioTracks.filter { it.writer.endUs > 0 }.map { track ->
+        val inputs = audioTracks.filter { it.writer.track.hasContent() }.map { track ->
             val items = if (liveAudio) track.items else track.items.filter { !it.spec.isPlain }
             AudioTaps.parametersFor(track.writer.track, if (items.isEmpty()) null else LaneTapState(items))
         }

@@ -95,8 +95,8 @@ internal class IosPreviewSession(
     private val positionSink = PositionSink(mutablePosition)
     private val loggedUnsupported = HashSet<String>()
 
-    // Taken now (the category is set; the player starts the session when it plays) and given back in close(), so other apps' music resumes after the editor.
-    private val sessionLease = IosAudioSession.acquire(SessionUse.PLAYBACK)
+    // Taken when playback starts and given back about 3 s after it stops (and at once in close()), so the user's music isn't held paused by an idle editor.
+    private val sessionHold = PlaybackHold(scope)
     private var liveAudio: Map<String, LiveAudio> = emptyMap()
 
     private var currentProject = project
@@ -122,7 +122,21 @@ internal class IosPreviewSession(
         val sink = positionSink
         // The block gets its time as an argument and writes into the sink: it holds nothing that leads back to the player or to this session.
         timeObserver = player.addPeriodicTimeObserverForInterval(CMTimeMake(1, POSITION_TICKS_PER_SECOND), null) { time -> sink.publish(cmTimeToMicros(time)) }
+        scope.launch { IosAudioSession.events.collect(::onSessionEvent) }
         startBuild(project)
+    }
+
+    // A call, Siri or an alarm stopped the sound: the editor shows paused. After a media-services reset the player and its taps are gone too, so the same project
+    // is built again (shownPlan is cleared, or the build would find nothing changed).
+    private fun onSessionEvent(event: SessionEvent) {
+        if (closed) return
+        wantsToPlay = false
+        publish { it.copy(isPlaying = false) }
+        stopPlayer()
+        if (event == SessionEvent.MEDIA_SERVICES_RESET) {
+            shownPlan = null
+            startBuild(currentProject)
+        }
     }
 
     override fun play() {
@@ -183,10 +197,7 @@ internal class IosPreviewSession(
     }
 
     override fun previewBass(itemId: String, bassBoost: Float, distortion: Float) {
-        liveAudio[itemId]?.let {
-            it.bassBoost = bassBoost
-            it.distortion = distortion
-        }
+        liveAudio[itemId]?.setBass(bassBoost, distortion)
     }
 
     override fun redrawFrame() {
@@ -220,7 +231,8 @@ internal class IosPreviewSession(
         player.replaceCurrentItemWithPlayerItem(null)
         shownItem = null
         liveAudio = emptyMap()
-        sessionLease.close()
+        sessionHold.closeNow()
+        AudioTaps.reportTiming()
     }
 
     // The calls below belong to the compositor (P7-04a1, P7-04a2). Each logs once and does nothing: no call may crash the editor.
@@ -388,10 +400,12 @@ internal class IosPreviewSession(
         positionSink.publishing = false
         mutablePosition.value = positionSink.lengthUs
         publish { it.copy(isPlaying = false) }
+        sessionHold.release()
     }
 
     private fun startPlayer() {
         positionSink.publishing = true
+        sessionHold.hold()
         player.play()
     }
 
@@ -399,6 +413,7 @@ internal class IosPreviewSession(
         val wasPlaying = player.rate > 0f
         positionSink.publishing = false
         player.pause()
+        sessionHold.release()
         if (wasPlaying && shownItem != null) mutablePosition.value = cmTimeToMicros(player.currentTime()).coerceIn(0L, positionSink.lengthUs)
     }
 

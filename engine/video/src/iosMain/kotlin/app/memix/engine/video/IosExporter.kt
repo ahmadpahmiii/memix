@@ -365,8 +365,6 @@ internal class IosExporter(
         return NSURL.fileURLWithPath("$caches/exports", isDirectory = true)
     }
 
-    private fun AVAssetTrack.hasContent(): Boolean = timeRange.useContents { duration.value > 0 }
-
     private companion object {
         const val TAG = "MemixIosExport"
         const val VIDEO_MIME = "video/mp4"
