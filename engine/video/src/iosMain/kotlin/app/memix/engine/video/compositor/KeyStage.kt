@@ -32,7 +32,7 @@ internal class KeyStage(private val once: OnceLog) {
             lastKey = key
             arguments = argumentsOf(key)
         }
-        return kernel.applied(picture.extent(), *arguments) ?: picture
+        return kernel.applied(once, "chromaKey", picture, *arguments) ?: picture
     }
 
     private fun argumentsOf(key: ChromaKey): Array<Any?> {

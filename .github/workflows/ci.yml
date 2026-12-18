@@ -70,4 +70,6 @@ jobs:
         with:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+      # The Core Image kernels the compositor makes from source at run time (engine/video/kernels): compile each with Core Image, so a syntax slip fails here.
+      - run: swift ci/check-kernels.swift engine/video/kernels
       - run: ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 --console=plain

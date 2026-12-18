@@ -3,6 +3,8 @@ package app.memix.engine.video.compositor
 import app.memix.core.domain.Logger
 import app.memix.core.domain.image.Lut
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import memix.core.ui.generated.resources.Res
 
 /**
@@ -17,6 +19,11 @@ internal class LutLibrary(private val logger: Logger?) {
     @kotlin.concurrent.Volatile
     private var tables: Map<String, Lut> = emptyMap()
 
+    private val loading = Mutex()
+
+    /** Whether filter [filterId]'s table is loaded, so a frame can draw it at once. */
+    fun isLoaded(filterId: String): Boolean = filterId in tables
+
     /** The table of filter [filterId], or null when it isn't loaded (or this build has no such filter: a newer build's draft). */
     fun tableOf(filterId: String): Lut? = tables[filterId]
 
@@ -26,7 +33,8 @@ internal class LutLibrary(private val logger: Logger?) {
             if (id in tables) continue
             try {
                 val lut = Lut(Res.readBytes("files/filters/$id.lut"))
-                tables = tables + (id to lut)
+                // Two loads at once must not each copy the old map and drop the other's table.
+                loading.withLock { tables = tables + (id to lut) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

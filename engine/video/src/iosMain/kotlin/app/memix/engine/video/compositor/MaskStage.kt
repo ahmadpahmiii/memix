@@ -10,6 +10,7 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.CoreImage.CIImage
+import platform.CoreImage.CIVector
 
 /**
  * A clip's shape mask (P4-03b; spec docs/ux/specs/P4-03b-shape-masks-and-blend.md): the picture is kept and its alpha is multiplied by the shape's, one for
@@ -48,7 +49,7 @@ internal class MaskStage(private val once: OnceLog) {
             lastBoxHeight = boxHeight
             arguments = argumentsOf(mask, widthPx, heightPx, boxWidth, boxHeight)
         }
-        return kernel.applied(picture.extent(), 0.0, picture, *arguments) ?: picture
+        return kernel.applied(once, "mask", picture.extent(), 0.0, picture, *arguments) ?: picture
     }
 
     // MaskEffect.updateUniforms: the numbers are fractions of the box, the kernel works in pixels of the picture with the box centred in it.
@@ -78,7 +79,7 @@ internal class MaskStage(private val once: OnceLog) {
             vector2(centerX.toFloat(), centerY.toFloat()),
             vector2(halfX.toFloat(), halfY.toFloat()),
             vector2(cos(radians).toFloat(), sin(radians).toFloat()),
-            shapeId(mask.shape),
+            shapeWeights(mask.shape),
             cornerRadius.toFloat(),
             edgeWidth.toFloat(),
             if (mask.invert) 1f else 0f,
@@ -86,12 +87,12 @@ internal class MaskStage(private val once: OnceLog) {
         )
     }
 
-    // The ids the kernel branches on (the same as MaskEffect's).
-    private fun shapeId(shape: MaskShape): Float = when (shape) {
-        MaskShape.RECTANGLE -> 0f
-        MaskShape.CIRCLE -> 1f
-        MaskShape.LINEAR -> 2f
-        MaskShape.MIRROR -> 3f
+    // One-hot weights over (rectangle, circle, linear, mirror): the kernel computes every distance and takes the one that is 1, as it can't branch on an argument.
+    private fun shapeWeights(shape: MaskShape): CIVector = when (shape) {
+        MaskShape.RECTANGLE -> vector4(1f, 0f, 0f, 0f)
+        MaskShape.CIRCLE -> vector4(0f, 1f, 0f, 0f)
+        MaskShape.LINEAR -> vector4(0f, 0f, 1f, 0f)
+        MaskShape.MIRROR -> vector4(0f, 0f, 0f, 1f)
     }
 
     private companion object {

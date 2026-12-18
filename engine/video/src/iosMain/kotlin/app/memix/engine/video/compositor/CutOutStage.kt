@@ -75,7 +75,7 @@ internal class CutOutStage(private val source: CutOutMaskSource, private val liv
         }
         // The field is scaled to the picture first (linear, like the GPU's sampler on Android), so both samplers share one coordinate space.
         val scaled = cut.imageByApplyingTransform(CGAffineTransformMakeScale(widthPx / fieldWidth, heightPx / fieldHeight)).imageByClampingToExtent()
-        return kernel.applied(picture.extent(), 0.0, picture, scaled, rampOf(settings, fieldWidth, fieldHeight)) ?: picture
+        return kernel.applied(once, "cutOut", picture.extent(), 0.0, picture, scaled, rampOf(settings, fieldWidth, fieldHeight)) ?: picture
     }
 
     fun clear() {

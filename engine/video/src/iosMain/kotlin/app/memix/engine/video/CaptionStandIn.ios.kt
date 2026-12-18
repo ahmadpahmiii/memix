@@ -29,9 +29,9 @@ import org.jetbrains.skia.ImageInfo
 
 /**
  * The editor's stand-in for the caption being typed or moved (spec P1-10 → Live editing), drawn with the same Core Text layout and painter as the compositor, so the
- * words and their box, shadow and outline are what the export draws. The picture is made off the main thread when the words, the style or the canvas change (a
- * keystroke), kept while the next one is made, and only moved while a finger drags (`transform` is read in the draw phase). It is made at twice the canvas
- * pixels, which is sharp on the stage up to a caption scale of about 2.
+ * words and their box, shadow and outline are what the export draws. The picture is made off the main thread (after the fonts are loaded, which is why nothing
+ * else keys it) when the words, the style or the canvas change, kept while the next one is made, and only moved while a finger drags (`transform` is read in the
+ * draw phase). It is made at twice the canvas pixels, which stays sharp on the stage up to a caption scale of about 2.
  */
 @Composable
 actual fun CaptionStandIn(
@@ -46,7 +46,7 @@ actual fun CaptionStandIn(
     // Every measurer this engine binds is its Core Text one.
     val typefaces = (measurer as? CoreTextCaptionMeasurer)?.typefaces ?: return
     val standIn by produceState<StandInPicture?>(null, typefaces, text, style, canvasWidthPx, canvasHeightPx) {
-        value = withContext(Dispatchers.Default) { StandInPicture.make(text, style, canvasWidthPx, canvasHeightPx, typefaces) } ?: value
+        value = withContext(Dispatchers.Default) { typefaces.prepare(); StandInPicture.make(text, style, canvasWidthPx, canvasHeightPx, typefaces) } ?: value
     }
     Spacer(
         modifier.clipToBounds().drawBehind {

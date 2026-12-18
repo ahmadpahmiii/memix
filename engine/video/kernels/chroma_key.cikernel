@@ -1,0 +1,15 @@
+// The green screen (P4-04): ChromaKeyEffect's fragment shader line by line. BT.601 full-range chroma, smoothstep, spill along the key.
+kernel vec4 memixChromaKey(__sample s, vec2 keyChroma, vec2 keyDirection, vec2 toleranceAndFeather)
+{
+  vec4 src = unpremultiply(s);
+  vec2 chroma = vec2(
+      -0.168736 * src.r - 0.331264 * src.g + 0.5 * src.b,
+      0.5 * src.r - 0.418688 * src.g - 0.081312 * src.b);
+  float keyAlpha = smoothstep(toleranceAndFeather.x, toleranceAndFeather.x + toleranceAndFeather.y, distance(chroma, keyChroma));
+  float along = dot(chroma, keyDirection);
+  float share = mix(1.0, @SPILL_REDUCTION@, min(keyAlpha / @BLEED_GUARD_ALPHA@, 1.0)) * (1.0 - keyAlpha);
+  chroma = chroma - keyDirection * (max(along, 0.0) * share);
+  float luma = 0.299 * src.r + 0.587 * src.g + 0.114 * src.b;
+  vec3 rgb = vec3(luma + 1.402 * chroma.y, luma - 0.344136 * chroma.x - 0.714136 * chroma.y, luma + 1.772 * chroma.x);
+  return premultiply(vec4(clamp(rgb, 0.0, 1.0), src.a * keyAlpha));
+}

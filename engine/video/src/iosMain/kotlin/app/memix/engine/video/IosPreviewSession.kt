@@ -22,6 +22,7 @@ import app.memix.core.model.project.VideoTimeline
 import app.memix.engine.video.compositor.CompositorAssets
 import app.memix.engine.video.compositor.CompositorFraming
 import app.memix.engine.video.compositor.LiveClipCutOuts
+import app.memix.engine.video.compositor.LiveHidden
 import app.memix.engine.video.compositor.LiveClipKey
 import app.memix.engine.video.compositor.LiveClipLooks
 import app.memix.engine.video.compositor.LiveClipMask
@@ -318,7 +319,7 @@ internal class IosPreviewSession(
         if (closed) return
         // Showing it again on a frame an update is about to replace would flash the old picture: leave the flag set, the new composition's arrival clears it.
         if (itemId == null && mutablePlayback.value.isCatchingUp) return
-        live.hiddenOverlayId = itemId
+        live.hiddenOverlay = itemId?.let { LiveHidden(it) }
         redrawWhenPaused()
     }
 
@@ -405,7 +406,9 @@ internal class IosPreviewSession(
 
     override fun hideCaption(itemId: String?) {
         if (closed) return
-        live.hiddenCaptionId = itemId
+        // Showing it again on a frame an update is about to replace would flash the old caption: leave the flag set, the new composition's arrival clears it.
+        if (itemId == null && mutablePlayback.value.isCatchingUp) return
+        live.hiddenCaption = itemId?.let { LiveHidden(it) }
         redrawWhenPaused()
     }
 
@@ -432,6 +435,8 @@ internal class IosPreviewSession(
     override fun previewLook(itemId: String, look: ClipLook) {
         if (closed) return
         live.looks = LiveClipLooks(live.looks?.byItem.orEmpty() + (itemId to look))
+        val filterId = look.filter?.id
+        if (filterId == null || assets.luts.isLoaded(filterId)) return redrawWhenPaused()
         scope.launch {
             withContext(Dispatchers.Default) { assets.prepare(look) }
             if (!closed) redrawWhenPaused()
@@ -547,6 +552,7 @@ internal class IosPreviewSession(
         shownFraming = built.framing
         previousFraming?.close()
         shownPlan = plan
+        // Safe only because the editor's stand-in (or finger) outlives the edit: the live values are let go here, once the rebuilt composition is on screen, never before.
         staleGestures?.let { live.clearIfUnchanged(it) }
         staleGestures = null
         val atUs = mutablePosition.value.coerceIn(0L, built.durationUs)

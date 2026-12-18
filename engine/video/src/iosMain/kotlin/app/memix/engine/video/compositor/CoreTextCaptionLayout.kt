@@ -6,6 +6,7 @@ import app.memix.core.model.project.CaptionCatalog
 import app.memix.core.model.project.CaptionLook
 import app.memix.core.model.project.CaptionStyle
 import kotlin.math.ceil
+import kotlin.math.max
 import kotlin.math.min
 import kotlinx.cinterop.DoubleVar
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -14,11 +15,16 @@ import kotlinx.cinterop.cValue
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.useContents
 import kotlinx.cinterop.value
 import platform.CoreFoundation.CFAttributedStringCreateMutable
 import platform.CoreFoundation.CFAttributedStringReplaceString
 import platform.CoreFoundation.CFAttributedStringSetAttribute
 import platform.CoreFoundation.CFRange
+import platform.CoreText.CTFontGetAscent
+import platform.CoreText.CTFontGetBoundingBox
+import platform.CoreText.CTFontGetDescent
+import platform.CoreText.CTFontRef
 import platform.CoreText.CTLineDraw
 import platform.CoreText.CTLineGetTypographicBounds
 import platform.CoreText.CTLineRef
@@ -82,7 +88,8 @@ internal class CoreTextCaptionLayout private constructor(
                 CFAttributedStringReplaceString(attributed, range(0, 0), cfText)
                 CFAttributedStringSetAttribute(attributed, range(0, text.length), kCTFontAttributeName, base)
                 if (devanagari != null) devanagariRuns(text).forEach { (start, length) -> CFAttributedStringSetAttribute(attributed, range(start, length), kCTFontAttributeName, devanagari) }
-                return typeset(attributed, text.length, style, emPx, wrapWidthPx, look)
+                val pads = paddingOf(base)
+                return typeset(attributed, text.length, style, emPx, wrapWidthPx, look, pads.first, pads.second)
             } finally {
                 attributed.releaseIfSet()
                 cfText.releaseIfSet()
@@ -91,11 +98,20 @@ internal class CoreTextCaptionLayout private constructor(
             }
         }
 
-        private fun typeset(attributed: kotlinx.cinterop.CPointer<cnames.structs.__CFAttributedString>?, length: Int, style: CaptionStyle, emPx: Float, wrapWidthPx: Double, look: CaptionLook): CoreTextCaptionLayout? {
+        private fun typeset(
+            attributed: kotlinx.cinterop.CPointer<cnames.structs.__CFAttributedString>?,
+            length: Int,
+            style: CaptionStyle,
+            emPx: Float,
+            wrapWidthPx: Double,
+            look: CaptionLook,
+            padTop: Double,
+            padBottom: Double,
+        ): CoreTextCaptionLayout? {
             val typesetter = CTTypesetterCreateWithAttributedString(attributed) ?: return null
             val lines = ArrayList<Line>()
             var start = 0
-            var top = 0.0
+            var top = padTop
             while (start < length) {
                 val count = CTTypesetterSuggestLineBreak(typesetter, start.toLong(), wrapWidthPx).toInt().coerceAtLeast(1)
                 val ref = CTTypesetterCreateLine(typesetter, range(start, min(count, length - start))) ?: break
@@ -106,7 +122,18 @@ internal class CoreTextCaptionLayout private constructor(
             }
             typesetter.releaseIfSet()
             if (lines.isEmpty()) return null
-            return CoreTextCaptionLayout(style, emPx, lines, lines.maxOf { it.widthPx }.toFloat(), top.toFloat(), look)
+            return CoreTextCaptionLayout(style, emPx, lines, lines.maxOf { it.widthPx }.toFloat(), (top + padBottom).toFloat(), look)
+        }
+
+        // Android's `setIncludePad(true)` makes the first line start at the font's `top` and the last end at its `bottom` (the bounding box), which can lie past
+        // ascent and descent. Core Text has no such numbers; the font's bounding box gives the same: (above the first line, below the last).
+        private fun paddingOf(font: CTFontRef?): Pair<Double, Double> {
+            val ascent = CTFontGetAscent(font)
+            val descent = CTFontGetDescent(font)
+            val box = CTFontGetBoundingBox(font)
+            val top = box.useContents { origin.y + size.height }
+            val bottom = box.useContents { -origin.y }
+            return max(0.0, top - ascent) to max(0.0, bottom - descent)
         }
 
         // The line's width (trailing spaces included, as StaticLayout.getLineWidth) and its height from ascent and descent.

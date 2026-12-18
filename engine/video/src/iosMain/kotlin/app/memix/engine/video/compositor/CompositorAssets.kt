@@ -17,6 +17,8 @@ internal class CompositorAssets(fonts: CaptionFontSource, logger: Logger, val cu
     suspend fun prepare(plan: CompositionPlan) {
         if (plan.captions.isNotEmpty()) typefaces.prepare()
         luts.load(plan.looks.values.mapNotNull { it.filter?.id }.distinct())
+        // The kernels parse their source on first use: do it here, not on the first frame.
+        PictureKernels.prepare(plan.chromaKeys.isNotEmpty(), plan.looks.isNotEmpty(), plan.masks.isNotEmpty())
     }
 
     /** Loads the table of [look]'s filter, for the filter strip choosing one the composition wasn't built with. */

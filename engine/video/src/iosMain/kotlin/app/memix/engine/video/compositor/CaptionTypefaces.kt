@@ -38,13 +38,18 @@ internal class CaptionTypefaces(private val source: CaptionFontSource, private v
     @kotlin.concurrent.Volatile
     private var byFile: Map<String, Loaded> = emptyMap()
 
+    // Set after one try, whatever came of it: a full failure isn't retried on every call (the system face draws instead).
+    @kotlin.concurrent.Volatile
+    private var attempted = false
+
     /** Reads the bundled caption fonts once; later calls return at once. */
     suspend fun prepare() {
-        if (byFile.isNotEmpty()) return
+        if (attempted) return
         loading.withLock {
-            if (byFile.isNotEmpty()) return
+            if (attempted) return
             val files = CaptionCatalog.fonts.flatMap { listOfNotNull(it.fileName, it.devanagariFallbackFileName) }.distinct()
             byFile = files.mapNotNull { file -> load(file)?.let { file to it } }.toMap()
+            attempted = true
         }
     }
 

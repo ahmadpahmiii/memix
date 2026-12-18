@@ -86,8 +86,10 @@ internal class FrameRenderer(
         (segment.main as? MainFill.Still)?.let { stillPhoto(it.clip) }
         for (overlay in segment.overlays) if (overlay.trackId == null) overlay.clip.source.cachedCopyPath?.let { photos.photo(it, max(frame.widthPx, frame.heightPx)) }
         (plan.background as? PlanBackground.Image)?.source?.cachedCopyPath?.let { photos.cover(it, frame) }
-        captions.prepare(plan.captions, segment.startUs, segment.endUs)
     }
+
+    /** Makes the first captions (as many as the cache holds): called on the building thread, not the render queue. */
+    fun prepareCaptions() = captions.prepareFirst(plan.captions)
 
     fun clear() {
         photos.clear()
@@ -245,7 +247,7 @@ internal class FrameRenderer(
 
     private fun drawOverlay(request: AVAsynchronousVideoCompositionRequest, draw: OverlayDraw, timeUs: Long): CIImage? {
         val clip = draw.clip
-        if (live?.hiddenOverlayId == clip.itemId) return null
+        if (live?.hiddenOverlay?.itemId == clip.itemId) return null
         val placement = overlayPlacementOf(draw, timeUs)
         if (placement.alpha <= 0f) return null
         val trackId = draw.trackId

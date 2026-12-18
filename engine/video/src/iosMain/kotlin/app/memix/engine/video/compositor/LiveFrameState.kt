@@ -12,6 +12,9 @@ internal class LiveOpacity(val itemId: String, val opacity: Float)
 /** A main clip's framing while a finger or a held Position arrow moves it (P4-16). */
 internal class LiveClipFraming(val itemId: String, val framing: Transform)
 
+/** The id of an item the editor's stand-in draws instead, as one object so a committed edit can tell its own hiding from a newer one by identity. */
+internal class LiveHidden(val itemId: String)
+
 /** A green screen a slider is moving, for the clip [itemId] (the twin of Android's `LiveChromaKey`). */
 internal class LiveClipKey(val itemId: String, val key: ChromaKey)
 
@@ -32,7 +35,7 @@ internal class LiveClipCutOuts(val byItem: Map<String, VideoCutOut>)
 internal class LiveFrameState {
     /** The overlay under a finger: drawn at alpha 0 (the editor draws a stand-in instead). */
     @kotlin.concurrent.Volatile
-    var hiddenOverlayId: String? = null
+    var hiddenOverlay: LiveHidden? = null
 
     @kotlin.concurrent.Volatile
     var opacity: LiveOpacity? = null
@@ -42,7 +45,7 @@ internal class LiveFrameState {
 
     /** The caption the editor's stand-in draws instead (typed or moved): the compositor leaves it out. */
     @kotlin.concurrent.Volatile
-    var hiddenCaptionId: String? = null
+    var hiddenCaption: LiveHidden? = null
 
     @kotlin.concurrent.Volatile
     var key: LiveClipKey? = null
@@ -58,27 +61,27 @@ internal class LiveFrameState {
 
     /** What the gestures hold now, taken when an edit is committed. */
     class Snapshot(
-        val hiddenOverlayId: String?,
+        val hiddenOverlay: LiveHidden?,
         val opacity: LiveOpacity?,
         val framing: LiveClipFraming?,
-        val hiddenCaptionId: String?,
+        val hiddenCaption: LiveHidden?,
         val key: LiveClipKey?,
         val mask: LiveClipMask?,
         val looks: LiveClipLooks?,
         val cutOuts: LiveClipCutOuts?,
     )
 
-    fun snapshot() = Snapshot(hiddenOverlayId, opacity, framing, hiddenCaptionId, key, mask, looks, cutOuts)
+    fun snapshot() = Snapshot(hiddenOverlay, opacity, framing, hiddenCaption, key, mask, looks, cutOuts)
 
     /**
      * Lets go of what a committed edit replaced (the rebuilt composition draws the project's own values), once that composition is shown: only the values that
      * are still the ones [taken], so a gesture that began meanwhile carries on.
      */
     fun clearIfUnchanged(taken: Snapshot) {
-        if (hiddenOverlayId == taken.hiddenOverlayId) hiddenOverlayId = null
+        if (hiddenOverlay === taken.hiddenOverlay) hiddenOverlay = null
         if (opacity === taken.opacity) opacity = null
         if (framing === taken.framing) framing = null
-        if (hiddenCaptionId == taken.hiddenCaptionId) hiddenCaptionId = null
+        if (hiddenCaption === taken.hiddenCaption) hiddenCaption = null
         if (key === taken.key) key = null
         if (mask === taken.mask) mask = null
         if (looks === taken.looks) looks = null

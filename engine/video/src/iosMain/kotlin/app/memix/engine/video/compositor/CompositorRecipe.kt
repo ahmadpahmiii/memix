@@ -27,6 +27,9 @@ internal class CompositorRecipe(plan: CompositionPlan, val frame: PixelSize, liv
         requests += 1
     }
 
+    /** Makes the first captions on the calling (building) thread, off the render queue. */
+    fun prepareCaptions() = renderer.prepareCaptions()
+
     /** Decodes the photos of the first stretch ahead of the first request, on the render queue (the caches belong to it). */
     fun prefetch(first: FrameSegment) = CompositorQueue.run { renderer.prefetch(first) }
 

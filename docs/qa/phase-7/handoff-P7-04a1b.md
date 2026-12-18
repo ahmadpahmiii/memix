@@ -48,3 +48,15 @@ Hand checks 11 to 20 in `docs/qa/phase-7/engineer-hand-checks.md` (P7-04a1b sect
 6. **`CaptionStandIn`:** Skia's `Image.makeRaster` bytes order (RGBA premultiplied, as Core Graphics wrote them) and the transform order.
 7. **Time Profiler (19):** under 16 ms with a caption, a look and a key at 1080p.
 8. **Cut-out field orientation** (a grey `CGImage`'s first row is the top): only P7-07a can show it.
+
+## Review fixes (second pass)
+
+- The colour kernels (key, look colour) are now applied with their input picture; every `applied` helper logs once when Core Image returns nothing.
+- No kernel branches on an argument: the mask uses one-hot shape weights, the look's second pass is three kernels (sharpen, vignette, both), cached by size and variant with refusals kept.
+- Kernel sources are files in `engine/video/kernels/*.cikernel`; `GenerateKernelSourcesTask` makes `KernelSources` for iosMain; CI's `ios` job runs `swift ci/check-kernels.swift engine/video/kernels` before the link (stage 1 only, no render compare).
+- Also: LUT loads locked and `isLoaded`; 4 cubes by filter and intensity in one array; the colour kernel is skipped for a filter-only look and the cube at 0%; first captions made at build time off the render queue (cache behind a lock); look-ahead only when a caption was newly made; repaint hysteresis; `includePad` from the font's bounding box; `hideCaption(null)` waits while catching up; kernels touched in `CompositorAssets.prepare`; hidden ids compared by identity; the stand-in awaits the fonts; fonts aren't retried after a full failure; whole-pixel placement when unturned.
+- Sharpen still blurs unpremultiplied colour, as Android's shader does (blurring premultiplied colour would not match at soft edges).
+
+## Note for P7-07a
+
+`CutOutMaskSource.maskAt` is called on the render queue for up to 2 x steady radius + 1 frames each frame: it must be a memory lookup (decode ahead, keep the last 12 masks as Android's reader does), with a prefetch hook for the frames around the playhead and a release hook when the composition closes. `CutOutStage.fieldOf` allocates its arrays per new frame: reuse the buffers (as Android's `CutOutRefiner`) when the source exists.

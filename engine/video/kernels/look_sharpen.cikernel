@@ -1,0 +1,10 @@
+// The look's second pass (P4-07), sharpen only: the unsharp mask with VideoLookMath's separable kernel in merged taps. @TAPS@ is the tap reads, made by Kotlin.
+kernel vec4 memixLookSharpen(sampler image, float amount)
+{
+  vec2 pos = destCoord();
+  vec4 src = unpremultiply(sample(image, samplerCoord(image)));
+  vec3 blur = vec3(0.0);
+@TAPS@
+  vec3 c = clamp(src.rgb + amount * (src.rgb - blur), 0.0, 1.0);
+  return premultiply(vec4(c, src.a));
+}

@@ -1,0 +1,20 @@
+// A shape mask (P4-03b): MaskEffect's fragment shader. All four signed distances are computed and the shape is picked by a one-hot weight vector, because Core Image
+// Kernel Language takes flow control only on values known when the kernel is compiled, not on arguments.
+kernel vec4 memixMask(sampler image, vec2 center, vec2 halfSize, vec2 turn, vec4 shapeWeights, float cornerRadius, float edgeWidth, float invert, float heightPx)
+{
+  vec4 src = sample(image, samplerCoord(image));
+  vec2 pos = destCoord();
+  vec2 d = vec2(pos.x, heightPx - pos.y) - center;
+  vec2 local = vec2(turn.x * d.x + turn.y * d.y, -turn.y * d.x + turn.x * d.y);
+  float across = turn.y * d.x - turn.x * d.y;
+  vec2 safeHalf = max(halfSize, vec2(0.001));
+  vec2 q = abs(local) - (halfSize - cornerRadius);
+  float sdRect = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - cornerRadius;
+  float sdCircle = (length(local / safeHalf) - 1.0) * min(safeHalf.x, safeHalf.y);
+  float sdLine = -across;
+  float sdMirror = abs(across) - halfSize.x;
+  float sd = dot(shapeWeights, vec4(sdRect, sdCircle, sdLine, sdMirror));
+  float inside = 1.0 - smoothstep(-edgeWidth * 0.5, edgeWidth * 0.5, sd);
+  float keep = mix(inside, 1.0 - inside, invert);
+  return src * keep;
+}

@@ -55,6 +55,7 @@ internal class CompositorFraming private constructor(
         composition.setColorPrimaries(AVVideoColorPrimaries_ITU_R_709_2)
         composition.setColorTransferFunction(AVVideoTransferFunction_ITU_R_709_2)
         composition.setColorYCbCrMatrix(AVVideoYCbCrMatrix_ITU_R_709_2)
+        recipe.prepareCaptions()
         segments.firstOrNull()?.let(recipe::prefetch)
         return VideoFraming(composition, recipe::close)
     }
