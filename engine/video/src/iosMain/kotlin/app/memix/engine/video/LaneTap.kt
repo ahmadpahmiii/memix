@@ -11,6 +11,8 @@ import kotlinx.cinterop.COpaquePointerVar
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.FloatVar
+import kotlinx.cinterop.IntVar
+import kotlinx.cinterop.LongVar
 import kotlinx.cinterop.ShortVar
 import kotlinx.cinterop.StableRef
 import kotlinx.cinterop.UIntVar
@@ -115,6 +117,8 @@ internal class LaneTapState(private val items: List<LaneItem>) {
     }
 
     fun dispose() {
+        // Nothing may touch the arrays below until the next prepare.
+        supported = false
         timeRange?.let { nativeHeap.free(it) }
         timeRange = null
         chains = emptyArray()
@@ -151,11 +155,15 @@ internal class LaneTapState(private val items: List<LaneItem>) {
         if (from < count) chunk.fill(0f, from * channelCount, count * channelCount)
     }
 
+    // The start of a CMTimeRange is a CMTime: an Int64 value at byte 0, an Int32 timescale at 8 and UInt32 flags at 12 (bit 0: valid). Read by address, so the
+    // callback creates no struct wrapper.
     private fun blockStartFrame(): Long {
-        val range = timeRange?.pointed ?: return expectedNextFrame
-        val start = range.start
-        if (start.timescale <= 0) return expectedNextFrame
-        val reported = start.value * sampleRate / start.timescale
+        val range = timeRange ?: return expectedNextFrame
+        val value = range.reinterpret<LongVar>()[0]
+        val timescale = range.reinterpret<IntVar>()[TIMESCALE_INDEX]
+        val valid = range.reinterpret<UIntVar>()[FLAGS_INDEX] and VALID_FLAG != 0u
+        if (!valid || timescale <= 0) return expectedNextFrame
+        val reported = value * sampleRate / timescale
         return if (abs(reported - expectedNextFrame) <= CONTINUITY_FRAMES) expectedNextFrame else reported
     }
 
@@ -218,6 +226,9 @@ internal class LaneTapState(private val items: List<LaneItem>) {
         const val SHORT_SCALE = 32768f
         const val CONTINUITY_FRAMES = 64L
         const val MICROS_PER_SECOND = 1_000_000L
+        const val TIMESCALE_INDEX = 2
+        const val FLAGS_INDEX = 3
+        const val VALID_FLAG = 1u
         const val BUFFER_LIST_HEADER_BYTES = 8
         const val AUDIO_BUFFER_BYTES = 16
         const val DATA_POINTER_OFFSET = 8
@@ -300,7 +311,12 @@ private fun onTapProcess(
         framesOut?.set(0, 0L)
         return
     }
-    state.process(list, framesOut[0].toInt())
+    // An exception must never leave a C callback (it would end the app): the sound goes on as the source made it.
+    try {
+        state.process(list, framesOut[0].toInt())
+    } catch (e: Exception) {
+        return
+    }
 }
 
 private fun stateOf(tap: MTAudioProcessingTapRef?): LaneTapState? = MTAudioProcessingTapGetStorage(tap)?.asStableRef<LaneTapState>()?.get()

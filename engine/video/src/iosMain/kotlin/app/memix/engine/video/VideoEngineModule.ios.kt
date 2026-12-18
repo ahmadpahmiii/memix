@@ -1,13 +1,9 @@
 package app.memix.engine.video
 
-import app.memix.core.domain.AppError
 import app.memix.core.domain.Logger
 import app.memix.core.domain.Outcome
-import app.memix.core.domain.mysound.MySoundFailure
-import app.memix.core.domain.mysound.MySoundSource
-import app.memix.core.domain.mysound.SoundConversion
 import app.memix.core.domain.mysound.SoundImporter
-import app.memix.core.domain.mysound.SoundProbe
+import app.memix.core.domain.sound.MediaVolume
 import app.memix.core.domain.sound.SoundPlayer
 import app.memix.core.domain.template.TemplatePreviewPlayers
 import app.memix.core.domain.text.CaptionBlockSize
@@ -20,13 +16,10 @@ import app.memix.core.domain.video.PreviewSession
 import app.memix.core.domain.video.ResultPlayer
 import app.memix.core.domain.video.ThumbnailReader
 import app.memix.core.domain.video.VideoEngine
-import app.memix.core.domain.voiceover.VoiceOpening
 import app.memix.core.domain.voiceover.VoiceRecorder
-import app.memix.core.domain.voiceover.VoiceRoute
 import app.memix.core.model.project.CaptionCatalog
 import app.memix.core.model.project.CaptionLook
 import app.memix.core.model.project.CaptionStyle
-import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
@@ -41,28 +34,15 @@ actual val videoEngineModule = module {
     // The mark's font comes from the caption fonts the composition root reads from the design system's resources (CaptionFontSource).
     single { IosWatermark(get(), get()) }
     single { IosExporter(get(), get(), get(), get(), get()) }
-    single<VideoEngine> { IosVideoEngine(get(), get(), get()) }
+    single<VideoEngine> { IosVideoEngine(get(), get(), get(), IosPeaksReader(get())) }
     single<CaptionMeasurer> { EstimatedCaptionMeasurer }
-    single<SoundImporter> { UnavailableSoundImporter }
+    single<SoundImporter> { IosSoundImporter(get()) }
+    // One module owns the audio session, so the volume read lives here and not in :platform:services (P7-06a).
+    single<MediaVolume> { IosMediaVolume() }
     single<TemplatePreviewPlayers> { IosTemplatePreviewPlayers(get()) }
-    single<VoiceRecorder> { UnavailableVoiceRecorder }
+    single<VoiceRecorder> { IosVoiceRecorder(get()) }
     // TODO(P7-04): draw photo text layers with the same Core Text layout; nothing draws captions on iOS until then.
     single<SceneCaptions> { NoSceneCaptions }
-}
-
-// TODO(P7-06a): AVAudioEngine input tap into an AAC AVAssetWriter, timestamped with the same monotonic clock as the AVPlayer's. Until then recording says it failed.
-private object UnavailableVoiceRecorder : VoiceRecorder {
-    override fun route() = VoiceRoute.PHONE_SPEAKER
-
-    override suspend fun open(destination: String) = VoiceOpening.Failed
-}
-
-// TODO(P7-06a): AVAssetExportSession with the Apple M4A preset reads the pick and writes the .m4a (P3-07). Until then every import says the file is not supported.
-private object UnavailableSoundImporter : SoundImporter {
-    override suspend fun probe(origin: MediaOrigin, source: MySoundSource) = SoundProbe(null, null, null, MySoundFailure.UNSUPPORTED)
-
-    override suspend fun convert(origin: MediaOrigin, destination: String, onProgress: (Float) -> Unit) =
-        SoundConversion.Failed(MySoundFailure.UNSUPPORTED)
 }
 
 // TODO(P7-04): measure with Core Text and the bundled fonts, the same rules as Android's AndroidCaptionRenderer. Until
@@ -88,15 +68,12 @@ private object EstimatedCaptionMeasurer : CaptionMeasurer {
     private const val LINE_HEIGHT = 1.2f
 }
 
-// TODO(P7-06a): render AudioEffects from the same spec in AVAudioMix and the composition: fades as volume ramps, speed with scaleTimeRange,
-// pitch with AVAudioUnitTimePitch (offline for the export), in the order of AudioEffectsCatalog.CHAIN_ORDER. Until then no sound plays on iOS at all.
-// TODO(P7-06): the P3-09b stages read the same specs (VoiceRecipes, AudioEffects.bassFilter and echoSpec, AudioEffectsCatalog.distortionGain):
-// the pure kernels in engine/video/commonMain/.../audio (BiquadFilter, SoftClip, RingModulator, EchoLine, PeakLimiter) are shared Kotlin, to be
-// run in an AVAudioEngine tap or an offline render; the echo's tail (AudioEffects.tailUs, planned as SoundClip.tailUs) extends the item with silence.
+// The sound is mixed by the AVAudioMix of the composition both the preview and the export build (P7-06a, TECHNICAL_DESIGN -> iOS audio).
 private class IosVideoEngine(
     private val logger: Logger,
     private val exporter: IosExporter,
     private val reversedCopies: IosReversedCopies,
+    private val peaks: IosPeaksReader,
 ) : VideoEngine {
     init {
         // The engine is made on the main thread; this makes the app-state observers there too, before a background worker first reads the state.
@@ -117,8 +94,8 @@ private class IosVideoEngine(
     // P7-03c: AVAssetImageGenerator frames and ImageIO photos, one square JPEG tile each (TECHNICAL_DESIGN -> Video engine, iOS).
     override fun openThumbnails(): ThumbnailReader = IosThumbnailReader(logger)
 
-    // TODO(P7-06a): decode the sound with AVAssetReader into the same peaks (AudioPeaks, 100 a second). Until then no waveform shows.
-    override suspend fun waveform(source: MediaRef): Outcome<AudioPeaks> = Outcome.Failure(AppError.Unexpected(UnsupportedOperationException("no waveform on iOS yet")))
+    // P7-06a: AVAssetReader decode into the same 100 peaks a second as Android (PeakAccumulator is shared), cached under Caches/waveforms.
+    override suspend fun waveform(source: MediaRef): Outcome<AudioPeaks> = peaks.read(source)
 
     override fun openSoundPlayer(): SoundPlayer = IosSoundPlayer(logger)
 
