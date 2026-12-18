@@ -103,15 +103,13 @@ internal class MemixCompositor : NSObject(), AVVideoCompositingProtocol {
         cfKey(kCVPixelBufferMetalCompatibilityKey) to true,
         cfKey(kCVPixelBufferIOSurfacePropertiesKey) to emptyMap<Any?, Any?>(),
     )
-
-    private companion object {
-        const val ERROR_DOMAIN = "app.memix.compositor"
-        const val FRAMES_PER_COLLECTION = 8
-
-        // Touched on the render queue only.
-        var framesSinceCollection = 0
-    }
 }
+
+private const val ERROR_DOMAIN = "app.memix.compositor"
+private const val FRAMES_PER_COLLECTION = 8
+
+// Touched on the render queue only. (A companion of a subclass of an Objective-C class can't hold fields, so it is a file-level value.)
+private var framesSinceCollection = 0
 
 /** The class object AVFoundation instantiates for a video composition (`customVideoCompositorClass`). */
 internal fun compositorClass(): Any? = platform.objc.object_getClass(MemixCompositor())
