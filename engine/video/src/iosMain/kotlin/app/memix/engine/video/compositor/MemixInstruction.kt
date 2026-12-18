@@ -29,8 +29,7 @@ internal class MemixInstruction(val segment: FrameSegment, val recipe: Composito
 
     // No pass-through: every frame is composed.
     override fun passthroughTrackID(): Int = NO_TRACK
-
-    private companion object {
-        const val NO_TRACK = 0
-    }
 }
+
+// Not a companion constant: a companion of a subclass of an Objective-C class can't hold fields.
+private const val NO_TRACK = 0
