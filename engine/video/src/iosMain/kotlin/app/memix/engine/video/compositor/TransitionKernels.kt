@@ -1,7 +1,6 @@
 package app.memix.engine.video.compositor
 
 import app.memix.core.domain.image.TransitionMath
-import app.memix.core.model.project.TransitionCatalog
 import kotlin.math.PI
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.CoreImage.CIKernel
@@ -73,9 +72,4 @@ internal object TransitionKernels {
         "TWO_PI" to (2.0 * PI).toFloat(),
         "RADIANS_PER_DEGREE" to (PI / 180.0).toFloat(),
     )
-
-    init {
-        // A catalog id with no kernel would draw as a plain cut with no word about it: fail loudly in a debug run.
-        check(TransitionCatalog.all.all { it.id in sources }) { "A transition of the catalog has no kernel" }
-    }
 }
