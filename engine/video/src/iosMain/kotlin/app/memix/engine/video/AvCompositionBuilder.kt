@@ -277,7 +277,6 @@ internal class AvCompositionBuilder(
 
     private fun noteWhatIsNotDrawn() {
         if (plan.hasTransitions) notRendered += "Transitions: P7-04a2"
-        if (plan.hasEffects) notRendered += "Effects: P7-04a2"
         // Drawn since P7-04a1b: captions, keys, masks, looks. A removed background is drawn once a source supplies its masks (P7-07a).
         val cutMain = plan.mainVideo.filterIsInstance<VisualClip>().filter { it.cutOut != null }.map { it.itemId }
         val cutOverlays = plan.overlays.flatMap { it.segments }.filterIsInstance<OverlayClip>().filter { it.cutOut != null }.map { it.itemId }

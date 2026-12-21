@@ -446,8 +446,13 @@ internal class IosPreviewSession(
     // TODO(P7-07a): the cut-out clip shown alone over the transparency pattern.
     override fun showOnlyClip(itemId: String?) = unsupported("showOnlyClip", "P7-07a")
 
-    // TODO(P7-04a2): effects.
-    override fun previewEffectIntensity(itemId: String, intensity: Float) = unsupported("previewEffectIntensity", "P7-04a2")
+    // A slider moves an effect's Intensity: the next frame draws the new list, no rebuild (Android's LiveEffects). Nothing to change before a composition is shown.
+    override fun previewEffectIntensity(itemId: String, intensity: Float) {
+        if (closed) return
+        val spans = live.effectSpans ?: return
+        live.effectSpans = spans.map { if (it.itemId == itemId) it.copy(intensity = intensity) else it }
+        redrawWhenPaused()
+    }
 
     private fun unsupported(call: String, ticket: String) {
         if (loggedUnsupported.add(call)) logger.debug(TAG, "$call does nothing on iOS until $ticket")
@@ -503,8 +508,9 @@ internal class IosPreviewSession(
                 val pieces = keys.associateWith { reversedCopies.readyCopy(it) }
                 val plan = planned.plan.withReversedClips { pieces[it] }
                 assets.prepare(plan)
-                if (plan == previousPlan) {
-                    Prepared.Unchanged(keys.filterTo(HashSet()) { pieces[it] == null }, planned.plan.reversedItems())
+                // Effect items are read live by the compositor (LiveFrameState.effectSpans), so an edit of them alone is not a new composition.
+                if (previousPlan != null && plan.copy(effects = emptyList()) == previousPlan.copy(effects = emptyList())) {
+                    Prepared.Unchanged(keys.filterTo(HashSet()) { pieces[it] == null }, planned.plan.reversedItems(), plan.effects)
                 } else {
                     Prepared.Ready(plan, AvCompositionBuilder(plan, framing, liveAudio = true).build(), keys.filterTo(HashSet()) { pieces[it] == null }, planned.plan.reversedItems())
                 }
@@ -521,6 +527,7 @@ internal class IosPreviewSession(
         if (closed) return
         when (prepared) {
             is Prepared.Unchanged -> {
+                live.effectSpans = prepared.effects
                 makeMissingCopies(prepared.missingCopies, prepared.reversedItems)
                 publish {
                 // A failed build earlier leaves the old composition on screen: an equal plan means that picture is right again.
@@ -552,6 +559,7 @@ internal class IosPreviewSession(
         shownFraming = built.framing
         previousFraming?.close()
         shownPlan = plan
+        live.effectSpans = plan.effects
         // Safe only because the editor's stand-in (or finger) outlives the edit: the live values are let go here, once the rebuilt composition is on screen, never before.
         staleGestures?.let { live.clearIfUnchanged(it) }
         staleGestures = null
@@ -638,7 +646,7 @@ internal class IosPreviewSession(
     private fun publish(change: (PreviewPlayback) -> PreviewPlayback) = mutablePlayback.update(change)
 
     private sealed interface Prepared {
-        class Unchanged(val missingCopies: Set<ReversalKey>, val reversedItems: List<Pair<String, ReversalKey>>) : Prepared
+        class Unchanged(val missingCopies: Set<ReversalKey>, val reversedItems: List<Pair<String, ReversalKey>>, val effects: List<EffectSpan>) : Prepared
         class Failed(val reason: String) : Prepared
         class Ready(val plan: CompositionPlan, val built: BuiltComposition, val missingCopies: Set<ReversalKey>, val reversedItems: List<Pair<String, ReversalKey>>) : Prepared
     }

@@ -5,6 +5,7 @@ import app.memix.core.model.project.ClipLook
 import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.Transform
 import app.memix.core.model.project.VideoCutOut
+import app.memix.engine.video.EffectSpan
 
 /** An opacity a slider is moving, for the overlay or sticker [itemId] (the twin of Android's `LiveOpacity`). Immutable: one reference is swapped whole. */
 internal class LiveOpacity(val itemId: String, val opacity: Float)
@@ -58,6 +59,14 @@ internal class LiveFrameState {
 
     @kotlin.concurrent.Volatile
     var cutOuts: LiveClipCutOuts? = null
+
+    /**
+     * The effect items the compositor draws (the twin of Android's `LiveEffects`): replaced whole by an add, move, trim or Intensity change, so the next frame draws the
+     * new list with no new composition. Null until the first composition is shown: the plan's own list is drawn then. Not part of [Snapshot]: the editor's list is the
+     * newest project's, never a gesture's to give back.
+     */
+    @kotlin.concurrent.Volatile
+    var effectSpans: List<EffectSpan>? = null
 
     /** What the gestures hold now, taken when an edit is committed. */
     class Snapshot(

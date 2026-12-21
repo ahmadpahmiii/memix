@@ -158,3 +158,17 @@ The Android reference renders are in `docs/qa/references/`: `P4-03-masks`, `P4-0
 18. **Preview and export match, with all of it.** One project with a caption, a keyed overlay, a masked clip and a filtered clip: the same picture in the preview and in the exported file at three times.
 19. **Time Profiler.** A caption, a look (filter, Sharpen, Vignette) and a key together on a 1080p clip, release build: a compositor request stays under 16 ms (the kernels are made once, the cube and the caption picture are cached). If it doesn't, say which of the three costs most; the usual suspects are Sharpen's 25 reads and the look's kernel plus the cube as separate passes.
 20. **Memory.** Allocations over a 60 s preview with 10 captions and a filter strip scrubbed up and down: no growth per frame; the caption cache holds at most 16 pictures (48 MB); the CGImage and CTLine counts fall when the editor closes.
+
+### P7-04a2a: the 30 video effects (written on Linux, nothing has run; open `docs/qa/phase-7/handoff-P7-04a2a.md` first)
+
+Compare with `docs/qa/references/P4-06-effects` (540 x 960, scale an export frame to 540 wide). Start each effect item at 0:00 so the hashed frame time equals the reference's.
+
+21. **Kernels compile (first).** The log must not say "effect kernel was refused" for any effect (check by adding every effect once). CI's kernel step only checks syntax.
+22. **Every effect at 100%, 50% and 25%** against its reference at its reference time (spec P4-06 list); plus a ramp: an item with a slow envelope (slow push) at 25, 50, 75% of its length. Glitch only at its burst (800 ms); Static, Film grain, VHS noise compare the look, not the pixels, unless the item starts at 0:00.
+23. **Time-based effects frame-matched with Android** at the same timestamps (shake, wobble, bounce, flash, light pulse, sun leak, tear, glitch, static, film grain, VHS, zoom punch, slow push): export the same project on both and compare frames at 0.5, 1.0 and 1.5 s into the item; positions, bursts and the noise field must agree.
+24. **Live intensity.** Drag an effect's Intensity slider while paused and while playing: the picture follows at once, no rebuild (no black flash, no "catching up"); adding, moving or trimming an effect item does not rebuild either.
+25. **Whole frame.** An effect over a clip, a caption and a sticker: all are affected (Deep-fry fries the caption); the free export's mark stays clean. Two clips in a row under one effect item: the item covers both (there is no per-clip target).
+26. **Stacking.** Three effects at once, lane order matters (`stack-two-*` references); a fourth overlapping is refused by the editor.
+27. **Preview and export match** at three times with an effect on.
+28. **Gaussian compare.** Glow, Blur, Tilt blur and Soft focus at 100%: if Apple's blur differs visibly from the reference, the follow-up is a tap kernel.
+29. **Time Profiler.** An effect, a caption and a look together at 1080p, release build: a compositor request under 16 ms; try Glow, Blur and Deep-fry (the heaviest). No per-frame allocation growth in Allocations.

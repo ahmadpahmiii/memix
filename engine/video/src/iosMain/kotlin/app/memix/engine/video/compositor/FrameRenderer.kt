@@ -52,6 +52,7 @@ internal class FrameRenderer(
     private val masks = MaskStage(once)
     private val looks = LookStage(assets.luts, once)
     private val cutOuts = CutOutStage(assets.cutOuts, live, once)
+    private val effects = EffectStage(frame, once)
     private val captions = CaptionStage(assets.typefaces, live, PixelSize(plan.canvasWidthPx, plan.canvasHeightPx), frame)
     private val frameHeight = frame.heightPx.toDouble()
     private val canvasRect = PixelRect(0.0, 0.0, frame.widthPx.toDouble(), frame.heightPx.toDouble())
@@ -73,6 +74,8 @@ internal class FrameRenderer(
         for (overlay in segment.overlays) picture = drawOverlay(request, overlay, timeUs)?.imageByCompositingOverImage(picture) ?: picture
         picture = drawStickers(timeUs, picture)
         picture = captions.draw(plan.captions, timeUs, picture)
+        // Over the whole composed frame, captions and stickers included, under the mark (Android's effects pass).
+        picture = effects.apply(picture, live?.effectSpans ?: plan.effects, timeUs)
         return mark?.imageByCompositingOverImage(picture) ?: picture
     }
 
@@ -97,6 +100,7 @@ internal class FrameRenderer(
         captions.clear()
         looks.clear()
         cutOuts.clear()
+        effects.clear()
     }
 
     private fun black(): CIImage = solidColour(BLACK_ARGB)
