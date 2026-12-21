@@ -4,6 +4,7 @@ import app.memix.core.domain.Logger
 import app.memix.core.domain.text.CaptionFontSource
 import app.memix.core.model.project.ClipLook
 import app.memix.engine.video.CompositionPlan
+import app.memix.engine.video.OverlayClip
 import app.memix.engine.video.VisualClip
 
 /**
@@ -19,12 +20,15 @@ internal class CompositorAssets(fonts: CaptionFontSource, logger: Logger, val cu
         if (plan.captions.isNotEmpty()) typefaces.prepare()
         luts.load(plan.looks.values.mapNotNull { it.filter?.id }.distinct())
         // The kernels parse their source on first use: do it here, not on the first frame.
-        PictureKernels.prepare(plan.chromaKeys.isNotEmpty(), plan.looks.isNotEmpty(), plan.masks.isNotEmpty())
+        PictureKernels.prepare(plan.chromaKeys.isNotEmpty(), plan.looks.isNotEmpty(), plan.masks.isNotEmpty(), cutOuts = plan.hasCutOuts())
         val effectIds = plan.effects.map { it.effectId }.distinct()
         EffectKernels.prepare(effectIds)
         EffectKernels.prepareTables(effectIds)
         TransitionKernels.prepare(plan.mainVideo.filterIsInstance<VisualClip>().flatMap { clip -> clip.transitions.map { it.id } }.distinct())
     }
+
+    private fun CompositionPlan.hasCutOuts(): Boolean =
+        mainVideo.filterIsInstance<VisualClip>().any { it.cutOut != null } || overlays.any { layer -> layer.segments.filterIsInstance<OverlayClip>().any { it.cutOut != null } }
 
     /** Loads the table of [look]'s filter, for the filter strip choosing one the composition wasn't built with. */
     suspend fun prepare(look: ClipLook) = luts.load(listOfNotNull(look.filter?.id))

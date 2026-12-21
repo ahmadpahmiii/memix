@@ -47,7 +47,7 @@ private const val MIN_FILL_US = 1_000L
  * - each audio lane (meme sounds, audio, voiceover) on an audio track of its own, at its trim, speed and start.
  *
  * What it leaves out, each logged in [BuiltComposition.notRendered]: reversed clips with no copy yet (the plan swaps a reversed clip for its copy before it gets here, `IosReversedCopies`; a clip whose copy isn't made plays as black and silence),
- * and the cut of a removed background (P7-07a). A missing or unreadable file plays as black and silence.
+ * A missing or unreadable file plays as black and silence. The cut of a removed background is drawn by the compositor from the masks `:engine:segmentation` caches (P7-07a).
  *
  * The sound is mixed by an `AVAudioMix` ([BuiltAudio]): each audio track gets a tap that applies its items' volume, fades, pitch, voice, bass, distortion, echo,
  * limiter and speed-curve joins ([LaneTapState], the same kernels as Android's audio chain). An echo's or a voice's tail is real filler samples after the
@@ -94,7 +94,6 @@ internal class AvCompositionBuilder(
         val overlays = placeOverlays(overlayStills)
         val partner = placePartnerLayer()
         placeAudioLanes()
-        noteWhatIsNotDrawn()
         val endTime = CMTimeMaximum(microsToCMTime(plan.durationUs), composition.duration)
         // A cut next to a clip that plays black has no transition (Android's `withGapsFor`): the window would be drawn from two pictures and one is missing.
         val lost = windowsNextToMissing()
@@ -339,13 +338,6 @@ internal class AvCompositionBuilder(
 
     private class AudioTrackItems(val writer: AvTrackWriter) {
         val items = ArrayList<LaneItem>()
-    }
-
-    private fun noteWhatIsNotDrawn() {
-        // Drawn since P7-04a1b: captions, keys, masks, looks. A removed background is drawn once a source supplies its masks (P7-07a).
-        val cutMain = plan.mainVideo.filterIsInstance<VisualClip>().filter { it.cutOut != null }.map { it.itemId }
-        val cutOverlays = plan.overlays.flatMap { it.segments }.filterIsInstance<OverlayClip>().filter { it.cutOut != null }.map { it.itemId }
-        (cutMain + cutOverlays).forEach { notRendered += "Removed background of $it: P7-07a" }
     }
 
     /** Where in the file a clip plays from and how long, with the speed pieces that fit what the file really holds. */

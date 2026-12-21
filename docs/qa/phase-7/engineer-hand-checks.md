@@ -193,3 +193,39 @@ Compare with `docs/qa/references/P4-08-transitions` (20 transitions, `scene-a.pn
 42. **Shake and fades.** Shake: a different jitter per caption (seed is the item id), 30 slots a second, at rest in slot 0, identical on a seek and in the export. Fades: group alpha with box, shadow and outline set shows no darker overlap where they meet.
 43. **No repaint per frame.** Allocations and the caption cache with Pop, Pulse and Typewriter running for 10 s: the caption count and picture bytes stay flat after the first frame (no per-frame paint; a box with a reveal is two pictures).
 44. **Preview and export match** at three times with a transition and a caption animation, including a caption that spans the cut.
+
+## P7-07b: iOS background removal (needs P7-07a, P7-03b, P7-04b, P7-09a for the photo screen; Mac and iPhone, an Android phone beside it)
+
+Set up: build and run the `iosApp` scheme on an iPhone with iOS 17 or later (a real phone: Vision's person and foreground models don't run reliably on the Simulator), Release scheme for anything about feel or memory. Copy the same photos and clips to the Android phone; Android is the reference. References: `docs/qa/references/P2-07-cutout` (photo), `P4-13-cutout-video` and `P4-13b-cutout-video` (video). Nothing here has run yet: P7-07a was written and compiled on Linux. The photo cut-out screen also needs the photo decoder of P7-09a, so until then run the photo checks through whatever shows the segmenter's answer (the Xcode console logs `Segmented WxH: decode .. ms, model .. ms, mask .. ms`).
+
+Photos:
+
+1. **A person, a pet and an object.** Cut out one photo of each. The mask follows the subject with a soft edge, at the picture's proportions (1024 px on the long side). Compare the three with Android's cut of the same photos: the subject is the same one; the edge differs a little (different models), which is expected. A photo with a person holding a pet or an object comes out as one cut (all instances together, as ML Kit's).
+2. **No subject.** A photo of a plain wall or a landscape: the app says there is nothing to cut (`NothingFound`), no crash, no empty mask file. Try a screenshot of text too.
+3. **Turned photos.** A photo taken in portrait (EXIF turn): the mask lines up with the upright picture, not turned by 90 degrees.
+4. **Speed.** First cut after a launch and the median of five warm cuts, for a 12 MP photo; write both down against the < 1.5 s target (the first one includes Vision loading its model).
+5. **Cancel and out of memory.** Leave the screen while a cut runs: no crash, the next cut works. A 48 MP photo (ProRAW or a panorama) cuts or says it can't, never crashes.
+6. **Save as sticker.** From a cut-out, Save as sticker, then open the sticker list and place it on a dark and a light picture: the background is transparent (not black or white), the edge is soft, the file is trimmed to the subject. Compare with Android's sticker.
+7. **Refine brush.** Erase and restore a few strokes; Apply. The picture shows the strokes in the order made, as on Android; undo works.
+
+Video, people only:
+
+8. **A cut from start to finish.** On a 10 s clip with one person, tap Remove background. Progress rises from 0 to 100%, the percent shows after 1 s, the preview then shows the person over the clip's background (and "Show cut-out" over the pattern). Compare with the P4-13 reference render: same person, same frames cut.
+9. **No mask lag in playback.** Play the cut clip from the start, pause, play again, and scrub back and forth: the cut follows each frame; no frame draws whole (a flash of the background) once the cut is complete. Watch especially the first frame after a seek and the first second of playback. The Xcode console must not say `No cut for ... drawn whole` after the cut has finished.
+10. **Preview matches export.** Export the clip (1080p) and play the file: the cut matches the preview at 0:00, mid-clip and the last second, and the export's edge is no worse than the preview's (only the export has the guided step, which nudges the edge toward the picture's own colours by at most 0.3% of the shorter side: compare an edge against a busy background at three times, preview and export side by side, and against Android's export).
+11. **The Refine brush on video.** Open the Brush tab, erase a bit of person and restore a bit of background on one frame: the strokes hold in every frame of the clip (they are in the file's own picture), in the preview and in the export, as the P4-13b reference.
+12. **Edge size, Edge softness, Steady edges.** Move each slider: the preview follows without a rebuild; Steady edges at the top gives the calmest edge, and playback doesn't stall when it reads nine frames around each one (watch Time Profiler: the render queue shows no file reads and no `NSData` loads).
+13. **Show only the clip.** With the cut-out panel open (or the Show cut-out switch), the clip shows alone over the dark checkerboard: cells about 1/30 of the shorter side, dark top-left cell, the other clips, captions, stickers and sounds left out. Back to normal: the position is kept and the full picture returns. Compare the pattern with Android's.
+14. **Overlay, reversed and speed-changed clips.** Cut a person on an overlay layer, on a reversed clip and on a clip at 0.5x and at 2x: the cut stays on the person in each (the frame index follows the clip's speed and direction).
+15. **Cancel and resume.** Start a cut on a 60 s clip, cancel at about 40%: the frames cut stay, the editor says so. Start again: progress begins at about 40% (not 0) and the cut finishes; a third start finishes at once. Kill the app during a cut and start again: the same resume, no half files (`Caches/cutout/<folder>` holds only whole `*.m` files).
+16. **Pause for heat, and the background.** If the phone gets hot (several cuts in a row) the editor shows the cooling note and the cut goes on by itself. Press Home during a cut: it waits (no error), and goes on when you come back.
+17. **No person.** A clip with nobody in it: ends as "nothing found" (fewer than 10% of the frames hold a person), no crash. A person who leaves the shot for 0.2 s keeps the cut (the gap hold); for 1 s the cut goes empty and comes back with the person.
+18. **A 60 fps clip, a 24 fps clip and a portrait clip.** All three cut, and the cut is upright and lines up with the picture.
+19. **Storage and the cache.** Fill the phone nearly full and start a cut: it says there is no room (STORAGE) before writing. In Settings, Memix storage: the `cutout` cache stays under 200 MB after cutting several clips (the oldest clips go first when a new job starts).
+
+Memory and speed (Release build, Instruments):
+
+20. **Memory, 10 s and 60 s.** Allocations over a 10 s clip and a 60 s clip being cut: the live size stays flat (no climb per frame), the Kotlin collections show up as a sawtooth, not a ramp. Leaks shows no leaked `CVPixelBuffer`, `CMSampleBuffer`, `VNRequest` or `VNSequenceRequestHandler`. After the cut ends, the Vision and AVAssetReader objects go away within a few seconds (they are released by the collection the cutter asks for).
+21. **Compositor memory.** Play the cut clip for 60 s: the mask count stays at or under 64 (add a log line if needed) and the memory of `IosCutOutMasks` stays near 2 MB; a memory warning (Simulate Memory Warning) drops the masks and playback goes on.
+22. **First-mask latency and rate.** Time from tapping Remove background to the first progress percent, and the frames per second the cut runs at (frames cut in 10 s): write both down for the phone; Android's numbers are in `docs/qa/phase-6/engineer-hand-checks.md`. Playback of the finished cut must hold 30 fps (Animation Hitches).
+23. **Preview, scrub and leave.** Leave the editor while a cut runs: it stops (cancelling the collection), the cache keeps the finished frames, nothing keeps running (Instruments: no Vision work after the leave).

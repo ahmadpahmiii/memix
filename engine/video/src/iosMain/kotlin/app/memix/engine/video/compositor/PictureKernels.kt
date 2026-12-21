@@ -3,6 +3,7 @@ package app.memix.engine.video.compositor
 import app.memix.core.domain.image.ImagePipelineRules
 import app.memix.core.domain.image.SharpenTaps
 import app.memix.core.model.project.ChromaKeyCatalog
+import app.memix.core.model.project.CutOutVideoCatalog
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.CoreGraphics.CGRect
@@ -42,6 +43,22 @@ internal object PictureKernels {
 
     val cutOut: CIKernel? by lazy { general(KernelSources.CUT_OUT) }
 
+    /** The ramp and the Refine brush's strokes (the preview of a clip that has strokes). */
+    val cutOutStrokes: CIKernel? by lazy { general(KernelSources.CUT_OUT_STROKES) }
+
+    /** The export's removed background: the ramp, the strokes and the guided step, with the guide's trust ramps from the catalog (the Android shader's numbers). */
+    val cutOutGuided: CIKernel? by lazy {
+        general(
+            KernelSources.CUT_OUT_GUIDED.withTokens(
+                "GUIDE_REACH_TEXELS" to CutOutVideoCatalog.GUIDE_REACH_TEXELS,
+                "GUIDE_SPAN_FROM" to CutOutVideoCatalog.GUIDE_SPAN_FROM,
+                "GUIDE_SPAN_TO" to CutOutVideoCatalog.GUIDE_SPAN_TO,
+                "GUIDE_BAND_FROM_TEXELS" to CutOutVideoCatalog.GUIDE_BAND_FROM_TEXELS,
+                "GUIDE_BAND_TO_TEXELS" to CutOutVideoCatalog.GUIDE_BAND_TO_TEXELS,
+            ),
+        )
+    }
+
     /** Which of the look's second-pass effects a kernel does. */
     enum class Detail { SHARPEN, VIGNETTE, BOTH }
 
@@ -62,10 +79,15 @@ internal object PictureKernels {
     }
 
     /** Makes the kernels a plan needs, off the render queue, so the first frame doesn't parse source. */
-    fun prepare(keys: Boolean, looks: Boolean, masks: Boolean) {
+    fun prepare(keys: Boolean, looks: Boolean, masks: Boolean, cutOuts: Boolean = false) {
         if (keys) chromaKey
         if (looks) lookColour
         if (masks) mask
+        if (cutOuts) {
+            cutOut
+            cutOutStrokes
+            cutOutGuided
+        }
     }
 
     // The blur is the sum over the taps of weight_x * weight_y * the picture at that offset, written out tap by tap (no loop, no uniform arrays), as

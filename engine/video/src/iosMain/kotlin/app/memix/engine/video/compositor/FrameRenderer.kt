@@ -12,7 +12,9 @@ import app.memix.core.model.project.Transform
 import app.memix.core.model.project.hasSameShape
 import app.memix.core.model.project.stickerSizeAtScaleOne
 import app.memix.engine.video.BLACK_ARGB
+import app.memix.engine.video.ClipCutOut
 import app.memix.engine.video.CompositionPlan
+import app.memix.engine.video.OverlayClip
 import app.memix.engine.video.OverlayPlacement
 import app.memix.engine.video.PlanBackground
 import app.memix.engine.video.StickerClip
@@ -56,10 +58,14 @@ internal class FrameRenderer(
     private val masks = MaskStage(once)
     private val looks = LookStage(assets.luts, once)
     private val cutOuts = CutOutStage(assets.cutOuts, live, once)
+    private val cutOutClips: List<ClipCutOut> = plan.mainVideo.filterIsInstance<VisualClip>().mapNotNull { it.cutOut } +
+        plan.overlays.flatMap { it.segments }.filterIsInstance<OverlayClip>().mapNotNull { it.cutOut }
     private val effects = EffectStage(frame, once)
     private val transitions = TransitionStage(frame, once)
     private val captions = CaptionStage(assets.typefaces, live, PixelSize(plan.canvasWidthPx, plan.canvasHeightPx), frame)
     private val frameHeight = frame.heightPx.toDouble()
+    // The transparency pattern of a cut-out clip shown alone, made once, the first time a frame needs it.
+    private val checkerboard: CIImage? by lazy { CheckerboardPicture.of(frame) }
     private val canvasRect = PixelRect(0.0, 0.0, frame.widthPx.toDouble(), frame.heightPx.toDouble())
     private val frameRect: CValue<CGRect> = CGRectMake(0.0, 0.0, frame.widthPx.toDouble(), frame.heightPx.toDouble())
     private var sourceBytes = 0L
@@ -83,6 +89,31 @@ internal class FrameRenderer(
         // Over the whole composed frame, captions and stickers included, under the mark (Android's effects pass).
         picture = effects.apply(picture, live?.effectSpans ?: plan.effects, timeUs)
         return mark?.imageByCompositingOverImage(picture) ?: picture
+    }
+
+    /**
+     * What the clips with a removed background in [segment] read from the cut-out cache at composition time [timeUs]; empty for the usual frame. Asked on AVFoundation's thread
+     * before the frame is queued, so the masks can be in memory when the render queue draws it (it never waits for a disk).
+     */
+    fun cutOutNeeds(segment: FrameSegment, timeUs: Long): List<CutOutNeed> {
+        if (cutOutClips.isEmpty()) return emptyList()
+        val needs = ArrayList<CutOutNeed>(CUT_OUT_NEEDS_CAPACITY)
+        for (fill in listOf(segment.main, segment.partner)) {
+            val clip = fill.drawnClip ?: continue
+            val cut = clip.cutOut ?: continue
+            needs += cutOuts.needOf(cut, clip.retime, timeUs - startOf(fill))
+        }
+        for (overlay in segment.overlays) overlay.clip.cutOut?.let { needs += cutOuts.needOf(it, overlay.clip.retime, timeUs - overlay.startUs) }
+        return needs
+    }
+
+    /** The clips of this composition that have a removed background, for the source to let their masks go when the composition closes. */
+    fun cutOutClips(): List<ClipCutOut> = cutOutClips
+
+    private fun startOf(fill: MainFill): Long = when (fill) {
+        MainFill.Empty -> 0L
+        is MainFill.Video -> fill.startUs
+        is MainFill.Still -> fill.startUs
     }
 
     /** The bytes of the source frames drawn since the last call: what the compositor holds through Core Image wrappers until Kotlin's collector runs. */
@@ -248,14 +279,14 @@ internal class FrameRenderer(
     /**
      * What shows around and behind the clip (spec P1-11): a colour; the picture; or, for Blur, the clip itself filled over the frame and blurred. A framed clip has
      * its background behind the whole frame instead, and a blur of the clip would slide with it (or show what a key, a mask or a cut took away), so Blur is black
-     * then (as on Android, P4-16, P4-04, P4-03b). The transparency pattern is only for a cut-out clip shown alone (P7-07a), black until then.
+     * then (as on Android, P4-16, P4-04, P4-03b). The transparency pattern ([CheckerboardPicture]) is only for a cut-out clip shown alone (`showOnlyClip`).
      */
     private fun backdrop(layered: Boolean, source: CIImage, size: PictureSize, upright: Affine, shaped: FrameGeometry.Shaped): CIImage =
         when (val background = plan.background) {
             is PlanBackground.Color -> solidColour(background.argb).imageByCroppingToRect(canvasRect.toCi(frameHeight))
             is PlanBackground.Image -> pictureBackdrop(background) ?: black()
             PlanBackground.Blur -> if (layered) black() else blurredFill(source, size, upright, shaped)
-            PlanBackground.Checkerboard -> black()
+            PlanBackground.Checkerboard -> checkerboard ?: black()
         }
 
     private fun pictureBackdrop(background: PlanBackground.Image): CIImage? {
@@ -386,6 +417,7 @@ internal class FrameRenderer(
     class PictureSize(val width: Int, val height: Int)
 
     private companion object {
+        const val CUT_OUT_NEEDS_CAPACITY = 3
         const val BLUR_DOWNSCALE = 4.0
         const val MIN_DECODE_SCALE = 0.05
         const val BYTES_PER_PIXEL = 4L

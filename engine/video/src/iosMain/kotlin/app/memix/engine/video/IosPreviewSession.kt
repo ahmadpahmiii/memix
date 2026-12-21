@@ -163,6 +163,9 @@ internal class IosPreviewSession(
     private var timeObserver: Any? = null
     private var endObserver: NSObjectProtocol? = null
     private var wantsToPlay = false
+
+    // The clip shown alone over the transparency pattern; written on the main thread, copied into each build.
+    private var onlyClipId: String? = null
     private var scrubbing = false
     private var closed = false
 
@@ -443,8 +446,12 @@ internal class IosPreviewSession(
         }
     }
 
-    // TODO(P7-07a): the cut-out clip shown alone over the transparency pattern.
-    override fun showOnlyClip(itemId: String?) = unsupported("showOnlyClip", "P7-07a")
+    // The cut-out clip shown alone over the transparency pattern (P4-13): a new composition of the same plan without the rest (Android's rebuild), at the same position.
+    override fun showOnlyClip(itemId: String?) {
+        if (closed || onlyClipId == itemId) return
+        onlyClipId = itemId
+        startBuild(currentProject)
+    }
 
     // A slider moves an effect's Intensity: the next frame draws the new list, no rebuild (Android's LiveEffects). Nothing to change before a composition is shown.
     override fun previewEffectIntensity(itemId: String, intensity: Float) {
@@ -461,8 +468,9 @@ internal class IosPreviewSession(
     private fun startBuild(project: Project) {
         buildJob?.cancel()
         val previousPlan = shownPlan
+        val only = onlyClipId
         buildJob = scope.launch {
-            val prepared = withContext(Dispatchers.Default) { prepare(project, previousPlan) }
+            val prepared = withContext(Dispatchers.Default) { prepare(project, previousPlan, only) }
             show(prepared)
         }
     }
@@ -499,14 +507,15 @@ internal class IosPreviewSession(
     private fun publishReversePercent(percent: Int) = publish { if (it.reversePercent == percent) it else it.copy(reversePercent = percent) }
 
     // Runs on a background thread: reads the media files.
-    private suspend fun prepare(project: Project, previousPlan: CompositionPlan?): Prepared = try {
+    private suspend fun prepare(project: Project, previousPlan: CompositionPlan?, onlyClipId: String?): Prepared = try {
         when (val planned = CompositionPlanner.plan(project, keepSilentItems = true, videoDecoderBudget = IOS_VIDEO_DECODER_BUDGET)) {
             is PlanResult.Unplayable -> Prepared.Failed("the project can't be played: ${planned.problem}")
             // An edit the plan doesn't see (beat markers, a rename) needs no new composition.
             is PlanResult.Ready -> {
                 val keys = planned.plan.reversalKeys()
                 val pieces = keys.associateWith { reversedCopies.readyCopy(it) }
-                val plan = planned.plan.withReversedClips { pieces[it] }
+                val reversedPlan = planned.plan.withReversedClips { pieces[it] }
+                val plan = onlyClipId?.let(reversedPlan::withOnlyClip) ?: reversedPlan
                 assets.prepare(plan)
                 // Effect items are read live by the compositor (LiveFrameState.effectSpans), so an edit of them alone is not a new composition.
                 if (previousPlan != null && plan.copy(effects = emptyList()) == previousPlan.copy(effects = emptyList())) {

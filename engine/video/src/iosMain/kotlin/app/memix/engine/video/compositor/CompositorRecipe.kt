@@ -14,6 +14,9 @@ import platform.CoreImage.CIImage
 internal class CompositorRecipe(plan: CompositionPlan, val frame: PixelSize, live: LiveFrameState?, mark: CIImage?, assets: CompositorAssets, private val logger: Logger?) {
     val renderer = FrameRenderer(plan, frame, live, mark, assets, logger)
 
+    /** Where the masks of removed backgrounds are read from (shared by every composition of the app). */
+    val cutOuts: CutOutMaskSource = assets.cutOuts
+
     // Counted on the render queue, read when the recipe closes: a debug check that AVFoundation really asked this compositor for frames.
     @kotlin.concurrent.Volatile
     private var requests = 0
@@ -36,6 +39,8 @@ internal class CompositorRecipe(plan: CompositionPlan, val frame: PixelSize, liv
     fun close() {
         // At once, so a request of the item being let go that is still queued decodes nothing; the caches are emptied on the queue.
         renderer.closed = true
+        // The masks of this composition's clips leave memory with it; another composition showing the same clip reads them again.
+        cutOuts.release(renderer.cutOutClips())
         logger?.debug(TAG, "Compositor closed after $requests frame request(s)")
         CompositorQueue.run { renderer.clear() }
     }

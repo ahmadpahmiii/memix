@@ -14,14 +14,13 @@ import app.memix.core.ui.scene.ImageToolRenderer
 import app.memix.core.ui.scene.SceneBitmap
 import app.memix.core.ui.scene.SceneImageSource
 import app.memix.core.ui.scene.SceneImageUse
-import app.memix.core.ui.scene.UnsupportedImageToolRenderer
 import kotlinx.coroutines.Dispatchers
 import org.koin.dsl.module
 
 actual val photoEngineModule = module {
     single<SceneImageSource> { IosSceneImageSource }
-    // TODO(P7-09): run the same ImagePipeline on CGImage pixels (or a Core Image kernel built from the same LUTs); until then the color tools report unsupported.
-    single<ImageToolRenderer> { UnsupportedImageToolRenderer }
+    // P7-07a: the cut-out's picture and the saved sticker's PNG (with alpha) work; TODO(P7-09): the color tools (ImagePipeline on these pixels), which report unsupported until then.
+    single<ImageToolRenderer> { IosImageToolRenderer(Dispatchers.Default) }
     // TODO(P7-09): file existence through NSFileManager, once the decoder below exists.
     single { PhotoSceneRenderer(get(), get(), get(), get(), isFilePresent = { false }, drawDispatcher = Dispatchers.Default) }
     single<PhotoRenderer> { IosPhotoRenderer }

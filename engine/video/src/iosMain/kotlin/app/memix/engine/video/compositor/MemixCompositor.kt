@@ -52,11 +52,17 @@ internal class MemixCompositor : NSObject(), AVVideoCompositingProtocol {
         val request = asyncVideoCompositionRequest
         val owner = instanceId()
         val stamp = CompositorQueue.stamp()
-        CompositorQueue.run {
-            autoreleasepool {
-                if (CompositorQueue.isCancelled(owner, stamp)) request.finishCancelledRequest() else compose(request)
+        val draw = {
+            CompositorQueue.run {
+                autoreleasepool {
+                    if (CompositorQueue.isCancelled(owner, stamp)) request.finishCancelledRequest() else compose(request)
+                }
             }
         }
+        // A clip with a removed background reads its masks from memory on the render queue, which never waits for a disk: they are read here first, off both.
+        val instruction = request.videoCompositionInstruction as? MemixInstruction
+        val needs = instruction?.let { it.recipe.renderer.cutOutNeeds(it.segment, cmTimeToMicros(request.compositionTime)) }.orEmpty()
+        if (instruction == null || needs.isEmpty()) draw() else instruction.recipe.cutOuts.ensure(needs, draw)
     }
 
     override fun cancelAllPendingVideoCompositionRequests() = CompositorQueue.cancelAll(instanceId())

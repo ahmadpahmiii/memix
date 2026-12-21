@@ -21,6 +21,7 @@ import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
 import app.memix.engine.video.compositor.CompositorAssets
 import app.memix.engine.video.compositor.CoreTextCaptionMeasurer
+import app.memix.engine.video.compositor.IosCutOutMasks
 import app.memix.engine.video.reverse.IosReversedCopies
 import app.memix.core.ui.scene.NoSceneCaptions
 import app.memix.core.ui.scene.SceneCaptions
@@ -30,8 +31,8 @@ actual val videoEngineModule = module {
     single { IosReversedCopies(get()) }
     // The mark's font comes from the caption fonts the composition root reads from the design system's resources (CaptionFontSource).
     single { IosWatermark(get(), get()) }
-    // The caption fonts, the filters' tables and the cut-out source the compositor reads (P7-04a1b).
-    single { CompositorAssets(get(), get()) }
+    // The caption fonts, the filters' tables and the cut-out source the compositor reads (P7-04a1b, P7-07a: the masks `:engine:segmentation` writes, in memory).
+    single { CompositorAssets(get(), get(), IosCutOutMasks(get())) }
     single { IosExporter(get(), get(), get(), get(), get(), get()) }
     single<VideoEngine> { IosVideoEngine(get(), get(), get(), IosPeaksReader(get()), get()) }
     single<CaptionMeasurer> { CoreTextCaptionMeasurer(get<CompositorAssets>().typefaces) }
