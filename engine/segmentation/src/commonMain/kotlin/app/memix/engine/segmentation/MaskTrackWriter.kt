@@ -7,9 +7,9 @@ import app.memix.core.model.project.CutOutVideoCatalog
  * Turns the model's frame-by-frame answers into the cut that is kept (P4-13; spec → How it is cut → Frames with no person): a frame with a person is written
  * as it is; a run of frames with none that is shorter than [CutOutVideoCatalog.GAP_HOLD_US] between two frames with a person holds the last cut (a missed frame
  * must not flicker); a longer run, or one at the end, is written empty (the person left the shot). A frame the source has no picture for (a 24 fps file on
- * the 30 fps grid) is the previous answer again. Frames are fed in index order.
+ * the 30 fps grid) is the previous answer again. Frames are fed in index order. Shared by the Android and iOS cutters (P7-07a), so both keep the same cut.
  */
-internal class MaskTrackWriter(private val files: CutOutCacheFiles) {
+internal class MaskTrackWriter(private val files: MaskFrameStore) {
     private var lastPerson: CutOutMask? = null
     private var lastAnswer: Pair<CutOutMask, Boolean>? = null
     private var lastIndex = NONE

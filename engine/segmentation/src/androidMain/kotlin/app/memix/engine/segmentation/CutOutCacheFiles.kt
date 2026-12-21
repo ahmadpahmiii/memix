@@ -13,13 +13,13 @@ import java.io.IOException
  * The cut of one source video on disk (P4-13): the folder [CutOutCacheLayout] names under [root], one file per mask frame. A frame is written whole to a
  * temporary name and renamed, so a cancel or a crash never leaves a half file; a frame that exists is final (the cut is resumable by existence).
  */
-internal class CutOutCacheFiles(root: File, sourcePath: String, modelVersion: Int = CutOutVideoCatalog.MODEL_VERSION) {
+internal class CutOutCacheFiles(root: File, sourcePath: String, modelVersion: Int = CutOutVideoCatalog.MODEL_VERSION) : MaskFrameStore {
     private val folder = File(root, CutOutCacheLayout.folderName(sourcePath, modelVersion))
 
-    fun has(index: Int): Boolean = file(index).isFile
+    override fun has(index: Int): Boolean = file(index).isFile
 
     /** Writes [mask] as frame [index]. Throws [IOException] for a full disk or a folder that can't be made. */
-    fun write(index: Int, mask: CutOutMask, holdsPerson: Boolean) {
+    override fun write(index: Int, mask: CutOutMask, holdsPerson: Boolean) {
         if (!folder.isDirectory && !folder.mkdirs() && !folder.isDirectory) throw IOException("can't create ${folder.name}")
         val target = file(index)
         val temporary = File(folder, "${target.name}$TEMPORARY_SUFFIX")
