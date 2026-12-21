@@ -1,0 +1,49 @@
+// Deep-fry, first pass (P4-06a): EffectShaders.FRY_COLOR, the photo editor's recipe (ImagePipeline.deepFryRgb) with its grain. grain is one byte per cell of ImagePipeline.grainOf (-1 to 1 stored as 0 to 255,
+// uploaded top row first); info = the grain picture's width and height in cells and the cell's size in pixels; fry = the effect's strength. grainAt is the field's average over the pixel's own square,
+// cells weighted by overlap (at most three each way), written out for the 3 x 3 cells as the shader's loops are.
+float memixOverlap(float cell, float start, float span)
+{
+  return max(min(cell + 1.0, start + span) - max(cell, start), 0.0) / span;
+}
+
+kernel vec4 memixEffectFryColour(sampler image, sampler grain, vec2 size, vec3 info, float fry)
+{
+  vec4 src = sample(image, samplerCoord(image));
+  vec2 pos = destCoord();
+  vec2 pixel = floor(vec2(pos.x, size.y - pos.y));
+  float cellPx = max(info.z, 0.001);
+  vec2 start = pixel / cellPx;
+  float span = 1.0 / cellPx;
+  vec2 first = floor(start);
+  float sum = 0.0;
+  float weightY = 0.0;
+  float cell = 0.0;
+  weightY = memixOverlap(first.y + 0.0, start.y, span);
+  cell = sample(grain, samplerTransform(grain, vec2(first.x + 0.5, info.y - (first.y + 0.5)))).r * 2.0 - 1.0;
+  sum = sum + cell * weightY * memixOverlap(first.x + 0.0, start.x, span);
+  cell = sample(grain, samplerTransform(grain, vec2(first.x + 1.5, info.y - (first.y + 0.5)))).r * 2.0 - 1.0;
+  sum = sum + cell * weightY * memixOverlap(first.x + 1.0, start.x, span);
+  cell = sample(grain, samplerTransform(grain, vec2(first.x + 2.5, info.y - (first.y + 0.5)))).r * 2.0 - 1.0;
+  sum = sum + cell * weightY * memixOverlap(first.x + 2.0, start.x, span);
+  weightY = memixOverlap(first.y + 1.0, start.y, span);
+  cell = sample(grain, samplerTransform(grain, vec2(first.x + 0.5, info.y - (first.y + 1.5)))).r * 2.0 - 1.0;
+  sum = sum + cell * weightY * memixOverlap(first.x + 0.0, start.x, span);
+  cell = sample(grain, samplerTransform(grain, vec2(first.x + 1.5, info.y - (first.y + 1.5)))).r * 2.0 - 1.0;
+  sum = sum + cell * weightY * memixOverlap(first.x + 1.0, start.x, span);
+  cell = sample(grain, samplerTransform(grain, vec2(first.x + 2.5, info.y - (first.y + 1.5)))).r * 2.0 - 1.0;
+  sum = sum + cell * weightY * memixOverlap(first.x + 2.0, start.x, span);
+  weightY = memixOverlap(first.y + 2.0, start.y, span);
+  cell = sample(grain, samplerTransform(grain, vec2(first.x + 0.5, info.y - (first.y + 2.5)))).r * 2.0 - 1.0;
+  sum = sum + cell * weightY * memixOverlap(first.x + 0.0, start.x, span);
+  cell = sample(grain, samplerTransform(grain, vec2(first.x + 1.5, info.y - (first.y + 2.5)))).r * 2.0 - 1.0;
+  sum = sum + cell * weightY * memixOverlap(first.x + 1.0, start.x, span);
+  cell = sample(grain, samplerTransform(grain, vec2(first.x + 2.5, info.y - (first.y + 2.5)))).r * 2.0 - 1.0;
+  sum = sum + cell * weightY * memixOverlap(first.x + 2.0, start.x, span);
+  vec3 c = src.rgb;
+  float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = clamp(vec3(luma) + (c - vec3(luma)) * (1.0 + @DEEP_FRY_SATURATION@ * fry), 0.0, 1.0);
+  c = clamp((c - 0.5) * (1.0 + @DEEP_FRY_CONTRAST@ * fry) + 0.5, 0.0, 1.0);
+  c = clamp(c * vec3(1.0 + @DEEP_FRY_TINT@ * fry, 1.0, 1.0 - @DEEP_FRY_TINT@ * fry), 0.0, 1.0);
+  c = clamp(c + sum * @DEEP_FRY_GRAIN@ * fry, 0.0, 1.0);
+  return vec4(c, src.a);
+}

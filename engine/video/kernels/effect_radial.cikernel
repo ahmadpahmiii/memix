@@ -1,0 +1,43 @@
+// Radial blur (P4-06b): BlurShaders.RADIAL. 16 taps from the pixel toward the centre, as far as lineLength (a share of the way) at the last tap; tap i is at i / 15 of that. Written out, as the glow's reads.
+kernel vec4 memixEffectRadial(sampler image, vec2 size, float lineLength)
+{
+  vec4 src = sample(image, samplerCoord(image));
+  vec2 pos = destCoord();
+  vec2 p = vec2(pos.x, size.y - pos.y);
+  vec2 toCentre = size * 0.5 - p;
+  vec3 sum = vec3(0.0);
+  vec2 q = p;
+  q = p + toCentre * (lineLength * 0.0 / 15.0);
+  sum = sum + sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb;
+  q = p + toCentre * (lineLength * 1.0 / 15.0);
+  sum = sum + sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb;
+  q = p + toCentre * (lineLength * 2.0 / 15.0);
+  sum = sum + sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb;
+  q = p + toCentre * (lineLength * 3.0 / 15.0);
+  sum = sum + sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb;
+  q = p + toCentre * (lineLength * 4.0 / 15.0);
+  sum = sum + sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb;
+  q = p + toCentre * (lineLength * 5.0 / 15.0);
+  sum = sum + sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb;
+  q = p + toCentre * (lineLength * 6.0 / 15.0);
+  sum = sum + sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb;
+  q = p + toCentre * (lineLength * 7.0 / 15.0);
+  sum = sum + sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb;
+  q = p + toCentre * (lineLength * 8.0 / 15.0);
+  sum = sum + sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb;
+  q = p + toCentre * (lineLength * 9.0 / 15.0);
+  sum = sum + sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb;
+  q = p + toCentre * (lineLength * 10.0 / 15.0);
+  sum = sum + sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb;
+  q = p + toCentre * (lineLength * 11.0 / 15.0);
+  sum = sum + sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb;
+  q = p + toCentre * (lineLength * 12.0 / 15.0);
+  sum = sum + sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb;
+  q = p + toCentre * (lineLength * 13.0 / 15.0);
+  sum = sum + sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb;
+  q = p + toCentre * (lineLength * 14.0 / 15.0);
+  sum = sum + sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb;
+  q = p + toCentre * (lineLength * 15.0 / 15.0);
+  sum = sum + sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb;
+  return vec4(sum / 16.0, src.a);
+}

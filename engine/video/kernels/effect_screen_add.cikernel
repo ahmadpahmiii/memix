@@ -1,0 +1,11 @@
+// Glow, last pass (P4-06a): EffectShaders.GLOW_FINAL. The blurred quarter-size copy is read at the pixel's place scaled down (the sampler's linear filter scales it up, as the
+// GL texture's does) and screen-added to the frame at amount. Both pictures are y up here; the copy's row j from the top is at y = lowSize.y - j - 0.5.
+kernel vec4 memixEffectScreenAdd(sampler image, sampler low, vec2 size, vec2 lowSize, float amount)
+{
+  vec4 src = sample(image, samplerCoord(image));
+  vec2 pos = destCoord();
+  vec2 p = vec2(pos.x, size.y - pos.y);
+  vec2 lowPlace = p * lowSize / max(size, vec2(1.0));
+  vec3 layer = sample(low, samplerTransform(low, vec2(lowPlace.x, lowSize.y - lowPlace.y))).rgb * amount;
+  return vec4(1.0 - (1.0 - src.rgb) * (1.0 - layer), src.a);
+}

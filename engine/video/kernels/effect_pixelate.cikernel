@@ -1,0 +1,10 @@
+// Pixelate (P4-06b): GlitchShaders.PIXELATE. Each block of block pixels shows the picture at its middle, faded in by blend.
+kernel vec4 memixEffectPixelate(sampler image, vec2 size, float block, float blend)
+{
+  vec4 src = sample(image, samplerCoord(image));
+  vec2 pos = destCoord();
+  vec2 p = vec2(pos.x, size.y - pos.y);
+  vec2 middle = (floor(p / max(block, 1.0)) + 0.5) * max(block, 1.0);
+  vec3 blockColour = sample(image, samplerTransform(image, vec2(middle.x, size.y - middle.y))).rgb;
+  return vec4(mix(src.rgb, blockColour, blend), src.a);
+}

@@ -1,0 +1,10 @@
+// Blur and Soft focus, last pass (P4-06b): BlurShaders.MIX. The frame mixed with the blurred quarter-size copy (read as in effect_screen_add) by blend, times brightness.
+kernel vec4 memixEffectBlurMix(sampler image, sampler low, vec2 size, vec2 lowSize, float blend, float brightness)
+{
+  vec4 src = sample(image, samplerCoord(image));
+  vec2 pos = destCoord();
+  vec2 p = vec2(pos.x, size.y - pos.y);
+  vec2 lowPlace = p * lowSize / max(size, vec2(1.0));
+  vec3 blurred = sample(low, samplerTransform(low, vec2(lowPlace.x, lowSize.y - lowPlace.y))).rgb;
+  return vec4(clamp(mix(src.rgb, blurred, blend) * brightness, 0.0, 1.0), src.a);
+}

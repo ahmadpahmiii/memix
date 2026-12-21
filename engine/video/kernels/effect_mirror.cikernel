@@ -1,0 +1,8 @@
+// Mirror (P4-06b): RetroShaders.MIRROR. Right of fold (pixels from the left) the picture is read from the other side of the fold.
+kernel vec4 memixEffectMirror(sampler image, float fold)
+{
+  vec2 pos = destCoord();
+  float beyond = 1.0 - step(pos.x, fold);
+  float at = mix(pos.x, 2.0 * fold - pos.x, beyond);
+  return sample(image, samplerTransform(image, vec2(at, pos.y)));
+}

@@ -81,7 +81,8 @@ internal object PictureKernels {
 
     private fun colour(source: String): CIColorKernel? = CIColorKernel.kernelWithString(source)
 
-    private fun general(source: String): CIKernel? = CIKernel.kernelWithString(source)
+    /** A general kernel (one that samples pictures) made from [source], or null when Core Image refuses it. */
+    internal fun general(source: String): CIKernel? = CIKernel.kernelWithString(source)
 }
 
 /** Fills the `@NAME@` tokens of a kernel file. */
@@ -99,5 +100,7 @@ internal fun CIKernel.applied(once: OnceLog, name: String, extent: CValue<CGRect
         .also { if (it == null) once.say("apply-$name", "Kernel $name returned no image") }
 
 internal fun vector2(x: Float, y: Float): CIVector = CIVector.vectorWithX(x.toDouble(), y.toDouble())
+
+internal fun vector3(x: Float, y: Float, z: Float): CIVector = CIVector.vectorWithX(x.toDouble(), y.toDouble(), z.toDouble())
 
 internal fun vector4(x: Float, y: Float, z: Float, w: Float): CIVector = CIVector.vectorWithX(x.toDouble(), y.toDouble(), z.toDouble(), w.toDouble())

@@ -1,0 +1,11 @@
+// Tilt blur, last pass (P4-06b): BlurShaders.TILT_MIX. The blurred copy shows beyond the sharp band; band = the smoothstep's two edges in distances from the middle row (a share of the height), fade = BlurMath.fadeIn.
+kernel vec4 memixEffectTiltMix(sampler image, sampler low, vec2 size, vec2 lowSize, vec2 band, float fade)
+{
+  vec4 src = sample(image, samplerCoord(image));
+  vec2 pos = destCoord();
+  vec2 p = vec2(pos.x, size.y - pos.y);
+  vec2 lowPlace = p * lowSize / max(size, vec2(1.0));
+  vec3 blurred = sample(low, samplerTransform(low, vec2(lowPlace.x, lowSize.y - lowPlace.y))).rgb;
+  float weight = smoothstep(band.x, band.y, abs(p.y / max(size.y, 1.0) - 0.5)) * fade;
+  return vec4(mix(src.rgb, blurred, weight), src.a);
+}
