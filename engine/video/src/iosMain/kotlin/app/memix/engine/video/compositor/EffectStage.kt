@@ -42,6 +42,7 @@ internal class EffectStage(frame: PixelSize, private val once: OnceLog) {
     private val sunColour = vector3(rgbShare(EffectMath.SUN_RGB shr RED_SHIFT), rgbShare(EffectMath.SUN_RGB shr GREEN_SHIFT), rgbShare(EffectMath.SUN_RGB))
 
     // Made on first use and kept for the frame size.
+    @kotlin.concurrent.Volatile
     private var grain: ByteTable? = null
     private var fryDetail: FryDetail? = null
 
@@ -52,6 +53,11 @@ internal class EffectStage(frame: PixelSize, private val once: OnceLog) {
         var drawn = picture.imageByCroppingToRect(run.frameRect)
         for (k in 0 until active) drawn = drawEffect(activeIds[k].orEmpty(), activeStrengths[k], activeTaus[k], drawn, timeUs)
         return drawn
+    }
+
+    /** Makes Deep-fry's grain when [spans] has the effect, on the building thread (it depends on the frame size, which the assets don't know). */
+    fun prepare(spans: List<EffectSpan>) {
+        if (grain == null && spans.any { it.effectId == "deep_fry" }) grain = EffectTables.grain(run.width, run.height, run.shortSide)
     }
 
     fun clear() {
@@ -120,7 +126,10 @@ internal class EffectStage(frame: PixelSize, private val once: OnceLog) {
     }
 
     // Flash, Light pulse, Negative, Mono and Duotone: out = clamp(M x rgb + shift), the rows of M in the first nine floats (EffectMath.colorTransform), the shift in the last three.
-    private fun colourMixed(source: CIImage): CIImage = source.imageByApplyingFilter(
+    private fun colourMixed(source: CIImage): CIImage = mixedByMatrix(source).imageByApplyingFilter("CIColorClamp", emptyMap<Any?, Any?>())
+
+    // CIColorClamp (0 to 1 by default) after the matrix: Android clamps after every pass, which two stacked colour effects would otherwise differ by.
+    private fun mixedByMatrix(source: CIImage): CIImage = source.imageByApplyingFilter(
         "CIColorMatrix",
         mapOf<Any?, Any?>(
             "inputRVector" to CIVector.vectorWithX(matrix[0].toDouble(), matrix[1].toDouble(), matrix[2].toDouble(), 0.0),

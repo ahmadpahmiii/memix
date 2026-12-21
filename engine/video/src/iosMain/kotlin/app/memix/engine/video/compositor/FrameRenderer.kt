@@ -91,8 +91,11 @@ internal class FrameRenderer(
         (plan.background as? PlanBackground.Image)?.source?.cachedCopyPath?.let { photos.cover(it, frame) }
     }
 
-    /** Makes the first captions (as many as the cache holds): called on the building thread, not the render queue. */
-    fun prepareCaptions() = captions.prepareFirst(plan.captions)
+    /** Makes the first captions (as many as the cache holds) and Deep-fry's grain: called on the building thread, not the render queue. */
+    fun prepareCaptions() {
+        captions.prepareFirst(plan.captions)
+        effects.prepare(plan.effects)
+    }
 
     fun clear() {
         photos.clear()

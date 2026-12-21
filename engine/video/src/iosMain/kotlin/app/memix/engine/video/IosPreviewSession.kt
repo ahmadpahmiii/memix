@@ -527,12 +527,15 @@ internal class IosPreviewSession(
         if (closed) return
         when (prepared) {
             is Prepared.Unchanged -> {
+                // An effect-only edit changes nothing else: a paused picture is drawn again (Android's showEffectEdit).
+                val effectsChanged = live.effectSpans != prepared.effects
                 live.effectSpans = prepared.effects
                 makeMissingCopies(prepared.missingCopies, prepared.reversedItems)
                 publish {
                 // A failed build earlier leaves the old composition on screen: an equal plan means that picture is right again.
                     it.copy(isCatchingUp = false, status = if (shownItem != null) PreviewStatus.READY else it.status)
                 }
+                if (effectsChanged) redrawWhenPaused()
             }
             is Prepared.Failed -> fail(prepared.reason)
             is Prepared.Ready -> {
@@ -555,11 +558,12 @@ internal class IosPreviewSession(
         // A guard: nothing past the plan's length plays, whatever the tracks hold.
         item.forwardPlaybackEndTime = microsToCMTime(built.durationUs)
         val previousFraming = shownFraming
+        // Before the swap: the new item's first frame must not draw with the old effect list.
+        live.effectSpans = plan.effects
         swapItem(item)
         shownFraming = built.framing
         previousFraming?.close()
         shownPlan = plan
-        live.effectSpans = plan.effects
         // Safe only because the editor's stand-in (or finger) outlives the edit: the live values are let go here, once the rebuilt composition is on screen, never before.
         staleGestures?.let { live.clearIfUnchanged(it) }
         staleGestures = null

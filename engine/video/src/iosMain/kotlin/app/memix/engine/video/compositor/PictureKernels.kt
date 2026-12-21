@@ -74,7 +74,7 @@ internal object PictureKernels {
         val reads = StringBuilder()
         for (j in 0 until taps.count) for (i in 0 until taps.count) {
             val weight = taps.weights[i] * taps.weights[j]
-            reads.append("  blur = blur + $weight * unpremultiply(sample(image, samplerTransform(image, pos + vec2(${taps.offsets[i]}, ${taps.offsets[j]})))).rgb;\n")
+            reads.append("  blur = blur + ${kernelNumber(weight)} * unpremultiply(sample(image, samplerTransform(image, pos + vec2(${kernelNumber(taps.offsets[i])}, ${kernelNumber(taps.offsets[j])})))).rgb;\n")
         }
         return reads.toString()
     }
@@ -86,7 +86,25 @@ internal object PictureKernels {
 }
 
 /** Fills the `@NAME@` tokens of a kernel file. */
-internal fun String.withTokens(vararg tokens: Pair<String, Any>): String = tokens.fold(this) { text, (name, value) -> text.replace("@$name@", value.toString()) }
+internal fun String.withTokens(vararg tokens: Pair<String, Any>): String = tokens.fold(this) { text, (name, value) -> text.replace("@$name@", kernelNumber(value)) }
+
+/**
+ * A number as kernel source: a plain decimal, never scientific notation (`7.4E-4` is not a Core Image Kernel Language literal, and a tiny sharpen weight prints that way).
+ * Ten decimals keep a Float's digits down to weights of about 1e-6; anything else is written as it prints.
+ */
+internal fun kernelNumber(value: Any): String {
+    val number = when (value) {
+        is Float -> value.toDouble()
+        is Double -> value
+        else -> return value.toString()
+    }
+    val scaled = kotlin.math.round(kotlin.math.abs(number) * KERNEL_DECIMAL_SCALE).toLong()
+    val fraction = (scaled % KERNEL_DECIMAL_SCALE.toLong()).toString().padStart(KERNEL_DECIMALS, '0').trimEnd('0').ifEmpty { "0" }
+    return (if (number < 0 && scaled != 0L) "-" else "") + (scaled / KERNEL_DECIMAL_SCALE.toLong()) + "." + fraction
+}
+
+private const val KERNEL_DECIMALS = 10
+private const val KERNEL_DECIMAL_SCALE = 1e10
 
 /** A colour kernel's output over [picture]'s extent ([picture] is its `__sample` input), or null, said once, when Core Image gives nothing. */
 @OptIn(ExperimentalForeignApi::class)

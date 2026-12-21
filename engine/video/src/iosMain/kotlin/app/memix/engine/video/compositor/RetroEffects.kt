@@ -8,12 +8,11 @@ import platform.CoreImage.CIImage
 /** The Retro tab (P4-06b): `RetroShaders` on Core Image, every number from `RetroMath` and `EffectNoise`. Film grain is Static's kernel. Render queue only. */
 @OptIn(ExperimentalForeignApi::class)
 internal class RetroEffects(private val run: EffectRunner) {
-    private val noiseFloor = GlitchEffects(run)
+    private val band = FloatArray(BAND_FLOATS)
 
     /** VHS in one pass: colour offset and softening, the tracking band, the scan rows and the noise table's field. */
     fun vhs(strength: Float, tauSeconds: Float, source: CIImage, timeUs: Long): CIImage {
         val frame = EffectNoise.frameIndex(timeUs)
-        val band = FloatArray(BAND_FLOATS)
         RetroMath.vhsBand(tauSeconds, strength, frame, run.width, run.height, band)
         val look = vector4(
             RetroMath.VHS_CHROMA * run.width * strength,
@@ -29,7 +28,7 @@ internal class RetroEffects(private val run: EffectRunner) {
 
     /** Film grain: the noise table's field of the 1/24 s step, at sigma 0.1 x strength (as a flat amplitude). */
     fun filmGrain(strength: Float, source: CIImage, timeUs: Long): CIImage =
-        noiseFloor.noised(RetroMath.grainAmplitude(strength), EffectNoise.GRAIN_SEED, EffectNoise.grainFrameIndex(timeUs), source)
+        run.noised(RetroMath.grainAmplitude(strength), EffectNoise.GRAIN_SEED, EffectNoise.grainFrameIndex(timeUs), source)
 
     fun oldScreen(strength: Float, source: CIImage): CIImage = run.reading(
         EffectKernels.oldScreen, "oldScreen", source,

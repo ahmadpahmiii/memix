@@ -43,11 +43,7 @@ internal class GlitchEffects(private val run: EffectRunner) {
 
     /** Static: the noise table's field of the frame's 1/30 s index added at 60% x strength. */
     fun staticNoise(strength: Float, source: CIImage, timeUs: Long): CIImage =
-        noised(GlitchMath.STATIC_AMOUNT * strength, EffectNoise.STATIC_SEED, EffectNoise.frameIndex(timeUs), source)
-
-    /** The table's field of frame [frame] and [seed] added at [amplitude] (Static, Film grain). */
-    fun noised(amplitude: Float, seed: Int, frame: Int, source: CIImage): CIImage =
-        run.withTable(EffectKernels.noise, "noise", source, EffectTables.noise, false, run.size, run.noiseField(seed, frame), amplitude)
+        run.noised(GlitchMath.STATIC_AMOUNT * strength, EffectNoise.STATIC_SEED, EffectNoise.frameIndex(timeUs), source)
 
     private fun sliceVector(index: Int): CIVector {
         val at = index * GlitchMath.SLICE_FLOATS

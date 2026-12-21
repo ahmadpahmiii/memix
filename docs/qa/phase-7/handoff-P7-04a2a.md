@@ -39,3 +39,12 @@ All 30 effects have Android references in `docs/qa/references/P4-06-effects` (gl
 ## Unverified on device (everything)
 
 See the P7-04a2a section of `docs/qa/phase-7/engineer-hand-checks.md`. Most likely to bite: CIKL accepting `step`, `mod` and the helper function in `effect_fry_colour`; the `R8` bitmap images read back as 0..1 with no conversion; `CIKernel` ROI index semantics with two samplers; a ping-pong of three kernels in one frame at 1080p under 16 ms.
+
+## Review fixes
+
+- **M1** a paused preview redraws after an effect-only edit (`Prepared.Unchanged` compares the list and calls `redrawWhenPaused`, as Android's `showEffectEdit`).
+- **S1** `live.effectSpans = plan.effects` is set before `swapItem`, so the new item's first frame never draws the old list.
+- **S2** `CIColorClamp` after the colour matrix, so two stacked colour effects clamp between passes as Android's passes do.
+- **S3** kernel numbers are plain decimals (`kernelNumber`, ten decimals) in the tap reads and the tokens; `ci/check-kernels.swift` has a control kernel with `0.00074`.
+- Nits: `noised` lives on `EffectRunner` (no second `GlitchEffects`); VHS's band array is a field; a refused kernel is said once per name with no string built per frame; the noise table is made in `CompositorAssets.prepare` and Deep-fry's grain on the building thread (`EffectStage.prepare`, from `prepareCaptions`).
+

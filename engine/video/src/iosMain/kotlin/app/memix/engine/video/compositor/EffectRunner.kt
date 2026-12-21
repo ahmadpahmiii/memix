@@ -27,6 +27,7 @@ internal class EffectRunner(frame: PixelSize, private val once: OnceLog) {
     val frameRect: CValue<CGRect> = CGRectMake(0.0, 0.0, width.toDouble(), height.toDouble())
     val size: CIVector = vector2(width.toFloat(), height.toFloat())
 
+    private val refused = HashSet<String>()
     private val lowWidth: Int
     private val lowHeight: Int
     val lowRect: CValue<CGRect>
@@ -43,6 +44,10 @@ internal class EffectRunner(frame: PixelSize, private val once: OnceLog) {
     /** The noise field's three numbers (`GlitchShaders.NOISE`'s uField): the cell's size in pixels and the frame's shift of the table in cells along x and y. */
     fun noiseField(seed: Int, frame: Int): CIVector =
         vector3(EffectNoise.cellPx(shortSide), EffectNoise.shift(seed, frame, 0).toFloat(), EffectNoise.shift(seed, frame, 1).toFloat())
+
+    /** The noise table's field of frame [frame] and [seed] added at [amplitude] (Static and Film grain). */
+    fun noised(amplitude: Float, seed: Int, frame: Int, source: CIImage): CIImage =
+        withTable(EffectKernels.noise, "noise", source, EffectTables.noise, false, size, noiseField(seed, frame), amplitude)
 
     /** A picture a kernel samples; [area] is how much of it one output pixel's neighbourhood can need (null: just the pixel's own place, the destination rectangle). */
     class Sampler(val image: CIImage, val area: CValue<CGRect>? = null)
@@ -74,7 +79,8 @@ internal class EffectRunner(frame: PixelSize, private val once: OnceLog) {
 
     private fun apply(kernel: CIKernel?, name: String, extent: CValue<CGRect>, samplers: Array<Sampler>, arguments: Array<out Any?>): CIImage? {
         if (kernel == null) {
-            once.say("effect-kernel-$name", "The $name effect kernel was refused: the effect draws the picture untouched")
+            // Said once per name, and the text is built only then: this runs every frame.
+            if (refused.add(name)) once.say("effect-kernel-$name", "The $name effect kernel was refused: the effect draws the picture untouched")
             return null
         }
         val inputs = ArrayList<Any?>(samplers.size + arguments.size)
@@ -82,6 +88,6 @@ internal class EffectRunner(frame: PixelSize, private val once: OnceLog) {
         for (argument in arguments) inputs.add(argument)
         // The callback's index counts the samplers, which come first in every effect kernel.
         return kernel.applyWithExtent(extent, { index, rect -> samplers[index].area ?: rect }, inputs)
-            .also { if (it == null) once.say("apply-effect-$name", "Effect kernel $name returned no image") }
+            .also { if (it == null && refused.add("apply-$name")) once.say("apply-effect-$name", "Effect kernel $name returned no image") }
     }
 }

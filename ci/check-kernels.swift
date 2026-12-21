@@ -24,6 +24,9 @@ guard CIColorKernel(source: controlSource) != nil else {
     exit(0)
 }
 
+// A tiny literal, as the sharpen's outer taps are: the app writes plain decimals (never 7.4E-4), and this keeps the step covering that.
+guard CIColorKernel(source: "kernel vec4 tiny(__sample s) { return s * 0.00074; }") != nil else { fail("a kernel with a tiny decimal literal was refused") }
+
 let tapReads = "  blur = blur + 0.1 * unpremultiply(sample(image, samplerTransform(image, pos + vec2(0.0, 0.0)))).rgb;\n"
 
 func prepared(_ text: String) -> String {

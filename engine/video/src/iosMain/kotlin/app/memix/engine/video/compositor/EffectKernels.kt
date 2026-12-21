@@ -79,5 +79,10 @@ internal object EffectKernels {
         }
     }
 
+    /** Makes the noise table the random effects read (Static, Film grain, VHS). Deep-fry's grain depends on the frame size and is made by its stage on first use. */
+    fun prepareTables(ids: Collection<String>) {
+        if (ids.any { it == "static" || it == "film_grain" || it == "vhs" }) EffectTables.noise
+    }
+
     private fun made(source: String): CIKernel? = PictureKernels.general(source)
 }
