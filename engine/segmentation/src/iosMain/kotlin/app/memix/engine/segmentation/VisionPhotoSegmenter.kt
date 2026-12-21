@@ -10,6 +10,7 @@ import app.memix.core.model.project.PixelSize
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.TimeSource
 import kotlinx.cinterop.BetaInteropApi
+import cnames.structs.__CFNumber
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -33,7 +34,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import platform.CoreFoundation.CFDictionaryCreateMutable
+import platform.CoreFoundation.CFDictionaryGetValue
 import platform.CoreFoundation.CFDictionarySetValue
+import platform.CoreFoundation.CFNumberGetValue
 import platform.CoreFoundation.CFNumberCreate
 import platform.CoreFoundation.CFRelease
 import platform.CoreFoundation.kCFBooleanTrue
@@ -70,7 +73,11 @@ import platform.Foundation.NSURL
 import platform.ImageIO.CGImageDestinationAddImage
 import platform.ImageIO.CGImageDestinationCreateWithData
 import platform.ImageIO.CGImageDestinationFinalize
+import platform.ImageIO.CGImageSourceCopyPropertiesAtIndex
 import platform.ImageIO.CGImageSourceCreateThumbnailAtIndex
+import platform.ImageIO.CGImageSourceRef
+import platform.ImageIO.kCGImagePropertyPixelHeight
+import platform.ImageIO.kCGImagePropertyPixelWidth
 import platform.ImageIO.CGImageSourceCreateWithURL
 import platform.ImageIO.kCGImageSourceCreateThumbnailFromImageAlways
 import platform.ImageIO.kCGImageSourceCreateThumbnailWithTransform
@@ -138,7 +145,8 @@ internal class VisionPhotoSegmenter(
         val source = CGImageSourceCreateWithURL(url.reinterpret(), null)
         CFRelease(url)
         if (source == null) return@memScoped null
-        val limit = alloc<IntVar>().also { it.value = SegmentationLimits.INPUT_LONG_SIDE_PX }
+        // ImageIO scales a small picture UP to the thumbnail size, so the limit is never above the file's own long side.
+        val limit = alloc<IntVar>().also { it.value = minOf(SegmentationLimits.INPUT_LONG_SIDE_PX, longSideOf(source)) }
         val limitNumber = CFNumberCreate(null, kCFNumberIntType, limit.ptr)
         val options = CFDictionaryCreateMutable(null, 0, kCFTypeDictionaryKeyCallBacks.ptr, kCFTypeDictionaryValueCallBacks.ptr)
         CFDictionarySetValue(options, kCGImageSourceCreateThumbnailFromImageAlways, kCFBooleanTrue)
@@ -150,6 +158,20 @@ internal class VisionPhotoSegmenter(
         CFRelease(limitNumber)
         CFRelease(source)
         image
+    }
+
+    // The file's own long side in pixels (its coded size: a turn doesn't change the longer side); the limit when ImageIO can't say.
+    private fun longSideOf(source: CGImageSourceRef): Int = memScoped {
+        val properties = CGImageSourceCopyPropertiesAtIndex(source, 0u, null) ?: return@memScoped SegmentationLimits.INPUT_LONG_SIDE_PX
+        val width = alloc<IntVar>()
+        val height = alloc<IntVar>()
+        // CFNumberGetValue crashes on a null number: only a property that is there is read.
+        val widthNumber = CFDictionaryGetValue(properties, kCGImagePropertyPixelWidth)?.reinterpret<__CFNumber>()
+        val heightNumber = CFDictionaryGetValue(properties, kCGImagePropertyPixelHeight)?.reinterpret<__CFNumber>()
+        val hasWidth = widthNumber != null && CFNumberGetValue(widthNumber, kCFNumberIntType, width.ptr)
+        val hasHeight = heightNumber != null && CFNumberGetValue(heightNumber, kCFNumberIntType, height.ptr)
+        CFRelease(properties)
+        if (hasWidth && hasHeight) maxOf(1, width.value, height.value) else SegmentationLimits.INPUT_LONG_SIDE_PX
     }
 
     private class Levels(val bytes: ByteArray, val width: Int, val height: Int, val foregroundShare: Float)
