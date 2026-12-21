@@ -4,8 +4,16 @@ import app.memix.engine.video.OverlayClip
 import app.memix.engine.video.OverlayPlacement
 import app.memix.engine.video.VisualClip
 
-/** What the main sequence shows during one [FrameSegment]. */
+/** What the main sequence (or, for a transition, the partner layer) shows during one [FrameSegment]. */
 internal sealed interface MainFill {
+    /** The clip drawn here, or null when nothing is. */
+    val drawnClip: VisualClip?
+        get() = when (this) {
+            Empty -> null
+            is Video -> clip
+            is Still -> clip
+        }
+
     /** A gap, or a clip that can't be played (missing file, reversed copy not made yet): black. */
     data object Empty : MainFill
 
@@ -35,10 +43,18 @@ internal class OverlayDraw(
  * instruction being played, so a segment boundary is where a decoder starts or stops. Captions, stickers, the mark and the live edits are read per frame and
  * don't split segments.
  */
-internal class FrameSegment(val startUs: Long, val endUs: Long, val main: MainFill, val overlays: List<OverlayDraw>) {
+internal class FrameSegment(
+    val startUs: Long,
+    val endUs: Long,
+    val main: MainFill,
+    val overlays: List<OverlayDraw>,
+    /** The other picture of a transition's window (P4-08), drawn beneath the main one; [MainFill.Empty] outside the windows. */
+    val partner: MainFill = MainFill.Empty,
+) {
     /** The composition tracks the segment reads, for the instruction's `requiredSourceTrackIDs`. */
     val requiredTrackIds: List<Int> = buildList {
         (main as? MainFill.Video)?.let { add(it.trackId) }
+        (partner as? MainFill.Video)?.let { add(it.trackId) }
         overlays.forEach { draw -> draw.trackId?.let { add(it) } }
     }.distinct()
 }

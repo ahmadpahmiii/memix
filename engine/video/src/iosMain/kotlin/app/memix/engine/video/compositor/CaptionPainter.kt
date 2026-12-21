@@ -79,7 +79,13 @@ internal class CaptionPicture(
  */
 @OptIn(ExperimentalForeignApi::class)
 internal object CaptionPainter {
-    fun paint(layout: CoreTextCaptionLayout, scale: Double, keepPixels: Boolean = false): CaptionPicture? {
+    /**
+     * Which parts of the caption a picture holds. A caption whose words are revealed bit by bit (Typewriter, Erase) is two pictures, the box and the rest, because Android
+     * clips the shadow, outline and fill to the revealed part but never the box (`CaptionLayout.draw`); every other caption is one picture, [ALL].
+     */
+    enum class Part { ALL, BOX_ONLY, WITHOUT_BOX }
+
+    fun paint(layout: CoreTextCaptionLayout, scale: Double, keepPixels: Boolean = false, part: Part = Part.ALL): CaptionPicture? {
         val shadowReach = layout.style.shadow?.let { shadowReachPx(layout) } ?: 0f
         val margin = ceil(max(shadowReach, layout.strokeWidthPx / 2f) + MARGIN_PX).toFloat()
         val unitsWide = layout.blockWidthPx + 2f * margin
@@ -99,10 +105,8 @@ internal object CaptionPainter {
             CGContextSetAllowsFontSmoothing(context, false)
             CGContextSetShouldSmoothFonts(context, false)
             val geometry = Geometry(layout, margin, unitsHigh)
-            drawBox(context, geometry)
-            layout.style.shadow?.let { drawShadow(context, geometry, it.color, it.softness, widthPx, heightPx, pixelsPerUnitX, pixelsPerUnitY) }
-            layout.style.outlineColor?.let { strokeLines(context, geometry, it) }
-            fillLines(context, geometry, layout.style.color)
+            if (part != Part.WITHOUT_BOX) drawBox(context, geometry)
+            if (part != Part.BOX_ONLY) drawWords(context, geometry, widthPx, heightPx, pixelsPerUnitX, pixelsPerUnitY)
             val pixels = if (keepPixels) CGBitmapContextGetData(context)?.readBytes(widthPx * heightPx * BYTES) else null
             val image = CGBitmapContextCreateImage(context) ?: return null
             val picture = CIImage(cGImage = image, options = mapOf<Any?, Any?>(kCIImageColorSpace to NSNull.`null`()))
@@ -111,6 +115,14 @@ internal object CaptionPainter {
         } finally {
             CGContextRelease(context)
         }
+    }
+
+    // Bottom to top the shadow of the words, the outline and the fill.
+    private fun drawWords(context: CGContextRef?, geometry: Geometry, widthPx: Int, heightPx: Int, pixelsPerUnitX: Double, pixelsPerUnitY: Double) {
+        val layout = geometry.layout
+        layout.style.shadow?.let { drawShadow(context, geometry, it.color, it.softness, widthPx, heightPx, pixelsPerUnitX, pixelsPerUnitY) }
+        layout.style.outlineColor?.let { strokeLines(context, geometry, it) }
+        fillLines(context, geometry, layout.style.color)
     }
 
     // Where the words and the block sit in the picture, in canvas pixels at scale 1 with the origin at the bottom-left (Core Graphics') of a picture [unitsHigh] tall.

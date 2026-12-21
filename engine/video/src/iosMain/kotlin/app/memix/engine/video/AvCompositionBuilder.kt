@@ -47,7 +47,7 @@ private const val MIN_FILL_US = 1_000L
  * - each audio lane (meme sounds, audio, voiceover) on an audio track of its own, at its trim, speed and start.
  *
  * What it leaves out, each logged in [BuiltComposition.notRendered]: reversed clips with no copy yet (the plan swaps a reversed clip for its copy before it gets here, `IosReversedCopies`; a clip whose copy isn't made plays as black and silence),
- * transitions, partner sequences and effects (P7-04a2), and the cut of a removed background (P7-07a). A missing or unreadable file plays as black and silence.
+ * and the cut of a removed background (P7-07a). A missing or unreadable file plays as black and silence.
  *
  * The sound is mixed by an `AVAudioMix` ([BuiltAudio]): each audio track gets a tap that applies its items' volume, fades, pitch, voice, bass, distortion, echo,
  * limiter and speed-curve joins ([LaneTapState], the same kernels as Android's audio chain). An echo's or a voice's tail is real filler samples after the
@@ -69,6 +69,7 @@ internal class AvCompositionBuilder(
     private val notRendered = plan.notRendered.toMutableList()
     private val audioTracks = ArrayList<AudioTrackItems>()
     private val liveItems = HashMap<String, LiveAudio>()
+    private val heldFrames = IosHeldFrames()
 
     suspend fun build(): BuiltComposition {
         val mainTrack = newVideoWriter()
@@ -91,10 +92,11 @@ internal class AvCompositionBuilder(
         mainTrack.padTo(plan.durationUs)
         val overlayStills = ArrayList<PlacedOverlayStill>()
         val overlays = placeOverlays(overlayStills)
+        val partner = placePartnerLayer()
         placeAudioLanes()
         noteWhatIsNotDrawn()
         val endTime = CMTimeMaximum(microsToCMTime(plan.durationUs), composition.duration)
-        val video = ComposedVideo(plan, composition, mainTrack.track, main, stills, overlays, overlayStills, maxOf(plan.durationUs, cmTimeToMicros(composition.duration)), endTime)
+        val video = ComposedVideo(plan, composition, mainTrack.track, main, stills, overlays, overlayStills, partner.track?.track, partner.pieces, maxOf(plan.durationUs, cmTimeToMicros(composition.duration)), endTime)
         return BuiltComposition(composition, framing.create(video), plan.durationUs, missingItemIds, notRendered, audioMixOf())
     }
 
@@ -169,6 +171,63 @@ internal class AvCompositionBuilder(
                 cursorUs += segment.durationUs
             }
         }
+    }
+
+    private class PlacedPartnerLayer(val track: AvTrackWriter?, val pieces: List<PlacedPartner>)
+
+    /**
+     * The partner layer of the transitions (P4-08), placed as Android's partner sequence is: the plan gives each window's pieces in time order with gaps between, so each piece
+     * goes on one video track of its own at its place in the composition and nothing changes in the main track's time, the audio or the captions. A held frame becomes a
+     * still (a JPEG, [IosHeldFrames]); one that can't be read is left out and that side of the cut has nothing beneath it (the compositor draws black there, as Android's).
+     */
+    private suspend fun placePartnerLayer(): PlacedPartnerLayer {
+        val layer = plan.transitionLayer ?: return PlacedPartnerLayer(null, emptyList())
+        var writer: AvTrackWriter? = null
+        val pieces = ArrayList<PlacedPartner>()
+        var cursorUs = 0L
+        for (segment in layer.segments) {
+            when (segment) {
+                is Gap -> Unit
+                is PartnerHold -> placeHeldFrame(segment, cursorUs)?.let { pieces += it }
+                is PartnerClip -> {
+                    val clip = segment.clip
+                    if (clip.isStill) {
+                        pieces += PlacedPartner(cursorUs, segment.durationUs, clip, null)
+                    } else {
+                        val track = writer ?: newVideoWriter().also { writer = it }
+                        placePartnerFootage(clip, cursorUs, track)?.let { pieces += it }
+                    }
+                }
+            }
+            cursorUs += segment.durationUs
+        }
+        return PlacedPartnerLayer(writer, pieces)
+    }
+
+    private suspend fun placePartnerFootage(clip: VisualClip, startUs: Long, track: AvTrackWriter): PlacedPartner? {
+        val source = open(clip.itemId, clip.source)
+        val videoTrack = source?.video ?: return null
+        val range = SourceRange.of(clip.trimInUs, clip.trimOutUs, clip.durationUs, clip.retime, source.durationUs)
+        if (!track.append(videoTrack, range.startUs, range.lengthUs, startUs, clip.durationUs, range.pieces)) {
+            notRendered += "Transition partner of ${clip.itemId} refused by AVFoundation: ${track.lastError}"
+            return null
+        }
+        return PlacedPartner(startUs, clip.durationUs, clip, videoTrack)
+    }
+
+    private fun placeHeldFrame(hold: PartnerHold, startUs: Long): PlacedPartner? {
+        val path = heldFrames.still(hold.clip.source, hold.atUs)
+        if (path == null) {
+            notRendered += "Transition hold of ${hold.clip.itemId}: the frame couldn't be read, nothing is drawn beneath that side of the cut"
+            return null
+        }
+        // As Android's heldItem: the clip's own framing around a photo of its edge frame; the JPEG is the upright frame, at its own size.
+        val still = hold.clip.copy(
+            source = hold.clip.source.copy(kind = MediaKind.IMAGE, durationUs = null, hasAudio = false, cachedCopyPath = path, pixelSize = null),
+            trimInUs = 0,
+            trimOutUs = hold.durationUs,
+        )
+        return PlacedPartner(startUs, hold.durationUs, still, null)
     }
 
     private suspend fun placeAudioLanes() {
@@ -276,7 +335,6 @@ internal class AvCompositionBuilder(
     }
 
     private fun noteWhatIsNotDrawn() {
-        if (plan.hasTransitions) notRendered += "Transitions: P7-04a2"
         // Drawn since P7-04a1b: captions, keys, masks, looks. A removed background is drawn once a source supplies its masks (P7-07a).
         val cutMain = plan.mainVideo.filterIsInstance<VisualClip>().filter { it.cutOut != null }.map { it.itemId }
         val cutOverlays = plan.overlays.flatMap { it.segments }.filterIsInstance<OverlayClip>().filter { it.cutOut != null }.map { it.itemId }

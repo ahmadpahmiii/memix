@@ -1,0 +1,30 @@
+// Transition (P4-08): TransitionShaders recipe 'glitch_cut', a hard swap at progress 0.5 like the other single-picture kernels. state = (1 inside a burst else 0, unused); sliceN = top row, bottom row, shift in pixels (TransitionMath.glitchSlices; rows from the top).
+float inside(vec2 px, vec2 size)
+{
+  vec2 uv = px / max(size, vec2(1.0));
+  return step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0);
+}
+kernel vec4 memixTransitionGlitchCut(sampler image, vec2 size, vec2 state, vec3 slice0, vec3 slice1, vec3 slice2, vec3 slice3, vec3 slice4, vec3 slice5)
+{
+  vec2 pos = destCoord();
+  vec2 px = vec2(pos.x, size.y - pos.y);
+  // state.x is 1 inside a burst; outside one every slice is empty and the split is 0, so the picture is copied.
+  float burst = state.x;
+  float shift = 0.0;
+  shift = mix(shift, slice0.z, step(slice0.x, px.y) * (1.0 - step(slice0.y, px.y)));
+  shift = mix(shift, slice1.z, step(slice1.x, px.y) * (1.0 - step(slice1.y, px.y)));
+  shift = mix(shift, slice2.z, step(slice2.x, px.y) * (1.0 - step(slice2.y, px.y)));
+  shift = mix(shift, slice3.z, step(slice3.x, px.y) * (1.0 - step(slice3.y, px.y)));
+  shift = mix(shift, slice4.z, step(slice4.x, px.y) * (1.0 - step(slice4.y, px.y)));
+  shift = mix(shift, slice5.z, step(slice5.x, px.y) * (1.0 - step(slice5.y, px.y)));
+  float split = @GLITCH_RGB_SPLIT@ * size.x * burst;
+  float moved = px.x - shift;
+  vec2 atredRead = vec2(moved + split, px.y);
+  vec3 redRead = sample(image, samplerTransform(image, vec2(atredRead.x, size.y - atredRead.y))).rgb * inside(atredRead, size);
+  vec2 atmidRead = vec2(moved, px.y);
+  vec3 midRead = sample(image, samplerTransform(image, vec2(atmidRead.x, size.y - atmidRead.y))).rgb * inside(atmidRead, size);
+  vec2 atblueRead = vec2(moved - split, px.y);
+  vec3 blueRead = sample(image, samplerTransform(image, vec2(atblueRead.x, size.y - atblueRead.y))).rgb * inside(atblueRead, size);
+  vec3 c = vec3(redRead.r, midRead.g, blueRead.b);
+  return vec4(c, 1.0);
+}

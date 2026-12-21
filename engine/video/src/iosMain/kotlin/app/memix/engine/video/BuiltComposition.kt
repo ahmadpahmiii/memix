@@ -56,6 +56,18 @@ internal class PlacedStill(val startUs: Long, val durationUs: Long, val clip: Vi
     val source: MediaRef get() = clip.source
 }
 
+/**
+ * One piece of the transitions' partner layer (P4-08) in the composition: the other picture of a cut, drawn beneath the main video inside a window. A video piece
+ * is read from the partner track ([sourceTrack] is its track in the source file); a photo, or a held frame made into a still, has no track and the compositor draws
+ * [clip]'s picture. [clip] is the plan's own partner clip (a held frame's source already points at its JPEG).
+ */
+internal class PlacedPartner(
+    val startUs: Long,
+    val durationUs: Long,
+    val clip: VisualClip,
+    val sourceTrack: AVAssetTrack?,
+)
+
 /** What a [VideoCompositionFactory] reads: the tracks of the composition and where every clip sits on them. */
 @OptIn(ExperimentalForeignApi::class)
 internal class ComposedVideo(
@@ -66,6 +78,9 @@ internal class ComposedVideo(
     val stills: List<PlacedStill>,
     val overlays: List<PlacedOverlay>,
     val overlayStills: List<PlacedOverlayStill>,
+    /** The track the partner layer's video pieces are on (null when there are none) and where every piece sits; empty without transitions. */
+    val partnerTrack: AVMutableCompositionTrack?,
+    val partner: List<PlacedPartner>,
     /** The composition's own length after everything is placed, µs; the last instruction of a video composition must reach it. */
     val lengthUs: Long,
     /** The same length as AVFoundation's time (its timescale, not ours): the last instruction ends exactly here. */

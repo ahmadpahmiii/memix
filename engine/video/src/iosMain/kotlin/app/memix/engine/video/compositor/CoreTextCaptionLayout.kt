@@ -5,6 +5,7 @@ import app.memix.core.model.project.CaptionBox
 import app.memix.core.model.project.CaptionCatalog
 import app.memix.core.model.project.CaptionLook
 import app.memix.core.model.project.CaptionStyle
+import app.memix.core.model.text.graphemeEnds
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
@@ -26,6 +27,7 @@ import platform.CoreText.CTFontGetBoundingBox
 import platform.CoreText.CTFontGetDescent
 import platform.CoreText.CTFontRef
 import platform.CoreText.CTLineDraw
+import platform.CoreText.CTLineGetOffsetForStringIndex
 import platform.CoreText.CTLineGetTypographicBounds
 import platform.CoreText.CTLineRef
 import platform.CoreText.CTTypesetterCreateLine
@@ -50,6 +52,7 @@ import cnames.structs.__CFString
  */
 @OptIn(ExperimentalForeignApi::class)
 internal class CoreTextCaptionLayout private constructor(
+    private val text: String,
     val style: CaptionStyle,
     /** The caption's font size at scale 1, canvas pixels: the em of every shadow and box rule. */
     val emPx: Float,
@@ -58,7 +61,17 @@ internal class CoreTextCaptionLayout private constructor(
     val wordsHeightPx: Float,
     look: CaptionLook,
 ) {
-    class Line(val ref: CTLineRef, val widthPx: Double, val ascentPx: Double, val topPx: Double, val heightPx: Double)
+    /** One line: its Core Text line, its size and its place in the words ([topPx] from the words' top), and the UTF-16 range of [text] it holds. */
+    class Line(val ref: CTLineRef, val widthPx: Double, val ascentPx: Double, val topPx: Double, val heightPx: Double, val startIndex: Int, val length: Int)
+
+    /**
+     * What shows of the words while a reveal (Typewriter, Erase) is partway, in the words' own coordinates (origin at their top-left, canvas pixels at scale 1): everything above
+     * [lineTop], and on the line between [lineTop] and [lineBottom] what lies from [left] to [right]. Android's `clipToRevealed`.
+     */
+    class Reveal(val lineTop: Float, val lineBottom: Float, val left: Float, val right: Float)
+
+    // Where each user-perceived character ends in the text, so a reveal always cuts between whole clusters (P4-11).
+    private val clusterEnds: IntArray = text.graphemeEnds().toIntArray()
 
     val box: CaptionBox? = style.box.takeIf { look.drawsBox }
     val boxPaddingXPx: Float = if (box != null) CaptionCatalog.BOX_PADDING_X_EM * emPx else 0f
@@ -72,6 +85,53 @@ internal class CoreTextCaptionLayout private constructor(
     val strokeWidthPx: Float = emPx / CaptionCatalog.OUTLINE_WIDTH_DIVISOR
 
     fun close() = lines.forEach { it.ref.releaseIfSet() }
+
+    /**
+     * The part of the words the first [count] clusters show, for a count of 1 up to one less than the clusters (the caller draws nothing for 0 and everything for all of
+     * them). The finished layout is kept, so a centred line never re-centres. [reach] is how far past the words the reveal extends where it shows everything (the shadow's
+     * and outline's overhang). As Android: a cluster in a wrapped line's trailing space, or the last one, shows the whole line; a right-to-left paragraph reveals from its
+     * right edge, so what shows is from the cluster's edge to the right. Right-to-left reveal is unverified on Android as well (hand check P4-11), and so here.
+     */
+    fun reveal(count: Int, reach: Float): Reveal {
+        val endOffset = clusterEnds[count.coerceIn(1, clusterEnds.size) - 1]
+        val index = lineIndexOf(endOffset - 1)
+        val line = lines[index]
+        val whole = endOffset >= visibleEndOf(line)
+        val lineTop = if (index == 0) 0f else line.topPx.toFloat()
+        val lineBottom = (line.topPx + line.heightPx).toFloat() + if (index == lines.lastIndex) reach else 0f
+        val edgeX = ((wordsWidthPx - line.widthPx) / 2.0 + CTLineGetOffsetForStringIndex(line.ref, endOffset.toLong(), null)).toFloat()
+        return if (paragraphIsRightToLeft(line.startIndex)) {
+            Reveal(lineTop, lineBottom, if (whole) -reach else edgeX, wordsWidthPx + reach)
+        } else {
+            Reveal(lineTop, lineBottom, -reach, if (whole) wordsWidthPx + reach else edgeX)
+        }
+    }
+
+    /** How many clusters the words have. */
+    val clusterCount: Int get() = clusterEnds.size
+
+    private fun lineIndexOf(offset: Int): Int = lines.indexOfFirst { offset < it.startIndex + it.length }.let { if (it < 0) lines.lastIndex else it }
+
+    // The line's end without the whitespace a wrap or a hard break leaves at its end (Android's getLineVisibleEnd).
+    private fun visibleEndOf(line: Line): Int {
+        var end = line.startIndex + line.length
+        while (end > line.startIndex && text[end - 1].isWhitespace()) end--
+        return end
+    }
+
+    // The direction of the paragraph (the text between hard breaks) holding [offset], by its first letter: Hebrew, Arabic and their neighbours are right to left, any other letter
+    // left to right (StaticLayout's first-strong rule); a paragraph with no letter reads left to right.
+    private fun paragraphIsRightToLeft(offset: Int): Boolean {
+        var start = offset
+        while (start > 0 && text[start - 1] != '\n') start--
+        for (i in start until text.length) {
+            val c = text[i]
+            if (c == '\n') break
+            if (isRightToLeftLetter(c.code)) return true
+            if (c.isLetter()) return false
+        }
+        return false
+    }
 
     companion object {
         /** [text] in [style] on a canvas [canvasWidthPx] x [canvasHeightPx]; null when it can't be laid out (empty text, or Core Text refused it). */
@@ -89,7 +149,7 @@ internal class CoreTextCaptionLayout private constructor(
                 CFAttributedStringSetAttribute(attributed, range(0, text.length), kCTFontAttributeName, base)
                 if (devanagari != null) devanagariRuns(text).forEach { (start, length) -> CFAttributedStringSetAttribute(attributed, range(start, length), kCTFontAttributeName, devanagari) }
                 val pads = paddingOf(base)
-                return typeset(attributed, text.length, style, emPx, wrapWidthPx, look, pads.first, pads.second)
+                return typeset(attributed, text, style, emPx, wrapWidthPx, look, pads.first, pads.second)
             } finally {
                 attributed.releaseIfSet()
                 cfText.releaseIfSet()
@@ -100,7 +160,7 @@ internal class CoreTextCaptionLayout private constructor(
 
         private fun typeset(
             attributed: kotlinx.cinterop.CPointer<cnames.structs.__CFAttributedString>?,
-            length: Int,
+            text: String,
             style: CaptionStyle,
             emPx: Float,
             wrapWidthPx: Double,
@@ -109,20 +169,22 @@ internal class CoreTextCaptionLayout private constructor(
             padBottom: Double,
         ): CoreTextCaptionLayout? {
             val typesetter = CTTypesetterCreateWithAttributedString(attributed) ?: return null
+            val length = text.length
             val lines = ArrayList<Line>()
             var start = 0
             var top = padTop
             while (start < length) {
                 val count = CTTypesetterSuggestLineBreak(typesetter, start.toLong(), wrapWidthPx).toInt().coerceAtLeast(1)
-                val ref = CTTypesetterCreateLine(typesetter, range(start, min(count, length - start))) ?: break
-                val line = measured(ref, top)
+                val lineLength = min(count, length - start)
+                val ref = CTTypesetterCreateLine(typesetter, range(start, lineLength)) ?: break
+                val line = measured(ref, top, start, lineLength)
                 lines += line
                 top += line.heightPx
                 start += count
             }
             typesetter.releaseIfSet()
             if (lines.isEmpty()) return null
-            return CoreTextCaptionLayout(style, emPx, lines, lines.maxOf { it.widthPx }.toFloat(), (top + padBottom).toFloat(), look)
+            return CoreTextCaptionLayout(text, style, emPx, lines, lines.maxOf { it.widthPx }.toFloat(), (top + padBottom).toFloat(), look)
         }
 
         // Android's `setIncludePad(true)` makes the first line start at the font's `top` and the last end at its `bottom` (the bounding box), which can lie past
@@ -137,11 +199,11 @@ internal class CoreTextCaptionLayout private constructor(
         }
 
         // The line's width (trailing spaces included, as StaticLayout.getLineWidth) and its height from ascent and descent.
-        private fun measured(ref: CTLineRef, top: Double): Line = memScoped {
+        private fun measured(ref: CTLineRef, top: Double, startIndex: Int, length: Int): Line = memScoped {
             val ascent = alloc<DoubleVar>()
             val descent = alloc<DoubleVar>()
             val width = CTLineGetTypographicBounds(ref, ascent.ptr, descent.ptr, null)
-            Line(ref, width, ascent.value, top, ascent.value + descent.value)
+            Line(ref, width, ascent.value, top, ascent.value + descent.value, startIndex, length)
         }
 
         // The UTF-16 ranges (start, length) of the text's Devanagari: its block, the extended and Vedic blocks, with the joiners between its letters.
@@ -160,6 +222,9 @@ internal class CoreTextCaptionLayout private constructor(
             if (runStart >= 0) runs += runStart to (text.length - runStart)
             return runs
         }
+
+        // Hebrew, Arabic, Syriac, Thaana, NKo and their presentation forms: the letters of a right-to-left paragraph.
+        private fun isRightToLeftLetter(c: Int): Boolean = c in 0x0590..0x08FF || c in 0xFB1D..0xFDFF || c in 0xFE70..0xFEFF
 
         private fun isDevanagari(c: Int): Boolean = c in DEVANAGARI || c in DEVANAGARI_EXTENDED || c in VEDIC_EXTENSIONS
 

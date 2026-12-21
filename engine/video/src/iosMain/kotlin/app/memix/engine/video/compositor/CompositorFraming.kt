@@ -80,10 +80,14 @@ internal class CompositorFraming private constructor(
             cuts += layered.draw.startUs
             cuts += layered.draw.startUs + layered.draw.clip.durationUs
         }
+        video.partner.filter { it.durationUs > 0 }.forEach { piece ->
+            cuts += piece.startUs
+            cuts += piece.startUs + piece.durationUs
+        }
         val bounds = cuts.filter { it in 0L..video.lengthUs }.sorted()
         return bounds.zipWithNext().filter { (start, end) -> end > start }.map { (start, end) ->
             val showing = overlays.filter { start >= it.draw.startUs && start < it.draw.startUs + it.draw.clip.durationUs }
-            FrameSegment(start, end, mainFillAt(video, start), showing.sortedBy { it.layer }.map { it.draw })
+            FrameSegment(start, end, mainFillAt(video, start), showing.sortedBy { it.layer }.map { it.draw }, partnerFillAt(video, start))
         }
     }
 
@@ -108,6 +112,15 @@ internal class CompositorFraming private constructor(
         if (clip.isStill) return MainFill.Still(clip, piece.startUs)
         val source = piece.sourceTrack ?: return MainFill.Empty
         return MainFill.Video(clip, video.mainTrack.trackID, turnOf(source), piece.startUs)
+    }
+
+    // The partner layer's piece at [timeUs] (P4-08): footage read from the partner track, a photo or held frame drawn from its file, or nothing between windows.
+    private fun partnerFillAt(video: ComposedVideo, timeUs: Long): MainFill {
+        val piece = video.partner.lastOrNull { it.startUs <= timeUs && timeUs < it.startUs + it.durationUs } ?: return MainFill.Empty
+        if (piece.clip.isStill) return MainFill.Still(piece.clip, piece.startUs)
+        val source = piece.sourceTrack ?: return MainFill.Empty
+        val track = video.partnerTrack ?: return MainFill.Empty
+        return MainFill.Video(piece.clip, track.trackID, turnOf(source), piece.startUs)
     }
 
     /** The linear part of the file's preferred transform (top-left space); the translation is worked out per frame from the buffer's size. */

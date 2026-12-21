@@ -4,6 +4,7 @@ import app.memix.core.domain.Logger
 import app.memix.core.domain.text.CaptionFontSource
 import app.memix.core.model.project.ClipLook
 import app.memix.engine.video.CompositionPlan
+import app.memix.engine.video.VisualClip
 
 /**
  * What the compositor reads that needs a suspending read to get: the caption fonts, the filters' tables, and where the cut of a removed background comes from. One
@@ -22,6 +23,7 @@ internal class CompositorAssets(fonts: CaptionFontSource, logger: Logger, val cu
         val effectIds = plan.effects.map { it.effectId }.distinct()
         EffectKernels.prepare(effectIds)
         EffectKernels.prepareTables(effectIds)
+        TransitionKernels.prepare(plan.mainVideo.filterIsInstance<VisualClip>().flatMap { clip -> clip.transitions.map { it.id } }.distinct())
     }
 
     /** Loads the table of [look]'s filter, for the filter strip choosing one the composition wasn't built with. */

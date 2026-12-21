@@ -17,10 +17,14 @@ import app.memix.engine.video.OverlayPlacement
 import app.memix.engine.video.PlanBackground
 import app.memix.engine.video.StickerClip
 import app.memix.engine.video.VisualClip
+import app.memix.engine.video.TransitionWindow
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
+import platform.CoreGraphics.CGRect
+import platform.CoreGraphics.CGRectMake
 import platform.AVFoundation.AVAsynchronousVideoCompositionRequest
 import platform.CoreImage.CIImage
 import platform.CoreImage.CIVector
@@ -53,9 +57,11 @@ internal class FrameRenderer(
     private val looks = LookStage(assets.luts, once)
     private val cutOuts = CutOutStage(assets.cutOuts, live, once)
     private val effects = EffectStage(frame, once)
+    private val transitions = TransitionStage(frame, once)
     private val captions = CaptionStage(assets.typefaces, live, PixelSize(plan.canvasWidthPx, plan.canvasHeightPx), frame)
     private val frameHeight = frame.heightPx.toDouble()
     private val canvasRect = PixelRect(0.0, 0.0, frame.widthPx.toDouble(), frame.heightPx.toDouble())
+    private val frameRect: CValue<CGRect> = CGRectMake(0.0, 0.0, frame.widthPx.toDouble(), frame.heightPx.toDouble())
     private var sourceBytes = 0L
 
     /**
@@ -70,7 +76,7 @@ internal class FrameRenderer(
         var picture = black()
         if (closed) return picture
         photos.beginFrame()
-        picture = drawMain(request, segment.main, timeUs)?.imageByCompositingOverImage(picture) ?: picture
+        picture = drawMainThroughTransition(request, segment, timeUs)?.imageByCompositingOverImage(picture) ?: picture
         for (overlay in segment.overlays) picture = drawOverlay(request, overlay, timeUs)?.imageByCompositingOverImage(picture) ?: picture
         picture = drawStickers(timeUs, picture)
         picture = captions.draw(plan.captions, timeUs, picture)
@@ -87,6 +93,7 @@ internal class FrameRenderer(
         if (closed) return
         photos.beginFrame()
         (segment.main as? MainFill.Still)?.let { stillPhoto(it.clip) }
+        (segment.partner as? MainFill.Still)?.let { stillPhoto(it.clip) }
         for (overlay in segment.overlays) if (overlay.trackId == null) overlay.clip.source.cachedCopyPath?.let { photos.photo(it, max(frame.widthPx, frame.heightPx)) }
         (plan.background as? PlanBackground.Image)?.source?.cachedCopyPath?.let { photos.cover(it, frame) }
     }
@@ -108,21 +115,47 @@ internal class FrameRenderer(
 
     private fun black(): CIImage = solidColour(BLACK_ARGB)
 
+    // Black over exactly the frame, made once: what a transition's missing side and a clip's bars are read over.
+    private val blackFrame: CIImage = solidColour(BLACK_ARGB).imageByCroppingToRect(frameRect)
+
     // ---- main clip
 
-    private fun drawMain(request: AVAsynchronousVideoCompositionRequest, main: MainFill, timeUs: Long): CIImage? = when (main) {
+    /**
+     * The main picture, or inside a transition's window the transition of the main and the partner picture (P4-08): Android draws the two layers with the same
+     * shader and blends them, here the stage makes the blend of the two opaque frame-sized pictures in one pass. The window is the main clip's own (the plan's
+     * `transitions`, in composition time): the first one that holds [timeUs], as `TransitionProgram.windowAt` does.
+     */
+    private fun drawMainThroughTransition(request: AVAsynchronousVideoCompositionRequest, segment: FrameSegment, timeUs: Long): CIImage? {
+        val main = drawMain(request, segment.main, timeUs)
+        val window = windowAt(segment.main.drawnClip, timeUs) ?: return main
+        val partner = drawMain(request, segment.partner, timeUs, fixedFraming = true)
+        return transitions.apply(window, timeUs, opaqueFrame(main), partner?.let(::opaqueFrame))
+    }
+
+    // An indexed loop: no iterator is made per frame.
+    private fun windowAt(clip: VisualClip?, timeUs: Long): TransitionWindow? {
+        val windows = clip?.transitions ?: return null
+        for (i in windows.indices) if (timeUs in windows[i]) return windows[i]
+        return null
+    }
+
+    // The picture over black, cut to the frame: what a transition reads (Android's layers are the frame the clip's chain made, black where it has nothing).
+    private fun opaqueFrame(picture: CIImage?): CIImage = (picture?.imageByCompositingOverImage(blackFrame) ?: blackFrame).imageByCroppingToRect(frameRect)
+
+    // [fixedFraming]: a transition partner carries one fixed framing (its clip's look at the cut), never the live place of the clip it stands in for (Android's partner).
+    private fun drawMain(request: AVAsynchronousVideoCompositionRequest, main: MainFill, timeUs: Long, fixedFraming: Boolean = false): CIImage? = when (main) {
         MainFill.Empty -> null
         is MainFill.Video -> {
             val buffer = request.sourceFrameByTrackID(main.trackId)
-            if (buffer == null) null else drawClip(main.clip, buffer.asImage(), pictureSizeOf(buffer), main.turn, timeUs - main.startUs, opaque = false)
+            if (buffer == null) null else drawClip(main.clip, buffer.asImage(), pictureSizeOf(buffer), main.turn, timeUs - main.startUs, opaque = false, fixedFraming = fixedFraming)
         }
-        is MainFill.Still -> drawStill(main.clip, timeUs - main.startUs)
+        is MainFill.Still -> drawStill(main.clip, timeUs - main.startUs, fixedFraming)
     }
 
-    private fun drawStill(clip: VisualClip, offsetUs: Long): CIImage? {
+    private fun drawStill(clip: VisualClip, offsetUs: Long, fixedFraming: Boolean = false): CIImage? {
         val photo = stillPhoto(clip) ?: return null
         // A transparent photo is black behind its own rectangle, as on Android (where the bars are all that shows the background).
-        return drawClip(clip, photo.image, PictureSize(photo.widthPx, photo.heightPx), Affine.IDENTITY, offsetUs, opaque = photo.hasAlpha)
+        return drawClip(clip, photo.image, PictureSize(photo.widthPx, photo.heightPx), Affine.IDENTITY, offsetUs, opaque = photo.hasAlpha, fixedFraming = fixedFraming)
     }
 
     private fun stillPhoto(clip: VisualClip): DecodedPhoto? {
@@ -139,7 +172,7 @@ internal class FrameRenderer(
         return FrameGeometry.place(shaped.width, shaped.height, frame, clip.fit, clip.pixelSize != null).scaleX.coerceAtLeast(MIN_DECODE_SCALE)
     }
 
-    private fun drawClip(clip: VisualClip, source: CIImage, size: PictureSize, turn: Affine, offsetUs: Long, opaque: Boolean): CIImage {
+    private fun drawClip(clip: VisualClip, source: CIImage, size: PictureSize, turn: Affine, offsetUs: Long, opaque: Boolean, fixedFraming: Boolean = false): CIImage {
         // The file's own turn first: the buffer is as the file stores it, the preferred transform says how to stand it up.
         val standing = turn.boundsOf(size.width.toDouble(), size.height.toDouble())
         val upright = turn then Affine.translate(-standing.left, -standing.top)
@@ -164,7 +197,7 @@ internal class FrameRenderer(
         val masked = clip.mask?.let { masks.apply(clipped, liveMaskOf(clip.itemId, it), frame.widthPx.toDouble(), frameHeight, maskBoxOf(clip, placed), maskBoxHeightOf(clip, placed)) } ?: clipped
         val clipImage = if (opaque) masked.imageByCompositingOverImage(black().imageByCroppingToRect(visible.toCi(frameHeight))) else masked
 
-        val framing = framingOf(clip, offsetUs)
+        val framing = framingOf(clip, offsetUs, fixedFraming)
         val framed = framing != null
         val moved = if (framing == null) clipImage else clipImage.imageByApplyingTransform(FrameGeometry.framing(frame, framing).flipped(frameHeight, frameHeight).toCg())
         val leavesBars = placed.width < frame.widthPx || placed.height < frame.heightPx
@@ -206,9 +239,9 @@ internal class FrameRenderer(
 
     // The framing the clip is drawn with: a finger's place while it moves the clip, else its own (keyframes or fixed); null at the standard place.
     // [offsetUs] is the time since the clip started: keyframes count from there.
-    private fun framingOf(clip: VisualClip, offsetUs: Long): Transform? {
+    private fun framingOf(clip: VisualClip, offsetUs: Long, fixedFraming: Boolean): Transform? {
         val liveFraming = live?.framing
-        if (liveFraming != null && liveFraming.itemId == clip.itemId) return liveFraming.framing
+        if (!fixedFraming && liveFraming != null && liveFraming.itemId == clip.itemId) return liveFraming.framing
         return if (clip.isFramed) clip.framingAt(offsetUs) else null
     }
 
