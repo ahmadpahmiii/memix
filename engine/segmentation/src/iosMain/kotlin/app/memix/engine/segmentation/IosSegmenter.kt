@@ -17,6 +17,11 @@ internal class IosSegmenter(
     private val photos: VisionPhotoSegmenter,
     private val videoCutter: IosPersonVideoCutter,
 ) : Segmenter {
+    init {
+        // Starts following the app's state now, so a cut begun while the app is in the background pauses.
+        AppForeground.isActive
+    }
+
     override suspend fun modelState(): ModelState = ModelState.Ready
 
     override suspend fun prepareModel(onProgress: (Float?) -> Unit): ModelPreparation = ModelPreparation.Ready

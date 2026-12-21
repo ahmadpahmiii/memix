@@ -36,8 +36,8 @@ import platform.Vision.VNSequenceRequestHandler
 internal class VisionException(message: String, val code: Long?) : RuntimeException(message)
 
 /**
- * `VNGeneratePersonSegmentationRequest` on one [VNSequenceRequestHandler] (P7-07a), the iOS twin of Android's `PersonMaskModel`: the request is stateful, so the handler carries a
- * little state from frame to frame and one instance cuts one clip, frames in time order. Nothing is downloaded: the model is part of iOS. Quality Balanced (512 x 288 masks),
+ * `VNGeneratePersonSegmentationRequest` on one [VNSequenceRequestHandler] (P7-07a), the iOS twin of Android's `PersonMaskModel`: the handler carries a
+ * little state from frame to frame, so one instance cuts one clip, frames in time order. Nothing is downloaded: the model is part of iOS. Quality Balanced (512 x 288 masks),
  * 8-bit output, which [maskOf] shrinks to the cache's 256 pixels on the longer side. Not thread safe; the caller wraps each call in an autorelease pool, which is what frees the
  * observation's buffer. Objective-C objects can't be released by hand from Kotlin, so [close] cancels the request and drops both.
  */

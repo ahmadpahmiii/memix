@@ -30,13 +30,14 @@ import platform.posix.memcpy
 /**
  * The cached masks of `:engine:segmentation` in memory (P7-07a), read from `Caches/cutout/<folder>/<index>.m` on a serial queue of their own. Memory is bounded: at most
  * [MAX_MASKS] decoded masks (a 256 x 144 mask is 36 KB, so about 2 MB), the least recently asked for go first, and all of them go on a memory warning or when a composition
- * closes ([release]). A file that isn't there yet (the cut is still running) is remembered as missing for [MISSING_MS], so a frame drawn thirty times a second doesn't stat the
+ * closes ([release]). A file that isn't there yet (the cut is still running) is remembered as missing for [MISSING_MS] (the same as Android's reader answering null for a frame not cut yet), so a frame drawn thirty times a second doesn't stat the
  * same name thirty times a second; a frame the cut writes after that is found by the next check.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal class IosCutOutMasks(private val logger: Logger?) : CutOutMaskSource {
     private val queue = dispatch_queue_create("app.memix.cutout.masks", dispatch_queue_attr_make_with_qos_class(null, QOS_CLASS_USER_INITIATED, 0))
     private val lock = NSLock()
+    // Caches/cutout: the same path rule as `IosSegmentationPaths.cutOutCacheRoot` in `:engine:segmentation` (the writer); change both together.
     private val cacheRoot: String? = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true).firstOrNull()?.let { "$it/${CutOutCacheLayout.ROOT_NAME}" }
     private val clock = TimeSource.Monotonic.markNow()
 
@@ -66,8 +67,12 @@ internal class IosCutOutMasks(private val logger: Logger?) : CutOutMaskSource {
             return ready()
         }
         dispatch_async(queue) {
-            autoreleasepool { needs.forEach(::load) }
-            ready()
+            // The frame request is finished exactly once, whatever the read does.
+            try {
+                autoreleasepool { needs.forEach(::load) }
+            } finally {
+                ready()
+            }
             lookAheadNow(needs)
         }
     }
@@ -116,7 +121,7 @@ internal class IosCutOutMasks(private val logger: Logger?) : CutOutMaskSource {
         }
     }
 
-    // Reads the frames just past the window, in the direction the clip plays, so the next frames are in memory when asked for. One batch waits at a time.
+    // Reads 9 frames (AHEAD_FRAMES / 2 each side of a centre that many past the window's edge), in the direction the clip plays, so the next frames are in memory when asked for. One batch waits at a time.
     private fun lookAhead(needs: List<CutOutNeed>) {
         if (cacheRoot == null || needs.isEmpty()) return
         val queued = locked { (lookAheadQueued).also { lookAheadQueued = true } }

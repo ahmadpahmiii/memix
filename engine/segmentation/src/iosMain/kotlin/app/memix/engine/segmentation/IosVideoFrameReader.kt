@@ -57,7 +57,7 @@ internal class FrameReadException(message: String) : RuntimeException(message)
  * Plays the video track of a file forward, as fast as AVFoundation decodes, and hands each frame of a range of the 30 fps cut grid ([CutOutVideoCatalog.indexAt]) to a callback
  * as a small upright BGRA picture (P7-07a): the iOS twin of Android's `VideoFrameDecoder`. The track is put in a composition whose frame duration is one grid slot and whose layer
  * instruction applies the file's turn and the shrink to [longSidePx], and an `AVAssetReaderVideoCompositionOutput` reads it. So a 60 fps file gives every second frame, a 24 fps one
- * repeats frames, and every slot of the range has a picture, numbered by counting from the first one, not by rounding times. One instance per run; [close] stops the reader.
+ * repeats frames, and every slot of the range has a picture, numbered from the first slot of the range by rounding the sample's time on that exact 1/30 s grid. One instance per run; [close] stops the reader.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal class IosVideoFrameReader(private val file: NSURL, private val longSidePx: Int) : AutoCloseable {

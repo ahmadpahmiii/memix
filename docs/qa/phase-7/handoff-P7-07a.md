@@ -42,7 +42,7 @@ Status: **written; type-checked on Linux** (`:engine:segmentation`, `:engine:vid
 5. **The cut thread:** `newSingleThreadContext("memix.cutout")`, as Android's limited IO thread: `Dispatchers.IO` is not public in Kotlin/Native, and the shared Default pool would lose a thread for minutes.
 6. **`GC.schedule()` once per second of footage:** Kotlin can't release Vision's and AVFoundation's Objective-C objects by hand; CF objects (sample buffers, pixel buffers, CGImages) are released explicitly on every path, each frame inside an autorelease pool.
 7. **`MaskTrackWriter` moved to `commonMain`** (with a `MaskFrameStore` interface) instead of being copied, so both platforms keep the same cut; Android's `CutOutCacheFiles` implements the interface, nothing else changed there.
-8. **Frame numbering by counting** from the range's first grid slot (the reader's frame duration is 1/30 s) instead of rounding timestamps: a rounded 33333 us would land in the previous slot.
+8. **Frame numbering** from the range's first grid slot by rounding each sample's time on the exact 1/30 s grid (not truncating: 33333 us would land in the previous slot).
 9. **Guided step in a separate kernel, used only in the export**, so the preview's per-frame cost stays at the ramp (and the strokes) as on Android.
 10. **`IosImageToolRenderer` replaces `UnsupportedImageToolRenderer` on iOS** for the two calls Save as sticker needs; `isSupported` stays false (P7-09 replaces the class).
 11. **A missing mask is remembered for 200 ms** so the frame loop doesn't stat a file 30 times a second while a cut is running.
@@ -51,3 +51,14 @@ Status: **written; type-checked on Linux** (`:engine:segmentation`, `:engine:vid
 ## Not verified (needs the Mac and iPhone: P7-07b)
 
 Everything runtime: Vision availability and quality on a phone, the shape of the masks (size, orientation of the grayscale `CGImage` of the field, `CutOutField` input), the Core Image kernels (CI's iOS job compiles the two new `.cikernel` files by Core Image itself), the strokes' orientation and the guided step's direction (the y-up gradient was derived by hand from the Android shader), memory over 10 s and 60 s clips, mask lag, the numbers (first mask, frames per second), preview-versus-export parity, the checkerboard and `showOnlyClip` pictures, and the photo flow (blocked on P7-09a's decoder).
+
+## Review fixes
+
+- **Must-fix: cut before the file's turn.** `FrameRenderer.shapedWithCut` (main clips and overlays) now stands the picture upright, cuts it (the stage, strokes and guided step see the upright picture at the standing size), then applies crop, turns and mirrors. A clip with no cut keeps the single combined transform. A portrait phone clip with a 90 degree transform no longer gets a rotated, stretched cut. Hand check 24.
+- `IosCutOutMasks` is no longer released when a `CompositorRecipe` closes (an edit's swap dropped the masks of the clip still playing); it stays bounded at 64 and clears on a memory warning.
+- `ensure`'s slow path finishes the frame request in a `finally`, exactly once.
+- `AppForeground` is touched in `IosSegmenter`'s init, so a cut begun in the background pauses.
+- `IosCutOutFiles.personShare`: an autorelease pool per frame around the mapped `NSData`.
+- Nits: the wording of the frame numbering, the 9-frame look-ahead comment, "stateful" removed from the model KDoc, the Caches path rule cross-referenced in `IosCutOutMasks` and `IosSegmentationPaths`; hand checks 25 (the 200 ms memory, parity with Android) and 26 (sticker alpha edges).
+
+Decision 13 (review): the cut goes between the file's turn and the clip's shape, not on the file's sideways picture.

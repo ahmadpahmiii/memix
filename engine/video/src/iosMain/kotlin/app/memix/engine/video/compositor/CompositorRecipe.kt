@@ -39,8 +39,6 @@ internal class CompositorRecipe(plan: CompositionPlan, val frame: PixelSize, liv
     fun close() {
         // At once, so a request of the item being let go that is still queued decodes nothing; the caches are emptied on the queue.
         renderer.closed = true
-        // The masks of this composition's clips leave memory with it; another composition showing the same clip reads them again.
-        cutOuts.release(renderer.cutOutClips())
         logger?.debug(TAG, "Compositor closed after $requests frame request(s)")
         CompositorQueue.run { renderer.clear() }
     }

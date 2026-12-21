@@ -21,6 +21,7 @@ import platform.posix.memcpy
 internal object IosSegmentationPaths {
     fun filesDirectory(): String? = directory(NSApplicationSupportDirectory)
 
+    // The reader in `:engine:video` (`IosCutOutMasks`) builds the same Caches/cutout path on its own; change both together.
     fun cutOutCacheRoot(): String? = directory(NSCachesDirectory)?.let { "$it/${CutOutCacheLayout.ROOT_NAME}" }
 
     private fun directory(kind: ULong): String? = NSSearchPathForDirectoriesInDomains(kind, NSUserDomainMask, true).firstOrNull() as? String

@@ -8,6 +8,7 @@ import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.ItemLook
 import app.memix.core.model.project.PixelSize
+import app.memix.core.model.project.Retime
 import app.memix.core.model.project.Transform
 import app.memix.core.model.project.hasSameShape
 import app.memix.core.model.project.stickerSizeAtScaleOne
@@ -219,7 +220,7 @@ internal class FrameRenderer(
         // A clip with a cut, a key or a look is worked on its own picture, after the crop and turns and before Fit or Fill (Android's order); one without goes
         // from the file's picture to the frame in one step.
         val placedPicture = if (onOwnPicture) {
-            val own = ownPicture(clip, source, size, upright then shaped.map, shaped, key, look, offsetUs)
+            val own = ownPicture(clip, source, size, upright, standing, shaped, key, look, offsetUs)
             own.transformed(placed.map, shaped.height)
         } else {
             source.transformed(toFrame, size.height.toDouble())
@@ -240,14 +241,28 @@ internal class FrameRenderer(
 
     // The clip's own picture, [shaped] big after the crop and turns, with the cut, the key and the look on it; starts at (0, 0), as the kernels expect.
     private fun ownPicture(
-        clip: VisualClip, source: CIImage, size: PictureSize, uprightShaped: Affine, shaped: FrameGeometry.Shaped, key: ChromaKey?, look: ClipLook, offsetUs: Long,
+        clip: VisualClip, source: CIImage, size: PictureSize, upright: Affine, standing: Affine.Bounds, shaped: FrameGeometry.Shaped, key: ChromaKey?, look: ClipLook, offsetUs: Long,
     ): CIImage {
-        val cut = clip.cutOut?.let { cutOuts.apply(source, it, clip.retime, offsetUs, size.width.toDouble(), size.height.toDouble()) } ?: source
-        var own = cut.transformed(uprightShaped, size.height.toDouble(), targetHeight = shaped.height)
-            .imageByCroppingToRect(PixelRect(0.0, 0.0, shaped.width, shaped.height).toCi(shaped.height))
+        var own = shapedWithCut(source, size, upright, standing, shaped, clip.cutOut, clip.retime, offsetUs)
         if (key != null) own = keys.apply(own, key)
         if (!look.isNeutral) own = looks.apply(own, look, shaped.width.roundToInt(), shaped.height.roundToInt())
         return own
+    }
+
+    /**
+     * The file's picture stood upright, then cut, then shaped (crop, turns, mirrors), cropped to the shaped size and starting at (0, 0). The cut goes between the two because the
+     * cached masks and the brush strokes are upright (Vision and the reader apply the file's turn); a cut on the file's own sideways picture would be rotated and stretched. A clip
+     * with no cut goes in one combined step, as before.
+     */
+    private fun shapedWithCut(
+        source: CIImage, size: PictureSize, upright: Affine, standing: Affine.Bounds, shaped: FrameGeometry.Shaped, cutOut: ClipCutOut?, retime: Retime, offsetUs: Long,
+    ): CIImage {
+        val shapedRect = PixelRect(0.0, 0.0, shaped.width, shaped.height).toCi(shaped.height)
+        if (cutOut == null) return source.transformed(upright then shaped.map, size.height.toDouble(), targetHeight = shaped.height).imageByCroppingToRect(shapedRect)
+        val turned = source.transformed(upright, size.height.toDouble(), targetHeight = standing.height)
+            .imageByCroppingToRect(PixelRect(0.0, 0.0, standing.width, standing.height).toCi(standing.height))
+        val cut = cutOuts.apply(turned, cutOut, retime, offsetUs, standing.width, standing.height)
+        return cut.transformed(shaped.map, standing.height, targetHeight = shaped.height).imageByCroppingToRect(shapedRect)
     }
 
     // The box a main clip's mask is measured in: the picture fitted inside the frame, or the whole frame with Fill, a picture of the frame's shape or an unknown size.
@@ -337,10 +352,8 @@ internal class FrameRenderer(
         val standing = draw.turn.boundsOf(size.width.toDouble(), size.height.toDouble())
         val upright = draw.turn then Affine.translate(-standing.left, -standing.top)
         val shaped = FrameGeometry.shape(standing.width, standing.height, clip.geometry)
-        val cut = clip.cutOut?.let { cutOuts.apply(source, it, clip.retime, timeUs - draw.startUs, size.width.toDouble(), size.height.toDouble()) } ?: source
         // Cropped in the picture's own space, before it is moved, so the turn and scale don't cut at an angle.
-        var shapedImage = cut.transformed(upright then shaped.map, size.height.toDouble(), targetHeight = shaped.height)
-            .imageByCroppingToRect(PixelRect(0.0, 0.0, shaped.width, shaped.height).toCi(shaped.height))
+        var shapedImage = shapedWithCut(source, size, upright, standing, shaped, clip.cutOut, clip.retime, timeUs - draw.startUs)
         clip.chromaKey?.let { shapedImage = keys.apply(shapedImage, keyOf(clip.itemId, it) ?: it) }
         val look = lookOf(clip.itemId, clip.look)
         val mask = clip.mask?.let { liveMaskOf(clip.itemId, it) }

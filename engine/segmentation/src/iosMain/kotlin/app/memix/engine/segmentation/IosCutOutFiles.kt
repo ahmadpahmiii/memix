@@ -8,6 +8,7 @@ import app.memix.core.model.project.CutOutVideoCatalog
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.autoreleasepool
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
@@ -62,7 +63,7 @@ internal class IosCutOutFiles(private val root: String, sourcePath: String, mode
         var cached = 0
         var persons = 0
         for (index in range) {
-            val flag = headerOf(index)?.let { CutOutMaskCodec.holdsPerson(it.toByteArray()) } ?: continue
+            val flag = autoreleasepool { headerOf(index)?.let { CutOutMaskCodec.holdsPerson(it.toByteArray()) } } ?: continue
             cached++
             if (flag) persons++
         }
