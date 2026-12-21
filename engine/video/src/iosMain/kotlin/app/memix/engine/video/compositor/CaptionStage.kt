@@ -136,8 +136,8 @@ internal class CaptionStage(
             .then(Affine.rotateClockwise(rotation.toDouble()))
             .then(Affine.translate(centerX, centerY))
             .then(Affine.scale(toFrame, toFrame))
-        // Unturned, the picture goes to whole pixels, so the glyphs aren't blurred by a half-pixel offset.
-        val placed = if (rotation == 0f) Affine(map.a, map.b, map.c, map.d, round(map.tx), round(map.ty)) else map
+        // Unturned and still, the picture goes to whole pixels, so the glyphs aren't blurred by a half-pixel offset; while an animation moves it, it doesn't snap (Android doesn't).
+        val placed = if (rotation == 0f && animation.isIdentity) Affine(map.a, map.b, map.c, map.d, round(map.tx), round(map.ty)) else map
         return faded(shown.placedBy(placed, picture.heightPx.toDouble(), frame.heightPx.toDouble()), animation.alpha)
     }
 

@@ -17,8 +17,12 @@ import platform.Foundation.NSUserDomainMask
  */
 @OptIn(ExperimentalForeignApi::class)
 internal object IosAppFiles {
-    /** The file at [relativePath] under the files directory, or null when it isn't there. */
+    /**
+     * The file at [relativePath] under the files directory, or null when it isn't there. A path that starts with `/` is an absolute path and is used as it is: only for
+     * files outside the project that a composition makes for itself and never saves (the held frames of the transitions, in the Caches directory).
+     */
     fun existingFile(relativePath: String): NSURL? {
+        if (relativePath.startsWith("/")) return if (NSFileManager.defaultManager.fileExistsAtPath(relativePath)) NSURL.fileURLWithPath(relativePath) else null
         val directory = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).firstOrNull() as? String ?: return null
         val path = "$directory/$relativePath"
         return if (NSFileManager.defaultManager.fileExistsAtPath(path)) NSURL.fileURLWithPath(path) else null

@@ -18,6 +18,8 @@ internal object TransitionKernels {
     /** The transitions whose weight is a hard swap at progress 0.5 (`BY_SWAP` in `TransitionShaders`): their kernels take the one picture that shows. */
     val SWAPPED: Set<String> = setOf("dip_black", "dip_white", "blur_through", "flip", "glitch_cut", "pixel_swap")
 
+    // The kernel files write out TransitionMath.BLUR_TAPS squared taps (7 x 7 = 49, blur through) and TransitionMath.GLITCH_SLICES slice arguments (6, glitch cut): change
+    // either constant and those two files must be regenerated; TransitionStage passes GLITCH_SLICES vectors.
     private val sources: Map<String, String> = mapOf(
         "dissolve" to KernelSources.TRANSITION_DISSOLVE,
         "dip_black" to KernelSources.TRANSITION_DIP_BLACK,

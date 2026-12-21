@@ -26,6 +26,10 @@ The 11 "looks" of P4-11 are presets that set the three animation slots and the c
 - **Right-to-left reveal** mirrors Android's first-letter rule and is unverified on Android too; Core Text's caret offset gives the edge.
 - **Clock:** the exact centre pixel has no angle (`atan(0, 0)`); it is nudged a thousandth of a pixel (one pixel on odd frame sizes only).
 - **Glitch cut:** slices and burst come from the shared maths at the frame size, as Android's at its layer size.
+- **Per-frame allocation (corrected):** a frame does allocate Core Image objects (the pictures of the pass, a `CIVector` for the state, the reveal's crop images, the fade's filter) and, in a window, none of the layout, painting or kernel making; nothing is repainted or re-laid-out per frame. The per-frame strings of a refused kernel are built once (`OnceLog.say` with a lambda).
+- **Holds** live in the Caches directory (a week, at most 50 MB, oldest first), at their real size; the compositor reads them by absolute path (`IosAppFiles.existingFile` takes a path starting with `/`).
+- **A missing neighbour:** `AvCompositionBuilder` strips the windows of a clip that plays black (missing file) from the played plan and the placed clips, as Android's `withGapsFor` does.
+- **Blur through is the device-gated cost:** hand check 37 at 1080p on an A12 or A13 decides. If it misses 16 ms the fix is a separable horizontal-then-vertical pair (14 reads, same maths), not the quarter-size Gaussian. Skipping the 49 reads under half a pixel would need a per-variant kernel (a run-time branch is not allowed), so it is left as it is.
 - **A hold unreadable** leaves black beneath that side of the cut, as Android's missing hold.
 
 ## Kernel rules

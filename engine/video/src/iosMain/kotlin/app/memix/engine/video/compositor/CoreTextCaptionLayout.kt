@@ -127,6 +127,8 @@ internal class CoreTextCaptionLayout private constructor(
         for (i in start until text.length) {
             val c = text[i]
             if (c == '\n') break
+            // Digits (bidi AN and EN) and marks (NSM) are not strong: the Arabic-Indic digits and the harakat sit in the right-to-left blocks but decide nothing.
+            if (c.isDigit() || c.category == CharCategory.NON_SPACING_MARK || c.category == CharCategory.ENCLOSING_MARK || c.category == CharCategory.COMBINING_SPACING_MARK) continue
             if (isRightToLeftLetter(c.code)) return true
             if (c.isLetter()) return false
         }

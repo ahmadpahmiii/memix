@@ -96,7 +96,11 @@ internal class AvCompositionBuilder(
         placeAudioLanes()
         noteWhatIsNotDrawn()
         val endTime = CMTimeMaximum(microsToCMTime(plan.durationUs), composition.duration)
-        val video = ComposedVideo(plan, composition, mainTrack.track, main, stills, overlays, overlayStills, partner.track?.track, partner.pieces, maxOf(plan.durationUs, cmTimeToMicros(composition.duration)), endTime)
+        // A cut next to a clip that plays black has no transition (Android's `withGapsFor`): the window would be drawn from two pictures and one is missing.
+        val lost = windowsNextToMissing()
+        val playedPlan = if (lost.isEmpty()) plan else plan.copy(mainVideo = plan.mainVideo.map { if (it is VisualClip) it.copy(transitions = it.transitions - lost) else it })
+        val playedMain = if (lost.isEmpty()) main else main.map { PlacedMain(it.startUs, it.durationUs, it.clip?.copy(transitions = it.clip.transitions - lost), it.sourceTrack) }
+        val video = ComposedVideo(playedPlan, composition, mainTrack.track, playedMain, stills, overlays, overlayStills, partner.track?.track, partner.pieces, maxOf(plan.durationUs, cmTimeToMicros(composition.duration)), endTime)
         return BuiltComposition(composition, framing.create(video), plan.durationUs, missingItemIds, notRendered, audioMixOf())
     }
 
@@ -173,6 +177,9 @@ internal class AvCompositionBuilder(
         }
     }
 
+    private fun windowsNextToMissing(): Set<TransitionWindow> =
+        plan.mainVideo.filterIsInstance<VisualClip>().filter { it.itemId in missingItemIds }.flatMap { it.transitions }.toSet()
+
     private class PlacedPartnerLayer(val track: AvTrackWriter?, val pieces: List<PlacedPartner>)
 
     /**
@@ -216,14 +223,14 @@ internal class AvCompositionBuilder(
     }
 
     private fun placeHeldFrame(hold: PartnerHold, startUs: Long): PlacedPartner? {
-        val path = heldFrames.still(hold.clip.source, hold.atUs)
-        if (path == null) {
+        val held = heldFrames.still(hold.clip.source, hold.atUs)
+        if (held == null) {
             notRendered += "Transition hold of ${hold.clip.itemId}: the frame couldn't be read, nothing is drawn beneath that side of the cut"
             return null
         }
-        // As Android's heldItem: the clip's own framing around a photo of its edge frame; the JPEG is the upright frame, at its own size.
+        // As Android's heldItem: the clip's own framing around a photo of its edge frame; the JPEG is the upright frame, and its real size is the sizing hint (as Android keeps the source's).
         val still = hold.clip.copy(
-            source = hold.clip.source.copy(kind = MediaKind.IMAGE, durationUs = null, hasAudio = false, cachedCopyPath = path, pixelSize = null),
+            source = hold.clip.source.copy(kind = MediaKind.IMAGE, durationUs = null, hasAudio = false, cachedCopyPath = held.path, pixelSize = held.size),
             trimInUs = 0,
             trimOutUs = hold.durationUs,
         )

@@ -34,14 +34,14 @@ internal class TransitionStage(frame: PixelSize, private val once: OnceLog) {
 
     // The six slices of a glitch burst, as the kernel's arguments, made once per burst (the bursts are fixed by their number).
     private val slices = FloatArray(TransitionMath.GLITCH_SLICES * TransitionMath.GLITCH_SLICE_FLOATS)
-    private val burstSlices = arrayOfNulls<Array<CIVector>>(BURSTS)
+    private val burstSlices = arrayOfNulls<Array<CIVector>>(TransitionMath.GLITCH_BURST_CENTERS.size)
     private val noSlices: Array<CIVector> = Array(TransitionMath.GLITCH_SLICES) { vector3(0f, 0f, 0f) }
 
     /** The pictures of [window] at composition time [timeUs], from the [main] picture and the [partner] one (null: black), both frame-sized and opaque. */
     fun apply(window: TransitionWindow, timeUs: Long, main: CIImage, partner: CIImage?): CIImage {
         val kernel = TransitionKernels.of(window.id)
         if (kernel == null) {
-            once.say("transition-${window.id}", "The ${window.id} transition kernel was refused (or isn't built): the cut is drawn without it")
+            once.say("transition-${window.id}") { "The ${window.id} transition kernel was refused (or isn't built): the cut is drawn without it" }
             return main
         }
         val progress = window.progressAt(timeUs)
@@ -55,7 +55,7 @@ internal class TransitionStage(frame: PixelSize, private val once: OnceLog) {
         } else {
             kernel.applyWithExtent(rect, wholeFrame, listOf(outgoing.imageByClampingToExtent(), incoming.imageByClampingToExtent(), size, vector2(progress, eased)))
         }
-        if (drawn == null) once.say("apply-transition-${window.id}", "The ${window.id} transition kernel returned no image: the cut is drawn without it")
+        if (drawn == null) once.say("apply-transition-${window.id}") { "The ${window.id} transition kernel returned no image: the cut is drawn without it" }
         return drawn ?: main
     }
 
@@ -89,7 +89,6 @@ internal class TransitionStage(frame: PixelSize, private val once: OnceLog) {
     private companion object {
         const val SWAP_AT = 0.5f
         const val GLITCH_CUT = "glitch_cut"
-        const val BURSTS = 3
         const val FIXED_GLITCH_ARGUMENTS = 3
     }
 }

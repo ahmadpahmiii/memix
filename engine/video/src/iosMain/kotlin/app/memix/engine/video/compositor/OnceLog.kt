@@ -13,6 +13,17 @@ internal class OnceLog(private val logger: Logger?) {
         if (said.add(key)) logger?.debug(TAG, text)
     }
 
+    /** As [say], for a line built per call that would cost a string a frame: [text] runs only the first time [key] is said. */
+    inline fun say(key: String, text: () -> String) {
+        if (markSaid(key)) log(text())
+    }
+
+    fun markSaid(key: String): Boolean = said.add(key)
+
+    fun log(text: String) {
+        logger?.debug(TAG, text)
+    }
+
     private companion object {
         const val TAG = "IosCompositor"
     }
