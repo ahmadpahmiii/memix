@@ -52,7 +52,11 @@ internal object ImageIoEncoder {
 
     private fun writeTo(url: NSURL, type: String, image: CGImageRef, quality: Int?): Boolean {
         val typeRef = CFBridgingRetain(type)?.reinterpret<cnames.structs.__CFString>() ?: return false
-        val urlRef = CFBridgingRetain(url) ?: return false
+        val urlRef = CFBridgingRetain(url)
+        if (urlRef == null) {
+            CFRelease(typeRef)
+            return false
+        }
         val destination = CGImageDestinationCreateWithURL(urlRef.reinterpret(), typeRef, 1u, null)
         CFRelease(urlRef)
         CFRelease(typeRef)

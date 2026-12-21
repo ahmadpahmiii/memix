@@ -41,7 +41,7 @@ actual val videoEngineModule = module {
     single<TemplatePreviewPlayers> { IosTemplatePreviewPlayers(get()) }
     single<VoiceRecorder> { IosVoiceRecorder(get()) }
     // P7-09a: photo text layers (and the free export's mark) are drawn with the same Core Text layout and painter as the compositor's captions.
-    single<SceneCaptions> { IosSceneCaptions(get<CompositorAssets>().typefaces) }
+    single<SceneCaptions> { IosSceneCaptions(get<CompositorAssets>().typefaces, get()) }
 }
 
 // The sound is mixed by the AVAudioMix of the composition both the preview and the export build (P7-06a, TECHNICAL_DESIGN -> iOS audio).

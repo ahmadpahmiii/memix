@@ -150,6 +150,7 @@ internal class PhotoExportControl(
                     failure = previous?.failure?.takeIf { previous.settings == settings },
                     gif = plan,
                     progress = previous?.progress.takeIf { previous?.working != null },
+                    savesToPhotos = export.savesToPhotos,
                 ),
             )
         }

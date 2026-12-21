@@ -9,7 +9,9 @@ import app.memix.core.domain.photo.PhotoExportState
 import app.memix.core.domain.share.ListShareOptionsUseCase
 import app.memix.core.domain.share.ShareTarget
 import app.memix.core.domain.share.ShareToTargetUseCase
+import app.memix.core.domain.share.SaveToGalleryUseCase
 import app.memix.core.domain.share.SharedFile
+import app.memix.core.domain.video.SavedTo
 import app.memix.core.model.project.PhotoExportFormat
 import app.memix.core.ui.MemixViewModel
 import kotlinx.coroutines.launch
@@ -24,6 +26,7 @@ class PhotoExportedViewModel(
     shareToTarget: ShareToTargetUseCase,
     private val showInterstitial: ShowInterstitialAfterExportUseCase,
     private val prepareInterstitial: PrepareInterstitialUseCase,
+    private val saveToGallery: SaveToGalleryUseCase,
 ) : MemixViewModel<PhotoExportedUiState, PhotoExportedIntent>(PhotoExportedUiState()) {
     private val shareRow = ShareRowController(viewModelScope, listShareOptions, shareToTarget) { change -> updateState { it.copy(share = change(it.share)) } }
 
@@ -38,7 +41,8 @@ class PhotoExportedViewModel(
             PhotoExportedIntent.Done -> leave(ExportExit.HOME)
             PhotoExportedIntent.MakeAnother -> leave(ExportExit.MAKE_ANOTHER)
             is PhotoExportedIntent.ShareTo -> shareResult(intent.target, intent.chooserTitle)
-            PhotoExportedIntent.RefreshShareTargets -> savedFile()?.let { shareRow.refresh(it, afterResume = true) }
+            PhotoExportedIntent.RefreshShareTargets -> refreshAfterResume()
+            PhotoExportedIntent.TryAgain -> trySavingAgain()
         }
     }
 
@@ -56,7 +60,8 @@ class PhotoExportedViewModel(
     private fun revealAfterInterstitial(saved: PhotoExportState.Saved) {
         val photo = saved.photo
         // The picture is known now, so the screen can decode it while an ad is up; it is shown (faded in) when the ad closes.
-        updateState { it.copy(picture = SavedPictureUi(photo.location, photo.format, photo.pixelSize.widthPx, photo.pixelSize.heightPx), revealed = false) }
+        updateState { it.copy(picture = SavedPictureUi(photo.location, photo.format, photo.pixelSize.widthPx, photo.pixelSize.heightPx), savedTo = photo.savedTo, revealed = false) }
+        shareRow.moreOnly = !photo.savedTo.isInPhotosOrGallery()
         // Asked now so the row is complete when the picture appears.
         savedFile()?.let(shareRow::refresh)
         viewModelScope.launch {
@@ -68,6 +73,39 @@ class PhotoExportedViewModel(
             prepareInterstitial()
         }
     }
+
+    // Back in front: the share row asks the phone again. A picture that Photos refused is saved now when access is on (coming back from Settings turns the message into the
+    // pill, spec P7-09-photo-exported-ios.md → Photos refused); a failed save waits for Try again, because Settings can't have fixed it.
+    private fun refreshAfterResume() {
+        val file = savedFile() ?: return
+        if (state.value.savedTo != SavedTo.NOT_SAVED) return shareRow.refresh(file, afterResume = true)
+        viewModelScope.launch {
+            if (saveToGallery(file)) markSaved()
+            shareRow.refresh(file, afterResume = true)
+        }
+    }
+
+    // Saves the same kept file again, with no render (spec → Save failed). A second failure leaves the same state and the button works again.
+    private fun trySavingAgain() {
+        val file = savedFile() ?: return
+        if (state.value.savedTo != SavedTo.SAVE_FAILED || state.value.saving) return
+        updateState { it.copy(saving = true) }
+        viewModelScope.launch {
+            try {
+                if (saveToGallery(file)) markSaved()
+            } finally {
+                updateState { it.copy(saving = false) }
+            }
+            shareRow.refresh(file)
+        }
+    }
+
+    private fun markSaved() {
+        shareRow.moreOnly = false
+        updateState { it.copy(savedTo = SavedTo.PHOTOS) }
+    }
+
+    private fun SavedTo.isInPhotosOrGallery() = this == SavedTo.GALLERY || this == SavedTo.PHOTOS
 
     private fun leave(exit: ExportExit) {
         if (state.value.exit != null) return
@@ -88,6 +126,10 @@ class PhotoExportedViewModel(
 @Immutable
 data class PhotoExportedUiState(
     val picture: SavedPictureUi? = null,
+    /** Where the picture went (spec P7-09-photo-exported-ios.md): the pill when saved, the refused or failed message otherwise. Android: always the gallery. */
+    val savedTo: SavedTo = SavedTo.GALLERY,
+    /** Try again is saving the kept file: its button is busy. */
+    val saving: Boolean = false,
     /** False while an interstitial is up over the screen: the picture is decoded but nothing is drawn, announced or focused until it closes. */
     val revealed: Boolean = false,
     /** The share row (P5-05). */
@@ -115,6 +157,9 @@ sealed interface PhotoExportedIntent {
 
     /** A tile of the share row: opens [target] with the picture; More opens the share sheet titled [chooserTitle]. */
     data class ShareTo(val target: ShareTarget, val chooserTitle: String) : PhotoExportedIntent
+
+    /** Try again (iOS, the save to Photos failed): saves the kept file again. */
+    data object TryAgain : PhotoExportedIntent
 
     /** The Exported screen resumed: ask the phone again which share targets are installed. */
     data object RefreshShareTargets : PhotoExportedIntent

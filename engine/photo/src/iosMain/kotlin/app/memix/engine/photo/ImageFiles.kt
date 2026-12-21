@@ -1,6 +1,11 @@
 package app.memix.engine.photo
 
+import kotlinx.cinterop.BooleanVar
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.value
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSFileManager
@@ -30,12 +35,18 @@ internal object ImageFiles {
         else -> filesDirectory()?.let { "$it/$location" }
     }
 
-    fun exists(location: String): Boolean = absolutePathOf(location)?.let { fileManager.fileExistsAtPath(it) } == true
+    /** Whether a **file** is at [location]: a folder of that name is not a picture. */
+    fun exists(location: String): Boolean = absolutePathOf(location)?.let { isFile(it) } == true
+
+    private fun isFile(path: String): Boolean = memScoped {
+        val isDirectory = alloc<BooleanVar>()
+        fileManager.fileExistsAtPath(path, isDirectory.ptr) && !isDirectory.value
+    }
 
     /** The file at [location] as a URL, or null when it isn't there. */
     fun existingUrl(location: String): NSURL? {
         val path = absolutePathOf(location) ?: return null
-        return if (fileManager.fileExistsAtPath(path)) NSURL.fileURLWithPath(path) else null
+        return if (isFile(path)) NSURL.fileURLWithPath(path) else null
     }
 
     /** The folder [name] in the caches directory (made when missing), or null when it can't be made. */

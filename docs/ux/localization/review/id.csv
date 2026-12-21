@@ -453,6 +453,8 @@ a11y_gif_pause,Export and result screens,P4-12-stickers-in-video,Pause,Jeda,12,4
 a11y_gif_play,Export and result screens,,Play,Putar,,5,"Spoken by the screen reader, not shown",
 export_saved_ios,Export and result screens,P7-ios-adaptations,Saved to Photos · %1$s · %2$s,Tersimpan di Foto · %1$s · %2$s,50,31,,
 export_photos_denied,Export and result screens,P7-ios-adaptations,"Memix couldn't save to Photos. Check access in Settings, or share the video from here.","Memix tidak bisa menyimpan ke Foto. Cek akses di Pengaturan, atau bagikan video dari sini.",100,90,,
+export_photos_denied_photo,Export and result screens,P7-09-photo-exported-ios,"Memix couldn't save to Photos. Allow access in Settings, or share the picture from here.","Memix tidak bisa menyimpan ke Foto. Izinkan akses di Pengaturan, atau bagikan gambar dari sini.",100,95,,
+export_photos_failed_photo,Export and result screens,P7-09-photo-exported-ios,"Couldn't save to Photos. Your picture is safe here. Try again, or share it.","Gagal menyimpan ke Foto. Gambarmu aman di sini. Coba lagi, atau bagikan.",100,72,,
 export_leave_ok_ios,Export and result screens,P7-ios-adaptations,"Keep Memix open while it exports. If you leave, it pauses until you come back.","Biarkan Memix terbuka saat ekspor. Jika kamu keluar, ekspor berhenti sementara sampai kamu kembali.",100,99,,
 export_fail_system_ios,Export and result screens,P7-ios-adaptations,Export was interrupted. Your draft is safe. Try again.,Ekspor terhenti. Draftmu aman. Coba lagi.,80,41,,
 export_open_settings,Export and result screens,,Open settings,Buka pengaturan,,15,,
@@ -1553,6 +1555,7 @@ photo_export_facts,Photo editor,P2-08-photo-export,%1$s · %2$s,%1$s · %2$s,24,
 photo_export_estimate,Photo editor,P2-08-photo-export,About %1$s,Sekitar %1$s,20,12,"Spec note: %1$s = ""1.2 MB""",docs/ux/reviews/P2-08/
 photo_export_facts_a11y,Photo editor,P2-08-photo-export,"%1$s, %2$d by %3$d pixels. About %4$s.","%1$s, %2$d kali %3$d piksel. Sekitar %4$s.",70,42,"Spec note: Spoken facts line. %4$s = ""1.2 megabytes"" if TalkBack reads ""MB"" badly | Spoken by the screen reader, not shown",docs/ux/reviews/P2-08/
 photo_export_save,Photo editor,P2-08-photo-export,Save to gallery,Simpan ke galeri,20,16,"Spec note: Primary. Same word ""gallery"" as `export_saved`",docs/ux/reviews/P2-08/
+photo_export_save_ios,Photo editor,P7-09-photo-exported-ios,Save to Photos,Simpan ke Foto,20,14,,
 photo_export_copy,Photo editor,P2-08-photo-export,Copy,Salin,12,5,Spec note: Secondary. Copies the picture to paste in a chat,docs/ux/reviews/P2-08/
 photo_export_saving,Photo editor,P2-08-photo-export,Saving…,Menyimpan…,14,10,Spec note: Label while working,docs/ux/reviews/P2-08/
 photo_export_copying,Photo editor,P2-08-photo-export,Copying…,Menyalin…,16,9,"Spec note: Label while working (P5-06a: 14 to 16, Hindi counts code points)",docs/ux/reviews/P2-08/

@@ -205,6 +205,7 @@
     <string name="photo_export_estimate">Aprox. %1$s</string>
     <string name="photo_export_facts_a11y">%1$s, %2$d por %3$d píxeles. Aprox. %4$s.</string>
     <string name="photo_export_save">Guardar en galería</string>
+    <string name="photo_export_save_ios">Guardar en Fotos</string>
     <string name="photo_export_copy">Copiar</string>
     <string name="photo_export_saving">Guardando…</string>
     <string name="photo_export_copying">Copiando…</string>

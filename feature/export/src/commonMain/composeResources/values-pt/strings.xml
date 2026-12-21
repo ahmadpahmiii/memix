@@ -56,6 +56,8 @@
     <!-- P7-05a: the iOS Exporting and Exported screens (spec P7-ios-adaptations 2.1 and 5) -->
     <string name="export_saved_ios">Salvo em Fotos · %1$s · %2$s</string>
     <string name="export_photos_denied">O Memix não conseguiu salvar em Fotos. Confira o acesso em Ajustes ou compartilhe o vídeo daqui.</string>
+    <string name="export_photos_denied_photo">O Memix não conseguiu salvar em Fotos. Permita o acesso em Ajustes ou compartilhe a imagem daqui.</string>
+    <string name="export_photos_failed_photo">Não foi possível salvar em Fotos. Sua imagem está segura aqui. Tente de novo ou compartilhe.</string>
     <string name="export_leave_ok_ios">Mantenha o Memix aberto durante a exportação. Se você sair, ela pausa até você voltar.</string>
     <string name="export_fail_system_ios">A exportação foi interrompida. Seu rascunho está seguro. Tente de novo.</string>
     <string name="export_open_settings">Abrir Ajustes</string>

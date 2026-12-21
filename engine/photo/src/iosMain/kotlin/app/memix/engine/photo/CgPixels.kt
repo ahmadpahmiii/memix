@@ -1,7 +1,10 @@
 package app.memix.engine.photo
 
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.asComposeImageBitmap
+import kotlinx.cinterop.ByteVar
+import kotlinx.cinterop.interpretCPointer
+import org.jetbrains.skia.Bitmap
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
@@ -41,36 +44,31 @@ internal val PREMULTIPLIED_BGRA: CGBitmapInfo = kCGBitmapByteOrder32Little or CG
 // The same bytes with the alpha byte ignored, for pictures that are opaque by construction (the exported scene).
 internal val OPAQUE_BGRA: CGBitmapInfo = kCGBitmapByteOrder32Little or CGImageAlphaInfo.kCGImageAlphaNoneSkipFirst.value
 
-/** The pixels of [image] as premultiplied BGRA bytes, [CGImageGetWidth] by [CGImageGetHeight]; null when a context can't be made. */
-@OptIn(ExperimentalForeignApi::class)
-internal fun CGImageRef.toBgraBytes(): ByteArray? {
-    val width = CGImageGetWidth(this).toInt()
-    val height = CGImageGetHeight(this).toInt()
-    val bytes = ByteArray(width * height * BYTES_PER_PIXEL)
-    val space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB)
-    try {
-        val drawn = bytes.usePinned { pinned ->
-            val context = CGBitmapContextCreate(pinned.addressOf(0), width.toULong(), height.toULong(), BITS_PER_COMPONENT.toULong(), (width * BYTES_PER_PIXEL).toULong(), space, PREMULTIPLIED_BGRA)
-                ?: return@usePinned false
-            CGContextClearRect(context, CGRectMake(0.0, 0.0, width.toDouble(), height.toDouble()))
-            CGContextSetInterpolationQuality(context, kCGInterpolationHigh)
-            CGContextDrawImage(context, CGRectMake(0.0, 0.0, width.toDouble(), height.toDouble()), this)
-            CGContextRelease(context)
-            true
-        }
-        return if (drawn) bytes else null
-    } finally {
-        CGColorSpaceRelease(space)
-    }
-}
-
-/** [image] as a Compose picture (premultiplied sRGB), or null when it can't be drawn. */
+/**
+ * [this] as a Compose picture (premultiplied sRGB), drawn by Core Graphics straight into the pixel memory of a Skia bitmap: peak memory is the one `CGImage` and the one
+ * bitmap, with no Kotlin copy in between. Null when memory or a context can't be had.
+ */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CGImageRef.toImageBitmap(): ImageBitmap? {
     val width = CGImageGetWidth(this).toInt()
     val height = CGImageGetHeight(this).toInt()
-    val bytes = toBgraBytes() ?: return null
-    return Image.makeRaster(ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.PREMUL), bytes, width * BYTES_PER_PIXEL).toComposeImageBitmap()
+    val bitmap = Bitmap()
+    if (!bitmap.allocPixels(ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.PREMUL))) return null
+    val pixmap = bitmap.peekPixels() ?: return null
+    val space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB)
+    try {
+        val context = CGBitmapContextCreate(interpretCPointer<ByteVar>(pixmap.addr), width.toULong(), height.toULong(), BITS_PER_COMPONENT.toULong(), pixmap.rowBytes.toULong(), space, PREMULTIPLIED_BGRA)
+            ?: return null
+        CGContextClearRect(context, CGRectMake(0.0, 0.0, width.toDouble(), height.toDouble()))
+        CGContextSetInterpolationQuality(context, kCGInterpolationHigh)
+        CGContextDrawImage(context, CGRectMake(0.0, 0.0, width.toDouble(), height.toDouble()), this)
+        CGContextRelease(context)
+    } finally {
+        CGColorSpaceRelease(space)
+    }
+    // Immutable, so Compose's picture shares these pixels instead of copying them.
+    bitmap.setImmutable()
+    return bitmap.asComposeImageBitmap()
 }
 
 /**

@@ -77,6 +77,7 @@ import memix.feature.photo_editor.generated.resources.photo_export_no_space
 import memix.feature.photo_editor.generated.resources.photo_export_png_hint
 import memix.feature.photo_editor.generated.resources.photo_export_quality
 import memix.feature.photo_editor.generated.resources.photo_export_save
+import memix.feature.photo_editor.generated.resources.photo_export_save_ios
 import memix.feature.photo_editor.generated.resources.photo_export_saving
 import memix.feature.photo_editor.generated.resources.photo_export_size
 import memix.feature.photo_editor.generated.resources.photo_export_size_a11y
@@ -287,7 +288,7 @@ private fun Buttons(sheet: PhotoExportSheetUi, onIntent: (PhotoExportIntent) -> 
                 busy = !idle,
             )
             Button(
-                stringResource(if (working == PhotoExportAction.SAVE) Res.string.photo_export_saving else Res.string.photo_export_save),
+                stringResource(if (working == PhotoExportAction.SAVE) Res.string.photo_export_saving else saveLabelOf(sheet)),
                 { onIntent(PhotoExportIntent.Save) },
                 variant = ButtonVariant.Primary,
                 busy = !idle,
@@ -316,12 +317,15 @@ private fun Buttons(sheet: PhotoExportSheetUi, onIntent: (PhotoExportIntent) -> 
     }
 }
 
+// "Save to gallery" on Android; "Save to Photos" on iOS, the same place the Exported screen's pill names.
+private fun saveLabelOf(sheet: PhotoExportSheetUi) = if (sheet.savesToPhotos) Res.string.photo_export_save_ios else Res.string.photo_export_save
+
 @Composable
 private fun GifButton(sheet: PhotoExportSheetUi, onIntent: (PhotoExportIntent) -> Unit) {
     val working = sheet.working != null
     val percent = ((sheet.progress ?: 0f) * PERCENT).toInt()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space3)) {
-        val label = if (working) stringResource(Res.string.photo_export_gif_making, percent) else stringResource(Res.string.photo_export_save)
+        val label = if (working) stringResource(Res.string.photo_export_gif_making, percent) else stringResource(saveLabelOf(sheet))
         Button(label, { onIntent(PhotoExportIntent.Save) }, Modifier.fillMaxWidth(), variant = ButtonVariant.Primary, busy = working)
         if (working) {
             // The bar is never the only signal (the button says the percent); the spoken state moves a quarter at a time (spec -> Saving).

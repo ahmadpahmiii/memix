@@ -2,7 +2,13 @@ package app.memix.engine.photo
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
-import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.asComposeImageBitmap
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.IntVar
+import kotlinx.cinterop.get
+import kotlinx.cinterop.interpretCPointer
+import kotlinx.cinterop.set
+import org.jetbrains.skia.Bitmap
 import app.memix.core.domain.Logger
 import app.memix.core.domain.image.ImagePipeline
 import app.memix.core.domain.image.Lut
@@ -28,6 +34,7 @@ import org.jetbrains.skia.ImageInfo
  * dispatcher, so the colours match Android and no Core Image approximation is involved. [bitmapOf] makes the cut-out's picture from ARGB pixels and [encodePng] writes a
  * saved sticker as a PNG that keeps its alpha.
  */
+@OptIn(ExperimentalForeignApi::class)
 internal class IosImageToolRenderer(private val cpuDispatcher: CoroutineDispatcher, private val logger: Logger) : ImageToolRenderer {
     private val luts = HashMap<String, Lut>()
     private val lutsLock = Mutex()
@@ -53,17 +60,26 @@ internal class IosImageToolRenderer(private val cpuDispatcher: CoroutineDispatch
         }
     }
 
-    // The picture as 0xAARRGGBB ints with the alpha straight (not premultiplied), what the pipeline and Android's `Bitmap.getPixels` work on.
+    // The picture as 0xAARRGGBB ints with the alpha straight (not premultiplied), what the pipeline and Android's `Bitmap.getPixels` work on. Skia converts into a
+    // straight-alpha bitmap of its own, whose memory is read once into the ints the pipeline needs (a BGRA pixel is one little-endian ARGB int).
     private fun straightPixelsOf(picture: ImageBitmap): IntArray? {
         val width = picture.width
         val height = picture.height
-        val info = ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.UNPREMUL)
-        val bytes = picture.asSkiaBitmap().readPixels(info, width * BYTES_PER_PIXEL, 0, 0) ?: return null
-        if (bytes.size < width * height * BYTES_PER_PIXEL) return null
-        // B, G, R, A bytes are one little-endian 0xAARRGGBB int.
-        return IntArray(width * height) { index ->
-            val at = index * BYTES_PER_PIXEL
-            (bytes[at].toInt() and BYTE_MASK) or ((bytes[at + 1].toInt() and BYTE_MASK) shl 8) or ((bytes[at + 2].toInt() and BYTE_MASK) shl 16) or ((bytes[at + 3].toInt() and BYTE_MASK) shl 24)
+        val straight = Bitmap()
+        try {
+            if (!straight.allocPixels(ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.UNPREMUL))) return null
+            val pixmap = straight.peekPixels() ?: return null
+            val image = Image.makeFromBitmap(picture.asSkiaBitmap())
+            try {
+                if (!image.readPixels(pixmap, 0, 0, false)) return null
+            } finally {
+                image.close()
+            }
+            val source = interpretCPointer<IntVar>(pixmap.addr) ?: return null
+            val rowInts = (pixmap.rowBytes / BYTES_PER_PIXEL).toInt()
+            return IntArray(width * height).also { pixels -> for (y in 0 until height) for (x in 0 until width) pixels[y * width + x] = source[y * rowInts + x] }
+        } finally {
+            straight.close()
         }
     }
 
@@ -82,17 +98,17 @@ internal class IosImageToolRenderer(private val cpuDispatcher: CoroutineDispatch
 
     override suspend fun bitmapOf(pixels: IntArray, width: Int, height: Int): ImageBitmap? = withContext(cpuDispatcher) {
         if (width <= 0 || height <= 0 || pixels.size < width * height) return@withContext null
-        // 0xAARRGGBB ints are B, G, R, A in little-endian memory: the pixels as they are, not premultiplied (the cut-out's alpha is straight, as Android's bitmap is made).
-        val bytes = ByteArray(width * height * BYTES_PER_PIXEL)
-        for (index in 0 until width * height) {
-            val argb = pixels[index]
-            val at = index * BYTES_PER_PIXEL
-            bytes[at] = argb.toByte()
-            bytes[at + 1] = (argb shr 8).toByte()
-            bytes[at + 2] = (argb shr 16).toByte()
-            bytes[at + 3] = (argb shr 24).toByte()
-        }
-        Image.makeRaster(ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.UNPREMUL), bytes, width * BYTES_PER_PIXEL).toComposeImageBitmap()
+        // 0xAARRGGBB ints are B, G, R, A in little-endian memory: the pixels as they are, not premultiplied (the cut-out's alpha is straight, as Android's bitmap is made),
+        // written straight into the bitmap's own memory.
+        val bitmap = Bitmap()
+        if (!bitmap.allocPixels(ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.UNPREMUL))) return@withContext null
+        val pixmap = bitmap.peekPixels() ?: return@withContext null
+        val target = interpretCPointer<IntVar>(pixmap.addr) ?: return@withContext null
+        val rowInts = (pixmap.rowBytes / BYTES_PER_PIXEL).toInt()
+        for (y in 0 until height) for (x in 0 until width) target[y * rowInts + x] = pixels[y * width + x]
+        // Immutable, so Compose's picture shares these pixels instead of copying them.
+        bitmap.setImmutable()
+        bitmap.asComposeImageBitmap()
     }
 
     override suspend fun encodePng(image: ImageBitmap): ByteArray? = withContext(cpuDispatcher) {
@@ -107,6 +123,5 @@ internal class IosImageToolRenderer(private val cpuDispatcher: CoroutineDispatch
 
     private companion object {
         const val TAG = "MemixPhotoEngine"
-        const val BYTE_MASK = 0xFF
     }
 }

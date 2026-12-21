@@ -51,6 +51,12 @@ internal class ShareRowController(
     private var noticeJob: Job? = null
     private var lastTap = TimeSource.Monotonic.markNow() - TAP_LOCKOUT
 
+    /**
+     * True while the picture is only inside Memix (iOS, Photos refused or the save failed): the row then offers More alone, because the other tiles open Photos or another
+     * app for a file that isn't in Photos (spec P7-09-photo-exported-ios.md → Share row in each state).
+     */
+    var moreOnly = false
+
     // Apps that failed to open since the screen last resumed: a check in between must not bring their tile back.
     private val failedTargets = mutableSetOf<ShareTarget>()
 
@@ -59,7 +65,7 @@ internal class ShareRowController(
         if (afterResume) failedTargets.clear()
         refreshJob?.cancel()
         refreshJob = scope.launch {
-            val options = listOptions(file, ICON_PX).filterNot { it.target in failedTargets }
+            val options = listOptions(file, ICON_PX).filterNot { it.target in failedTargets }.filter { !moreOnly || it.target == ShareTarget.MORE }
             update { it.copy(tiles = options.map { option -> ShareTileUi(option.target, option.iconPng) }) }
         }
     }

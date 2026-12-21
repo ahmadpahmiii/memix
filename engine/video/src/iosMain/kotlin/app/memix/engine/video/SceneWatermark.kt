@@ -26,7 +26,8 @@ import platform.CoreGraphics.CGContextSetShadowWithColor
 import platform.CoreGraphics.CGContextSetTextPosition
 import platform.CoreGraphics.CGImageAlphaInfo
 import platform.CoreGraphics.CGSizeMake
-import platform.CoreText.CTFontGetAscent
+import platform.CoreText.CTFontCreateUIFontForLanguage
+import platform.CoreText.kCTFontUIFontEmphasizedSystem
 import platform.CoreText.CTFontGetCapHeight
 import platform.CoreText.CTFontGetDescent
 import platform.CoreText.CTLineCreateWithAttributedString
@@ -52,7 +53,8 @@ internal object SceneWatermark {
     fun make(typefaces: CaptionTypefaces, widthPx: Int, heightPx: Int): ImageBitmap? {
         val shortSidePx = minOf(widthPx, heightPx)
         val fontSizePx = WatermarkCatalog.fontSizePx(shortSidePx).toDouble()
-        val font = typefaces.fontOf(WatermarkCatalog.FONT_ID, fontSizePx) ?: return null
+        // Anton, or when it can't be made the system's bold face: a free export never goes out unmarked.
+        val font = typefaces.fontOf(WatermarkCatalog.FONT_ID, fontSizePx) ?: CTFontCreateUIFontForLanguage(kCTFontUIFontEmphasizedSystem, fontSizePx, null) ?: return null
         val text = CFBridgingRetain(WatermarkCatalog.TEXT)?.reinterpret<cnames.structs.__CFString>()
         val attributed = CFAttributedStringCreateMutable(null, 0)
         try {

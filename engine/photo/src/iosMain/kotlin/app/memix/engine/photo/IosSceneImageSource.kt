@@ -11,6 +11,9 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.autoreleasepool
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
+import app.memix.core.model.project.PixelSize
+import platform.CoreGraphics.CGImageGetHeight
+import platform.CoreGraphics.CGImageGetWidth
 import platform.CoreGraphics.CGImageRelease
 
 /**
@@ -36,9 +39,11 @@ internal class IosSceneImageSource(private val workDispatcher: CoroutineDispatch
         val url = ImageFiles.existingUrl(path) ?: return null
         val source = ImageIoSource.open(url) ?: return null
         try {
-            val sourceSize = source.shownSize() ?: return null
+            // ImageIO gives no pixel size for some files: the decoded picture's own size then stands in (the turn is applied to it already).
+            val declaredSize = source.shownSize()
             val image = source.decode(0, maxLongSidePx.coerceAtMost(PhotoCatalog.MAX_DECODE_PX)) ?: return null
             try {
+                val sourceSize = declaredSize ?: PixelSize(CGImageGetWidth(image).toInt(), CGImageGetHeight(image).toInt())
                 // The pixel copy is the one allocation of the picture's size; a failure here is a layer that isn't drawn, which its row says (File missing).
                 val bitmap = image.toImageBitmap() ?: return null
                 return SceneBitmap(bitmap, sourceSize)

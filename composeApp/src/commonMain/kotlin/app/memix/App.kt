@@ -937,7 +937,9 @@ private fun ExportDestination(onExit: (ExportExit) -> Unit) {
 private fun PhotoExportedDestination(onExit: (ExportExit) -> Unit) {
     val viewModel = koinViewModel<PhotoExportedViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    PhotoExportedScreen(state = state, onIntent = viewModel::onIntent, pictures = koinInject<SavedPictureSource>(), onExit = onExit)
+    // Memix's page in iOS Settings, where Photos access is turned on again (no effect on Android, whose export never needs it).
+    val openSettings = rememberOpenAppSettings()
+    PhotoExportedScreen(state = state, onIntent = viewModel::onIntent, pictures = koinInject<SavedPictureSource>(), onExit = onExit, onOpenSettings = openSettings)
 }
 
 /**

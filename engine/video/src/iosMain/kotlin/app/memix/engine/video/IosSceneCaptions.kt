@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import app.memix.core.domain.Logger
 import app.memix.core.model.project.BoxSize
 import app.memix.core.model.project.CaptionLook
 import app.memix.core.model.project.CaptionStyle
@@ -36,7 +37,7 @@ import org.jetbrains.skia.ImageInfo
  * is the caller's (`PrepareCaptionsUseCase`); before it finishes the system's bold face draws, as in the measurer.
  */
 @OptIn(ExperimentalForeignApi::class)
-internal class IosSceneCaptions(private val typefaces: CaptionTypefaces) : app.memix.core.ui.scene.SceneCaptions {
+internal class IosSceneCaptions(private val typefaces: CaptionTypefaces, private val logger: Logger) : app.memix.core.ui.scene.SceneCaptions {
     private data class Key(val text: String, val style: CaptionStyle, val look: CaptionLook, val canvasWidthPx: Int, val canvasHeightPx: Int)
 
     private class Painted(val bitmap: ImageBitmap, val marginPx: Float, val unitsWide: Float, val unitsHigh: Float, val steps: Int)
@@ -48,6 +49,7 @@ internal class IosSceneCaptions(private val typefaces: CaptionTypefaces) : app.m
     // Oldest first: an entry that is used is taken out and put back at the end (Kotlin/Native's LinkedHashMap has no access order).
     private val entries = LinkedHashMap<Key, Entry>()
     private val lock = NSLock()
+    private val marks = HashMap<Pair<Int, Int>, ImageBitmap?>()
 
     override fun measure(text: String, style: CaptionStyle, canvasWidthPx: Int, canvasHeightPx: Int, look: CaptionLook): BoxSize {
         if (text.isBlank()) return BoxSize(0f, 0f)
@@ -79,7 +81,17 @@ internal class IosSceneCaptions(private val typefaces: CaptionTypefaces) : app.m
     }
 
     override fun drawWatermark(scope: DrawScope, widthPx: Int, heightPx: Int) {
-        val mark = SceneWatermark.make(typefaces, widthPx, heightPx) ?: return
+        val mark = locked {
+            // Made once per picture size (an export draws one picture, a GIF draws every frame), as Android's `WatermarkOverlay` keeps its text.
+            marks.getOrPut(widthPx to heightPx) {
+                if (marks.size >= MAX_MARKS) marks.clear()
+                SceneWatermark.make(typefaces, widthPx, heightPx)
+            }
+        }
+        if (mark == null) {
+            logger.error(TAG, "The mark couldn't be drawn on a $widthPx x $heightPx picture; the export goes out without it", null)
+            return
+        }
         scope.drawImage(mark, filterQuality = FilterQuality.None)
     }
 
@@ -128,6 +140,8 @@ internal class IosSceneCaptions(private val typefaces: CaptionTypefaces) : app.m
     }
 
     private companion object {
+        const val TAG = "MemixPhotoCaptions"
+        const val MAX_MARKS = 4
         const val MAX_CAPTIONS = 64
         const val MAX_BYTES = 96L * 1024 * 1024
         const val BYTES_PER_PIXEL = 4

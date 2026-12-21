@@ -35,6 +35,8 @@ data class PhotoExportSheetUi(
     val gif: GifPlan? = null,
     /** A GIF being made, 0 to 1: the button says the percent and a determinate bar shows. Null for a JPG or PNG and before the first frame. */
     val progress: Float? = null,
+    /** True on iOS: Save adds the picture to Photos, so the button says "Save to Photos" (spec P7-09-photo-exported-ios.md). */
+    val savesToPhotos: Boolean = false,
 ) {
     /** The formats the Format segments offer, in order. */
     val formats: List<PhotoExportFormat> get() = if (gif != null) PhotoExportFormat.entries else PhotoExportFormat.entries - PhotoExportFormat.GIF

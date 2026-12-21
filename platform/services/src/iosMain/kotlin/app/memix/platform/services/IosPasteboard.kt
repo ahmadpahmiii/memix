@@ -18,6 +18,11 @@ import platform.UIKit.UIPasteboardOptionLocalOnly
  * own type, which the encoders will write here with a short [expiresInSeconds], then open `whatsapp://stickerPack`.
  */
 internal object IosPasteboard {
+    /** Empties the pasteboard: a hand-off that didn't happen must not leave its payload (a whole sticker pack) there. */
+    fun clear() {
+        UIPasteboard.generalPasteboard.setItems(emptyList<Map<Any?, Any>>(), emptyMap<Any?, Any>())
+    }
+
     /** Replaces the pasteboard with one item holding [data] under [typeIdentifier]. [localOnly] keeps it off Universal Clipboard. */
     fun putData(typeIdentifier: String, data: NSData, expiresInSeconds: Double? = null, localOnly: Boolean = true) {
         val options = buildMap<Any?, Any> {

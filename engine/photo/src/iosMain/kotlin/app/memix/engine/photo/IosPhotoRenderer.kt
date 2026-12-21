@@ -9,6 +9,7 @@ import app.memix.core.domain.photo.RenderedPhoto
 import app.memix.core.domain.share.SharedFile
 import app.memix.core.domain.share.Sharer
 import app.memix.core.domain.video.ExportError
+import app.memix.core.domain.video.SavedTo
 import app.memix.core.model.project.PhotoExportCatalog
 import app.memix.core.model.project.PhotoExportFormat
 import app.memix.core.model.project.PixelSize
@@ -46,6 +47,10 @@ internal class IosPhotoRenderer(
 ) : PhotoRenderer {
     private val gifEncoder = GifSceneEncoder(sceneRenderer, workDispatcher)
 
+    private var exportCounter = 0
+
+    override val savesToPhotos: Boolean = true
+
     override suspend fun render(project: Project, request: PhotoRenderRequest, onProgress: (Float) -> Unit): PhotoRenderOutcome {
         val settings = request.settings
         val output = PhotoExportCatalog.outputSize(project.canvas, settings.shortSidePx)
@@ -53,8 +58,8 @@ internal class IosPhotoRenderer(
         try {
             val sizeBytes = withContext(workDispatcher) { write(project, request, output, path, onProgress) }
             currentCoroutineContext().ensureActive()
-            if (request.destination == PhotoDestination.GALLERY) saveToPhotos(path, settings.format)
-            return PhotoRenderOutcome.Done(RenderedPhoto(path, sizeBytes, output, settings.format))
+            val savedTo = if (request.destination == PhotoDestination.GALLERY) saveToPhotos(path, settings.format) else SavedTo.GALLERY
+            return PhotoRenderOutcome.Done(RenderedPhoto(path, sizeBytes, output, settings.format, savedTo))
         } catch (e: CancellationException) {
             withContext(NonCancellable) { ImageFiles.delete(path) }
             throw e
@@ -99,15 +104,19 @@ internal class IosPhotoRenderer(
         if (!written) throw PictureWriteException(isDiskFull())
     }
 
-    // The add-only save of the finished file. Never fails the export: the file is whole, and the Exported screen says what Photos did (refused: More only).
-    private suspend fun saveToPhotos(path: String, format: PhotoExportFormat) {
-        try {
-            if (gallery.requestGalleryAccess()) gallery.saveToGallery(SharedFile(path, format.mimeType))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logger.error(TAG, "Saving the picture to Photos failed", e)
+    // The add-only save of the finished file. Never fails the export: the file is whole, and the Exported screen says what Photos did. A refusal (access is off, fixed in
+    // Settings) and a failed save (access is on, Try again) are different states.
+    private suspend fun saveToPhotos(path: String, format: PhotoExportFormat): SavedTo = try {
+        when {
+            !gallery.requestGalleryAccess() -> SavedTo.NOT_SAVED
+            gallery.saveToGallery(SharedFile(path, format.mimeType)) -> SavedTo.PHOTOS
+            else -> SavedTo.SAVE_FAILED
         }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logger.error(TAG, "Saving the picture to Photos failed", e)
+        SavedTo.SAVE_FAILED
     }
 
     private fun newFilePath(request: PhotoRenderRequest): String? {
@@ -116,14 +125,15 @@ internal class IosPhotoRenderer(
             locale = NSLocale.localeWithLocaleIdentifier("en_US_POSIX")
             dateFormat = NAME_TIME_FORMAT
         }.stringFromDate(NSDate())
-        return "$folder/Memix_$stamp.${request.settings.format.fileExtension}"
+        // To the millisecond, and a counter for two exports in the same one, so a new picture never overwrites one the screen still shows.
+        return "$folder/Memix_${stamp}_${++exportCounter}.${request.settings.format.fileExtension}"
     }
 
     private companion object {
         const val TAG = "MemixPhotoExport"
         const val COPIES_FOLDER = "photo-copies"
         const val EXPORTS_FOLDER = "photo-exports"
-        const val NAME_TIME_FORMAT = "yyyyMMdd_HHmmss"
+        const val NAME_TIME_FORMAT = "yyyyMMdd_HHmmss_SSS"
     }
 }
 

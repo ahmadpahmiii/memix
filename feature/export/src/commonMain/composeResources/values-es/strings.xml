@@ -56,6 +56,8 @@
     <!-- P7-05a: the iOS Exporting and Exported screens (spec P7-ios-adaptations 2.1 and 5) -->
     <string name="export_saved_ios">Guardado en Fotos · %1$s · %2$s</string>
     <string name="export_photos_denied">Memix no pudo guardar en Fotos. Revisa el acceso en Ajustes o comparte el video desde aquí.</string>
+    <string name="export_photos_denied_photo">Memix no pudo guardar en Fotos. Permite el acceso en Ajustes o comparte la imagen desde aquí.</string>
+    <string name="export_photos_failed_photo">No se pudo guardar en Fotos. Tu imagen está a salvo aquí. Inténtalo de nuevo o compártela.</string>
     <string name="export_leave_ok_ios">Mantén Memix abierto mientras exporta. Si sales, se pausa hasta que vuelvas.</string>
     <string name="export_fail_system_ios">La exportación se interrumpió. Tu borrador está a salvo. Inténtalo de nuevo.</string>
     <string name="export_open_settings">Abrir Ajustes</string>

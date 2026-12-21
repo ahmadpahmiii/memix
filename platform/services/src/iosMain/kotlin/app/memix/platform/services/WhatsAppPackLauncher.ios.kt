@@ -66,7 +66,15 @@ internal class IosWhatsAppPackLauncher(private val scope: CoroutineScope, privat
             if (payload == null) return@launch onReturned()
             IosPasteboard.putData(WhatsAppStickerPayload.PASTEBOARD_TYPE, payload, WhatsAppStickerPayload.EXPIRES_IN_SECONDS)
             listenForReturn()
-            if (openWhatsApp()) WhatsAppHandOffs.packIds += packId else stopListening().also { onReturned() }
+            // Counted as handed over before the URL opens, because the return can come before the completion handler; taken back when WhatsApp didn't open.
+            WhatsAppHandOffs.packIds += packId
+            if (!openWhatsApp()) {
+                WhatsAppHandOffs.packIds -= packId
+                stopListening()
+                // The pack is not meant for anything else on the phone: don't leave it on the pasteboard.
+                IosPasteboard.clear()
+                onReturned()
+            }
         }
         return true
     }

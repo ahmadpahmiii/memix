@@ -7,6 +7,7 @@ import app.memix.core.domain.ads.WatermarkReward
 import app.memix.core.domain.media.MediaFiles
 import app.memix.core.domain.video.ExportError
 import app.memix.core.domain.video.ExportPreferences
+import app.memix.core.domain.video.SavedTo
 import app.memix.core.model.project.PhotoExportCatalog
 import app.memix.core.model.project.PhotoExportFormat
 import app.memix.core.model.project.Project
@@ -50,6 +51,9 @@ class ExportPhotoUseCase(
     // Once the picture is written, a late cancel is too late: the file is in the gallery or on the clipboard's way, so the export
     // ends as Saved or Copied instead of showing Cancelled over a picture that exists.
     private var pictureWritten = false
+
+    /** Whether a Save adds the picture to Photos (iOS), which the Export sheet's button says. */
+    val savesToPhotos: Boolean get() = renderer.savesToPhotos
 
     /** Whether the phone shows its own confirmation after a copy (no toast from the app then). */
     val clipboardConfirmsItself: Boolean get() = clipboard.confirmsCopyItself
@@ -127,6 +131,8 @@ class ExportPhotoUseCase(
         if (!job.watermark) reward.spend()
         logEstimateAgainstActual(job, photo, tookMs)
         analytics.log(completeEventOf(job, photo, tookMs))
+        // The picture is made but Photos refused it: the same event as any export that ends without its result (no code of its own fits better than `unknown`).
+        if (photo.savedTo == SavedTo.SAVE_FAILED) analytics.log(AnalyticsEvent.ExportFail(ProjectType.PHOTO, ExportError.UNKNOWN.eventValue))
         learnedRateOf(job, photo)?.let { preferences.saveMeasuredMbPerMegapixel(photo.format, job.settings.quality, it) }
         // Saves and copies count alike, photo and video together, toward P5-03's "1 interstitial per 3 exports"; no ad shows here.
         exportPreferences.countFinishedExport()

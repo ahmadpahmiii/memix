@@ -45,6 +45,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import app.memix.core.designsystem.MemixMotion
 import app.memix.core.designsystem.MemixTheme
+import app.memix.core.designsystem.Text
 import app.memix.core.model.project.PhotoExportFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.drawBehind
@@ -73,6 +74,14 @@ import memix.feature.export.generated.resources.export_make_another
 import memix.feature.export.generated.resources.export_share_sheet_title
 import memix.feature.export.generated.resources.photo_export_result_a11y
 import memix.feature.export.generated.resources.photo_export_saved
+import memix.feature.export.generated.resources.export_open_settings
+import memix.feature.export.generated.resources.export_photos_denied_photo
+import memix.feature.export.generated.resources.export_photos_failed_photo
+import memix.feature.export.generated.resources.export_saved_ios
+import memix.feature.export.generated.resources.export_try_again
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import app.memix.core.domain.video.SavedTo
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -86,6 +95,7 @@ fun PhotoExportedScreen(
     onIntent: (PhotoExportedIntent) -> Unit,
     pictures: SavedPictureSource,
     onExit: (ExportExit) -> Unit,
+    onOpenSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     LaunchedEffect(state.exit) { state.exit?.let(onExit) }
@@ -94,8 +104,9 @@ fun PhotoExportedScreen(
     }
     val titleFocus = remember { FocusRequester() }
     val haptics = LocalHapticFeedback.current
-    val saved = state.picture != null && state.revealed
-    // One Confirm when the file is saved and the screen shows, so after an interstitial has closed (spec P1-12 → Haptics).
+    // Where the picture went: only a picture in the gallery or Photos is "saved"; a refused or failed save has no success haptic until a retry or the Settings round trip works.
+    val saved = state.picture != null && state.revealed && (state.savedTo == SavedTo.GALLERY || state.savedTo == SavedTo.PHOTOS)
+    // One Confirm when the file is saved and the screen shows, so after an interstitial has closed (spec P1-12 → Haptics); after a recovery it fires once, when the pill first shows.
     LaunchedEffect(saved) { if (saved) haptics.performHapticFeedback(HapticFeedbackType.Confirm) }
     BoxWithConstraints(modifier.fillMaxSize().background(MemixColors.canvas)) {
         val screenHeight = maxHeight
@@ -121,7 +132,7 @@ fun PhotoExportedScreen(
                 },
                 picture = { SavedPicture(picture, pictures, decoded) },
             ) {
-                StatusPill(stringResource(Res.string.photo_export_saved, picture.format.label, "${picture.widthPx} × ${picture.heightPx}"))
+                SavedStatus(state, picture, onOpenSettings, onIntent)
                 val chooserTitle = stringResource(Res.string.export_share_sheet_title)
                 // Asked again each time the screen is back in front, so an app installed meanwhile gets its tile (spec P5-05).
                 LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { onIntent(PhotoExportedIntent.RefreshShareTargets) }
@@ -135,6 +146,30 @@ fun PhotoExportedScreen(
         }
         ShareToast(state.share.notice, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(MemixSpacing.space4))
     }
+}
+
+// Where the picture went (spec P7-09-photo-exported-ios.md): the pill, or on iOS the reason Photos has nothing and the one way to fix it. The message and the pill swap in place
+// with no motion, each a polite live region, so the swap after the Settings round trip is announced once. Settings is offered only when it can help (access refused).
+@Composable
+private fun SavedStatus(state: PhotoExportedUiState, picture: SavedPictureUi, onOpenSettings: () -> Unit, onIntent: (PhotoExportedIntent) -> Unit) {
+    val size = "${picture.widthPx} × ${picture.heightPx}"
+    when (state.savedTo) {
+        SavedTo.GALLERY -> StatusPill(stringResource(Res.string.photo_export_saved, picture.format.label, size))
+        SavedTo.PHOTOS -> StatusPill(stringResource(Res.string.export_saved_ios, picture.format.label, size))
+        SavedTo.NOT_SAVED -> {
+            StatusMessage(stringResource(Res.string.export_photos_denied_photo))
+            Button(stringResource(Res.string.export_open_settings), onOpenSettings, Modifier.fillMaxWidth())
+        }
+        SavedTo.SAVE_FAILED -> {
+            StatusMessage(stringResource(Res.string.export_photos_failed_photo))
+            Button(stringResource(Res.string.export_try_again), { onIntent(PhotoExportedIntent.TryAgain) }, Modifier.fillMaxWidth(), busy = state.saving)
+        }
+    }
+}
+
+@Composable
+private fun StatusMessage(text: String) {
+    Text(text, MemixTheme.type.body, Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, color = MemixColors.textSecondary)
 }
 
 // The saved file in the canvas shape, decoded at the size it is shown. Not a control: no press state, a description only.

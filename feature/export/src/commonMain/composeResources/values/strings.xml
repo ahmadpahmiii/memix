@@ -56,6 +56,8 @@
     <!-- P7-05a: the iOS Exporting and Exported screens (spec P7-ios-adaptations 2.1 and 5) -->
     <string name="export_saved_ios">Saved to Photos · %1$s · %2$s</string>
     <string name="export_photos_denied">Memix couldn't save to Photos. Check access in Settings, or share the video from here.</string>
+    <string name="export_photos_denied_photo">Memix couldn't save to Photos. Allow access in Settings, or share the picture from here.</string>
+    <string name="export_photos_failed_photo">Couldn't save to Photos. Your picture is safe here. Try again, or share it.</string>
     <string name="export_leave_ok_ios">Keep Memix open while it exports. If you leave, it pauses until you come back.</string>
     <string name="export_fail_system_ios">Export was interrupted. Your draft is safe. Try again.</string>
     <string name="export_open_settings">Open settings</string>
