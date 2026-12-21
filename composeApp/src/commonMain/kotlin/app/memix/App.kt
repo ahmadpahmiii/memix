@@ -692,7 +692,7 @@ private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, st
     val captionMeasurer = koinInject<CaptionMeasurer>()
     // Decodes the Canvas panel's background picture for its swatch (P2-12).
     val imageSource = koinInject<SceneImageSource>()
-    // The Filters panel's tiles run the photo editor's color pass (P4-07); iOS binds an unsupported one until P7-09.
+    // The Filters panel's tiles run the photo editor's color pass (P4-07).
     val imageTools = koinInject<ImageToolRenderer>()
     // The Looks sheet's tiles draw the words with the same renderer as the stage (P4-11).
     val sceneCaptions = koinInject<SceneCaptions>()
@@ -823,7 +823,7 @@ private fun PhotoEditorDestination(
 ) {
     val viewModel = koinViewModel<PhotoEditorViewModel>(key = projectId) { parametersOf(projectId, blank) }
     val imageSource = koinInject<SceneImageSource>()
-    // The image tools' color pass (P2-04); iOS binds an unsupported one until P7-09.
+    // The image tools' color pass (P2-04).
     val imageTools = koinInject<ImageToolRenderer>()
     // Draws the text layers with the video engine's caption renderer (P2-03).
     val captions = koinInject<SceneCaptions>()

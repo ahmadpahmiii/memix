@@ -5,7 +5,7 @@ package app.memix.core.domain.stickerpack
  * the app opens and gets control back from (a Compose hook in `:platform:services`); this is the part that needs no screen.
  */
 interface WhatsAppStickers {
-    /** False where packs can't be made (iOS until P7-09): the Stickers sheet then shows no WhatsApp row. */
+    /** False where packs can't be made (iOS until the owner's P7-09b test passes): the Stickers sheet then shows no WhatsApp row. */
     val isSupported: Boolean
 
     /**
