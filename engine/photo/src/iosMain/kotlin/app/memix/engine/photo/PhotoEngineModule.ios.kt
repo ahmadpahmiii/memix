@@ -1,54 +1,24 @@
 package app.memix.engine.photo
 
-import app.memix.core.domain.photo.PhotoRenderOutcome
-import app.memix.core.domain.photo.PhotoRenderRequest
 import app.memix.core.domain.photo.PhotoRenderer
-import app.memix.core.domain.photo.BakedPicture
 import app.memix.core.domain.photo.ScenePictureBaker
-import app.memix.core.domain.stickerpack.StickerEncoding
 import app.memix.core.domain.stickerpack.StickerPackEncoder
-import app.memix.core.domain.video.ExportError
-import app.memix.core.model.project.PixelSize
-import app.memix.core.model.project.Project
 import app.memix.core.ui.scene.ImageToolRenderer
-import app.memix.core.ui.scene.SceneBitmap
+import app.memix.core.ui.scene.SavedPictureSource
 import app.memix.core.ui.scene.SceneImageSource
-import app.memix.core.ui.scene.SceneImageUse
 import kotlinx.coroutines.Dispatchers
 import org.koin.dsl.module
 
+// P7-09a: the photo engine on ImageIO, Core Graphics and Skia (TECHNICAL_DESIGN -> Photo rendering, iOS). Work runs on the shared Default pool: `Dispatchers.IO` isn't public
+// in Kotlin/Native, and every call here is a short decode, an encode or a file write.
 actual val photoEngineModule = module {
-    single<SceneImageSource> { IosSceneImageSource }
-    // P7-07a: the cut-out's picture and the saved sticker's PNG (with alpha) work; TODO(P7-09): the color tools (ImagePipeline on these pixels), which report unsupported until then.
-    single<ImageToolRenderer> { IosImageToolRenderer(Dispatchers.Default) }
-    // TODO(P7-09): file existence through NSFileManager, once the decoder below exists.
-    single { PhotoSceneRenderer(get(), get(), get(), get(), isFilePresent = { false }, drawDispatcher = Dispatchers.Default) }
-    single<PhotoRenderer> { IosPhotoRenderer }
-    single<ScenePictureBaker> { IosScenePictureBaker }
-    single<StickerPackEncoder> { IosStickerPackEncoder }
-}
-
-// TODO(P7-09): decode with ImageIO at the target size (orientation applied), the same rules as Android's AndroidSceneImageSource.
-private object IosSceneImageSource : SceneImageSource {
-    override suspend fun decode(path: String, maxLongSidePx: Int, use: SceneImageUse): SceneBitmap? = null
-}
-
-// TODO(P7-09): PhotoSceneRenderer plus UIImage JPEG/PNG encoders and PHPhotoLibrary (spec P2-08 → Requests 1); until then nothing exports on iOS.
-private object IosPhotoRenderer : PhotoRenderer {
-    override suspend fun render(project: Project, request: PhotoRenderRequest, onProgress: (Float) -> Unit): PhotoRenderOutcome = PhotoRenderOutcome.Failed(ExportError.ENCODER)
-
-    override suspend fun deleteOldCopies() = Unit
-}
-
-// TODO(P7-09): PhotoSceneRenderer plus a UIImage JPEG encoder; until then Make it a video meme reports a failure on iOS.
-private object IosScenePictureBaker : ScenePictureBaker {
-    override suspend fun bake(project: Project, output: PixelSize): BakedPicture? = null
-}
-
-// TODO(P7-09): WebP with alpha through ImageIO/libwebp and the same quality search; until then WhatsApp packs are unsupported on iOS
-// (WhatsAppStickers.isSupported is false, so nothing reaches this).
-private object IosStickerPackEncoder : StickerPackEncoder {
-    override suspend fun encodeSticker(sourcePath: String): StickerEncoding = StickerEncoding.Unreadable
-
-    override suspend fun encodeTray(sourcePath: String): ByteArray? = null
+    single<SceneImageSource> { IosSceneImageSource(Dispatchers.Default, logger = get()) }
+    single<ImageToolRenderer> { IosImageToolRenderer(Dispatchers.Default, logger = get()) }
+    // One scene renderer for the export, the baker and the debug hooks, so the file equals what the editor drew.
+    single { PhotoSceneRenderer(get(), get(), get(), get(), isFilePresent = { path -> ImageFiles.exists(path) }, drawDispatcher = Dispatchers.Default) }
+    // The Photos save goes through the Sharer, the one door to PHPhotoLibrary (add-only), the same one the video export uses.
+    single<PhotoRenderer> { IosPhotoRenderer(get(), gallery = get(), workDispatcher = Dispatchers.Default, logger = get()) }
+    single<ScenePictureBaker> { IosScenePictureBaker(get(), Dispatchers.Default, get()) }
+    single<StickerPackEncoder> { IosStickerPackEncoder(Dispatchers.Default, get()) }
+    single<SavedPictureSource> { IosSavedPictureSource(Dispatchers.Default, get()) }
 }

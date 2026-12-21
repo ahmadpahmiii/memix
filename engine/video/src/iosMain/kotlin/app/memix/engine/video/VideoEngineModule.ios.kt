@@ -23,7 +23,6 @@ import app.memix.engine.video.compositor.CompositorAssets
 import app.memix.engine.video.compositor.CoreTextCaptionMeasurer
 import app.memix.engine.video.compositor.IosCutOutMasks
 import app.memix.engine.video.reverse.IosReversedCopies
-import app.memix.core.ui.scene.NoSceneCaptions
 import app.memix.core.ui.scene.SceneCaptions
 import org.koin.dsl.module
 
@@ -41,8 +40,8 @@ actual val videoEngineModule = module {
     single<MediaVolume> { IosMediaVolume() }
     single<TemplatePreviewPlayers> { IosTemplatePreviewPlayers(get()) }
     single<VoiceRecorder> { IosVoiceRecorder(get()) }
-    // TODO(P7-09): draw photo text layers with the same Core Text layout (CoreTextCaptionLayout, CaptionPainter): the photo scene is drawn by Compose, which the compositor does not serve.
-    single<SceneCaptions> { NoSceneCaptions }
+    // P7-09a: photo text layers (and the free export's mark) are drawn with the same Core Text layout and painter as the compositor's captions.
+    single<SceneCaptions> { IosSceneCaptions(get<CompositorAssets>().typefaces) }
 }
 
 // The sound is mixed by the AVAudioMix of the composition both the preview and the export build (P7-06a, TECHNICAL_DESIGN -> iOS audio).

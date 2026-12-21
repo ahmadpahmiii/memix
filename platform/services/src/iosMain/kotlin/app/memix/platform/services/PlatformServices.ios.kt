@@ -63,7 +63,7 @@ actual val platformServicesModule = module {
     single<AppExitReasons> { NoAppExitReasons() }
     single<LocalCalendar> { IosLocalCalendar() }
     single<NetworkStatus> { IosNetworkStatus() }
-    single<WhatsAppStickers> { NoWhatsAppStickers() }
+    single<WhatsAppStickers> { IosWhatsAppStickers() }
     single<LicenseNotices> { iosLicenseNotices(get()) }
 }
 
