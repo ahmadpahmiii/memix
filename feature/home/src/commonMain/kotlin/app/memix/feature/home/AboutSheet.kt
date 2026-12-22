@@ -41,6 +41,8 @@ import app.memix.core.designsystem.component.Toggle
 import app.memix.core.designsystem.focusRing
 import app.memix.core.designsystem.pressedColor
 import memix.feature.home.generated.resources.Res
+import memix.feature.home.generated.resources.about_ad_tracking
+import memix.feature.home.generated.resources.about_ad_tracking_body
 import memix.feature.home.generated.resources.about_analytics_body
 import memix.feature.home.generated.resources.about_analytics_title
 import memix.feature.home.generated.resources.about_credits
@@ -48,6 +50,7 @@ import memix.feature.home.generated.resources.about_credits_body
 import memix.feature.home.generated.resources.about_group_privacy
 import memix.feature.home.generated.resources.about_link_failed
 import memix.feature.home.generated.resources.about_open_browser_a11y
+import memix.feature.home.generated.resources.about_open_settings_a11y
 import memix.feature.home.generated.resources.about_privacy_choices
 import memix.feature.home.generated.resources.about_privacy_choices_body
 import memix.feature.home.generated.resources.about_privacy_failed
@@ -83,6 +86,7 @@ fun AboutSheet(
                     color = MemixColors.textSecondary,
                 )
                 PrivacyRow(state.privacy, onIntent)
+                if (state.showsAdTracking) AdTrackingRow(onClick = { onIntent(AboutIntent.OpenAdTrackingSettings) })
                 state.privacyPolicyUrl?.let { url ->
                     PolicyRow(onClick = { runCatching { uriHandler.openUri(url) }.onFailure { onIntent(AboutIntent.PolicyLinkFailed) } })
                 }
@@ -146,6 +150,17 @@ private fun PolicyRow(onClick: () -> Unit) =
         subtitle = null,
         opensInside = false,
         clickLabel = stringResource(Res.string.about_open_browser_a11y),
+        onClick = onClick,
+    )
+
+/** iOS only, last in the Privacy group (spec P7 section 8): leaves the app for iOS Settings, so no chevron; the click label says so to a screen reader. */
+@Composable
+private fun AdTrackingRow(onClick: () -> Unit) =
+    AboutRow(
+        title = stringResource(Res.string.about_ad_tracking),
+        subtitle = stringResource(Res.string.about_ad_tracking_body),
+        opensInside = false,
+        clickLabel = stringResource(Res.string.about_open_settings_a11y),
         onClick = onClick,
     )
 

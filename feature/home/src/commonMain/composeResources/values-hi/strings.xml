@@ -19,6 +19,9 @@
     <string name="about_analytics_body">अनाम। Memix को ठीक करने और बेहतर बनाने में मदद करते हैं। कोई खाता या निजी जानकारी नहीं।</string>
     <string name="about_privacy_policy">प्राइवेसी पॉलिसी</string>
     <string name="about_open_browser_a11y">ब्राउज़र में खोलें</string>
+    <string name="about_open_settings_a11y">सेटिंग में खोलें</string>
+    <string name="about_ad_tracking">विज्ञापन ट्रैकिंग</string>
+    <string name="about_ad_tracking_body">iOS सेटिंग में चालू या बंद करें</string>
     <string name="about_link_failed">लिंक नहीं खुल सका।</string>
     <string name="about_credits">क्रेडिट और लाइसेंस</string>
     <string name="about_credits_body">साउंड, फ़ॉन्ट और ओपन-सोर्स सॉफ़्टवेयर</string>

@@ -18,6 +18,8 @@ import app.memix.core.domain.DeviceRegion
 import app.memix.core.domain.Logger
 import app.memix.core.domain.consent.Ads
 import app.memix.core.domain.consent.AdsConsent
+import app.memix.core.domain.consent.NoTrackingPermission
+import app.memix.core.domain.consent.TrackingPermission
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.limitProblems
 import app.memix.core.domain.drafts.LocalCalendar
@@ -58,6 +60,8 @@ actual val platformServicesModule = module {
     // Registered at start so the consent form never misses the first activity; the consent SDK and the ad SDK only run when the gate asks.
     single(createdAtStart = true) { CurrentActivity(androidContext() as Application) }
     single<AdsConsent> { AndroidAdsConsent(androidContext(), get()) }
+    // Android has no tracking permission to ask for (the iOS one is App Tracking Transparency).
+    single<TrackingPermission> { NoTrackingPermission }
     single<Ads> { AndroidAds(androidContext(), get(), get(), get(), Dispatchers.IO, Dispatchers.Main) }
     single<MediaFiles> { AndroidMediaFiles(androidContext(), Dispatchers.IO, get()) }
     single<MediaInspector> { AndroidMediaInspector(androidContext(), Dispatchers.IO, get()) }

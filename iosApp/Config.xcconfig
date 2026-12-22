@@ -1,0 +1,15 @@
+// Build settings that are not secrets but stay out of the repo (docs/CREDENTIALS.md). The values live in Config.local.xcconfig, which is gitignored:
+// copy Config.local.xcconfig.example to it and fill it in (docs/qa/phase-7/owner-checklist-P7-08.md). Every setting below reaches the app
+// through Info.plist. An empty value is allowed: the app then runs without that service (CI builds this way).
+//
+// Debug builds ignore the three AdMob values: the project's Debug settings always carry Google's public test ids, so a development phone
+// never touches the real ad units. Release builds fail the "Check ad config" phase while they are empty or are the test ids.
+MEMIX_ADMOB_APP_ID =
+MEMIX_ADMOB_REWARDED_ID =
+MEMIX_ADMOB_INTERSTITIAL_ID =
+MEMIX_SUPABASE_URL =
+MEMIX_SUPABASE_PUBLISHABLE_KEY =
+MEMIX_MEDIA_BASE_URL =
+MEMIX_PRIVACY_POLICY_URL =
+
+#include? "Config.local.xcconfig"

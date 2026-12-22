@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.consent.GetAboutInfoUseCase
 import app.memix.core.domain.consent.ObservePrivacyEntryUseCase
+import app.memix.core.domain.consent.OpenAdTrackingSettingsUseCase
 import app.memix.core.domain.consent.OpenPrivacyChoicesUseCase
 import app.memix.core.domain.consent.PrivacyEntry
 import app.memix.core.domain.consent.SetUsageStatisticsUseCase
@@ -25,6 +26,7 @@ class AboutViewModel(
     private val setUsageStatistics: SetUsageStatisticsUseCase,
     private val openPrivacyChoices: OpenPrivacyChoicesUseCase,
     private val getAboutInfo: GetAboutInfoUseCase,
+    private val openAdTrackingSettings: OpenAdTrackingSettingsUseCase,
 ) : MemixViewModel<AboutUiState, AboutIntent>(AboutUiState()) {
     private var choicesJob: Job? = null
     private var toastJob: Job? = null
@@ -42,6 +44,7 @@ class AboutViewModel(
         AboutIntent.Dismiss -> updateState { it.copy(visible = false) }
         is AboutIntent.SetUsageStatistics -> setUsageStatistics(intent.enabled)
         AboutIntent.OpenPrivacyChoices -> openChoices()
+        AboutIntent.OpenAdTrackingSettings -> openSettingsPage()
         AboutIntent.PolicyLinkFailed -> showToast(AboutToast.LinkFailed)
         AboutIntent.ToastShown -> updateState { it.copy(toast = null) }
     }
@@ -51,8 +54,12 @@ class AboutViewModel(
         updateState { it.copy(visible = true) }
         viewModelScope.launch {
             val info = getAboutInfo()
-            updateState { it.copy(privacyPolicyUrl = info.privacyPolicyUrl, versionLabel = info.versionLabel) }
+            updateState { it.copy(privacyPolicyUrl = info.privacyPolicyUrl, versionLabel = info.versionLabel, showsAdTracking = info.showsAdTracking) }
         }
+    }
+
+    private fun openSettingsPage() {
+        if (!openAdTrackingSettings()) showToast(AboutToast.LinkFailed)
     }
 
     private fun openChoices() {

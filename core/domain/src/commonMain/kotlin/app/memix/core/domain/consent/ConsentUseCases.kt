@@ -64,11 +64,15 @@ class OpenPrivacyChoicesUseCase(private val gate: ConsentGate) {
 }
 
 /** What the About sheet shows besides the privacy row. [privacyPolicyUrl] is null until the owner has published one (the row is then not drawn). */
-data class AboutInfo(val privacyPolicyUrl: String?, val versionLabel: String)
+data class AboutInfo(val privacyPolicyUrl: String?, val versionLabel: String, val showsAdTracking: Boolean)
 
 /** Reads the policy URL and the version off the main thread. Only an `https://` address counts as a URL; anything else is "no URL yet". */
-class GetAboutInfoUseCase(private val appConfig: AppConfig, private val dispatcher: CoroutineDispatcher) {
+class GetAboutInfoUseCase(
+    private val appConfig: AppConfig,
+    private val tracking: TrackingPermission,
+    private val dispatcher: CoroutineDispatcher,
+) {
     suspend operator fun invoke(): AboutInfo = withContext(dispatcher) {
-        AboutInfo(appConfig.privacyPolicyUrl.trim().takeIf { it.startsWith("https://", ignoreCase = true) && it.length > "https://".length }, appConfig.versionLabel)
+        AboutInfo(appConfig.privacyPolicyUrl.trim().takeIf { it.startsWith("https://", ignoreCase = true) && it.length > "https://".length }, appConfig.versionLabel, tracking.isApplicable)
     }
 }

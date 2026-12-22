@@ -11,6 +11,8 @@ kotlin {
             baseName = "ComposeApp"
             isStatic = true
             binaryOption("bundleId", "app.memix.ComposeApp")
+            // Swift implements the interfaces in :platform:services' IosNativeBridges.kt (Firebase, Google Mobile Ads, UMP), so Swift must see them (P7-08a2).
+            export(projects.platform.services)
         }
     }
     sourceSets.commonMain.dependencies {
@@ -51,6 +53,7 @@ kotlin {
         implementation(libs.sqldelight.android.driver)
     }
     sourceSets.iosMain.dependencies {
+        api(projects.platform.services)
         implementation(libs.sqldelight.native.driver)
     }
 }

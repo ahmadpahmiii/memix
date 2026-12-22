@@ -26,6 +26,8 @@ data class AboutUiState(
     val privacy: PrivacyRowUi = PrivacyRowUi.Choices(),
     val privacyPolicyUrl: String? = null,
     val versionLabel: String = "",
+    /** iOS only (P7-08a2): the "Ad tracking" row that opens the phone's Settings. It reads no tracking status; Settings shows the truth. */
+    val showsAdTracking: Boolean = false,
     val toast: AboutToast? = null,
 )
 
@@ -37,6 +39,9 @@ sealed interface AboutIntent {
     data object Dismiss : AboutIntent
     data class SetUsageStatistics(val enabled: Boolean) : AboutIntent
     data object OpenPrivacyChoices : AboutIntent
+
+    /** The iOS "Ad tracking" row. */
+    data object OpenAdTrackingSettings : AboutIntent
 
     /** The phone had nothing to open the privacy policy link with. */
     data object PolicyLinkFailed : AboutIntent

@@ -57,6 +57,7 @@ import app.memix.core.ui.scene.SceneImageSource
 import app.memix.core.domain.Logger
 import app.memix.core.domain.RefreshAppConfigUseCase
 import app.memix.core.domain.ads.PrepareInterstitialUseCase
+import app.memix.core.domain.consent.AskTrackingPermissionUseCase
 import app.memix.core.domain.consent.SetConsentFormAllowedUseCase
 import app.memix.core.domain.consent.StartConsentUseCase
 import app.memix.core.domain.sound.PickedSound
@@ -456,6 +457,10 @@ private fun MainShell(
     val consentFormAllowed = currentTab == HomeRoute && !(sheetUp || draftsSheetUp || soundDetailsUp || homeDetailsUp || regionState.visible || aboutUp)
     LaunchedEffect(consentFormAllowed) { setConsentFormAllowed(consentFormAllowed) }
     DisposableEffect(Unit) { onDispose { setConsentFormAllowed(false) } }
+    // iOS tracking prompt (P7-08a2): the last step of the first-run order (form, Region sheet, then this), asked only while Home is free; the use
+    // case waits 0.8 s, and a sheet rising meanwhile restarts this effect, which cancels the ask. It does nothing on Android.
+    val askTrackingPermission = koinInject<AskTrackingPermissionUseCase>()
+    LaunchedEffect(consentFormAllowed) { if (consentFormAllowed) askTrackingPermission() }
     // The tabs are on screen, so no editor and no export is running: the safe moment to ready the interstitial (P5-03). It loads only
     // when the next export would show one, and only once consent allows ad requests; on a phone that has not agreed yet it does nothing.
     val prepareInterstitial = koinInject<PrepareInterstitialUseCase>()

@@ -4,6 +4,8 @@ import ComposeApp
 @main
 struct iOSApp: App {
     init() {
+        // The Swift-only SDKs are handed to Kotlin before Koin builds the services that use them.
+        NativeServices.install()
         MainViewControllerKt.startKoinOnIos()
     }
 

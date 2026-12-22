@@ -19,6 +19,9 @@
     <string name="about_analytics_body">Anonim. Membantu kami memperbaiki dan meningkatkan Memix. Tanpa akun atau data pribadi.</string>
     <string name="about_privacy_policy">Kebijakan privasi</string>
     <string name="about_open_browser_a11y">Buka di browser</string>
+    <string name="about_open_settings_a11y">Buka di Pengaturan</string>
+    <string name="about_ad_tracking">Pelacakan iklan</string>
+    <string name="about_ad_tracking_body">Izinkan atau hentikan di Pengaturan iOS</string>
     <string name="about_link_failed">Tautan tidak bisa dibuka.</string>
     <string name="about_credits">Kredit dan lisensi</string>
     <string name="about_credits_body">Suara, font, dan perangkat lunak sumber terbuka</string>

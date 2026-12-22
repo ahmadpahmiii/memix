@@ -102,3 +102,7 @@ content/intake/*/files/
 !content/intake/_template/files/
 r2-migration-report*.json
 listing*.json
+
+# ---- iOS app config that stays out of the repo (P7-08a2, docs/CREDENTIALS.md): Firebase config, AdMob ids and the other xcconfig values
+iosApp/iosApp/GoogleService-Info.plist
+iosApp/Config.local.xcconfig

@@ -13,11 +13,13 @@ import app.memix.core.domain.ads.RemoveWatermarkUseCase
 import app.memix.core.domain.ads.ResetAdCountersUseCase
 import app.memix.core.domain.ads.ShowInterstitialAfterExportUseCase
 import app.memix.core.domain.ads.WatermarkReward
+import app.memix.core.domain.consent.AskTrackingPermissionUseCase
 import app.memix.core.domain.consent.AwaitConsentUseCase
 import app.memix.core.domain.consent.ConsentGate
 import app.memix.core.domain.consent.GetAboutInfoUseCase
 import app.memix.core.domain.consent.ObserveAnalyticsNoticeUseCase
 import app.memix.core.domain.consent.ObservePrivacyEntryUseCase
+import app.memix.core.domain.consent.OpenAdTrackingSettingsUseCase
 import app.memix.core.domain.consent.OpenPrivacyChoicesUseCase
 import app.memix.core.domain.consent.SetConsentFormAllowedUseCase
 import app.memix.core.domain.consent.SetUsageStatisticsUseCase
@@ -221,7 +223,10 @@ private val appModule = module {
     factoryOf(::ObservePrivacyEntryUseCase)
     factoryOf(::SetUsageStatisticsUseCase)
     factoryOf(::OpenPrivacyChoicesUseCase)
-    factory { GetAboutInfoUseCase(get(), Dispatchers.Default) }
+    factory { GetAboutInfoUseCase(get(), get(), Dispatchers.Default) }
+    factoryOf(::OpenAdTrackingSettingsUseCase)
+    // The phone's tracking permission (iOS, P7-08a2): asked once from Home after consent and the Region sheet.
+    factoryOf(::AskTrackingPermissionUseCase)
     factoryOf(::RefreshAppConfigUseCase)
     // Credits and licenses (P5-07).
     factoryOf(::ReadSavedCreditsUseCase)

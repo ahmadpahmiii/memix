@@ -19,6 +19,9 @@
     <string name="about_analytics_body">Anônimas. Ajudam a corrigir e melhorar o Memix. Sem conta nem dados pessoais.</string>
     <string name="about_privacy_policy">Política de privacidade</string>
     <string name="about_open_browser_a11y">Abrir no navegador</string>
+    <string name="about_open_settings_a11y">Abrir em Ajustes</string>
+    <string name="about_ad_tracking">Rastreamento de anúncios</string>
+    <string name="about_ad_tracking_body">Permita ou pare em Ajustes do iOS</string>
     <string name="about_link_failed">Não foi possível abrir o link.</string>
     <string name="about_credits">Créditos e licenças</string>
     <string name="about_credits_body">Sons, fontes e software de código aberto</string>
