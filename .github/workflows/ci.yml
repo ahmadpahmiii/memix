@@ -73,3 +73,24 @@ jobs:
       # The Core Image kernels the compositor makes from source at run time (engine/video/kernels): compile each with Core Image, so a syntax slip fails here.
       - run: swift ci/check-kernels.swift engine/video/kernels
       - run: ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 --console=plain
+      # The Swift wrapper around Firebase, Google Mobile Ads and UMP (iosApp/iosApp/Native, P7-08a2) and the Swift package resolution: build the app for
+      # the simulator, unsigned, with no GoogleService-Info.plist and no AdMob ids (the app then starts without those services; Debug carries Google's
+      # test ids). The Kotlin framework step inside the build is up to date from the link above. Firebase 13 needs Xcode 26.2 or newer.
+      - name: Select the newest Xcode
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)"
+          if [ -z "$XCODE" ]; then echo "No Xcode 26 on this runner"; ls /Applications | grep -i xcode; exit 1; fi
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          swift --version
+      - uses: actions/cache@v6
+        with:
+          path: ~/spm-packages
+          key: spm-${{ runner.os }}-${{ hashFiles('iosApp/iosApp.xcodeproj/project.pbxproj') }}
+      - name: Build the iOS app
+        run: |
+          xcodebuild -resolvePackageDependencies -project iosApp/iosApp.xcodeproj -scheme iosApp -clonedSourcePackagesDirPath "$HOME/spm-packages"
+          xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+            -derivedDataPath "$RUNNER_TEMP/ios-build" -clonedSourcePackagesDirPath "$HOME/spm-packages" \
+            CODE_SIGNING_ALLOWED=NO
