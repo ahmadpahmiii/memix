@@ -1,6 +1,6 @@
 # Handoff: P7-08a2, Firebase, AdMob, consent and the tracking prompt on iOS
 
-Status: **written; type-checked on Linux** (`:platform:services` and `:composeApp` `compileIosMainKotlinMetadata`), Android `:androidApp:assembleDebug`, `lint`, `compileCommonMainKotlinMetadata`, `checkTranslations` pass locally. **The Swift code and the project file have never been compiled by me** (no Xcode here); CI's new "Build the iOS app" step is their first compile. **Nothing has run on a Mac or iPhone.** CI result for the head: see the last section.
+Status: **written; type-checked on Linux** (`:platform:services` and `:composeApp` `compileIosMainKotlinMetadata`), Android `:androidApp:assembleDebug`, `lint`, `compileCommonMainKotlinMetadata`, `checkTranslations` pass locally. **I have no Xcode here, so CI's new "Build the iOS app" step is the only compile of the Swift wrapper and the project file.** It passed on `b61524a` (run 50944690120: Xcode 26.6, Swift 6.3.3, packages resolved, Firebase, Google Mobile Ads and UMP built, `BUILD SUCCEEDED`; the first run, 50941630821, caught two enum-name errors that are fixed). **Nothing has run on a Mac or iPhone.** The CI result for the final head is in the last section.
 
 ## What is built
 
@@ -64,4 +64,7 @@ Google's documentation host (`developers.google.com`) and `firebase.google.com` 
 
 ## CI
 
-Filled in at the end: see the report.
+- Run 50944690120 on `b61524a`: Secret scan, Android build and lint, and iOS (framework link, then `xcodebuild build -scheme iosApp` for the simulator) green. The app build takes about 4 minutes after the link (about 12 to 14 minutes), so the job stays inside its 45 minutes. Resolved packages seen in its log: Firebase 13.3.0, GoogleAppMeasurement 13.2.0, GoogleUtilities 8.1.6, GoogleDataTransport 10.1.1, Promises 2.4.1, nanopb 2.30910.1, Google Mobile Ads 13.13.0, UMP 3.1.0 (plus packages that are resolved but not linked by the three products we use: gRPC, abseil, leveldb, GTMSessionFetcher, AppCheck, InteropForGoogle, GoogleAdsOnDeviceConversion). **They match `swift-packages.json`, so no version needed changing.**
+- In that run the "Check ad config" phase passed (Debug) and "Upload Crashlytics symbols" printed "No GoogleService-Info.plist: skipping the Crashlytics symbol upload". Swift warnings in `Native/`: the closure form of `ConsentForm.present` ("consider using asynchronous alternative") and Sendable captures of the Kotlin callback objects; none is an error in Swift 5 mode.
+- The link's `ld` warning about the ICU data object built for iOS 18.5 and linked at 17.0 is old and not from this ticket.
+- The final head's run id is in the report.
