@@ -1,6 +1,6 @@
 # How the branch with Phases 3 to 7 reaches `main`
 
-**Date:** 22 Dec 2026 · **Author:** PM · **Status:** **Applied 22 Dec** under the owner's standing instruction of 17 Dec ("always use your recommendation"); owner reviews at the end-of-build approval. Needs the owner's answer before the first PR is opened.
+**Date:** 22 Dec 2026 · **Author:** PM · **Status:** **Accepted by the owner, 22 Dec 2026 (option A)** (relayed by the main session: "use your recommendation for the PR split"). The Phase 6 boundary is `9bf17bf` (CI run 50095151532 green), branch pointer `phase-6`.
 
 ## Problem
 
@@ -39,4 +39,4 @@ CLAUDE.md says one branch and one pull request per phase, opened when the phase 
 - **Quality:** unchanged. Every ticket keeps its reviews; the gate and CI still run on each PR.
 - **Rule change:** CLAUDE.md's "one PR per phase" becomes "one PR per launch scope (Phases 3 to 6, then Phase 7)". It needs the owner's word before the line is edited.
 
-**Status: Proposed (applied by delegation, awaiting the owner's confirmation).**
+**Status: Accepted by the owner, 22 Dec 2026 (option A).**
