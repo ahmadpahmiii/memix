@@ -269,7 +269,7 @@ Device shots to replace the desktop renders: Available (video and photo), Loadin
 - The Done title is not given accessibility focus when the ad closes (the live region announces it); no programmatic focus call exists in common Compose code.
 - An ad that shows later than 5 s after the tap shows No fill on the row, but is still earned if watched to the end (see 5c). The SDK cannot cancel a show, so it may appear late over what is then on screen.
 - The photo sheet's row disappears while Saving, so the sheet shortens for a second or two (as the spec says).
-- iOS: `NoAds` (TODO(P7-08)).
+- iOS: `IosAds` over Google Mobile Ads (P7-08a2).
 
 ## P5-07 · Credits and licenses
 
@@ -319,7 +319,7 @@ Desktop renders are in the folder; replace them with device shots: index, Meme s
 - Search does not look at titles in other languages than the app's and English fallback.
 - No page-size switch for hand tests: a second page needs more than 500 credited rows in one section.
 - Google's own libraries show a link sentence in place of a license text.
-- iOS: `NoLicenseNotices` (TODO(P7-08)); the catalog lists work on iOS as written.
+- iOS: `iosLicenseNotices` (P7-08a1, Swift packages added in P7-08a2); the catalog lists work on iOS as written.
 
 
 ## P5-05 Share row
