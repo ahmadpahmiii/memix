@@ -58,11 +58,11 @@ interface NativeRemoteConfig {
     fun value(key: String): String?
 }
 
-/** UMP's consent status, as Google names it. */
-enum class NativeConsentStatus { Unknown, Required, NotRequired, Obtained }
+/** UMP's consent status, as Google names it. Upper snake case on purpose: Kotlin/Native exports it to Swift as `.notRequired`, while a CamelCase entry such as `NotRequired` is not found by that name. */
+enum class NativeConsentStatus { UNKNOWN, REQUIRED, NOT_REQUIRED, OBTAINED }
 
 /** Whether UMP wants a "Privacy choices" entry in the app. */
-enum class NativePrivacyOptions { Unknown, NotRequired, Required }
+enum class NativePrivacyOptions { UNKNOWN, NOT_REQUIRED, REQUIRED }
 
 class NativeConsentSnapshot(val status: NativeConsentStatus, val canRequestAds: Boolean, val privacyOptions: NativePrivacyOptions)
 

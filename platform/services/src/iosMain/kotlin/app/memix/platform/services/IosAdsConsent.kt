@@ -80,16 +80,16 @@ internal class IosAdsConsent(private val bridge: NativeConsent?) : AdsConsent {
         val saved = NSUserDefaults.standardUserDefaults.dictionaryRepresentation()
         mutableState.value = ConsentState(
             status = when (snapshot.status) {
-                NativeConsentStatus.NotRequired -> ConsentStatus.NotRequired
-                NativeConsentStatus.Required -> ConsentStatus.Required
-                NativeConsentStatus.Obtained -> ConsentStatus.Obtained
-                NativeConsentStatus.Unknown -> ConsentStatus.Unknown
+                NativeConsentStatus.NOT_REQUIRED -> ConsentStatus.NotRequired
+                NativeConsentStatus.REQUIRED -> ConsentStatus.Required
+                NativeConsentStatus.OBTAINED -> ConsentStatus.Obtained
+                NativeConsentStatus.UNKNOWN -> ConsentStatus.Unknown
             },
             canRequestAds = snapshot.canRequestAds,
             privacyOptions = when (snapshot.privacyOptions) {
-                NativePrivacyOptions.Required -> PrivacyOptionsRequirement.Required
-                NativePrivacyOptions.NotRequired -> PrivacyOptionsRequirement.NotRequired
-                NativePrivacyOptions.Unknown -> PrivacyOptionsRequirement.Unknown
+                NativePrivacyOptions.REQUIRED -> PrivacyOptionsRequirement.Required
+                NativePrivacyOptions.NOT_REQUIRED -> PrivacyOptionsRequirement.NotRequired
+                NativePrivacyOptions.UNKNOWN -> PrivacyOptionsRequirement.Unknown
             },
             tcf = readTcfChoices(saved),
             usPrivacyMessage = GPP_KEYS.any { it in saved },
