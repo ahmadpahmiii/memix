@@ -42,6 +42,8 @@ final class AdMobBridge: NSObject, NativeAds {
 private final class InterstitialBox: NSObject, NativeFullScreenAd, FullScreenContentDelegate {
     private let loadedAd: InterstitialAd
     private var events: NativeAdEvents?
+    // The SDK holds its delegate weakly and Kotlin lets go of this object once present returns: the box keeps itself alive while its ad is on screen.
+    private var keepAlive: AnyObject?
 
     init(_ ad: InterstitialAd) {
         self.loadedAd = ad
@@ -51,6 +53,7 @@ private final class InterstitialBox: NSObject, NativeFullScreenAd, FullScreenCon
 
     func present(events: NativeAdEvents) {
         self.events = events
+        keepAlive = self
         // Kotlin calls this on the main thread; the SDK's present calls are main-actor isolated.
         MainActor.assumeIsolated {
             loadedAd.present(from: frontViewController())
@@ -63,11 +66,14 @@ private final class InterstitialBox: NSObject, NativeFullScreenAd, FullScreenCon
 
     func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
         events?.failedToPresent(message: error.localizedDescription)
+        events = nil
+        keepAlive = nil
     }
 
     func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
         events?.didDismiss()
         events = nil
+        keepAlive = nil
     }
 }
 
@@ -75,6 +81,8 @@ private final class InterstitialBox: NSObject, NativeFullScreenAd, FullScreenCon
 private final class RewardedBox: NSObject, NativeFullScreenAd, FullScreenContentDelegate {
     private let loadedAd: RewardedAd
     private var events: NativeAdEvents?
+    // The SDK holds its delegate weakly and Kotlin lets go of this object once present returns: the box keeps itself alive while its ad is on screen.
+    private var keepAlive: AnyObject?
 
     init(_ ad: RewardedAd) {
         self.loadedAd = ad
@@ -84,9 +92,10 @@ private final class RewardedBox: NSObject, NativeFullScreenAd, FullScreenContent
 
     func present(events: NativeAdEvents) {
         self.events = events
+        keepAlive = self
         MainActor.assumeIsolated {
-            loadedAd.present(from: frontViewController()) { [weak self] in
-                self?.events?.rewardEarned()
+            loadedAd.present(from: frontViewController()) {
+                self.events?.rewardEarned()
             }
         }
     }
@@ -97,10 +106,13 @@ private final class RewardedBox: NSObject, NativeFullScreenAd, FullScreenContent
 
     func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
         events?.failedToPresent(message: error.localizedDescription)
+        events = nil
+        keepAlive = nil
     }
 
     func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
         events?.didDismiss()
         events = nil
+        keepAlive = nil
     }
 }

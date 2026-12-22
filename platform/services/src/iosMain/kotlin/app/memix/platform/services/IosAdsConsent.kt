@@ -27,6 +27,7 @@ import platform.Foundation.NSUserDefaults
  */
 internal class IosAdsConsent(private val bridge: NativeConsent?) : AdsConsent {
     private val mutableState = MutableStateFlow(if (bridge == null) NO_SDK_STATE else ConsentState.Unknown)
+    // Written and read from the main thread only (every call hops there), so no further guard is needed.
     private var formIsLoaded = false
 
     override val state: StateFlow<ConsentState> = mutableState.asStateFlow()

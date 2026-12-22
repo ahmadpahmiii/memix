@@ -11,6 +11,9 @@ import UserMessagingPlatform
 /// - `-memix.consentDebugGeography eea` makes UMP behave as if the phone were in the EEA.
 /// - `-memix.consentReset YES` clears the saved answer before the first check, so the form can be seen again.
 final class UmpConsentBridge: NSObject, NativeConsent {
+    // The debug reset clears the saved answer once per launch, not before every later check.
+    private static var didResetThisLaunch = false
+
     private var loadedForm: ConsentForm?
 
     func snapshot() -> NativeConsentSnapshot {
@@ -35,7 +38,10 @@ final class UmpConsentBridge: NSObject, NativeConsent {
         let parameters = RequestParameters()
         #if DEBUG
         let launch = UserDefaults.standard
-        if launch.bool(forKey: "memix.consentReset") { ConsentInformation.shared.reset() }
+        if launch.bool(forKey: "memix.consentReset"), !Self.didResetThisLaunch {
+            Self.didResetThisLaunch = true
+            ConsentInformation.shared.reset()
+        }
         if launch.string(forKey: "memix.consentDebugGeography") == "eea" {
             let debugSettings = DebugSettings()
             debugSettings.geography = .EEA

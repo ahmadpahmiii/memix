@@ -11,7 +11,8 @@ The packages are already in `iosApp/iosApp.xcodeproj` (Firebase Apple SDK 13.3.0
 1. Open `iosApp/iosApp.xcodeproj` in Xcode.
 2. File -> Packages -> Resolve Package Versions. The first time it downloads several hundred MB (Google's binaries); wait for "Resolving" to leave the toolbar.
 3. Xcode writes `iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`. **Commit that file** (it holds versions and hashes, no secrets): it pins the libraries the three packages bring (GoogleUtilities, GoogleDataTransport, Promises, nanopb, GoogleAppMeasurement).
-4. Compare `Package.resolved` with `iosApp/license-config/swift-packages.json`: every package the app links must be listed there with its version and license text. If a version differs (GoogleUtilities 8.1.5 against 8.1.6, for example), change the version in the file. If a package is new, tell me; the Credits list must name it.
+4. **Committing `Package.resolved` turns on pinning in CI:** when the file exists, the CI iOS build uses `-onlyUsePackageVersionsFromResolvedFile` and keys its package cache on it, so an upgrade is then a deliberate commit of the file.
+5. Compare `Package.resolved` with `iosApp/license-config/swift-packages.json`: every package the app links must be listed there with its version and license text. If a version differs (GoogleUtilities 8.1.5 against 8.1.6, for example), change the version in the file. If a package is new, tell me; the Credits list must name it.
 
 Worked when: the iosApp scheme builds for an iPhone Simulator with no "Missing package product" error.
 
@@ -60,12 +61,13 @@ Worked when: a Debug build shows a labelled "Test Ad" in an interstitial and in 
     - Usage data -> Product interaction (Firebase Analytics events; ad interaction data from AdMob; analytics follow the consent choice).
     - Usage data -> Advertising data (AdMob).
     - Diagnostics -> Crash data and Performance data (Crashlytics, always on).
-    - Identifiers -> Device ID (Firebase installation and app instance ids).
+    - Identifiers -> Device ID (Firebase installation and app instance ids, and the vendor identifier IDFV that Firebase Analytics collects by default).
     - Location -> Coarse location (Google derives it from the network address; the chosen region goes to the catalog) — answer as in the Android form.
     - User content -> Other user content (the optional note on a sound report).
   - **Not collected:** photos, videos, audio, contacts, name, email, precise location, purchases. Memix never uploads the person's media.
 - Privacy policy URL: the same page as Android.
-- The app has no `PrivacyInfo.xcprivacy` of its own yet (the Firebase and Google Mobile Ads packages ship theirs). Apple expects the app's own to declare the tracking use and the "required reason" APIs the app code uses; this is raised with the PM for P7-10 and is not part of this checklist.
+- Release builds also stop when `MEMIX_SUPABASE_PUBLISHABLE_KEY` is a secret or JWT key, or an AdMob id is Google's or the example placeholder.
+- The app's own `iosApp/iosApp/PrivacyInfo.xcprivacy` exists (tracking true, the four required-reason APIs the app code uses, the collected data types above, none linked); the SDKs ship their own. **Before submission, check Google's current guidance on `NSPrivacyTrackingDomains`.** It is empty on purpose: listing Google's ad domains would block ad requests, including the non-personalised ones people who decline the prompt still get. Keep the manifest and the label answers in step.
 
 ## 6. Quick end-to-end
 

@@ -17,6 +17,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import platform.UIKit.UIApplication
+import platform.UIKit.UIApplicationState
 
 /**
  * [Ads] on Google Mobile Ads for iOS, through the Swift bridge ([NativeAds]). Same rules as Android's `AndroidAds`: nothing starts and no ad
@@ -77,6 +79,10 @@ internal class IosAds(
             logger.debug(TAG, "interstitial: nothing loaded, skipping")
             return@withContext false
         }
+        if (!isAppActive()) {
+            logger.debug(TAG, "interstitial: app not in front, skipping")
+            return@withContext false
+        }
         val ad = interstitials.take() ?: return@withContext false
         present(ad, "interstitial", INTERSTITIAL_START_TIMEOUT).end != AdShowEnd.FailedToShow
     }
@@ -102,6 +108,10 @@ internal class IosAds(
      * earns the reward through [onRewardEarned].
      */
     override suspend fun showRewarded(onRewardEarned: () -> Unit): RewardedOutcome = withContext(Dispatchers.Main) {
+        if (!isAppActive()) {
+            logger.debug(TAG, "rewarded: app not in front, skipping")
+            return@withContext RewardedOutcome.NoFill
+        }
         val ad = rewardeds.take() ?: return@withContext RewardedOutcome.NoFill
         val shown = present(ad, "rewarded", REWARDED_START_TIMEOUT, onRewardEarned)
         logger.debug(TAG, "rewarded: ${shown.end}, ${if (shown.earned) "reward earned" else "no reward"}")
@@ -123,6 +133,9 @@ internal class IosAds(
         initialize()
         return started.value
     }
+
+    // Inactive or in the background means the person left: the ad stays loaded for the next try (as on Android). Main thread.
+    private fun isAppActive(): Boolean = UIApplication.sharedApplication.applicationState == UIApplicationState.UIApplicationStateActive
 
     private fun startRewardedLoad() =
         startLoad(rewardeds, appConfig.rewardedAdUnitId, "rewarded") { id, result -> loadRewarded(id, result) }

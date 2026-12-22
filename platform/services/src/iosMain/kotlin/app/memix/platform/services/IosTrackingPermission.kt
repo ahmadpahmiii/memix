@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import platform.AppTrackingTransparency.ATTrackingManager
 import platform.AppTrackingTransparency.ATTrackingManagerAuthorizationStatusNotDetermined
@@ -23,6 +24,7 @@ import platform.UIKit.UIApplicationState
  */
 internal class IosTrackingPermission : TrackingPermission {
     private val decided = MutableStateFlow(readDecided())
+    private val requestPending = Mutex()
 
     override val isApplicable: Boolean = true
 
@@ -32,9 +34,12 @@ internal class IosTrackingPermission : TrackingPermission {
         decided.value = readDecided()
         if (decided.value) return@withContext
         if (UIApplication.sharedApplication.applicationState != UIApplicationState.UIApplicationStateActive) return@withContext
+        // One request at a time: a cancelled caller leaves the alert up, and the next caller must not stack a second ask on it.
+        if (!requestPending.tryLock()) return@withContext
         suspendCancellableCoroutine { continuation ->
             ATTrackingManager.requestTrackingAuthorizationWithCompletionHandler { _ ->
                 decided.value = readDecided()
+                requestPending.unlock()
                 if (continuation.isActive) continuation.resume(Unit)
             }
         }

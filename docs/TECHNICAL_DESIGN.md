@@ -1230,7 +1230,7 @@ Written and type-checked on Linux (`compileIosMainKotlinMetadata`); CI builds th
 
 **CI.** The macOS job also selects the newest Xcode 26 (Firebase 13 needs 26.2 or newer), resolves the packages into a cached folder and builds `iosApp` for the simulator (`xcodebuild build -scheme iosApp`, `CODE_SIGNING_ALLOWED=NO`) with no plist and no AdMob ids, so the Swift wrapper, the package graph and the project file compile on every push. The Kotlin framework step inside that build is up to date from the earlier link.
 
-**Not here.** The app's own `PrivacyInfo.xcprivacy` (tracking declaration and required-reason APIs) is raised for P7-10; a SKAdNetwork list longer than Google's own id is the owner's paste (checklist step 3).
+**Not here.** The app's own `PrivacyInfo.xcprivacy` is `iosApp/iosApp/PrivacyInfo.xcprivacy` (tracking true, tracking domains empty until the owner checks Google's guidance, four required-reason APIs, collected types none linked); a SKAdNetwork list longer than Google's own id is the owner's paste (checklist step 3).
 
 ## iOS shell (P7-02a)
 
