@@ -69,15 +69,19 @@ internal class IosImageToolRenderer(private val cpuDispatcher: CoroutineDispatch
         try {
             if (!straight.allocPixels(ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.UNPREMUL))) return null
             val pixmap = straight.peekPixels() ?: return null
-            val image = Image.makeFromBitmap(picture.asSkiaBitmap())
             try {
-                if (!image.readPixels(pixmap, 0, 0, false)) return null
+                val image = Image.makeFromBitmap(picture.asSkiaBitmap())
+                try {
+                    if (!image.readPixels(pixmap, 0, 0, false)) return null
+                } finally {
+                    image.close()
+                }
+                val source = interpretCPointer<IntVar>(pixmap.addr) ?: return null
+                val rowInts = (pixmap.rowBytes / BYTES_PER_PIXEL).toInt()
+                return IntArray(width * height).also { pixels -> for (y in 0 until height) for (x in 0 until width) pixels[y * width + x] = source[y * rowInts + x] }
             } finally {
-                image.close()
+                pixmap.close()
             }
-            val source = interpretCPointer<IntVar>(pixmap.addr) ?: return null
-            val rowInts = (pixmap.rowBytes / BYTES_PER_PIXEL).toInt()
-            return IntArray(width * height).also { pixels -> for (y in 0 until height) for (x in 0 until width) pixels[y * width + x] = source[y * rowInts + x] }
         } finally {
             straight.close()
         }
@@ -103,9 +107,13 @@ internal class IosImageToolRenderer(private val cpuDispatcher: CoroutineDispatch
         val bitmap = Bitmap()
         if (!bitmap.allocPixels(ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.UNPREMUL))) return@withContext null
         val pixmap = bitmap.peekPixels() ?: return@withContext null
-        val target = interpretCPointer<IntVar>(pixmap.addr) ?: return@withContext null
-        val rowInts = (pixmap.rowBytes / BYTES_PER_PIXEL).toInt()
-        for (y in 0 until height) for (x in 0 until width) target[y * rowInts + x] = pixels[y * width + x]
+        try {
+            val target = interpretCPointer<IntVar>(pixmap.addr) ?: return@withContext null
+            val rowInts = (pixmap.rowBytes / BYTES_PER_PIXEL).toInt()
+            for (y in 0 until height) for (x in 0 until width) target[y * rowInts + x] = pixels[y * width + x]
+        } finally {
+            pixmap.close()
+        }
         // Immutable, so Compose's picture shares these pixels instead of copying them.
         bitmap.setImmutable()
         bitmap.asComposeImageBitmap()

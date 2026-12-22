@@ -14,6 +14,8 @@ import app.memix.core.domain.share.SharedFile
 import app.memix.core.domain.video.SavedTo
 import app.memix.core.model.project.PhotoExportFormat
 import app.memix.core.ui.MemixViewModel
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -79,10 +81,27 @@ class PhotoExportedViewModel(
     private fun refreshAfterResume() {
         val file = savedFile() ?: return
         if (state.value.savedTo != SavedTo.NOT_SAVED) return shareRow.refresh(file, afterResume = true)
-        viewModelScope.launch {
-            if (saveToGallery(file)) markSaved()
+        if (resaving?.isActive == true) return
+        resaving = viewModelScope.launch {
+            if (saveAgain(file)) {
+                markSaved()
+            } else if (!saveToGallery.isAccessRefused()) {
+                // Access is on now but the save still fails (a nearly full phone): Settings can't help, so the screen leaves the "allow in Settings" dead end for Try again.
+                updateState { it.copy(savedTo = SavedTo.SAVE_FAILED) }
+            }
             shareRow.refresh(file, afterResume = true)
         }
+    }
+
+    private var resaving: Job? = null
+
+    // A save that throws is a save that failed: the screen keeps its state and nothing crashes.
+    private suspend fun saveAgain(file: SharedFile): Boolean = try {
+        saveToGallery(file)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        false
     }
 
     // Saves the same kept file again, with no render (spec → Save failed). A second failure leaves the same state and the button works again.
@@ -92,7 +111,7 @@ class PhotoExportedViewModel(
         updateState { it.copy(saving = true) }
         viewModelScope.launch {
             try {
-                if (saveToGallery(file)) markSaved()
+                if (saveAgain(file)) markSaved()
             } finally {
                 updateState { it.copy(saving = false) }
             }

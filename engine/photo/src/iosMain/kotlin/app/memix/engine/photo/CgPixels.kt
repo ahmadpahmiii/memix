@@ -65,6 +65,7 @@ internal fun CGImageRef.toImageBitmap(): ImageBitmap? {
         CGContextRelease(context)
     } finally {
         CGColorSpaceRelease(space)
+        pixmap.close()
     }
     // Immutable, so Compose's picture shares these pixels instead of copying them.
     bitmap.setImmutable()

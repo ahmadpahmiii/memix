@@ -131,8 +131,8 @@ class ExportPhotoUseCase(
         if (!job.watermark) reward.spend()
         logEstimateAgainstActual(job, photo, tookMs)
         analytics.log(completeEventOf(job, photo, tookMs))
-        // The picture is made but Photos refused it: the same event as any export that ends without its result (no code of its own fits better than `unknown`).
-        if (photo.savedTo == SavedTo.SAVE_FAILED) analytics.log(AnalyticsEvent.ExportFail(ProjectType.PHOTO, ExportError.UNKNOWN.eventValue))
+        // The picture is made but Photos failed to save it (access was on): `export_fail` with its own code. A refusal (access off) is the user's setting, not a failure.
+        if (photo.savedTo == SavedTo.SAVE_FAILED) analytics.log(AnalyticsEvent.ExportFail(ProjectType.PHOTO, SAVE_FAILED_CODE))
         learnedRateOf(job, photo)?.let { preferences.saveMeasuredMbPerMegapixel(photo.format, job.settings.quality, it) }
         // Saves and copies count alike, photo and video together, toward P5-03's "1 interstitial per 3 exports"; no ad shows here.
         exportPreferences.countFinishedExport()
@@ -172,6 +172,9 @@ class ExportPhotoUseCase(
 
     private companion object {
         const val TAG = "MemixPhotoExport"
+
+        /** `export_fail` `error_code` of a save to Photos that failed after a good render (iOS); not an [ExportError], which every screen maps to its own copy. */
+        const val SAVE_FAILED_CODE = "save_failed"
         const val BYTES_PER_MB = 1_000_000.0
         const val PERCENT = 100
     }

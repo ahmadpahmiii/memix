@@ -86,8 +86,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The Exported screen for a photo (spec docs/ux/specs/P2-08-photo-export.md → Exported screen): P1-12's screen with the saved
- * picture in place of the player (no play disc, no press state: the picture is not a control), "Saved to your gallery · JPG ·
- * 1080 × 1350", Share, and Make another with Done. [pictures] decodes the saved file at the size it is shown; [onExit] leaves.
+ * picture in place of the player (no play disc, no press state: the picture is not a control), the pill "Saved to your gallery · JPG ·
+ * 1080 × 1350" on Android and "Saved to Photos · JPG · 1080 × 1350" on iOS, Share, and Make another with Done. On iOS the Photos-refused and
+ * save-failed states replace the pill (spec docs/ux/specs/P7-09-photo-exported-ios.md). [pictures] decodes the saved file at the size it is shown; [onExit] leaves.
  */
 @Composable
 fun PhotoExportedScreen(

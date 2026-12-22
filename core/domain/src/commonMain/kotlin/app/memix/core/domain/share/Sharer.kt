@@ -66,4 +66,7 @@ class ShareToTargetUseCase(private val sharer: Sharer, private val analytics: An
 /** Saves an export to the phone's gallery again, for the Exported screen when the user comes back from Settings with access on (iOS, spec P7 adaptations, 2.1). */
 class SaveToGalleryUseCase(private val sharer: Sharer) {
     suspend operator fun invoke(file: SharedFile): Boolean = sharer.saveToGallery(file)
+
+    /** True when the phone refuses Memix the gallery (iOS, Photos access off): a save that failed then needs Settings, not another try. Never asks the user. Android: false. */
+    suspend fun isAccessRefused(): Boolean = sharer.galleryTile() == null
 }

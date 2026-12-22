@@ -82,16 +82,16 @@ internal class IosSceneCaptions(private val typefaces: CaptionTypefaces, private
 
     override fun drawWatermark(scope: DrawScope, widthPx: Int, heightPx: Int) {
         val mark = locked {
-            // Made once per picture size (an export draws one picture, a GIF draws every frame), as Android's `WatermarkOverlay` keeps its text.
-            marks.getOrPut(widthPx to heightPx) {
-                if (marks.size >= MAX_MARKS) marks.clear()
-                SceneWatermark.make(typefaces, widthPx, heightPx)
+            // Made once per picture size (an export draws one picture, a GIF draws every frame), as Android's `WatermarkOverlay` keeps its text. A size that failed is
+            // remembered as failed, so a GIF doesn't try and log again on every frame.
+            val key = widthPx to heightPx
+            if (key in marks) return@locked marks[key]
+            if (marks.size >= MAX_MARKS) marks.clear()
+            SceneWatermark.make(typefaces, widthPx, heightPx).also { made ->
+                marks[key] = made
+                if (made == null) logger.error(TAG, "The mark couldn't be drawn on a $widthPx x $heightPx picture; the export goes out without it", null)
             }
-        }
-        if (mark == null) {
-            logger.error(TAG, "The mark couldn't be drawn on a $widthPx x $heightPx picture; the export goes out without it", null)
-            return
-        }
+        } ?: return
         scope.drawImage(mark, filterQuality = FilterQuality.None)
     }
 
