@@ -5,8 +5,9 @@ import FirebaseRemoteConfig
 import Foundation
 
 /// Firebase Analytics. Collection starts off and every consent type is denied by Info.plist (`FIREBASE_ANALYTICS_COLLECTION_ENABLED`,
-/// `GOOGLE_ANALYTICS_DEFAULT_ALLOW_*`), so nothing is collected until Kotlin's consent gate decides. The package is `FirebaseAnalytics`, not the
-/// IDFA variant, so analytics never reads the advertising identifier.
+/// `GOOGLE_ANALYTICS_DEFAULT_ALLOW_*`), so nothing is collected until Kotlin's consent gate decides. The project links `FirebaseAnalyticsCore`: the
+/// same `FirebaseAnalytics` module with the measurement library that has no advertising-identifier support (the plain `FirebaseAnalytics` product
+/// adds `GoogleAppMeasurementIdentitySupport`), so analytics never reads the advertising identifier.
 final class FirebaseAnalyticsBridge: NSObject, NativeAnalytics {
     func log(name: String, params: [String: String]) {
         Analytics.logEvent(name, parameters: params)

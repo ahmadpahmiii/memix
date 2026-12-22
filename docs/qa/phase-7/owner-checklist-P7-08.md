@@ -6,7 +6,7 @@ Needs Xcode 26.2 or newer (Firebase 13 requires it). The project file already na
 
 ## 1. Let Xcode fetch the Swift packages
 
-The packages are already in `iosApp/iosApp.xcodeproj` (Firebase Apple SDK 13.3.0 with FirebaseCore, FirebaseAnalytics, FirebaseCrashlytics and FirebaseRemoteConfig; Google Mobile Ads 13.13.0; Google User Messaging Platform 3.1.0).
+The packages are already in `iosApp/iosApp.xcodeproj` (Firebase Apple SDK 13.3.0 with FirebaseCore, FirebaseAnalyticsCore, FirebaseCrashlytics and FirebaseRemoteConfig; Google Mobile Ads 13.13.0; Google User Messaging Platform 3.1.0).
 
 1. Open `iosApp/iosApp.xcodeproj` in Xcode.
 2. File -> Packages -> Resolve Package Versions. The first time it downloads several hundred MB (Google's binaries); wait for "Resolving" to leave the toolbar.

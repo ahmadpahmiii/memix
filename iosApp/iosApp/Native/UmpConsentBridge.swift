@@ -50,13 +50,12 @@ final class UmpConsentBridge: NSObject, NativeConsent {
 
     func loadForm(done: NativeCompletion) {
         loadedForm = nil
-        Task { @MainActor in
-            do {
-                self.loadedForm = try await ConsentForm.load()
-                done.finished(error: nil)
-            } catch {
-                done.finished(error: nativeError(from: error))
+        ConsentForm.load { [weak self] form, error in
+            guard let form else {
+                return done.finished(error: error.map(nativeError(from:)) ?? NativeError(offline: false, message: "UMP returned no form"))
             }
+            self?.loadedForm = form
+            done.finished(error: nil)
         }
     }
 
@@ -66,11 +65,8 @@ final class UmpConsentBridge: NSObject, NativeConsent {
         }
         loadedForm = nil // a form is shown once; a retry loads a new one
         Task { @MainActor in
-            do {
-                try await form.present(from: from ?? frontViewController())
-                done.finished(error: nil)
-            } catch {
-                done.finished(error: nativeError(from: error))
+            form.present(from: from ?? frontViewController()) { error in
+                done.finished(error: error.map(nativeError(from:)))
             }
         }
     }

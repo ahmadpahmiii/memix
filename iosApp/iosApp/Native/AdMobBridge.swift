@@ -51,7 +51,10 @@ private final class InterstitialBox: NSObject, NativeFullScreenAd, FullScreenCon
 
     func present(events: NativeAdEvents) {
         self.events = events
-        loadedAd.present(from: frontViewController())
+        // Kotlin calls this on the main thread; the SDK's present calls are main-actor isolated.
+        MainActor.assumeIsolated {
+            loadedAd.present(from: frontViewController())
+        }
     }
 
     func adWillPresentFullScreenContent(_ ad: FullScreenPresentingAd) {
@@ -81,8 +84,10 @@ private final class RewardedBox: NSObject, NativeFullScreenAd, FullScreenContent
 
     func present(events: NativeAdEvents) {
         self.events = events
-        loadedAd.present(from: frontViewController()) { [weak self] in
-            self?.events?.rewardEarned()
+        MainActor.assumeIsolated {
+            loadedAd.present(from: frontViewController()) { [weak self] in
+                self?.events?.rewardEarned()
+            }
         }
     }
 
