@@ -379,3 +379,55 @@ Facts from code and manifests. "Not run" marks anything I could not execute.
 | Other user-generated content (report note) | Memix to Supabase | Supabase (the developer's processor) | Content moderation | Optional; user types it |
 | Search history (sound search text) | Memix to Supabase | Supabase | App functionality | Not optional when searching online |
 | Photos, videos, audio | Not collected (stay on device) | n/a | n/a | n/a |
+
+---
+
+## 12. iOS addendum (P7-10a, 22 Dec 2026)
+
+Written from the iOS code at head `2889113`, `iosApp/iosApp/PrivacyInfo.xcprivacy`, `docs/qa/phase-7/owner-checklist-P7-08.md` and `docs/qa/phase-7/handoff-P7-08a2.md`. Nothing ran on a phone, so what an SDK sends is **SDK behaviour** (unverified; Google's and Apple's pages can't be read from the cloud session). Sections 1 to 11 are Android; the shared Kotlin code, the catalog calls (3.1), "no user media is uploaded" (3.2) and the consent rules are the same on iOS. The Apple answers are in `docs/pm/policy/app-store-forms.md`.
+
+### 12.1 SDKs on iOS (Swift Package Manager)
+
+Firebase 13.3.0 (Analytics through `FirebaseAnalyticsCore`, which carries no IDFA library; Crashlytics; Remote Config), Google Mobile Ads 13.13.0 and User Messaging Platform 3.1.0. Collection is off by default and follows the shared consent rules; Crashlytics and Remote Config are always on, as on Android (owner flag F2 applies equally). ML Kit does not exist on iOS: photo cut-outs and video people cut-outs use Apple's Vision, on the phone, and nothing is sent to Google (the policy sentence about ML Kit and Google Play services is Android only).
+
+### 12.2 Permissions (Info.plist purpose strings, five languages)
+
+| Key | Asked when | Notes |
+| --- | --- | --- |
+| `NSPhotoLibraryAddUsageDescription` | At the first export, add-only | No photo-read key: the picker (PHPicker) runs out of process |
+| `NSMicrophoneUsageDescription` | First tap on Record (voiceover) | |
+| `NSUserTrackingUsageDescription` | Once, after the Region sheet (decision 4A) | Reviewed in P7-10a; no pre-prompt screen |
+| Notifications | Once, at the first export | Not a plist key |
+
+No location, contacts or camera permission.
+
+### 12.3 Identifiers on iOS
+
+| Identifier | Who creates it | Where it goes | Source |
+| --- | --- | --- | --- |
+| **IDFA** (advertising identifier) | iOS, only after the person allows tracking | Read by Google Mobile Ads for ads; **not read at all when the person declines**. Firebase Analytics does not use it (`FirebaseAnalyticsCore`, no IDFA library) | `PrivacyInfo.xcprivacy` (`NSPrivacyTracking` true); handoff P7-08a2. **SDK behaviour** |
+| **IDFV** (vendor identifier) | iOS | Firebase Analytics collects it by default (unverified); follows analytics consent | Checklist section 5. **SDK behaviour** |
+| **Firebase installation id** | Firebase Installations | Remote Config, Crashlytics and Analytics; created at the first fetch, before any consent answer, as on Android (5) | **SDK behaviour** |
+| **App instance id** | Firebase Analytics | Analytics only | **SDK behaviour** |
+| Created by Memix itself | none that leaves the phone | Local ids only, as on Android | |
+
+No account, e-mail, phone number or name exists on iOS either.
+
+### 12.4 Required-reason APIs (the app's own code, `PrivacyInfo.xcprivacy`)
+
+| API category | Reason code | Used for |
+| --- | --- | --- |
+| UserDefaults | CA92.1 | Settings and consent keys (multiplatform-settings) |
+| File timestamp | C617.1 | Cache ordering by last use |
+| System boot time | 35F9.1 | The monotonic clock (system uptime) |
+| Disk space | E174.1 | Free-space check before a copy or an export |
+
+The Firebase, Google Mobile Ads and UMP packages ship their own manifests. `NSPrivacyTrackingDomains` is empty on purpose (owner check before submission).
+
+### 12.5 What stays on the iPhone, and backup
+
+App files are under Application Support; `media`, `sounds` and `mysounds` are excluded from iCloud backup (`isExcludedFromBackup`, P7-08a1); exports and holds are in Caches (the system may clear it). No Memix data is uploaded to iCloud by the app.
+
+### 12.6 Data types for the App Privacy label
+
+See `docs/pm/policy/app-store-forms.md` section 2.2. The seven mismatches between the manifest, the owner checklist and the Android form (M1 to M7) are listed in its section 1.

@@ -61,7 +61,8 @@ Worked when: a Debug build shows a labelled "Test Ad" in an interstitial and in 
     - Usage data -> Product interaction (Firebase Analytics events; ad interaction data from AdMob; analytics follow the consent choice).
     - Usage data -> Advertising data (AdMob).
     - Diagnostics -> Crash data and Performance data (Crashlytics, always on).
-    - Identifiers -> Device ID (Firebase installation and app instance ids, and the vendor identifier IDFV that Firebase Analytics collects by default).
+    - Identifiers -> Device ID, used for tracking, purposes Third-party advertising, Analytics and App functionality (the advertising identifier after the prompt; Firebase installation and app instance ids; the vendor identifier IDFV that Firebase Analytics collects by default).
+    - Search history (the sound search text sent to the catalog), purpose App functionality.
     - Location -> Coarse location (Google derives it from the network address; the chosen region goes to the catalog) — answer as in the Android form.
     - User content -> Other user content (the optional note on a sound report).
   - **Not collected:** photos, videos, audio, contacts, name, email, precise location, purchases. Memix never uploads the person's media.

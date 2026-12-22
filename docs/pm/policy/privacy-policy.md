@@ -91,6 +91,8 @@ Memix uses these Google services. Each receives information directly from your p
 - "Share usage statistics" turns usage statistics on or off.
 A change takes effect immediately for new information; it doesn't recall what was already sent.
 
+**On iPhone: the tracking question.** The first time you open Memix on an iPhone, after any consent form and the region choice, iOS asks whether Memix may track you across other companies' apps and websites. Memix asks once, with no screen of its own before it. If you allow it, Google's ad service can use your iPhone's advertising identifier to show ads that fit you better. If you say no, or choose "Ask App Not to Track", Memix works exactly the same: you still see ads, but without that identifier, and nothing else changes. You can change your mind at any time in iOS Settings, Privacy & Security, Tracking, or from "Ad tracking" in About, which opens Memix's settings. Memix doesn't record which answer you gave.
+
 **Advertising ID.** You can reset or delete your advertising ID, or opt out of personalized ads, in your phone's settings (usually Settings, Privacy, Ads). Memix can't change this setting.
 
 ## 4. Why we use your information (EEA and UK)
