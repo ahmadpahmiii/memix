@@ -45,7 +45,7 @@ val generateIosBundledNotices = tasks.register<app.memix.licenses.GenerateBundle
 
 // The Open-source software list for iOS from the same file the Android build writes (AboutLibraries, release classpath, so one source of truth and
 // the same license allow-list that fails the build on a GPL or LGPL library), minus the groups that only exist in the Android app. Over-including a
-// shared library is harmless; the Swift packages (Firebase, Google Mobile Ads, UMP) are added by P7-08a2 as `assets` in bundled-notices.json.
+// shared library is harmless; the Swift packages (Firebase, Google Mobile Ads, UMP) come from `generateIosSwiftPackageNotices` below.
 val androidOnlyLibraryGroups = listOf(
     "androidx.media3", "androidx.appcompat", "androidx.fragment", "androidx.emoji2", "androidx.privacysandbox", "androidx.customview", "androidx.profileinstaller",
     "androidx.startup", "androidx.work", "androidx.activity", "com.google.mlkit", "com.google.mediapipe", "com.google.android.", "com.google.firebase",
@@ -72,6 +72,33 @@ val generateIosAboutLibraries = tasks.register("generateIosAboutLibraries") {
     }
 }
 
+// The Swift packages of the iOS app (Firebase, Google Mobile Ads, UMP and the libraries they bring: P7-08a2). They are not Maven libraries, so the Android
+// export cannot list them: `iosApp/license-config/swift-packages.json` names each one with its license file (the real text from the package's repository at the
+// pinned version), and the build fails when a file is missing. Written next to the other two files and read by `NoticeBook` into the Open-source software list.
+val generateIosSwiftPackageNotices = tasks.register("generateIosSwiftPackageNotices") {
+    val manifest = rootProject.layout.projectDirectory.file("iosApp/license-config/swift-packages.json")
+    val texts = rootProject.layout.projectDirectory.dir("iosApp/license-config/licenses")
+    val output = layout.buildDirectory.file("generated/iosCredits/files/credits/swift_packages.json")
+    inputs.file(manifest)
+    inputs.dir(texts)
+    outputs.file(output)
+    doLast {
+        @Suppress("UNCHECKED_CAST")
+        val packages = (groovy.json.JsonSlurper().parse(manifest.asFile) as Map<String, Any?>)["packages"] as List<Map<String, Any?>>
+        val withText = packages.map { entry ->
+            val file = texts.file(entry["licenseFile"] as String).asFile
+            if (!file.isFile) throw GradleException("${entry["licenseFile"]} listed in swift-packages.json was not found in $texts")
+            (entry - "licenseFile") + ("licenseText" to file.readText().replace("\r\n", "\n").trim())
+        }
+        output.get().asFile.apply { parentFile.mkdirs() }.writeText(groovy.json.JsonOutput.toJson(mapOf("packages" to withText)))
+    }
+}
+
 compose.resources {
-    customDirectory(sourceSetName = "iosMain", directoryProvider = generateIosBundledNotices.flatMap { generateIosAboutLibraries.map { layout.buildDirectory.dir("generated/iosCredits").get() } })
+    customDirectory(
+        sourceSetName = "iosMain",
+        directoryProvider = generateIosBundledNotices.flatMap {
+            generateIosAboutLibraries.flatMap { generateIosSwiftPackageNotices.map { layout.buildDirectory.dir("generated/iosCredits").get() } }
+        },
+    )
 }

@@ -1,0 +1,12 @@
+{
+  "packages": [
+    { "id": "firebase-ios-sdk", "name": "Firebase Apple SDK (Analytics, Crashlytics, Remote Config)", "version": "13.3.0", "licenseName": "Apache-2.0", "copyright": "Copyright Google LLC", "licenseFile": "firebase-ios-sdk.txt" },
+    { "id": "google-app-measurement", "name": "GoogleAppMeasurement", "version": "13.2.0", "licenseName": "Apache-2.0", "copyright": "Copyright Google LLC. The compiled analytics library is provided under Google's terms of service.", "licenseFile": "google-app-measurement.txt" },
+    { "id": "google-utilities", "name": "GoogleUtilities", "version": "8.1.6", "licenseName": "Apache-2.0", "copyright": "Copyright Google LLC", "licenseFile": "google-utilities.txt" },
+    { "id": "google-data-transport", "name": "GoogleDataTransport", "version": "10.1.1", "licenseName": "Apache-2.0", "copyright": "Copyright Google LLC", "licenseFile": "google-data-transport.txt" },
+    { "id": "promises", "name": "Promises", "version": "2.4.1", "licenseName": "Apache-2.0", "copyright": "Copyright Google LLC", "licenseFile": "promises.txt" },
+    { "id": "nanopb", "name": "nanopb", "version": "2.30910.1", "licenseName": "zlib License", "copyright": "Copyright (c) 2011 Petteri Aimonen", "licenseFile": "nanopb.txt" },
+    { "id": "google-mobile-ads", "name": "Google Mobile Ads SDK (Swift package)", "version": "13.13.0", "licenseName": "Apache-2.0", "copyright": "Copyright Google LLC. The compiled ads library is provided under Google's AdMob terms.", "licenseFile": "google-mobile-ads.txt" },
+    { "id": "user-messaging-platform", "name": "Google User Messaging Platform (Swift package)", "version": "3.1.0", "licenseName": "Apache-2.0", "copyright": "Copyright Google LLC. The compiled consent library is provided under Google's terms of service.", "licenseFile": "user-messaging-platform.txt" }
+  ]
+}

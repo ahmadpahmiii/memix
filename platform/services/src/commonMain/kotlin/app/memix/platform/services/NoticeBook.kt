@@ -23,6 +23,8 @@ internal class NoticeBook(
     private val softwareJson: suspend () -> String?,
     private val bundledJson: suspend () -> String?,
     private val logger: Logger,
+    // The Swift packages of the iOS app (P7-08a2), which the Android export cannot know; Android has none.
+    private val swiftPackagesJson: suspend () -> String? = { null },
 ) : LicenseNotices {
     // Read on first use, once: the lists are the same for the whole run. The files are read suspending (iOS reads them as app resources).
     private val loading = Mutex()
@@ -63,7 +65,10 @@ internal class NoticeBook(
                 NoticeText(asset.name, asset.copyright, license.content.orEmpty()),
             )
         }
-        return (fromMaven + assets).associateBy { it.summary.id }
+        val swiftPackages = decode<SwiftPackageFile>(swiftPackagesJson())?.packages.orEmpty().map { pack ->
+            Notice(NoticeSummary(pack.id, pack.name, pack.licenseName, pack.version), NoticeText(pack.name, pack.copyright, pack.licenseText))
+        }
+        return (fromMaven + assets + swiftPackages).associateBy { it.summary.id }
     }
 
     private suspend fun readFonts(): Map<String, Notice> =
@@ -131,3 +136,10 @@ private class FontEntry(val id: String, val name: String, val licenseName: Strin
 /** A bundled file that is not a Maven library; [license] is the id of a license in the AboutLibraries file. */
 @Serializable
 private class AssetEntry(val id: String, val name: String, val version: String? = null, val license: String, val copyright: String)
+
+/** One Swift package of the iOS app with its own license text, written by the iOS build from `iosApp/license-config/swift-packages.json`. */
+@Serializable
+private class SwiftPackageEntry(val id: String, val name: String, val version: String? = null, val licenseName: String, val copyright: String, val licenseText: String)
+
+@Serializable
+private class SwiftPackageFile(val packages: List<SwiftPackageEntry> = emptyList())
