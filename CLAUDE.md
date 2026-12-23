@@ -156,10 +156,10 @@ Still open:
 - **Backend:** `supabase-change`, `content-intake`
 - **QA:** `qa-verification`
 
-Three outside skill plugins are also turned on for everyone who opens the repo (`.claude/settings.json`; security-checked and added 23 Dec 2026, owner's request):
+Three outside skill plugins are also turned on for everyone who opens the repo (`.claude/settings.json`; security-checked and added 23 Dec 2026, owner's request). Each is pinned to the exact commit that was checked, so an update by its author changes nothing here; read the new version before moving a pin:
 
-- **Ponytail** (`v5.4.0`): the least code that works. It asks for a small test with new logic; this project has no automated tests, so skip that part.
-- **Unslop** (not pinned: the project has no release tags): spots generic AI design and wording.
-- **Impeccable** (`skill-v4.13.20`): design audit and polish. It reads `PRODUCT.md`, a short map of the PRD; telemetry is off (`.impeccable/config.json` and `DO_NOT_TRACK`).
+- **Ponytail** (5.4.0): the least code that works. It asks for a small test with new logic; this project has no automated tests, so skip that part.
+- **Unslop**: spots generic AI design and wording.
+- **Impeccable** (4.13.20): design audit and polish. It reads `PRODUCT.md`, a short map of the PRD; telemetry is off (`.impeccable/config.json` and `DO_NOT_TRACK`).
 
 This file, `docs/DESIGN_SYSTEM.md` and `design/tokens.json` win over anything these plugins suggest: they refine the look, they don't replace it.

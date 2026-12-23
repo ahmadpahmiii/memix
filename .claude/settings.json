@@ -22,21 +22,22 @@
     "heydamir": {
       "source": {
         "source": "github",
-        "repo": "heydamir/unslop"
+        "repo": "heydamir/unslop",
+        "ref": "7b01aa91a3f0074dadc00d6d4b3d098ab12dcbfd"
       }
     },
     "ponytail": {
       "source": {
         "source": "github",
         "repo": "dietrichgebert/ponytail",
-        "ref": "v5.4.0"
+        "ref": "c01848810e995f356b91dfcf5d1d24fa8c5dda67"
       }
     },
     "impeccable": {
       "source": {
         "source": "github",
         "repo": "pbakaus/impeccable",
-        "ref": "skill-v4.13.20"
+        "ref": "3c761b60f7ef4c27c8254692b7138b63ff9a90df"
       }
     }
   },
