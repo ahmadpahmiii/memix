@@ -61,6 +61,11 @@ internal class AndroidPhotoRenderer(
         } catch (e: IOException) {
             logger.error(TAG, "The picture's file couldn't be created", e)
             return PhotoRenderOutcome.Failed(errorOf(e))
+        } catch (e: RuntimeException) {
+            // The gallery refuses a new item in its own ways (IllegalStateException, SecurityException). Nothing in targetFor suspends, so no
+            // cancellation is caught by mistake.
+            logger.error(TAG, "The gallery refused a new picture", e)
+            return PhotoRenderOutcome.Failed(ExportError.UNKNOWN)
         }
         return try {
             if (settings.format == PhotoExportFormat.GIF) {
@@ -87,7 +92,12 @@ internal class AndroidPhotoRenderer(
 
     override suspend fun deleteOldCopies() = withContext(ioDispatcher) {
         CacheFileTarget.deleteAll(context.cacheDir, COPIES_FOLDER)
-        GalleryPictureTarget.discardUnfinished(context)
+        try {
+            GalleryPictureTarget.discardUnfinished(context)
+        } catch (e: RuntimeException) {
+            // As the video engine's clean-up: the gallery deletes pending items itself after a week, and this runs at start-up.
+            logger.error(TAG, "Unfinished pictures couldn't be cleaned up", e)
+        }
     }
 
     private fun targetFor(request: PhotoRenderRequest): PictureTarget = when (request.destination) {

@@ -10,6 +10,7 @@ import app.memix.core.data.catalog.localizedTextOf
 import app.memix.core.data.catalog.toJson
 import app.memix.core.data.catalog.trendingMonth
 import app.memix.core.data.db.MemixDatabase
+import app.memix.core.data.db.guardedRead
 import app.memix.core.data.db.SelectTemplateFeedPages
 import app.memix.core.data.nowEpochUs
 import app.memix.core.domain.AppConfig
@@ -67,7 +68,7 @@ internal class SqlDelightTemplateRepository(
                     .asFlow()
                     .mapToList(ioDispatcher),
             )
-        }.flowOn(ioDispatcher)
+        }.flowOn(ioDispatcher).guardedRead(emptyList()) { logger.error(TAG, "Could not read the categories", it) }
 
     override suspend fun refreshCategories(force: Boolean): Outcome<Unit> = runOnIo("refresh categories") {
         if (!force && isFresh(stamps.selectStamp(CATEGORIES_STAMP).executeAsOneOrNull(), CatalogRefreshRules.categories)) {
@@ -96,7 +97,7 @@ internal class SqlDelightTemplateRepository(
                 queries.selectFeedTemplates(key, ::readTemplate).asFlow().mapToList(ioDispatcher)
                     .map { rows -> contentOf(feed, rows.mapNotNull { it.template }, queries.selectTemplateFeedPages(key).executeAsList()) },
             )
-        }.distinctUntilChanged().flowOn(ioDispatcher)
+        }.distinctUntilChanged().flowOn(ioDispatcher).guardedRead(TemplateFeedContent.NotLoaded) { logger.error(TAG, "Could not read a feed", it) }
     }
 
     override suspend fun loadFeedPage(feed: TemplateFeed, pageIndex: Int, force: Boolean): Outcome<Unit> = runOnIo("load feed page") {
@@ -118,7 +119,7 @@ internal class SqlDelightTemplateRepository(
     override fun observeTemplate(id: String): Flow<Template?> =
         flow {
             emitAll(queries.selectTemplate(id, ::readTemplate).asFlow().mapToOneOrNull(ioDispatcher).map { it?.template })
-        }.distinctUntilChanged().flowOn(ioDispatcher)
+        }.distinctUntilChanged().flowOn(ioDispatcher).guardedRead(null) { logger.error(TAG, "Could not read a template", it) }
 
     override suspend fun refreshTemplate(id: String, force: Boolean): Outcome<Unit> = runOnIo("refresh template") {
         val savedAt = queries.selectTemplateFetchedAt(id).executeAsOneOrNull()

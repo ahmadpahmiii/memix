@@ -95,6 +95,11 @@ internal class Media3VideoEngine(
                 is PlanResult.Unplayable -> unplayable(planned.problem)
                 is PlanResult.Ready -> exportPlan(planned.plan, settings, onProgress)
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Whatever the steps before the file is written didn't expect: the export fails with a message, the app goes on.
+            return failed(e)
         } finally {
             Trace.endAsyncSection(EXPORT_TRACE_NAME, EXPORT_TRACE_COOKIE)
         }

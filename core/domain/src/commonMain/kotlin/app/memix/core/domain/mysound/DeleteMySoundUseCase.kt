@@ -3,6 +3,7 @@ package app.memix.core.domain.mysound
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.media.MediaFiles
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -45,11 +46,17 @@ class DeleteMySoundUseCase(
     /** The delete that can still be undone, or null. */
     val undoable: StateFlow<MySound?> = mutableUndoable.asStateFlow()
 
-    /** Deletes [id]'s row now and its file after [undoWindow]; returns the sound that went. Fails with NotFound for an unknown id. */
+    /** Deletes [id]'s row now and its file after [undoWindow]; returns the sound that went. Fails with NotFound for an unknown id, and when the row can't be deleted. */
     suspend operator fun invoke(id: String, undoWindow: Duration): Outcome<MySound> = lock.withLock {
         window?.cancel()
         deleteWaitingFileLocked()
-        val removed = repository.remove(id) ?: return@withLock Outcome.Failure(AppError.NotFound)
+        val removed = try {
+            repository.remove(id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return@withLock Outcome.Failure(AppError.Unexpected(e))
+        } ?: return@withLock Outcome.Failure(AppError.NotFound)
         waiting = removed
         mutableUndoable.value = removed
         window = scope.launch {
@@ -59,10 +66,16 @@ class DeleteMySoundUseCase(
         Outcome.Success(removed)
     }
 
-    /** Puts [id] back if its delete can still be undone; fails with NotFound once the window has ended. */
+    /** Puts [id] back if its delete can still be undone; fails with NotFound once the window has ended. When the row can't be written the window runs on, so Undo can be tried again. */
     suspend fun undo(id: String): Outcome<Unit> = lock.withLock {
         val removed = waiting?.takeIf { it.id == id } ?: return@withLock Outcome.Failure(AppError.NotFound)
-        repository.putBack(removed)
+        try {
+            repository.putBack(removed)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return@withLock Outcome.Failure(AppError.Unexpected(e))
+        }
         window?.cancel()
         waiting = null
         mutableUndoable.value = null
@@ -80,5 +93,4 @@ class DeleteMySoundUseCase(
         mutableUndoable.value = null
         mediaFiles.delete(listOf(removed.path))
     }
-
 }

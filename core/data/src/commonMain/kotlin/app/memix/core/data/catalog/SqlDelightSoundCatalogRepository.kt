@@ -3,6 +3,7 @@ package app.memix.core.data.catalog
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.memix.core.data.db.MemixDatabase
+import app.memix.core.data.db.guardedRead
 import app.memix.core.data.db.SelectFeedPages
 import app.memix.core.data.nowEpochUs
 import app.memix.core.domain.AppConfig
@@ -65,7 +66,7 @@ internal class SqlDelightSoundCatalogRepository(
                     .asFlow()
                     .mapToList(ioDispatcher),
             )
-        }.flowOn(ioDispatcher)
+        }.flowOn(ioDispatcher).guardedRead(emptyList()) { logger.error(TAG, "Could not read the categories", it) }
 
     override suspend fun refreshCategories(force: Boolean): Outcome<Unit> = runOnIo("refresh categories") {
         if (!force && isFresh(queries.selectStamp(CATEGORIES_STAMP).executeAsOneOrNull(), CatalogRefreshRules.categories)) {
@@ -98,7 +99,7 @@ internal class SqlDelightSoundCatalogRepository(
                 queries.selectFeedSounds(key, ::toLibrarySound).asFlow().mapToList(ioDispatcher)
                     .map { sounds -> contentOf(feed, sounds, queries.selectFeedPages(key).executeAsList()) },
             )
-        }.distinctUntilChanged().flowOn(ioDispatcher)
+        }.distinctUntilChanged().flowOn(ioDispatcher).guardedRead(SoundFeedContent.NotLoaded) { logger.error(TAG, "Could not read a feed", it) }
     }
 
     override suspend fun loadFeedPage(feed: SoundFeed, pageIndex: Int, force: Boolean): Outcome<Unit> = runOnIo("load feed page") {
@@ -170,7 +171,7 @@ internal class SqlDelightSoundCatalogRepository(
     override fun observeRemovedSoundIds(): Flow<Set<String>> =
         flow {
             emitAll(db.soundFilesQueries.selectRemovedIds().asFlow().mapToList(ioDispatcher).map { it.toSet() })
-        }.distinctUntilChanged().flowOn(ioDispatcher)
+        }.distinctUntilChanged().flowOn(ioDispatcher).guardedRead(emptySet()) { logger.error(TAG, "Could not read the removed ids", it) }
 
     override suspend fun checkStillListed(soundIds: Set<String>, force: Boolean): Outcome<Set<String>> = runOnIo("check removed sounds") {
         fun savedRemoved(): Set<String> = db.soundFilesQueries.selectRemovedIds().executeAsList().filterTo(HashSet()) { it in soundIds }

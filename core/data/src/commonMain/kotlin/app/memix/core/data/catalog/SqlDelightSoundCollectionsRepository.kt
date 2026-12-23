@@ -3,7 +3,9 @@ package app.memix.core.data.catalog
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.memix.core.data.db.MemixDatabase
+import app.memix.core.data.db.guardedRead
 import app.memix.core.data.nowEpochUs
+import app.memix.core.domain.Logger
 import app.memix.core.domain.sound.RECENT_SOUNDS_STORED
 import app.memix.core.domain.sound.SoundCollectionsRepository
 import app.memix.core.model.catalog.LibrarySound
@@ -23,6 +25,7 @@ internal class SqlDelightSoundCollectionsRepository(
     database: Lazy<MemixDatabase>,
     private val clock: Clock,
     private val ioDispatcher: CoroutineDispatcher,
+    private val logger: Logger,
 ) : SoundCollectionsRepository {
     // Opening the database file is disk I/O, so it waits for the first call, which runs on ioDispatcher.
     private val db by lazy { database.value }
@@ -34,16 +37,19 @@ internal class SqlDelightSoundCollectionsRepository(
             .map { it.toSet() }
             .distinctUntilChanged()
             .flowOn(ioDispatcher)
+            .guardedRead(emptySet()) { logger.error(TAG, "Could not read the favorite ids", it) }
 
     override fun observeFavorites(): Flow<List<LibrarySound>> =
         flow { emitAll(queries.selectFavoriteSounds(::toLibrarySound).asFlow().mapToList(EmptyCoroutineContext)) }
             .distinctUntilChanged()
             .flowOn(ioDispatcher)
+            .guardedRead(emptyList()) { logger.error(TAG, "Could not read the favorites", it) }
 
     override fun observeRecents(limit: Int): Flow<List<LibrarySound>> =
         flow { emitAll(queries.selectRecentSounds(limit.toLong(), ::toLibrarySound).asFlow().mapToList(EmptyCoroutineContext)) }
             .distinctUntilChanged()
             .flowOn(ioDispatcher)
+            .guardedRead(emptyList()) { logger.error(TAG, "Could not read the recents", it) }
 
     override suspend fun toggleFavorite(soundId: String): Boolean = withContext(ioDispatcher) {
         // One transaction, so two quick taps can't both read "not a favorite" and leave the heart out of step.
@@ -60,5 +66,9 @@ internal class SqlDelightSoundCollectionsRepository(
             queries.insertRecent(soundId, clock.nowEpochUs())
             queries.deleteRecentsBeyond(RECENT_SOUNDS_STORED.toLong())
         }
+    }
+
+    private companion object {
+        const val TAG = "SoundCollections"
     }
 }

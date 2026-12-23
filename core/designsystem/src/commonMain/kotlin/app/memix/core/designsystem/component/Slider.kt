@@ -159,7 +159,7 @@ fun Slider(
                         val tickHalf = ThumbDiameter.toPx() / 2
                         drawLine(MemixColors.textMuted, Offset(fillFrom, centerY - tickHalf), Offset(fillFrom, centerY + tickHalf), MemixSize.railHeight.toPx() / 2)
                     }
-                    drawCircle(MemixColors.selection, thumbRadius, Offset(thumbX.coerceIn(thumbRadius, size.width - thumbRadius), centerY))
+                    drawCircle(MemixColors.selection, thumbRadius, Offset(thumbX.coerceIn(thumbRadius, maxOf(thumbRadius, size.width - thumbRadius)), centerY))
                 },
         ) {}
     }

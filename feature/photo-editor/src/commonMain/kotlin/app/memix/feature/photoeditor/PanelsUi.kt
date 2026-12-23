@@ -1,6 +1,5 @@
 package app.memix.feature.photoeditor
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -8,6 +7,7 @@ import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,7 +28,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -61,6 +62,8 @@ import app.memix.core.designsystem.component.IconButton
 import app.memix.core.designsystem.component.OptionTile
 import app.memix.core.designsystem.component.OptionTileLayout
 import app.memix.core.designsystem.component.ToolPanel
+import app.memix.core.designsystem.focusRing
+import app.memix.core.designsystem.pressedColor
 import app.memix.core.model.project.FormatRect
 import app.memix.core.model.project.PanelCell
 import app.memix.core.model.project.PanelFamily
@@ -71,6 +74,7 @@ import app.memix.core.model.project.PhotoFormat
 import app.memix.core.model.project.PhotoFormatCatalog
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.clampedToCover
+import app.memix.core.model.project.coerceInRounded
 import app.memix.core.model.project.dividerPositions
 import app.memix.core.model.project.geometry
 import app.memix.core.model.project.pictureRect
@@ -217,11 +221,14 @@ private fun BoxScope.PickTiles(state: PhotoEditorUiState, scene: SceneUi, panels
 private fun PickTile(index: Int, panels: PanelsFormat, missing: Boolean, compact: Boolean, onIntent: (PhotoEditorIntent) -> Unit) {
     val label = stringResource(if (missing) Res.string.layer_meta_missing else Res.string.tool_add_photo)
     val spoken = stringResource(Res.string.a11y_panel_cell, index + 1, panels.cells.size) + " " + stringResource(Res.string.a11y_panel_empty) + " " + label
+    val interactionSource = remember { MutableInteractionSource() }
+    val container = pressedColor(interactionSource, MemixColors.surfaceRaised, MemixColors.hairline)
     Column(
         Modifier
+            .focusRing(interactionSource, MemixShapes.radiusMd)
             .clip(MemixShapes.radiusMd)
-            .background(MemixColors.surfaceRaised)
-            .clickable(onClick = { onIntent(PhotoEditorIntent.TapCell(index)) })
+            .drawBehind { drawRect(container.value) }
+            .clickable(interactionSource, indication = null, role = Role.Button, onClick = { onIntent(PhotoEditorIntent.TapCell(index)) })
             .clearAndSetSemantics { contentDescription = spoken }
             .padding(horizontal = MemixSpacing.space2, vertical = MemixSpacing.space1),
         verticalArrangement = Arrangement.Center,
@@ -283,7 +290,7 @@ private fun BoxScope.DividerHandle(index: Int, scene: SceneUi, stage: LayerStage
                     val now = geometryOf(currentScene.format, currentScene)?.dividers?.firstOrNull { it.index == index } ?: return@detectDragGestures
                     val pixelScale = if (canvasWidthPx > 0) stage.frame.width / canvasWidthPx else return@detectDragGestures
                     val delta = (if (now.vertical) drag.x else drag.y) / pixelScale / now.extentLength
-                    finger = (finger + delta).coerceIn(now.min, now.max)
+                    finger = (finger + delta).coerceInRounded(now.min, now.max)
                     val near = abs(finger - now.even) <= PhotoFormatCatalog.DIVIDER_SNAP_TO_EVEN_WITHIN
                     position = if (near) now.even else finger
                     if (near && !snapped) currentHaptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
@@ -311,7 +318,7 @@ private fun Modifier.sliderSemantics(description: String, position: Float, min: 
     this.clearAndSetSemantics {
         contentDescription = description
         progressBarRangeInfo = ProgressBarRangeInfo(position, min..max)
-        setProgress { target -> onSet(target.coerceIn(min, max)); true }
+        setProgress { target -> onSet(target.coerceInRounded(min, max)); true }
     }
 
 // ---- Cell gestures --------------------------------------------------------------------------------------------------------
@@ -332,7 +339,7 @@ internal class CellGestureHost(
  * selects it and pans its photo 1:1, two fingers anywhere with a cell selected zoom it. The in-between view lives in [PhotoLive]
  * and is committed on release.
  */
-internal suspend fun PointerInputScope.detectCellGestures(stage: LayerStageState, host: CellGestureHost, haptics: () -> HapticFeedback?) = awaitEachGesture {
+internal suspend fun PointerInputScope.detectCellGestures(stage: LayerStageState, host: CellGestureHost) = awaitEachGesture {
     val down = awaitFirstDown(requireUnconsumed = true)
     val scene = host.scene() ?: return@awaitEachGesture
     val panels = scene.panels() ?: return@awaitEachGesture

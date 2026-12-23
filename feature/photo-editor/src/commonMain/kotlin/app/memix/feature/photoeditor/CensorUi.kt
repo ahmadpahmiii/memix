@@ -45,7 +45,6 @@ import app.memix.core.ui.panels.ChoiceRow
 import app.memix.core.ui.panels.Readout
 import app.memix.core.ui.panels.RepeatingButton
 import app.memix.core.ui.panels.StepperRow
-import app.memix.core.ui.scene.CensorLive
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -259,8 +258,10 @@ private fun BoxScope.EdgeHandle(edge: Edge, layer: SceneLayerUi, canvas: Project
                     onDragEnd = {
                         val result = live.censorOf(start.id)
                         val transform = live.transformOf(start.id)
-                        if (result?.widthS != null && result.heightS != null && transform != null) {
-                            currentOnIntent(PhotoEditorIntent.CensorResized(start.id, result.widthS!!, result.heightS!!, transform))
+                        val widthS = result?.widthS
+                        val heightS = result?.heightS
+                        if (widthS != null && heightS != null && transform != null) {
+                            currentOnIntent(PhotoEditorIntent.CensorResized(start.id, widthS, heightS, transform))
                         } else {
                             live.cancelCensor()
                         }

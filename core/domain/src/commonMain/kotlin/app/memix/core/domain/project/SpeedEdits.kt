@@ -7,6 +7,7 @@ import app.memix.core.model.project.SpeedCatalog
 import app.memix.core.model.project.SpeedPoint
 import app.memix.core.model.project.SpeedPreset
 import app.memix.core.model.project.SpeedSound
+import app.memix.core.model.project.coerceInRounded
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.log10
@@ -125,7 +126,7 @@ fun List<SpeedPoint>.withPointMoved(index: Int, fraction: Float, speed: Float): 
     val x = when (index) {
         0 -> 0f
         lastIndex -> 1f
-        else -> fraction.coerceIn(this[index - 1].positionFraction + SpeedCatalog.POINT_GAP, this[index + 1].positionFraction - SpeedCatalog.POINT_GAP)
+        else -> fraction.coerceInRounded(this[index - 1].positionFraction + SpeedCatalog.POINT_GAP, this[index + 1].positionFraction - SpeedCatalog.POINT_GAP)
     }
     return mapIndexed { i, point -> if (i == index) SpeedPoint(x, snappedToNormal(SpeedCatalog.cleanSpeed(speed))) else point }
 }

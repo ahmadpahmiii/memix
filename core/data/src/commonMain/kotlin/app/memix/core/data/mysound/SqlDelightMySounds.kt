@@ -3,6 +3,8 @@ package app.memix.core.data.mysound
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.memix.core.data.db.MemixDatabase
+import app.memix.core.data.db.guardedRead
+import app.memix.core.domain.Logger
 import app.memix.core.domain.mysound.MySound
 import app.memix.core.domain.mysound.MySoundSource
 import app.memix.core.domain.mysound.MySoundsRepository
@@ -19,6 +21,7 @@ import kotlinx.coroutines.withContext
 internal class SqlDelightMySounds(
     database: Lazy<MemixDatabase>,
     private val ioDispatcher: CoroutineDispatcher,
+    private val logger: Logger,
 ) : MySoundsRepository {
     // Opening the database file is disk I/O, so it waits for the first call, which runs on ioDispatcher.
     private val queries by lazy { database.value.mySoundsQueries }
@@ -28,6 +31,7 @@ internal class SqlDelightMySounds(
         flow { emitAll(queries.selectAll(::toMySound).asFlow().mapToList(EmptyCoroutineContext)) }
             .distinctUntilChanged()
             .flowOn(ioDispatcher)
+            .guardedRead(emptyList()) { logger.error(TAG, "Could not read My sounds", it) }
 
     override suspend fun get(id: String): MySound? = withContext(ioDispatcher) {
         queries.selectById(id, ::toMySound).executeAsOneOrNull()
@@ -65,4 +69,8 @@ internal class SqlDelightMySounds(
 
     private fun toMySound(id: String, name: String, durationUs: Long, source: String, path: String, createdAtEpochUs: Long) =
         MySound(id, name, durationUs, MySoundSource.ofCode(source), path, createdAtEpochUs)
+
+    private companion object {
+        const val TAG = "MySounds"
+    }
 }
