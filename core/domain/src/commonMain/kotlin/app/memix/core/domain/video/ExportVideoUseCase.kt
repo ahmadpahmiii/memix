@@ -2,6 +2,7 @@ package app.memix.core.domain.video
 
 import app.memix.core.domain.Analytics
 import app.memix.core.domain.AnalyticsEvent
+import app.memix.core.domain.ads.WatermarkReward
 import app.memix.core.domain.project.videoLengthUs
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
@@ -33,10 +34,14 @@ class ExportVideoUseCase(
     private val foreground: ExportForeground,
     private val preferences: ExportPreferences,
     private val analytics: Analytics,
+    private val reward: WatermarkReward,
     private val appScope: CoroutineScope,
     private val mainDispatcher: CoroutineDispatcher,
 ) {
     private val mutableState = MutableStateFlow<ExportJobState>(ExportJobState.Idle)
+
+    /** False when leaving Memix pauses the export (iOS); the Exporting screen words its hint from it. */
+    val keepsRunningWhenLeft: Boolean get() = foreground.keepsRunningWhenLeft
 
     /** The export now, or how the last one ended until [dismiss]. */
     val state: StateFlow<ExportJobState> = mutableState.asStateFlow()
@@ -48,10 +53,13 @@ class ExportVideoUseCase(
     /**
      * Starts exporting [project] at [choice] into the gallery, from the user's tap. False when an export is already
      * running, or Android refused to keep it alive (then [state] says so).
+     *
+     * The job goes out without the mark when it can claim a rewarded ad's reward at this moment (P5-02). The reward is spent only
+     * when this job finishes ([finishDone]); a failed or cancelled job gives the claim back ([releaseReward]), and Try again starts a new job that claims it again.
      */
     fun start(project: Project, choice: ExportChoice): Boolean {
         if (state.value is ExportJobState.Running) return false
-        val job = ExportJob(project, choice)
+        val job = ExportJob(project, choice, watermark = !reward.claim())
         if (!foreground.start(controls)) {
             fail(job, ExportError.SYSTEM_STOPPED)
             return false
@@ -70,6 +78,7 @@ class ExportVideoUseCase(
     fun cancel() {
         val now = state.value as? ExportJobState.Running ?: return
         endRunning()
+        releaseReward(now.job)
         analytics.log(AnalyticsEvent.ExportCancel(now.job.project.type, now.percent))
         foreground.finish(notice = null)
         mutableState.value = ExportJobState.Cancelled(now.job)
@@ -120,6 +129,7 @@ class ExportVideoUseCase(
             preferences.saveSecondsPerMegapixelSecond(speedGroupOf(job.choice.resolution), it)
         }
         preferences.saveUnfinishedExport(null)
+        if (!job.watermark) reward.spend()
         // Counts toward P5-03's "1 interstitial per 3 exports", with the photo editor's saves and copies.
         preferences.countFinishedExport()
         foreground.finish(ExportNotice.Saved(lengthLabelOf(video.durationUs), job.choice.resolution.label))
@@ -127,10 +137,16 @@ class ExportVideoUseCase(
     }
 
     private fun fail(job: ExportJob, error: ExportError, notice: ExportNotice = ExportNotice.Failed) {
+        releaseReward(job)
         analytics.log(AnalyticsEvent.ExportFail(job.project.type, error.eventValue))
         appScope.launch(mainDispatcher) { preferences.saveUnfinishedExport(null) }
         foreground.finish(notice)
         mutableState.value = ExportJobState.Failed(job, error)
+    }
+
+    // A job that did not finish gives its claim on the rewarded ad's reward back.
+    private fun releaseReward(job: ExportJob) {
+        if (!job.watermark) reward.release()
     }
 
     private fun endRunning() {
@@ -166,6 +182,7 @@ class ExportVideoUseCase(
         codec = option.codec,
         videoBitrateBps = option.videoBitrateBps,
         destination = ExportDestination.GALLERY,
+        watermark = job.watermark,
     )
 
     private companion object {
@@ -176,8 +193,11 @@ class ExportVideoUseCase(
     }
 }
 
-/** What one export was asked to make: the draft as it was at the tap, at a resolution and frame rate. */
-data class ExportJob(val project: Project, val choice: ExportChoice)
+/**
+ * What one export was asked to make: the draft as it was at the tap, at a resolution and frame rate. [watermark] false means the
+ * job holds a rewarded ad's reward and goes out without the mark (P5-02); it is decided once, at the tap.
+ */
+data class ExportJob(val project: Project, val choice: ExportChoice, val watermark: Boolean = true)
 
 /** Where the export stands (spec P1-12 → States). */
 sealed interface ExportJobState {

@@ -1,0 +1,158 @@
+# Words that may stay the same as English in a translation (P5-06a). Read by `:checkTranslations` (build-logic app.memix.l10n).
+#
+# The check fails when a translated value equals the English one. Two kinds of line say "this is fine":
+#   token <word>        A word that is never translated: a brand, a file format, a unit. A value made only of tokens, placeholders
+#                       (%1$s), digits and symbols passes in every language. Case does not matter.
+#   <lang> <value>      A cognate: the whole value is also the right word in that language (id, es, pt or hi). Exact match.
+# Keep this list short. A new entry needs a reason a native speaker would accept ("Volume" is Indonesian too). When in doubt, translate.
+# A key that is never translated (a wordmark, a code) is better marked translatable="false" in the English file.
+
+# Brands and apps (GLOSSARY.md "Never translated")
+token Memix
+token WhatsApp
+token TikTok
+token Instagram
+token Shorts
+token YouTube
+token Google
+# File formats and codecs
+token GIF
+token WebP
+token PNG
+token JPG
+token MP3
+token M4A
+token MP4
+token WAV
+token AAC
+token HD
+token 4K
+token VHS
+# Units
+token fps
+token px
+token MB
+token kB
+token GB
+token TB
+token B
+token s
+token min
+token h
+
+# Cognates, per language. Each is the right word in that language too (a loan word every user says, a preset or filter name kept
+# in Latin script, or a name the glossary keeps as it is, such as Deep-fry, Sticker (es), Look, Overlay and Playhead). Exact value match.
+# Do not add a word because it was not translated yet: translate it, or ask the native reviewer (P5-06b).
+
+id + Zoom
+id Aqua
+id Audio
+id Bass
+id Bleach
+id Bullet
+id Deep-fry
+id Drama
+id Edit
+id Fade in
+id Fade out
+id Film
+id Filter
+id Filter: %1$s
+id Flash
+id Font
+id Format
+id Format: %1$s
+id Frame rate
+id Glitch
+id Global
+id Iris
+id Linear
+id Mode
+id Modern
+id Mono
+id Neon
+id Noir
+id Normal
+id Overlay
+id Pastel
+id Playhead
+id Poster
+id Preset
+id Retro
+id Robot
+id Sepia
+id Serif
+id Video
+id Vintage
+id Volume
+id Zoom
+
+es %1$d clip
+es %1$d clips
+es %1$d sticker
+es %1$d stickers
+es + Zoom
+es Aqua
+es Audio
+es Bullet
+es clip %1$d
+es Clips
+es Color
+es Deep-fry
+es Drama
+es Emojis
+es Flash
+es Glitch
+es Global
+es Iris
+es Local
+es Look
+es Looks
+es Mono
+es Noir
+es Normal
+es Original
+es Pastel
+es Pop
+es Retro
+es Robot
+es Sepia
+es Serif
+es Sticker
+es Sticker %1$d
+es Sticker %1$d, emojis %2$s
+es Stickers
+es Video
+es Vintage
+es Zoom
+
+pt + Zoom
+pt Aqua
+pt Bullet
+pt Cinema
+pt Deep-fry
+pt Drama
+pt Duotone
+pt Emojis
+pt Fade in
+pt Fade out
+pt Fades
+pt Flash
+pt Glitch
+pt Global
+pt Layout
+pt Linear
+pt Local
+pt Look
+pt Looks
+pt Loop
+pt Mono
+pt Neon
+pt Noir
+pt Normal
+pt Original
+pt Pastel
+pt Pop
+pt Vintage
+pt Volume
+pt Zoom

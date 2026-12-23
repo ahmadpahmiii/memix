@@ -1,8 +1,14 @@
 package app.memix.core.domain.video
 
+import app.memix.core.domain.voiceover.ClockSample
+import app.memix.core.model.project.ChromaKey
+import app.memix.core.model.project.ClipLook
+import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
+import app.memix.core.model.project.Transform
+import app.memix.core.model.project.VideoCutOut
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -70,12 +76,110 @@ interface PreviewSession : AutoCloseable {
     fun hideCaption(itemId: String?)
 
     /**
+     * While a finger moves overlay [itemId] (P4-01b): the preview draws it invisible, because the editor's stand-in follows
+     * the finger instead, so it never shows twice. Takes effect on the paused frame without rebuilding. null draws every
+     * overlay again; the [update] that commits the gesture usually comes first and ends the hiding by itself.
+     */
+    fun hideOverlay(itemId: String?)
+
+    /**
+     * While the Opacity slider moves (P4-01b): draws overlay [itemId] at [opacity] (0.1 to 1) at once, paused or playing; null
+     * ends it. The [update] that commits the change ends it by itself, since the new composition draws that opacity.
+     */
+    fun previewOpacity(itemId: String, opacity: Float?)
+
+    /**
+     * While the Green screen sliders or swatches move (P4-04): draws clip [itemId] with [key] at once, paused or playing, with no
+     * rebuild. Ignored for a clip the composition doesn't key. The [update] that commits the change draws the same key by itself.
+     */
+    fun previewChromaKey(itemId: String, key: ChromaKey)
+
+    /**
+     * While a mask moves on the stage or a Mask slider drags (P4-03b): draws clip [itemId] with [mask] at once, paused or playing, with no
+     * rebuild. Ignored for a clip the composition doesn't mask (picking the first shape rebuilds it). The [update] that commits the change
+     * draws the same mask by itself.
+     */
+    fun previewMask(itemId: String, mask: ClipMask)
+
+    /**
+     * While a finger moves, sizes or turns main clip [itemId] on the stage, or a Position arrow is held (P4-16): draws it at [framing] at once, paused or playing,
+     * with no rebuild; null ends it. Works for a clip the composition was built movable ([armClipFraming], or a clip already off its standard place); for
+     * another it is ignored and the [update] that commits the change draws the new place. The [update] that commits draws the same place by itself.
+     */
+    fun previewClipFraming(itemId: String, framing: Transform?)
+
+    /**
+     * Main clip [itemId] is selected and may be moved on the stage next (P4-16): the preview builds it movable, once, when the shown composition isn't, so the
+     * first drag is drawn live. Null when no main clip is selected; that builds nothing. Ignored over a Blur background, whose blurred copy can't move live.
+     */
+    fun armClipFraming(itemId: String?)
+
+    /**
+     * The Remove background panel's Checkerboard view (P4-13): the preview shows only video clip [itemId], at its own time, over a checkerboard, so the cut can be
+     * judged; every other layer, caption and sound is left out. Null shows the whole composition again. A view aid: never exported, never in the project. It builds a
+     * new composition when it changes (the editor keeps the playhead).
+     */
+    fun showOnlyClip(itemId: String?)
+
+    /** Draws the frame at the playhead again, paused or playing: for pictures the engine reads from outside the project, such as a removed background's cut that has grown (P4-13). */
+    fun redrawFrame()
+
+    /**
+     * Shows clip [itemId]'s removed background with [settings] while an Edge softness, Edge size or Steady edges slider moves, without rebuilding the composition (P4-13b);
+     * null puts the project's own settings back. The project changes on release, so the preview of the drag and of the result is the same effect. Brush strokes are
+     * not live: a stroke lands with the project.
+     */
+    fun previewCutOut(itemId: String, settings: VideoCutOut?)
+
+    /**
+     * While an Intensity or Adjust slider drags (P4-07): draws clip [itemId] with [look] at once, paused or playing. The first drag on a clip
+     * the composition draws without a look (or without that filter) builds a new composition once, with the look in it; later moves are live.
+     * The [update] that commits the change draws the same look by itself.
+     */
+    fun previewLook(itemId: String, look: ClipLook)
+
+    /**
+     * While an effect's Intensity slider drags (P4-06): draws effect item [itemId] at [intensity] (0 to 1) at once, paused or playing, with no rebuild.
+     * Ignored when the composition has no effects pass (the effect is added by an [update], which rebuilds). The [update] that commits the change
+     * draws the same intensity by itself.
+     */
+    fun previewEffectIntensity(itemId: String, intensity: Float)
+
+    /**
      * While the Volume panel's slider moves (P1-08, P1-09): plays sound or clip [itemId] at [volume] (1 = its own
      * level) right away, without rebuilding, so the change is heard live, also when raising it from 0%. Nothing plays
      * for a clip whose sound is muted with every clip's, or detached. The next [update] replaces it with the
      * project's volume.
      */
     fun previewVolume(itemId: String, volume: Float)
+
+    /**
+     * While an Audio effects fade slider moves (P3-09): sets the two fades of sound [itemId] (µs of timeline time) on the playing
+     * sound right away, without rebuilding. Pitch and speed can't be changed this way: they are heard after the release, when the
+     * composition is rebuilt. The next [update] replaces it with the project's fades.
+     */
+    fun previewFades(itemId: String, fadeInUs: Long, fadeOutUs: Long)
+
+    /**
+     * While an Audio effects Bass boost or Distortion slider moves (P3-09b): sets both ([bassBoost] and [distortion], 0 to 1) of sound
+     * [itemId] on the playing sound right away, without rebuilding. The echo, the echo length and the voice change the sound's length or
+     * the chain's shape, so they are heard after the release, when the composition is rebuilt. The next [update] replaces it with the project's values.
+     */
+    fun previewBass(itemId: String, bassBoost: Float, distortion: Float)
+
+    /**
+     * While a voiceover records without headphones (P3-08): plays the picture but none of the project's sound, so the
+     * speaker's sound doesn't go into the take. Engine only: the project, its volumes and its mutes are not touched, and
+     * [update] and seeks keep it. false plays the sound again.
+     */
+    fun setSilent(silent: Boolean)
+
+    /**
+     * The position the player is at, with the monotonic clock's reading at that instant, for placing a voiceover take
+     * (P3-08, [app.memix.core.domain.voiceover.placeTake]). Meaningful only while [PreviewPlayback.isPlaying]; null before the
+     * first composition is on the player.
+     */
+    fun sampleClock(): ClockSample?
 
     /** Stops playback and frees the decoders and the surface. Further calls do nothing. */
     override fun close()
@@ -95,6 +199,13 @@ data class PreviewPlayback(
     /** True when at least one clip's media file is missing or unreadable; such clips play as black and silence. */
     val missingMedia: Boolean,
     /**
+     * Overlay clips (P4-01) the preview leaves out because the phone can't decode that many videos at once; the export leaves out
+     * the same ones. Empty when all draw. The editor can say so (copy and policy: P4-01b).
+     */
+    val skippedOverlayIds: List<String> = emptyList(),
+    /** [missingMedia] and every file that is missing belongs to an overlay, not to a main clip (P4-01b: the editor words it differently). */
+    val onlyOverlaysMissing: Boolean = false,
+    /**
      * True from an [PreviewSession.update] that changed the project until the changed project's first frame shows
      * (or the preview fails). Meanwhile the picture is the last frame before the edit (P1-06 → Preview catching up).
      */
@@ -104,11 +215,21 @@ data class PreviewPlayback(
      * at the new size shows, so the editor can cover a picture of the wrong shape. Null until the first frame.
      */
     val shownCanvasSize: PixelSize? = null,
+    /**
+     * How far the slowest reversed copy is, 0 to 100 (P4-10), while the preview prepares reversed clips; null when none is being made. Until a copy is ready its
+     * clip holds its first frame, silent, so the editor says "Reversing 40%" once it has taken a second ([FreezeReverseCatalog.STATUS_AFTER_MS]).
+     */
+    val reversePercent: Int? = null,
+    /** The reversed clips whose copy could not be made; the editor switches Reverse off for each and says so once. Empty when none failed. */
+    val reverseFailures: List<ReverseFailure> = emptyList(),
 ) {
     companion object {
         val Preparing = PreviewPlayback(PreviewStatus.PREPARING, isPlaying = false, firstFrameShown = false, missingMedia = false)
     }
 }
+
+/** A reversed clip the engine could not prepare (P4-10): [noSpace] when the phone is full and [tooLong] when the range is over the 60 s limit, which the editor words as "Free up space". */
+data class ReverseFailure(val itemId: String, val noSpace: Boolean, val tooLong: Boolean = false)
 
 enum class PreviewStatus {
     /** Reading the media files and building the composition; the first frame isn't ready yet. */

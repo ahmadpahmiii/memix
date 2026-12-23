@@ -1,0 +1,27 @@
+{
+  "type": "template",
+  "slug": "royalty-free-youtube",
+  "kind": "video_preset",
+  "title": {
+    "en": "Royalty-free from YouTube"
+  },
+  "category_id": "template_video_fixture",
+  "poster": "files/two-clips-poster.webp",
+  "preview": "files/photo-poster-preview.mp4",
+  "preset": {
+    "version": 1,
+    "mediaSlots": [
+      {
+        "id": "clip",
+        "label": {
+          "en": "Clip"
+        }
+      }
+    ]
+  },
+  "source_url": "https://www.youtube.com/watch?v=abc123",
+  "license_type": "royalty-free",
+  "license_proof": "content/intake/fixtures-broken/proofs/original-work.md",
+  "credit": "Memix",
+  "added_by": "fixture"
+}

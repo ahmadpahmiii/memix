@@ -10,6 +10,9 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
+import app.memix.core.model.project.SpeedCatalog
+import app.memix.core.model.project.pictureChangeAtEnd
+import app.memix.core.model.project.pictureTakenFromStart
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
@@ -81,8 +84,22 @@ internal class TrimDrag(
     val endUs: Long get() = if (edge == TrimEdge.END) edgeUs else item.endUs
 
     /** Where the strip's first tile starts in the source while dragged (main video clips). */
-    val trimInUs: Long get() = if (edge == TrimEdge.START) item.trimInUs + (edgeUs - item.startUs) else item.trimInUs
-    val trimOutUs: Long get() = if (edge == TrimEdge.END) item.trimOutUs + (edgeUs - item.endUs) else item.trimOutUs
+    // A reversed clip's start is the end of its source range, so the handles move the other end of the range (P4-10).
+    val trimInUs: Long get() = when {
+        item.reversed -> if (edge == TrimEdge.END) item.trimInUs - sourceDelta(edgeUs - item.endUs) else item.trimInUs
+        else -> if (edge == TrimEdge.START) item.trimInUs + sourceDelta(edgeUs - item.startUs) else item.trimInUs
+    }
+    val trimOutUs: Long get() = when {
+        item.reversed -> if (edge == TrimEdge.START) item.trimOutUs - sourceDelta(edgeUs - item.startUs) else item.trimOutUs
+        else -> if (edge == TrimEdge.END) item.trimOutUs + sourceDelta(edgeUs - item.endUs) else item.trimOutUs
+    }
+
+    // The handles move in timeline time; the source range moves by the clip's speed times that (spec P4-09 → Trim). A speed curve says how much picture a stretch
+    // of timeline holds, at its start or at its end (P4-09b): the same rule the trim edit makes at release.
+    private fun sourceDelta(timelineDeltaUs: Long): Long {
+        val retime = item.retime ?: return SpeedCatalog.sourceSpanOf(timelineDeltaUs, item.speed)
+        return if (edge == TrimEdge.START) retime.pictureTakenFromStart(timelineDeltaUs, item.edgeSpeed(atEnd = false)) else retime.pictureChangeAtEnd(timelineDeltaUs, item.edgeSpeed(atEnd = true))
+    }
 
     /**
      * Moves the edge to the time under [fingerTimeUs] (already corrected by [grabOffsetPx]), clamped to [range], then
@@ -114,13 +131,14 @@ internal class TrimDrag(
 
 /**
  * What a trimmed edge snaps to (spec P1-06 → Snapping), without the playhead, which moves and is checked on each move:
- * 0:00, the end of the video, every boundary between main clips, and the start and end of every other item except
- * [draggedItemId].
+ * 0:00, the end of the video, every boundary between main clips, the start and end of every other item except
+ * [draggedItemId], and every beat marker (P4-14).
  */
 internal fun snapTargetsFor(timeline: TimelineUi, draggedItemId: String): LongArray {
     val targets = ArrayList<Long>()
     targets += 0L
     targets += timeline.lengthUs
+    targets += timeline.beatMarkersUs
     for (track in timeline.tracks) {
         for (item in track.items) {
             if (item.id == draggedItemId) continue
@@ -157,8 +175,9 @@ internal fun nearestIn(values: LongArray, timeUs: Long): Long? {
 internal fun snapGuideX(state: TimelineState, density: Float, widthPx: Float): Float? {
     val trim = state.trim?.takeUnless { it.isReleased }
     val move = state.move?.takeUnless { it.isReleased }
-    val snappedUs = trim?.snappedToUs ?: move?.snappedToUs ?: return null
-    if (snappedUs == TrimDrag.NOT_SNAPPED || snappedUs == MoveDrag.NOT_SNAPPED || snappedUs == state.playheadUs) return null
+    val keyframe = state.keyframeDrag?.takeUnless { it.isReleased }
+    val snappedUs = trim?.snappedToUs ?: move?.snappedToUs ?: keyframe?.snappedToUs ?: return null
+    if (snappedUs == TrimDrag.NOT_SNAPPED || snappedUs == MoveDrag.NOT_SNAPPED || snappedUs == KeyframeDrag.NOT_SNAPPED || snappedUs == state.playheadUs) return null
     return xOf(snappedUs, state.playheadUs, widthPx / 2, pxPerUs(state.dpPerSecond, density))
 }
 
@@ -173,6 +192,17 @@ internal fun CancelTrimOnBack(controller: TimelineController) {
     )
 }
 
+/** System back while a diamond is dragged cancels the drag (spec P4-02b → Entry and exit: a gesture in progress is cancelled first). */
+@Composable
+internal fun CancelKeyframeDragOnBack(controller: TimelineController) {
+    val dragging = controller.state.keyframeDrag?.isReleased == false
+    NavigationBackHandler(
+        rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = dragging,
+        onBackCompleted = controller::cancelKeyframeDrag,
+    )
+}
+
 /**
  * The value bubble of a drag (spec P1-06 → Bubbles and guides): a trim's new length, centered on the moving edge, or a
  * move's new start, centered on the item's start. A `surface-raised` pill (no shadow: the value step sets it apart),
@@ -184,7 +214,9 @@ internal fun EditValueBubble(controller: TimelineController, rulerHeightPx: Floa
     val state = controller.state
     val trim = state.trim?.takeUnless { it.isReleased }
     val move = state.move?.takeUnless { it.isReleased }
+    val keyframe = state.keyframeDrag?.takeUnless { it.isReleased }
     when {
+        keyframe != null -> ValueBubble(keyframe, { formatTimecode(keyframe.timeUs) }, { keyframe.timeUs }, { keyframe.row.markerTopPx }, controller, rulerHeightPx, laneScroll)
         trim != null -> ValueBubble(trim, { formatTimecode(trim.endUs - trim.startUs) }, { trim.edgeUs }, { trim.row.topPx }, controller, rulerHeightPx, laneScroll)
         move != null -> ValueBubble(move, { formatTimecode(move.startUs) }, { move.startUs }, { move.row.topPx }, controller, rulerHeightPx, laneScroll)
     }

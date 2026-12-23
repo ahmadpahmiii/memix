@@ -180,4 +180,107 @@
     <string name="export_title">Export</string>
     <string name="export_stopped_toast">Export stopped.</string>
     <string name="export_watermark_title">Memix watermark</string>
+    <string name="sound_meta">%1$s · %2$s</string>
+    <string name="sound_dl_downloading">Downloading…</string>
+    <string name="sound_dl_failed">Couldn't download. Tap to try again.</string>
+    <string name="sound_dl_failed_storage">Not enough space on your phone.</string>
+    <string name="sound_not_saved_offline">Not saved for offline</string>
+    <string name="sound_unavailable">No longer available</string>
+    <string name="sound_dl_storage_toast">Your phone is full, so this sound can't be saved.</string>
+    <!-- Import wording shared by the media import (P1-02) and My sounds' import (P3-07). -->
+    <string name="import_percent">%1$d%</string>
+    <string name="import_cancel">Cancel</string>
+    <string name="import_pick_again">Pick again</string>
+    <string name="import_reason_unreadable">Couldn't be read. If it's in the cloud, check your connection.</string>
+    <string name="import_storage_title">Not enough space</string>
+    <string name="close">Close</string>
+
+    <!-- Moved from the photo editor with P4-01b: both editors layers use them. -->
+    <string name="tool_layer_opacity">Opacity</string>
+    <string name="layers_opacity">Opacity</string>
+    <string name="a11y_layer_order">Layer %1$d of %2$d</string>
+    <string name="edit_transform_layer">Position and size</string>
+    <string name="edit_layer_opacity">Opacity</string>
+    <!-- Width and Height steppers, shared by the photo editor's censor and the video editor's mask (P2-05, P4-03b). -->
+    <string name="position_width">Width</string>
+    <string name="position_height">Height</string>
+    <string name="position_width_less">Make narrower</string>
+    <string name="position_width_more">Make wider</string>
+    <string name="position_height_less">Make shorter</string>
+    <string name="position_height_more">Make taller</string>
+    <!-- The look panel both editors host (P2-04, P4-07): tabs, filter names, adjustments. -->
+    <string name="edit_photo_tab_filters">Filters</string>
+    <string name="edit_photo_tab_adjust">Adjust</string>
+    <string name="filters_none">None</string>
+    <string name="filters_intensity">Intensity</string>
+    <string name="adjust_brightness">Brightness</string>
+    <string name="adjust_contrast">Contrast</string>
+    <string name="adjust_saturation">Saturation</string>
+    <string name="adjust_warmth">Warmth</string>
+    <string name="adjust_sharpen">Sharpen</string>
+    <string name="adjust_vignette">Vignette</string>
+    <string name="filter_vivid">Vivid</string>
+    <string name="filter_warm">Warm</string>
+    <string name="filter_cool">Cool</string>
+    <string name="filter_mono">Mono</string>
+    <string name="filter_noir">Noir</string>
+    <string name="filter_fade">Fade</string>
+    <string name="filter_vintage">Vintage</string>
+    <string name="filter_film">Film</string>
+    <string name="filter_sepia">Sepia</string>
+    <string name="filter_cinema">Cinema</string>
+    <string name="filter_pastel">Pastel</string>
+    <string name="filter_punch">Punch</string>
+    <string name="filter_drama">Drama</string>
+    <string name="filter_sunset">Sunset</string>
+    <string name="filter_neon">Neon</string>
+    <string name="filter_aqua">Aqua</string>
+    <string name="filter_matte">Matte</string>
+    <string name="filter_chrome">Chrome</string>
+    <string name="filter_dusk">Dusk</string>
+    <string name="filter_bleach">Bleach</string>
+    <!-- Stickers sheet (P4-12a, spec docs/ux/specs/P4-12-stickers-in-video.md -> Copy). The photo editor keeps its own copies of the first-built P2-14 strings until P4-12b moves it onto this sheet. GIF, WebP and PNG are file types: never translate. "Moving"/animated means the picture moves in a loop. -->
+    <string name="stickers_title">Stickers</string>
+    <string name="stickers_import_row">Add from your files</string>
+    <string name="stickers_import_hint">GIF, WebP or PNG, up to %1$d MB</string>
+    <string name="stickers_import_working">Adding…</string>
+    <string name="stickers_empty_title">No stickers yet</string>
+    <string name="stickers_empty_body_video">Add a GIF or an image from your files, or pick a pack above.</string>
+    <string name="stickers_empty_body_video_alone">Add a GIF or an image from your files.</string>
+    <string name="stickers_pack_credit">By %1$s</string>
+    <string name="stickers_pack_failed_title">Couldn\'t load this pack</string>
+    <string name="stickers_pack_failed_body">Check your connection and try again.</string>
+    <string name="stickers_retry">Try again</string>
+    <string name="stickers_offline">You\'re offline. Connect to use this sticker.</string>
+    <string name="stickers_import_unsupported">That file isn\'t a GIF, WebP or PNG. For a photo, use Overlay.</string>
+    <string name="stickers_import_too_big">That animation is too big. Try one under %1$d MB and %2$d px.</string>
+    <string name="stickers_import_too_long">That animation is too long. Memix takes up to %1$d seconds.</string>
+    <string name="stickers_import_unreadable">Memix can\'t read that file. Try another one.</string>
+    <string name="stickers_deleted">Sticker deleted</string>
+    <string name="stickers_undo">Undo</string>
+    <string name="stickers_deleted_a11y">Sticker deleted. Memes that use it are not affected.</string>
+    <string name="stickers_file_missing">This sticker\'s file is missing. Touch and hold it to delete it.</string>
+    <string name="stickers_add_failed">Couldn\'t add the sticker. Free up space and try again.</string>
+    <string name="a11y_sticker_tile">Sticker %1$d of %2$d</string>
+    <string name="a11y_sticker_tile_animated">Animated sticker %1$d of %2$d</string>
+    <!-- Stickers sheet, first tab (P4-12a). -->
+    <string name="stickers_tab_mine">My stickers</string>
+    <string name="quick_caption_top_hint">Top text</string>
+    <string name="quick_caption_bottom_hint">Bottom text</string>
+    <string name="quick_caption_next">Next</string>
+    <string name="quick_caption_skip">Skip</string>
+
+    <!-- Rewarded ad row on the Export sheets (P5-02). Budgets and translator notes: docs/ux/specs/P5-02-rewarded-watermark-row.md -> Copy. -->
+    <string name="watermark_ad_body">Watch a short ad to remove it from this export</string>
+    <string name="watermark_ad_body_photo">Watch a short ad to remove it from this picture</string>
+    <string name="watermark_remove">Remove</string>
+    <string name="watermark_remove_a11y">Remove watermark by watching an ad</string>
+    <string name="watermark_loading">Loading ad…</string>
+    <string name="watermark_done_title">No watermark on this export</string>
+    <string name="watermark_done_title_photo">No watermark on this picture</string>
+    <string name="watermark_done_body">Only this time. Your next export has it again.</string>
+    <string name="watermark_early">The ad ended early, so the watermark stays. Watch the whole ad to remove it.</string>
+    <string name="watermark_nofill">No ad is available right now. Try again in a minute, or export with the watermark.</string>
+    <string name="watermark_offline">You're offline. Connect to the internet to watch an ad, or export with the watermark.</string>
+    <string name="watermark_retry">Try again</string>
 </resources>

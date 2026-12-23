@@ -1,0 +1,13 @@
+# Hand-written starter Baseline Profile (P6-02a). Not generated.
+#
+# The real profile is recorded on the owner's phone in P6-02b (`./gradlew :androidApp:generateBaselineProfile`) and saved into
+# src/main/generated/baselineProfiles/baseline-prof.txt; both files are packed into the release build. Keep this one small:
+# it only names the entry points every launch runs, so a build made before the first generated profile still starts a little faster.
+# Rules use ART's profile syntax: H = hot, S = startup, P = post-startup, then the class and method.
+HSPLapp/memix/android/MainActivity;-><init>()V
+HSPLapp/memix/android/MainActivity;->attachBaseContext(Landroid/content/Context;)V
+HSPLapp/memix/android/MainActivity;->onCreate(Landroid/os/Bundle;)V
+HSPLapp/memix/android/MemixApplication;-><init>()V
+HSPLapp/memix/android/MemixApplication;->onCreate()V
+Lapp/memix/android/MainActivity;
+Lapp/memix/android/MemixApplication;

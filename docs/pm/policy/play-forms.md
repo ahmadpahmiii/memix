@@ -1,0 +1,148 @@
+# Play Console answer sheets (P6-05a)
+
+PM draft, 16 Dec 2026, for the owner to enter in Play Console (P6-05b). Sources: `docs/pm/data-inventory.md` (head 0291e26; sections cited as §) and `docs/pm/policy/privacy-policy.md` (the "policy"). Every answer below must stay true to the policy; if one changes, change the other in the same commit.
+
+**Marks.** "(unverified)" = an answer about what a Google SDK does on its own, which needs Google's data-disclosure pages for Firebase Analytics, Crashlytics, Remote Config, Google Mobile Ads, UMP and ML Kit; those pages can't be read from the cloud session. Read them on the Mac before submitting and correct the answer if Google's page says otherwise. "Judgment" = an honest reading of Play's definitions that the owner should confirm (Play's help pages could not be read here either).
+
+**Conservative rule used throughout:** when unsure, declare more, not less. Over-declaring costs a slightly longer label; under-declaring can get the app removed.
+
+---
+
+## 1. Data safety
+
+### 1.1 Overview questions
+
+| Question | Answer | Why |
+| --- | --- | --- |
+| Does your app collect or share any of the required user data types? | **Yes** | Firebase, AdMob and the catalog database receive data (§3.1) |
+| Is all of the user data collected by your app encrypted in transit? | **Yes** | Catalog, downloads and posters use `https` (the media base URL and Supabase URL are `https`); Google SDKs use TLS (unverified) |
+| Do you provide a way for users to request that their data is deleted? | **No** (judgment) | No accounts and no identifier we can look up (§9). On-phone data is deleted by uninstalling or clearing storage, which Play doesn't count as a deletion request. The policy offers a best-effort route for a report note; claiming "Yes" would over-promise |
+| Account creation | **None** (the app has no accounts), so no deletion URL is required | §5, no `Auth` plugin |
+| Committed to Play Families Policy | Not applicable (not designed for children; section 3) | |
+| Independent security review | No | |
+
+### 1.2 Data types: collected or shared
+
+"Collected" = sent off the phone (to us or to a service provider). "Shared" = given to a third party for its own use; a service provider processing for us is not sharing. Processing on the phone only is neither.
+
+| Play data type | Collected | Shared | Who | Purposes | Optional? | Ephemeral? | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Location: Approximate location** | **Yes** | **Yes** (unverified) | Google (Analytics, AdMob) estimates it from the network address (unverified); the confirmed region (a country code) goes to the catalog database and in two analytics events | App functionality, Analytics, Advertising or marketing | No (ads and the catalog always see the network address) | No | Policy §2.1, §2.2 "Approximate location". Memix has no location permission (§4) |
+| Location: Precise location | No | No | | | | | No permission |
+| Personal info (name, email, user IDs, address, phone, other) | No | No | | | | | No accounts; no Memix user id leaves the phone (§5) |
+| Financial info | No | No | | | | | No purchases |
+| Health and fitness | No | No | | | | | |
+| Messages (emails, SMS, other in-app messages) | No | No | | | | | Judgment: a sound report is not a message to another user; declared as user-generated content below |
+| **Photos and videos** | **No** | **No** | | | | | Edited, exported and segmented on the phone (§3.2, §2.9); exports go to the user's gallery by the user's action, not to us |
+| **Audio: voice or sound recordings, music, other audio** | **No** | **No** | | | | | Voiceovers and imported sounds stay on the phone (§3.2) |
+| Files and docs | No | No | | | | | |
+| Calendar, Contacts | No | No | | | | | |
+| **App activity: App interactions** | **Yes** | **Yes** (unverified, AdMob) | Firebase Analytics (events §2.1.2); AdMob ad interactions (unverified) | Analytics; Advertising or marketing (AdMob) | **No** (judgment: analytics can be turned off, but ad-interaction data can't be outside the consent regions, and Play takes one answer per type) | No | Policy §2.2, §3 |
+| **App activity: In-app search history** | **Yes** | No | Catalog database (Supabase, our service provider) | App functionality | **Yes** (judgment: sent only when the user chooses to search online) | No (the provider's request logs may keep it; unverified) | Policy §2.1 "Searching for sounds"; not in analytics |
+| App activity: Installed apps | No | No | | | | | The share row checks six named apps on the phone and sends nothing (§3.3) |
+| **App activity: Other user-generated content** | **Yes** | No | Catalog database (the sound report note, up to 480 characters) | App functionality (judgment: content review of the catalog; Play has no "moderation" purpose) | **Yes** (the note is optional, and reporting is optional) | No | Policy §2.1 "Reporting a sound". No identifier in the row (§2.5) |
+| App activity: Other actions | No | No | | | | | Covered by App interactions |
+| Web browsing history | No | No | | | | | No browser |
+| **App info and performance: Crash logs** | **Yes** | No (unverified: Google as service provider) | Firebase Crashlytics | App functionality; Analytics | **No** (crash reports always on, policy §2.2) | No | Runs before the consent answer in the EEA (owner flag F2) |
+| **App info and performance: Diagnostics** | **Yes** | No (unverified) | Crashlytics (device model, versions, sessions); ML Kit performance and usage metrics (unverified) | App functionality; Analytics | **No** | No | Policy §2.2 |
+| App info and performance: Other app performance data | No (unverified: confirm Firebase Sessions is covered by Diagnostics) | No | | | | | |
+| **Device or other IDs** | **Yes** | **Yes** (unverified, AdMob) | Firebase installation ID (Remote Config, Crashlytics, Analytics); app instance ID (Analytics); advertising ID and App Set ID (AdMob) (§5) | App functionality (Remote Config, Crashlytics); Analytics; Advertising or marketing; Fraud prevention, security and compliance (unverified, AdMob) | **No** (the installation ID is created at every start) | No | Policy §2.2; owner flag F2 |
+
+### 1.3 What the store label will roughly say (check against Play's preview)
+
+- **Data shared with third parties:** approximate location, app interactions, device or other IDs (all through Google's ad SDK; unverified).
+- **Data collected:** approximate location, app activity (app interactions, in-app search history, other user-generated content), app info and performance (crash logs, diagnostics), device or other IDs.
+- **Security practices:** data is encrypted in transit; you can't request that data be deleted.
+
+---
+
+## 2. Content rating (IARC questionnaire)
+
+Category: **Entertainment** (judgment; the other close fit is "Photo and video" if offered).
+
+| Question area | Answer | Reason |
+| --- | --- | --- |
+| Violence | No | Catalog rules; templates and stickers are meme formats, not violent content (owner to confirm against P4-15b and P3-12b content) |
+| Sexuality, nudity | No | Same; the intake must refuse such items (owner flag F5) |
+| Language: crude humor | **Yes, mild** | Meme sounds and templates are comedy and can include crude jokes |
+| Language: profanity | **Owner flag F5**: "No" only if the intake refuses swearing; otherwise "Yes, mild" | The catalog intake has no written profanity rule yet |
+| Controlled substances (drugs, alcohol, tobacco) | No (owner to confirm against the content) | |
+| Gambling, simulated gambling | No | No gambling, no loot boxes, no purchases |
+| Fear, horror | No | |
+| User-generated content shared with other users **in the app** | **No** | Users make content but there is no feed, profile or upload; sharing happens through other apps via Android's share sheet (owner flag F6) |
+| Users can interact or communicate with each other | **No** | No chat, comments or profiles; a sound report goes only to the team |
+| Shares the user's location with other users | No | |
+| Digital purchases | No | Ads only |
+| Unrestricted internet or web browser | No | Links in Credits open the system browser; no in-app browser |
+| Contains ads | (asked in the ads declaration, section 4) | |
+
+Expected result: a low teen-type rating in most regions (for example ESRB Teen or PEGI 12) because of crude humor; final ratings come from IARC.
+
+---
+
+## 3. Target audience and content
+
+| Question | Answer | Notes |
+| --- | --- | --- |
+| Target age groups | **13 to 15, 16 to 17, 18 and over** (PRD: 13+) | Owner flag F1 asks whether to keep 13 to 15 |
+| Under 13 groups | Not selected | |
+| Could the app unintentionally appeal to children? | **No** (judgment) | Meme humor for teens and adults; no cartoon mascots aimed at young children; the store listing (P6-03) must not use child-directed art |
+| Is the store listing appealing to children | No | P6-03 checks the graphic and screenshots |
+| Families policy | Not applicable (no under-13 group) | |
+
+## 4. Ads declaration
+
+| Question | Answer |
+| --- | --- |
+| Does your app contain ads? | **Yes** (interstitial after an export; optional rewarded ad for the watermark; no banners, no ads in the editors or during export) |
+
+## 5. Advertising ID declaration
+
+| Question | Answer |
+| --- | --- |
+| Does your app use advertising ID? | **Yes**: the Google Mobile Ads SDK adds the `AD_ID` permission (§4, M:86) |
+| Purposes | **Advertising or marketing**; Fraud prevention, security and compliance (unverified, per Google's AdMob disclosure). Not Analytics: Firebase Analytics is told not to use the ad ID (`google_analytics_adid_collection_enabled=false`, §5) |
+
+## 6. App access
+
+| Question | Answer |
+| --- | --- |
+| Is all functionality available without special access? | **Yes**: no login, no account, no subscription. Note for reviewers (optional field): "No login needed. Users in the EEA, UK and Switzerland first see Google's consent form; any answer continues into the app." |
+
+## 7. Other declarations
+
+| Form | Answer |
+| --- | --- |
+| Government app | No |
+| News app | No |
+| Financial features | No (none of the listed financial features) |
+| Health apps | No |
+| COVID-19 contact tracing and status | No |
+| Data safety: data deletion URL | Not required (no accounts) |
+| Foreground service declaration (Android 14+ types) | **Note:** the export service declares `dataSync` and `mediaProcessing` (§4). Play may ask for a short description and a video of the export notification; owner flag F7 |
+
+---
+
+## 8. Policy conflicts and open points for the owner
+
+**F1. Keep ages 13 to 15 in the target audience?** *(Update 16 Dec: the maximum ad content rating is now Teen in code, P6-02a; the legal-check part stays open.)*
+- *Problem:* the PRD says 13+. In some EEA countries the age of digital consent is 14 to 16, but Memix can't tell a user's age (no age gate) and tells Google's consent SDK that nobody is under that age (`setTagForUnderAgeOfConsent(false)`, §2.4). Ads are also requested with no maximum ad content rating (§2.4), so a 13-year-old can be served ads rated for adults.
+- *Considerations:* 13 to 15 is a large part of a meme app's audience. Dropping it in Play doesn't stop younger teens from installing (Play targets marketing and review, not access). An age question at first launch adds a screen and friction, and an answer people can lie to. A maximum ad content rating is a one-line code change or an AdMob console setting and costs a little ad revenue.
+- Built in WIP P6-02a review fixes (max ad content rating Teen in `AndroidAds`).
+- **A (recommended):** keep 13+, and set the maximum ad content rating to Teen (in the AdMob console, or one `RequestConfiguration` line in code); ask the legal check (decision 2) whether the EEA under-16 consent age needs more.
+- B: target 16+ only in Play and the PRD (simpler legal posture, smaller marketing audience; the app is still installable by younger users).
+- C: add an age question at first launch and tag under-age users for consent and ads (most protective; a new screen and a small ticket).
+
+**F2. Crashlytics and Remote Config run before the consent answer in the EEA, UK and Switzerland** (§10 item 3). The policy says so plainly and declares them as required. Already on decision 2 (legal check). Options if the check says no: hold Crashlytics until the answer (crashes before it are lost), or keep it with a legitimate-interest basis written in the policy.
+
+**F3. "Users can request deletion" answered No (applied 17 Dec).** Honest, because nothing is linked to a person. If the owner prefers "Yes", the support address must actually handle requests, and the only thing we can find is a report note by date and sound.
+
+**F4. Approximate location declared as collected and shared** (conservative; unverified for Google's side). The policy now says so (section 2.2 "Approximate location", added 16 Dec; the site must be rebuilt from the policy file). Confirm or remove after reading Google's disclosures.
+
+**F5. Content rules behind the rating (applied 17 Dec: ticket P6-09).** There is no written rule in the intake about profanity, sexual content, drugs or violence in sounds, templates and stickers. The IARC answers above assume none beyond mild crude humor. Recommend one line in the content-intake rules (refuse sexual content, slurs and strong profanity; allow mild crude humor) before P4-15b and P3-12b load real content; otherwise answer profanity "Yes, mild".
+
+**F6. Sharing is outside the app.** Users can share memes they made, but only through other apps (Android's share sheet, WhatsApp sticker packs). IARC's "users share content" question is answered No on that reading; confirm when filling the form.
+
+**F7. Foreground service types. Resolved 16 Dec (P6-02a):** the export service keeps both types: `mediaProcessing` on Android 15 and newer, `dataSync` on Android 10 to 14, where `mediaProcessing` doesn't exist. Declare both in Play's foreground-service form with the wording in the manifest comment and TECHNICAL_DESIGN; Play may ask for a short video of the export notification (unverified).
+
+**F8. Not covered by this sheet:** the `com.google.android.play:hsdp` shim that arrives with the ads SDK (§2.10, purpose unknown) and the Android AdServices permissions (Topics, attribution); both are Google's and should be covered by Google's AdMob disclosure (unverified).

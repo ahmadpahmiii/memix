@@ -1,6 +1,7 @@
 package app.memix.core.domain.segmentation
 
 import app.memix.core.model.project.PixelSize
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Finds the subject of a photo (people, pets, objects together) and hands back a mask of it. Android: ML Kit Subject
@@ -29,6 +30,20 @@ interface Segmenter {
      * [ModelState.Ready]; otherwise it fails with [SegmentationFailure.MODEL_UNAVAILABLE].
      */
     suspend fun segmentImage(sourcePath: String): SegmentationOutcome
+
+    /**
+     * Cuts the people out of every frame of [request]'s range (P4-13) and keeps each cut in the app cache, one per source frame at
+     * [app.memix.core.model.project.CutOutVideoCatalog.FRAME_RATE] at most, so a later run skips the frames already there. Cold flow: collecting starts the
+     * work on the engine's own dispatchers, cancelling the collection stops it within a second and keeps the finished frames. The last event is
+     * [VideoCutOutEvent.Finished] or [VideoCutOutEvent.Failed]. iOS reports [VideoCutOutFailure.UNAVAILABLE] until P7-07.
+     */
+    fun cutOutVideo(request: VideoCutOutRequest): Flow<VideoCutOutEvent>
+
+    /** How many frames of [request]'s range are in the cache, without cutting anything. */
+    suspend fun videoCutOutCoverage(request: VideoCutOutRequest): VideoCutOutCoverage
+
+    /** Cuts the cache back to its size limit, least recently used clips first; the folders in [keepSourcePaths] stay whatever their age. */
+    suspend fun trimVideoCutOutCache(keepSourcePaths: Set<String>)
 }
 
 /** Numbers the segmenter and the screens that wait for it agree on. */

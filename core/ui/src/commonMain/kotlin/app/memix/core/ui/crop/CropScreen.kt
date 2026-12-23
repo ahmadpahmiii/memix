@@ -84,7 +84,7 @@ import org.jetbrains.compose.resources.stringResource
  * Edges panel as the single-pointer route, and Straighten. It knows no layer: it takes the picture, an [initial] edit (its geometry
  * parts; color edits pass through) and the [canvasAspect] for the Canvas tile, and returns the edit through [onDone]. Done is the
  * one blue action; Close calls [onClose] and drops everything (a mode's changes were never applied). System back and Escape are the caller's: it calls the same close (the Edges panel takes back itself while it is open).
- * P4-16 reuses it for a video frame.
+ * P4-16 reuses it for a video frame, without Straighten ([showStraighten]).
  */
 @Composable
 fun CropScreen(
@@ -95,6 +95,8 @@ fun CropScreen(
     onDone: (ImageEdit) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    /** False for a video clip (P4-16): it has no Straighten, so the slider and its room are gone. */
+    showStraighten: Boolean = true,
 ) {
     val state = remember(pictureSize, initial) { CropState(initial, pictureSize, canvasAspect) }
     var edgesOpen by remember { mutableStateOf(false) }
@@ -102,7 +104,7 @@ fun CropScreen(
         Column(Modifier.fillMaxSize()) {
             TopBar(onClose = onClose, onReset = state::reset, onDone = { onDone(state.result) })
             CropStage(state, picture, Modifier.weight(1f).fillMaxWidth())
-            BottomArea(state, onEdges = { edgesOpen = true })
+            BottomArea(state, showStraighten, onEdges = { edgesOpen = true })
         }
         EdgesPanel(state, visible = edgesOpen, onDone = { edgesOpen = false }, Modifier.align(Alignment.BottomCenter))
     }
@@ -131,7 +133,7 @@ private fun TopBar(onClose: () -> Unit, onReset: () -> Unit, onDone: () -> Unit)
 }
 
 @Composable
-private fun BottomArea(state: CropState, onEdges: () -> Unit) {
+private fun BottomArea(state: CropState, showStraighten: Boolean, onEdges: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -143,20 +145,25 @@ private fun BottomArea(state: CropState, onEdges: () -> Unit) {
     ) {
         AspectRow(state)
         ToolRow(state, onEdges)
-        val degrees = state.base.straighten
-        Slider(
-            label = stringResource(Res.string.crop_straighten),
-            value = degrees,
-            onValueChange = state::straighten,
-            valueText = degreesText(degrees),
-            valueRange = ImageToolCatalog.STRAIGHTEN_RANGE,
-            defaultValue = 0f,
-            step = STRAIGHTEN_KEY_STEP,
-            snapValue = 0f,
-            snapDistance = STRAIGHTEN_SNAP_DEGREES,
-            origin = 0f,
-        )
+        if (showStraighten) StraightenSlider(state)
     }
+}
+
+@Composable
+private fun StraightenSlider(state: CropState) {
+    val degrees = state.base.straighten
+    Slider(
+        label = stringResource(Res.string.crop_straighten),
+        value = degrees,
+        onValueChange = state::straighten,
+        valueText = degreesText(degrees),
+        valueRange = ImageToolCatalog.STRAIGHTEN_RANGE,
+        defaultValue = 0f,
+        step = STRAIGHTEN_KEY_STEP,
+        snapValue = 0f,
+        snapDistance = STRAIGHTEN_SNAP_DEGREES,
+        origin = 0f,
+    )
 }
 
 // "-3.5°" with a real minus sign; a whole number has no decimals.

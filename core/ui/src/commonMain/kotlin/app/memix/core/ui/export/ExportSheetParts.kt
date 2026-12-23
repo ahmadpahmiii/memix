@@ -4,48 +4,18 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import app.memix.core.designsystem.MemixColors
 import app.memix.core.designsystem.MemixMotion
-import app.memix.core.designsystem.MemixShapes
 import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.Text
-import memix.core.ui.generated.resources.Res
-import memix.core.ui.generated.resources.export_watermark_title
-import org.jetbrains.compose.resources.stringResource
-
-/**
- * "Memix watermark" with where it goes ([body]), in one raised container, in both editors' Export sheets (spec P1-13 → Export
- * sheet row). Information, not a control: no press state, one merged, non-clickable node that TalkBack reads title then line
- * with each language's own pauses. P5-02 adds its rewarded-ad Remove here.
- */
-@Composable
-fun ExportWatermarkRow(body: String, modifier: Modifier = Modifier) {
-    val title = stringResource(Res.string.export_watermark_title)
-    Column(
-        modifier
-            .fillMaxWidth()
-            .clip(MemixShapes.radiusMd)
-            .background(MemixColors.surfaceRaised)
-            .padding(MemixSpacing.space3)
-            .semantics(mergeDescendants = true) {},
-        verticalArrangement = Arrangement.spacedBy(MemixSpacing.space1),
-    ) {
-        Text(title, MemixTheme.type.bodyStrong)
-        Text(body, MemixTheme.type.label, color = MemixColors.textSecondary)
-    }
-}
 
 /** A setting's heading in an Export sheet: `label`, `text-secondary`, announced as a heading. */
 @Composable

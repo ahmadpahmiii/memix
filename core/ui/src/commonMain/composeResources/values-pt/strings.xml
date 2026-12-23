@@ -156,8 +156,8 @@
     <string name="crop_cancel_a11y">Cancelar corte</string>
     <string name="crop_free">Livre</string>
     <string name="crop_original">Original</string>
-    <string name="crop_flip_h">Inverter horizontalmente</string>
-    <string name="crop_flip_v">Inverter verticalmente</string>
+    <string name="crop_flip_h">Espelhar horizontalmente</string>
+    <string name="crop_flip_v">Espelhar verticalmente</string>
     <string name="crop_straighten">Endireitar</string>
     <string name="crop_edges">Bordas</string>
     <string name="crop_edge_left">Esquerda</string>
@@ -177,4 +177,107 @@
     <string name="export_title">Exportar</string>
     <string name="export_stopped_toast">Exportação interrompida.</string>
     <string name="export_watermark_title">Marca d'água do Memix</string>
+    <string name="sound_meta">%1$s · %2$s</string>
+    <string name="sound_dl_downloading">Baixando…</string>
+    <string name="sound_dl_failed">Não foi possível baixar. Toque para tentar de novo.</string>
+    <string name="sound_dl_failed_storage">Não há espaço suficiente no seu celular.</string>
+    <string name="sound_not_saved_offline">Não salvo para uso offline</string>
+    <string name="sound_unavailable">Não está mais disponível</string>
+    <string name="sound_dl_storage_toast">Seu celular está cheio, então este som não pode ser salvo.</string>
+    <!-- Import wording shared by the media import (P1-02) and My sounds' import (P3-07). -->
+    <string name="import_percent">%1$d%</string>
+    <string name="import_cancel">Cancelar</string>
+    <string name="import_pick_again">Escolher de novo</string>
+    <string name="import_reason_unreadable">Não foi possível ler. Se estiver na nuvem, verifique sua conexão.</string>
+    <string name="import_storage_title">Espaço insuficiente</string>
+    <string name="close">Fechar</string>
+
+    <!-- Moved from the photo editor with P4-01b: both editors layers use them. -->
+    <string name="tool_layer_opacity">Opacidade</string>
+    <string name="layers_opacity">Opacidade</string>
+    <string name="a11y_layer_order">Camada %1$d de %2$d</string>
+    <string name="edit_transform_layer">Posição e tamanho</string>
+    <string name="edit_layer_opacity">Opacidade</string>
+    <!-- Width and Height steppers, shared by the photo editor's censor and the video editor's mask (P2-05, P4-03b). -->
+    <string name="position_width">Largura</string>
+    <string name="position_height">Altura</string>
+    <string name="position_width_less">Deixar mais estreito</string>
+    <string name="position_width_more">Deixar mais largo</string>
+    <string name="position_height_less">Deixar mais baixo</string>
+    <string name="position_height_more">Deixar mais alto</string>
+    <!-- The look panel both editors host (P2-04, P4-07): tabs, filter names, adjustments. -->
+    <string name="edit_photo_tab_filters">Filtros</string>
+    <string name="edit_photo_tab_adjust">Ajustar</string>
+    <string name="filters_none">Nenhum</string>
+    <string name="filters_intensity">Intensidade</string>
+    <string name="adjust_brightness">Brilho</string>
+    <string name="adjust_contrast">Contraste</string>
+    <string name="adjust_saturation">Saturação</string>
+    <string name="adjust_warmth">Calor</string>
+    <string name="adjust_sharpen">Nitidez</string>
+    <string name="adjust_vignette">Vinheta</string>
+    <string name="filter_vivid">Vívido</string>
+    <string name="filter_warm">Quente</string>
+    <string name="filter_cool">Frio</string>
+    <string name="filter_mono">Mono</string>
+    <string name="filter_noir">Noir</string>
+    <string name="filter_fade">Desbotado</string>
+    <string name="filter_vintage">Vintage</string>
+    <string name="filter_film">Filme</string>
+    <string name="filter_sepia">Sépia</string>
+    <string name="filter_cinema">Cinema</string>
+    <string name="filter_pastel">Pastel</string>
+    <string name="filter_punch">Impacto</string>
+    <string name="filter_drama">Drama</string>
+    <string name="filter_sunset">Pôr do sol</string>
+    <string name="filter_neon">Neon</string>
+    <string name="filter_aqua">Aqua</string>
+    <string name="filter_matte">Fosco</string>
+    <string name="filter_chrome">Cromado</string>
+    <string name="filter_dusk">Crepúsculo</string>
+    <string name="filter_bleach">Alvejado</string>
+    <!-- Stickers sheet (P4-12a, spec docs/ux/specs/P4-12-stickers-in-video.md -> Copy). The photo editor keeps its own copies of the first-built P2-14 strings until P4-12b moves it onto this sheet. GIF, WebP and PNG are file types: never translate. "Moving"/animated means the picture moves in a loop. -->
+    <string name="stickers_title">Figurinhas</string>
+    <string name="stickers_import_row">Adicionar dos arquivos</string>
+    <string name="stickers_import_hint">GIF, WebP ou PNG, até %1$d MB</string>
+    <string name="stickers_import_working">Adicionando…</string>
+    <string name="stickers_empty_title">Ainda sem figurinhas</string>
+    <string name="stickers_empty_body_video">Adicione um GIF ou imagem dos seus arquivos, ou escolha um pacote acima.</string>
+    <string name="stickers_empty_body_video_alone">Adicione um GIF ou imagem dos seus arquivos.</string>
+    <string name="stickers_pack_credit">Por %1$s</string>
+    <string name="stickers_pack_failed_title">Erro ao carregar o pacote</string>
+    <string name="stickers_pack_failed_body">Verifique sua conexão e tente de novo.</string>
+    <string name="stickers_retry">Tentar de novo</string>
+    <string name="stickers_offline">Você está offline. Conecte-se para usar esta figurinha.</string>
+    <string name="stickers_import_unsupported">Esse arquivo não é GIF, WebP nem PNG. Para uma foto, use Sobreposição.</string>
+    <string name="stickers_import_too_big">A animação é grande demais. Tente uma abaixo de %1$d MB e %2$d px.</string>
+    <string name="stickers_import_too_long">A animação é longa demais. O Memix aceita até %1$d segundos.</string>
+    <string name="stickers_import_unreadable">O Memix não consegue ler esse arquivo. Tente outro.</string>
+    <string name="stickers_deleted">Figurinha excluída</string>
+    <string name="stickers_undo">Desfazer</string>
+    <string name="stickers_deleted_a11y">Figurinha excluída. Memes que a usam não são afetados.</string>
+    <string name="stickers_file_missing">O arquivo desta figurinha sumiu. Toque e segure para excluí-la.</string>
+    <string name="stickers_add_failed">Não foi possível adicionar a figurinha. Libere espaço e tente de novo.</string>
+    <string name="a11y_sticker_tile">Figurinha %1$d de %2$d</string>
+    <string name="a11y_sticker_tile_animated">Figurinha animada %1$d de %2$d</string>
+    <!-- Stickers sheet, first tab (P4-12a). -->
+    <string name="stickers_tab_mine">Minhas figurinhas</string>
+    <string name="quick_caption_top_hint">Texto de cima</string>
+    <string name="quick_caption_bottom_hint">Texto de baixo</string>
+    <string name="quick_caption_next">Avançar</string>
+    <string name="quick_caption_skip">Pular</string>
+
+    <!-- Rewarded ad row on the Export sheets (P5-02). Budgets and translator notes: docs/ux/specs/P5-02-rewarded-watermark-row.md -> Copy. -->
+    <string name="watermark_ad_body">Assista a um anúncio curto para removê-la desta exportação</string>
+    <string name="watermark_ad_body_photo">Assista a um anúncio curto para removê-la desta imagem</string>
+    <string name="watermark_remove">Remover</string>
+    <string name="watermark_remove_a11y">Remover a marca d'água assistindo a um anúncio</string>
+    <string name="watermark_loading">Carregando…</string>
+    <string name="watermark_done_title">Sem marca d'água nesta exportação</string>
+    <string name="watermark_done_title_photo">Sem marca d'água nesta imagem</string>
+    <string name="watermark_done_body">Só desta vez. A próxima exportação a terá novamente.</string>
+    <string name="watermark_early">O anúncio terminou antes, então a marca d'água fica. Assista até o fim para removê-la.</string>
+    <string name="watermark_nofill">Nenhum anúncio disponível agora. Tente em um minuto ou exporte com a marca d'água.</string>
+    <string name="watermark_offline">Você está offline. Conecte-se para assistir a um anúncio ou exporte com a marca d'água.</string>
+    <string name="watermark_retry">Tentar de novo</string>
 </resources>

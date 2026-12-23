@@ -22,6 +22,10 @@
 #   guard); the subject-segmentation AAR has none. R8 kept SubjectSegmentationRegistrar under its own name (read from
 #   mapping.txt of a `bundleRelease` run, 7 Nov 2026), which is what ML Kit's component discovery looks up from the
 #   manifest. Nothing is added. If the benchmark build ever fails with "component registrar" errors, start there.
+# - Ktor 3.6.0, OkHttp 5.5.0 and supabase-kt 3.8.0 (P3-01): ktor-utils' consumer rules keep the engine containers that
+#   Ktor finds with ServiceLoader (seen in configuration.txt of a bundleRelease run) and OkHttp carries its own; supabase-kt
+#   has no rules and installs its plugins in code. The private @Serializable row classes of the catalog remote are covered
+#   by the kotlinx.serialization rules above (decodeList uses the generated serializer, no reflection). Nothing is added.
 # - Koin 4: definitions are lambdas and constructor references written in Kotlin, nothing is looked up by name.
 #   (Read from the code, not from Koin's rules.)
 # - Compose, Navigation, Lifecycle, Activity, coroutines, Firebase Analytics and Remote Config: nothing added until a
@@ -33,3 +37,14 @@
 # Crashlytics: line numbers and file names in crash stack traces. R8 drops both unless they are kept, and the
 # uploaded mapping file can only translate what is still there. The default rules above don't keep them.
 -keepattributes SourceFile,LineNumberTable
+
+# MediaPipe Tasks Vision 0.10.35 (P4-13a, background removal in video): the native library (libmediapipe_tasks_jni.so) looks up its Java classes, methods and
+# fields by name through JNI, and neither the tasks-vision nor the tasks-core AAR ships consumer rules (read from the AARs, 10 Dec 2026). R8 would rename them and the
+# first segmentation would fail in native code. This keeps only the library's own packages, not the app's. Not yet run on a phone: the benchmark build check is in
+# docs/qa/phase-4/engineer-hand-checks.md -> P4-13a; if the cut works in debug and fails in benchmark, start here.
+-keep class com.google.mediapipe.** { *; }
+# The three classes R8 found missing under the rule above (bundleRelease, 10 Dec 2026). The AARs reference them but do not ship them: an AutoValue annotation that is compile-time
+# only, and two graph-profiling protos (`GraphProfiler`, `Graph.loadBinaryGraphTemplate`) that the Image Segmenter never calls.
+-dontwarn com.google.auto.value.extension.memoized.Memoized
+-dontwarn com.google.mediapipe.proto.CalculatorProfileProto$CalculatorProfile
+-dontwarn com.google.mediapipe.proto.GraphTemplateProto$CalculatorGraphTemplate

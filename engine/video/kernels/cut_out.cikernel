@@ -1,0 +1,11 @@
+// The removed background's ramp (P4-13): CutOutEffect without the guided step and the brush. image and field are the same size, y up.
+kernel vec4 memixCutOut(sampler image, sampler field, vec4 ramp)
+{
+  vec4 src = sample(image, samplerCoord(image));
+  float v = sample(field, samplerCoord(field)).r;
+  float texels = (v * 2.0 - 1.0) * ramp.w;
+  float shifted = texels * ramp.z + ramp.y;
+  float t = clamp((shifted + ramp.x) / (2.0 * ramp.x), 0.0, 1.0);
+  float kept = t * t * (3.0 - 2.0 * t);
+  return src * kept;
+}

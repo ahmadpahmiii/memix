@@ -1,125 +1,81 @@
 package app.memix.engine.video
 
-import app.memix.core.domain.AppError
+import app.memix.core.domain.Logger
 import app.memix.core.domain.Outcome
+import app.memix.core.domain.mysound.SoundImporter
+import app.memix.core.domain.sound.MediaVolume
 import app.memix.core.domain.sound.SoundPlayer
-import app.memix.core.domain.text.CaptionBlockSize
+import app.memix.core.domain.template.TemplatePreviewPlayers
 import app.memix.core.domain.text.CaptionMeasurer
+import app.memix.core.domain.video.AudioPeaks
 import app.memix.core.domain.video.ExportCapabilities
-import app.memix.core.domain.video.ExportError
 import app.memix.core.domain.video.ExportOutcome
 import app.memix.core.domain.video.ExportSettings
-import app.memix.core.domain.video.PreviewPlayback
 import app.memix.core.domain.video.PreviewSession
-import app.memix.core.domain.video.PreviewStatus
 import app.memix.core.domain.video.ResultPlayer
-import app.memix.core.domain.video.Thumbnail
 import app.memix.core.domain.video.ThumbnailReader
 import app.memix.core.domain.video.VideoEngine
-import app.memix.core.model.project.CaptionCatalog
-import app.memix.core.model.project.CaptionLook
-import app.memix.core.model.project.CaptionStyle
-import app.memix.core.model.project.MediaClip
+import app.memix.core.domain.voiceover.VoiceRecorder
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
-import app.memix.core.ui.scene.NoSceneCaptions
+import app.memix.engine.video.compositor.CompositorAssets
+import app.memix.engine.video.compositor.CoreTextCaptionMeasurer
+import app.memix.engine.video.compositor.IosCutOutMasks
+import app.memix.engine.video.reverse.IosReversedCopies
 import app.memix.core.ui.scene.SceneCaptions
-import kotlin.math.ceil
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import org.koin.dsl.module
 
 actual val videoEngineModule = module {
-    single<VideoEngine> { IosVideoEngine() }
-    single<CaptionMeasurer> { EstimatedCaptionMeasurer }
-    // TODO(P7-04): draw photo text layers with the same Core Text layout; nothing draws captions on iOS until then.
-    single<SceneCaptions> { NoSceneCaptions }
+    single { IosReversedCopies(get()) }
+    // The mark's font comes from the caption fonts the composition root reads from the design system's resources (CaptionFontSource).
+    single { IosWatermark(get(), get()) }
+    // The caption fonts, the filters' tables and the cut-out source the compositor reads (P7-04a1b, P7-07a: the masks `:engine:segmentation` writes, in memory).
+    single { CompositorAssets(get(), get(), IosCutOutMasks(get())) }
+    single { IosExporter(get(), get(), get(), get(), get(), get()) }
+    single<VideoEngine> { IosVideoEngine(get(), get(), get(), IosPeaksReader(get()), get()) }
+    single<CaptionMeasurer> { CoreTextCaptionMeasurer(get<CompositorAssets>().typefaces) }
+    single<SoundImporter> { IosSoundImporter(get()) }
+    // One module owns the audio session, so the volume read lives here and not in :platform:services (P7-06a).
+    single<MediaVolume> { IosMediaVolume() }
+    single<TemplatePreviewPlayers> { IosTemplatePreviewPlayers(get()) }
+    single<VoiceRecorder> { IosVoiceRecorder(get()) }
+    // P7-09a: photo text layers (and the free export's mark) are drawn with the same Core Text layout and painter as the compositor's captions.
+    single<SceneCaptions> { IosSceneCaptions(get<CompositorAssets>().typefaces, get()) }
 }
 
-// TODO(P7-04): measure with Core Text and the bundled fonts, the same rules as Android's AndroidCaptionRenderer. Until
-// then an estimate sizes the editor's selection frame; nothing draws captions on iOS.
-private object EstimatedCaptionMeasurer : CaptionMeasurer {
-    override suspend fun prepare() = Unit
-
-    override fun measure(text: String, style: CaptionStyle, canvasWidthPx: Int, canvasHeightPx: Int, look: CaptionLook): CaptionBlockSize {
-        val shortSidePx = minOf(canvasWidthPx, canvasHeightPx).toFloat()
-        val fontSizePx = shortSidePx * CaptionCatalog.FONT_SIZE_OF_SHORT_SIDE * look.sizeFactor
-        val wrapPx = shortSidePx * look.wrapOfShortSide
-        val lines = text.lines()
-        val widestPx = lines.maxOf { it.length } * fontSizePx * AVERAGE_GLYPH_WIDTH
-        val wrappedLines = lines.sumOf { maxOf(1, ceil(it.length * fontSizePx * AVERAGE_GLYPH_WIDTH / wrapPx).toInt()) }
-        // A box adds its padding to the block (spec P2-11); a bubble's words have none.
-        val hasBox = style.box != null && look.drawsBox
-        val paddingX = if (hasBox) 2f * CaptionCatalog.BOX_PADDING_X_EM * fontSizePx else 0f
-        val paddingY = if (hasBox) 2f * CaptionCatalog.BOX_PADDING_Y_EM * fontSizePx else 0f
-        return CaptionBlockSize(minOf(widestPx, wrapPx) + paddingX, wrappedLines * fontSizePx * LINE_HEIGHT + paddingY)
+// The sound is mixed by the AVAudioMix of the composition both the preview and the export build (P7-06a, TECHNICAL_DESIGN -> iOS audio).
+private class IosVideoEngine(
+    private val logger: Logger,
+    private val exporter: IosExporter,
+    private val reversedCopies: IosReversedCopies,
+    private val peaks: IosPeaksReader,
+    private val assets: CompositorAssets,
+) : VideoEngine {
+    init {
+        // The engine is made on the main thread; this makes the app-state observers there too, before a background worker first reads the state.
+        AppActivity.isActive
+        AudioTaps.logger = logger
     }
 
-    private const val AVERAGE_GLYPH_WIDTH = 0.5f
-    private const val LINE_HEIGHT = 1.2f
-}
-
-// TODO(P7-05): export with AVMutableComposition and AVAssetWriter, built from the same CompositionPlan as Android.
-private class IosVideoEngine : VideoEngine {
+    // P7-05a: AVAssetReader and AVAssetWriter over the same composition the preview plays, then a copy into Photos (TECHNICAL_DESIGN -> iOS export).
     override suspend fun export(project: Project, settings: ExportSettings, onProgress: (Float) -> Unit): ExportOutcome =
-        ExportOutcome.Failed(ExportError.UNKNOWN)
+        exporter.export(project, settings, onProgress)
 
-    // TODO(P7-05): AVAssetExportSession presets and VTCopySupportedPropertyDictionary. Until then nothing is possible, and
-    // the sheet explains (spec P1-12 → No resolution possible).
-    override suspend fun exportCapabilities(canvasSize: PixelSize): ExportCapabilities = ExportCapabilities(emptyMap(), emptySet())
+    override suspend fun exportCapabilities(canvasSize: PixelSize): ExportCapabilities = IosExportCapabilities.forCanvas(canvasSize)
 
-    // TODO(P7-05): Photos placeholders. Nothing is written yet.
-    override suspend fun discardUnfinishedExports() = Unit
+    override suspend fun discardUnfinishedExports() = exporter.discardAll()
 
-    // TODO(P7-03): AVPlayer over the same CompositionPlan. Until then the editor shows its "preview stopped" state.
-    override fun createPreview(project: Project): PreviewSession = UnavailablePreviewSession()
+    // P7-03a: an AVPlayer over an AVMutableComposition built from the shared CompositionPlan (TECHNICAL_DESIGN -> Video engine, iOS).
+    override fun createPreview(project: Project): PreviewSession = IosPreviewSession(project, logger, reversedCopies = reversedCopies, assets = assets)
 
-    // TODO(P7-03): AVAssetImageGenerator frames (UIImage -> JPEG). Until then the timeline's tiles stay empty.
-    override fun openThumbnails(): ThumbnailReader = UnavailableThumbnailReader
+    // P7-03c: AVAssetImageGenerator frames and ImageIO photos, one square JPEG tile each (TECHNICAL_DESIGN -> Video engine, iOS).
+    override fun openThumbnails(): ThumbnailReader = IosThumbnailReader(logger)
 
-    // TODO(P7-03): AVAudioPlayer. Until then the sounds sheet's play buttons do nothing.
-    override fun openSoundPlayer(): SoundPlayer = SilentSoundPlayer()
+    // P7-06a: AVAssetReader decode into the same 100 peaks a second as Android (PeakAccumulator is shared), cached under Caches/waveforms.
+    override suspend fun waveform(source: MediaRef): Outcome<AudioPeaks> = peaks.read(source)
 
-    // TODO(P7-05): AVPlayer on the exported file.
-    override fun openResultPlayer(location: String): ResultPlayer = SilentResultPlayer()
-}
+    override fun openSoundPlayer(): SoundPlayer = IosSoundPlayer(logger)
 
-private class SilentResultPlayer : ResultPlayer {
-    override val isPlaying: StateFlow<Boolean> = MutableStateFlow(false)
-
-    override fun togglePlayback() = Unit
-    override fun pause() = Unit
-    override fun close() = Unit
-}
-
-private class SilentSoundPlayer : SoundPlayer {
-    override val playing: StateFlow<MediaRef?> = MutableStateFlow(null)
-
-    override fun play(sound: MediaRef) = Unit
-    override fun stop() = Unit
-    override fun close() = Unit
-}
-
-private class UnavailablePreviewSession : PreviewSession {
-    override val playback: StateFlow<PreviewPlayback> = MutableStateFlow(PreviewPlayback.Preparing.copy(status = PreviewStatus.FAILED))
-    override val positionUs: StateFlow<Long> = MutableStateFlow(0L)
-
-    override fun play() = Unit
-    override fun pause() = Unit
-    override fun seekTo(positionUs: Long) = Unit
-    override fun setScrubbing(scrubbing: Boolean) = Unit
-    override fun update(project: Project) = Unit
-    override fun showTrimFrame(clip: MediaClip, sourceTimeUs: Long) = Unit
-    override fun endTrimFrames() = Unit
-    override fun previewVolume(itemId: String, volume: Float) = Unit
-    override fun hideCaption(itemId: String?) = Unit
-    override fun close() = Unit
-}
-
-private object UnavailableThumbnailReader : ThumbnailReader {
-    override suspend fun thumbnail(source: MediaRef, timeUs: Long, sizePx: Int): Outcome<Thumbnail> =
-        Outcome.Failure(AppError.Unexpected(UnsupportedOperationException("Thumbnails on iOS arrive with P7-03")))
-
-    override fun close() = Unit
+    override fun openResultPlayer(location: String): ResultPlayer = IosResultPlayer(location, logger)
 }

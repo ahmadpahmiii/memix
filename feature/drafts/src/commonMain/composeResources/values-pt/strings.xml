@@ -2,7 +2,7 @@
 <resources>
     <string name="drafts_title">Seus rascunhos</string>
     <string name="drafts_empty_title">Nenhum rascunho ainda</string>
-    <string name="drafts_empty_body">Vai lá criar algo bem doido.</string>
+    <string name="drafts_empty_body">Vá criar algo bem doido.</string>
     <string name="drafts_empty_action">Faça um meme</string>
     <!-- P1-14 Drafts screen (spec docs/ux/specs/P1-14-drafts.md -> Copy). -->
     <string name="drafts_untitled_video">Meme de vídeo sem título</string>

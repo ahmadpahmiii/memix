@@ -1,0 +1,11 @@
+// The look's first pass without the table (P4-07): brightness, contrast, saturation, warmth, each clamped (VideoLookMath.pointwise).
+kernel vec4 memixLookColour(__sample s, float brightness, float contrast, float saturation, float redGain, float blueGain)
+{
+  vec4 src = unpremultiply(s);
+  vec3 c = clamp(src.rgb + brightness, 0.0, 1.0);
+  c = clamp((c - 0.5) * contrast + 0.5, 0.0, 1.0);
+  float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = clamp(vec3(luma) + (c - vec3(luma)) * saturation, 0.0, 1.0);
+  c = clamp(c * vec3(redGain, 1.0, blueGain), 0.0, 1.0);
+  return premultiply(vec4(c, src.a));
+}

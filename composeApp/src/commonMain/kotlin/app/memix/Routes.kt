@@ -1,5 +1,6 @@
 package app.memix
 
+import app.memix.core.domain.sound.StartingSound
 import kotlinx.serialization.Serializable
 
 /** The tabs, the bottom nav and the sheets over them; the app's start destination. */
@@ -13,9 +14,10 @@ import kotlinx.serialization.Serializable
 // Full screens over MainRoute.
 /**
  * A saved video draft; P1-02 opens it right after its first import. [madeFromPhoto]: the draft was just made by Make it a video
- * meme (P2-10), so the Meme sounds sheet opens once the editor has arrived.
+ * meme (P2-10), so the Meme sounds sheet opens once the editor has arrived. [startingSound]: the draft was just made by the Sounds
+ * tab's Use (P3-15); once the editor has arrived, the sound bonks (or a toast says it did not come along).
  */
-@Serializable data class VideoEditorRoute(val projectId: String, val madeFromPhoto: Boolean = false)
+@Serializable data class VideoEditorRoute(val projectId: String, val madeFromPhoto: Boolean = false, val startingSound: StartingSound = StartingSound.NONE, val fromTemplate: Boolean = false)
 /**
  * A photo draft (P2-01). [blank] opens a blank canvas that only exists in memory: it is saved at its first committed step
  * that leaves a layer, and [projectId] is the id it is saved under.
@@ -31,3 +33,13 @@ import kotlinx.serialization.Serializable
  * canvas has a photo, which decides the action of the "you need 3 stickers" state.
  */
 @Serializable data class StickerPacksRoute(val hasImage: Boolean)
+/** The Template screen (P4-05a): the preview and facts of one catalog template, pushed over the tabs. [templateId] is the catalog id. */
+@Serializable data class TemplateRoute(val templateId: String)
+/** Credits and licenses (P5-07): the index of five sections, pushed from the About sheet. */
+@Serializable data object CreditsRoute
+/** One catalog credits list; [section] is a `CreditSection` name. */
+@Serializable data class CreditsListRoute(val section: String)
+/** The Fonts or Open-source software list; [kind] is a `NoticeKind` name. */
+@Serializable data class NoticesRoute(val kind: String)
+/** The license text of one font or library, [id] as listed. */
+@Serializable data class LicenseTextRoute(val kind: String, val id: String)

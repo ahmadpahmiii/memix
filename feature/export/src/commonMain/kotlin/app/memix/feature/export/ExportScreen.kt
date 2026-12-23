@@ -74,9 +74,12 @@ import app.memix.core.designsystem.component.IconButton
 import app.memix.core.designsystem.component.PlayDisc
 import app.memix.core.designsystem.component.ProgressBar
 import app.memix.core.designsystem.component.Sheet
+import app.memix.core.designsystem.component.FadingToast
+import app.memix.core.designsystem.component.Toast
 import app.memix.core.designsystem.component.coveredByModal
 import app.memix.core.domain.video.ExportError
 import app.memix.core.domain.video.ResultPlayer
+import app.memix.core.domain.video.SavedTo
 import app.memix.core.domain.video.lengthLabelOf
 import app.memix.core.ui.shortDurationText
 import kotlinx.coroutines.Dispatchers
@@ -91,6 +94,11 @@ import memix.feature.export.generated.resources.export_fail_media
 import memix.feature.export.generated.resources.export_fail_other
 import memix.feature.export.generated.resources.export_fail_space
 import memix.feature.export.generated.resources.export_fail_system
+import memix.feature.export.generated.resources.export_fail_system_ios
+import memix.feature.export.generated.resources.export_leave_ok_ios
+import memix.feature.export.generated.resources.export_open_settings
+import memix.feature.export.generated.resources.export_photos_denied
+import memix.feature.export.generated.resources.export_saved_ios
 import memix.feature.export.generated.resources.export_fail_heading
 import memix.feature.export.generated.resources.export_free_up_space
 import memix.feature.export.generated.resources.export_keep
@@ -102,8 +110,8 @@ import memix.feature.export.generated.resources.export_percent_a11y
 import memix.feature.export.generated.resources.export_play_a11y
 import memix.feature.export.generated.resources.export_progress_title
 import memix.feature.export.generated.resources.export_saved
-import memix.feature.export.generated.resources.export_share
 import memix.feature.export.generated.resources.export_share_sheet_title
+import memix.feature.export.generated.resources.share_photos_save_failed
 import memix.feature.export.generated.resources.export_stop
 import memix.feature.export.generated.resources.export_stop_title
 import memix.feature.export.generated.resources.export_time_left
@@ -116,7 +124,7 @@ import org.jetbrains.compose.resources.stringResource
  * The Exporting screen and, in its place when the file is saved, the Exported screen (spec P1-12). [resultSurface]
  * draws the saved file's player (the engine's, from the composition root); [requestNotificationPermission] shows the phone's
  * permission dialog and calls back when it's gone; [onFreeUpSpace] opens the storage screen asking for the total the export
- * needs free, null when the phone has none; [onExit] leaves the screen.
+ * needs free, null when the phone has none; [onOpenSettings] opens Memix's page in the phone's settings (iOS, when Photos access was refused); [onExit] leaves the screen.
  */
 @Composable
 fun ExportScreen(
@@ -125,6 +133,7 @@ fun ExportScreen(
     resultSurface: @Composable (player: ResultPlayer, modifier: Modifier) -> Unit,
     requestNotificationPermission: (onClosed: () -> Unit) -> Unit,
     onFreeUpSpace: ((neededBytes: Long) -> Unit)?,
+    onOpenSettings: () -> Unit,
     onExit: (ExportExit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -168,14 +177,21 @@ fun ExportScreen(
                 ) { screen ->
                     when (screen) {
                         PhaseScreen.EXPORTING -> Exporting(state, sizes, exportingFocus, onIntent)
-                        PhaseScreen.EXPORTED -> Exported(state, sizes, exportedFocus, resultSurface, onIntent)
+                        PhaseScreen.EXPORTED -> Exported(state, sizes, exportedFocus, resultSurface, onOpenSettings, onIntent)
                         PhaseScreen.FAILED -> Failed(state, sizes, failedFocus, onIntent, onFreeUpSpace)
                     }
                 }
             }
         }
         StopSheet(state.stopSheetOpen, onIntent)
+        ShareToast(state.share.notice, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(MemixSpacing.space4))
     }
+}
+
+// The toast of a share that didn't open, at the top of the screen over the result (spec P5-05 → States).
+@Composable
+internal fun ShareToast(notice: ShareNotice?, modifier: Modifier = Modifier) {
+    FadingToast(notice, modifier) { shown -> Toast(shareNoticeText(shown)) }
 }
 
 /** The room a screen has: [area] inside the insets and padding, and the whole [screen] height its picture floors are shares of. */
@@ -248,7 +264,8 @@ private fun Exporting(state: ExportUiState, sizes: ScreenSizes, titleFocus: Focu
         picture = { MemeFrame(state.frame, Modifier.fillMaxSize()) },
     ) {
         Progress(exporting)
-        Text(stringResource(Res.string.export_leave_ok), MemixTheme.type.body, color = MemixColors.textSecondary)
+        val leaveHint = if (state.keepsRunningWhenLeft) Res.string.export_leave_ok else Res.string.export_leave_ok_ios
+        Text(stringResource(leaveHint), MemixTheme.type.body, color = MemixColors.textSecondary)
         Button(stringResource(Res.string.export_cancel), { onIntent(ExportIntent.Cancel) }, Modifier.fillMaxWidth())
     }
 }
@@ -298,6 +315,7 @@ private fun Exported(
     sizes: ScreenSizes,
     titleFocus: FocusRequester,
     resultSurface: @Composable (ResultPlayer, Modifier) -> Unit,
+    onOpenSettings: () -> Unit,
     onIntent: (ExportIntent) -> Unit,
 ) {
     val exported = state.phase as? ExportPhase.Exported ?: return
@@ -316,18 +334,41 @@ private fun Exported(
             if (player != null) Result(player, resultSurface, { onIntent(ExportIntent.ToggleResultPlayback) }, Modifier.aspectRatio(aspect, matchHeightConstraintsFirst = aspect < 1f))
         },
     ) {
-        StatusPill(stringResource(Res.string.export_saved, lengthLabelOf(exported.durationUs), exported.resolutionLabel))
+        SavedStatus(exported, onOpenSettings)
         val chooserTitle = stringResource(Res.string.export_share_sheet_title)
-        Button(
-            stringResource(Res.string.export_share),
-            { onIntent(ExportIntent.Share(chooserTitle)) },
-            Modifier.fillMaxWidth(),
-            leadingIcon = MemixIcons.Share,
-        )
+        // Asked again each time the screen is back in front, so an app installed meanwhile gets its tile (spec P5-05).
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { onIntent(ExportIntent.RefreshShareTargets) }
+        ShareRow(state.share, { onIntent(ExportIntent.ShareTo(it, chooserTitle)) })
         Footer(
             first = { Button(stringResource(Res.string.export_make_another), { onIntent(ExportIntent.MakeAnother) }, it) },
             last = { Button(stringResource(Res.string.export_done), { onIntent(ExportIntent.Done) }, it, ButtonVariant.Primary) },
         )
+    }
+}
+
+// Where the file went: the pill, or on iOS with Photos refused the reason and the way to fix it, or a failed save's message (spec P7 adaptations, 2.1). The file still plays and shares.
+@Composable
+private fun SavedStatus(exported: ExportPhase.Exported, onOpenSettings: () -> Unit) {
+    val length = lengthLabelOf(exported.durationUs)
+    when (exported.savedTo) {
+        SavedTo.GALLERY -> StatusPill(stringResource(Res.string.export_saved, length, exported.resolutionLabel))
+        SavedTo.PHOTOS -> StatusPill(stringResource(Res.string.export_saved_ios, length, exported.resolutionLabel))
+        // Access is on but the save failed: nothing to fix in Settings, so no button; the file still plays and shares.
+        SavedTo.SAVE_FAILED -> Text(
+            stringResource(Res.string.share_photos_save_failed),
+            MemixTheme.type.body,
+            Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            color = MemixColors.textSecondary,
+        )
+        SavedTo.NOT_SAVED -> {
+            Text(
+                stringResource(Res.string.export_photos_denied),
+                MemixTheme.type.body,
+                Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                color = MemixColors.textSecondary,
+            )
+            Button(stringResource(Res.string.export_open_settings), onOpenSettings, Modifier.fillMaxWidth())
+        }
     }
 }
 
@@ -428,7 +469,7 @@ private fun Failed(
         picture = { MemeFrame(state.frame, Modifier.fillMaxSize()) },
     ) {
         Text(
-            stringResource(failed.error.message()),
+            stringResource(failed.error.message(state.keepsRunningWhenLeft)),
             MemixTheme.type.body,
             Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
             color = MemixColors.textSecondary,
@@ -440,11 +481,11 @@ private fun Failed(
 
 private class Action(val label: String, val onClick: () -> Unit)
 
-private fun ExportError.message() = when (this) {
+private fun ExportError.message(keepsRunningWhenLeft: Boolean) = when (this) {
     ExportError.STORAGE_FULL -> Res.string.export_fail_space
     ExportError.ENCODER -> Res.string.export_fail_encoder
     ExportError.MISSING_MEDIA, ExportError.DECODER -> Res.string.export_fail_media
-    ExportError.SYSTEM_STOPPED -> Res.string.export_fail_system
+    ExportError.SYSTEM_STOPPED -> if (keepsRunningWhenLeft) Res.string.export_fail_system else Res.string.export_fail_system_ios
     ExportError.PROCESS_DEATH, ExportError.UNKNOWN -> Res.string.export_fail_other
 }
 

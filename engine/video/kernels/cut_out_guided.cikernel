@@ -1,0 +1,36 @@
+// The removed background of the export (P4-13b): the ramp, the Refine brush's strokes and the guided step, which nudges the edge toward the colours of the full-resolution
+// frame on either side of it, by at most the share in guide.x (CutOutVideoCatalog.guideShiftShareOf, 0 when the ramp is wide). image, field and strokes are the same size, y up.
+// ramp = (half ramp, edge shift, one mask pixel, field range), the first three as shares of the shorter side. guide = (guide shift share, one mask texel across, one mask texel up,
+// unused), the texel sizes in picture pixels. The gradient points into the person, and unlike the Android shader (y down) every axis here is y up, so no sign is flipped.
+// Core Image Kernel Language takes no branch on an argument, so the Android shader's "if the gradient is flat" is a step() weight.
+kernel vec4 memixCutOutGuided(sampler image, sampler field, sampler strokes, vec4 ramp, vec4 guide)
+{
+  vec2 pos = destCoord();
+  vec4 src = sample(image, samplerCoord(image));
+  float texels = (sample(field, samplerCoord(field)).r * 2.0 - 1.0) * ramp.w;
+  float shifted = texels * ramp.z + ramp.y;
+
+  float right = (sample(field, samplerTransform(field, pos + vec2(guide.y, 0.0))).r * 2.0 - 1.0) * ramp.w;
+  float left = (sample(field, samplerTransform(field, pos - vec2(guide.y, 0.0))).r * 2.0 - 1.0) * ramp.w;
+  float up = (sample(field, samplerTransform(field, pos + vec2(0.0, guide.z))).r * 2.0 - 1.0) * ramp.w;
+  float down = (sample(field, samplerTransform(field, pos - vec2(0.0, guide.z))).r * 2.0 - 1.0) * ramp.w;
+  vec2 gradient = vec2(right - left, up - down);
+  float len = length(gradient);
+  vec2 toward = gradient / max(len, 0.0001) * guide.yz * @GUIDE_REACH_TEXELS@;
+  vec3 here = unpremultiply(src).rgb;
+  vec3 inside = unpremultiply(sample(image, samplerTransform(image, pos + toward))).rgb;
+  vec3 outside = unpremultiply(sample(image, samplerTransform(image, pos - toward))).rgb;
+  vec3 spread = inside - outside;
+  float span = dot(spread, spread);
+  float like = clamp(dot(here - outside, spread) / max(span, 0.000001), 0.0, 1.0);
+  float trust = smoothstep(@GUIDE_SPAN_FROM@, @GUIDE_SPAN_TO@, span);
+  float near = 1.0 - smoothstep(@GUIDE_BAND_FROM_TEXELS@, @GUIDE_BAND_TO_TEXELS@, abs(texels));
+  shifted = shifted + (like * 2.0 - 1.0) * trust * near * guide.x * step(0.01, len);
+
+  float t = clamp((shifted + ramp.x) / (2.0 * ramp.x), 0.0, 1.0);
+  float kept = t * t * (3.0 - 2.0 * t);
+  vec4 stroke = sample(strokes, samplerCoord(strokes));
+  float forced = stroke.r / max(stroke.a, 0.0001);
+  kept = mix(kept, forced, stroke.a);
+  return src * kept;
+}

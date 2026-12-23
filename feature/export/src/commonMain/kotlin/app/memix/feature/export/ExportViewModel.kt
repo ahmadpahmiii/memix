@@ -3,8 +3,14 @@ package app.memix.feature.export
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
 import app.memix.core.domain.Outcome
+import app.memix.core.domain.ads.PrepareInterstitialUseCase
+import app.memix.core.domain.ads.ShowInterstitialAfterExportUseCase
 import app.memix.core.domain.project.videoLengthUs
-import app.memix.core.domain.share.ShareVideoUseCase
+import app.memix.core.domain.share.ListShareOptionsUseCase
+import app.memix.core.domain.share.SaveToGalleryUseCase
+import app.memix.core.domain.share.ShareTarget
+import app.memix.core.domain.share.ShareToTargetUseCase
+import app.memix.core.domain.share.SharedFile
 import app.memix.core.domain.video.ExportCapabilities
 import app.memix.core.domain.video.ExportChoice
 import app.memix.core.domain.video.ExportError
@@ -19,6 +25,7 @@ import app.memix.core.domain.video.exportSpaceNeededBytes
 import app.memix.core.domain.video.GetExportCapabilitiesUseCase
 import app.memix.core.domain.video.OpenResultPlayerUseCase
 import app.memix.core.domain.video.ResultPlayer
+import app.memix.core.domain.video.SavedTo
 import app.memix.core.domain.video.StartThumbnailsUseCase
 import app.memix.core.model.project.CanvasBackground
 import app.memix.core.model.project.FrameFit
@@ -32,21 +39,26 @@ import kotlinx.coroutines.launch
 /**
  * The Exporting and Exported screen (spec docs/ux/specs/P1-12-export.md → Exporting screen, Exported screen, failure
  * states): follows the one running export ([ExportVideoUseCase]), shows the draft's first frame while it runs, and
- * after it the result with Share, or the failure with what can be tried. Leaving goes back to the editor, Home or
+ * after it the result with its share row, or the failure with what can be tried. Leaving goes back to the editor, Home or
  * Home with Create open; the screen never changes the draft.
  */
 class ExportViewModel(
     private val export: ExportVideoUseCase,
     private val capabilities: GetExportCapabilitiesUseCase,
     private val notificationPermission: ExportNotificationPermissionUseCase,
-    private val share: ShareVideoUseCase,
+    listShareOptions: ListShareOptionsUseCase,
+    shareToTarget: ShareToTargetUseCase,
+    private val saveToGallery: SaveToGalleryUseCase,
     private val startThumbnails: StartThumbnailsUseCase,
     private val openResultPlayer: OpenResultPlayerUseCase,
-) : MemixViewModel<ExportUiState, ExportIntent>(ExportUiState()) {
+    private val showInterstitial: ShowInterstitialAfterExportUseCase,
+    private val prepareInterstitial: PrepareInterstitialUseCase,
+) : MemixViewModel<ExportUiState, ExportIntent>(ExportUiState(keepsRunningWhenLeft = export.keepsRunningWhenLeft)) {
     private var askedPermission = false
     private var frameLoadedFor: String? = null
     private var resultPlayer: ResultPlayer? = null
     private var resultLocation: String? = null
+    private val shareRow = ShareRowController(viewModelScope, listShareOptions, shareToTarget) { change -> updateState { it.copy(share = change(it.share)) } }
 
     init {
         addCloseable(AutoCloseable { resultPlayer?.close() })
@@ -65,7 +77,8 @@ class ExportViewModel(
             ExportIntent.BackToEditor -> leave(ExportExit.EDITOR)
             ExportIntent.Done -> leave(ExportExit.HOME)
             ExportIntent.MakeAnother -> leave(ExportExit.MAKE_ANOTHER)
-            is ExportIntent.Share -> shareResult(intent.chooserTitle)
+            is ExportIntent.ShareTo -> shareResult(intent.target, intent.chooserTitle)
+            ExportIntent.RefreshShareTargets -> refreshAfterResume()
             ExportIntent.ToggleResultPlayback -> resultPlayer?.togglePlayback()
             ExportIntent.LeftScreen -> resultPlayer?.pause()
             ExportIntent.TryAgain -> retry(lower = false)
@@ -96,13 +109,29 @@ class ExportViewModel(
         }
     }
 
-    // The single place between Exporting and Exported: P5-03's interstitial hooks in here, when its rules allow.
+    // The single place between Exporting and Exported (spec P1-12 -> Interactions): the interstitial, when its rules allow, comes up
+    // here and the result appears when it is closed. With no ad due or ready the answer is immediate and nothing is waited for.
     private fun showResult(done: ExportJobState.Done) {
         loadFrame(done.job.project)
+        // Asked now so the row is complete when the result appears (an ad may come first).
+        shareRow.refresh(SharedFile(done.video.location, VIDEO_MIME))
+        viewModelScope.launch {
+            // The result always appears, whatever the ad layer does.
+            try {
+                showInterstitial(afterRewardedExport = !done.job.watermark)
+            } finally {
+                revealResult(done)
+            }
+            // The result is up, so this is no editor and no export: the next ad can load now.
+            prepareInterstitial()
+        }
+    }
+
+    private fun revealResult(done: ExportJobState.Done) {
         showResultPlayer(done.video.location)
         updateState {
             it.copy(
-                phase = ExportPhase.Exported(done.video.location, done.video.durationUs, done.job.choice.resolution.label),
+                phase = ExportPhase.Exported(done.video.location, done.video.durationUs, done.job.choice.resolution.label, done.video.savedTo),
                 stopSheetOpen = false,
             )
         }
@@ -149,7 +178,8 @@ class ExportViewModel(
         if (state.value.exit != null) return
         when (state.value.phase) {
             // A back gesture can be accidental, and a long export is worth one question (spec → Back while exporting).
-            is ExportPhase.Exporting -> updateState { it.copy(stopSheetOpen = true) }
+            // Once the job is Done only the ad (if due) is left: the file is saved, so there is nothing to stop.
+            is ExportPhase.Exporting -> if (export.state.value !is ExportJobState.Done) updateState { it.copy(stopSheetOpen = true) }
             is ExportPhase.Exported, is ExportPhase.Failed -> leave(ExportExit.EDITOR)
         }
     }
@@ -160,10 +190,29 @@ class ExportViewModel(
         updateState { it.copy(exit = exit) }
     }
 
-    private fun shareResult(chooserTitle: String) {
+    // Back in front: the share row asks the phone again. A file that is not in Photos yet (access was refused, or the save failed) is saved now, which is how coming back from
+    // Settings with access on turns the denied message into the normal pill (spec P7 adaptations, 2.1).
+    private fun refreshAfterResume() {
         val exported = state.value.phase as? ExportPhase.Exported ?: return
-        share(exported.location, chooserTitle)
+        val file = SharedFile(exported.location, VIDEO_MIME)
+        if (exported.savedTo == SavedTo.GALLERY || exported.savedTo == SavedTo.PHOTOS) return shareRow.refresh(file, afterResume = true)
+        viewModelScope.launch {
+            if (saveToGallery(file)) {
+                updateState { current ->
+                    val phase = current.phase as? ExportPhase.Exported
+                    if (phase == null) current else current.copy(phase = phase.copy(savedTo = SavedTo.PHOTOS))
+                }
+            }
+            shareRow.refresh(file, afterResume = true)
+        }
     }
+
+    private fun shareResult(target: ShareTarget, chooserTitle: String) {
+        val file = savedFile() ?: return
+        shareRow.open(target, file, chooserTitle)
+    }
+
+    private fun savedFile(): SharedFile? = (state.value.phase as? ExportPhase.Exported)?.let { SharedFile(it.location, VIDEO_MIME) }
 
     private fun retry(lower: Boolean) {
         val failed = export.state.value as? ExportJobState.Failed ?: return
@@ -204,6 +253,9 @@ class ExportViewModel(
     private companion object {
         /** The square tile's side: sharp at the frame's size on the Exporting screen. */
         const val FRAME_PICTURE_PX = 720
+
+        /** What the engine writes into the gallery. */
+        const val VIDEO_MIME = "video/mp4"
     }
 }
 
@@ -223,10 +275,14 @@ data class ExportUiState(
     val stopSheetOpen: Boolean = false,
     /** Ask for the notification permission now (once ever); the screen sends NotificationPermissionAsked. */
     val askNotificationPermission: Boolean = false,
+    /** False on iOS: leaving Memix pauses the export, and the screen says so instead of "you can leave". */
+    val keepsRunningWhenLeft: Boolean = true,
     /** The lower setting "Export at 720p" retries with. */
     val retryChoice: ExportChoice? = null,
     /** Plays the saved file on the Exported screen; null until the export is done. */
     val resultPlayer: ResultPlayer? = null,
+    /** The share row of the Exported screen (P5-05). */
+    val share: ShareRowUi = ShareRowUi(),
     /** Where the app goes now; the screen sends it to its caller once. Null while the screen stays. */
     val exit: ExportExit? = null,
 )
@@ -235,8 +291,8 @@ sealed interface ExportPhase {
     /** [percent] 0–100; [secondsLeft] once known. */
     data class Exporting(val percent: Int, val secondsLeft: Long?) : ExportPhase
 
-    /** In the gallery at [location], [durationUs] long, at [resolutionLabel] ("1080p"). */
-    data class Exported(val location: String, val durationUs: Long, val resolutionLabel: String) : ExportPhase
+    /** The file at [location], [durationUs] long, at [resolutionLabel] ("1080p"); [savedTo] says whether it reached the gallery (iOS: Photos may be refused). */
+    data class Exported(val location: String, val durationUs: Long, val resolutionLabel: String, val savedTo: SavedTo = SavedTo.GALLERY) : ExportPhase
 
     /**
      * Ended with [error]; [lowerResolution] ("720p") is offered after an encoder failure when the check allows one;
@@ -293,8 +349,11 @@ sealed interface ExportIntent {
 
     data object MakeAnother : ExportIntent
 
-    /** Share opens the phone's share sheet titled [chooserTitle]. */
-    data class Share(val chooserTitle: String) : ExportIntent
+    /** A tile of the share row: opens [target] with the file; More opens the share sheet titled [chooserTitle]. */
+    data class ShareTo(val target: ShareTarget, val chooserTitle: String) : ExportIntent
+
+    /** The Exported screen resumed: ask the phone again which share targets are installed. */
+    data object RefreshShareTargets : ExportIntent
 
     data object TryAgain : ExportIntent
 

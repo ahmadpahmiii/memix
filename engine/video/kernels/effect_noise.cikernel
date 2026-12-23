@@ -1,0 +1,11 @@
+// Static and Film grain (P4-06b): GlitchShaders.NOISE. Adds the 256 x 256 noise table (EffectNoise, one byte per cell, uploaded top row first) to every channel, amplitude x -1..1.
+// field = the cell's size in pixels and the frame's shift of the table in cells along x and y; the table repeats, so the cell wraps at 256 (mod), as the GL texture's REPEAT does.
+kernel vec4 memixEffectNoise(sampler image, sampler table, vec2 size, vec3 field, float amplitude)
+{
+  vec4 src = sample(image, samplerCoord(image));
+  vec2 pos = destCoord();
+  vec2 pixel = floor(vec2(pos.x, size.y - pos.y));
+  vec2 cell = mod(floor(pixel / max(field.x, 0.001)) + field.yz, 256.0);
+  float n = sample(table, samplerTransform(table, vec2(cell.x + 0.5, 256.0 - (cell.y + 0.5)))).r * 2.0 - 1.0;
+  return vec4(clamp(src.rgb + n * amplitude, 0.0, 1.0), src.a);
+}

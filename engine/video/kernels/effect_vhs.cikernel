@@ -1,0 +1,21 @@
+// VHS (P4-06b): RetroShaders.VHS in one pass. Colours read look.x pixels apart (red right, blue left) and softened by two reads look.y either side, the tracking band's rows moved sideways
+// (band = middle row, half height, jitter in pixels), every second row of look.z pixels darkened by look.w, then the noise table's field added at amplitude (field as in effect_noise).
+kernel vec4 memixEffectVhs(sampler image, sampler table, vec2 size, vec3 band, vec4 look, vec3 field, float amplitude)
+{
+  vec4 src = sample(image, samplerCoord(image));
+  vec2 pos = destCoord();
+  float row = size.y - pos.y;
+  float x = pos.x + (1.0 - step(band.y, abs(row - band.x))) * band.z;
+  float redLeft = sample(image, samplerTransform(image, vec2(x + look.x - look.y, pos.y))).r;
+  float redRight = sample(image, samplerTransform(image, vec2(x + look.x + look.y, pos.y))).r;
+  float greenLeft = sample(image, samplerTransform(image, vec2(x - look.y, pos.y))).g;
+  float greenRight = sample(image, samplerTransform(image, vec2(x + look.y, pos.y))).g;
+  float blueLeft = sample(image, samplerTransform(image, vec2(x - look.x - look.y, pos.y))).b;
+  float blueRight = sample(image, samplerTransform(image, vec2(x - look.x + look.y, pos.y))).b;
+  vec3 colour = vec3(0.5 * (redLeft + redRight), 0.5 * (greenLeft + greenRight), 0.5 * (blueLeft + blueRight));
+  float dark = 1.0 - step(1.0, mod(floor(floor(row) / max(look.z, 1.0)), 2.0)) * look.w;
+  vec2 pixel = floor(vec2(pos.x, row));
+  vec2 cell = mod(floor(pixel / max(field.x, 0.001)) + field.yz, 256.0);
+  float n = sample(table, samplerTransform(table, vec2(cell.x + 0.5, 256.0 - (cell.y + 0.5)))).r * 2.0 - 1.0;
+  return vec4(clamp(colour * dark + n * amplitude, 0.0, 1.0), src.a);
+}

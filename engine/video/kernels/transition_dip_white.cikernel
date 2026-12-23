@@ -1,0 +1,18 @@
+// Transition (P4-08): TransitionShaders recipe 'dip_white', the kinds whose weight is a hard swap at progress 0.5: the compositor passes only the picture that shows (the outgoing one before the swap, the incoming one after) and state = (1 when it is the incoming one, eased progress).
+float inside(vec2 px, vec2 size)
+{
+  vec2 uv = px / max(size, vec2(1.0));
+  return step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0);
+}
+kernel vec4 memixTransitionDipWhite(sampler image, vec2 size, vec2 state)
+{
+  vec2 pos = destCoord();
+  vec2 px = vec2(pos.x, size.y - pos.y);
+  float incoming = state.x;
+  float q = state.y;
+  float away = mix(min(1.0, 2.0 * q), 1.0 - max(0.0, 2.0 * q - 1.0), incoming);
+  vec2 atpic = px;
+  vec3 pic = sample(image, samplerTransform(image, vec2(atpic.x, size.y - atpic.y))).rgb * inside(atpic, size);
+  vec3 c = mix(pic, vec3(1.0), away);
+  return vec4(c, 1.0);
+}

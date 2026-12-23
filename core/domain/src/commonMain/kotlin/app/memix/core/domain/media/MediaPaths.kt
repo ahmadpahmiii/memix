@@ -9,6 +9,9 @@ import kotlin.uuid.Uuid
  * lets the launch cleanup find copies whose project was never saved.
  */
 object MediaPaths {
+    /** The suffix of a file still being written; the launch cleanup deletes any such file (a copy, a converted sound or a voiceover take cut short). */
+    const val UNFINISHED_SUFFIX = ".part"
+
     /** Excluded from cloud backup (Android's 25 MB backup quota); see androidApp's data_extraction_rules.xml. */
     const val ROOT = "media"
 
@@ -29,9 +32,9 @@ object MediaPaths {
      * says the cover hasn't changed (P1-14). A duplicate keeps its media's file names, so its copied thumbnail matches
      * too. [coverFile] is the cover's own path; anything outside letters, digits, `-` and `_` is dropped from its name.
      */
-    internal fun thumbnail(projectId: String, coverFile: String, trimInUs: Long): String {
+    internal fun thumbnail(projectId: String, coverFile: String, trimInUs: Long, geometryTag: String = ""): String {
         val coverName = coverFile.substringAfterLast('/').substringBeforeLast('.').filter { it.isSafeNameChar() }.take(MAX_COVER_NAME)
-        return "${projectFolder(projectId)}/$THUMBNAIL_PREFIX$coverName-$trimInUs.jpg"
+        return "${projectFolder(projectId)}/$THUMBNAIL_PREFIX$coverName-$trimInUs$geometryTag.jpg"
     }
 
     /** The same file name in [projectId]'s folder: where a duplicate's copy of [path] goes. */

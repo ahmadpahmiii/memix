@@ -1,0 +1,37 @@
+-- The template files downloaded under files/templates/ (L-10), kept to a size limit by least recent use.
+-- Changing a table: edit it here and add migrations/<current database version>.sqm (the last is 7.sqm, which made version 8).
+
+-- One row per downloaded file. The row is written after the file is in place, so a row always has a whole file behind it
+-- (a file with no row is adopted at the next launch). folder (`templates/<id>`) says whose file it is, so the files of a template that is
+-- being fetched or opened are never trimmed.
+CREATE TABLE template_file (
+    path TEXT NOT NULL PRIMARY KEY,
+    folder TEXT NOT NULL,
+    size_bytes INTEGER NOT NULL,
+    last_used_epoch_us INTEGER NOT NULL
+);
+
+CREATE INDEX template_file_last_used ON template_file(last_used_epoch_us);
+
+selectPaths:
+SELECT path FROM template_file;
+
+-- Least recently used first; ties by insertion order.
+selectFilesOldestFirst:
+SELECT path, folder, size_bytes FROM template_file ORDER BY last_used_epoch_us ASC, rowid ASC;
+
+selectTotalBytes:
+SELECT COALESCE(SUM(size_bytes), 0) FROM template_file;
+
+insertFile:
+INSERT OR REPLACE INTO template_file(path, folder, size_bytes, last_used_epoch_us) VALUES (:path, :folder, :sizeBytes, :lastUsedEpochUs);
+
+-- Adopting a file found with no row must not replace the row a download wrote meanwhile.
+insertFileIfNew:
+INSERT OR IGNORE INTO template_file(path, folder, size_bytes, last_used_epoch_us) VALUES (:path, :folder, :sizeBytes, :lastUsedEpochUs);
+
+touchFile:
+UPDATE template_file SET last_used_epoch_us = :usedAtEpochUs WHERE path = :path;
+
+deleteFile:
+DELETE FROM template_file WHERE path = :path;

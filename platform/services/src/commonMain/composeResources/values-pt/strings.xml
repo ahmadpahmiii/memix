@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- P7-05a: the local notifications of an iOS export (spec P7-ios-adaptations 5). Android has its own in androidMain/res. -->
+    <string name="notif_paused_title">Exportação pausada</string>
+    <string name="notif_paused_text">Abra o Memix para continuar.</string>
+    <string name="notif_done_text_ios">Em Fotos · %1$s · %2$s</string>
+    <string name="notif_done_title">Seu meme foi salvo</string>
+    <string name="notif_failed_title">A exportação não terminou</string>
+    <string name="notif_failed_text">Abra o Memix para tentar de novo.</string>
+</resources>

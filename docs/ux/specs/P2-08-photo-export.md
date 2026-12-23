@@ -132,7 +132,7 @@ English source; machine drafts until P5. Budgets in characters.
 | `photo_export_save` | Save to gallery | 20 | Primary. Same word "gallery" as `export_saved` |
 | `photo_export_copy` | Copy | 12 | Secondary. Copies the picture to paste in a chat |
 | `photo_export_saving` | Saving… | 14 | Label while working |
-| `photo_export_copying` | Copying… | 14 | Label while working |
+| `photo_export_copying` | Copying… | 16 | Label while working (P5-06a: 14 to 16, Hindi counts code points) |
 | `photo_export_copied` | Copied. Paste it into a chat. | 40 | Toast on Android 12 and lower; spoken on all versions |
 | `photo_export_saved` | Saved to your gallery · %1$s · %2$s | 50 | %1$s = "JPG", %2$s = "1080 × 1350" |
 | `photo_export_result_a11y` | Your exported picture | 30 | Result image description (not a control) |

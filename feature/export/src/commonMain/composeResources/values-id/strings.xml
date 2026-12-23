@@ -12,7 +12,23 @@
     <string name="export_stop">Hentikan</string>
     <string name="export_done_title">Diekspor</string>
     <string name="export_saved">Tersimpan di galeri · %1$s · %2$s</string>
-    <string name="export_share">Bagikan</string>
+    <string name="share_heading">Bagikan ke</string>
+    <string name="share_tiktok">TikTok</string>
+    <string name="share_instagram">Instagram</string>
+    <string name="share_whatsapp">WhatsApp</string>
+    <string name="share_shorts">Shorts</string>
+    <string name="share_gallery">Galeri</string>
+    <string name="share_more">Lainnya</string>
+    <string name="share_to_a11y">Bagikan ke %1$s</string>
+    <string name="share_shorts_a11y">Bagikan ke YouTube Shorts</string>
+    <string name="share_gallery_a11y">Buka di galeri</string>
+    <string name="share_more_a11y">Cara berbagi lainnya</string>
+    <string name="share_failed">%1$s tidak bisa dibuka. Coba Lainnya.</string>
+    <string name="share_gallery_failed">Galeri tidak bisa dibuka. Filemu tersimpan di album Memix.</string>
+    <string name="share_photos">Foto</string>
+    <string name="share_photos_a11y">Buka Foto</string>
+    <string name="share_photos_failed">Foto tidak bisa dibuka. Filemu tersimpan di sana.</string>
+    <string name="share_photos_save_failed">Tidak bisa menyimpan ke Foto. Izinkan akses di Pengaturan.</string>
     <string name="export_share_sheet_title">Bagikan meme kamu</string>
     <string name="export_play_a11y">Putar video kamu</string>
     <string name="export_pause_a11y">Jeda video kamu</string>
@@ -34,4 +50,15 @@
     <!-- Photo Exported screen (P2-08). -->
     <string name="photo_export_saved">Tersimpan di galerimu · %1$s · %2$s</string>
     <string name="photo_export_result_a11y">Gambar yang kamu ekspor</string>
+    <!-- P4-12b: the Exported screen's saved GIF is one button; its spoken action is Pause while it plays and Play while it is paused. -->
+    <string name="a11y_gif_pause">Jeda</string>
+    <string name="a11y_gif_play">Putar</string>
+    <!-- P7-05a: the iOS Exporting and Exported screens (spec P7-ios-adaptations 2.1 and 5) -->
+    <string name="export_saved_ios">Tersimpan di Foto · %1$s · %2$s</string>
+    <string name="export_photos_denied">Memix tidak bisa menyimpan ke Foto. Cek akses di Pengaturan, atau bagikan video dari sini.</string>
+    <string name="export_photos_denied_photo">Memix tidak bisa menyimpan ke Foto. Izinkan akses di Pengaturan, atau bagikan gambar dari sini.</string>
+    <string name="export_photos_failed_photo">Gagal menyimpan ke Foto. Gambarmu aman di sini. Coba lagi, atau bagikan.</string>
+    <string name="export_leave_ok_ios">Biarkan Memix terbuka saat ekspor. Jika kamu keluar, ekspor berhenti sementara sampai kamu kembali.</string>
+    <string name="export_fail_system_ios">Ekspor terhenti. Draftmu aman. Coba lagi.</string>
+    <string name="export_open_settings">Buka pengaturan</string>
 </resources>

@@ -68,6 +68,7 @@ From the top:
 - **The result:** the exported file in the canvas shape, `radius-lg`, with a centered play disc (PlayDisc: `play-disc-size` 56, `primary`, `on-primary` icon; new token, review). Tap plays it once with sound and stops at the end; tap again pauses. No autoplay, no loop (MOTION 2). The disc fades out while it plays and back when it stops (120 ms). The watermark shows in it because it's in the file (P1-13). The whole picture is the target, named "Play your video", or "Pause your video" while playing (`export_pause_a11y`, added in the build and approved).
 - **Status:** a `success` pill with the new `check` icon and `on-track` text: "Saved to your gallery · 0:08 · 1080p". The board said "Memix album"; "gallery" is the word users know on Android, and the album name appears in the gallery itself.
 - **Share** (owner, 21 Oct): one secondary Button, full width, in the place of the board's share grid, `space-4` below the pill: the new `share` icon plus "Share". It opens the Android share sheet with the video attached. P5-05 replaces this button with the share row (the board's grid); the place and order stay, so the screen doesn't jump when it lands.
+  - **P5-05 (12 Dec 2026):** the share row is specified in `P5-05-share-row.md` (six neutral tiles; the Gallery tile and the new `share-tile-height` and `app-icon-size` tokens). The Share button's place and order stay.
   - Why secondary and not blue: Done stays the one primary, as on the board and after P5-05, whose six targets are neutral tiles too. A blue Share now would move the screen's primary and then take it away again (Assumption; QA notes whether testers find Share at once).
 - **Footer:** Make another (secondary) and Done (primary), side by side, `space-3` apart; they stack at 200% font, Make another above Done, so Done stays last in reading order and lowest, nearest the thumb.
 - **Large font (review):** the result keeps at least 40% of the screen height; the title row, result, status, Share and footer then scroll together as one screen when they don't fit. The result never shrinks to nothing and the footer is never cut.
@@ -197,7 +198,7 @@ English source; machine drafts until P5. Budgets in characters.
 | `export_fps` | %1$d fps | 8 | "30 fps"; "fps" stays as is unless your language's video apps translate it |
 | `export_facts_format` | MP4 · %1$s · AAC | 24 | %1$s = "H.264" or "HEVC"; not translated |
 | `export_estimate` | Up to %1$s · about %2$s | 32 | %1$s = size ("18 MB"), %2$s = time ("20 s", "2 min"). "Up to": the file is this size or smaller. |
-| `export_start` | Export video | 20 | Primary button |
+| `export_start` | Export video | 22 | Primary button, full width (P5-06a: 20 to 22) |
 | `toast_export_fps_lowered` | This phone exports %1$s at up to %2$s, so it's set to %2$s. | 80 | %1$s = "4K", %2$s = "30 fps" |
 | `toast_export_res_lowered` | This phone exports %1$s at up to %2$s, so it's set to %2$s. | 80 | %1$s = "60 fps", %2$s = "2K". Same English as above; separate keys because word order differs in some languages. |
 | `explain_export_no_res` | This phone can't export %1$s. | 50 | %1$s = "4K" |
@@ -208,7 +209,7 @@ English source; machine drafts until P5. Budgets in characters.
 | `explain_export_no_space` | Free up space first, or pick a lower resolution. | 60 | |
 | `export_missing_media` | A clip's file is missing, so it exports black. | 60 | |
 | `explain_export_empty` | Add a video or photo first. | 40 | |
-| `export_progress_title` | Exporting | 14 | Uppercase in Anton |
+| `export_progress_title` | Exporting | 14 | Uppercase in Anton; Teko in Hindi, where the 14 counts code points (one line; P5-06a: "एक्सपोर्ट हो रहा है", 19, wrapped to two lines and pushed the frame down at 200%) |
 | `export_percent` | %1$d%% | 5 | "42%" |
 | `export_time_left` | About %1$s left | 24 | "About 12 s left" |
 | `export_leave_ok` | You can leave Memix. Your video keeps exporting and saves to your gallery. | 90 | |
@@ -228,7 +229,7 @@ English source; machine drafts until P5. Budgets in characters.
 | `export_fail_title` | The export didn't finish | 40 | Replaced on the screen by `export_fail_heading` (review); kept for the notification title family only if the engineer wants one source |
 | `export_fail_space` | Your phone ran out of space. Free up space and try again. | 80 | |
 | `export_fail_encoder` | This phone couldn't encode the video at this setting. Try a lower resolution. | 90 | |
-| `export_try_lower` | Export at %1$s | 20 | %1$s = "720p" |
+| `export_try_lower` | Export at %1$s | 26 | %1$s = "720p". Primary button, full width (P5-06a: 20 to 26) |
 | `export_fail_media` | One of your clips couldn't be read. Replace it in the editor, then export again. | 90 | |
 | `export_fail_system` | Android stopped the export. Your draft is safe. Try again. | 80 | |
 | `export_fail_other` | Something went wrong. Your draft is safe. Try again. | 70 | |

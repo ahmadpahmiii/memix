@@ -1,0 +1,46 @@
+{
+  "type": "template",
+  "slug": "example-video-overlay",
+  "kind": "video_overlay",
+  "title": {
+    "en": "TODO",
+    "id": "",
+    "es": "",
+    "pt": "",
+    "hi": ""
+  },
+  "category_id": "template_video_TODO",
+  "regions": [
+    "global"
+  ],
+  "tags": [],
+  "poster": "files/example-video-overlay-poster.webp",
+  "preview": "files/example-video-overlay-preview.mp4",
+  "assets": [
+    "files/example-video-overlay-template.mp4"
+  ],
+  "preset": {
+    "version": 1,
+    "durationMs": 4000,
+    "mediaSlots": [
+      {
+        "id": "clip",
+        "label": {
+          "en": "TODO"
+        },
+        "accepts": "any"
+      }
+    ],
+    "keying": {
+      "color": "#00B140",
+      "strength": 0.5,
+      "softness": 0.1
+    }
+  },
+  "source_url": "TODO",
+  "license_type": "TODO",
+  "license_proof": "TODO",
+  "credit": "TODO",
+  "added_by": "TODO",
+  "revision": 0
+}

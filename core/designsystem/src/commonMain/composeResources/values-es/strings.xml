@@ -4,7 +4,14 @@
     <string name="sound_play">Reproducir %1$s</string>
     <string name="sound_pause">Pausar %1$s</string>
     <string name="sound_favorite">Marcar %1$s como favorito</string>
-    <string name="sound_add">Añadir %1$s al video</string>
+    <string name="sound_action_favorite">Agregar a favoritos</string>
+    <string name="sound_action_unfavorite">Quitar de favoritos</string>
+    <string name="sound_add">Agregar %1$s al video</string>
     <string name="setting_expanded">Expandido</string>
     <string name="setting_collapsed">Contraído</string>
+    <string name="sound_action_details">Ver detalles</string>
+    <string name="sound_a11y_cancel_download">Cancelar la descarga de %1$s</string>
+    <string name="sound_a11y_retry">Reintentar: descargar %1$s</string>
+    <string name="sound_a11y_use">Usar %1$s en un meme de video nuevo</string>
+    <string name="sound_add_zoom">Agregar %1$s y zoom al video</string>
 </resources>

@@ -74,6 +74,21 @@ object MemixSize {
     val iconSmall = 16.dp
     val railHeight = 4.dp
 
+    /** A keyframe's diamond on the timeline's marker row and its badge; the selected one is larger (P4-02b). */
+    val keyframeMarkerSize = 10.dp
+    val keyframeMarkerSizeSelected = 14.dp
+
+    /** A beat marker's downward triangle on the ruler, as its width (its height is three quarters of it); the selected one is larger (P4-14). */
+    val beatMarkerSize = 8.dp
+    val beatMarkerSizeSelected = 12.dp
+
+    /** The drawn height of a chip and of the "+ Zoom" switch (its target is still [touchTarget]); `chip-height` in design/tokens.json. */
+    val chipHeight = 36.dp
+
+    /** The beat bar's Tap beat pad (P4-14): at least this wide and this tall; `beat-pad-width` and `beat-pad-height` in design/tokens.json. */
+    val beatPadWidth = 120.dp
+    val beatPadHeight = 56.dp
+
     /** The white scale-and-rotate handle on a selected caption on the preview; its target is still [touchTarget]. */
     val canvasHandleSize = 24.dp
     /** A censor's edge handle: a white bar 20 dp long and 6 dp thick in the middle of each edge (P2-05). */
@@ -93,8 +108,38 @@ object MemixSize {
     /** The square thumbnail at the start of a LayerRow in the photo editor's Layers panel (P2-01); `layer-thumb-size` in design/tokens.json. */
     val layerThumbSize = 40.dp
 
+    /** The least height of a share tile on the Exported screens (P5-05); `share-tile-height` in design/tokens.json. */
+    val shareTileHeight = 72.dp
+
+    /** The side of another app's own launcher icon on a share tile (P5-05); `app-icon-size` in design/tokens.json. */
+    val appIconSize = 32.dp
+
     /** The square icon chip over a picture (the type badge on a draft's thumbnail, P1-14); `badge-size` in design/tokens.json. */
     val badge = 20.dp
+
+    /** A medium glyph: the search field's magnifier, the glyphs in SoundRow's play disc and Use block (P3-02); `icon-medium` in design/tokens.json. */
+    val iconMedium = 20.dp
+
+    /** SoundRow's play disc and its loading placeholder (P3-02); `sound-disc-size` in design/tokens.json. */
+    val soundDiscSize = 40.dp
+
+    /** The visible side of SoundRow's blue Add block, inside a `touch-target` square (P3-05); `sound-add-size` in design/tokens.json. */
+    val soundAddSize = 36.dp
+
+    /** The dot inside a selected radio mark (40% of the 20 dp disc; the Report pane, P3-10); `radio-dot-size` in design/tokens.json. */
+    val radioDotSize = 8.dp
+
+    /** One waveform bar's width, and the gap between bars (P3-03); `waveform-bar-width` and `waveform-bar-gap` in design/tokens.json. */
+    val waveformBarWidth = 2.dp
+    val waveformBarGap = 2.dp
+
+    /** A waveform's height in a SoundRow and in the details sheet (P3-03); `waveform-height` and `waveform-height-large`. */
+    val waveformHeight = 24.dp
+    val waveformHeightLarge = 56.dp
+
+    /** Opacity of the on-track waveform inside a meme sound or audio clip (P3-09); `waveform-clip-opacity`. */
+    const val waveformClipOpacity = 0.6f
+
     /** A row on the WhatsApp Packs screen (P2-09), its minimum height; `pack-row-height` in design/tokens.json. */
     val packRowHeight = 72.dp
     /** A row in the Emojis sheet of the pack builder (P2-09); `emoji-row-height` in design/tokens.json. */
@@ -121,4 +166,7 @@ object MemixMotion {
     const val durationSheet = 200
     const val durationScreen = 320
     const val durationBonk = 240
+
+    /** One sweep of the indeterminate progress bar (3 x [durationScreen]); linear, repeating. See `duration-indeterminate` in the design system. */
+    const val durationIndeterminate = 960
 }

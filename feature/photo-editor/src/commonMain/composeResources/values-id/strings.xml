@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Machine-drafted until P5-06. P2-01 photo editor. English source, budgets and translator notes: docs/ux/specs/P2-01-photo-editor-shell.md -> Copy. Compose resources keep ' and % as written: use plain apostrophes and a single %. -->
+    <!-- Final pass by Claude in P5-06a (glossary and tone: docs/ux/localization/); native review in P5-06b. P2-01 photo editor. English source, budgets and translator notes: docs/ux/specs/P2-01-photo-editor-shell.md -> Copy. Compose resources keep ' and % as written: use plain apostrophes and a single %. -->
     <string name="tool_layers">Lapisan</string>
-    <string name="tool_layer_opacity">Opasitas</string>
     <string name="tool_lock">Kunci</string>
     <string name="tool_unlock">Buka kunci</string>
     <string name="tool_hide_layer">Sembunyikan</string>
@@ -11,7 +10,6 @@
     <string name="layers_title">Lapisan</string>
     <string name="layers_move_up">Naikkan lapisan</string>
     <string name="layers_move_down">Turunkan lapisan</string>
-    <string name="layers_opacity">Opasitas</string>
     <string name="layers_locked_opacity">Terkunci. Buka kunci lapisan ini untuk mengubah opasitasnya.</string>
     <string name="layer_name_photo">Foto</string>
     <string name="layer_meta_locked">Terkunci</string>
@@ -30,21 +28,18 @@
     <string name="a11y_layer_hidden">Tersembunyi.</string>
     <string name="a11y_layer_missing">File hilang.</string>
     <string name="a11y_layer_opacity">Opasitas %1$d persen.</string>
-    <string name="a11y_layer_order">Lapisan %1$d dari %2$d</string>
     <string name="explain_layer_locked">Lapisan ini terkunci. Buka kunci untuk mengubahnya.</string>
     <string name="explain_layer_one">Mengurutkan ulang butuh minimal dua lapisan.</string>
     <string name="explain_layer_front">Lapisan ini sudah paling depan.</string>
     <string name="explain_layer_back">Lapisan ini sudah paling belakang.</string>
-    <string name="explain_layer_edge">Lapisan ini tidak bisa bergerak lebih jauh ke arah ini.</string>
-    <string name="explain_layers_empty">Belum ada apa-apa. Lapisan yang kamu tambahkan muncul di daftar ini.</string>
+    <string name="explain_layer_edge">Lapisan ini tidak bisa lebih jauh ke arah ini.</string>
+    <string name="explain_layers_empty">Belum ada apa-apa. Lapisan yang kamu tambah muncul di sini.</string>
     <string name="photo_missing_media">File sebuah gambar hilang, jadi tidak digambar. Hapus lapisan itu untuk memperbaikinya.</string>
     <string name="explain_layer_missing">File gambar ini hilang. Hapus lapisannya untuk memperbaiki.</string>
     <string name="photo_layers_moved">Lapisan dipindah agar tetap di dalam bingkai.</string>
     <string name="photo_background_hidden">Fotomu menutupi seluruh bingkai, jadi latar tidak terlihat.</string>
     <string name="photo_empty_title">Kanvas ini kosong</string>
-    <string name="photo_empty_body">Ketuk Urungkan untuk mengembalikan lapisanmu, atau tambahkan sesuatu yang baru dengan Teks atau Tambah foto.</string>
-    <string name="edit_transform_layer">Posisi dan ukuran</string>
-    <string name="edit_layer_opacity">Opasitas</string>
+    <string name="photo_empty_body">Ketuk Urungkan untuk memulihkan lapisan, atau tambah sesuatu lewat Teks atau Tambah foto.</string>
     <string name="edit_lock">Kunci</string>
     <string name="edit_unlock">Buka kunci</string>
     <string name="edit_layer_hide">Sembunyikan</string>
@@ -57,7 +52,7 @@
     <string name="layer_name_sticker">Stiker</string>
     <string name="a11y_layer_text_added">Teks ditambahkan</string>
     <string name="photo_empty_body_blank">Ketuk Teks untuk menambah kata, atau Tambah foto untuk menambah gambar.</string>
-    <!-- Meme formats (P2-02). Budgets and translator notes: docs/ux/specs/P2-02-meme-formats.md -> Copy. Machine draft until P5 (format names are meme-style names: keep them short). -->
+    <!-- Meme formats (P2-02). Budgets and translator notes: docs/ux/specs/P2-02-meme-formats.md -> Copy. final pass by Claude in P5-06a, native review in P5-06b (format names are meme-style names: keep them short). -->
     <string name="tool_formats">Format</string>
     <string name="formats_title">Format</string>
     <string name="formats_group">Format</string>
@@ -67,9 +62,9 @@
     <string name="format_panels">Panel</string>
     <string name="format_demotivational">Demotivasi</string>
     <string name="format_bubbles">Balon</string>
-    <string name="formats_hint_room">Foto muat di dalam ruang yang disisakan format. Kanvas yang lebih tinggi memberi lebih banyak ruang.</string>
+    <string name="formats_hint_room">Foto muat di ruang sisa format. Kanvas yang lebih tinggi memberi ruang lebih banyak.</string>
     <string name="canvas_background_format">Demotivasi punya latar hitam sendiri, jadi warna ini tidak terlihat.</string>
-    <string name="format_slot_hint">Ketuk untuk menambah teks</string>
+    <string name="format_slot_hint">Ketuk untuk tambah teks</string>
     <string name="format_slot_bubble_hint">Ketuk untuk menambah balon</string>
     <string name="a11y_format_slot">%1$s, kosong. Ketuk untuk menambah teks.</string>
     <string name="format_slot_top">Atas</string>
@@ -118,40 +113,10 @@
     <string name="a11y_format_slot_bubble">%1$s, kosong. Ketuk untuk menambah balon.</string>
     <string name="tool_edit_photo">Edit foto</string>
     <string name="edit_photo_title">Edit foto</string>
-    <string name="edit_photo_tab_filters">Filter</string>
-    <string name="edit_photo_tab_adjust">Atur</string>
     <string name="edit_photo_tab_deep_fry">Deep-fry</string>
-    <string name="edit_photo_hidden">Lapisan ini disembunyikan, jadi kamu tidak akan melihat perubahannya.</string>
-    <string name="filters_none">Tanpa</string>
-    <string name="filters_intensity">Intensitas</string>
-    <string name="adjust_brightness">Kecerahan</string>
-    <string name="adjust_contrast">Kontras</string>
-    <string name="adjust_saturation">Saturasi</string>
-    <string name="adjust_warmth">Kehangatan</string>
-    <string name="adjust_sharpen">Ketajaman</string>
-    <string name="adjust_vignette">Vinyet</string>
+    <string name="edit_photo_hidden">Lapisan ini tersembunyi, jadi perubahannya tidak terlihat.</string>
     <string name="deep_fry_amount">Jumlah</string>
     <string name="deep_fry_hint">Renyah, terlalu jenuh, dan berbintik: tampilan meme.</string>
-    <string name="filter_vivid">Cerah</string>
-    <string name="filter_warm">Hangat</string>
-    <string name="filter_cool">Dingin</string>
-    <string name="filter_mono">Mono</string>
-    <string name="filter_noir">Noir</string>
-    <string name="filter_fade">Pudar</string>
-    <string name="filter_vintage">Vintage</string>
-    <string name="filter_film">Film</string>
-    <string name="filter_sepia">Sepia</string>
-    <string name="filter_cinema">Sinema</string>
-    <string name="filter_pastel">Pastel</string>
-    <string name="filter_punch">Tegas</string>
-    <string name="filter_drama">Drama</string>
-    <string name="filter_sunset">Senja</string>
-    <string name="filter_neon">Neon</string>
-    <string name="filter_aqua">Aqua</string>
-    <string name="filter_matte">Doff</string>
-    <string name="filter_chrome">Krom</string>
-    <string name="filter_dusk">Petang</string>
-    <string name="filter_bleach">Bleach</string>
     <!-- P2-05 draw. English source, budgets and translator notes: docs/ux/specs/P2-05-draw-and-censor.md -> Copy. -->
     <string name="tool_draw">Gambar</string>
     <string name="draw_brush">Kuas</string>
@@ -180,12 +145,6 @@
     <string name="censor_rect">Persegi panjang</string>
     <string name="censor_ellipse">Elips</string>
     <string name="censor_strength">Kekuatan</string>
-    <string name="position_width">Lebar</string>
-    <string name="position_height">Tinggi</string>
-    <string name="position_width_less">Perkecil lebar</string>
-    <string name="position_width_more">Perlebar</string>
-    <string name="position_height_less">Perpendek</string>
-    <string name="position_height_more">Pertinggi</string>
     <string name="explain_censor_min">Sensor tidak bisa lebih kecil dari ini.</string>
     <string name="explain_censor_max">Sensor tidak bisa lebih besar dari ini.</string>
     <string name="a11y_layer_censor_added">Sensor ditambahkan</string>
@@ -194,7 +153,7 @@
     <string name="edit_censor_mode">Mode sensor</string>
     <string name="edit_censor_shape">Bentuk sensor</string>
     <string name="edit_censor_strength">Kekuatan sensor</string>
-    <string name="tool_remove_bg">Hapus BG</string>
+    <string name="tool_remove_bg">Hapus latar</string>
     <string name="cutout_title">Hapus latar belakang</string>
     <string name="cutout_cancel_a11y">Batal</string>
     <string name="cutout_ready">Latar belakang dihapus</string>
@@ -223,7 +182,7 @@
     <string name="layer_meta_cutout">Terpotong</string>
     <string name="edit_remove_bg">Hapus latar belakang</string>
     <string name="edit_remove_cutout">Hapus potongan</string>
-    <string name="cutout_save_sticker">Simpan sebagai stiker</string>
+    <string name="cutout_save_sticker">Simpan jadi stiker</string>
     <string name="cutout_saved">Disimpan ke Stikerku</string>
     <string name="cutout_save_empty">Tidak ada yang bisa disimpan: pulihkan sebagian foto dulu.</string>
     <string name="cutout_save_again">Stiker ini sudah ada di Stikerku.</string>
@@ -231,17 +190,9 @@
     <string name="explain_cutout_not_ready">Potongan belum siap.</string>
     <string name="explain_cutout_nothing">Hapus sebagian foto dengan tangan dulu.</string>
     <string name="tool_stickers">Stiker</string>
-    <string name="stickers_title">Stiker</string>
-    <string name="stickers_tab_mine">Stikerku</string>
     <string name="stickers_empty_title">Belum ada stiker</string>
     <string name="stickers_empty_body">Potong orang, hewan, atau benda dari foto dan simpan sebagai stiker. Stiker akan muncul di sini.</string>
     <string name="stickers_empty_action">Hapus latar belakang</string>
-    <string name="stickers_deleted">Stiker dihapus</string>
-    <string name="stickers_undo">Urungkan</string>
-    <string name="stickers_deleted_a11y">Stiker dihapus. Meme yang memakainya tidak terpengaruh.</string>
-    <string name="stickers_file_missing">File stiker ini hilang. Sentuh dan tahan untuk menghapusnya.</string>
-    <string name="stickers_add_failed">Tidak bisa menambahkan stiker. Kosongkan ruang lalu coba lagi.</string>
-    <string name="a11y_sticker_tile">Stiker %1$d dari %2$d</string>
     <string name="a11y_sticker_added">Stiker ditambahkan di depan</string>
     <string name="edit_add_sticker">Tambah stiker</string>
     <!-- Photo export (P2-08). Budgets and translator notes: docs/ux/specs/P2-08-photo-export.md -> Copy. JPG, PNG, px and Memix never translate. -->
@@ -250,11 +201,11 @@
     <string name="photo_export_png_hint">Teks dan tepi paling tajam. File lebih besar.</string>
     <string name="photo_export_size">Ukuran</string>
     <string name="photo_export_size_a11y">%1$d piksel di sisi pendek</string>
-    <string name="photo_export_watermark_body">Teks kecil di pojok kiri atas gambarmu</string>
     <string name="photo_export_facts">%1$s · %2$s</string>
     <string name="photo_export_estimate">Sekitar %1$s</string>
     <string name="photo_export_facts_a11y">%1$s, %2$d kali %3$d piksel. Sekitar %4$s.</string>
     <string name="photo_export_save">Simpan ke galeri</string>
+    <string name="photo_export_save_ios">Simpan ke Foto</string>
     <string name="photo_export_copy">Salin</string>
     <string name="photo_export_saving">Menyimpan…</string>
     <string name="photo_export_copying">Menyalin…</string>
@@ -277,9 +228,20 @@
     <plurals name="packs_row_need">
         <item quantity="other">Tambah %1$d stiker lagi untuk membuat paket</item>
     </plurals>
-    <!-- Make it a video meme (P2-10). Machine drafts until P5. -->
+    <!-- Make it a video meme (P2-10). final pass by Claude in P5-06a, native review in P5-06b. -->
     <string name="make_video_title">Jadikan meme video</string>
     <string name="make_video_working">Membuat video…</string>
     <string name="make_video_fail">Meme video tidak bisa dibuat. Coba lagi.</string>
     <string name="make_video_fail_space">Meme video tidak bisa dibuat. Kosongkan ruang dan coba lagi.</string>
+    <!-- Animated stickers and GIF export (P4-12b, spec docs/ux/specs/P4-12-stickers-in-video.md -> Copy). Animated means the picture moves in a loop; GIF is a file type, never translated. In photo_export_gif_making a single % follows the number. -->
+    <string name="anim_pause">Jeda animasi</string>
+    <string name="anim_play">Putar animasi</string>
+    <string name="photo_export_anim_first_frame">Stiker bergerak tampil di frame pertama. Pilih GIF agar tetap bergerak.</string>
+    <string name="photo_export_gif_hint">Hingga 256 warna. Diputar berulang.</string>
+    <string name="photo_export_gif_cut">GIF hanya memuat 10 detik pertama.</string>
+    <string name="photo_export_gif_big">GIF ini besar dan sebagian aplikasi chat menolak file di atas 10 MB. Coba 480 px.</string>
+    <string name="photo_export_gif_making">Membuat GIF… %1$d%</string>
+    <string name="photo_export_gif_facts">%1$s · %2$s · %3$s</string>
+    <string name="photo_export_gif_seconds">%1$s dtk</string>
+    <string name="explain_sticker_animated_max">Empat stiker bergerak sekaligus adalah batasnya. Hapus satu dulu.</string>
 </resources>

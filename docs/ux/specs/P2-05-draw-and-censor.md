@@ -144,7 +144,7 @@ English source; the engineer machine-drafts id, es, pt and hi (until P5). Budget
 | `censor_pixelate` | Pixelate | 12 | Tile: turns the area into big squares |
 | `censor_bar` | Black bar | 12 | Tile: covers the area with solid black |
 | `censor_shape` | Shape | 16 | Row heading |
-| `censor_rect` | Rectangle | 12 | Tile |
+| `censor_rect` | Rectangle | 16 (P5-06a: tiles widen and labels wrap at 200%; two words may wrap at 100%) | Tile |
 | `censor_ellipse` | Ellipse | 12 | Tile: an oval, good for faces |
 | `censor_strength` | Strength | 16 | Slider label: how much the area is hidden (it never goes below a safe minimum) |
 | `position_width` | Width | 16 | Row label in a censor's Position panel |

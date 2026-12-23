@@ -243,7 +243,7 @@ private fun CardSection() = Section("EntryCard and TemplateCard") {
         EntryCard("Photo meme", "Captions, panels, cut-outs", MemixIcons.Photo, emphasized = false, onClick = {}, modifier = Modifier.weight(1f).fillMaxHeight())
     }
     Row(horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space3)) {
-        TemplateCard("Template name", "Preset", {}, Modifier.weight(1f))
+        TemplateCard("Template name", "Preset", {}, Modifier.weight(1f), durationLabel = "0:06")
         TemplateCard("Template name that runs long", "Green screen", {}, Modifier.weight(1f))
     }
 }
@@ -461,14 +461,14 @@ private fun IconSection() = Section("Icons") {
         "arrow_back" to MemixIcons.ArrowBack, "globe" to MemixIcons.Globe, "play" to MemixIcons.Play,
         "pause" to MemixIcons.Pause, "heart" to MemixIcons.Heart, "heart_filled" to MemixIcons.HeartFilled,
         "undo" to MemixIcons.Undo, "redo" to MemixIcons.Redo, "edit" to MemixIcons.Edit, "split" to MemixIcons.Split,
-        "delete" to MemixIcons.Delete, "duplicate" to MemixIcons.Duplicate, "reorder" to MemixIcons.Reorder,
+        "delete" to MemixIcons.Delete, "duplicate" to MemixIcons.Duplicate, "overlay" to MemixIcons.Overlay, "reorder" to MemixIcons.Reorder,
         "volume" to MemixIcons.Volume, "move_here" to MemixIcons.MoveHere, "replace" to MemixIcons.Replace,
-        "volume_off" to MemixIcons.VolumeOff, "detach_audio" to MemixIcons.DetachAudio, "text" to MemixIcons.Text,
+        "volume_off" to MemixIcons.VolumeOff, "detach_audio" to MemixIcons.DetachAudio, "audio_effects" to MemixIcons.AudioEffects, "text" to MemixIcons.Text,
         "edit_text" to MemixIcons.EditText, "style" to MemixIcons.Style, "position" to MemixIcons.Position,
         "minus" to MemixIcons.Minus, "plus" to MemixIcons.Plus, "rotate_left" to MemixIcons.RotateLeft,
         "rotate_right" to MemixIcons.RotateRight, "arrow" to MemixIcons.Arrow, "scale_rotate" to MemixIcons.ScaleRotate,
         "fit" to MemixIcons.Fit, "fill" to MemixIcons.Fill, "blur" to MemixIcons.Blur, "ratio_custom" to MemixIcons.RatioCustom,
-        "share" to MemixIcons.Share, "check" to MemixIcons.Check,
+        "share" to MemixIcons.Share, "check" to MemixIcons.Check, "search" to MemixIcons.Search,
     )
     FlowRow(horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space4), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space4)) {
         icons.forEach { (name, icon) ->

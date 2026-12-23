@@ -12,7 +12,23 @@
     <string name="export_stop">Detener</string>
     <string name="export_done_title">Exportado</string>
     <string name="export_saved">Guardado en tu galería · %1$s · %2$s</string>
-    <string name="export_share">Compartir</string>
+    <string name="share_heading">Compartir en</string>
+    <string name="share_tiktok">TikTok</string>
+    <string name="share_instagram">Instagram</string>
+    <string name="share_whatsapp">WhatsApp</string>
+    <string name="share_shorts">Shorts</string>
+    <string name="share_gallery">Galería</string>
+    <string name="share_more">Más</string>
+    <string name="share_to_a11y">Compartir en %1$s</string>
+    <string name="share_shorts_a11y">Compartir en YouTube Shorts</string>
+    <string name="share_gallery_a11y">Abrir en la galería</string>
+    <string name="share_more_a11y">Más formas de compartir</string>
+    <string name="share_failed">No se pudo abrir %1$s. Prueba con Más.</string>
+    <string name="share_gallery_failed">No se pudo abrir la galería. Tu archivo está en el álbum Memix.</string>
+    <string name="share_photos">Fotos</string>
+    <string name="share_photos_a11y">Abrir Fotos</string>
+    <string name="share_photos_failed">No se pudo abrir Fotos. Tu archivo está guardado allí.</string>
+    <string name="share_photos_save_failed">No se pudo guardar en Fotos. Permite el acceso en Ajustes.</string>
     <string name="export_share_sheet_title">Comparte tu meme</string>
     <string name="export_play_a11y">Reproduce tu video</string>
     <string name="export_pause_a11y">Pausa tu video</string>
@@ -20,12 +36,12 @@
     <string name="export_make_another">Crear otro</string>
     <string name="export_done">Listo</string>
     <string name="export_fail_heading">No exportado</string>
-    <string name="export_fail_space">Tu teléfono se quedó sin espacio. Libera espacio y vuelve a intentarlo.</string>
-    <string name="export_fail_encoder">Este teléfono no pudo codificar el video con este ajuste. Prueba una resolución menor.</string>
+    <string name="export_fail_space">Tu teléfono se quedó sin espacio. Libera espacio e inténtalo de nuevo.</string>
+    <string name="export_fail_encoder">Este teléfono no pudo codificar el video así. Prueba una resolución menor.</string>
     <string name="export_try_lower">Exportar en %1$s</string>
     <string name="export_fail_media">No se pudo leer uno de tus clips. Reemplázalo en el editor y vuelve a exportar.</string>
-    <string name="export_fail_system">Android detuvo la exportación. Tu borrador está a salvo. Vuelve a intentarlo.</string>
-    <string name="export_fail_other">Algo salió mal. Tu borrador está a salvo. Vuelve a intentarlo.</string>
+    <string name="export_fail_system">Android detuvo la exportación. Tu borrador está a salvo. Inténtalo de nuevo.</string>
+    <string name="export_fail_other">Algo salió mal. Tu borrador está a salvo. Inténtalo de nuevo.</string>
     <string name="export_try_again">Reintentar</string>
     <string name="export_free_up_space">Liberar espacio</string>
     <string name="export_last_stopped">Tu última exportación no terminó. No se guardó nada.</string>
@@ -34,4 +50,15 @@
     <!-- Photo Exported screen (P2-08). -->
     <string name="photo_export_saved">Guardado en tu galería · %1$s · %2$s</string>
     <string name="photo_export_result_a11y">Tu imagen exportada</string>
+    <!-- P4-12b: the Exported screen's saved GIF is one button; its spoken action is Pause while it plays and Play while it is paused. -->
+    <string name="a11y_gif_pause">Pausar</string>
+    <string name="a11y_gif_play">Reproducir</string>
+    <!-- P7-05a: the iOS Exporting and Exported screens (spec P7-ios-adaptations 2.1 and 5) -->
+    <string name="export_saved_ios">Guardado en Fotos · %1$s · %2$s</string>
+    <string name="export_photos_denied">Memix no pudo guardar en Fotos. Revisa el acceso en Ajustes o comparte el video desde aquí.</string>
+    <string name="export_photos_denied_photo">Memix no pudo guardar en Fotos. Permite el acceso en Ajustes o comparte la imagen desde aquí.</string>
+    <string name="export_photos_failed_photo">No se pudo guardar en Fotos. Tu imagen está a salvo aquí. Inténtalo de nuevo o compártela.</string>
+    <string name="export_leave_ok_ios">Mantén Memix abierto mientras exporta. Si sales, se pausa hasta que vuelvas.</string>
+    <string name="export_fail_system_ios">La exportación se interrumpió. Tu borrador está a salvo. Inténtalo de nuevo.</string>
+    <string name="export_open_settings">Abrir Ajustes</string>
 </resources>

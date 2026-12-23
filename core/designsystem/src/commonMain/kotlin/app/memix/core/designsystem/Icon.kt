@@ -10,8 +10,19 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import memix.core.designsystem.generated.resources.Res
 import memix.core.designsystem.generated.resources.ic_adjust
+import memix.core.designsystem.generated.resources.ic_animate
+import memix.core.designsystem.generated.resources.ic_looks
 import memix.core.designsystem.generated.resources.ic_arrow
 import memix.core.designsystem.generated.resources.ic_arrow_back
+import memix.core.designsystem.generated.resources.ic_arrow_left
+import memix.core.designsystem.generated.resources.ic_beats
+import memix.core.designsystem.generated.resources.ic_caption_bars
+import memix.core.designsystem.generated.resources.ic_easing
+import memix.core.designsystem.generated.resources.ic_eyedropper
+import memix.core.designsystem.generated.resources.ic_green_screen
+import memix.core.designsystem.generated.resources.ic_mask
+import memix.core.designsystem.generated.resources.ic_keyframe
+import memix.core.designsystem.generated.resources.ic_audio_effects
 import memix.core.designsystem.generated.resources.ic_blur
 import memix.core.designsystem.generated.resources.ic_bubble
 import memix.core.designsystem.generated.resources.ic_check
@@ -27,7 +38,10 @@ import memix.core.designsystem.generated.resources.ic_delete
 import memix.core.designsystem.generated.resources.ic_detach_audio
 import memix.core.designsystem.generated.resources.ic_drafts
 import memix.core.designsystem.generated.resources.ic_duplicate
+import memix.core.designsystem.generated.resources.ic_overlay
 import memix.core.designsystem.generated.resources.ic_edit
+import memix.core.designsystem.generated.resources.ic_flag
+import memix.core.designsystem.generated.resources.ic_folder
 import memix.core.designsystem.generated.resources.ic_edit_text
 import memix.core.designsystem.generated.resources.ic_fill
 import memix.core.designsystem.generated.resources.ic_fit
@@ -45,7 +59,13 @@ import memix.core.designsystem.generated.resources.ic_heart
 import memix.core.designsystem.generated.resources.ic_heart_filled
 import memix.core.designsystem.generated.resources.ic_home
 import memix.core.designsystem.generated.resources.ic_minus
+import memix.core.designsystem.generated.resources.ic_mic
 import memix.core.designsystem.generated.resources.ic_more
+import memix.core.designsystem.generated.resources.ic_effects
+import memix.core.designsystem.generated.resources.ic_freeze
+import memix.core.designsystem.generated.resources.ic_reverse
+import memix.core.designsystem.generated.resources.ic_speed
+import memix.core.designsystem.generated.resources.ic_transition
 import memix.core.designsystem.generated.resources.ic_move_here
 import memix.core.designsystem.generated.resources.ic_pause
 import memix.core.designsystem.generated.resources.ic_photo
@@ -59,9 +79,11 @@ import memix.core.designsystem.generated.resources.ic_replace
 import memix.core.designsystem.generated.resources.ic_rotate_left
 import memix.core.designsystem.generated.resources.ic_rotate_right
 import memix.core.designsystem.generated.resources.ic_scale_rotate
+import memix.core.designsystem.generated.resources.ic_search
 import memix.core.designsystem.generated.resources.ic_share
 import memix.core.designsystem.generated.resources.ic_sounds
 import memix.core.designsystem.generated.resources.ic_split
+import memix.core.designsystem.generated.resources.ic_stop
 import memix.core.designsystem.generated.resources.ic_style
 import memix.core.designsystem.generated.resources.ic_templates
 import memix.core.designsystem.generated.resources.ic_text
@@ -75,8 +97,23 @@ import org.jetbrains.compose.resources.painterResource
 /** The Memix-drawn icon set (docs/DESIGN_SYSTEM.md → Iconography). */
 object MemixIcons {
     val Adjust = Res.drawable.ic_adjust
+    val Animate = Res.drawable.ic_animate
+    val Looks = Res.drawable.ic_looks
+    val Effects = Res.drawable.ic_effects
+    val Transition = Res.drawable.ic_transition
+    val Speed = Res.drawable.ic_speed
+    val Reverse = Res.drawable.ic_reverse
+    val Freeze = Res.drawable.ic_freeze
     val Arrow = Res.drawable.ic_arrow
     val ArrowBack = Res.drawable.ic_arrow_back
+    val ArrowLeft = Res.drawable.ic_arrow_left
+    val Keyframe = Res.drawable.ic_keyframe
+    val CaptionBars = Res.drawable.ic_caption_bars
+    val Beats = Res.drawable.ic_beats
+    val GreenScreen = Res.drawable.ic_green_screen
+    val Mask = Res.drawable.ic_mask
+    val Eyedropper = Res.drawable.ic_eyedropper
+    val Easing = Res.drawable.ic_easing
     val Blur = Res.drawable.ic_blur
     val Bubble = Res.drawable.ic_bubble
     val Check = Res.drawable.ic_check
@@ -89,11 +126,17 @@ object MemixIcons {
     val Sticker = Res.drawable.ic_sticker
     val Create = Res.drawable.ic_create
     val Delete = Res.drawable.ic_delete
+    val AudioEffects = Res.drawable.ic_audio_effects
     val DetachAudio = Res.drawable.ic_detach_audio
     val Drafts = Res.drawable.ic_drafts
     val Duplicate = Res.drawable.ic_duplicate
+    val Overlay = Res.drawable.ic_overlay
     val Edit = Res.drawable.ic_edit
     val Fill = Res.drawable.ic_fill
+    val Flag = Res.drawable.ic_flag
+    val Folder = Res.drawable.ic_folder
+    val Mic = Res.drawable.ic_mic
+    val Stop = Res.drawable.ic_stop
     val Fit = Res.drawable.ic_fit
     val Flip = Res.drawable.ic_flip
     val Formats = Res.drawable.ic_formats
@@ -123,6 +166,7 @@ object MemixIcons {
     val RotateLeft = Res.drawable.ic_rotate_left
     val RotateRight = Res.drawable.ic_rotate_right
     val ScaleRotate = Res.drawable.ic_scale_rotate
+    val Search = Res.drawable.ic_search
     val Share = Res.drawable.ic_share
     val Sounds = Res.drawable.ic_sounds
     val Split = Res.drawable.ic_split

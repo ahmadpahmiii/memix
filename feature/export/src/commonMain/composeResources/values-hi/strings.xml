@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Export screen (P1-12). Budgets and translator notes: docs/ux/specs/P1-12-export.md -> Copy. Compose resources keep ' and % as written: use plain apostrophes and a single %. export_try_again repeats the editor's editor_preview_retry. -->
-    <string name="export_progress_title">एक्सपोर्ट हो रहा है</string>
+    <string name="export_progress_title">एक्सपोर्ट जारी</string>
     <string name="export_percent">%1$d%</string>
     <string name="export_percent_a11y">%1$d प्रतिशत</string>
     <string name="export_time_left">लगभग %1$s बाकी</string>
@@ -10,18 +10,34 @@
     <string name="export_stop_title">एक्सपोर्ट रोकें?</string>
     <string name="export_keep">एक्सपोर्ट जारी रखें</string>
     <string name="export_stop">रोकें</string>
-    <string name="export_done_title">एक्सपोर्ट हो गया</string>
+    <string name="export_done_title">एक्सपोर्ट पूरा</string>
     <string name="export_saved">गैलरी में सेव · %1$s · %2$s</string>
-    <string name="export_share">शेयर करें</string>
+    <string name="share_heading">शेयर करें</string>
+    <string name="share_tiktok">TikTok</string>
+    <string name="share_instagram">Instagram</string>
+    <string name="share_whatsapp">WhatsApp</string>
+    <string name="share_shorts">Shorts</string>
+    <string name="share_gallery">गैलरी</string>
+    <string name="share_more">और</string>
+    <string name="share_to_a11y">%1$s पर शेयर करें</string>
+    <string name="share_shorts_a11y">YouTube Shorts पर शेयर करें</string>
+    <string name="share_gallery_a11y">गैलरी में खोलें</string>
+    <string name="share_more_a11y">शेयर करने के और तरीके</string>
+    <string name="share_failed">%1$s नहीं खुल सका। “और” आज़माएं।</string>
+    <string name="share_gallery_failed">गैलरी नहीं खुली। आपकी फ़ाइल Memix एल्बम में सेव है।</string>
+    <string name="share_photos">फ़ोटो</string>
+    <string name="share_photos_a11y">फ़ोटो खोलें</string>
+    <string name="share_photos_failed">फ़ोटो नहीं खुला। आपकी फ़ाइल वहीं सेव है।</string>
+    <string name="share_photos_save_failed">फ़ोटो में सेव नहीं हो सका। सेटिंग में अनुमति दें।</string>
     <string name="export_share_sheet_title">अपना मीम शेयर करें</string>
-    <string name="export_play_a11y">अपना वीडियो चलाएँ</string>
+    <string name="export_play_a11y">अपना वीडियो चलाएं</string>
     <string name="export_pause_a11y">अपना वीडियो रोकें</string>
     <string name="export_back_to_editor">एडिटर पर वापस</string>
-    <string name="export_make_another">एक और बनाएँ</string>
+    <string name="export_make_another">एक और बनाएं</string>
     <string name="export_done">हो गया</string>
     <string name="export_fail_heading">एक्सपोर्ट नहीं हुआ</string>
     <string name="export_fail_space">आपके फ़ोन में जगह खत्म हो गई। जगह खाली करके फिर कोशिश करें।</string>
-    <string name="export_fail_encoder">यह फ़ोन इस सेटिंग पर वीडियो एनकोड नहीं कर सका। कम रिज़ॉल्यूशन आज़माएँ।</string>
+    <string name="export_fail_encoder">यह फ़ोन इस सेटिंग पर वीडियो एनकोड नहीं कर सका। कम रिज़ॉल्यूशन आज़माएं।</string>
     <string name="export_try_lower">%1$s में एक्सपोर्ट करें</string>
     <string name="export_fail_media">आपकी एक क्लिप पढ़ी नहीं जा सकी। एडिटर में उसे बदलें, फिर दोबारा एक्सपोर्ट करें।</string>
     <string name="export_fail_system">Android ने एक्सपोर्ट रोक दिया। आपका ड्राफ़्ट सुरक्षित है। फिर कोशिश करें।</string>
@@ -34,4 +50,15 @@
     <!-- Photo Exported screen (P2-08). -->
     <string name="photo_export_saved">आपकी गैलरी में सेव हो गया · %1$s · %2$s</string>
     <string name="photo_export_result_a11y">आपकी एक्सपोर्ट की हुई तस्वीर</string>
+    <!-- P4-12b: the Exported screen's saved GIF is one button; its spoken action is Pause while it plays and Play while it is paused. -->
+    <string name="a11y_gif_pause">रोकें</string>
+    <string name="a11y_gif_play">चलाएं</string>
+    <!-- P7-05a: the iOS Exporting and Exported screens (spec P7-ios-adaptations 2.1 and 5) -->
+    <string name="export_saved_ios">फ़ोटो में सेव हुआ · %1$s · %2$s</string>
+    <string name="export_photos_denied">Memix फ़ोटो में सेव नहीं कर सका। सेटिंग में एक्सेस जाँचें, या यहीं से वीडियो शेयर करें।</string>
+    <string name="export_photos_denied_photo">Memix फ़ोटो में सेव नहीं कर सका। सेटिंग में अनुमति दें, या यहीं से तस्वीर शेयर करें।</string>
+    <string name="export_photos_failed_photo">फ़ोटो में सेव नहीं हो सका। आपकी तस्वीर यहाँ सुरक्षित है। फिर कोशिश करें, या शेयर करें।</string>
+    <string name="export_leave_ok_ios">एक्सपोर्ट के दौरान Memix खुला रखें। बाहर जाने पर वह रुक जाता है और लौटने पर फिर चलता है।</string>
+    <string name="export_fail_system_ios">एक्सपोर्ट बीच में रुक गया। आपका ड्राफ़्ट सुरक्षित है। फिर कोशिश करें।</string>
+    <string name="export_open_settings">सेटिंग खोलें</string>
 </resources>

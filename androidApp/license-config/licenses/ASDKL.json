@@ -1,0 +1,7 @@
+{
+  "name": "Android Software Development Kit License",
+  "url": "https://developer.android.com/studio/terms.html",
+  "spdxId": "ASDKL",
+  "hash": "ASDKL",
+  "content": "This library is provided by Google and is used under the Android Software Development Kit License Agreement.\n\nRead the full terms at https://developer.android.com/studio/terms.html"
+}

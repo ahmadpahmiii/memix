@@ -40,6 +40,15 @@ internal class ProjectHistory private constructor(
         return ProjectHistory(Version(next, tool), (undoSteps + now).takeLast(MAX_UNDO_STEPS), redoSteps = emptyList())
     }
 
+    /**
+     * Replaces [current] by [next] inside the step that made it: the undo stack is unchanged, so one undo still goes back to before that step. For a run of
+     * small edits that are one step to the user (a tap-along of beat markers). A project equal to the current one returns this history.
+     */
+    fun amend(next: Project): ProjectHistory {
+        if (next == current || !canUndo) return this
+        return ProjectHistory(Version(next, now.tool), undoSteps, redoSteps = emptyList())
+    }
+
     /** Goes back one step, or returns this history when there is nothing to undo. */
     fun undo(): ProjectHistory {
         val previous = undoSteps.lastOrNull() ?: return this

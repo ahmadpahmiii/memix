@@ -1,0 +1,15 @@
+// Copy to Config.local.xcconfig (gitignored) and fill in. Nothing here is a secret, but none of it goes in the repo.
+// In an .xcconfig "//" starts a comment, so write a URL as https:/$()/example.com (the empty $() splits the slashes).
+
+// AdMob (Release builds): the app id and the two ad unit ids from the AdMob console.
+MEMIX_ADMOB_APP_ID = ca-app-pub-0000000000000000~0000000000
+MEMIX_ADMOB_REWARDED_ID = ca-app-pub-0000000000000000/0000000000
+MEMIX_ADMOB_INTERSTITIAL_ID = ca-app-pub-0000000000000000/0000000000
+
+// The Supabase project of the sound catalog (the same two values as memix.supabase.* in local.properties). Publishable key only: never a secret key.
+MEMIX_SUPABASE_URL = https:/$()/<project-ref>.supabase.co
+MEMIX_SUPABASE_PUBLISHABLE_KEY = sb_publishable_xxx
+
+// Fallbacks used until Firebase Remote Config has the values (media_base_url, privacy_policy_url).
+MEMIX_MEDIA_BASE_URL =
+MEMIX_PRIVACY_POLICY_URL =

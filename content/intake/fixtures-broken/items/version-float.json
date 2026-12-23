@@ -1,0 +1,27 @@
+{
+  "type": "template",
+  "slug": "version-float",
+  "kind": "video_preset",
+  "title": {
+    "en": "version-float"
+  },
+  "category_id": "template_video_fixture",
+  "poster": "files/two-clips-poster.webp",
+  "preview": "files/photo-poster-preview.mp4",
+  "preset": {
+    "version": 1.0,
+    "mediaSlots": [
+      {
+        "id": "c",
+        "label": {
+          "en": "Clip"
+        }
+      }
+    ]
+  },
+  "source_url": "own:memix/fixtures-broken/version-float",
+  "license_type": "own",
+  "license_proof": "content/intake/fixtures-broken/proofs/original-work.md",
+  "credit": "Memix",
+  "added_by": "fixture"
+}

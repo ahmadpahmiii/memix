@@ -1,0 +1,12 @@
+// Blur, Tilt blur and Soft focus, first pass (P4-06b): BlurShaders.DOWN. Each pixel of the quarter-size copy is its 4 x 4 block's average, as four reads at the block's inner corners
+// (the linear filter averages 2 x 2 each). Rows count from the top: the copy's row j from the top is at y = lowSize.y - j - 0.5, the frame's block starts at row 4j from the top.
+kernel vec4 memixEffectBlurDown(sampler image, vec2 size, vec2 lowSize)
+{
+  vec2 pos = destCoord();
+  vec2 origin = floor(vec2(pos.x, lowSize.y - pos.y)) * 4.0;
+  vec3 sum = sample(image, samplerTransform(image, vec2(origin.x + 1.0, size.y - (origin.y + 1.0)))).rgb;
+  sum = sum + sample(image, samplerTransform(image, vec2(origin.x + 3.0, size.y - (origin.y + 1.0)))).rgb;
+  sum = sum + sample(image, samplerTransform(image, vec2(origin.x + 1.0, size.y - (origin.y + 3.0)))).rgb;
+  sum = sum + sample(image, samplerTransform(image, vec2(origin.x + 3.0, size.y - (origin.y + 3.0)))).rgb;
+  return vec4(sum * 0.25, 1.0);
+}

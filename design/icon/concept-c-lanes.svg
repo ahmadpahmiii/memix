@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Concept C "Lanes": the feature graphic's timeline in miniature. Three lanes, the middle one the blue meme sound, a white playhead. Rejected: see README. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 108 108">
+  <rect width="108" height="108" fill="#111111"/>
+  <g fill="#3D3D3D">
+    <rect x="24" y="31" width="34" height="12" rx="3"/>
+    <rect x="61" y="31" width="23" height="12" rx="3"/>
+    <rect x="24" y="65" width="22" height="12" rx="3"/>
+    <rect x="49" y="65" width="35" height="12" rx="3"/>
+  </g>
+  <rect x="30" y="48" width="54" height="12" rx="3" fill="#2BB3F3"/>
+  <rect x="66" y="26" width="4" height="56" rx="2" fill="#FFFFFF"/>
+</svg>

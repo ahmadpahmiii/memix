@@ -20,8 +20,8 @@ data class ExportSettings(
     val destination: ExportDestination = ExportDestination.APP_CACHE,
     /**
      * Draws the "Memix" mark ([app.memix.core.model.project.WatermarkCatalog]) into the file. On for every export; only
-     * the debug export hook turns it off until P5-02's rewarded ad does, for one export. Never remembered between
-     * exports and never saved in a draft (spec P1-13 → States).
+     * a rewarded ad's reward (P5-02, [app.memix.core.domain.ads.WatermarkReward]) and the debug export hook turn it off, for one
+     * export. Never remembered between exports and never saved in a draft (spec P1-13 → States).
      */
     val watermark: Boolean = true,
 ) {
@@ -54,7 +54,24 @@ data class ExportedVideo(
     val hasAudio: Boolean,
     /** The encoder's average video bitrate, bits per second, when it reported one (for the estimate log). */
     val averageVideoBitrateBps: Int? = null,
+    /** Where the file was put for the user. Android's engine writes straight into the gallery; iOS saves to Photos after the file is complete. */
+    val savedTo: SavedTo = SavedTo.GALLERY,
 )
+
+/** Where a finished export is, besides Memix's own file (spec P7 adaptations, 2.1). */
+enum class SavedTo {
+    /** The phone's gallery (Android's "Saved to your gallery"). */
+    GALLERY,
+
+    /** Photos (iOS, add-only access). */
+    PHOTOS,
+
+    /** Nowhere yet because iOS Photos access is refused; the file only exists inside Memix and can be shared from there. */
+    NOT_SAVED,
+
+    /** Photos access is allowed but the save itself failed; the file only exists inside Memix and can be shared from there. */
+    SAVE_FAILED,
+}
 
 /** What [VideoEngine.export] ends with. */
 sealed interface ExportOutcome {

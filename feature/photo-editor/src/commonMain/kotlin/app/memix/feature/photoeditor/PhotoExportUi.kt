@@ -1,9 +1,11 @@
 package app.memix.feature.photoeditor
 
 import androidx.compose.runtime.Immutable
+import app.memix.core.domain.photo.GifPlan
 import app.memix.core.domain.photo.PhotoExportAction
 import app.memix.core.domain.photo.PhotoExportSettings
 import app.memix.core.domain.video.ExportError
+import app.memix.core.model.project.PhotoExportFormat
 import app.memix.core.model.project.PixelSize
 
 /**
@@ -29,10 +31,21 @@ data class PhotoExportSheetUi(
     val working: PhotoExportAction? = null,
     /** The last attempt's failure, kept until the next tap or setting change. */
     val failure: ExportError? = null,
-)
+    /** How the GIF would be cut, when a visible sticker moves (P4-12b): the GIF segment shows only then. Null: JPG and PNG only. */
+    val gif: GifPlan? = null,
+    /** A GIF being made, 0 to 1: the button says the percent and a determinate bar shows. Null for a JPG or PNG and before the first frame. */
+    val progress: Float? = null,
+    /** True on iOS: Save adds the picture to Photos, so the button says "Save to Photos" (spec P7-09-photo-exported-ios.md). */
+    val savesToPhotos: Boolean = false,
+) {
+    /** The formats the Format segments offer, in order. */
+    val formats: List<PhotoExportFormat> get() = if (gif != null) PhotoExportFormat.entries else PhotoExportFormat.entries - PhotoExportFormat.GIF
+
+    val isGif: Boolean get() = settings.format == PhotoExportFormat.GIF
+}
 
 sealed interface PhotoExportIntent {
-    /** The sheet's Format segments: 0 is JPG, 1 is PNG. */
+    /** The sheet's Format segments: 0 is JPG, 1 is PNG, 2 is GIF (offered only when a sticker moves). */
     data class Format(val index: Int) : PhotoExportIntent
 
     /** The Quality slider moved (live, in steps of 5). */
@@ -41,12 +54,15 @@ sealed interface PhotoExportIntent {
     /** The Quality slider was let go: the free-space check runs again. */
     data object QualityReleased : PhotoExportIntent
 
-    /** The Size segments: 0 is 1080 px, 1 is 2160 px. */
+    /** The Size segments: 0 is 1080 px, 1 is 2160 px; for a GIF 0 is 480 px, 1 is 720 px. */
     data class Size(val index: Int) : PhotoExportIntent
 
     data object Save : PhotoExportIntent
 
     data object Copy : PhotoExportIntent
+
+    /** Remove or Try again on the watermark row: starts the rewarded ad (P5-02). */
+    data object RemoveWatermark : PhotoExportIntent
 
     /** Close, the scrim or back: cancels the work if there is any. */
     data object Close : PhotoExportIntent

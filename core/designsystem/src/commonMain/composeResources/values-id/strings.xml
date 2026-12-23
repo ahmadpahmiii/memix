@@ -4,7 +4,14 @@
     <string name="sound_play">Putar %1$s</string>
     <string name="sound_pause">Jeda %1$s</string>
     <string name="sound_favorite">Favoritkan %1$s</string>
+    <string name="sound_action_favorite">Tambahkan ke favorit</string>
+    <string name="sound_action_unfavorite">Hapus dari favorit</string>
     <string name="sound_add">Tambahkan %1$s ke video</string>
     <string name="setting_expanded">Diperluas</string>
     <string name="setting_collapsed">Diciutkan</string>
+    <string name="sound_action_details">Lihat detail</string>
+    <string name="sound_a11y_cancel_download">Batalkan unduhan %1$s</string>
+    <string name="sound_a11y_retry">Coba lagi: unduh %1$s</string>
+    <string name="sound_a11y_use">Pakai %1$s di meme video baru</string>
+    <string name="sound_add_zoom">Tambahkan %1$s dan zoom ke video</string>
 </resources>

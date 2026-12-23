@@ -21,10 +21,10 @@ import kotlin.math.roundToInt
  * picture that already has its geometry (spec docs/ux/specs/P2-04-image-tools.md → How it draws). Implemented in `:engine:photo`
  * with the platform's pixel access and bound in the composition root, so no feature touches pixels. The same math runs on every
  * Android version (a CPU pass on the picture at its drawn size; the GL and AGSL paths of the spec's request 2 are not built, see
- * TECHNICAL_DESIGN → Decisions); iOS reports [isSupported] false until P7-09, never a silent no-op.
+ * TECHNICAL_DESIGN → Decisions); iOS runs the same pipeline on Skia pixels (P7-09a), so both platforms give the same colors. A platform with no pass reports [isSupported] false, never a silent no-op.
  */
 interface ImageToolRenderer {
-    /** False where the color tools can't run (iOS until P7-09): the editor explains instead of showing dead controls. */
+    /** False where the color tools can't run (no platform today; the harnesses' default): the editor explains instead of showing dead controls. */
     val isSupported: Boolean
 
     /**
@@ -40,7 +40,7 @@ interface ImageToolRenderer {
     suspend fun encodePng(image: ImageBitmap): ByteArray?
 }
 
-/** The iOS binding until P7-09 (and the harness's default): nothing can be processed. */
+/** The harness's default: nothing can be processed. */
 object UnsupportedImageToolRenderer : ImageToolRenderer {
     override val isSupported = false
 

@@ -50,6 +50,12 @@ interface MediaFiles {
     /** The whole app file at [path] (a thumbnail), or null when it's missing or can't be read. For small files only. */
     suspend fun read(path: String): ByteArray?
 
+    /**
+     * The first [maxBytes] bytes of the app file at [path], or null when it's missing or can't be read: enough to tell a file's type and whether it is an animation (P4-12a)
+     * without reading all of it. The default reads the whole file; the Android implementation reads only the head.
+     */
+    suspend fun readHead(path: String, maxBytes: Int): ByteArray? = read(path)?.let { if (it.size > maxBytes) it.copyOf(maxBytes) else it }
+
     /** Deletes these files, then each folder they leave empty. Missing files are skipped. */
     suspend fun delete(paths: List<String>)
 
@@ -80,6 +86,11 @@ data class PickedFile(
     val sizeBytes: Long?,
     /** A file extension that matches the content, without the dot ("mp4", "heic"); the engine detects photos by it. */
     val extension: String?,
+    /**
+     * True when the platform must fetch the item before the first byte can be copied (iOS: an iCloud-only video downloads inside [MediaFiles.copy]).
+     * The import sheet then shows its waiting look, an indeterminate bar and the count, until the first bytes arrive.
+     */
+    val downloadsBeforeCopy: Boolean = false,
 ) {
     /** Video or photo by MIME type; null for anything else, which Memix can't use. */
     val kind: MediaKind?

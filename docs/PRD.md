@@ -72,7 +72,7 @@ The video editor ships the core toolset of common mobile editors in v1, plus mem
 | Text | Meme fonts including Anton, outline, shadow, background box, in / out / loop animations, text presets |
 | Stickers | Static and animated (GIF, WebP) from catalog packs or the user's own files |
 | Effects | About 30, placed on the timeline with intensity: zoom punch, shake, glitch, flash, RGB split, VHS, blur, deep-fry and more |
-| Filters | About 20 filters, plus brightness, contrast, saturation, warmth, tint, sharpen, vignette and grain |
+| Filters | About 20 filters, plus brightness, contrast, saturation, warmth, sharpen and vignette, the same as the photo editor (tint and grain dropped for v1, a later candidate for both editors; PM 17 Nov 2026, owner's delegation) |
 | Transitions | About 20 between clips |
 | Audio | Multi-track; original audio volume, mute or detach; meme sounds; imported audio; voiceover from the microphone; volume, fade in/out, pitch, speed, echo, bass boost / distortion, voice-changer presets; waveforms on the timeline |
 | Meme shortcuts | **Sound + zoom** (drop a sound with a synced zoom punch), quick top/bottom caption, manual beat markers |
@@ -126,7 +126,7 @@ The sound library is the main reason to choose Memix: **500 licensed sounds at l
 - **Categories:** Reactions, Impacts and hits, Fails, Suspense, Cartoon, Voice lines (recreated), Animals, Gaming, Local, Trending.
 - **Search:** by name, tag and category, tolerant of typos.
 - **Preview:** tap to play, with waveform and duration. Sound details show the source credit.
-- **Add:** tap + to place the sound at the playhead on the meme sound track; then drag, trim, set volume and apply audio effects.
+- **Add:** tap + to place the sound at the playhead on the meme sound track; then drag, trim, set volume and apply audio effects. In the library, a row's blue Use block starts a new video meme with that sound at 0:00 (photo picker, then the editor; P3-15, owner 11 Nov 2026).
 - **Favorites and recently used:** stored on the phone.
 - **My sounds:** import an audio file or extract audio from a gallery video. These stay on the phone and are never uploaded.
 - **Offline:** a starter pack of 50 sounds ships inside the app; every other sound is cached after its first download.
@@ -163,7 +163,7 @@ Exports have **no length limit**: video is encoded straight to the output file, 
 - **During export:** it keeps running in the background with a progress notification, and can be cancelled. On Android 13 and newer, Memix asks for notification permission once, at the first tap on Export video; the export starts at once, whatever the answer (owner, 21 Oct 2026).
 - **Watermark:** a small "Memix" text mark (no logo), top-left with a 3% margin, on every free export. The margin is 3% of the output's shorter side, measured to the mark's drawn ink. Top-left avoids the buttons TikTok and Reels place on the right and bottom; the owner posts one private test at phase-end QA to see whether TikTok's top bar covers it, and decides then whether the top margin stays at 3% or becomes about 13% (22 Oct 2026).
 - **Remove watermark:** one rewarded ad removes it from that one export.
-- **After export:** a share row with TikTok, Instagram (Reels and Stories), WhatsApp, YouTube Shorts, Save to gallery, and More (system share sheet). Files also save to a "Memix" album. Until the share row lands (P5-05), the Exported screen has one Share button that opens the system share sheet (owner, 21 Oct 2026).
+- **After export:** a share row with TikTok, Instagram, WhatsApp, YouTube Shorts, Gallery and More (system share sheet), in that order; an app's tile shows only when that app is installed and takes the file, a photo hides Shorts, Gallery opens the already saved file, and each app decides where the file lands (Instagram offers its own Feed, Reels or Stories choice). Plain Android share intents, no SDKs or keys, nothing uploaded by Memix (P5-05; owner decision 1A and spec decisions 7A to 9A, delegated, 12 Dec 2026; the Shorts tile is relabelled "YouTube" if it doesn't land in Shorts). Files also save to a "Memix" album. Before P5-05 the Exported screen had one Share button (owner, 21 Oct 2026).
 
 Direct sharing uses Android share intents aimed at each app. TikTok's own share SDK can come later if intents prove too limited.
 
@@ -173,8 +173,8 @@ v1 earns from AdMob ads only. There are no subscriptions or in-app purchases, an
 
 | Ad | Where | Rule |
 | --- | --- | --- |
-| Rewarded | Export sheet, "Remove watermark" | User-initiated; one completed ad removes the watermark from that one export |
-| Interstitial | After an export finishes | At most 1 per 3 exports (photo and video counted together); never before the user's first export; never inside an editor or during export |
+| Rewarded | Export sheet, "Remove watermark" | User-initiated; one completed ad removes the watermark from the next successful export (a failed, cancelled or stopped export keeps the reward; a photo Save or Copy spends it; held in memory, so closing Memix loses it; P5-02, PM 14 Dec 2026) |
+| Interstitial | After an export finishes | At most 1 per 3 exports (photo and video counted together); never before the user's first export; never inside an editor or during export; never right after an export that used a rewarded ad, which still counts toward the cap (P5-02, PM 14 Dec 2026) |
 | Banner / native | None | Not used in v1 |
 
 - The interstitial frequency is set in Firebase Remote Config, so it can change without an app update.
@@ -194,6 +194,7 @@ Only content with a recorded license enters the catalog. Platforms fingerprint a
 | Our own recordings and recreations |  |
 | Packs licensed in writing |  |
 
+- **Sound intake rule (owner, 11 Nov 2026):** the sound intake script (P3-12a) accepts only three sources: CC0 or public domain, CC-BY with an in-app credit, and our own or recreated sounds. A license that bars standalone redistribution (for example "free to use in videos" terms) does not qualify, because a catalog sound is a file the app redistributes on its own. The owner approves the rule once and reviews a table of about 50 sounds per batch (title, source URL, license, proof, credit); the script refuses any row with a missing field. The other rows of the table above (royalty-free for apps, packs licensed in writing) need the owner's separate approval before a sound of that kind is loaded. Applies to P3-12a and P3-12b.
 - **Every catalog item records:** source URL, license type, license proof (link or screenshot), credit text, who added it, and when.
 - **Takedowns:** a Report button in the app plus a support email. Setting `is_active = false` in the CMS hides the item on the next catalog refresh. Each request is logged, with a 72-hour response target.
 - **User imports:** stay on the user's phone, are never uploaded, and need no moderation.
@@ -204,7 +205,7 @@ This isn't legal advice. A one-hour review with an IP lawyer before launch is re
 
 ## Platform, performance and quality
 
-Android 10 and up ships first. iOS 17 and up follows from the same codebase; iOS 17 is the floor because photo background removal needs it.
+Android 10 and up ships first. iOS 17 and up follows from the same codebase; iOS 17 is the floor because photo background removal needs it. **iOS ships for iPhone only, in portrait** (iPad runs the iPhone app in compatibility mode; scope decision taken as recommended under the owner's 17 Dec standing instruction, P7 iOS adaptations note).
 
 | Target | Value |
 | --- | --- |
@@ -229,22 +230,27 @@ The north-star metric is **DAU, with a target of 5,000 by month 3 after the Andr
 
 | Event | Fires when | Parameters |
 | --- | --- | --- |
-| `onboarding_complete` | Language and region confirmed | language, region |
-| `project_create` | A project starts | editor (video, photo), source (blank, template, gallery); `gallery` for picked media, `blank` only for the photo editor's blank layout. Duplicating a draft doesn't fire it (PM, 20 Oct 2026) |
-| `template_open` | A template opens | template\_id, type |
-| `sound_preview` | A sound plays in the library | sound\_id, tab |
-| `sound_add` | A sound lands on a timeline | sound\_id, tab, editor |
-| `tool_use` | A tool is applied | editor, tool; font (font id: anton, poppins, baloo2, kalam, rozha) when tool is add_text or text_font; filter (filter id) when tool is filter (P2-04, owner's delegation 2 Nov 2026); tool `make_video` is sent by the photo editor when Make it a video meme starts (P2-10, PM 9 Nov 2026; other tool ids live in `EditorTool` and `docs/pm/decision-log.md`); value when tool is a canvas tool (owner, 21 Oct 2026): `canvas_ratio` → 9:16, 1:1, 4:5, 3:4, 16:9 or custom (never the custom numbers), `canvas_fit` → fit or fill, `canvas_background` → blur, color or image (never the color itself or anything about the picture; Remove sends `color`; `image` comes with P2-12, PM clarification 27 Oct 2026) |
-| `bg_remove` | Background removal finishes | editor, success, duration\_ms |
-| `export_start` | The user starts an export (Export video in the export sheet, PM 20 Oct 2026) | editor, format, resolution, fps, length\_s; for a photo: editor, format (png, jpg), resolution (shorter side), action (save, copy), quality (jpg only) (P2-08, delegation 5 Nov 2026) |
-| `export_complete` | The file is saved | editor, format, time\_ms, size\_mb |
+| `onboarding_complete` | Language and region confirmed: the first confirm of the Region sheet at first launch (P3-11, owner 11 Nov 2026) | language, region |
+| `project_create` | A project starts | editor (video, photo), source (blank, template, gallery); `gallery` for picked media, `blank` only for the photo editor's blank layout. Duplicating a draft doesn't fire it (PM, 20 Oct 2026); template_id (the catalog id) when source is template (P4-05, PM 18 Nov 2026) |
+| `template_open` | A template opens (a card tap opens the Template screen, P4-05) | template\_id, type (`video_preset`, `video_overlay`, `video_cutout`, `photo_format`, `photo_template`) |
+| `sound_preview` | A sound plays in the library | sound\_id (the constant `my_sound` for an imported sound), tab (`trending`, `local`, `global`, `favorites`, `recent`, `my_sounds`, `search`, `home`) |
+| `sound_add` | A sound lands on a timeline | sound\_id (the constant `my_sound` for an imported sound), tab (same values as `sound_preview`; `home` from P3-14's Home row), editor |
+| `tool_use` | A tool is applied | editor, tool; font (font id: anton, poppins, baloo2, kalam, rozha) when tool is add_text or text_font; filter (filter id) when tool is filter (P2-04, owner's delegation 2 Nov 2026); tool `make_video` is sent by the photo editor when Make it a video meme starts (P2-10, PM 9 Nov 2026; other tool ids live in `EditorTool` and `docs/pm/decision-log.md`, for example `delete_sticker`, `make_pack`, `add_to_whatsapp`, `add_cell_photo`, `censor_*`, `format_*`; the full list is in `docs/qa/phase-5/analytics-audit.md`, PM 13 Dec 2026); value when tool is a canvas tool (owner, 21 Oct 2026): `canvas_ratio` → 9:16, 1:1, 4:5, 3:4, 16:9 or custom (never the custom numbers), `canvas_fit` → fit or fill, `canvas_background` → blur, color or image (never the color itself or anything about the picture; Remove sends `color`; `image` comes with P2-12, PM clarification 27 Oct 2026); audio tools (P3-08, P3-09; PM 11 Nov 2026, owner's delegation): `voiceover` (once per take that lands), `audio_fade_in`, `audio_fade_out`, `audio_pitch`, `audio_speed`, `audio_bass`, `audio_distortion`, `audio_echo`, `audio_echo_length`, `audio_voice` with value = the preset id (`chipmunk`, `giant`, `robot`, `megaphone`, `cave`, `none`), `audio_reset` (one event per Reset); video overlay tools (P4-01b, PM 17 Nov 2026, owner's delegation; `editor: "video"`, once per committed undo step, never while dragging, no `value`): `add_overlay` (once per pick that lands), `transform_overlay` (a stage gesture releases), `position_overlay` (one Position panel step), `overlay_opacity` (slider released), `overlay_order` (Bring forward or Send back); clip framing tools (P4-16, same rules): `crop_clip`, `rotate_clip`, `flip_clip` (the Crop screen's Done, once for each part that changed; an overlay's Crop uses the same ids), `clip_fill`, `clip_fit` (Fill or Fit on one clip; the Canvas panel keeps `canvas_fit`), `transform_clip` (a stage gesture on a main clip), `position_clip` (one Position step), `reset_position_clip`; text (P4-11): `text_look` with value = the look id, `text_animation` with value = the animation id or `in_none`, `out_none`, `loop_none`, `text_animation_length` (value `in` or `out`), `text_animation_speed` (value `slow`, `normal` or `fast`), `text_animation_clear`; stickers in video (P4-12): `add_sticker` gains value `mine`, `pack` or `file` and `pack_id` when `pack`, `replace_sticker`, `transform_sticker`, `position_sticker`, `sticker_opacity`; background removal in video (P4-13): `remove_bg`, `cutout_adjust` (value `softness`, `edge_size` or `steady`), `cutout_brush`, `clear_cutout`; shortcuts (P4-14): `sound_zoom`, `quick_caption` (value `both`, `top` or `bottom`, plus font), `beat_marker` (value `tap` or `paused`, plus count), `beat_remove`, `beat_clear` (PM 18 Nov 2026, owner's delegation); green screen (P4-04): `green_screen` (keying turned on, a swatch or pick, a slider release), `green_screen_off`; keyframes (P4-02b): `keyframe_add`, `keyframe_remove`, `keyframe_move`, `keyframe_easing`, `keyframe_clear`; masks and blend (P4-03): `mask` with value = `none`, `rectangle`, `circle`, `linear` or `mirror`, `mask_adjust`, `blend` with value = the mode id (PM 17 Nov 2026, owner's delegation; the key color is never sent); effects (P4-06): `effect_add` and `effect_change` with value = the effect id, `effect_intensity`, `effect_delete`; transitions (P4-08): `transition` with value = the transition id, `transition_remove`, `transition_duration`; speed (P4-09): `speed` with value = the rounded multiplier, `speed_sound` with value `keep` or `mute`, `speed_curve` with value = the preset id or `custom`, `speed_reset`; `reverse` with value `on` or `off`, `freeze_frame` (P4-10; PM 17 Nov 2026, owner's delegation) |
+| `bg_remove` | Background removal finishes | editor (photo or video), success, duration\_ms; for video only, on failure, reason (`cancelled`, `no_person`, `unavailable`, `offline`, `memory`, `storage`, `thermal`); for video clip\_s (whole seconds of source; PM 18 Nov 2026, P4-13) |
+| `save_sticker` | A photo cut-out is saved to My stickers (P2-07, PM 5 Nov 2026; added to this table 13 Dec 2026) | editor |
+| `export_start` | The user starts an export (Export video in the export sheet, PM 20 Oct 2026) | editor, format, resolution, fps, length\_s; for a photo: editor, format (png, jpg), resolution (shorter side), action (save, copy), quality (jpg only) (P2-08, delegation 5 Nov 2026); a photo GIF (P4-12b, PM 18 Nov 2026): editor photo, format `gif`, resolution (480 or 720), length\_s |
+| `export_complete` | The file is saved | editor, format, time\_ms, size\_mb (a photo GIF, P4-12b: format `gif`, resolution 480 or 720, length\_s) |
+| `sticker_import` | A sticker file import ends (P4-12a, PM 18 Nov 2026) | success, format (`gif`, `webp`, `png`), reason on failure (`unsupported`, `too_big`, `too_long`, `unreadable`, `storage`); never a file name or path |
 | `export_fail` | Export errors | editor, error\_code |
 | `export_cancel` | The user cancels a running export (owner, 21 Oct 2026) | editor, progress (percent done, 0–100) |
 | `watermark_removed` | A rewarded ad completes | editor |
-| `share_target` | A share target is chosen | target |
-| `sound_report` | A sound is reported | sound\_id |
+| `share_target` | A share target opens with the file (logged only when the launch works; P5-05, PM 15 Dec 2026) | target (`tiktok`, `instagram`, `whatsapp`, `youtube_shorts`, `gallery`, `more`; the sticker pack screen sends `whatsapp`) |
+| `sound_report` | A sound is reported (once, on a successful insert) | sound\_id, reason (`rights`, `offensive`, `broken`, `other`; never the note) (PM, 11 Nov 2026) |
+| `region_change` | The Region sheet is saved with a different language or region after first launch (P3-11, PM 11 Nov 2026, owner's delegation); not for opening it | language, region |
+| `sound_import` | An import from My sounds finishes (P3-07, PM 11 Nov 2026, owner's delegation) | source (`file`, `video`), success, reason (failure only: `unsupported`, `no_audio`, `too_long`, `unreadable`, `denied`, `storage`); never a file name, path, length or size |
+| `sound_search` | A sound search completes, after the 300 ms pause and for two characters or more | results (count), offline (true when it searched saved sounds only); never the query text (PM, 11 Nov 2026) |
 
-Events carry no personal data, and analytics follow the user's consent choice.
+Events carry no personal data, and analytics follow the user's consent choice (P5-04, owner decision 3A applied 12 Dec 2026): outside the EEA, UK and Switzerland they are on by default and the About sheet's switch turns them off; inside those regions they start only after consent (TCF purposes 1, 8 and 10); a US-state privacy message follows the switch; nothing is queued before the answer, and `onboarding_complete` is held until collection is on and dropped on a decline.
 
 ## Legal, store compliance and listing
 

@@ -3,15 +3,18 @@ package app.memix.feature.videoeditor
 import androidx.lifecycle.viewModelScope
 import app.memix.core.designsystem.MemixMotion
 import app.memix.core.domain.AppError
+import app.memix.core.domain.sticker.StickerSheetUseCases
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.drafts.UpdateDraftThumbnailUseCase
 import app.memix.core.domain.media.ImportMediaUseCase
+import app.memix.core.domain.EditorTool
 import app.memix.core.domain.project.MediaPlace
 import app.memix.core.domain.photo.VideoMemeNoteUseCase
 import app.memix.core.domain.project.OpenVideoDraftUseCase
 import app.memix.core.domain.project.ProjectEditSession
 import app.memix.core.domain.project.ProjectEditState
 import app.memix.core.domain.project.StartEditSessionUseCase
+import app.memix.core.domain.project.TransitionSettling
 import app.memix.core.domain.project.TrimEdge
 import app.memix.core.domain.project.backgroundImage
 import app.memix.core.domain.project.backgroundShows
@@ -19,11 +22,18 @@ import app.memix.core.domain.project.canDelete
 import app.memix.core.domain.project.canSplit
 import app.memix.core.domain.project.deleteItem
 import app.memix.core.domain.project.duplicateItem
+import app.memix.core.domain.project.effectItem
+import app.memix.core.domain.project.EffectRefusal
 import app.memix.core.domain.project.hasNoClips
+import app.memix.core.domain.project.pictureClip
+import app.memix.core.domain.project.mainClip
+import app.memix.core.domain.project.hasKeyframes
 import app.memix.core.domain.project.hasOriginalAudio
 import app.memix.core.domain.project.isOriginalMuted
 import app.memix.core.domain.project.mainClipIds
 import app.memix.core.domain.project.moveMainClip
+import app.memix.core.domain.project.overlayClip
+import app.memix.core.domain.project.stickerItem
 import app.memix.core.domain.project.reorderMainClips
 import app.memix.core.domain.project.sharedClipsFit
 import app.memix.core.domain.project.splitItem
@@ -36,14 +46,21 @@ import app.memix.core.domain.video.PreviewPlayback
 import app.memix.core.domain.video.PreviewSession
 import app.memix.core.domain.video.PreviewStatus
 import app.memix.core.domain.video.StartPreviewUseCase
+import app.memix.core.domain.video.ReadClipFrameUseCase
+import app.memix.core.domain.video.ReadFreezePictureUseCase
+import app.memix.core.domain.video.ReadWaveformUseCase
 import app.memix.core.domain.video.StartThumbnailsUseCase
 import app.memix.core.model.project.CanvasBackground
+import app.memix.core.model.project.ItemLook
 import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.RatioTerms
+import app.memix.core.model.project.SpeedCatalog
+import app.memix.core.model.project.pictureChangeAtEnd
+import app.memix.core.model.project.pictureTakenFromStart
 import app.memix.core.model.project.TextItem
 import app.memix.core.model.project.TrackKind
 import app.memix.core.model.project.size
@@ -54,6 +71,7 @@ import app.memix.feature.mediaimport.ImportIntent
 import app.memix.feature.mediaimport.ImportWording
 import app.memix.feature.videoeditor.timeline.ItemName
 import app.memix.feature.videoeditor.timeline.TimelineThumbnails
+import app.memix.feature.videoeditor.timeline.TimelineWaveforms
 import app.memix.feature.videoeditor.timeline.TrimRanges
 import app.memix.feature.videoeditor.timeline.nameOf
 import app.memix.feature.videoeditor.timeline.timelineUiOf
@@ -70,6 +88,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /**
  * The video editor (specs docs/ux/specs/P1-04-editor-and-preview.md, P1-05-timeline.md and
@@ -88,7 +108,7 @@ import kotlinx.coroutines.launch
  *
  * Tool areas live in helpers that reach the editor through one [EditorHost]: meme sounds ([EditorSoundTools]), the
  * Volume panel ([VolumePanelControl]), Move ([MoveControl]), original audio ([OriginalAudioControl]) and captions
- * ([CaptionControl], measured with [captionRendering]), the Canvas panel ([CanvasPanelControl]) and the Export sheet
+ * ([CaptionControl], measured with [captionRendering]), overlays ([OverlayControl]), the Canvas panel ([CanvasPanelControl]) and the Export sheet
  * ([ExportSheetControl]); Add media and Replace copy through [importMedia]
  * ([EditorMediaImport]).
  */
@@ -98,9 +118,15 @@ class VideoEditorViewModel(
     private val startEditSession: StartEditSessionUseCase,
     private val startPreview: StartPreviewUseCase,
     private val startThumbnails: StartThumbnailsUseCase,
+    private val readWaveform: ReadWaveformUseCase,
+    readFreezePicture: ReadFreezePictureUseCase,
+    readClipFrame: ReadClipFrameUseCase,
     private val sounds: EditorSounds,
+    voiceover: EditorVoiceover,
     private val captionRendering: EditorCaptionRendering,
     private val export: EditorExport,
+    cutOutUseCases: EditorCutOut,
+    stickerUseCases: StickerSheetUseCases,
     importMedia: ImportMediaUseCase,
     private val updateDraftThumbnail: UpdateDraftThumbnailUseCase,
     private val videoMemeNote: VideoMemeNoteUseCase,
@@ -114,7 +140,10 @@ class VideoEditorViewModel(
     private var shownProject: Project? = null
     private var saveFailure: AppError? = null
     private var bannerDismissed = false
-    private var missingMediaShown = false
+    private val missingMediaNotice = MissingMediaNotice()
+    private val skippedOverlayNotice = SkippedOverlayNotice()
+    // A pick for an overlay that landed one; without it the pick's end sends focus back to the Overlay tool.
+    private var overlayLanded = false
     private var backgroundMissingShown = false
     // The background picture's file that couldn't be read, so a replaced picture isn't called missing.
     private var missingBackgroundPath: String? = null
@@ -135,9 +164,27 @@ class VideoEditorViewModel(
     private val host = Host()
     private val soundTools = EditorSoundTools(sounds, host)
     private val volumePanel = VolumePanelControl(host)
+    private val audioEffects = AudioEffectsControl(host)
     private val move = MoveControl(host)
     private val originalAudio = OriginalAudioControl(host)
+    private val voiceoverControl = VoiceoverControl(host, projectId, voiceover)
     private val captions = CaptionControl(host)
+    private val overlays = OverlayControl(host)
+    private val stickers = StickerControl(host)
+    private val stickerSheet = StickerSheetControl(host, projectId, stickerUseCases)
+    private val keyframes = KeyframeControl(host)
+    private val beats = BeatControl(host)
+    private val greenScreen = GreenScreenControl(host, startThumbnails, decodeDispatcher)
+    private val cutOut = CutOutControl(host, cutOutUseCases)
+    private val masks = MaskControl(host)
+    private val looks = LookControl(host, startThumbnails, decodeDispatcher)
+    private val effects = EffectControl(host, startThumbnails, decodeDispatcher)
+    private val transitions = TransitionControl(host, startThumbnails, decodeDispatcher)
+    private val speed = SpeedControl(host)
+    private val textAnimation = TextAnimationControl(host, captions, startThumbnails, decodeDispatcher)
+    private val reverse = ReverseControl(host)
+    private val freeze = FreezeControl(host, readFreezePicture)
+    private val clipFrame = ClipFrameControl(host, readClipFrame, decodeDispatcher)
     private val canvasPanel = CanvasPanelControl(host) { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
     private val exportSheet = ExportSheetControl(host, export)
     // The canvas size of the picture on screen, as the preview last reported it.
@@ -145,10 +192,25 @@ class VideoEditorViewModel(
 
     init {
         updateState { it.copy(mediaImport = mediaImport.ui, captionMeasure = EditorCaptionMeasure(captionRendering.measure)) }
+        // First, so a tap-along run still in progress logs its event before anything is torn down.
+        addCloseable(AutoCloseable { beats.endRun() })
         addCloseable(AutoCloseable { preview?.close() })
-        addCloseable(soundTools)
+        addCloseable(AutoCloseable { voiceoverControl.release() })
+        addCloseable(AutoCloseable { exportSheet.release() })
+        addCloseable(greenScreen)
+        addCloseable(cutOut)
+        addCloseable(looks)
+        addCloseable(effects)
+        addCloseable(transitions)
+        addCloseable(textAnimation)
+        viewModelScope.launch { state.map { it.lookPanel == null }.distinctUntilChanged().collect { gone -> if (gone) looks.release() } }
+        // However the Remove background panel closes (Done, back, a selection that moved), the stage shows the whole composition again.
+        viewModelScope.launch { state.map { it.cutOutPanel == null }.distinctUntilChanged().collect { gone -> if (gone) preview?.showOnlyClip(null) } }
+        // The selected main clip is built movable, so its first drag on the stage is drawn live (P4-16).
+        viewModelScope.launch { state.map { it.selectedMainClipId() }.distinctUntilChanged().collect { preview?.armClipFraming(it) } }
         viewModelScope.launch { loadStarterSounds() }
         viewModelScope.launch { export.export.state.collect(::showExportEnded) }
+        viewModelScope.launch { export.watermark.state.collect { row -> updateState { it.copy(watermarkAd = row) } } }
         viewModelScope.launch {
             when (val opened = openVideoDraft(projectId)) {
                 is Outcome.Success -> startEditing(opened.value)
@@ -160,10 +222,13 @@ class VideoEditorViewModel(
     }
 
     override fun onIntent(intent: VideoEditorIntent) {
+        // While a take records, what would change the project explains instead of acting (spec P3-08 → What recording does).
+        if (voiceoverControl.isRecording && intent.waitsForStop()) return showToast(ToastMessage.Explain(Explanation.VOICEOVER_STOP_FIRST))
         when (intent) {
             VideoEditorIntent.PlayPause -> togglePlayback()
-            VideoEditorIntent.Undo -> undo()
-            VideoEditorIntent.Redo -> redo()
+            // Undo and Redo wait while a finger is down on the stage's mask (spec P4-03b → Gestures).
+            VideoEditorIntent.Undo -> if (!masks.fingerDown) undo()
+            VideoEditorIntent.Redo -> if (!masks.fingerDown) redo()
             VideoEditorIntent.Close -> requestClose()
             VideoEditorIntent.LeaveAnyway -> updateState { it.copy(unsavedSheetOpen = false, isClosing = true) }
             VideoEditorIntent.StayInEditor -> updateState { it.copy(unsavedSheetOpen = false) }
@@ -175,6 +240,7 @@ class VideoEditorViewModel(
             VideoEditorIntent.RetryPreview -> retryPreview()
             is VideoEditorIntent.ToastTimedOut -> updateState { if (it.toast?.id == intent.id) it.copy(toast = null) else it }
             VideoEditorIntent.AppStarted -> {
+                voiceoverControl.appStarted()
                 retryFailedSave()
                 exportSheet.recheckSpace()
             }
@@ -186,7 +252,12 @@ class VideoEditorViewModel(
             is VideoEditorIntent.ScrubEnded -> endScrubbing(intent.positionUs)
             is VideoEditorIntent.SeekTo -> seekTo(intent.positionUs)
             is VideoEditorIntent.SelectItem -> selectItem(intent.itemId)
-            VideoEditorIntent.ClearSelection -> updateState { it.withSelection(null, null) }
+            VideoEditorIntent.ClearSelection -> {
+                overlays.cancelHeldArrow()
+                stickers.cancelHeldArrow()
+                clipFrame.cancelHeldArrow()
+                updateState { it.withSelection(null, null) }
+            }
             VideoEditorIntent.Back -> goBack()
             VideoEditorIntent.EditTool -> selectClipUnderPlayhead()
             VideoEditorIntent.SplitSelected -> splitSelected()
@@ -213,6 +284,9 @@ class VideoEditorViewModel(
                 noteWaitsForSheet = true
                 soundTools.openSheet(FocusTarget.MEME_SOUNDS_TOOL)
             }
+            VideoEditorIntent.ArrivedFromTemplate -> showToast(ToastMessage.Explain(Explanation.TEMPLATE_HINT))
+            VideoEditorIntent.ArrivedWithSound -> soundTools.showStartingSound()
+            VideoEditorIntent.ArrivedWithoutSound -> showToast(ToastMessage.Explain(Explanation.SOUND_MISSING))
             VideoEditorIntent.CloseSoundsSheet -> {
                 soundTools.dismissSheet()
                 showVideoMemeNoteOnce()
@@ -221,15 +295,44 @@ class VideoEditorViewModel(
                 updateState { it.copy(videoMemeNote = false) }
                 viewModelScope.launch { videoMemeNote.dismissed() }
             }
-            is VideoEditorIntent.ToggleSoundPreview -> soundTools.togglePreview(intent.soundId)
+            VideoEditorIntent.SoundUnplayable -> showToast(ToastMessage.Explain(Explanation.SOUND_UNREADABLE))
+            VideoEditorIntent.ToggleSoundZoom -> soundTools.toggleZoom()
             is VideoEditorIntent.AddSound -> {
-                soundTools.add(intent.soundId)
+                soundTools.add(intent.sound)
                 showVideoMemeNoteOnce()
             }
+            VideoEditorIntent.KeyframesTool -> keyframes.open()
+            VideoEditorIntent.CloseKeyframeBar -> keyframes.close()
+            VideoEditorIntent.KeyframePrevious -> keyframes.previous()
+            VideoEditorIntent.KeyframeNext -> keyframes.next()
+            VideoEditorIntent.KeyframeToggle -> keyframes.toggle()
+            VideoEditorIntent.KeyframeEasingTool -> keyframes.openEasing()
+            VideoEditorIntent.CloseEasingPanel -> keyframes.closeEasing()
+            is VideoEditorIntent.KeyframeEasingChosen -> keyframes.chooseEasing(intent.easing)
+            VideoEditorIntent.KeyframeMoveHere -> keyframes.moveHere()
+            VideoEditorIntent.KeyframeClear -> keyframes.clear()
+            is VideoEditorIntent.KeyframeSelected -> keyframes.select(intent.timeUs)
+            is VideoEditorIntent.KeyframeMoved -> keyframes.moved(intent.fromUs, intent.toUs)
+            is VideoEditorIntent.KeyframeRemoveAt -> keyframes.removeAt(intent.timeUs)
+            is VideoEditorIntent.KeyframeEasingAt -> keyframes.openEasingAt(intent.timeUs)
             VideoEditorIntent.VolumeTool -> volumePanel.open()
             is VideoEditorIntent.VolumeChanged -> volumePanel.change(intent.volume)
             VideoEditorIntent.VolumeReleased -> volumePanel.commit()
             VideoEditorIntent.CloseVolumePanel -> volumePanel.close()
+            VideoEditorIntent.AudioEffectsTool -> audioEffects.open()
+            VideoEditorIntent.CloseAudioEffects -> audioEffects.close()
+            is VideoEditorIntent.AudioEffectsTabSelected -> audioEffects.selectTab(intent.tab)
+            is VideoEditorIntent.AudioEffectChanged -> audioEffects.change(intent.part, intent.value)
+            is VideoEditorIntent.AudioEffectReleased -> audioEffects.release(intent.part)
+            is VideoEditorIntent.AudioVoiceSelected -> audioEffects.selectVoice(intent.preset)
+            is VideoEditorIntent.AudioEchoLengthSelected -> audioEffects.selectEchoLength(intent.length)
+            VideoEditorIntent.ResetAudioEffects -> audioEffects.reset()
+            VideoEditorIntent.VoiceoverTool -> voiceoverControl.open()
+            is VideoEditorIntent.VoiceoverRecord -> voiceoverControl.record(intent.microphoneGranted)
+            VideoEditorIntent.VoiceoverStop -> voiceoverControl.stop()
+            VideoEditorIntent.CloseVoiceoverPanel -> voiceoverControl.close()
+            is VideoEditorIntent.MicrophoneAnswered -> voiceoverControl.microphoneAnswered(intent.granted)
+            is VideoEditorIntent.MicrophoneChecked -> voiceoverControl.microphoneChecked(intent.granted)
             VideoEditorIntent.MoveHereSelected -> move.moveSelectedToPlayhead()
             is VideoEditorIntent.MoveStarted -> move.start(intent.itemId)
             is VideoEditorIntent.MoveEnded -> move.end(intent.itemId, intent.startUs, intent.lane)
@@ -237,7 +340,7 @@ class VideoEditorViewModel(
             // The tool adds after the clip under the playhead; the tile at the end appends (spec P1-06 → Add media).
             VideoEditorIntent.AddMediaTool -> requestPick(MediaPickRequest.Add(MediaPlace.AfterClipAt(currentPositionUs())))
             VideoEditorIntent.AddMediaTile -> requestPick(MediaPickRequest.Add(MediaPlace.End))
-            VideoEditorIntent.ReplaceSelected -> state.value.selectedItemId?.let { requestPick(MediaPickRequest.Replace(it)) }
+            VideoEditorIntent.ReplaceSelected -> state.value.selectedItemId?.let { if (stickers.selectedSticker() != null) stickerSheet.open(replacing = it) else requestPick(MediaPickRequest.Replace(it)) }
             VideoEditorIntent.PickerOpened -> updateState { it.copy(mediaPicker = null) }
             VideoEditorIntent.PickerUnavailable -> pickerUnavailable()
             is VideoEditorIntent.MediaPicked -> onMediaPicked(intent.request, intent.items)
@@ -246,6 +349,16 @@ class VideoEditorViewModel(
             VideoEditorIntent.ToggleOriginalAudio -> originalAudio.toggleMute()
             is VideoEditorIntent.DetachAudioSelected -> originalAudio.detachSelected(intent.fileMissing)
             VideoEditorIntent.TextTool -> captions.startNew()
+            VideoEditorIntent.QuickCaptionTool -> captions.startQuick()
+            VideoEditorIntent.BeatsTool -> beats.open()
+            VideoEditorIntent.CloseBeatBar -> beats.close()
+            VideoEditorIntent.BeatTap, VideoEditorIntent.BeatAddHere -> beats.tap()
+            VideoEditorIntent.BeatPrevious -> beats.previous()
+            VideoEditorIntent.BeatNext -> beats.next()
+            VideoEditorIntent.BeatRemove -> beats.remove()
+            VideoEditorIntent.BeatClear -> beats.clearAll()
+            is VideoEditorIntent.BeatSelect -> beats.select(intent.timeUs)
+            VideoEditorIntent.TextEntryNext -> captions.advanceQuick()
             VideoEditorIntent.EditTextSelected -> captions.editSelected()
             is VideoEditorIntent.TextEntryChanged -> captions.changeEntry(intent.text)
             VideoEditorIntent.TextEntryDone -> captions.commitEntry()
@@ -256,12 +369,145 @@ class VideoEditorViewModel(
             is VideoEditorIntent.SetCaptionOutline -> captions.setOutline(intent.argb)
             is VideoEditorIntent.SetCaptionShadow -> captions.setShadow(intent.shadow)
             is VideoEditorIntent.SetCaptionBox -> captions.setBox(intent.box)
-            is VideoEditorIntent.PositionStepped -> captions.step(intent.step, intent.repeats)
-            is VideoEditorIntent.PositionStepHeld -> captions.stepHeld(intent.step, intent.repeats)
+            // One Position panel for captions and overlays: the selection says whose.
+            is VideoEditorIntent.PositionStepped -> when {
+                overlays.selectedOverlay() != null -> overlays.step(intent.step, intent.repeats)
+                stickers.selectedSticker() != null -> stickers.step(intent.step, intent.repeats)
+                state.value.clipPosition != null -> clipFrame.step(intent.step, intent.repeats)
+                else -> captions.step(intent.step, intent.repeats)
+            }
+            is VideoEditorIntent.PositionStepHeld -> when {
+                overlays.selectedOverlay() != null -> overlays.stepHeld(intent.step, intent.repeats)
+                stickers.selectedSticker() != null -> stickers.stepHeld(intent.step, intent.repeats)
+                state.value.clipPosition != null -> clipFrame.stepHeld(intent.step, intent.repeats)
+                else -> captions.stepHeld(intent.step, intent.repeats)
+            }
             is VideoEditorIntent.CaptionTapped -> captions.tap(intent.itemId)
             is VideoEditorIntent.CaptionGestureStarted -> captions.startGesture(intent.itemId)
             is VideoEditorIntent.CaptionGestureEnded -> captions.endGesture(intent.itemId, intent.transform)
-            VideoEditorIntent.CaptionGestureCancelled -> captions.cancelGesture()
+            VideoEditorIntent.StageGestureCancelled -> {
+                captions.cancelGesture()
+                stickers.cancelGesture()
+                overlays.cancelGesture()
+                clipFrame.cancelGesture()
+            }
+            VideoEditorIntent.CropTool -> clipFrame.openCrop()
+            is VideoEditorIntent.CropDone -> clipFrame.cropDone(intent.edit)
+            VideoEditorIntent.CropClosed -> clipFrame.cropClosed()
+            VideoEditorIntent.FillFitTool -> clipFrame.toggleFit()
+            VideoEditorIntent.ClipPositionTool -> clipFrame.openPosition()
+            VideoEditorIntent.CloseClipPosition -> clipFrame.closePosition()
+            VideoEditorIntent.ClipPositionReset -> clipFrame.reset()
+            VideoEditorIntent.ClipTapped -> togglePlayback()
+            is VideoEditorIntent.ClipGestureStarted -> clipFrame.startGesture(intent.itemId)
+            is VideoEditorIntent.ClipGestureMoved -> clipFrame.gestureMoved(intent.itemId, intent.transform)
+            is VideoEditorIntent.ClipGestureEnded -> clipFrame.endGesture(intent.itemId, intent.transform)
+            VideoEditorIntent.AddOverlayTool -> requestPick(MediaPickRequest.Overlay(currentPositionUs()))
+            is VideoEditorIntent.OverlayTapped -> tapOverlay(intent.itemId)
+            is VideoEditorIntent.OverlayGestureStarted -> overlays.startGesture(intent.itemId)
+            is VideoEditorIntent.OverlayGestureEnded -> overlays.endGesture(intent.itemId, intent.transform)
+            VideoEditorIntent.CutOutTool -> cutOut.open()
+            VideoEditorIntent.CutOutMainTool -> cutOut.openFromMainBar()
+            VideoEditorIntent.CloseCutOut -> cutOut.closePanel()
+            VideoEditorIntent.RemoveCutOut -> cutOut.removeCutOut()
+            is VideoEditorIntent.CutOutViewSelected -> cutOut.selectView(intent.view)
+            VideoEditorIntent.CutOutRetry -> cutOut.retry()
+            VideoEditorIntent.CutOutCancel -> cutOut.cancel()
+            is VideoEditorIntent.CutOutTabSelected -> cutOut.selectTab(intent.tab)
+            is VideoEditorIntent.CutOutEdgeMoved -> cutOut.moveEdge(intent.edge, intent.value)
+            is VideoEditorIntent.CutOutEdgeReleased -> cutOut.releaseEdge(intent.edge)
+            is VideoEditorIntent.CutOutBrushMode -> cutOut.setBrushMode(intent.erasing)
+            is VideoEditorIntent.CutOutBrushSize -> cutOut.setBrushSize(intent.index)
+            is VideoEditorIntent.CutOutPath -> cutOut.addPath(intent.xs, intent.ys, intent.count)
+            VideoEditorIntent.GreenScreenTool -> greenScreen.open()
+            VideoEditorIntent.CloseGreenScreen -> greenScreen.closePanel()
+            VideoEditorIntent.GreenScreenOff -> greenScreen.turnOff()
+            is VideoEditorIntent.GreenScreenColor -> greenScreen.setColor(intent.argb)
+            is VideoEditorIntent.GreenScreenStrengthChanged -> greenScreen.strengthChanged(intent.strength)
+            is VideoEditorIntent.GreenScreenSoftnessChanged -> greenScreen.softnessChanged(intent.softness)
+            VideoEditorIntent.GreenScreenReleased -> greenScreen.released()
+            VideoEditorIntent.GreenScreenPickToggled -> greenScreen.togglePick()
+            is VideoEditorIntent.GreenScreenPickReleased -> greenScreen.pickReleased(intent.canvasFx, intent.canvasFy)
+            VideoEditorIntent.SpeedTool -> speed.open()
+            VideoEditorIntent.ReverseTool -> reverse.toggle()
+            VideoEditorIntent.FreezeFrameTool -> freeze.freeze()
+            VideoEditorIntent.SpeedMainTool -> speed.openFromMainBar()
+            VideoEditorIntent.CloseSpeed -> speed.closePanel()
+            is VideoEditorIntent.SpeedTilePicked -> speed.pickTile(intent.speed)
+            is VideoEditorIntent.SpeedChanged -> speed.changed(intent.speed)
+            VideoEditorIntent.SpeedReleased -> speed.released()
+            is VideoEditorIntent.SpeedSoundSelected -> speed.selectSound(intent.keep)
+            VideoEditorIntent.ResetSpeed -> speed.reset()
+            is VideoEditorIntent.SpeedTabSelected -> speed.selectTab(intent.tab)
+            is VideoEditorIntent.SpeedPresetPicked -> speed.pickPreset(intent.preset)
+            is VideoEditorIntent.SpeedCurveChanged -> speed.editCurve(intent.action)
+            VideoEditorIntent.LooksTool -> textAnimation.openLooks()
+            VideoEditorIntent.CloseLooksSheet -> textAnimation.closeLooks()
+            is VideoEditorIntent.LookPicked -> textAnimation.pickLook(intent.lookId)
+            VideoEditorIntent.AnimateTool -> textAnimation.openAnimate()
+            VideoEditorIntent.CloseAnimatePanel -> textAnimation.closeAnimate()
+            is VideoEditorIntent.AnimateTabSelected -> textAnimation.selectTab(intent.kind)
+            is VideoEditorIntent.AnimationPicked -> textAnimation.pick(intent.kind, intent.id)
+            is VideoEditorIntent.AnimationLengthChanged -> textAnimation.lengthChanged(intent.kind, intent.durationUs)
+            is VideoEditorIntent.AnimationLengthReleased -> textAnimation.lengthReleased(intent.kind)
+            is VideoEditorIntent.AnimationSpeedPicked -> textAnimation.speedPicked(intent.cycleUs)
+            VideoEditorIntent.ClearAnimations -> textAnimation.clear()
+            VideoEditorIntent.TransitionTool -> transitions.open()
+            VideoEditorIntent.CloseTransition -> transitions.closePanel()
+            is VideoEditorIntent.TransitionPicked -> transitions.pick(intent.id)
+            is VideoEditorIntent.TransitionDurationChanged -> transitions.durationChanged(intent.durationUs)
+            VideoEditorIntent.TransitionDurationReleased -> transitions.durationReleased()
+            VideoEditorIntent.EffectsTool -> effects.openSheet()
+            VideoEditorIntent.CloseEffectsSheet -> effects.closeSheet()
+            is VideoEditorIntent.EffectsTabSelected -> effects.selectTab(intent.tab)
+            is VideoEditorIntent.EffectPicked -> effects.pick(intent.effectId)
+            VideoEditorIntent.ChangeEffectTool -> effects.openChange()
+            VideoEditorIntent.IntensityTool -> effects.openPanel()
+            VideoEditorIntent.CloseIntensity -> effects.closePanel()
+            is VideoEditorIntent.EffectIntensityChanged -> effects.intensityChanged(intent.intensity)
+            VideoEditorIntent.EffectIntensityReleased -> effects.intensityReleased()
+            VideoEditorIntent.FiltersAllTool -> looks.openForAllClips()
+            VideoEditorIntent.FiltersTool -> looks.openForSelected()
+            VideoEditorIntent.CloseLook -> looks.closePanel()
+            is VideoEditorIntent.LookTabSelected -> looks.selectTab(intent.tab)
+            is VideoEditorIntent.LookFilterPicked -> looks.pickFilter(intent.id)
+            is VideoEditorIntent.LookIntensityChanged -> looks.intensityChanged(intent.intensity)
+            VideoEditorIntent.LookIntensityReleased -> looks.intensityReleased()
+            is VideoEditorIntent.LookAdjustChanged -> looks.adjustChanged(intent.part, intent.value)
+            is VideoEditorIntent.LookAdjustReleased -> looks.adjustReleased(intent.part)
+            VideoEditorIntent.LookReset -> looks.reset()
+            VideoEditorIntent.MaskTool -> masks.open()
+            VideoEditorIntent.CloseMask -> masks.close()
+            is VideoEditorIntent.MaskTabSelected -> masks.selectTab(intent.tab)
+            is VideoEditorIntent.MaskShapePicked -> masks.pickShape(intent.shape)
+            is VideoEditorIntent.MaskSoftnessChanged -> masks.softnessChanged(intent.softness)
+            is VideoEditorIntent.MaskCornersChanged -> masks.cornersChanged(intent.roundness)
+            VideoEditorIntent.MaskSliderReleased -> masks.sliderReleased()
+            is VideoEditorIntent.MaskInvertChanged -> masks.invertChanged(intent.invert)
+            is VideoEditorIntent.MaskStepped -> masks.step(intent.step, intent.repeats)
+            is VideoEditorIntent.MaskStepHeld -> masks.stepHeld(intent.step, intent.repeats)
+            VideoEditorIntent.MaskGestureStarted -> masks.gestureStarted()
+            is VideoEditorIntent.MaskGestureMoved -> masks.gestureMoved(intent.mask)
+            is VideoEditorIntent.MaskGestureEnded -> masks.gestureEnded(intent.mask)
+            // One Position, Opacity and Done for overlays and stickers: the selection says whose.
+            is VideoEditorIntent.OpenOverlayPanel -> if (stickers.selectedSticker() != null) stickers.openPanel(intent.panel) else overlays.openPanel(intent.panel)
+            VideoEditorIntent.CloseOverlayPanel -> if (stickers.selectedSticker() != null) stickers.closePanel() else overlays.closePanel()
+            is VideoEditorIntent.OverlayOpacityChanged -> if (stickers.selectedSticker() != null) stickers.opacityChanged(intent.opacity) else overlays.opacityChanged(intent.opacity)
+            VideoEditorIntent.OverlayOpacityReleased -> if (stickers.selectedSticker() != null) stickers.opacityReleased() else overlays.opacityReleased()
+            VideoEditorIntent.StickersTool -> stickerSheet.open(replacing = null)
+            VideoEditorIntent.CloseStickers -> stickerSheet.close()
+            is VideoEditorIntent.StickerTabSelected -> stickerSheet.selectTab(intent.tabId)
+            is VideoEditorIntent.StickerTilePicked -> stickerSheet.pick(intent.tile)
+            VideoEditorIntent.StickerImportTapped -> stickerSheet.importTapped()
+            is VideoEditorIntent.StickerFilePicked -> stickerSheet.filePicked(intent.origin)
+            VideoEditorIntent.StickerPickerUnavailable -> stickerSheet.pickerUnavailable()
+            is VideoEditorIntent.StickerTileDeleted -> stickerSheet.delete(intent.tile)
+            VideoEditorIntent.StickerDeleteUndone -> stickerSheet.undoDelete()
+            VideoEditorIntent.StickerPackRetry -> stickerSheet.retryPack()
+            is VideoEditorIntent.StickerTapped -> tapSticker(intent.itemId)
+            is VideoEditorIntent.StickerGestureStarted -> stickers.startGesture(intent.itemId)
+            is VideoEditorIntent.StickerGestureEnded -> stickers.endGesture(intent.itemId, intent.transform)
+            is VideoEditorIntent.OverlayOrder -> overlays.order(intent.forward)
             // Inert while typing (spec P2-03 → Typing; before P2-03 typing committed first and the panel opened).
             VideoEditorIntent.RatioPill -> if (state.value.textEntry == null) canvasPanel.togglePanel()
             VideoEditorIntent.CloseCanvasPanel -> canvasPanel.close()
@@ -273,7 +519,9 @@ class VideoEditorViewModel(
             VideoEditorIntent.PickBackgroundImage -> requestPick(MediaPickRequest.Background)
             VideoEditorIntent.RemoveBackgroundImage -> canvasPanel.removeBackgroundImage()
             is VideoEditorIntent.BackgroundImageUnreadable -> showUnreadableBackground(intent.path)
-            VideoEditorIntent.ExportTool -> {
+            VideoEditorIntent.ExportTool -> viewModelScope.launch {
+                // A background removal still working, or whose cache was lost, holds the export back: it explains instead of opening the sheet (spec P4-13 → Export while working).
+                if (cutOut.mustWaitBeforeExport()) return@launch showToast(ToastMessage.Explain(Explanation.EXPORT_CUTOUT_BUSY))
                 // Typing commits first, so the export has the words (spec P1-12 → Export from other editor states).
                 captions.commitEntry()
                 exportSheet.open()
@@ -282,6 +530,7 @@ class VideoEditorViewModel(
             is VideoEditorIntent.ExportResolutionTapped -> exportSheet.tapResolution(intent.index)
             is VideoEditorIntent.ExportFrameRateTapped -> exportSheet.tapFrameRate(intent.index)
             VideoEditorIntent.ExportVideo -> exportSheet.exportVideo()
+            VideoEditorIntent.RemoveWatermark -> exportSheet.removeWatermark()
             VideoEditorIntent.ExportScreenOpened -> updateState { it.copy(openExportScreen = false) }
         }
     }
@@ -293,10 +542,15 @@ class VideoEditorViewModel(
         addCloseable(AutoCloseable { currentProject()?.takeUnless { it.hasNoClips() }?.let { updateDraftThumbnail(it) } })
         editSession = session
         draftOpened.complete(session)
+        viewModelScope.launch { labelLibrarySounds(project) }
         exportSheet.warmUp(project)
         val thumbnails = TimelineThumbnails(startThumbnails(), viewModelScope, decodeDispatcher)
         addCloseable(thumbnails)
-        updateState { it.copy(canvas = canvasUiOf(project), thumbnails = thumbnails) }
+        val waveforms = TimelineWaveforms(readWaveform, viewModelScope)
+        addCloseable(waveforms)
+        val overlayFrames = OverlayFrames(startThumbnails(), viewModelScope, decodeDispatcher)
+        addCloseable(overlayFrames)
+        updateState { it.copy(canvas = canvasUiOf(project), thumbnails = thumbnails, waveforms = waveforms, overlayFrames = overlayFrames) }
         viewModelScope.launch { session.state.collect(::showEditState) }
         // Captions are measured with the bundled fonts once they've loaded; until then with the system font.
         viewModelScope.launch {
@@ -318,19 +572,52 @@ class VideoEditorViewModel(
         // Reorder mode can't outlive a change to the clips it's ordering (an undo pressed meanwhile): it closes unapplied.
         // The Volume panel closes when its item goes (an undo).
         val clipIds = project.mainClipIds().toSet()
+        val overlayUis = project.overlayUis()
         updateState {
             it.copy(
                 canvas = canvasUiOf(project),
                 pictureOutOfShape = isOutOfShape(shownCanvasSize, project),
                 lengthUs = project.videoLengthUs(),
                 timeline = timeline,
+                selectedBeatUs = it.selectedBeatUs?.takeIf { us -> us in project.beatMarkersUs },
                 reorder = it.reorder?.takeIf { reorder -> reorder.originalOrder.toSet() == clipIds },
                 volumePanel = it.volumePanel?.takeIf { panel -> timeline.item(panel.itemId) != null },
+                overlays = overlayUis,
+                stickers = project.stickerUis(),
+                overlayPanel = it.overlayPanel?.takeIf { panel -> timeline.item(panel.itemId) != null },
+                mainClips = project.mainClipUis(),
+                // Both close with their clip (an undo of its add, a delete); the Position panel follows its keyframes.
+                clipCrop = it.clipCrop?.takeIf { crop -> project.pictureClip(crop.itemId) != null },
+                clipPosition = it.clipPosition?.takeIf { panel -> project.mainClip(panel.itemId) != null }?.let { panel -> panel.copy(keyed = project.hasKeyframes(panel.itemId)) },
+                // Follows the project, so an undo shows in the sliders; closes with its key (Undo of the opening step, Turn off) or its clip.
+                greenScreen = greenScreen.syncedWith(it.greenScreen, project),
+                cutOutPanel = cutOut.syncedWith(it.cutOutPanel, project),
+                maskPanel = masks.syncedWith(it.maskPanel, project, overlayUis),
+                lookPanel = looks.syncedWith(it.lookPanel, project),
+                effectPanel = effects.syncedWith(it.effectPanel, project),
+                effectsSheet = effects.sheetSyncedWith(it.effectsSheet, project),
+                // Follows its cut through edits and undo; closes with its clip, or when the cut can no longer have one.
+                transitionPanel = transitions.syncedWith(it.transitionPanel, project),
+                // Follows its clip through edits and undo; closes with it.
+                speedPanel = speed.syncedWith(it.speedPanel, project),
+                // The caption's Animate panel and Looks sheet follow it through edits and undo; both close with it.
+                animatePanel = textAnimation.animateSyncedWith(it.animatePanel, project),
+                looksSheet = textAnimation.looksSyncedWith(it.looksSheet, project),
+                // The bar follows the keyframes through edits and undo; it closes with its item.
+                keyframeBar = it.keyframeBar?.let { bar -> project.keyframeBarOf(bar.itemId, bar) },
+                // Follows the project, so an undo shows in the sliders; closes with its sound.
+                audioEffects = audioEffects.syncedWith(it.audioEffects, project),
                 originalAudio = if (project.hasOriginalAudio()) OriginalAudioUi(muted = project.isOriginalMuted()) else null,
             ).withSelection(it.selectedItemId, project)
         }
         canvasPanel.onCanvasChanged(project.canvas)
+        cutOut.onProject(project)
+        textAnimation.onProjectShown()
+        overlays.dropStandInOf { itemId -> project.overlayClip(itemId) == null }
+        stickers.dropStandInOf { itemId -> project.stickerItem(itemId) == null }
         showCaptions(project)
+        // Peaks for the sounds on the timeline; each file is read once, off the main thread.
+        state.value.waveforms?.want(timeline.soundSources())
         if (project.hasNoClips()) {
             closePreview()
             updateState { it.copy(stage = StageContent.EMPTY, isPlaying = false) }
@@ -356,6 +643,7 @@ class VideoEditorViewModel(
     private fun openPreview(project: Project) {
         val session = startPreview(project)
         preview = session
+        session.armClipFraming(state.value.selectedMainClipId())
         updateState { it.copy(preview = EditorPreview(session), stage = StageContent.OPENING) }
         previewWatch = viewModelScope.launch { session.playback.collect(::showPlayback) }
     }
@@ -382,14 +670,25 @@ class VideoEditorViewModel(
                 isPlaying = playback.isPlaying,
                 pictureOutOfShape = isOutOfShape(playback.shownCanvasSize, currentProject()),
                 missingMedia = playback.missingMedia,
+                skippedOverlayIds = playback.skippedOverlayIds.toImmutableSet(),
             )
         }
         showCatchingUp(playback.isCatchingUp)
+        reverse.onPlayback(playback.reversePercent, playback.reverseFailures)
         captions.onPreviewCatchingUp(playback.isCatchingUp)
-        if (playback.missingMedia && !missingMediaShown) {
-            missingMediaShown = true
-            showToast(ToastMessage.MissingMedia)
-        }
+        overlays.onPreviewCatchingUp(playback.isCatchingUp)
+        stickers.onPreviewCatchingUp(playback.isCatchingUp)
+        showMissingMedia(playback)
+        showSkippedOverlays(playback.skippedOverlayIds)
+    }
+
+    private fun showMissingMedia(playback: PreviewPlayback) {
+        missingMediaNotice.toastFor(playback.missingMedia, playback.onlyOverlaysMissing)?.let(::showToast)
+    }
+
+    // The phone can't play every overlay video at once, so some are left out of the preview and the export alike: said once for each new one.
+    private fun showSkippedOverlays(skipped: List<String>) {
+        if (skippedOverlayNotice.hasNewlySkipped(skipped)) showToast(ToastMessage.OverlaysSkipped)
     }
 
     // Back in the editor after Cancel or Stop: "Export stopped." (spec P1-12 → Cancel). The editor is the one place a
@@ -403,6 +702,11 @@ class VideoEditorViewModel(
     private fun togglePlayback() {
         val session = preview ?: return
         if (!state.value.canPlay) return
+        // During a take Play/Pause is Stop; during the countdown the picture waits.
+        if (voiceoverControl.isBusy) {
+            if (voiceoverControl.isRecording) voiceoverControl.stop()
+            return
+        }
         if (session.playback.value.isPlaying) {
             session.pause()
             return
@@ -444,11 +748,31 @@ class VideoEditorViewModel(
         when {
             // Back while typing keeps the words: it commits (spec P1-10 → Typing → commit).
             state.value.textEntry != null -> captions.commitEntry()
+            // A sheet closes first, then the sticker's bar (spec P4-12 → Entry and exit → Back order).
+            state.value.stickerSheet != null -> stickerSheet.close()
             state.value.exportSheet != null -> exportSheet.close()
+            state.value.clipCrop != null -> clipFrame.cropClosed()
+            state.value.clipPosition != null -> clipFrame.closePosition()
             state.value.textPanel != null -> captions.closePanel()
+            state.value.cutOutPanel != null -> cutOut.closePanel()
+            state.value.greenScreen != null -> greenScreen.closePanel()
+            state.value.maskPanel != null -> masks.close()
+            state.value.lookPanel != null -> looks.closePanel()
+            state.value.transitionPanel != null -> transitions.closePanel()
+            state.value.speedPanel != null -> speed.closePanel()
+            state.value.looksSheet != null -> textAnimation.closeLooks()
+            state.value.animatePanel != null -> textAnimation.closeAnimate()
+            state.value.effectsSheet != null -> effects.closeSheet()
+            state.value.effectPanel != null -> effects.closePanel()
+            state.value.overlayPanel != null -> if (stickers.selectedSticker() != null) stickers.closePanel() else overlays.closePanel()
+            state.value.keyframeBar?.easingOpen == true -> keyframes.closeEasing()
             state.value.volumePanel != null -> volumePanel.close()
+            state.value.audioEffects != null -> audioEffects.close()
+            state.value.voiceover != null -> voiceoverControl.close()
             state.value.canvasPanel != null -> canvasPanel.close()
             state.value.reorder != null -> updateState { it.copy(reorder = null) }
+            state.value.beatBarOpen -> beats.close()
+            state.value.keyframeBar != null -> keyframes.close()
             state.value.selectedItemId != null -> updateState { it.withSelection(null, null) }
             else -> requestClose()
         }
@@ -460,6 +784,16 @@ class VideoEditorViewModel(
         val atUs = currentPositionUs()
         val clip = mainTrack.items.firstOrNull { atUs >= it.startUs && atUs < it.endUs } ?: mainTrack.items.lastOrNull() ?: return
         updateState { it.withSelection(clip.id, currentProject()) }
+    }
+
+    // A tap on a sticker: the first selects it, the next on the selected one plays or pauses (spec P4-12 → The stage).
+    private fun tapSticker(itemId: String) {
+        if (state.value.selectedItemId == itemId) togglePlayback() else stickers.select(itemId)
+    }
+
+    // A tap on an overlay: the first selects it, the next on the selected one plays or pauses (spec P4-01b → Gestures on the stage).
+    private fun tapOverlay(itemId: String) {
+        if (state.value.selectedItemId == itemId) togglePlayback() else overlays.select(itemId)
     }
 
     private fun splitSelected() {
@@ -482,9 +816,10 @@ class VideoEditorViewModel(
         if (!project.canDelete(itemId)) return showToast(ToastMessage.Explain(Explanation.LAST_CLIP))
         // Named before it's gone.
         val name = state.value.timeline.nameOf(itemId)
-        if (!commit(VideoEdit.DELETE) { it.deleteItem(itemId) }) return
+        val edit = if (project.effectItem(itemId) != null) VideoEdit.EFFECT_DELETE else VideoEdit.DELETE
+        if (!commit(edit) { it.deleteItem(itemId) }) return
         updateState { it.withSelection(null, null) }
-        announce(VideoEdit.DELETE, name)
+        announce(edit, name)
     }
 
     private fun duplicateSelected() {
@@ -573,12 +908,19 @@ class VideoEditorViewModel(
         shownProject?.let { project -> updateState { it.copy(timeline = timelineUiOf(project, soundTools.titles)) } }
     }
 
+    // A draft reopened later labels its library sounds from the phone's copy of the catalog; the pack's titles are bundled.
+    private suspend fun labelLibrarySounds(project: Project) {
+        if (!soundTools.loadLibraryTitles(project)) return
+        shownProject?.let { shown -> updateState { it.copy(timeline = timelineUiOf(shown, soundTools.titles)) } }
+    }
+
     // ---- Add media and Replace (spec P1-06 → Add media, Replace) -----------------------------------------------------
 
     // One pick at a time; the app opens the picker for the request.
     private fun requestPick(request: MediaPickRequest) {
         if (state.value.isImporting || editSession == null) return
         preview?.pause()
+        if (request is MediaPickRequest.Overlay) overlayLanded = false
         updateState { it.copy(isImporting = true, mediaPicker = request, importWording = importWordingOf(request)) }
     }
 
@@ -614,6 +956,7 @@ class VideoEditorViewModel(
                 is MediaLanding.Added -> showAddedMedia(landing.clipIds)
                 is MediaLanding.Replaced -> showReplacedClip(landing)
                 MediaLanding.Background -> showToast(ToastMessage.BackgroundImageSet, spokenOnly = true)
+                is MediaLanding.Overlay -> showOverlayLanding(landing.itemId)
             }
         }
     }
@@ -625,6 +968,15 @@ class VideoEditorViewModel(
         val landed = newLanding(clipIds.toImmutableSet())
         updateState { it.copy(landed = landed) }
         showToast(ToastMessage.MediaAdded(clipIds.size), spokenOnly = true)
+    }
+
+    // The overlay is selected, bonks on its lane, and the bar switches to its tools (spec P4-01b → What lands → Feedback).
+    private fun showOverlayLanding(itemId: String) {
+        if (state.value.timeline.item(itemId) == null) return
+        val landed = newLanding(persistentSetOf(itemId))
+        updateState { it.withSelection(itemId, currentProject()).copy(landed = landed) }
+        showToast(ToastMessage.OverlayAdded, spokenOnly = true)
+        returnFocusTo(FocusTarget.POSITION_TOOL)
     }
 
     // The clip stays selected and the playhead stays put.
@@ -649,6 +1001,8 @@ class VideoEditorViewModel(
 
     private fun endPick(request: MediaPickRequest) {
         val opener = when (request) {
+            // After a landing the bar switched to the overlay's tools (showOverlayLanding sends focus to Position).
+            is MediaPickRequest.Overlay -> FocusTarget.OVERLAY_TOOL.takeUnless { overlayLanded }
             // The Canvas panel is still open under the pick: nothing to move focus back to until the shared helper lands (P2-12 known limit).
             MediaPickRequest.Background -> null
             is MediaPickRequest.Replace -> FocusTarget.REPLACE_TOOL
@@ -678,8 +1032,24 @@ class VideoEditorViewModel(
         override fun currentProject() = this@VideoEditorViewModel.currentProject()
         override fun currentPositionUs() = this@VideoEditorViewModel.currentPositionUs()
 
-        override fun commit(edit: VideoEdit, pausesPlayback: Boolean, font: String?, value: String?, change: (Project) -> Project) =
-            this@VideoEditorViewModel.commit(edit, pausesPlayback, font, value, change)
+        override fun commit(edit: VideoEdit, pausesPlayback: Boolean, font: String?, value: String?, filter: String?, packId: String?, loggedAs: List<EditorTool>?, change: (Project) -> Project) =
+            this@VideoEditorViewModel.commit(edit, pausesPlayback, font, value, filter, packId, loggedAs, change)
+
+        override fun amendLastStep(expected: Project, change: (Project) -> Project): Boolean {
+            val session = editSession ?: return false
+            if (!session.amendLastStep(expected, change)) return false
+            showEditState(session.state.value)
+            return true
+        }
+
+        override fun logRun(tool: EditorTool, value: String?, count: Int) {
+            editSession?.logRun(tool, value, count)
+        }
+
+        override fun routesThroughKeyframes(itemId: String) = keyframes.routes(itemId)
+
+        override fun commitLook(edit: VideoEdit, itemId: String, pausesPlayback: Boolean, change: (ItemLook) -> ItemLook) =
+            keyframes.commitLook(edit, itemId, pausesPlayback, change)
 
         override fun select(itemId: String?) = updateState { it.withSelection(itemId, currentProject()) }
         override fun announce(edit: VideoEdit, item: ItemName?) = this@VideoEditorViewModel.announce(edit, item)
@@ -700,12 +1070,17 @@ class VideoEditorViewModel(
         override fun showLanding(landing: MediaLanding, afterSheet: Boolean) = showMediaLanding(landing, afterSheet)
 
         override fun onPickEnded(request: MediaPickRequest) = endPick(request)
+
+        override fun overlayLanded() {
+            this@VideoEditorViewModel.overlayLanded = true
+        }
     }
 
     private fun startTrim(itemId: String, edge: TrimEdge) {
         preview?.pause()
         trimmedEdge = edge
-        trimmedClip = currentProject()?.video?.tracks.orEmpty().firstNotNullOfOrNull { track ->
+        // Only main clips show their frame while trimmed; overlay clips leave the stage as it is (spec P4-01b → On the timeline).
+        trimmedClip = currentProject()?.video?.tracks.orEmpty().filter { it.kind == TrackKind.MAIN_VIDEO }.firstNotNullOfOrNull { track ->
             track.items.firstOrNull { it.id == itemId } as? MediaClip
         }
     }
@@ -715,12 +1090,20 @@ class VideoEditorViewModel(
         val clip = trimmedClip ?: return
         val sourceUs = when {
             clip.source.kind == MediaKind.IMAGE -> 0L
-            trimmedEdge == TrimEdge.START -> clip.trimInUs + (edgeUs - clip.startUs)
+            // A reversed clip's start is the end of its source range, so its handles move the other end (P4-10).
+            clip.reversed && trimmedEdge == TrimEdge.START -> clip.trimOutUs - pictureTakenAtStart(edgeUs - clip.startUs, clip) - FRAME_US
+            clip.reversed -> clip.trimInUs - pictureChangedAtEnd(edgeUs - (clip.startUs + clip.durationUs), clip)
+            trimmedEdge == TrimEdge.START -> clip.trimInUs + pictureTakenAtStart(edgeUs - clip.startUs, clip)
             // The new last frame starts one frame before the new end.
-            else -> clip.trimOutUs + (edgeUs - (clip.startUs + clip.durationUs)) - FRAME_US
+            else -> clip.trimOutUs + pictureChangedAtEnd(edgeUs - (clip.startUs + clip.durationUs), clip) - FRAME_US
         }
         preview?.showTrimFrame(clip, sourceUs.coerceAtLeast(0))
     }
+
+    // The handles move in timeline time; the source moves by the clip's speed times that, or by what its curve says (spec P4-09 → Trim).
+    private fun pictureTakenAtStart(timelineDeltaUs: Long, clip: MediaClip): Long = clip.retime.pictureTakenFromStart(timelineDeltaUs, SpeedCatalog.edgeSpeedOf(SpeedCatalog.speedOf(clip), SpeedCatalog.curveOf(clip), atEnd = false))
+
+    private fun pictureChangedAtEnd(timelineDeltaUs: Long, clip: MediaClip): Long = clip.retime.pictureChangeAtEnd(timelineDeltaUs, SpeedCatalog.edgeSpeedOf(SpeedCatalog.speedOf(clip), SpeedCatalog.curveOf(clip), atEnd = true))
 
     private fun endTrim(itemId: String, edge: TrimEdge, edgeUs: Long, playheadUs: Long) {
         val trimmed = commit(VideoEdit.TRIM) { it.trimItem(itemId, edge, edgeUs) }
@@ -755,13 +1138,29 @@ class VideoEditorViewModel(
         pausesPlayback: Boolean = true,
         font: String? = null,
         value: String? = null,
+        filter: String? = null,
+        packId: String? = null,
+        loggedAs: List<EditorTool>? = null,
         change: (Project) -> Project,
     ): Boolean {
         val session = editSession ?: return false
+        // Any other edit ends a tap-along run, so its event is logged when it happened (spec P4-14).
+        if (edit != VideoEdit.BEAT_MARKERS) beats.endRun()
         if (pausesPlayback) preview?.pause()
-        val recorded = session.commit(edit.tool, font, value, edit = change)
-        if (recorded) showEditState(session.state.value)
+        // The session refuses edits that break the effect rules (three at once, three flashes a second); the toast says why.
+        val recorded = session.commit(edit.tool, font, value, filter, packId, loggedAs = loggedAs ?: listOf(edit.tool), edit = change)
+        session.lastRefusal?.let { showToast(ToastMessage.Explain(explanationOf(it))) }
+        if (recorded) {
+            showEditState(session.state.value)
+            session.lastTransitionSettling.toToast()?.let(::showToast)
+        }
         return recorded
+    }
+
+    private fun explanationOf(refusal: EffectRefusal): Explanation = when (refusal) {
+        EffectRefusal.OVERLAP -> Explanation.EFFECT_MAX
+        EffectRefusal.FLASH_RATE -> Explanation.EFFECT_FLASH
+        EffectRefusal.MOVING_STICKERS -> Explanation.STICKER_ANIMATED_MAX
     }
 
     // Polite and invisible: the timeline already shows what happened.
@@ -779,6 +1178,7 @@ class VideoEditorViewModel(
     private fun undo() {
         val session = editSession ?: return
         val tool = session.state.value.takeIf { it.canUndo }?.undoTool ?: return
+        beats.endRun()
         preview?.pause()
         session.undo()
         VideoEdit.of(tool)?.let { showToast(ToastMessage.Undone(it)) }
@@ -787,6 +1187,7 @@ class VideoEditorViewModel(
     private fun redo() {
         val session = editSession ?: return
         val tool = session.state.value.takeIf { it.canRedo }?.redoTool ?: return
+        beats.endRun()
         preview?.pause()
         session.redo()
         VideoEdit.of(tool)?.let { showToast(ToastMessage.Redone(it)) }
@@ -816,6 +1217,8 @@ class VideoEditorViewModel(
 
     // Leaving saves by itself; only changes that can't be saved make it ask first (spec P1-04 → Saving).
     private fun requestClose() {
+        // A running take stops and lands first, then the editor closes (spec P3-08 → Entry and exit).
+        if (voiceoverControl.stopForClose(::requestClose)) return
         // Close while typing commits first, so the words are saved on the way out.
         captions.commitEntry()
         preview?.pause()
@@ -829,9 +1232,9 @@ class VideoEditorViewModel(
     }
 
     private fun goToBackground() {
+        // Before the pause below, so the stop counts as leaving the app and its message waits for the user's return.
+        voiceoverControl.appStopped { editSession?.saveNow() }
         preview?.pause()
-        // A sound previewing in the sheet would keep playing after the user leaves the app.
-        soundTools.stopPreview()
         // Android may end a background app without warning, so the newest change is written now.
         editSession?.saveNow()
         currentProject()?.takeUnless { it.hasNoClips() }?.let { updateDraftThumbnail(it) }
@@ -903,6 +1306,21 @@ class VideoEditorViewModel(
     }
 }
 
+// A trim, split or reorder that left a transition too long for its clips shortened or removed it in the same step (spec P4-08 → What fits).
+private fun TransitionSettling.toToast(): ToastMessage? = when (this) {
+    TransitionSettling.NOTHING -> null
+    TransitionSettling.SHORTENED -> ToastMessage.TransitionSettled(removed = false)
+    TransitionSettling.REMOVED -> ToastMessage.TransitionSettled(removed = true)
+}
+
+// Intents that change the project or leave the editor, which a running voiceover take makes wait for Stop.
+private fun VideoEditorIntent.waitsForStop(): Boolean = when (this) {
+    VideoEditorIntent.Undo, VideoEditorIntent.Redo, VideoEditorIntent.ExportTool, VideoEditorIntent.RatioPill, VideoEditorIntent.ToggleOriginalAudio,
+    VideoEditorIntent.AudioEffectsTool, VideoEditorIntent.ResetAudioEffects, is VideoEditorIntent.AudioEffectReleased,
+    is VideoEditorIntent.AudioVoiceSelected, is VideoEditorIntent.AudioEchoLengthSelected -> true
+    else -> false
+}
+
 /**
  * [itemId] selected when the timeline holds it, with that item's clip tools and where [project] lets its handles
  * trim it; null (or a vanished item) clears all three.
@@ -910,17 +1328,46 @@ class VideoEditorViewModel(
 internal fun VideoEditorUiState.withSelection(itemId: String?, project: Project?): VideoEditorUiState {
     // A caption's panel belongs to it: it closes when the selection moves on or goes.
     val panel = textPanel?.takeIf { itemId != null && itemId == selectedItemId }
-    val track = itemId?.let(timeline::trackOf) ?: return copy(selectedItemId = null, clipTools = null, trimRanges = null, textPanel = null)
+    val overlay = overlayPanel?.takeIf { itemId != null && itemId == selectedItemId }
+    // The main clip's Position panel belongs to it, like the overlay's.
+    val clipPositionOpen = clipPosition?.takeIf { itemId != null && itemId == selectedItemId }
+    val green = greenScreen?.takeIf { itemId != null && itemId == selectedItemId }
+    // The Remove background panel belongs to its clip; its work goes on when the selection moves, the panel does not.
+    val cutOutOpen = cutOutPanel?.takeIf { itemId != null && itemId == it.itemId }
+    val maskOpen = maskPanel?.takeIf { itemId != null && itemId == selectedItemId }
+    // The every-clip Filters panel belongs to no clip, so it stays when the selection moves; a clip's own closes with its selection.
+    val lookOpen = lookPanel?.takeIf { it.isAllClips || (itemId != null && itemId == it.itemId) }
+    // The keyframe bar belongs to its item: selecting another one shows that item's own bar.
+    val keyframes = keyframeBar?.takeIf { itemId != null && itemId == it.itemId }
+    // The Intensity panel belongs to its effect item.
+    val effectOpen = effectPanel?.takeIf { itemId != null && itemId == it.itemId }
+    // The Transition panel belongs to the clip before its cut.
+    val transitionOpen = transitionPanel?.takeIf { itemId != null && itemId == it.clipId }
+    // The Speed panel belongs to its clip.
+    val speedOpen = speedPanel?.takeIf { itemId != null && itemId == it.itemId }
+    // The caption's Animate panel and Looks sheet belong to it.
+    val animateOpen = animatePanel?.takeIf { itemId != null && itemId == it.itemId }
+    val looksOpen = looksSheet?.takeIf { itemId != null && itemId == it.itemId }
+    val track = itemId?.let(timeline::trackOf) ?: return copy(selectedItemId = null, clipTools = null, trimRanges = null, textPanel = null, overlayPanel = null, clipPosition = null, greenScreen = null, cutOutPanel = null, maskPanel = null, lookPanel = lookPanel?.takeIf { it.isAllClips }, effectPanel = null, transitionPanel = null, speedPanel = null, animatePanel = null, looksSheet = null, keyframeBar = null)
     val start = project?.trimRange(itemId, TrimEdge.START)
     val end = project?.trimRange(itemId, TrimEdge.END)
     val ranges = if (start != null && end != null) TrimRanges(start, end) else null
     val mediaKind = timeline.item(itemId)?.media?.kind
-    return copy(selectedItemId = itemId, clipTools = clipToolsFor(track.kind, mediaKind), trimRanges = ranges, textPanel = panel)
+    return copy(selectedItemId = itemId, clipTools = clipToolsFor(track.kind, mediaKind, frozen = timeline.item(itemId)?.frozen == true), trimRanges = ranges, textPanel = panel, overlayPanel = overlay, clipPosition = clipPositionOpen, greenScreen = green, cutOutPanel = cutOutOpen, maskPanel = maskOpen, lookPanel = lookOpen, effectPanel = effectOpen, transitionPanel = transitionOpen, speedPanel = speedOpen, animatePanel = animateOpen, looksSheet = looksOpen, keyframeBar = keyframes)
 }
 
-private fun clipToolsFor(kind: TrackKind, mediaKind: MediaKind?): ClipTools = when (kind) {
-    TrackKind.MAIN_VIDEO -> if (mediaKind == MediaKind.IMAGE) ClipTools.PHOTO_CLIP else ClipTools.VIDEO_CLIP
+/** The selected item when it is a main clip (the one the stage can move), else null. */
+private fun VideoEditorUiState.selectedMainClipId(): String? = selectedItemId?.takeIf { id -> mainClips.any { it.itemId == id } }
+
+private fun clipToolsFor(kind: TrackKind, mediaKind: MediaKind?, frozen: Boolean): ClipTools = when (kind) {
+    TrackKind.MAIN_VIDEO -> when {
+        frozen -> ClipTools.FREEZE_CLIP
+        mediaKind == MediaKind.IMAGE -> ClipTools.PHOTO_CLIP
+        else -> ClipTools.VIDEO_CLIP
+    }
     TrackKind.TEXT -> ClipTools.TEXT
     TrackKind.MEME_SOUND, TrackKind.AUDIO -> ClipTools.SOUND
-    TrackKind.OVERLAY, TrackKind.STICKER, TrackKind.EFFECT -> ClipTools.OTHER
+    TrackKind.OVERLAY -> if (mediaKind == MediaKind.IMAGE) ClipTools.PHOTO_OVERLAY else ClipTools.VIDEO_OVERLAY
+    TrackKind.EFFECT -> ClipTools.EFFECT
+    TrackKind.STICKER -> ClipTools.STICKER
 }

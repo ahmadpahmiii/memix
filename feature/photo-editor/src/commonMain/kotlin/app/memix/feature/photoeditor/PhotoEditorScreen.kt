@@ -1,6 +1,7 @@
 package app.memix.feature.photoeditor
 
 import androidx.compose.animation.Crossfade
+import app.memix.core.ui.look.FilterThumbnails
 import app.memix.core.ui.crop.CropScreen
 import app.memix.core.domain.project.EditPhotoTab
 import app.memix.core.model.project.ImageEdit
@@ -113,6 +114,7 @@ import app.memix.core.designsystem.component.Button
 import app.memix.core.designsystem.component.ButtonVariant
 import memix.feature.photo_editor.generated.resources.edit_remove_cutout
 import memix.feature.photo_editor.generated.resources.tool_remove_bg
+import memix.feature.photo_editor.generated.resources.explain_sticker_animated_max
 import memix.feature.photo_editor.generated.resources.tool_stickers
 import memix.feature.photo_editor.generated.resources.edit_add_sticker
 import memix.feature.photo_editor.generated.resources.a11y_sticker_added
@@ -157,7 +159,7 @@ import memix.core.ui.generated.resources.tool_duplicate
 import memix.core.ui.generated.resources.tool_position
 import memix.feature.photo_editor.generated.resources.Res
 import memix.feature.photo_editor.generated.resources.a11y_layer_added
-import memix.feature.photo_editor.generated.resources.a11y_layer_order
+import memix.core.ui.generated.resources.a11y_layer_order
 import memix.feature.photo_editor.generated.resources.a11y_layer_opacity
 import memix.feature.photo_editor.generated.resources.a11y_layer_row
 import memix.feature.photo_editor.generated.resources.a11y_draw_done
@@ -177,10 +179,10 @@ import memix.feature.photo_editor.generated.resources.explain_censor_min
 import memix.feature.photo_editor.generated.resources.tool_censor
 import memix.feature.photo_editor.generated.resources.tool_draw
 import memix.feature.photo_editor.generated.resources.edit_layer_hide
-import memix.feature.photo_editor.generated.resources.edit_layer_opacity
+import memix.core.ui.generated.resources.edit_layer_opacity
 import memix.feature.photo_editor.generated.resources.edit_layer_show
 import memix.feature.photo_editor.generated.resources.edit_lock
-import memix.feature.photo_editor.generated.resources.edit_transform_layer
+import memix.core.ui.generated.resources.edit_transform_layer
 import memix.feature.photo_editor.generated.resources.edit_unlock
 import memix.feature.photo_editor.generated.resources.explain_layer_back
 import memix.feature.photo_editor.generated.resources.explain_layer_edge
@@ -212,7 +214,7 @@ import memix.feature.photo_editor.generated.resources.edit_panels_divider
 import memix.feature.photo_editor.generated.resources.edit_panels_layout
 import memix.feature.photo_editor.generated.resources.edit_format
 import memix.feature.photo_editor.generated.resources.panels_photo_dropped
-import memix.feature.photo_editor.generated.resources.tool_layer_opacity
+import memix.core.ui.generated.resources.tool_layer_opacity
 import memix.feature.photo_editor.generated.resources.tool_layers
 import memix.feature.photo_editor.generated.resources.tool_lock
 import memix.feature.photo_editor.generated.resources.tool_show_layer
@@ -256,7 +258,9 @@ fun PhotoEditorScreen(
     val entry = state.textEntry
     val entryField = remember(entry?.serial) { TextFieldState(entry?.initialText.orEmpty(), TextRange(entry?.initialText.orEmpty().length)) }
     val scope = rememberCoroutineScope()
-    val bitmaps = remember(imageSource, imageTools) { SceneBitmaps(imageSource, imageTools, scope) }
+    // The system's "remove animations" opens the canvas paused on the first frame (WCAG 2.2.2, spec P4-12); the Pause / Play control starts it.
+    val animationsOff = MemixTheme.reduceMotion
+    val bitmaps = remember(imageSource, imageTools) { SceneBitmaps(imageSource, imageTools, scope).also { it.animations.startWith(playing = !animationsOff) } }
     DisposableEffect(bitmaps) { onDispose { bitmaps.release() } }
     val thumbnails = remember(imageSource) { SceneThumbnails(imageSource, scope) }
     val filterThumbnails = remember(imageSource, imageTools) { FilterThumbnails(imageSource, imageTools, scope) }
@@ -320,9 +324,10 @@ fun PhotoEditorScreen(
         }
         CropOverlay(state, bitmaps, onIntent)
         CutOutOverlay(state, bitmaps, onIntent)
-        StickersSheet(state, bitmaps, onIntent)
+        StickersSheet(state, imageSource, onIntent)
         PhotoExportSheet(
             state.exportSheet,
+            state.watermarkAd,
             onIntent = { onIntent(PhotoEditorIntent.Export(it)) },
             onFreeUpSpace = onFreeUpSpace.takeIf { state.canFreeUpSpace },
         )
@@ -533,7 +538,7 @@ private fun selectedLayerTools(layer: SceneLayerUi, missing: Boolean, onIntent: 
     val position = ToolBarItem(stringResource(UiRes.string.tool_position), MemixIcons.Position, {
         if (layer.locked) onIntent(PhotoEditorIntent.LockedLayerTouched(layer.id)) else onIntent(PhotoEditorIntent.OpenPanel(PhotoPanel.POSITION))
     })
-    val opacity = ToolBarItem(stringResource(Res.string.tool_layer_opacity), MemixIcons.Opacity, {
+    val opacity = ToolBarItem(stringResource(UiRes.string.tool_layer_opacity), MemixIcons.Opacity, {
         if (layer.locked) onIntent(PhotoEditorIntent.LockedLayerTouched(layer.id)) else onIntent(PhotoEditorIntent.OpenPanel(PhotoPanel.OPACITY))
     })
     val delete = ToolBarItem(stringResource(UiRes.string.tool_delete), MemixIcons.Delete, { onIntent(PhotoEditorIntent.DeleteLayer(layer.id)) }, ToolTone.Danger)
@@ -664,7 +669,7 @@ private fun toastText(message: PhotoToastMessage): String = when (message) {
         editName(message.edit),
         stringResource(Res.string.a11y_layer_row, stringResource(Res.string.layer_name_photo), message.position, message.count),
     )
-    is PhotoToastMessage.LayerOrder -> stringResource(Res.string.a11y_layer_order, message.position, message.count)
+    is PhotoToastMessage.LayerOrder -> stringResource(UiRes.string.a11y_layer_order, message.position, message.count)
     is PhotoToastMessage.PositionTransformed -> stringResource(
         UiRes.string.a11y_text_transformed,
         stringResource(UiRes.string.position_size_value, message.scalePercent),
@@ -693,8 +698,8 @@ private fun toastText(message: PhotoToastMessage): String = when (message) {
 @Composable
 private fun editName(edit: PhotoEdit): String = stringResource(
     when (edit) {
-        PhotoEdit.TRANSFORM, PhotoEdit.POSITION, PhotoEdit.TRANSFORM_TEXT, PhotoEdit.POSITION_TEXT -> Res.string.edit_transform_layer
-        PhotoEdit.OPACITY -> Res.string.edit_layer_opacity
+        PhotoEdit.TRANSFORM, PhotoEdit.POSITION, PhotoEdit.TRANSFORM_TEXT, PhotoEdit.POSITION_TEXT -> UiRes.string.edit_transform_layer
+        PhotoEdit.OPACITY -> UiRes.string.edit_layer_opacity
         PhotoEdit.LOCK -> Res.string.edit_lock
         PhotoEdit.UNLOCK -> Res.string.edit_unlock
         PhotoEdit.HIDE -> Res.string.edit_layer_hide
@@ -762,6 +767,7 @@ private fun explanationText(explanation: PhotoExplanation): String = stringResou
         PhotoExplanation.CENSOR_MIN -> Res.string.explain_censor_min
         PhotoExplanation.CENSOR_MAX -> Res.string.explain_censor_max
         PhotoExplanation.EXPORT_EMPTY -> Res.string.explain_photo_export_empty
+        PhotoExplanation.STICKER_ANIMATED_MAX -> Res.string.explain_sticker_animated_max
         PhotoExplanation.EXPORT_BUSY -> Res.string.explain_photo_export_busy
         PhotoExplanation.EXPORT_NO_SPACE -> Res.string.explain_photo_export_no_space
         PhotoExplanation.MAKE_VIDEO_FAILED -> Res.string.make_video_fail

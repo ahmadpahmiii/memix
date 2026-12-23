@@ -1,0 +1,15 @@
+// The removed background's ramp with the Refine brush's strokes (P4-13b): CutOutEffect without the guided step. image, field and strokes are the same size, y up.
+// The strokes' picture holds the last state painted at each pixel (white restores, black erases) with its coverage as alpha; Core Image gives it premultiplied, so the state is red over alpha.
+kernel vec4 memixCutOutStrokes(sampler image, sampler field, sampler strokes, vec4 ramp)
+{
+  vec4 src = sample(image, samplerCoord(image));
+  float v = sample(field, samplerCoord(field)).r;
+  float texels = (v * 2.0 - 1.0) * ramp.w;
+  float shifted = texels * ramp.z + ramp.y;
+  float t = clamp((shifted + ramp.x) / (2.0 * ramp.x), 0.0, 1.0);
+  float kept = t * t * (3.0 - 2.0 * t);
+  vec4 stroke = sample(strokes, samplerCoord(strokes));
+  float forced = stroke.r / max(stroke.a, 0.0001);
+  kept = mix(kept, forced, stroke.a);
+  return src * kept;
+}

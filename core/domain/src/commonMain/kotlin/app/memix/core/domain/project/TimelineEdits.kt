@@ -2,15 +2,21 @@ package app.memix.core.domain.project
 
 import app.memix.core.model.project.AudioClip
 import app.memix.core.model.project.EffectItem
+import app.memix.core.model.project.FreezeReverseCatalog
+import app.memix.core.model.project.Keyframe
 import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.Project
+import app.memix.core.model.project.SpeedCatalog
+import app.memix.core.model.project.pictureChangeAtEnd
+import app.memix.core.model.project.pictureTakenFromStart
 import app.memix.core.model.project.StickerItem
 import app.memix.core.model.project.TextItem
 import app.memix.core.model.project.TimelineItem
 import app.memix.core.model.project.Track
 import app.memix.core.model.project.TrackKind
+import app.memix.core.model.project.withKeyframes
 
 /*
  * The video editor's clip edits (spec docs/ux/specs/P1-06-clip-edits-and-audio.md → Edits). Each one returns a new
@@ -47,9 +53,15 @@ fun Project.splitItem(itemId: String, atUs: Long, newItemId: String): Project {
     if (!canSplit(itemId, atUs)) return this
     val (track, item) = findItem(itemId) ?: return this
     val leftLengthUs = atUs - item.startUs
-    val left = item.withLength(leftLengthUs)
-    val right = item.withId(newItemId).withStart(atUs).trimmedFromStart(leftLengthUs)
-    return replaceTrack(track.copy(items = track.items.flatMap { if (it.id == itemId) listOf(left, right) else listOf(it) }))
+    val (leftKeyframes, rightKeyframes) = item.keyframesAfterSplit(leftLengthUs)
+    // The transition leads from the clip's end into the next clip, so it goes with the right piece; the cut between the pieces is plain (P4-08).
+    val left = item.withLength(leftLengthUs).withoutFade(FadeEdge.OUT).withFadesFitted().withKeyframesIfAny(leftKeyframes).withoutTransition().withoutTextOut()
+    // A curved clip's left piece can come out a little longer than asked (the cut re-eases the curve): the right piece starts where it really ends, so the two never overlap.
+    val rightStartUs = maxOf(atUs, left.startUs + left.durationUs)
+    val right = item.withId(newItemId).withStart(rightStartUs).trimmedFromStart(leftLengthUs).withoutFade(FadeEdge.IN).withFadesFitted().withKeyframesIfAny(rightKeyframes).withoutTextIn(loopedBy = leftLengthUs)
+    val items = track.items.flatMap { if (it.id == itemId) listOf(left, right) else listOf(it) }
+    // A sped clip's two pieces can be a few µs shorter than the whole; the main track closes that up (a no-op at 1x).
+    return replaceTrack(track.copy(items = if (track.kind == TrackKind.MAIN_VIDEO) repacked(items.sortedBy { it.startUs }) else items))
 }
 
 /**
@@ -68,12 +80,14 @@ fun Project.trimRange(itemId: String, edge: TrimEdge): TrimRange? {
     return when (edge) {
         TrimEdge.START -> {
             val sourceLimitUs = item.footageBeforeUs()?.let { startUs - it } ?: UNLIMITED_EARLIER_US
-            val minUs = if (isMain) sourceLimitUs else maxOf(sourceLimitUs, 0L, track.previousEndUs(item))
+            val limitedUs = item.maxLengthUs()?.let { maxOf(sourceLimitUs, endUs - it) } ?: sourceLimitUs
+            val minUs = if (isMain) limitedUs else maxOf(limitedUs, 0L, track.previousEndUs(item))
             TrimRange(minOf(minUs, startUs), maxOf(endUs - MIN_ITEM_DURATION_US, startUs))
         }
         TrimEdge.END -> {
             val sourceLimitUs = item.footageAfterUs()?.let { endUs + it } ?: UNLIMITED_LATER_US
-            val maxUs = if (isMain) sourceLimitUs else minOf(sourceLimitUs, track.nextStartUs(item))
+            val limitedUs = item.maxLengthUs()?.let { minOf(sourceLimitUs, startUs + it) } ?: sourceLimitUs
+            val maxUs = if (isMain) limitedUs else minOf(limitedUs, track.nextStartUs(item))
             TrimRange(minOf(startUs + MIN_ITEM_DURATION_US, endUs), maxOf(maxUs, endUs))
         }
     }
@@ -85,9 +99,10 @@ fun Project.trimItem(itemId: String, edge: TrimEdge, edgeUs: Long): Project {
     val (track, item) = findItem(itemId) ?: return this
     val clampedUs = edgeUs.coerceIn(range.minUs, range.maxUs)
     val trimmed = when (edge) {
-        TrimEdge.START -> item.withStart(clampedUs).trimmedFromStart(clampedUs - item.startUs)
+        // The keyframes stay where they were on the timeline, so trimming never changes how the rest moves (spec P4-02b → How other edits treat keyframes).
+        TrimEdge.START -> item.withStart(clampedUs).trimmedFromStart(clampedUs - item.startUs).withKeyframesShifted(clampedUs - item.startUs)
         TrimEdge.END -> item.withLength(clampedUs - item.startUs)
-    }
+    }.withFadesFitted()
     if (track.kind != TrackKind.MAIN_VIDEO) return replaceTrack(track.copy(items = track.items.map { if (it.id == itemId) trimmed else it }))
     // The order from before the trim: a start dragged past the previous clip's start doesn't swap the two.
     return replaceTrack(track.copy(items = repacked(mainClipsInOrder(track).map { if (it.id == itemId) trimmed else it })))
@@ -103,7 +118,13 @@ fun Project.canDelete(itemId: String): Boolean {
 fun Project.deleteItem(itemId: String): Project {
     if (!canDelete(itemId)) return this
     val (track, _) = findItem(itemId) ?: return this
-    if (track.kind == TrackKind.MAIN_VIDEO) return replaceTrack(track.copy(items = repacked(mainClipsInOrder(track).filterNot { it.id == itemId })))
+    if (track.kind == TrackKind.MAIN_VIDEO) {
+        // The clip before it now leads into a different clip, so its transition (made for the old pair) goes (P4-08).
+        val ordered = mainClipsInOrder(track)
+        val index = ordered.indexOfFirst { it.id == itemId }
+        val remaining = ordered.filterNot { it.id == itemId }.mapIndexed { place, item -> if (place == index - 1) item.withoutTransition() else item }
+        return replaceTrack(track.copy(items = repacked(remaining)))
+    }
     val items = track.items.filterNot { it.id == itemId }
     if (items.isEmpty()) return withTracks(tracks().filterNot { it.id == track.id })
     return replaceTrack(track.copy(items = items))
@@ -118,7 +139,7 @@ fun Project.deleteItem(itemId: String): Project {
 fun Project.duplicateItem(itemId: String, newItemId: String, newTrackId: String): Project {
     val (track, item) = findItem(itemId) ?: return this
     val copyStartUs = item.startUs + item.durationUs
-    val copy = item.withId(newItemId).withStart(copyStartUs).withOwnSoundAtZero()
+    val copy = item.withId(newItemId).withStart(copyStartUs).withOwnSoundAtZero().withPhaseAtZero()
     if (track.kind == TrackKind.MAIN_VIDEO) {
         val ordered = mainClipsInOrder(track)
         val index = ordered.indexOfFirst { it.id == itemId }
@@ -203,19 +224,37 @@ private fun Track.nextStartUs(item: TimelineItem): Long {
 
 internal fun Track.isFree(startUs: Long, endUs: Long): Boolean = items.none { it.startUs < endUs && it.startUs + it.durationUs > startUs }
 
-/** How much of the source plays before the item's start: null when there's no limit or it isn't known. */
+/**
+ * How much of the source plays before the item's start: null when there's no limit or it isn't known. A reversed clip's start is the end of its trimmed source
+ * (P4-10), so what lies before it on the timeline is the footage after its trim-out.
+ */
 private fun TimelineItem.footageBeforeUs(): Long? = when (this) {
-    is MediaClip -> if (source.kind == MediaKind.IMAGE) null else trimInUs
-    is AudioClip -> trimInUs
+    is MediaClip -> if (source.kind == MediaKind.IMAGE) null else SpeedCatalog.timelineLengthOf(if (reversed) source.remainingAfter(trimOutUs) else trimInUs, edgeSpeed(atEnd = false))
+    is AudioClip -> effects.timelineLengthFloorOf(trimInUs)
     is TextItem, is StickerItem, is EffectItem -> null
 }
 
 /** How much of the source is left after the item's end; 0 when the source's length isn't known (can't extend). */
 private fun TimelineItem.footageAfterUs(): Long? = when (this) {
-    is MediaClip -> if (source.kind == MediaKind.IMAGE) null else source.remainingAfter(trimOutUs)
-    is AudioClip -> source.remainingAfter(trimOutUs)
+    is MediaClip -> if (source.kind == MediaKind.IMAGE) null else SpeedCatalog.timelineLengthOf(if (reversed) trimInUs else source.remainingAfter(trimOutUs), edgeSpeed(atEnd = true))
+    is AudioClip -> effects.timelineLengthOf(source.remainingAfter(trimOutUs))
     is TextItem, is StickerItem, is EffectItem -> null
 }
+
+// The longest an item may be made by a trim (P4-10): a frozen frame is held up to 10 s, and a reversed clip keeps its trimmed source within the 60 s the
+// engine can reverse (at its speed), so the cap holds after Reverse is on as well as when it is switched on. Null: no cap beyond the source.
+private fun TimelineItem.maxLengthUs(): Long? = when {
+    this !is MediaClip -> null
+    freeze != null -> FreezeReverseCatalog.FREEZE_MAX_US
+    reversed && source.kind == MediaKind.VIDEO -> SpeedCatalog.timelineLengthOf(FreezeReverseCatalog.MAX_REVERSE_SOURCE_US, slowestSpeed())
+    else -> null
+}
+
+// A curved clip held outward by a trim plays the speed at the end it grows from (the picture's first or last point in playing order, see rebasedCurve).
+private fun MediaClip.edgeSpeed(atEnd: Boolean): Float = SpeedCatalog.edgeSpeedOf(SpeedCatalog.speedOf(this), SpeedCatalog.curveOf(this), atEnd)
+
+// The reverse cap on a curved clip is the longest it can be: its slowest speed. A trim that goes past 60 s of source anyway makes the engine drop Reverse (P4-10).
+private fun MediaClip.slowestSpeed(): Float = SpeedCatalog.curveOf(this)?.minOf { it.speed } ?: SpeedCatalog.speedOf(this)
 
 private fun MediaRef.remainingAfter(trimOutUs: Long): Long = durationUs?.let { (it - trimOutUs).coerceAtLeast(0) } ?: 0L
 
@@ -228,6 +267,13 @@ internal fun TimelineItem.withStart(startUs: Long): TimelineItem = when (this) {
 }
 
 // A detached clip's copy (P1-09 review, P1): the same rule as Replace on a detached clip (MediaEdits).
+private fun TimelineItem.withoutTransition(): TimelineItem = if (this is MediaClip && transitionOut != null) copy(transitionOut = null) else this
+
+// A caption's pieces after a split (P4-11): the left keeps In and Loop, the right keeps Out and Loop, so no animation plays at the cut; the right loop continues in phase.
+private fun TimelineItem.withoutTextOut(): TimelineItem = if (this is TextItem && animOut != null) copy(animOut = null) else this
+
+private fun TimelineItem.withoutTextIn(loopedBy: Long): TimelineItem = if (this is TextItem) copy(animIn = null, loopOffsetUs = if (animLoop != null) loopOffsetUs + loopedBy else loopOffsetUs) else this
+
 private fun TimelineItem.withOwnSoundAtZero(): TimelineItem =
     if (this is MediaClip && audioDetached) copy(audioDetached = false, volume = 0f) else this
 
@@ -239,10 +285,13 @@ private fun TimelineItem.withId(id: String): TimelineItem = when (this) {
     is EffectItem -> copy(id = id)
 }
 
-/** The item cut (or extended) to [lengthUs], keeping its start and where it starts in its source. */
+/**
+ * The item cut (or extended) to [lengthUs] of timeline time, keeping its start and where it starts in its source. A sound
+ * with a speed other than 1 plays more or less of its source in that time.
+ */
 private fun TimelineItem.withLength(lengthUs: Long): TimelineItem = when (this) {
-    is MediaClip -> copy(trimOutUs = trimInUs + lengthUs)
-    is AudioClip -> copy(trimOutUs = trimInUs + lengthUs)
+    is MediaClip -> cutToLength(lengthUs)
+    is AudioClip -> copy(trimOutUs = trimInUs + effects.sourceSpanOf(lengthUs))
     is TextItem -> copy(durationUs = lengthUs)
     is StickerItem -> copy(durationUs = lengthUs)
     is EffectItem -> copy(durationUs = lengthUs)
@@ -253,9 +302,57 @@ private fun TimelineItem.withLength(lengthUs: Long): TimelineItem = when (this) 
  * trim is only how long it shows, so it stays 0-based and never goes negative.
  */
 private fun TimelineItem.trimmedFromStart(deltaUs: Long): TimelineItem = when (this) {
-    is MediaClip -> if (source.kind == MediaKind.IMAGE) copy(trimInUs = 0, trimOutUs = durationUs - deltaUs) else copy(trimInUs = trimInUs + deltaUs)
-    is AudioClip -> copy(trimInUs = trimInUs + deltaUs)
+    is MediaClip -> if (source.kind == MediaKind.IMAGE) copy(trimInUs = 0, trimOutUs = durationUs - deltaUs) else trimmedFromStartBy(deltaUs)
+    is AudioClip -> copy(trimInUs = (trimInUs + effects.sourceSpanOf(deltaUs)).coerceAtLeast(0))
     is TextItem -> copy(durationUs = durationUs - deltaUs)
-    is StickerItem -> copy(durationUs = durationUs - deltaUs)
+    is StickerItem -> phaseShiftedBy(deltaUs).copy(durationUs = durationUs - deltaUs)
     is EffectItem -> copy(durationUs = durationUs - deltaUs)
 }
+
+// The start of a sticker moved by [deltaUs] of timeline time: its loop phase moves with it, so the picture at any timeline time stays the same (P4-12a). A still has no phase.
+private fun StickerItem.phaseShiftedBy(deltaUs: Long): StickerItem {
+    val loopUs = source.animation?.loopDurationUs?.takeIf { it > 0 } ?: return copy(trimInUs = 0L)
+    return copy(trimInUs = ((trimInUs + deltaUs) % loopUs + loopUs) % loopUs)
+}
+
+// A duplicate is a new sticker: its own frame 0 at its own start (P4-12a).
+private fun TimelineItem.withPhaseAtZero(): TimelineItem = if (this is StickerItem && trimInUs != 0L) copy(trimInUs = 0L) else this
+
+// A video clip cut (or extended) to [lengthUs] of timeline time, keeping its start. A curve decides how much of the picture that is (an extension holds the speed of
+// the end it grows from) and is laid over the new picture so every kept place keeps its speed.
+private fun MediaClip.cutToLength(lengthUs: Long): MediaClip {
+    val curve = SpeedCatalog.curveOf(this) ?: return withSourceSpan(SpeedCatalog.sourceSpanOf(lengthUs, SpeedCatalog.speedOf(this)), keepStartOfSpan = !reversed)
+    val keptUs = sourceSpanUs + retime.pictureChangeAtEnd(lengthUs - durationUs, edgeSpeed(atEnd = true))
+    return withSourceSpan(keptUs, keepStartOfSpan = !reversed).copy(speedCurve = SpeedCatalog.rebasedCurve(curve, sourceSpanUs, 0, keptUs.coerceAtLeast(0)))
+}
+
+// A video clip with [deltaUs] of timeline time taken off its start (negative: put back), keeping its end in the source.
+private fun MediaClip.trimmedFromStartBy(deltaUs: Long): MediaClip {
+    val curve = SpeedCatalog.curveOf(this) ?: return withSourceSpan(sourceSpanUs - SpeedCatalog.sourceSpanOf(deltaUs, SpeedCatalog.speedOf(this)), keepStartOfSpan = reversed)
+    val removedUs = retime.pictureTakenFromStart(deltaUs, edgeSpeed(atEnd = false))
+    val keptUs = (sourceSpanUs - removedUs).coerceAtLeast(0)
+    return withSourceSpan(keptUs, keepStartOfSpan = reversed).copy(speedCurve = SpeedCatalog.rebasedCurve(curve, sourceSpanUs, removedUs, keptUs))
+}
+
+// The clip with its trimmed source [spanUs] long, one end of the trim kept: the trim-in while it plays forward, the trim-out when reversed, because the end
+// of the clip that a cut or a drag moves is the other end of the source then (P4-10). A negative span (a start dragged past the end) is not made.
+private fun MediaClip.withSourceSpan(spanUs: Long, keepStartOfSpan: Boolean): MediaClip {
+    val span = spanUs.coerceAtLeast(0)
+    return if (keepStartOfSpan) copy(trimOutUs = trimInUs + span) else copy(trimInUs = (trimOutUs - span).coerceAtLeast(0))
+}
+
+// A piece of a split gets its keyframes; an item that had none stays without.
+private fun TimelineItem.withKeyframesIfAny(keyframes: List<Keyframe>): TimelineItem = if (keyframes.isEmpty()) this else withKeyframes(keyframes)
+
+private enum class FadeEdge { IN, OUT }
+
+// A split puts Fade in on the left piece and Fade out on the right one, so it doesn't leave a dip in the middle (spec P3-09 rule 5).
+private fun TimelineItem.withoutFade(edge: FadeEdge): TimelineItem = when {
+    this !is AudioClip -> this
+    edge == FadeEdge.IN -> copy(effects = effects.copy(fadeInUs = 0))
+    else -> copy(effects = effects.copy(fadeOutUs = 0))
+}
+
+// A trim or a split that made a sound shorter keeps its fades inside it, in the same step.
+private fun TimelineItem.withFadesFitted(): TimelineItem =
+    if (this is AudioClip) copy(effects = effects.withFadesFitted(durationUs)) else this

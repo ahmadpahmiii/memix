@@ -1,0 +1,6 @@
+// Poster (P4-06a): EffectShaders.POSTER. steps = levels - 1 (at least 2).
+kernel vec4 memixEffectPoster(sampler image, float steps)
+{
+  vec4 src = sample(image, samplerCoord(image));
+  return vec4(floor(src.rgb * steps + 0.5) / steps, src.a);
+}

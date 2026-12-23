@@ -46,6 +46,6 @@
     <string name="drafts_copy_percent">%1$d%</string>
     <string name="drafts_copy_cancel">Batal</string>
     <string name="drafts_storage_title">Ruang tidak cukup</string>
-    <string name="drafts_storage_body">Menyalin draf ini butuh %1$s, dan HP kamu punya %2$s kosong. Kosongkan ruang, lalu kembali untuk melanjutkan.</string>
+    <string name="drafts_storage_body">Menyalin draf ini butuh %1$s, dan ponsel kamu punya %2$s kosong. Kosongkan ruang, lalu kembali untuk melanjutkan.</string>
     <string name="drafts_free_up_space">Kosongkan ruang</string>
 </resources>

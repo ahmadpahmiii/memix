@@ -2,12 +2,14 @@ package app.memix.feature.videoeditor.timeline
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.platform.LocalLocale
 import app.memix.core.model.catalog.LocalizedText
 import app.memix.core.model.project.TrackKind
+import app.memix.core.ui.appLanguageCode
 import memix.feature.video_editor.generated.resources.Res
 import memix.feature.video_editor.generated.resources.a11y_clip_label
+import memix.feature.video_editor.generated.resources.timeline_my_sound
 import memix.feature.video_editor.generated.resources.timeline_original_audio
+import memix.feature.video_editor.generated.resources.timeline_voiceover
 import memix.feature.video_editor.generated.resources.track_audio
 import memix.feature.video_editor.generated.resources.track_effect
 import memix.feature.video_editor.generated.resources.track_meme_sound
@@ -15,6 +17,7 @@ import memix.feature.video_editor.generated.resources.track_overlay
 import memix.feature.video_editor.generated.resources.track_sticker
 import memix.feature.video_editor.generated.resources.track_text
 import memix.feature.video_editor.generated.resources.track_video
+import app.memix.feature.videoeditor.effects.effectNameOf
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -32,6 +35,13 @@ sealed interface ItemName {
     data object OriginalAudio : ItemName
 
     data class Sound(val title: LocalizedText) : ItemName
+
+    data object Voiceover : ItemName
+
+    data object UnnamedMySound : ItemName
+
+    /** An effect item (P4-06), by its effect's id. */
+    data class Effect(val effectId: String) : ItemName
 
     data class Unnamed(val trackKind: TrackKind) : ItemName
 }
@@ -52,7 +62,10 @@ internal fun nameOf(track: TrackUi, item: ItemUi): ItemName {
         is ItemLabel.Written -> ItemName.Written(label.text)
         ItemLabel.OriginalAudio -> ItemName.OriginalAudio
         is ItemLabel.SoundTitle -> ItemName.Sound(label.title)
-        ItemLabel.None -> ItemName.Unnamed(track.kind)
+        ItemLabel.Voiceover -> ItemName.Voiceover
+        ItemLabel.UnnamedMySound -> ItemName.UnnamedMySound
+        is ItemLabel.Effect -> ItemName.Effect(label.effectId)
+        ItemLabel.Sticker, ItemLabel.None -> ItemName.Unnamed(track.kind)
     }
 }
 
@@ -61,7 +74,10 @@ internal fun spokenName(name: ItemName): String = when (name) {
     is ItemName.Clip -> stringResource(Res.string.a11y_clip_label, name.number)
     is ItemName.Written -> name.text
     ItemName.OriginalAudio -> stringResource(Res.string.timeline_original_audio)
-    is ItemName.Sound -> name.title.inLanguage(LocalLocale.current.language)
+    is ItemName.Sound -> name.title.inLanguage(appLanguageCode())
+    ItemName.Voiceover -> stringResource(Res.string.timeline_voiceover)
+    ItemName.UnnamedMySound -> stringResource(Res.string.timeline_my_sound)
+    is ItemName.Effect -> effectNameOf(name.effectId)?.let { stringResource(it) } ?: stringResource(Res.string.track_effect)
     is ItemName.Unnamed -> stringResource(trackNameOf(name.trackKind))
 }
 

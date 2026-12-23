@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Play hi-res icon source, 512 x 512. The real Memix icon (P6-08): design/icon/memix-icon.svg (concept A, sound pill and playhead)
+  scaled 1.2 about the centre, because the store icon has no adaptive safe zone. Full square, no rounded corners, no shadow: Play applies its own mask.
+  Same artwork as the launcher icon (androidApp ic_launcher_foreground) with a little less padding.
+  Render: node design/store/render.js
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108">
+  <rect width="108" height="108" fill="#111111"/>
+  <g transform="translate(54 54) scale(1.2) translate(-54 -54)">
+    <path fill="#2BB3F3" fill-rule="evenodd" d="M62,39 H36 A15,15 0 0 0 36,69 H62 Z M26,52 a2,2 0 0 1 4,0 v4 a2,2 0 0 1 -4,0 z M33,48 a2,2 0 0 1 4,0 v12 a2,2 0 0 1 -4,0 z M40,51 a2,2 0 0 1 4,0 v6 a2,2 0 0 1 -4,0 z M47,46 a2,2 0 0 1 4,0 v16 a2,2 0 0 1 -4,0 z M54,50 a2,2 0 0 1 4,0 v8 a2,2 0 0 1 -4,0 z M70,39 H72 A15,15 0 0 1 72,69 H70 Z M74,48 a2,2 0 0 1 4,0 v12 a2,2 0 0 1 -4,0 z M81,52 a2,2 0 0 1 4,0 v4 a2,2 0 0 1 -4,0 z"/>
+    <path fill="#FFFFFF" d="M64,29 H68 V79 a2,2 0 0 1 -4,0 Z"/>
+    <path fill="#FFFFFF" d="M61.5,29.5 a4.5,4.5 0 1 1 9,0 a4.5,4.5 0 1 1 -9,0 Z"/>
+  </g>
+</svg>

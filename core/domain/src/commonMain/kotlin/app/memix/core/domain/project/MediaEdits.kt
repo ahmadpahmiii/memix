@@ -3,11 +3,15 @@ package app.memix.core.domain.project
 import app.memix.core.domain.media.newMainClip
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.MediaClip
+import app.memix.core.model.project.ClipGeometry
+import app.memix.core.model.project.withGeometry
+import app.memix.core.model.project.SpeedSound
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.TimelineItem
 import app.memix.core.model.project.TrackKind
+import app.memix.core.model.project.withLook
 
 /*
  * The video editor's media edits (spec docs/ux/specs/P1-06-clip-edits-and-audio.md → Add media, Replace). Like the
@@ -30,7 +34,7 @@ sealed interface MediaPlace {
 /**
  * Puts [media] on the main video track at [place], back to back in pick order, as new clips named by [clipIds] (one
  * id per item, in the same order): videos at full length with their own sound, photos for the import's photo length.
- * They take the fit every main clip shares, Fit when the clips differ (spec P1-11 → Interactions). Later main clips move
+ * They take the fit every main clip shares, Fit when the clips differ (spec P1-11 → Interactions), and the look every main clip shares, none when they differ (P4-07). Later main clips move
  * right by the added length. An empty project gets them from 0:00.
  */
 fun Project.insertMedia(media: List<MediaRef>, clipIds: List<String>, place: MediaPlace): Project {
@@ -40,7 +44,8 @@ fun Project.insertMedia(media: List<MediaRef>, clipIds: List<String>, place: Med
     val clips = mainClipsInOrder(track)
     val index = insertionIndex(clips, place)
     val fit = sharedClipsFit() ?: FrameFit.FIT
-    val newClips = media.zip(clipIds) { ref, id -> newMainClip(ref, id, startUs = 0).copy(fit = fit) }
+    val look = lookForNewMainClip()
+    val newClips = media.zip(clipIds) { ref, id -> newMainClip(ref, id, startUs = 0).copy(fit = fit).withLook(look) }
     return replaceTrack(track.copy(items = repacked(clips.subList(0, index) + newClips + clips.subList(index, clips.size))))
 }
 
@@ -54,21 +59,21 @@ enum class ReplaceFit {
 }
 
 /**
- * Whether [media] fits main clip [itemId]'s slot; null when [itemId] isn't a video or photo clip on the main track.
+ * Whether [media] fits main clip [itemId]'s slot; null when [itemId] isn't a video or photo clip on the main track (a frozen frame has no source to replace).
  * A video whose length wasn't measured counts as too short: it can't be shown to cover the slot.
  */
 fun Project.replaceFit(itemId: String, media: MediaRef): ReplaceFit? {
-    val clip = mainClip(itemId) ?: return null
+    val clip = mainClip(itemId)?.takeIf { it.freeze == null } ?: return null
     return when (media.kind) {
         MediaKind.IMAGE -> ReplaceFit.FITS
-        MediaKind.VIDEO -> if ((media.durationUs ?: 0L) >= clip.durationUs) ReplaceFit.FITS else ReplaceFit.TOO_SHORT
+        MediaKind.VIDEO -> if ((media.durationUs ?: 0L) >= clip.videoSpanUs()) ReplaceFit.FITS else ReplaceFit.TOO_SHORT
         MediaKind.AUDIO -> null
     }
 }
 
 /**
  * Swaps main clip [itemId]'s picture for [media], used from its start for the clip's length. The clip keeps its id,
- * start, length, place and volume, and nothing else in the project changes. A clip whose sound was detached gets its
+ * start, length, place, volume, Fit or Fill, framing and look; its crop, turns and mirrors go (they described the old picture, P4-16 D6). Nothing else in the project changes. A clip whose sound was detached gets its
  * new sound attached at 0%: the detached audio clip stays as it is and goes on playing, so the slot sounds the same.
  * Returns this project when [media] doesn't fit ([replaceFit]).
  */
@@ -76,15 +81,24 @@ fun Project.replaceClipMedia(itemId: String, media: MediaRef): Project {
     if (replaceFit(itemId, media) != ReplaceFit.FITS) return this
     val track = mainTrack() ?: return this
     val clip = mainClip(itemId) ?: return this
-    val replaced = clip.copy(
+    // A photo has no speed, curve, Sound choice, direction or freeze: they go, so a later swap back to a video starts at 1x.
+    val plainSpeed = if (media.kind == MediaKind.VIDEO) clip else clip.copy(speed = 1f, speedCurve = null, soundMode = SpeedSound.KEEP, reversed = false, freeze = null)
+    val replaced = plainSpeed.copy(
         source = media,
         trimInUs = 0,
-        trimOutUs = clip.durationUs,
+        // A sped clip keeps its speed and Sound choice and its length on the timeline: the new video plays the same source span the old one did.
+        trimOutUs = if (media.kind == MediaKind.VIDEO) clip.videoSpanUs() else clip.durationUs,
         audioDetached = false,
         volume = if (clip.audioDetached) 0f else clip.volume,
-    )
+        // The removed background was cut from the old file (P4-13).
+        cutOut = null,
+    // The crop, turns and mirrors described the old picture (spec P4-16 D6); Fit or Fill, framing and the color look stay.
+    ).withGeometry(ClipGeometry.NONE)
     return replaceTrack(track.copy(items = track.items.map { if (it.id == itemId) replaced else it }))
 }
+
+// How much source a video put in this clip's slot plays: the trimmed span of a video, the length of a photo (a photo has no speed).
+private fun MediaClip.videoSpanUs(): Long = if (source.kind == MediaKind.VIDEO) sourceSpanUs else durationUs
 
 /** The main video or photo clip with [itemId], or null. */
 fun Project.mainClip(itemId: String): MediaClip? {

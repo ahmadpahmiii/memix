@@ -1,6 +1,7 @@
 package app.memix.core.ui.scene
 
 import androidx.compose.ui.graphics.ImageBitmap
+import app.memix.core.model.project.FrameTimeline
 import app.memix.core.model.project.PixelSize
 
 /** A picture decoded for the scene: [image] at the size it was decoded for, and the whole picture's [sourceSize] as shown. */
@@ -19,6 +20,30 @@ interface SceneImageSource {
      * scaled up. Null when the file is missing or can't be decoded. Runs off the main thread; safe to call from it.
      */
     suspend fun decode(path: String, maxLongSidePx: Int, use: SceneImageUse): SceneBitmap?
+
+    /**
+     * Opens the animated sticker file [path] (GIF or animated WebP) for frame-by-frame drawing (P4-12b), or null when it is missing, a still picture, or can't be read.
+     * The caller closes it. Runs off the main thread; safe to call from it. A platform without the decoders answers null and its stickers stay on the first frame.
+     */
+    suspend fun openAnimation(path: String): AnimatedPicture? = null
+}
+
+/**
+ * An animated sticker's file, opened. Frames depend on the ones before them, so a request for the next frame is cheap and an earlier one replays from the first (a loop
+ * restart costs one decode). Calls are serialized by the implementation; each [frame] is a new picture the caller may keep.
+ */
+interface AnimatedPicture {
+    /** Which frame shows when; the same table the video editor plays by. */
+    val timeline: FrameTimeline
+
+    /** The whole picture's size in pixels as the file says it. */
+    val sourceSize: PixelSize
+
+    /** Frame [index] scaled down so its long side is at most [maxLongSidePx] (never up); a software bitmap. Null when it can't be decoded. */
+    suspend fun frame(index: Int, maxLongSidePx: Int): SceneBitmap?
+
+    /** Lets go of the decoder. */
+    fun close()
 }
 
 /** The pictures the scene draws, by the app's copy of the file. Read while drawing, so a picture that arrives redraws only the scene. */
@@ -35,4 +60,10 @@ interface SceneImages {
      * geometry only.
      */
     fun processedOf(layerId: String): SceneBitmap? = null
+
+    /**
+     * The frame of the animated sticker [path] to draw now (P4-12b: the editor's clock, or the GIF export's frame time), or null to draw [imageOf]'s picture, which is
+     * the first frame. Read while drawing, like [imageOf].
+     */
+    fun stickerFrameOf(path: String): SceneBitmap? = null
 }

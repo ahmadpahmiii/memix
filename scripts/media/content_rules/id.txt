@@ -1,0 +1,25 @@
+# Memix intake refuse list: Indonesian. These lists exist ONLY to block content from entering the catalog (P6-09).
+# Conservative starter written by hand. Not listed: mild words (tolol, goblok, sialan) and "anjing" (it also means dog; the owner judges by ear).
+# --- strong profanity
+kontol
+memek
+ngentot
+entot
+jancok
+jancuk
+bangsat
+bajingan
+asu kon
+# --- slurs and insults
+pelacur
+banci
+bencong
+cina kafir
+# --- sexual
+bokep
+porno
+pornografi
+seks
+sex
+telanjang
+ngewe

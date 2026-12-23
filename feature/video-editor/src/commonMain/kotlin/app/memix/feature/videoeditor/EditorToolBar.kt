@@ -40,17 +40,25 @@ import app.memix.core.designsystem.component.ToolBar
 import app.memix.core.designsystem.component.ToolBarClose
 import app.memix.core.designsystem.component.ToolBarItem
 import app.memix.core.designsystem.component.ToolTone
+import app.memix.feature.videoeditor.beats.BeatBar
+import app.memix.feature.videoeditor.keyframes.KeyframeBar
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import memix.feature.video_editor.generated.resources.Res
 import memix.core.ui.generated.resources.Res as UiRes
 import memix.core.ui.generated.resources.tool_replace
+import memix.core.ui.generated.resources.tool_crop
 import memix.feature.video_editor.generated.resources.clip_tools_close
+import memix.feature.video_editor.generated.resources.canvas_fill
+import memix.feature.video_editor.generated.resources.canvas_fit
+import memix.feature.video_editor.generated.resources.tool_clip_fill_click
+import memix.feature.video_editor.generated.resources.tool_clip_fit_click
 import memix.core.ui.generated.resources.panel_done
 import memix.feature.video_editor.generated.resources.reorder_move_earlier
 import memix.feature.video_editor.generated.resources.reorder_move_later
 import memix.feature.video_editor.generated.resources.tool_add_media
+import memix.feature.video_editor.generated.resources.tool_voiceover
 import memix.core.ui.generated.resources.tool_delete
 import memix.feature.video_editor.generated.resources.tool_detach_audio
 import memix.core.ui.generated.resources.tool_duplicate
@@ -64,6 +72,48 @@ import memix.feature.video_editor.generated.resources.tool_reorder
 import memix.feature.video_editor.generated.resources.tool_split
 import memix.core.ui.generated.resources.tool_style
 import memix.core.ui.generated.resources.tool_text
+import memix.feature.video_editor.generated.resources.tool_audio_effects
+import memix.feature.video_editor.generated.resources.tool_green_screen
+import memix.feature.video_editor.generated.resources.tool_green_screen_click
+import memix.feature.video_editor.generated.resources.tool_remove_bg
+import memix.feature.video_editor.generated.resources.tool_remove_bg_video_click
+import memix.feature.video_editor.generated.resources.tool_filters
+import memix.feature.video_editor.generated.resources.tool_filters_click_all
+import memix.feature.video_editor.generated.resources.tool_filters_click_clip
+import memix.feature.video_editor.generated.resources.effects_change_title
+import memix.feature.video_editor.generated.resources.tool_effect_change_click
+import memix.feature.video_editor.generated.resources.tool_effects
+import memix.feature.video_editor.generated.resources.tool_effects_click
+import memix.feature.video_editor.generated.resources.tool_intensity
+import memix.feature.video_editor.generated.resources.tool_freeze_frame
+import memix.feature.video_editor.generated.resources.tool_freeze_frame_click
+import memix.feature.video_editor.generated.resources.tool_reverse
+import memix.feature.video_editor.generated.resources.tool_reverse_click_off
+import memix.feature.video_editor.generated.resources.tool_reverse_click_on
+import memix.feature.video_editor.generated.resources.tool_speed
+import memix.feature.video_editor.generated.resources.tool_speed_click
+import memix.feature.video_editor.generated.resources.tool_transition
+import memix.feature.video_editor.generated.resources.tool_transition_click
+import memix.feature.video_editor.generated.resources.tool_mask
+import memix.feature.video_editor.generated.resources.tool_mask_click
+import memix.feature.video_editor.generated.resources.tool_animate
+import memix.feature.video_editor.generated.resources.tool_animate_click
+import memix.feature.video_editor.generated.resources.tool_animate_click_on
+import memix.feature.video_editor.generated.resources.tool_looks
+import memix.feature.video_editor.generated.resources.tool_looks_click
+import memix.feature.video_editor.generated.resources.tool_beats
+import memix.feature.video_editor.generated.resources.tool_beats_click
+import memix.feature.video_editor.generated.resources.tool_quick_caption
+import memix.feature.video_editor.generated.resources.tool_quick_caption_click
+import memix.feature.video_editor.generated.resources.tool_keyframes
+import memix.feature.video_editor.generated.resources.tool_keyframes_click
+import memix.feature.video_editor.generated.resources.tool_layer_order
+import memix.feature.video_editor.generated.resources.tool_overlay
+import memix.feature.video_editor.generated.resources.tool_overlay_click
+import memix.feature.video_editor.generated.resources.tool_replace_sticker_click
+import memix.feature.video_editor.generated.resources.tool_stickers
+import memix.feature.video_editor.generated.resources.tool_stickers_click
+import memix.core.ui.generated.resources.tool_layer_opacity
 import memix.feature.video_editor.generated.resources.tool_volume
 import org.jetbrains.compose.resources.stringResource
 
@@ -81,8 +131,16 @@ import org.jetbrains.compose.resources.stringResource
 internal fun ToolBarRegion(
     clipTools: ClipTools?,
     reorder: ReorderUi?,
+    keyframeBar: KeyframeBarUi?,
+    beatBarOpen: Boolean,
+    preview: EditorPreview?,
     isEmpty: Boolean,
+    hasVideoClip: Boolean,
     selectedIsMissing: Boolean,
+    selectedIsReversed: Boolean,
+    selectedIsFill: Boolean,
+    selectedIsAnimated: Boolean,
+    selectedIsCutOut: Boolean,
     focusTargets: EditorFocusTargets,
     onIntent: (VideoEditorIntent) -> Unit,
 ) {
@@ -110,18 +168,26 @@ internal fun ToolBarRegion(
             .background(MemixColors.surface)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
     ) {
-        val mode = if (reordering) ToolBarMode.Reorder else clipTools?.let(ToolBarMode::Clip) ?: ToolBarMode.Main
+        val mode = when {
+            reordering -> ToolBarMode.Reorder
+            beatBarOpen -> ToolBarMode.Beats
+            keyframeBar != null -> ToolBarMode.Keyframes
+            else -> clipTools?.let(ToolBarMode::Clip) ?: ToolBarMode.Main
+        }
         Crossfade(mode, animationSpec = tween(MemixMotion.durationPress), label = "tool bar") { shown ->
             when (shown) {
-                ToolBarMode.Main -> ToolBar(rememberMainTools(isEmpty, focusTargets, onIntent))
+                ToolBarMode.Main -> ToolBar(rememberMainTools(isEmpty, hasVideoClip, focusTargets, onIntent))
                 is ToolBarMode.Clip -> {
                     val closeLabel = stringResource(Res.string.clip_tools_close)
                     ToolBar(
-                        rememberClipTools(shown.tools, selectedIsMissing, onIntent, reorderToolFocus, focusTargets),
+                        rememberClipTools(shown.tools, selectedIsMissing, selectedIsReversed, selectedIsFill, selectedIsAnimated, selectedIsCutOut, onIntent, reorderToolFocus, focusTargets),
                         close = ToolBarClose(closeLabel) { onIntent(VideoEditorIntent.ClearSelection) },
                     )
                     FocusOnce(focusAfterSwap == FocusAfterSwap.REORDER_TOOL, reorderToolFocus) { focusAfterSwap = FocusAfterSwap.NONE }
                 }
+                // The bar reads the newest state, so the markers and the playhead answer stay current while it fades.
+                ToolBarMode.Keyframes -> keyframeBar?.let { KeyframeBar(it, clipTools, preview, focusTargets, onIntent) }
+                ToolBarMode.Beats -> BeatBar(onIntent)
                 ToolBarMode.Reorder -> {
                     ReorderBar(onIntent, moveEarlierFocus)
                     FocusOnce(focusAfterSwap == FocusAfterSwap.MOVE_EARLIER, moveEarlierFocus) { focusAfterSwap = FocusAfterSwap.NONE }
@@ -149,6 +215,10 @@ private sealed interface ToolBarMode {
     data class Clip(val tools: ClipTools) : ToolBarMode
 
     data object Reorder : ToolBarMode
+
+    data object Keyframes : ToolBarMode
+
+    data object Beats : ToolBarMode
 }
 
 /**
@@ -176,25 +246,55 @@ private fun ReorderBar(onIntent: (VideoEditorIntent) -> Unit, moveEarlierFocus: 
 }
 
 /**
- * Nothing selected: Edit, Meme sounds in blue (it's meme-sound UI), Text, then Add media; each tool keeps its place as
- * more arrive (spec P1-06 → Main tool bar; P1-10 put Text in place 3). An empty project has only Add media: nothing to
- * select, nothing to play a sound over or caption.
+ * Nothing selected: Edit, Meme sounds in blue (it's meme-sound UI), Text, Add media, Overlay (P4-01b, Add media's sibling), then
+ * Voiceover (P3-08, not blue: a recording is not a meme sound); each tool keeps its place as more arrive (spec P1-06 → Main tool
+ * bar; P1-10 put Text in place 3; P4-01b put Overlay in place 5 and moved Voiceover to 6). An empty project has only Add media: nothing to select, nothing to play a sound over, caption or record against.
  */
 @Composable
-private fun rememberMainTools(isEmpty: Boolean, focus: EditorFocusTargets, onIntent: (VideoEditorIntent) -> Unit): ImmutableList<ToolBarItem> {
+private fun rememberMainTools(isEmpty: Boolean, hasVideoClip: Boolean, focus: EditorFocusTargets, onIntent: (VideoEditorIntent) -> Unit): ImmutableList<ToolBarItem> {
     val edit = stringResource(Res.string.tool_edit)
     val memeSounds = stringResource(Res.string.tool_meme_sounds)
     val text = stringResource(UiRes.string.tool_text)
     val addMedia = stringResource(Res.string.tool_add_media)
-    return remember(isEmpty, edit, memeSounds, text, addMedia, focus, onIntent) {
+    val quickCaption = stringResource(Res.string.tool_quick_caption)
+    val quickCaptionClickLabel = stringResource(Res.string.tool_quick_caption_click)
+    val beats = stringResource(Res.string.tool_beats)
+    val beatsClickLabel = stringResource(Res.string.tool_beats_click)
+    val voiceover = stringResource(Res.string.tool_voiceover)
+    val overlay = stringResource(Res.string.tool_overlay)
+    val overlayClickLabel = stringResource(Res.string.tool_overlay_click)
+    val stickers = stringResource(Res.string.tool_stickers)
+    val stickersClickLabel = stringResource(Res.string.tool_stickers_click)
+    val filters = stringResource(Res.string.tool_filters)
+    val filtersClickLabel = stringResource(Res.string.tool_filters_click_all)
+    val effects = stringResource(Res.string.tool_effects)
+    val effectsClickLabel = stringResource(Res.string.tool_effects_click)
+    val cutOut = stringResource(Res.string.tool_remove_bg)
+    val cutOutClickLabel = stringResource(Res.string.tool_remove_bg_video_click)
+    val speed = stringResource(Res.string.tool_speed)
+    val speedClickLabel = stringResource(Res.string.tool_speed_click)
+    return remember(quickCaption, quickCaptionClickLabel, beats, beatsClickLabel, isEmpty, hasVideoClip, cutOut, cutOutClickLabel, edit, memeSounds, text, addMedia, voiceover, overlay, overlayClickLabel, stickers, stickersClickLabel, filters, filtersClickLabel, effects, effectsClickLabel, speed, speedClickLabel, focus, onIntent) {
         val addMediaTool = ToolBarItem(addMedia, MemixIcons.Create, { onIntent(VideoEditorIntent.AddMediaTool) }, focusRequester = focus.addMediaTool)
         if (isEmpty) return@remember persistentListOf(addMediaTool)
-        persistentListOf(
+        listOfNotNull(
             ToolBarItem(edit, MemixIcons.Edit, { onIntent(VideoEditorIntent.EditTool) }),
             ToolBarItem(memeSounds, MemixIcons.Sounds, { onIntent(VideoEditorIntent.MemeSoundsTool) }, ToolTone.MemeSound, focusRequester = focus.memeSoundsTool),
             ToolBarItem(text, MemixIcons.Text, { onIntent(VideoEditorIntent.TextTool) }, focusRequester = focus.textTool),
+            // Top & bottom right after Text, Beats right after Voiceover (spec P4-14 → Entry and layout).
+            ToolBarItem(quickCaption, MemixIcons.CaptionBars, { onIntent(VideoEditorIntent.QuickCaptionTool) }, clickLabel = quickCaptionClickLabel, focusRequester = focus.quickCaptionTool),
             addMediaTool,
-        )
+            ToolBarItem(overlay, MemixIcons.Overlay, { onIntent(VideoEditorIntent.AddOverlayTool) }, clickLabel = overlayClickLabel, focusRequester = focus.overlayTool),
+            ToolBarItem(voiceover, MemixIcons.Mic, { onIntent(VideoEditorIntent.VoiceoverTool) }, focusRequester = focus.voiceoverTool),
+            ToolBarItem(beats, MemixIcons.Beats, { onIntent(VideoEditorIntent.BeatsTool) }, clickLabel = beatsClickLabel, focusRequester = focus.beatsTool),
+            // Stickers (P4-12a) come right after Voiceover, before Effects (spec P4-12 → Entry and exit); the final order is set in P4-07.
+            ToolBarItem(stickers, MemixIcons.Sticker, { onIntent(VideoEditorIntent.StickersTool) }, clickLabel = stickersClickLabel, focusRequester = focus.stickersTool),
+            ToolBarItem(effects, MemixIcons.Effects, { onIntent(VideoEditorIntent.EffectsTool) }, clickLabel = effectsClickLabel, focusRequester = focus.effectsTool),
+            ToolBarItem(filters, MemixIcons.Adjust, { onIntent(VideoEditorIntent.FiltersAllTool) }, clickLabel = filtersClickLabel, focusRequester = focus.filtersTool),
+            // After Filters, before Speed (spec P4-13 → Entry and exit): it acts on the video clip under the playhead; absent with no video clip.
+            ToolBarItem(cutOut, MemixIcons.Cutout, { onIntent(VideoEditorIntent.CutOutMainTool) }, clickLabel = cutOutClickLabel, focusRequester = focus.cutOutTool).takeIf { hasVideoClip },
+            // The last tool: it acts on the video clip under the playhead (spec P4-09 → Entry and exit); absent with no video clip to retime.
+            ToolBarItem(speed, MemixIcons.Speed, { onIntent(VideoEditorIntent.SpeedMainTool) }, clickLabel = speedClickLabel, focusRequester = focus.speedTool).takeIf { hasVideoClip },
+        ).toImmutableList()
     }
 }
 
@@ -208,6 +308,10 @@ private fun rememberMainTools(isEmpty: Boolean, focus: EditorFocusTargets, onInt
 private fun rememberClipTools(
     clipTools: ClipTools,
     isMissing: Boolean,
+    isReversed: Boolean,
+    isFill: Boolean,
+    isAnimated: Boolean,
+    isCutOut: Boolean,
     onIntent: (VideoEditorIntent) -> Unit,
     reorderFocus: FocusRequester,
     focus: EditorFocusTargets,
@@ -217,12 +321,46 @@ private fun rememberClipTools(
     val duplicate = stringResource(UiRes.string.tool_duplicate)
     val reorder = stringResource(Res.string.tool_reorder)
     val volume = stringResource(Res.string.tool_volume)
+    val audioEffects = stringResource(Res.string.tool_audio_effects)
     val moveHere = stringResource(Res.string.tool_move_here)
     val moveHereClickLabel = stringResource(Res.string.tool_move_here_a11y)
     val replace = stringResource(UiRes.string.tool_replace)
     val detach = stringResource(Res.string.tool_detach_audio)
     val textTools = rememberTextTools(onIntent, focus)
-    return remember(clipTools, isMissing, split, delete, duplicate, reorder, volume, moveHere, moveHereClickLabel, replace, detach, textTools, onIntent, reorderFocus, focus) {
+    val looksLabel = stringResource(Res.string.tool_looks)
+    val looksClick = stringResource(Res.string.tool_looks_click)
+    val animateLabel = stringResource(Res.string.tool_animate)
+    val animateClick = stringResource(if (isAnimated) Res.string.tool_animate_click_on else Res.string.tool_animate_click)
+    val position = stringResource(UiRes.string.tool_position)
+    val opacity = stringResource(UiRes.string.tool_layer_opacity)
+    val layerOrder = stringResource(Res.string.tool_layer_order)
+    val keyframesLabel = stringResource(Res.string.tool_keyframes)
+    val keyframesClick = stringResource(Res.string.tool_keyframes_click)
+    val greenScreenLabel = stringResource(Res.string.tool_green_screen)
+    val greenScreenClick = stringResource(Res.string.tool_green_screen_click)
+    val cutOutLabel = stringResource(Res.string.tool_remove_bg)
+    val cutOutClick = stringResource(Res.string.tool_remove_bg_video_click)
+    val maskLabel = stringResource(Res.string.tool_mask)
+    val maskClick = stringResource(Res.string.tool_mask_click)
+    val filtersLabel = stringResource(Res.string.tool_filters)
+    val filtersClick = stringResource(Res.string.tool_filters_click_clip)
+    val speedLabel = stringResource(Res.string.tool_speed)
+    val speedClick = stringResource(Res.string.tool_speed_click)
+    val transitionLabel = stringResource(Res.string.tool_transition)
+    val transitionClick = stringResource(Res.string.tool_transition_click)
+    val reverseLabel = stringResource(Res.string.tool_reverse)
+    val reverseClick = stringResource(if (isReversed) Res.string.tool_reverse_click_on else Res.string.tool_reverse_click_off)
+    val freezeLabel = stringResource(Res.string.tool_freeze_frame)
+    val freezeClick = stringResource(Res.string.tool_freeze_frame_click)
+    val cropLabel = stringResource(UiRes.string.tool_crop)
+    // The tool names what the tap will do: on a Fit clip it reads Fill, on a Fill clip Fit (spec P4-16 → Tool bars).
+    val fillFitLabel = stringResource(if (isFill) Res.string.canvas_fit else Res.string.canvas_fill)
+    val fillFitClick = stringResource(if (isFill) Res.string.tool_clip_fit_click else Res.string.tool_clip_fill_click)
+    val intensityLabel = stringResource(Res.string.tool_intensity)
+    val changeEffectLabel = stringResource(Res.string.effects_change_title)
+    val changeEffectClick = stringResource(Res.string.tool_effect_change_click)
+    val replaceStickerClick = stringResource(Res.string.tool_replace_sticker_click)
+    return remember(clipTools, replaceStickerClick, isReversed, isFill, isAnimated, looksLabel, looksClick, animateLabel, animateClick, cropLabel, fillFitLabel, fillFitClick, reverseLabel, reverseClick, freezeLabel, freezeClick, speedLabel, speedClick, transitionLabel, transitionClick, intensityLabel, changeEffectLabel, changeEffectClick, isMissing, isCutOut, greenScreenLabel, greenScreenClick, cutOutLabel, cutOutClick, maskLabel, maskClick, filtersLabel, filtersClick, split, delete, duplicate, reorder, volume, audioEffects, moveHere, moveHereClickLabel, replace, detach, textTools, position, opacity, layerOrder, keyframesLabel, keyframesClick, onIntent, reorderFocus, focus) {
         val splitTool = ToolBarItem(split, MemixIcons.Split, { onIntent(VideoEditorIntent.SplitSelected) })
         val deleteTool = ToolBarItem(delete, MemixIcons.Delete, { onIntent(VideoEditorIntent.DeleteSelected) }, ToolTone.Danger)
         val duplicateTool = ToolBarItem(duplicate, MemixIcons.Duplicate, { onIntent(VideoEditorIntent.DuplicateSelected) })
@@ -230,31 +368,85 @@ private fun rememberClipTools(
         // P1-06 → Accessibility).
         val moveHereTool = ToolBarItem(moveHere, MemixIcons.MoveHere, { onIntent(VideoEditorIntent.MoveHereSelected) }, clickLabel = moveHereClickLabel)
         val volumeTool = ToolBarItem(volume, MemixIcons.Volume, { onIntent(VideoEditorIntent.VolumeTool) }, focusRequester = focus.volumeTool)
+        val audioEffectsTool = ToolBarItem(audioEffects, MemixIcons.AudioEffects, { onIntent(VideoEditorIntent.AudioEffectsTool) }, focusRequester = focus.audioEffectsTool)
         val replaceTool = ToolBarItem(replace, MemixIcons.Replace, { onIntent(VideoEditorIntent.ReplaceSelected) }, focusRequester = focus.replaceTool)
         val reorderTool = ToolBarItem(reorder, MemixIcons.Reorder, { onIntent(VideoEditorIntent.StartReorderSelected) }, focusRequester = reorderFocus)
+        val positionTool = ToolBarItem(position, MemixIcons.Position, { onIntent(VideoEditorIntent.OpenOverlayPanel(OverlayPanel.POSITION)) }, focusRequester = focus.positionTool)
+        val opacityTool = ToolBarItem(opacity, MemixIcons.Opacity, { onIntent(VideoEditorIntent.OpenOverlayPanel(OverlayPanel.OPACITY)) }, focusRequester = focus.opacityTool)
+        val layerOrderTool = ToolBarItem(layerOrder, MemixIcons.Layers, { onIntent(VideoEditorIntent.OpenOverlayPanel(OverlayPanel.ORDER)) }, focusRequester = focus.layerOrderTool)
+        val looksTool = ToolBarItem(looksLabel, MemixIcons.Looks, { onIntent(VideoEditorIntent.LooksTool) }, clickLabel = looksClick, focusRequester = focus.looksTool)
+        // A switch like Reverse: with any animation set it takes the active look, and is spoken "Animate, on" (spec P4-11 → The tools in the bar).
+        val animateTool = ToolBarItem(animateLabel, MemixIcons.Animate, { onIntent(VideoEditorIntent.AnimateTool) }, if (isAnimated) ToolTone.Active else ToolTone.Default, animateClick, focusRequester = focus.animateTool, switchOn = isAnimated)
+        val keyframesTool = ToolBarItem(keyframesLabel, MemixIcons.Keyframe, { onIntent(VideoEditorIntent.KeyframesTool) }, clickLabel = keyframesClick, focusRequester = focus.keyframesTool)
+        // Remove BG sits right after Green screen: both produce alpha (spec P4-13 → Entry and exit). On, it opens the panel to edit the cut.
+        val cutOutTool = ToolBarItem(cutOutLabel, MemixIcons.Cutout, { onIntent(VideoEditorIntent.CutOutTool) }, if (isCutOut) ToolTone.Active else ToolTone.Default, cutOutClick, focusRequester = focus.cutOutTool, switchOn = isCutOut)
+        val greenScreenTool = ToolBarItem(greenScreenLabel, MemixIcons.GreenScreen, { onIntent(VideoEditorIntent.GreenScreenTool) }, clickLabel = greenScreenClick, focusRequester = focus.greenScreenTool)
+        val maskTool = ToolBarItem(maskLabel, MemixIcons.Mask, { onIntent(VideoEditorIntent.MaskTool) }, clickLabel = maskClick, focusRequester = focus.maskTool)
+        val filtersTool = ToolBarItem(filtersLabel, MemixIcons.Adjust, { onIntent(VideoEditorIntent.FiltersTool) }, clickLabel = filtersClick, focusRequester = focus.filtersTool)
+        // After Keyframes and before Duplicate: the rarer job for a meme, so Delete and Speed stay in view at 360 dp (spec P4-08 → The tool and the cut).
+        val transitionTool = ToolBarItem(transitionLabel, MemixIcons.Transition, { onIntent(VideoEditorIntent.TransitionTool) }, clickLabel = transitionClick, focusRequester = focus.transitionTool)
+        val speedTool = ToolBarItem(speedLabel, MemixIcons.Speed, { onIntent(VideoEditorIntent.SpeedTool) }, clickLabel = speedClick, focusRequester = focus.speedTool)
+        // A switch: on takes the active look and the click label names the tap (spec P4-10 → Reverse). Freeze frame acts at once, with no panel.
+        val reverseTool = ToolBarItem(reverseLabel, MemixIcons.Reverse, { onIntent(VideoEditorIntent.ReverseTool) }, if (isReversed) ToolTone.Active else ToolTone.Default, reverseClick, switchOn = isReversed)
+        val freezeTool = ToolBarItem(freezeLabel, MemixIcons.Freeze, { onIntent(VideoEditorIntent.FreezeFrameTool) }, clickLabel = freezeClick)
+        val cropTool = ToolBarItem(cropLabel, MemixIcons.Crop, { onIntent(VideoEditorIntent.CropTool) }, focusRequester = focus.cropTool)
+        val fillFitTool = ToolBarItem(fillFitLabel, if (isFill) MemixIcons.Fit else MemixIcons.Fill, { onIntent(VideoEditorIntent.FillFitTool) }, clickLabel = fillFitClick)
+        val clipPositionTool = ToolBarItem(position, MemixIcons.Position, { onIntent(VideoEditorIntent.ClipPositionTool) }, focusRequester = focus.positionTool)
+        val intensityTool = ToolBarItem(intensityLabel, MemixIcons.Adjust, { onIntent(VideoEditorIntent.IntensityTool) }, focusRequester = focus.intensityTool)
+        val changeEffectTool = ToolBarItem(changeEffectLabel, MemixIcons.Replace, { onIntent(VideoEditorIntent.ChangeEffectTool) }, clickLabel = changeEffectClick, focusRequester = focus.changeEffectTool)
         when (clipTools) {
+            // An effect's tools (spec P4-06 → The tool and the bars): Intensity and Delete first so both show whole at 360 dp; no Keyframes, Volume or Position.
+            ClipTools.EFFECT -> persistentListOf(intensityTool, deleteTool, changeEffectTool, splitTool, moveHereTool, duplicateTool)
+            // The overlay's own tools (spec P4-01b → Overlay tool bar): Position (the no-drag route) and Opacity first, Delete third.
+            // A missing file puts Delete first and leaves out what acts on nothing visible.
+            ClipTools.VIDEO_OVERLAY -> {
+                val detachTool = ToolBarItem(detach, MemixIcons.DetachAudio, { onIntent(VideoEditorIntent.DetachAudioSelected(fileMissing = isMissing)) })
+                // Speed after Volume (spec P4-09 → The tool and the bars); a missing file has nothing to retime.
+                // Crop after Reverse, with the picture tools (spec P4-09 → Final bars, P4-16); a missing file has nothing to crop.
+                val rest = listOf(splitTool, volumeTool, speedTool, reverseTool, cropTool, keyframesTool, layerOrderTool, moveHereTool, duplicateTool, detachTool).filterNot { isMissing && (it === keyframesTool || it === speedTool || it === reverseTool || it === cropTool) }
+                // Green screen fourth: the common overlay job is a character on green (spec P4-04 → The tool in the bars); a missing file has no picture to key.
+                (if (isMissing) listOf(deleteTool) + rest else listOf(positionTool, opacityTool, deleteTool, greenScreenTool, cutOutTool, maskTool, filtersTool) + rest).toImmutableList()
+            }
+            ClipTools.PHOTO_OVERLAY -> {
+                val rest = listOf(splitTool, cropTool, keyframesTool, layerOrderTool, moveHereTool, duplicateTool).filterNot { isMissing && (it === keyframesTool || it === cropTool) }
+                (if (isMissing) listOf(deleteTool) + rest else listOf(positionTool, opacityTool, deleteTool, greenScreenTool, maskTool, filtersTool) + rest).toImmutableList()
+            }
             // Volume second, because lowering the original under a meme sound is the next most common job; Detach audio
             // with the rare tools (spec P1-06 → Clip tool bar). A clip with no sound keeps both; they explain on tap.
             ClipTools.VIDEO_CLIP -> {
                 val detachTool = ToolBarItem(detach, MemixIcons.DetachAudio, { onIntent(VideoEditorIntent.DetachAudioSelected(fileMissing = isMissing)) })
-                val usual = listOf(splitTool, volumeTool, deleteTool, duplicateTool, detachTool, reorderTool)
+                // The final order (spec P4-09 → Final bars): the time tools, then the picture tools Crop, Fill or Fit, Position, Filters, Green screen, Mask, Keyframes;
+                // a clip whose file is missing has nothing to crop, fit, move, filter, key, mask or animate (spec P4-16 → Tool bars).
+                val usual = listOfNotNull(splitTool, volumeTool, deleteTool, speedTool.takeUnless { isMissing }, freezeTool.takeUnless { isMissing }, reverseTool.takeUnless { isMissing }, cropTool.takeUnless { isMissing }, fillFitTool.takeUnless { isMissing }, clipPositionTool.takeUnless { isMissing }, filtersTool.takeUnless { isMissing }, greenScreenTool.takeUnless { isMissing }, cutOutTool.takeUnless { isMissing }, maskTool.takeUnless { isMissing }, keyframesTool.takeUnless { isMissing }, transitionTool.takeUnless { isMissing }, duplicateTool, detachTool, reorderTool)
                 (if (isMissing) listOf(replaceTool) + usual else usual + replaceTool).toImmutableList()
             }
             ClipTools.PHOTO_CLIP -> {
-                val usual = listOf(splitTool, deleteTool, duplicateTool, reorderTool)
+                // A photo's framing can be keyed since P4-16, so Keyframes joins the picture tools.
+                val usual = listOfNotNull(splitTool, deleteTool, cropTool.takeUnless { isMissing }, fillFitTool.takeUnless { isMissing }, clipPositionTool.takeUnless { isMissing }, filtersTool.takeUnless { isMissing }, greenScreenTool.takeUnless { isMissing }, maskTool.takeUnless { isMissing }, keyframesTool.takeUnless { isMissing }, transitionTool.takeUnless { isMissing }, duplicateTool, reorderTool)
                 (if (isMissing) listOf(replaceTool) + usual else usual + replaceTool).toImmutableList()
             }
+            // A frozen frame is a photo clip without Replace (spec P4-10 → The freeze clip's bar): its picture is a copy of a frame, so there is no file to swap.
+            ClipTools.FREEZE_CLIP -> {
+                listOfNotNull(splitTool, deleteTool, cropTool, fillFitTool, clipPositionTool, filtersTool, greenScreenTool, maskTool, keyframesTool, transitionTool, duplicateTool, reorderTool).toImmutableList()
+            }
+            // Audio effects fourth, so it shows without scrolling at 360 dp (spec P3-09 → Entry and exit).
             ClipTools.SOUND -> persistentListOf(
                 volumeTool,
                 splitTool,
                 deleteTool,
+                audioEffectsTool,
+                keyframesTool,
                 moveHereTool,
                 duplicateTool,
             )
             // What people do with a caption first; Delete before Split, since a caption is deleted more often than cut
             // (spec P1-10 → Text clip tools). The first four fit at 360 dp.
-            ClipTools.TEXT -> (textTools + listOf(deleteTool, splitTool, moveHereTool, duplicateTool)).toImmutableList()
-            ClipTools.OTHER -> persistentListOf(splitTool, deleteTool, moveHereTool, duplicateTool)
+            ClipTools.TEXT -> (textTools + listOf(deleteTool, looksTool, animateTool, keyframesTool, splitTool, moveHereTool, duplicateTool)).toImmutableList()
+            // A sticker's own tools (spec P4-12 → The sticker on the timeline and the bar): Position (the no-drag route), Opacity and Delete stay whole beside Close at 360 dp.
+            ClipTools.STICKER -> {
+                val replaceStickerTool = ToolBarItem(replace, MemixIcons.Replace, { onIntent(VideoEditorIntent.ReplaceSelected) }, clickLabel = replaceStickerClick, focusRequester = focus.replaceTool)
+                persistentListOf(positionTool, opacityTool, deleteTool, splitTool, keyframesTool, moveHereTool, duplicateTool, replaceStickerTool)
+            }
         }
     }
 }
@@ -286,16 +478,43 @@ internal class EditorFocusTargets {
     val memeSoundsTool = FocusRequester()
     val addSoundPill = FocusRequester()
     val volumeTool = FocusRequester()
+    val audioEffectsTool = FocusRequester()
+    val voiceoverTool = FocusRequester()
     val textTool = FocusRequester()
+    val quickCaptionTool = FocusRequester()
+    val beatsTool = FocusRequester()
     val styleTool = FocusRequester()
     val positionTool = FocusRequester()
     val selectedCaption = FocusRequester()
     val ratioPill = FocusRequester()
+    val overlayTool = FocusRequester()
+    val opacityTool = FocusRequester()
+    val layerOrderTool = FocusRequester()
+    val selectedOverlay = FocusRequester()
+    val keyframesTool = FocusRequester()
+    val addKeyframeTool = FocusRequester()
+    val easingTool = FocusRequester()
+    val greenScreenTool = FocusRequester()
+    val cutOutTool = FocusRequester()
+    val maskTool = FocusRequester()
+    val filtersTool = FocusRequester()
+    val effectsTool = FocusRequester()
+    val changeEffectTool = FocusRequester()
+    val intensityTool = FocusRequester()
+    val transitionTool = FocusRequester()
+    val speedTool = FocusRequester()
+    val looksTool = FocusRequester()
+    val animateTool = FocusRequester()
+    val cropTool = FocusRequester()
+    val stickersTool = FocusRequester()
+    val selectedSticker = FocusRequester()
 
     /** Moves focus to [target]'s control; nothing happens when it isn't on screen. */
     fun moveTo(target: FocusTarget) {
         when (target) {
             FocusTarget.TEXT_TOOL -> textTool
+            FocusTarget.QUICK_CAPTION_TOOL -> quickCaptionTool
+            FocusTarget.BEATS_TOOL -> beatsTool
             FocusTarget.STYLE_TOOL -> styleTool
             FocusTarget.POSITION_TOOL -> positionTool
             FocusTarget.SELECTED_CAPTION -> selectedCaption
@@ -305,7 +524,29 @@ internal class EditorFocusTargets {
             FocusTarget.MEME_SOUNDS_TOOL -> memeSoundsTool
             FocusTarget.ADD_SOUND_PILL -> addSoundPill
             FocusTarget.VOLUME_TOOL -> volumeTool
+            FocusTarget.AUDIO_EFFECTS_TOOL -> audioEffectsTool
+            FocusTarget.VOICEOVER_TOOL -> voiceoverTool
             FocusTarget.RATIO_PILL -> ratioPill
+            FocusTarget.OVERLAY_TOOL -> overlayTool
+            FocusTarget.OPACITY_TOOL -> opacityTool
+            FocusTarget.LAYER_ORDER_TOOL -> layerOrderTool
+            FocusTarget.KEYFRAMES_TOOL -> keyframesTool
+            FocusTarget.ADD_KEYFRAME_TOOL -> addKeyframeTool
+            FocusTarget.EASING_TOOL -> easingTool
+            FocusTarget.GREEN_SCREEN_TOOL -> greenScreenTool
+            FocusTarget.CUTOUT_TOOL -> cutOutTool
+            FocusTarget.MASK_TOOL -> maskTool
+            FocusTarget.FILTERS_TOOL -> filtersTool
+            FocusTarget.EFFECTS_TOOL -> effectsTool
+            FocusTarget.CHANGE_EFFECT_TOOL -> changeEffectTool
+            FocusTarget.INTENSITY_TOOL -> intensityTool
+            FocusTarget.TRANSITION_TOOL -> transitionTool
+            FocusTarget.SPEED_TOOL -> speedTool
+            FocusTarget.LOOKS_TOOL -> looksTool
+            FocusTarget.ANIMATE_TOOL -> animateTool
+            FocusTarget.CROP_TOOL -> cropTool
+            FocusTarget.STICKERS_TOOL -> stickersTool
+            FocusTarget.SELECTED_STICKER -> selectedSticker
         }.requestFocus()
     }
 }

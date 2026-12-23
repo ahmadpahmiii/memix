@@ -1,0 +1,3 @@
+# TEST ONLY. Read only when `--extra-list scripts/media/content_rules/test-extra.txt` is passed (never by default).
+# A mild stand-in so no offensive word is needed in the fixtures.
+zorkblat

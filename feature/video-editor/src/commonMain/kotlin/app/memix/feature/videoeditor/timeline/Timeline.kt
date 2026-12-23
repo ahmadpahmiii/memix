@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import app.memix.feature.videoeditor.effects.effectNameTexts
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -43,7 +44,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.round
+import app.memix.core.designsystem.MemixIcons
 import app.memix.core.designsystem.MemixMotion
 import app.memix.core.designsystem.MemixSize
 import app.memix.core.designsystem.MemixSpacing
@@ -61,11 +62,18 @@ import app.memix.core.domain.project.TrimEdge
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.TrackKind
 import app.memix.core.ui.formatTimecode
+import app.memix.core.ui.trace.TraceUntilFirstFrame
+import app.memix.core.ui.appLanguageCode
 import app.memix.feature.videoeditor.EditorPreview
+import app.memix.feature.videoeditor.KeyframeBarUi
+import app.memix.feature.videoeditor.KeyframeMarkerUi
 import app.memix.feature.videoeditor.LandedItems
 import app.memix.feature.videoeditor.OriginalAudioUi
 import app.memix.feature.videoeditor.ReorderUi
 import app.memix.feature.videoeditor.VideoEditorIntent
+import kotlin.math.abs
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentSetOf
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.time.Duration.Companion.milliseconds
@@ -77,11 +85,15 @@ import kotlinx.coroutines.flow.first
 import memix.feature.video_editor.generated.resources.Res
 import memix.feature.video_editor.generated.resources.clip_missing_file
 import memix.feature.video_editor.generated.resources.timeline_a11y
+import memix.feature.video_editor.generated.resources.timeline_my_sound
+import memix.feature.video_editor.generated.resources.timeline_sticker
 import memix.feature.video_editor.generated.resources.timeline_original_audio
+import memix.feature.video_editor.generated.resources.timeline_voiceover
 import memix.feature.video_editor.generated.resources.timeline_zoom_fit
 import memix.feature.video_editor.generated.resources.timeline_zoom_in
 import memix.feature.video_editor.generated.resources.timeline_zoom_menu
 import memix.feature.video_editor.generated.resources.timeline_zoom_out
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -107,12 +119,18 @@ import org.jetbrains.compose.resources.stringResource
 internal fun Timeline(
     timeline: TimelineUi,
     selectedItemId: String?,
+    keyframeBar: KeyframeBarUi?,
+    beatBarOpen: Boolean,
+    selectedBeatUs: Long?,
     trimRanges: TrimRanges?,
     reorder: ReorderUi?,
     landed: LandedItems?,
+    revealed: LandedItems?,
     preview: EditorPreview?,
     thumbnails: TimelineThumbnails?,
+    waveforms: TimelineWaveforms?,
     originalAudio: OriginalAudioUi?,
+    cutOutPercents: ImmutableMap<String, Int>,
     addSoundPillFocus: FocusRequester,
     addMediaTileFocus: FocusRequester,
     onIntent: (VideoEditorIntent) -> Unit,
@@ -120,7 +138,7 @@ internal fun Timeline(
 ) {
     // Time always runs left to right, whatever the language (spec → Structure).
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        TimelineContent(timeline, selectedItemId, trimRanges, reorder, landed, preview, thumbnails, originalAudio, addSoundPillFocus, addMediaTileFocus, onIntent, modifier)
+        TimelineContent(timeline, selectedItemId, keyframeBar, beatBarOpen, selectedBeatUs, trimRanges, reorder, landed, revealed, preview, thumbnails, waveforms, originalAudio, cutOutPercents, addSoundPillFocus, addMediaTileFocus, onIntent, modifier)
     }
 }
 
@@ -136,12 +154,18 @@ private fun rulerHeight(): Dp = with(LocalDensity.current) { MemixTheme.type.tim
 private fun TimelineContent(
     timeline: TimelineUi,
     selectedItemId: String?,
+    keyframeBar: KeyframeBarUi?,
+    beatBarOpen: Boolean,
+    selectedBeatUs: Long?,
     trimRanges: TrimRanges?,
     reorder: ReorderUi?,
     landed: LandedItems?,
+    revealed: LandedItems?,
     preview: EditorPreview?,
     thumbnails: TimelineThumbnails?,
+    waveforms: TimelineWaveforms?,
     originalAudio: OriginalAudioUi?,
+    cutOutPercents: ImmutableMap<String, Int>,
     addSoundPillFocus: FocusRequester,
     addMediaTileFocus: FocusRequester,
     onIntent: (VideoEditorIntent) -> Unit,
@@ -156,6 +180,7 @@ private fun TimelineContent(
     SideEffect {
         controller.timeline = timeline
         controller.onIntent = onIntent
+        controller.keyframeBar = keyframeBar
         controller.reduceMotion = reduceMotion
         controller.density = density.density
         controller.haptics = haptics
@@ -170,14 +195,23 @@ private fun TimelineContent(
     val labelLineHeightPx = with(density) { MemixTheme.type.caption.lineHeight.toPx() }
     // Read in composition: it changes only when the timeline is laid out at a new width.
     val addPillLabelHeightPx = rememberAddPillLabelHeightPx(textMeasurer, state.widthPx)
-    val lanes = remember(timeline, density, labelLineHeightPx, addPillLabelHeightPx) {
-        laneLayoutOf(timeline, density, labelLineHeightPx, addPillLabelHeightPx)
-    }
     val rulerHeight = rulerHeight()
     val rulerHeightPx = with(density) { rulerHeight.toPx() }
+    // The whole timeline's height: when the lanes and the add row don't fit under the ruler, the row is pinned (P4-01b).
+    var timelineHeightPx by remember { mutableIntStateOf(0) }
+    val lanesAvailablePx = (timelineHeightPx - rulerHeightPx).coerceAtLeast(0f)
+    // The selected item's marker row opens under its lane while its keyframe bar is open (P4-02b); the lanes below slide.
+    val markerItemId = keyframeBar?.itemId
+    val lanes = remember(timeline, density, labelLineHeightPx, addPillLabelHeightPx, lanesAvailablePx, markerItemId) {
+        laneLayoutOf(timeline, density, labelLineHeightPx, addPillLabelHeightPx, lanesAvailablePx, markerItemId)
+    }
+    // The timeline's "first frame" for the open-an-editor measurement (P6-02a).
+    TraceUntilFirstFrame("Memix.timelineFirstFrame")
+    val currentBar by rememberUpdatedState(keyframeBar)
     val labelSpacingPx = rememberRulerLabelSpacing(textMeasurer, timeline.lengthUs)
     val selection = rememberSelection(textMeasurer, timeline, lanes, selectedItemId)
     val currentSelectedId by rememberUpdatedState(selection.selected?.item?.id)
+    val transitionIcon = painterResource(MemixIcons.Transition)
     val currentSelected by rememberUpdatedState(selection.selected)
     val currentTrimRanges by rememberUpdatedState(trimRanges)
     val laneScroll = rememberScrollState()
@@ -185,6 +219,8 @@ private fun TimelineContent(
     var fadeFrame by remember { mutableLongStateOf(0L) }
     // How tall the scrolling lanes' window is, for bringing a landed sound's lane into view.
     var lanesViewportPx by remember { mutableIntStateOf(0) }
+    // Asked again once the lanes' window is measured (the serial differs), so a bar open from the first frame still scrolls.
+    val markerReveal = remember(markerItemId, lanesViewportPx > 0) { markerItemId?.let { LandedItems(persistentSetOf(it), serial = if (lanesViewportPx > 0) 1 else 0) } }
     var zoomMenuOpen by remember { mutableStateOf(false) }
     // Kept after closing, so the menu fades out where it was.
     var zoomMenuAt by remember { mutableStateOf(IntOffset.Zero) }
@@ -197,14 +233,29 @@ private fun TimelineContent(
     AnimateEdits(motion, timeline, landed, controller)
     AnimateLanes(motion, lanes)
     val reordering = state.reorder != null
-    if (thumbnails != null) LoadThumbnails(controller, timeline, thumbnails, painter.tileSizePx, reordering, onFade = { fadeFrame = it })
+    if (thumbnails != null) LoadThumbnails(controller, timeline, thumbnails, painter.tileSizePx, painter.overlayTileSizePx, reordering, onFade = { fadeFrame = it })
+    if (waveforms != null) FadeInWaveforms(waveforms, onFade = { fadeFrame = it })
 
     Box(
         modifier
             .fillMaxSize()
-            .onSizeChanged { state.widthPx = it.width }
+            .onSizeChanged {
+                state.widthPx = it.width
+                timelineHeightPx = it.height
+            }
             .timelineSemantics(stringResource(Res.string.timeline_a11y), rememberZoomActions(controller))
             .pointerInput(controller) { detectTouchAndPinch(controller::onTouchDown, controller::zoomBy, controller::onTouchUp) }
+            // A diamond on the marker row is taken first: a tap selects it, a drag moves it (P4-02b).
+            .pointerInput(controller, painter, lanes, rulerHeightPx) {
+                detectKeyframeGestures(
+                    markerAt = { offset -> currentBar?.let { diamondUnder(controller, lanes, it, TimelineHit(rulerHeightPx, laneScroll.value, offset)) } },
+                    onTap = controller::tapKeyframe,
+                    onDragStart = { marker, x -> currentBar?.let { bar -> lanes.rowOf(bar.itemId)?.let { controller.startKeyframeDrag(bar, marker, it, x) } } },
+                    onDrag = controller::dragKeyframe,
+                    onEnd = controller::endKeyframeDrag,
+                    onCancel = controller::cancelKeyframeDrag,
+                )
+            }
             // Before the scroll and the taps, so a finger on a handle trims instead of scrubbing.
             .pointerInput(controller, painter, rulerHeightPx) {
                 detectTrimDrag(
@@ -279,7 +330,10 @@ private fun TimelineContent(
                     .fillMaxWidth()
                     .height(rulerHeight)
                     .drawBehind {
-                        with(painter) { drawRuler(state.playheadUs, pxPerUs(state.dpPerSecond, density.density), labelSpacingPx) }
+                        with(painter) {
+                            drawRuler(state.playheadUs, pxPerUs(state.dpPerSecond, density.density), labelSpacingPx)
+                            drawBeatMarkers(timeline.beatMarkersUs, selectedBeatUs, state.playheadUs, pxPerUs(state.dpPerSecond, density.density))
+                        }
                     },
             )
             Box(Modifier.fillMaxWidth().weight(1f).onSizeChanged { lanesViewportPx = it.height }.verticalScroll(laneScroll)) {
@@ -291,7 +345,9 @@ private fun TimelineContent(
                             // Read so the strip redraws when a tile arrives and while it fades in.
                             fadeFrame
                             thumbnails?.version
+                            waveforms?.version
                             val playheadUs = state.playheadUs
+                            painter.cutOutPercents = cutOutPercents
                             val pxPerUs = pxPerUs(state.dpPerSecond, density.density)
                             val missingSources = thumbnails?.missingSources.orEmpty()
                             val trim = state.trim
@@ -299,7 +355,19 @@ private fun TimelineContent(
                             // In reorder mode the main clips are tiles, drawn over the wash in the layer above.
                             val strip = state.reorder
                             with(painter) {
-                                drawLanes(timeline, lanes, playheadUs, pxPerUs, thumbnails, missingSources, trim, move, motion, hideMainClips = strip != null)
+                                if (beatBarOpen) drawBeatLines(timeline.beatMarkersUs, playheadUs, pxPerUs, size.height)
+                                drawLanes(timeline, lanes, playheadUs, pxPerUs, thumbnails, waveforms, missingSources, trim, move, motion, hideMainClips = strip != null)
+                            }
+                            // The cue stays out of reorder mode and of a trim or a carry, where the cut is not at rest.
+                            if (strip == null && trim == null && move == null) {
+                                with(painter) { drawTransitionCues(timeline, lanes, selectedItemId, playheadUs, pxPerUs, transitionIcon) }
+                            }
+                            keyframeBar?.let { bar ->
+                                lanes.rowOf(bar.itemId)?.let { row ->
+                                    translate(top = motion.laneShiftPx(row.track.id)) {
+                                        with(painter) { drawKeyframeMarkers(row, bar, state.keyframeDrag, playheadUs, pxPerUs, timeline.lengthUs) }
+                                    }
+                                }
                             }
                             // A carried item draws its own outline where it goes.
                             if (strip == null && move == null) {
@@ -311,9 +379,16 @@ private fun TimelineContent(
                             }
                         },
                 )
+                if (!reordering) keyframeBar?.let { bar -> lanes.rowOf(bar.itemId)?.takeIf { it.markerHeightPx > 0f }?.let { KeyframeSemantics(controller, bar, it) } }
                 if (!reordering) TrackSemantics(controller, painter, timeline, lanes, selection.selected?.item?.id, trimRanges, thumbnails?.missingSources.orEmpty())
                 ShowLandedLane(landed, lanes, laneScroll, viewportHeightPx = { lanesViewportPx })
+                // After Layer order the clip's lane may have moved: the lanes scroll to keep it in view.
+                ShowLandedLane(revealed, lanes, laneScroll, viewportHeightPx = { lanesViewportPx })
+                // Opening a keyframe bar brings its item's lane and marker row into view (spec P4-02b → Lane budget).
+                ShowLandedLane(markerReveal, lanes, laneScroll, viewportHeightPx = { lanesViewportPx })
             }
+            // The pinned "Add a meme sound" row takes its own height under the scrolling lanes (the pill itself is drawn over it).
+            lanes.addSoundRow?.takeIf { it.pinned }?.let { Spacer(Modifier.fillMaxWidth().height(with(density) { it.heightPx.toDp() })) }
         }
         // Reorder mode: the wash over the ruler and lanes, and the tiles over it.
         Spacer(
@@ -366,13 +441,37 @@ private fun TimelineContent(
     }
     CancelTrimOnBack(controller)
     CancelMoveOnBack(controller)
+    CancelKeyframeDragOnBack(controller)
 }
 
 /** True when [hit] is in the main video row's band (48 dp: the reorder tiles' targets), below the ruler. */
 private fun isOnMainRow(lanes: LaneLayout, hit: TimelineHit): Boolean {
     val mainRow = lanes.rows.firstOrNull { it.track.kind == TrackKind.MAIN_VIDEO } ?: return false
     val laneY = hit.offset.y - hit.rulerHeightPx + hit.laneScrollPx
-    return hit.offset.y >= hit.rulerHeightPx && laneY >= mainRow.topPx && laneY < mainRow.topPx + mainRow.heightPx
+    return hit.offset.y >= hit.rulerHeightPx && laneY >= mainRow.topPx && laneY < mainRow.topPx + mainRow.contentHeightPx
+}
+
+/** The diamond of [bar] under [hit], within `touch-target` wide of its center, in the marker row; null elsewhere. */
+private fun diamondUnder(controller: TimelineController, lanes: LaneLayout, bar: KeyframeBarUi, hit: TimelineHit): KeyframeMarkerUi? {
+    if (hit.offset.y < hit.rulerHeightPx) return null
+    val row = lanes.rowOf(bar.itemId)?.takeIf { it.markerHeightPx > 0f } ?: return null
+    val laneY = hit.offset.y - hit.rulerHeightPx + hit.laneScrollPx
+    if (laneY < row.markerTopPx || laneY >= row.markerTopPx + row.markerHeightPx) return null
+    val state = controller.state
+    val pxPerUs = pxPerUs(state.dpPerSecond, controller.density)
+    if (pxPerUs <= 0f) return null
+    val halfTargetPx = controller.edgeZonePx / 2
+    var nearest: KeyframeMarkerUi? = null
+    var nearestDistance = Float.MAX_VALUE
+    for (index in bar.markers.indices) {
+        val marker = bar.markers[index]
+        val distance = abs(xOf(marker.timeUs, state.playheadUs, state.widthPx / 2f, pxPerUs) - hit.offset.x)
+        if (distance <= halfTargetPx && distance < nearestDistance) {
+            nearest = marker
+            nearestDistance = distance
+        }
+    }
+    return nearest
 }
 
 /** The item under [hit] on any lane but the main track, with its row, for a long-press move; null elsewhere. */
@@ -426,7 +525,8 @@ private fun handleUnder(controller: TimelineController, painter: TimelinePainter
     if (y < hit.rulerHeightPx) return null
     val laneY = y - hit.rulerHeightPx + hit.laneScrollPx
     val row = selected.row
-    if (laneY < row.topPx || laneY >= row.topPx + row.heightPx) return null
+    // The item's own row: a diamond under it is the marker row's, never a trim handle's.
+    if (laneY < row.topPx || laneY >= row.topPx + row.contentHeightPx) return null
     val state = controller.state
     val pxPerUs = pxPerUs(state.dpPerSecond, controller.density)
     return painter.trimHandleAt(selected.item.startUs, selected.item.endUs, x, state.playheadUs, pxPerUs, state.widthPx.toFloat())
@@ -438,10 +538,19 @@ private fun rememberTimelinePainter(textMeasurer: TextMeasurer): TimelinePainter
     val labelStyle = MemixTheme.type.caption
     val rulerStyle = MemixTheme.type.timecode
     val originalAudio = stringResource(Res.string.timeline_original_audio)
+    val voiceover = stringResource(Res.string.timeline_voiceover)
+    val unnamedMySound = stringResource(Res.string.timeline_my_sound)
+    val sticker = stringResource(Res.string.timeline_sticker)
     val missingFile = stringResource(Res.string.clip_missing_file)
-    val languageCode = LocalLocale.current.language
-    return remember(textMeasurer, labelStyle, rulerStyle, originalAudio, missingFile, languageCode, density) {
-        TimelinePainter(textMeasurer, labelStyle, rulerStyle, originalAudio, missingFile, languageCode, density)
+    val languageCode = appLanguageCode()
+    val effectNames = effectNameTexts()
+    val reverseIcon = painterResource(MemixIcons.Reverse)
+    val freezeIcon = painterResource(MemixIcons.Freeze)
+    val speedIcon = painterResource(MemixIcons.Speed)
+    val animateIcon = painterResource(MemixIcons.Animate)
+    val cutOutIcon = painterResource(MemixIcons.Cutout)
+    return remember(textMeasurer, labelStyle, rulerStyle, originalAudio, voiceover, unnamedMySound, sticker, effectNames, missingFile, languageCode, reverseIcon, freezeIcon, speedIcon, cutOutIcon, animateIcon, density) {
+        TimelinePainter(textMeasurer, labelStyle, rulerStyle, originalAudio, voiceover, unnamedMySound, sticker, effectNames, missingFile, languageCode, RetimeIcons(reverseIcon, freezeIcon, speedIcon, cutOutIcon), animateIcon, density)
     }
 }
 
@@ -537,20 +646,34 @@ private fun LoadThumbnails(
     timeline: TimelineUi,
     thumbnails: TimelineThumbnails,
     tileSizePx: Int,
+    overlayTileSizePx: Int,
     reordering: Boolean,
     onFade: (frameTimeNanos: Long) -> Unit,
 ) {
-    LaunchedEffect(controller, timeline, thumbnails, tileSizePx, reordering) {
+    LaunchedEffect(controller, timeline, thumbnails, tileSizePx, overlayTileSizePx, reordering) {
         // Reorder tiles show each clip's first frame (spec P1-06 → Reorder).
         if (reordering) return@LaunchedEffect thumbnails.want(firstFrameRequestsFor(timeline), tileSizePx)
         val state = controller.state
-        snapshotFlow { tileWindowOf(state.playheadUs, pxPerUs(state.dpPerSecond, controller.density), state.widthPx, tileSizePx) }
+        snapshotFlow { tileWindowOf(state.playheadUs, pxPerUs(state.dpPerSecond, controller.density), state.widthPx, tileSizePx, overlayTileSizePx) }
             .filterNotNull()
             .distinctUntilChanged()
             .collect { window -> thumbnails.want(tileRequestsFor(timeline, window), tileSizePx) }
     }
     LaunchedEffect(thumbnails) {
         snapshotFlow { thumbnails.version }.collectLatest {
+            val fadeEnd = TimeSource.Monotonic.markNow() + MemixMotion.durationPress.milliseconds
+            while (fadeEnd.hasNotPassedNow()) withFrameNanos(onFade)
+            // One more frame, drawn at full opacity.
+            withFrameNanos(onFade)
+        }
+    }
+}
+
+/** Ticks [onFade] every frame for 120 ms after peaks arrive, so the new bars fade in (spec P3-09 → Motion); the sound's lanes redraw on each tick. */
+@Composable
+private fun FadeInWaveforms(waveforms: TimelineWaveforms, onFade: (frameTimeNanos: Long) -> Unit) {
+    LaunchedEffect(waveforms) {
+        snapshotFlow { waveforms.version }.collectLatest {
             val fadeEnd = TimeSource.Monotonic.markNow() + MemixMotion.durationPress.milliseconds
             while (fadeEnd.hasNotPassedNow()) withFrameNanos(onFade)
             // One more frame, drawn at full opacity.
@@ -572,10 +695,17 @@ private fun onTap(controller: TimelineController, painter: TimelinePainter, lane
     val centerPx = state.widthPx / 2f
     val (x, y) = hit.offset
     if (y < hit.rulerHeightPx) {
-        if (pxPerUs > 0f) controller.seekAnimated(timeAt(x, state.playheadUs, centerPx, pxPerUs))
+        if (pxPerUs <= 0f) return
+        // A beat marker's triangle has a touch-target wide target on the ruler: it selects the marker and moves the playhead onto it (spec P4-14).
+        val marker = controller.timeline.beatMarkersUs.minByOrNull { abs(xOf(it, state.playheadUs, centerPx, pxPerUs) - x) }
+        if (marker != null && abs(xOf(marker, state.playheadUs, centerPx, pxPerUs) - x) <= controller.edgeZonePx / 2) return controller.onIntent(VideoEditorIntent.BeatSelect(marker))
+        controller.seekAnimated(timeAt(x, state.playheadUs, centerPx, pxPerUs))
         return
     }
-    val row = lanes.rowAt(y - hit.rulerHeightPx + hit.laneScrollPx)
+    val laneY = y - hit.rulerHeightPx + hit.laneScrollPx
+    // The marker row answers only to its diamonds, which the keyframe detector took; an empty part of it does nothing.
+    if (lanes.rows.any { it.markerHeightPx > 0f && laneY >= it.markerTopPx && laneY < it.markerTopPx + it.markerHeightPx }) return
+    val row = lanes.rowAt(laneY)
     val item = row?.let { painter.itemAt(it, x, state.playheadUs, centerPx, pxPerUs) }
     when {
         item == null -> controller.onIntent(VideoEditorIntent.ClearSelection)

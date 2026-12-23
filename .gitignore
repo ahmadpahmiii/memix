@@ -80,10 +80,29 @@ __pycache__/
 .claude/kmp-context/
 .claude/mobile-memory/
 
-# ---- Content intake scratch (P3-12): raw downloads and license screenshots stay local until uploaded
+# ---- Content intake scratch (P3-12): raw downloads and license screenshots stay local until uploaded.
+# `/intake/` is anchored to the repo root on purpose: an unanchored `intake/` also ignored content/intake/, where the committed
+# batches live (items, proofs, review.md, load.sql). Raw audio stays out through the content/intake/*/source/ and out/ lines below.
 scripts/out/
-intake/
+/intake/
 
 # ---- Manual QA scratch (sample media and pulled exports)
 qa-media/
 qa-out/
+
+# ---- Content intake (P3-12): downloaded sources and processed audio stay local; batch.json, proofs/, review.md and load.sql are committed
+content/intake/*/source/
+content/intake/*/out/
+# Template and sticker-pack batch media (P4-15b) stay local: the bucket holds them; only the records are committed
+# (items/, proofs/, approvals.json, review.md, load.sql). Delegated decision 12 Dec, owner reviews. The small test sets are kept.
+content/intake/*/files/
+!content/intake/fixtures/files/
+!content/intake/fixtures-broken/files/
+!content/intake/fixtures-broken-manifest/files/
+!content/intake/_template/files/
+r2-migration-report*.json
+listing*.json
+
+# ---- iOS app config that stays out of the repo (P7-08a2, docs/CREDENTIALS.md): Firebase config, AdMob ids and the other xcconfig values
+iosApp/iosApp/GoogleService-Info.plist
+iosApp/Config.local.xcconfig

@@ -1,0 +1,13 @@
+// The look's second pass (P4-07), sharpen then vignette, as LookDetailEffect does when both are on.
+kernel vec4 memixLookSharpenVignette(sampler image, float amount, vec2 size, float halfDiagonal, float vignette)
+{
+  vec2 pos = destCoord();
+  vec4 src = unpremultiply(sample(image, samplerCoord(image)));
+  vec3 blur = vec3(0.0);
+@TAPS@
+  vec3 c = clamp(src.rgb + amount * (src.rgb - blur), 0.0, 1.0);
+  float r = length(pos - size * 0.5) / halfDiagonal;
+  float t = clamp((r - @VIGNETTE_START@) / @VIGNETTE_SPAN@, 0.0, 1.0);
+  c = c * (1.0 - vignette * (t * t * (3.0 - 2.0 * t)));
+  return premultiply(vec4(c, src.a));
+}

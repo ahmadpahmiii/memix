@@ -1,7 +1,9 @@
 package app.memix.feature.videoeditor
 
 import app.memix.core.domain.project.TEXT_SIZE_LADDER
+import app.memix.core.domain.project.QuickCaptionRequest
 import app.memix.core.domain.project.addText
+import app.memix.core.domain.project.addTopAndBottomText
 import app.memix.core.domain.project.clampedForText
 import app.memix.core.domain.project.editText
 import app.memix.core.domain.project.setCaptionStyle
@@ -15,8 +17,13 @@ import app.memix.core.model.project.CaptionCatalog
 import app.memix.core.model.project.CaptionBox
 import app.memix.core.model.project.CaptionShadow
 import app.memix.core.model.project.CaptionStyle
+import app.memix.core.model.project.KeyframeCatalog
+import app.memix.core.model.project.MemeShortcutCatalog
+import app.memix.core.model.project.TextAnimationSet
 import app.memix.core.model.project.TextItem
 import app.memix.core.model.project.Transform
+import app.memix.core.ui.text.QuickCaptionEntry
+import app.memix.core.ui.text.QuickCaptionStep
 import app.memix.core.ui.text.TextEntryUi
 import app.memix.core.ui.panels.PositionLimit
 import app.memix.core.ui.panels.PositionStep
@@ -44,6 +51,9 @@ internal class CaptionControl(private val host: EditorHost) {
     // The last style picked in this editor visit: a new caption takes it (spec → Landing → Style).
     private var lastStyle: CaptionStyle = CaptionCatalog.defaultStyle
 
+    // And the animations that went with it (P4-11): None in the Animate panel takes one out of here too.
+    private var lastAnimations: TextAnimationSet = TextAnimationSet.None
+
     // The stand-in waits for the preview to start and then finish catching up with its commit.
     private var standInSawCatchUp = false
     private var standInTimeout: Job? = null
@@ -56,6 +66,28 @@ internal class CaptionControl(private val host: EditorHost) {
         val transform = Transform(centerX = 0.5f, centerY = project.textLandingCenterY(atUs))
         entryText = ""
         host.updateUiState { it.copy(textEntry = TextEntryUi(nextEntrySerial++, itemId = null, initialText = "", lastStyle, transform)) }
+    }
+
+    /** The Top & bottom tool (spec P4-14): typing the top line first, in the last style, at the top slot. */
+    fun startQuick() {
+        host.currentProject() ?: return
+        host.preview?.pause()
+        entryText = ""
+        host.updateUiState { it.copy(textEntry = quickEntry(QuickCaptionStep.TOP, topText = "")) }
+    }
+
+    /** Next or Skip on the top line: the field clears for the bottom line and the top one stays on the stage. */
+    fun advanceQuick() {
+        val entry = host.uiState.textEntry ?: return
+        if (entry.quick?.step != QuickCaptionStep.TOP) return
+        val topText = entryText
+        entryText = ""
+        host.updateUiState { it.copy(textEntry = quickEntry(QuickCaptionStep.BOTTOM, topText)) }
+    }
+
+    private fun quickEntry(step: QuickCaptionStep, topText: String): TextEntryUi {
+        val centerY = if (step == QuickCaptionStep.TOP) MemeShortcutCatalog.TOP_CAPTION_CENTER_Y else MemeShortcutCatalog.BOTTOM_CAPTION_CENTER_Y
+        return TextEntryUi(nextEntrySerial++, itemId = null, initialText = "", lastStyle, Transform(centerX = 0.5f, centerY = centerY), QuickCaptionEntry(step, topText))
     }
 
     /** Edit text, or a tap on the selected caption: typing its words, with the preview leaving it to the stand-in. */
@@ -78,7 +110,12 @@ internal class CaptionControl(private val host: EditorHost) {
         host.updateUiState { it.copy(textEntry = null) }
         val text = entryText
         val itemId = entry.itemId
-        if (itemId == null) addNew(text, entry) else commitEdit(itemId, text)
+        val quick = entry.quick
+        when {
+            quick != null -> addQuick(text, quick, entry.style)
+            itemId == null -> addNew(text, entry)
+            else -> commitEdit(itemId, text)
+        }
         return true
     }
 
@@ -105,10 +142,16 @@ internal class CaptionControl(private val host: EditorHost) {
 
     fun setBox(box: CaptionBox?) = restyle(VideoEdit.TEXT_BOX) { it.copy(box = box) }
 
+    /** The style and animations of a caption the user just set: the next new caption takes them (spec P4-11 → Entry and exit). */
+    fun rememberStyle(style: CaptionStyle, animations: TextAnimationSet) {
+        lastStyle = style
+        lastAnimations = animations
+    }
+
     /** A Position panel tap, or a held arrow's release ([repeats] steps): one step, or an explanation at a limit. */
     fun step(step: PositionStep, repeats: Int) {
         val item = selectedText() ?: return
-        val stepped = item.transform.steppedBy(step, repeats, TEXT_SIZE_LADDER)
+        val stepped = placeNow(item).steppedBy(step, repeats, TEXT_SIZE_LADDER, centerRangeOf(item.id))
         if (stepped == null) return host.showToast(ToastMessage.Explain(explanationOf(step.limit)))
         val edit = if (step.changesPlace) VideoEdit.POSITION_TEXT else VideoEdit.TRANSFORM_TEXT
         if (!commitTransform(item, stepped, edit)) return
@@ -124,7 +167,7 @@ internal class CaptionControl(private val host: EditorHost) {
     /** A held Move arrow: the caption shows [repeats] steps along in the stand-in; the release commits. */
     fun stepHeld(step: PositionStep, repeats: Int) {
         val item = selectedText() ?: return
-        val stepped = item.transform.steppedBy(step, repeats, TEXT_SIZE_LADDER) ?: return
+        val stepped = placeNow(item).steppedBy(step, repeats, TEXT_SIZE_LADDER, centerRangeOf(item.id)) ?: return
         host.preview?.hideCaption(item.id)
         showStandIn(item.copy(transform = stepped), awaitingCommit = false)
     }
@@ -146,8 +189,9 @@ internal class CaptionControl(private val host: EditorHost) {
     /** The gesture ended at [transform]: "Position" when only the place changed, else "Size and rotation". */
     fun endGesture(itemId: String, transform: Transform) {
         val item = host.currentProject()?.textItem(itemId) ?: return
-        val clamped = transform.clampedForText()
-        val onlyMoved = clamped.scale == item.transform.scale && clamped.rotationDegrees == item.transform.rotationDegrees
+        val clamped = transform.clampedForText(centerRangeOf(itemId))
+        val before = placeNow(item)
+        val onlyMoved = clamped.scale == before.scale && clamped.rotationDegrees == before.rotationDegrees
         commitTransform(item, clamped, if (onlyMoved) VideoEdit.POSITION_TEXT else VideoEdit.TRANSFORM_TEXT)
     }
 
@@ -167,7 +211,7 @@ internal class CaptionControl(private val host: EditorHost) {
         val atUs = host.currentPositionUs()
         val itemId = host.newId()
         val added = host.commit(VideoEdit.ADD_TEXT, font = entry.style.fontId) {
-            it.addText(text, entry.style, atUs, itemId, newTrackId = host.newId())
+            it.addText(text, entry.style, atUs, itemId, newTrackId = host.newId(), animations = lastAnimations)
         }
         if (!added) return
         val item = host.currentProject()?.textItem(itemId) ?: return
@@ -175,6 +219,29 @@ internal class CaptionControl(private val host: EditorHost) {
         host.updateUiState { it.withSelection(itemId, host.currentProject()).copy(landed = landed) }
         showCommittedStandIn(item)
         host.showToast(ToastMessage.TextAdded(textLandingSpan(atUs, project.videoLengthUs()).first), spokenOnly = true)
+        host.returnFocusTo(FocusTarget.SELECTED_CAPTION)
+    }
+
+    // Both lines span the main clip under the playhead, in one step; the bottom one is selected (spec P4-14 → What lands).
+    private fun addQuick(typed: String, quick: QuickCaptionEntry, style: CaptionStyle) {
+        val top = if (quick.step == QuickCaptionStep.TOP) typed else quick.topText
+        val bottom = if (quick.step == QuickCaptionStep.BOTTOM) typed else ""
+        val hasTop = top.isNotBlank()
+        val hasBottom = bottom.isNotBlank()
+        if (!hasTop && !hasBottom) return host.returnFocusTo(FocusTarget.QUICK_CAPTION_TOOL)
+        val request = QuickCaptionRequest(top, bottom, style, lastAnimations, host.newId(), host.newId(), host.newId(), host.newId())
+        val atUs = host.currentPositionUs()
+        val lines = when {
+            hasTop && hasBottom -> "both"
+            hasTop -> "top"
+            else -> "bottom"
+        }
+        if (!host.commit(VideoEdit.QUICK_CAPTION, font = style.fontId, value = lines) { it.addTopAndBottomText(request, atUs) }) return
+        val selectedId = if (hasBottom) request.bottomId else request.topId
+        val landed = host.newLanding(if (hasTop && hasBottom) persistentSetOf(request.topId, request.bottomId) else persistentSetOf(selectedId))
+        host.updateUiState { it.withSelection(selectedId, host.currentProject()).copy(landed = landed) }
+        host.currentProject()?.textItem(selectedId)?.let(::showCommittedStandIn)
+        host.showToast(ToastMessage.QuickCaptionAdded, spokenOnly = true)
         host.returnFocusTo(FocusTarget.SELECTED_CAPTION)
     }
 
@@ -209,12 +276,19 @@ internal class CaptionControl(private val host: EditorHost) {
 
     // False when it changed nothing (no step).
     private fun commitTransform(item: TextItem, transform: Transform, edit: VideoEdit): Boolean {
-        if (!host.commit(edit) { it.setTextTransform(item.id, transform) }) {
+        val clamped = transform.clampedForText(centerRangeOf(item.id))
+        // A keyed item's every edit is a keyframe edit; the static setter would write fields its engine ignores (spec D4).
+        val recorded = if (host.routesThroughKeyframes(item.id)) {
+            host.commitLook(edit, item.id) { it.copy(centerX = clamped.centerX, centerY = clamped.centerY, scale = clamped.scale, rotationDegrees = transform.rotationDegrees) }
+        } else {
+            host.commit(edit) { it.setTextTransform(item.id, transform) }
+        }
+        if (!recorded) {
             clearStandIn()
             host.preview?.hideCaption(null)
             return false
         }
-        showCommittedStandIn(item.copy(transform = transform.clampedForText()))
+        showCommittedStandIn(item.copy(transform = clamped))
         return true
     }
 
@@ -253,6 +327,13 @@ internal class CaptionControl(private val host: EditorHost) {
         if (atUs >= item.startUs && atUs < item.startUs + item.durationUs) return
         host.preview?.seekTo(item.startUs)
     }
+
+    // The caption's place under the playhead: its own, or the keyframes' (spec P4-02b).
+    private fun placeNow(item: TextItem): Transform = host.lookNow(item.id)?.transform ?: item.transform
+
+    // A keyed item may leave the frame by half a frame (spec Question 1).
+    private fun centerRangeOf(itemId: String): ClosedFloatingPointRange<Float> =
+        if (host.routesThroughKeyframes(itemId)) KeyframeCatalog.CENTER_RANGE else 0f..1f
 
     private fun selectedText(): TextItem? {
         val itemId = host.uiState.selectedItemId ?: return null

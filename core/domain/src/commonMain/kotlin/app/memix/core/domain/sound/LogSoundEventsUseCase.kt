@@ -10,11 +10,16 @@ import app.memix.core.model.project.ProjectType
  * `tool_use` step (spec P1-06 → Analytics; a duplicate is `tool_use` `duplicate` instead).
  */
 class LogSoundEventsUseCase(private val analytics: Analytics) {
-    fun added(soundId: String, editor: ProjectType) {
-        analytics.log(AnalyticsEvent.SoundAdd(soundId, SoundTab.STARTER, editor))
+    fun added(soundId: String, tab: SoundTab, editor: ProjectType) {
+        analytics.log(AnalyticsEvent.SoundAdd(soundId, tab, editor))
     }
 
-    fun previewed(soundId: String) {
-        analytics.log(AnalyticsEvent.SoundPreview(soundId, SoundTab.STARTER))
+    fun previewed(soundId: String, tab: SoundTab) {
+        analytics.log(AnalyticsEvent.SoundPreview(soundId, tab))
+    }
+
+    /** A search settled; the count and the offline flag only, never the text (PRD → `sound_search`). */
+    fun searched(results: Int, offline: Boolean) {
+        analytics.log(AnalyticsEvent.SoundSearch(results, offline))
     }
 }

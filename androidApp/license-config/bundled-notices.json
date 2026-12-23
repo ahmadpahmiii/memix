@@ -1,0 +1,26 @@
+{
+  "fonts": [
+    { "id": "anton", "name": "Anton", "files": ["anton_regular.ttf"], "licenseFile": "Anton-OFL.txt" },
+    { "id": "space-grotesk", "name": "Space Grotesk", "files": ["space_grotesk_regular.ttf", "space_grotesk_medium.ttf", "space_grotesk_bold.ttf"], "licenseFile": "SpaceGrotesk-OFL.txt" },
+    { "id": "space-mono", "name": "Space Mono", "files": ["space_mono_regular.ttf"], "licenseFile": "SpaceMono-OFL.txt" },
+    { "id": "teko", "name": "Teko", "files": ["teko_bold.ttf"], "licenseFile": "Teko-OFL.txt" },
+    { "id": "poppins", "name": "Poppins", "files": ["poppins_bold.ttf"], "licenseFile": "Poppins-OFL.txt" },
+    { "id": "baloo-2", "name": "Baloo 2", "files": ["baloo2_extrabold.ttf"], "licenseFile": "Baloo2-OFL.txt" },
+    { "id": "kalam", "name": "Kalam", "files": ["kalam_bold.ttf"], "licenseFile": "Kalam-OFL.txt" },
+    { "id": "rozha-one", "name": "Rozha One", "files": ["rozha_one_regular.ttf"], "licenseFile": "RozhaOne-OFL.txt" }
+  ],
+  "assets": [
+    {
+      "id": "mediapipe-selfie-segmenter-model",
+      "name": "MediaPipe selfie segmentation model",
+      "version": "float16",
+      "license": "Apache-2.0",
+      "copyright": "The MediaPipe Authors (Google)",
+      "file": "selfie_segmenter.tflite"
+    }
+  ],
+  "copyrightOverrides": {
+    "com.google.protobuf:protobuf-javalite": "Copyright 2008 Google Inc. All rights reserved.",
+    "androidx.datastore:datastore-preferences-external-protobuf": "Copyright 2008 Google Inc. All rights reserved."
+  }
+}

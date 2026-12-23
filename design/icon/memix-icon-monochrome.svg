@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Memix app icon, MONOCHROME layer (Android 13+ themed icon). Transparent background; one fill, the system tints it.
+  Same geometry as memix-icon.svg. The slot around the playhead and the waveform are real holes, so the shape reads without colour.
+  The fill here is black only so the file is viewable; the render script swaps it for a tint.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 108 108">
+  <path fill="#000000" fill-rule="evenodd" d="M62,39 H36 A15,15 0 0 0 36,69 H62 Z M26,52 a2,2 0 0 1 4,0 v4 a2,2 0 0 1 -4,0 z M33,48 a2,2 0 0 1 4,0 v12 a2,2 0 0 1 -4,0 z M40,51 a2,2 0 0 1 4,0 v6 a2,2 0 0 1 -4,0 z M47,46 a2,2 0 0 1 4,0 v16 a2,2 0 0 1 -4,0 z M54,50 a2,2 0 0 1 4,0 v8 a2,2 0 0 1 -4,0 z M70,39 H72 A15,15 0 0 1 72,69 H70 Z M74,48 a2,2 0 0 1 4,0 v12 a2,2 0 0 1 -4,0 z M81,52 a2,2 0 0 1 4,0 v4 a2,2 0 0 1 -4,0 z"/>
+  <path fill="#000000" d="M64,29 H68 V79 a2,2 0 0 1 -4,0 Z"/>
+  <path fill="#000000" d="M61.5,29.5 a4.5,4.5 0 1 1 9,0 a4.5,4.5 0 1 1 -9,0 Z"/>
+</svg>

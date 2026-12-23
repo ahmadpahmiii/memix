@@ -1,0 +1,10 @@
+// The look's second pass (P4-07), vignette only: 1 - strength * smoothstep(start, 1, r) at the picture's size.
+kernel vec4 memixLookVignette(sampler image, vec2 size, float halfDiagonal, float vignette)
+{
+  vec2 pos = destCoord();
+  vec4 src = unpremultiply(sample(image, samplerCoord(image)));
+  float r = length(pos - size * 0.5) / halfDiagonal;
+  float t = clamp((r - @VIGNETTE_START@) / @VIGNETTE_SPAN@, 0.0, 1.0);
+  vec3 c = src.rgb * (1.0 - vignette * (t * t * (3.0 - 2.0 * t)));
+  return premultiply(vec4(c, src.a));
+}

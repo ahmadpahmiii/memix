@@ -10,7 +10,10 @@ import app.memix.core.designsystem.MemixMotion
 import app.memix.core.domain.project.TrimEdge
 import app.memix.core.domain.project.TrimRange
 import app.memix.core.model.project.TrackKind
+import app.memix.feature.videoeditor.KeyframeBarUi
+import app.memix.feature.videoeditor.KeyframeMarkerUi
 import app.memix.feature.videoeditor.VideoEditorIntent
+import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -28,6 +31,12 @@ internal class TimelineController(val state: TimelineState, private val scope: C
             // A released trim or move keeps its drawn place until the edited timeline arrives, so nothing jumps back.
             if (field !== value && state.trim?.isReleased == true) state.trim = null
             if (field !== value && state.move?.isReleased == true) state.move = null
+            field = value
+        }
+    /** The selected item's keyframe bar, a released diamond keeps its drawn place until the edited bar arrives. */
+    var keyframeBar: KeyframeBarUi? = null
+        set(value) {
+            if (field !== value && state.keyframeDrag?.isReleased == true) state.keyframeDrag = null
             field = value
         }
     var onIntent: (VideoEditorIntent) -> Unit = {}
@@ -66,6 +75,7 @@ internal class TimelineController(val state: TimelineState, private val scope: C
     /** A finger landed: playback pauses, and an animated seek or zoom stops where it is. */
     fun onTouchDown() {
         state.isFingerDown = true
+        scrubRawUs = null
         zoomAnimation?.cancel()
         if (seekAnimation?.isActive == true) {
             seekAnimation?.cancel()
@@ -77,13 +87,46 @@ internal class TimelineController(val state: TimelineState, private val scope: C
 
     fun onTouchUp() {
         state.isFingerDown = false
+        scrubRawUs = null
+        scrubSnappedUs = NOT_SCRUB_SNAPPED
     }
 
     /** A drag or fling frame of [deltaPx]; returns what was used, so a fling stops at 0:00 and at the end. */
     fun scrollBy(deltaPx: Float): Float {
+        if (snapsScrub()) return scrubSnapped(deltaPx)
+        scrubRawUs = null
         val consumedPx = state.scrollBy(deltaPx, timeline.lengthUs, density)
         if (consumedPx != 0f) onIntent(VideoEditorIntent.ScrubTo(state.playheadUs))
         return consumedPx
+    }
+
+    // A finger scrubbing snaps the playhead to the same targets as a trim, while the project has beat markers (spec P4-14 → Snapping); a fling never snaps.
+    private fun snapsScrub(): Boolean = state.isFingerDown && timeline.beatMarkersUs.isNotEmpty() && pxPerUs(state.dpPerSecond, density) > 0f
+
+    // The finger's own time, which the snapped playhead may differ from: kept so a snap lets go once the finger has moved on.
+    private var scrubRawUs: Long? = null
+    private var scrubSnappedUs = NOT_SCRUB_SNAPPED
+    private var scrubTargets: Pair<TimelineUi, LongArray>? = null
+
+    private fun scrubSnapped(deltaPx: Float): Float {
+        val pxPerUs = pxPerUs(state.dpPerSecond, density)
+        val previousRawUs = scrubRawUs ?: state.playheadUs
+        val wantedUs = previousRawUs - (deltaPx / pxPerUs).roundToLong()
+        val rawUs = wantedUs.coerceIn(0, timeline.lengthUs.coerceAtLeast(0))
+        scrubRawUs = rawUs
+        val targets = scrubTargets?.takeIf { it.first === timeline }?.second ?: snapTargetsFor(timeline, "").also { scrubTargets = timeline to it }
+        val rangeUs = (snapDistancePx / pxPerUs).roundToLong()
+        val targetUs = nearestIn(targets, rawUs)?.takeIf { abs(it - rawUs) <= rangeUs }
+        // One tick per engagement, as for a trim.
+        if (targetUs != null && targetUs != scrubSnappedUs) haptics?.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        scrubSnappedUs = targetUs ?: NOT_SCRUB_SNAPPED
+        val shownUs = targetUs ?: rawUs
+        if (shownUs != state.playheadUs) {
+            state.playheadUs = shownUs
+            onIntent(VideoEditorIntent.ScrubTo(shownUs))
+        }
+        // Stops exactly at 0:00 and the end, so a fling that follows ends there.
+        return if (wantedUs == rawUs) deltaPx else (previousRawUs - rawUs) * pxPerUs
     }
 
     /** One pinch step: the scale follows the fingers; the time under the playhead stays put. Not while reordering. */
@@ -175,6 +218,50 @@ internal class TimelineController(val state: TimelineState, private val scope: C
         edgeScroll?.cancel()
         state.trim = null
         onIntent(VideoEditorIntent.TrimCancelled(settleInside(timeline.lengthUs)))
+    }
+
+    /** A tap on a diamond: the playhead goes there and the keyframe is selected (spec P4-02b → On the timeline). */
+    fun tapKeyframe(marker: KeyframeMarkerUi) {
+        seekAnimated(marker.timeUs)
+        onIntent(VideoEditorIntent.KeyframeSelected(marker.timeUs))
+    }
+
+    /** A finger took [marker]'s diamond of [bar] in [row] and moved: the drag starts, with the pick-up buzz. */
+    fun startKeyframeDrag(bar: KeyframeBarUi, marker: KeyframeMarkerUi, row: LaneRow, fingerX: Float) {
+        val pxPerUs = pxPerUs(state.dpPerSecond, density)
+        if (pxPerUs <= 0f) return
+        val markerX = xOf(marker.timeUs, state.playheadUs, state.widthPx / 2f, pxPerUs)
+        state.keyframeDrag = KeyframeDrag(marker, row, keyframeSnapTargets(bar, marker), grabOffsetPx = markerX - fingerX)
+        haptics?.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+
+    /** The finger moved to [fingerX]: the diamond follows, snapping and stopping at its neighbors. */
+    fun dragKeyframe(fingerX: Float) {
+        val drag = state.keyframeDrag?.takeUnless { it.isReleased } ?: return
+        val pxPerUs = pxPerUs(state.dpPerSecond, density)
+        if (pxPerUs <= 0f) return
+        val fingerTimeUs = timeAt(fingerX + drag.grabOffsetPx, state.playheadUs, state.widthPx / 2f, pxPerUs)
+        val engaged = drag.moveTo(fingerTimeUs, state.playheadUs, snapRangeUs = (snapDistancePx / pxPerUs).roundToLong())
+        // One tick per snap and per stop (spec P4-02b → On the timeline).
+        if (engaged) haptics?.performHapticFeedback(HapticFeedbackType.SegmentTick)
+    }
+
+    /** The finger lifted: the move is committed as one step, unless the diamond is where it began. */
+    fun endKeyframeDrag() {
+        val drag = state.keyframeDrag?.takeUnless { it.isReleased } ?: return
+        drag.isReleased = true
+        if (drag.timeUs != drag.marker.timeUs) onIntent(VideoEditorIntent.KeyframeMoved(drag.marker.timeUs, drag.timeUs))
+        // A move that changed nothing brings no new timeline; let it go after two frames.
+        scope.launch {
+            repeat(FRAMES_TO_WAIT_FOR_EDIT) { withFrameNanos { } }
+            if (state.keyframeDrag === drag) state.keyframeDrag = null
+        }
+    }
+
+    /** System back or a lost gesture: the diamond goes back and nothing is committed. */
+    fun cancelKeyframeDrag() {
+        state.keyframeDrag?.takeUnless { it.isReleased } ?: return
+        state.keyframeDrag = null
     }
 
     /**
@@ -382,7 +469,7 @@ internal class TimelineController(val state: TimelineState, private val scope: C
 
     // A meme sound over the add row lands on a new lane: drawn there at a sound lane's size (spec P1-06 → Move).
     private fun newSoundLaneRow(row: LaneRow, lanes: LaneLayout): LaneRow? {
-        val addRow = lanes.addSoundRow ?: return null
+        val addRow = lanes.addSoundRow?.takeUnless { it.pinned } ?: return null
         if (row.track.kind != TrackKind.MEME_SOUND) return null
         val itemTopPx = addRow.topPx + (addRow.heightPx - row.itemHeightPx) / 2
         return LaneRow(row.track, addRow.topPx, addRow.heightPx, itemTopPx, row.itemHeightPx)
@@ -419,3 +506,4 @@ private const val NANOS_PER_SECOND = 1_000_000_000f
 
 /** Long enough for the editor to commit a trim and hand back the edited timeline. */
 private const val FRAMES_TO_WAIT_FOR_EDIT = 2
+private const val NOT_SCRUB_SNAPPED = Long.MIN_VALUE

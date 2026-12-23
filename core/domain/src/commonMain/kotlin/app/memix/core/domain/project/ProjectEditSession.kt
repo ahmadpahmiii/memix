@@ -54,20 +54,57 @@ class ProjectEditSession internal constructor(
      * and [ProjectEditState.redoTool]. A recorded step logs `tool_use` for [tool] once, unless [tool] has no event
      * value (its own event counts it); an edit that changes nothing logs nothing (PRD analytics, PM 8 Oct 2026).
      * Returns whether a step was recorded. [font] goes with `tool_use` for the caption tools that name one
-     * (`add_text`, `text_font`), [value] for the canvas tools (`canvas_ratio`, `canvas_fit`, `canvas_background`), [filter] for `filter`. [loggedAs] are the events logged for the one step (default: [tool] alone); [tool] names the step in the undo history.
+     * (`add_text`, `text_font`), [value] for the canvas tools (`canvas_ratio`, `canvas_fit`, `canvas_background`) and `add_sticker` (`mine`, `pack`, `file`), [packId] for a pack sticker, [filter] for `filter`. [loggedAs] are the events logged for the one step (default: [tool] alone); [tool] names the step in the undo history.
      *
      * A drag, trim or pinch is one step: keep its in-between positions in UI state and commit once, when the
      * finger lifts (mobile-performance skill), so 60 frames of dragging are one undo, not 60.
      */
-    fun commit(tool: EditorTool, font: String? = null, value: String? = null, filter: String? = null, loggedAs: List<EditorTool> = listOf(tool), edit: (Project) -> Project): Boolean {
-        val recorded = changeHistory { history -> history.record(tool, edit(history.current)) }
+    fun commit(tool: EditorTool, font: String? = null, value: String? = null, filter: String? = null, packId: String? = null, loggedAs: List<EditorTool> = listOf(tool), edit: (Project) -> Project): Boolean {
+        lastRefusal = null
+        lastTransitionSettling = TransitionSettling.NOTHING
+        val recorded = changeHistory { history ->
+            val before = history.current
+            // A length or order change can leave a transition too long for its clips: it is shortened in the same step (spec P4-08 → What fits).
+            val edited = edit(before)
+            val (after, settling) = edited.settleTransitions()
+            lastTransitionSettling = settling
+            // A fourth overlapping effect or a fourth Flash within a second is never a step, whoever made the edit (spec P4-06 → Stacking, Photosensitivity).
+            // Judged on the edit itself, before the settling: shortening a transition to fit never makes the rule refuse the trim that caused it.
+            val refusal = effectRefusal(before, edited)
+            lastRefusal = refusal
+            history.record(tool, if (refusal == null) after else before)
+        }
         if (recorded) {
             logProjectCreateOnFirstContent()
             // One step can log several events (a crop screen's Done: one per part it changed).
-            loggedAs.forEach { logToolUse(it, font, value, filter) }
+            loggedAs.forEach { logToolUse(it, font, value, filter, packId) }
         }
         return recorded
     }
+
+    /**
+     * Folds [edit] into the step that made [expected] (the project the caller got from its last [commit] or [amendLastStep]), so a run of small edits stays one undo step.
+     * Returns false and changes nothing when the project is no longer [expected] (something else was edited, undone or redone since): the caller then starts a new step
+     * with [commit]. Logs nothing; the caller logs the run once, when it ends.
+     */
+    fun amendLastStep(expected: Project, edit: (Project) -> Project): Boolean {
+        if (mutableState.value.project !== expected) return false
+        return changeHistory { history -> history.amend(edit(history.current)) }
+    }
+
+    /** Logs `tool_use` once for a run of [amendLastStep] edits that has ended: [count] is the edits in it, [value] its kind (spec P4-14 → Analytics). */
+    fun logRun(tool: EditorTool, value: String?, count: Int) {
+        if (tool.eventValue == null) return
+        analytics.log(AnalyticsEvent.ToolUse(editor = mutableState.value.project.type, tool = tool, value = value, count = count))
+    }
+
+    /** What the last [commit] had to do to the transitions to make them fit (the editor's toast), when it recorded a step. */
+    var lastTransitionSettling: TransitionSettling = TransitionSettling.NOTHING
+        private set
+
+    /** Why the last [commit] was refused by the effect rules, or null; the editor says so. */
+    var lastRefusal: EffectRefusal? = null
+        private set
 
     /** Goes back one step. Does nothing when [ProjectEditState.canUndo] is false. */
     fun undo() {
@@ -118,9 +155,9 @@ class ProjectEditSession internal constructor(
 
     // PRD tool_use: every tool, undo and redo included, counts only when it changes the project (PM, 8 Oct 2026).
     // A step without an event value is counted by its own event (a landed sound: sound_add).
-    private fun logToolUse(tool: EditorTool, font: String? = null, value: String? = null, filter: String? = null) {
+    private fun logToolUse(tool: EditorTool, font: String? = null, value: String? = null, filter: String? = null, packId: String? = null) {
         if (tool.eventValue == null) return
-        analytics.log(AnalyticsEvent.ToolUse(editor = mutableState.value.project.type, tool = tool, font = font, value = value, filter = filter.takeIf { tool == EditorTool.FILTER }))
+        analytics.log(AnalyticsEvent.ToolUse(editor = mutableState.value.project.type, tool = tool, font = font, value = value, filter = filter.takeIf { tool == EditorTool.FILTER }, packId = packId))
     }
 
     private fun showSaveFailure(failure: AppError?) {

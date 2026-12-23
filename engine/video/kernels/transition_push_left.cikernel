@@ -1,0 +1,20 @@
+// Transition (P4-08): TransitionShaders recipe 'push_left'. The frame is mix(A, B, m): A is the outgoing picture's colour, B the incoming one's, m how much of B shows (TransitionMath.layer / weightOfIncoming). Rows count from the top (y down) as the shader's do; black outside the frame. state = (progress, eased progress).
+float inside(vec2 px, vec2 size)
+{
+  vec2 uv = px / max(size, vec2(1.0));
+  return step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0);
+}
+kernel vec4 memixTransitionPushLeft(sampler outgoing, sampler incoming, vec2 size, vec2 state)
+{
+  vec2 pos = destCoord();
+  vec2 px = vec2(pos.x, size.y - pos.y);
+  vec2 uv = px / max(size, vec2(1.0));
+  float p = state.x;
+  float q = state.y;
+  vec2 ata = px + vec2(size.x * q, 0.0);
+  vec3 a = sample(outgoing, samplerTransform(outgoing, vec2(ata.x, size.y - ata.y))).rgb * inside(ata, size);
+  vec2 atb = px - vec2(size.x * (1.0 - q), 0.0);
+  vec3 b = sample(incoming, samplerTransform(incoming, vec2(atb.x, size.y - atb.y))).rgb * inside(atb, size);
+  float m = step(1.0 - q, uv.x);
+  return vec4(mix(a, b, m), 1.0);
+}

@@ -10,6 +10,7 @@ import app.memix.core.domain.AppError
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.video.Thumbnail
 import app.memix.core.domain.video.ThumbnailReader
+import app.memix.core.model.project.ClipGeometry
 import app.memix.core.model.project.MediaRef
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.TimeMark
@@ -54,7 +55,10 @@ class TimelineThumbnails internal constructor(
         private set
 
     private val wanted = MutableStateFlow(WantedTiles.None)
-    private val tilesBySource = HashMap<MediaRef, SourceTiles>()
+    private val tilesByKey = HashMap<TileKey, SourceTiles>()
+
+    // Every geometry each source has tiles for: a clip just cropped or turned shows its old tiles until its new ones arrive, never a blank strip.
+    private val geometriesBySource = HashMap<MediaRef, MutableSet<ClipGeometry>>()
 
     // Least recently wanted first (insertion order, refreshed by [want]), so eviction never drops a tile still shown.
     private val recentlyWanted = LinkedHashMap<TileRequest, ThumbnailTile>()
@@ -77,10 +81,19 @@ class TimelineThumbnails internal constructor(
      * The tile of [source] at [timeUs] if it has arrived, else the cached tile nearest to that time (shown stretched
      * while the exact one loads), else null.
      */
-    internal fun tileAt(source: MediaRef, timeUs: Long): ThumbnailTile? = tilesBySource[source]?.nearest(timeUs)
+    internal fun tileAt(source: MediaRef, geometry: ClipGeometry, timeUs: Long): ThumbnailTile? =
+        tilesByKey[TileKey(source, geometry)]?.nearest(timeUs) ?: otherGeometryTile(source, geometry, timeUs)
 
     /** The cached tile of [source] nearest to [timeUs] other than the one at [timeUs]: shown under it while it fades in. */
-    internal fun standInFor(source: MediaRef, timeUs: Long): ThumbnailTile? = tilesBySource[source]?.nearestOtherThan(timeUs)
+    internal fun standInFor(source: MediaRef, geometry: ClipGeometry, timeUs: Long): ThumbnailTile? =
+        tilesByKey[TileKey(source, geometry)]?.nearestOtherThan(timeUs) ?: otherGeometryTile(source, geometry, timeUs)
+
+    // The nearest tile of [source] seen through another geometry (P4-16): shown while the clip's own tiles for its new crop or turn load.
+    private fun otherGeometryTile(source: MediaRef, geometry: ClipGeometry, timeUs: Long): ThumbnailTile? {
+        val geometries = geometriesBySource[source] ?: return null
+        for (other in geometries) if (other != geometry) tilesByKey[TileKey(source, other)]?.nearest(timeUs)?.let { return it }
+        return null
+    }
 
     override fun close() {
         worker.cancel()
@@ -107,7 +120,7 @@ class TimelineThumbnails internal constructor(
 
     /** Reads [request], or gives up (null) as soon as it leaves the wanted window. */
     private suspend fun readWhileWanted(request: TileRequest, sizePx: Int): Outcome<Thumbnail>? = coroutineScope {
-        val read = async { reader.thumbnail(request.source, request.timeUs, sizePx) }
+        val read = async { reader.thumbnail(request.source, request.timeUs, sizePx, request.geometry) }
         val leftWindow = launch {
             wanted.first { window -> request !in window.requestSet || window.sizePx != sizePx }
             read.cancel()
@@ -135,7 +148,8 @@ class TimelineThumbnails internal constructor(
         }
         if (sizePx != wanted.value.sizePx) return
         val tile = ThumbnailTile(request.timeUs, image, TimeSource.Monotonic.markNow())
-        tilesBySource.getOrPut(request.source) { SourceTiles() }.add(tile)
+        tilesByKey.getOrPut(request.key) { SourceTiles() }.add(tile)
+        geometriesBySource.getOrPut(request.source) { HashSet() }.add(request.geometry)
         recentlyWanted[request] = tile
         cachedBytes += tile.byteCount
         evictOverBudget()
@@ -148,16 +162,17 @@ class TimelineThumbnails internal constructor(
             val (request, tile) = iterator.next()
             if (request in wanted.value.requestSet) break // everything after this is wanted too
             iterator.remove()
-            tilesBySource[request.source]?.remove(tile)
+            tilesByKey[request.key]?.remove(tile)
             cachedBytes -= tile.byteCount
         }
     }
 
     private fun needsLoading(request: TileRequest): Boolean =
-        request.source !in missingSources && request !in failed && tilesBySource[request.source]?.exact(request.timeUs) == null
+        request.source !in missingSources && request !in failed && tilesByKey[request.key]?.exact(request.timeUs) == null
 
     private fun clear() {
-        tilesBySource.clear()
+        tilesByKey.clear()
+        geometriesBySource.clear()
         recentlyWanted.clear()
         failed.clear()
         cachedBytes = 0

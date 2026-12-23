@@ -1,19 +1,33 @@
 package app.memix.core.domain
 
+import app.memix.core.domain.mysound.MySoundFailure
+import app.memix.core.domain.mysound.MySoundSource
+import app.memix.core.domain.sticker.StickerImportFailure
 import app.memix.core.domain.photo.PhotoExportAction
+import app.memix.core.domain.sound.SoundReportReason
+import app.memix.core.model.AppLanguage
 import app.memix.core.model.project.PhotoExportFormat
 import app.memix.core.model.project.ProjectType
+import app.memix.core.model.template.TemplateKind
 import kotlin.math.roundToLong
 
 /**
  * Product analytics (Firebase Analytics on Android). Implemented in :platform:services.
  *
- * Events carry no personal data: no file names, URIs, text the user typed or ids of their media. Collection
- * follows the user's consent choice, which the platform side enforces (off until P5-01), so callers log every
+ * Events carry no personal data: no file names, URIs, text the user typed or ids of their media. Parameters stay within
+ * Firebase's limits (40-character names, 100-character values, 25 parameters: [limitProblems]). Collection follows the
+ * user's consent choice ([app.memix.core.domain.consent.ConsentGate] switches it, P5-01 and P5-04), so callers log every
  * event and never check consent themselves. Safe to call from any thread; it never blocks.
  */
 interface Analytics {
     fun log(event: AnalyticsEvent)
+
+    /**
+     * Turns collection on or off (P5-01, P5-04) as one decision: on grants the analytics consent and starts collecting, off
+     * denies it and stops. Off by default until the consent gate decides ([app.memix.core.domain.consent.ConsentGate]); while
+     * off, an event passed to [log] is dropped, not kept for later. Crash reports are separate and stay on.
+     */
+    fun setCollectionEnabled(enabled: Boolean)
 }
 
 /** The events and parameters listed in PRD → Metrics and analytics; names and values are the PRD's, exactly. */
@@ -22,9 +36,10 @@ sealed interface AnalyticsEvent {
     val params: Map<String, String>
 
     /** A project starts: logged when a new project is first saved with something in it. */
-    data class ProjectCreate(val editor: ProjectType, val source: ProjectSource) : AnalyticsEvent {
+    data class ProjectCreate(val editor: ProjectType, val source: ProjectSource, val templateId: String? = null) : AnalyticsEvent {
         override val name = "project_create"
-        override val params = mapOf("editor" to editor.eventValue, "source" to source.eventValue)
+        // The catalog id of the template (P4-05b), a fixed catalog value; never a name, caption or path.
+        override val params = mapOf("editor" to editor.eventValue, "source" to source.eventValue) + listOfNotNull(templateId?.let { "template_id" to it })
     }
 
     /**
@@ -34,7 +49,7 @@ sealed interface AnalyticsEvent {
      * (`9:16` … `16:9` or `custom`, never the custom numbers), `canvas_fit` (`fit`, `fill`) and `canvas_background`
      * (`blur`, `color`, never the color itself) (owner, 21 Oct 2026). [filter] is the filter id, sent only with `filter` (`none` when removed; owner, 2 Nov 2026). The photo editor sends `editor: photo` (P2-01).
      */
-    data class ToolUse(val editor: ProjectType, val tool: EditorTool, val font: String? = null, val value: String? = null, val filter: String? = null) : AnalyticsEvent {
+    data class ToolUse(val editor: ProjectType, val tool: EditorTool, val font: String? = null, val value: String? = null, val filter: String? = null, val packId: String? = null, val count: Int? = null) : AnalyticsEvent {
         override val name = "tool_use"
         override val params = buildMap {
             put("editor", editor.eventValue)
@@ -42,13 +57,42 @@ sealed interface AnalyticsEvent {
             if (font != null) put("font", font)
             if (value != null) put("value", value)
             if (filter != null) put("filter", filter)
+            if (packId != null) put("pack_id", packId)
+            if (count != null) put("count", count.toString())
+        }
+    }
+
+    /**
+     * A sticker file import ended (P4-12a, spec → Analytics): [format] is the file's real type, [reason] only on failure. Never a file name, path or size. Logged once per
+     * attempt that ends: placed, or refused.
+     */
+    data class StickerImport(val success: Boolean, val format: String?, val reason: StickerImportFailure?) : AnalyticsEvent {
+        override val name = "sticker_import"
+        override val params = buildMap {
+            put("success", success.toString())
+            if (format != null) put("format", format)
+            if (reason != null) put("reason", reason.code)
         }
     }
 
     /** The segmenter finished (a success or a failure) on a photo; [durationMillis] counts a model download too (PM, 5 Nov 2026; spec P2-07 → Analytics). */
-    data class BgRemove(val editor: ProjectType, val success: Boolean, val durationMillis: Long) : AnalyticsEvent {
+    data class BgRemove(
+        val editor: ProjectType,
+        val success: Boolean,
+        val durationMillis: Long,
+        /** Video only (P4-13): why it ended without a cut: cancelled, no_person, unavailable, offline, memory, storage or thermal. */
+        val reason: String? = null,
+        /** Video only: the source range's length in whole seconds, never clip content. */
+        val clipSeconds: Int? = null,
+    ) : AnalyticsEvent {
         override val name = "bg_remove"
-        override val params = mapOf("editor" to editor.eventValue, "success" to success.toString(), "duration_ms" to durationMillis.toString())
+        override val params = buildMap {
+            put("editor", editor.eventValue)
+            put("success", success.toString())
+            put("duration_ms", durationMillis.toString())
+            if (reason != null) put("reason", reason)
+            if (clipSeconds != null) put("clip_s", clipSeconds.toString())
+        }
     }
 
     /** A cut-out was saved to My stickers (PM, 5 Nov 2026). */
@@ -69,6 +113,49 @@ sealed interface AnalyticsEvent {
         override val params = mapOf("sound_id" to soundId, "tab" to tab.eventValue)
     }
 
+    /** A sound search settled (P3-02): how many sounds it found and whether it only searched the saved ones. Never the text. */
+    data class SoundSearch(val results: Int, val offline: Boolean) : AnalyticsEvent {
+        override val name = "sound_search"
+        override val params = mapOf("results" to results.toString(), "offline" to offline.toString())
+    }
+
+    /** A card tap opened the Template screen (P4-05a). [kind] is the catalog kind (`video_preset` ... `photo_template`); the id is the catalog's, never user content. */
+    data class TemplateOpen(val templateId: String, val kind: TemplateKind) : AnalyticsEvent {
+        override val name = "template_open"
+        override val params = mapOf("template_id" to templateId, "type" to kind.wireName)
+    }
+
+    /** The first confirm of the Region sheet, at first launch (P3-11): the language and the region code the user ended with, not the phone's. */
+    data class OnboardingComplete(val language: AppLanguage, val regionCode: String) : AnalyticsEvent {
+        override val name = "onboarding_complete"
+        override val params = mapOf("language" to language.code, "region" to regionCode)
+    }
+
+    /** The Region sheet was saved with a different language or region after first launch (P3-11). Not sent for opening or dismissing it. */
+    data class RegionChange(val language: AppLanguage, val regionCode: String) : AnalyticsEvent {
+        override val name = "region_change"
+        override val params = mapOf("language" to language.code, "region" to regionCode)
+    }
+
+    /** A report of a library sound reached the server (P3-10): the reason's code only, never the note. */
+    data class SoundReported(val soundId: String, val reason: SoundReportReason) : AnalyticsEvent {
+        override val name = "sound_report"
+        override val params = mapOf("sound_id" to soundId, "reason" to reason.code)
+    }
+
+    /**
+     * An import to My sounds ended (P3-07, PM 11 Nov 2026): [source] `file` or `video`, [reason] only on failure. Never a file
+     * name, path, length or size.
+     */
+    data class SoundImport(val source: MySoundSource, val success: Boolean, val reason: MySoundFailure?) : AnalyticsEvent {
+        override val name = "sound_import"
+        override val params = buildMap {
+            put("source", source.code)
+            put("success", success.toString())
+            if (reason != null) put("reason", reason.code)
+        }
+    }
+
     /** Export video was tapped and the export started (PM, 20 Oct 2026). [resolution] as named ("1080p"). */
     data class ExportStart(val editor: ProjectType, val resolution: String, val fps: Int, val lengthSeconds: Long) : AnalyticsEvent {
         override val name = "export_start"
@@ -85,7 +172,7 @@ sealed interface AnalyticsEvent {
      * A photo Save to gallery or Copy began (spec P2-08 → Analytics). [resolution] is the canvas's shorter side in pixels
      * (`1080`, `2160`); [quality] is sent for JPG only. `action` and `quality` are additions to the PRD's list (PM, 5 Nov 2026).
      */
-    data class PhotoExportStart(val format: PhotoExportFormat, val shortSidePx: Int, val action: PhotoExportAction, val quality: Int?) : AnalyticsEvent {
+    data class PhotoExportStart(val format: PhotoExportFormat, val shortSidePx: Int, val action: PhotoExportAction, val quality: Int?, val gifLengthSeconds: Long? = null) : AnalyticsEvent {
         override val name = "export_start"
         override val params = buildMap {
             put("editor", ProjectType.PHOTO.eventValue)
@@ -93,19 +180,30 @@ sealed interface AnalyticsEvent {
             put("resolution", shortSidePx.toString())
             put("action", action.eventValue)
             if (quality != null) put("quality", quality.toString())
+            if (gifLengthSeconds != null) put("length_s", gifLengthSeconds.toString())
         }
     }
 
     /** The file is in the gallery (or on the clipboard): [timeMs] from start to done, [sizeMb] its size; [format] is `mp4` for video. */
-    data class ExportComplete(val editor: ProjectType, val timeMs: Long, val sizeMb: Double, val format: String = MP4) : AnalyticsEvent {
+    data class ExportComplete(
+        val editor: ProjectType,
+        val timeMs: Long,
+        val sizeMb: Double,
+        val format: String = MP4,
+        /** A photo GIF's size (480 or 720) and length, which its start event has too (P4-12b); null for the others. */
+        val resolution: Int? = null,
+        val lengthSeconds: Long? = null,
+    ) : AnalyticsEvent {
         override val name = "export_complete"
-        override val params = mapOf(
-            "editor" to editor.eventValue,
-            "format" to format,
-            "time_ms" to timeMs.toString(),
+        override val params = buildMap {
+            put("editor", editor.eventValue)
+            put("format", format)
+            put("time_ms", timeMs.toString())
             // One decimal, as the sheet shows sizes.
-            "size_mb" to ((sizeMb * TENTHS).roundToLong() / TENTHS).toString(),
-        )
+            put("size_mb", ((sizeMb * TENTHS).roundToLong() / TENTHS).toString())
+            if (resolution != null) put("resolution", resolution.toString())
+            if (lengthSeconds != null) put("length_s", lengthSeconds.toString())
+        }
     }
 
     /** The export failed; [errorCode] is one of `ExportError`'s values (spec P1-12 → Analytics). */
@@ -120,7 +218,13 @@ sealed interface AnalyticsEvent {
         override val params = mapOf("editor" to editor.eventValue, "progress" to progress.toString())
     }
 
-    /** A share target was opened; P1-12's one Share button is `more` (owner, 21 Oct 2026; P5-05 adds the others). */
+    /** A rewarded ad granted its reward, once per ad (P5-02): the next export of this [editor] goes out without the watermark. */
+    data class WatermarkRemoved(val editor: ProjectType) : AnalyticsEvent {
+        override val name = "watermark_removed"
+        override val params = mapOf("editor" to editor.eventValue)
+    }
+
+    /** A share target was opened: `tiktok`, `instagram`, `whatsapp`, `youtube_shorts`, `gallery` or `more` (P5-05; the sticker pack screen sends `whatsapp`). */
     data class ShareTarget(val target: String) : AnalyticsEvent {
         override val name = "share_target"
         override val params = mapOf("target" to target)
@@ -151,6 +255,24 @@ enum class EditorTool(val eventValue: String?) {
     /** One pick added from the editor, however many items went in (P1-16). */
     ADD_MEDIA("add_media"),
     REPLACE_CLIP("replace_clip"),
+
+    /** P3-08: once per voiceover take that lands in the project (PM, 11 Nov 2026); a discarded or empty take sends nothing. */
+    VOICEOVER("voiceover"),
+
+    /**
+     * P3-09: the Audio effects panel (PM, 11 Nov 2026), one event per recorded step. `audio_reset` is one event for a whole Reset.
+     * `audio_voice` also sends `value`, the preset id (`chipmunk`, `giant`, `robot`, `megaphone`, `cave` or `none`; never anything about the file).
+     */
+    AUDIO_FADE_IN("audio_fade_in"),
+    AUDIO_FADE_OUT("audio_fade_out"),
+    AUDIO_PITCH("audio_pitch"),
+    AUDIO_SPEED("audio_speed"),
+    AUDIO_BASS("audio_bass"),
+    AUDIO_DISTORTION("audio_distortion"),
+    AUDIO_ECHO("audio_echo"),
+    AUDIO_ECHO_LENGTH("audio_echo_length"),
+    AUDIO_VOICE("audio_voice"),
+    AUDIO_RESET("audio_reset"),
 
     /** P1-09: one id per direction of the original-audio toggle (PM, 8 Oct), and Detach audio. */
     MUTE_ORIGINAL("mute_original"),
@@ -183,12 +305,126 @@ enum class EditorTool(val eventValue: String?) {
     ADJUST_SHARPEN("adjust_sharpen"),
     ADJUST_VIGNETTE("adjust_vignette"),
     FILTER("filter"),
+
+    /** Filter on every main clip at once (P4-07): names that undo step ("Filter, all clips"); the event logged is [FILTER] (no event of its own). */
+    FILTER_ALL(null),
     DEEP_FRY("deep_fry"),
 
     /** A tab's Reset in the Edit photo panel: names the undo step; the events logged are the parts it changed (no event of its own). */
     EDIT_PHOTO_RESET(null),
     POSITION_TEXT("position_text"),
+
+    /**
+     * P4-01b: overlay layers in the video editor (spec docs/ux/specs/P4-01b-overlay-layers.md → Analytics, PRD). `add_overlay` is one
+     * landing per pick, `transform_overlay` a stage gesture's release, `position_overlay` one Position-panel step, `overlay_opacity`
+     * a slider release, `overlay_order` one Bring forward or Send back. No parameters.
+     */
+    ADD_OVERLAY("add_overlay"),
+    TRANSFORM_OVERLAY("transform_overlay"),
+    POSITION_OVERLAY("position_overlay"),
+    OVERLAY_OPACITY("overlay_opacity"),
+    OVERLAY_ORDER("overlay_order"),
     TRANSFORM_TEXT("transform_text"),
+
+    /**
+     * P4-02b: keyframes (PRD, PM 17 Nov 2026), once per committed step. `keyframe_add` is the Add tool or any edit that creates a
+     * keyframe; an edit that only updates one logs its own id. No parameters.
+     */
+    KEYFRAME_ADD("keyframe_add"),
+    KEYFRAME_REMOVE("keyframe_remove"),
+    KEYFRAME_MOVE("keyframe_move"),
+    KEYFRAME_EASING("keyframe_easing"),
+    KEYFRAME_CLEAR("keyframe_clear"),
+
+    /**
+     * P4-04: green screen (spec docs/ux/specs/P4-04-green-screen.md → Analytics), once per committed step. `green_screen` is keying turning
+     * on, a swatch, a pick or a slider release; `green_screen_off` is Turn off. The key color is content and is never sent; no `value`.
+     */
+    GREEN_SCREEN("green_screen"),
+    GREEN_SCREEN_OFF("green_screen_off"),
+
+    /**
+     * P4-03b: shape masks (spec docs/ux/specs/P4-03b-shape-masks-and-blend.md → Analytics), once per committed step. `mask` is a shape tile that
+     * changes the mask (None too) and sends `value` = `none`, `rectangle`, `circle`, `linear` or `mirror`; `mask_adjust` is a slider release,
+     * Invert, a stage gesture's release or a Position tab step, with no `value`. The undo history names them Mask (the shape tile, a slider
+     * release, Invert) and Mask position (a stage gesture, a Position tab step), so a Position step has its own entry sending the same `mask_adjust`.
+     */
+    MASK("mask"),
+    MASK_ADJUST("mask_adjust"),
+    MASK_POSITION("mask_adjust"),
+
+    /**
+     * P4-06a: video effects (spec docs/ux/specs/P4-06-video-effects.md → Analytics), once per committed step, `editor: "video"`. `effect_add` and
+     * `effect_change` send `value` = the effect id (a fixed catalog id, never user content); `effect_intensity` is an Intensity release,
+     * `effect_delete` Delete on an effect item. A lane change is named "Move effect" in the undo history and logs the shared `move`.
+     */
+    EFFECT_ADD("effect_add"),
+    EFFECT_CHANGE("effect_change"),
+    EFFECT_INTENSITY("effect_intensity"),
+    EFFECT_DELETE("effect_delete"),
+    EFFECT_MOVE("move"),
+
+    /**
+     * P4-14: meme shortcuts (spec docs/ux/specs/P4-14-meme-shortcuts.md → Analytics), once per committed step, `editor: "video"`. `sound_zoom` is an Add that landed the
+     * sound and its zoom (the zoom's own `effect_add` goes with it, `value` = the effect id); `quick_caption` sends `value` = `both`, `top` or `bottom` and `font`;
+     * `beat_marker` is a tap-along session or a paused add (`value` = `tap` or `paused`, `count` = the markers in the step), `beat_remove` and `beat_clear` have none.
+     */
+    SOUND_ZOOM("sound_zoom"),
+    QUICK_CAPTION("quick_caption"),
+    BEAT_MARKER("beat_marker"),
+    BEAT_REMOVE("beat_remove"),
+    BEAT_CLEAR("beat_clear"),
+
+    /**
+     * P4-08: transitions between main clips (spec docs/ux/specs/P4-08-transitions.md → Analytics), once per committed step, `editor: "video"`.
+     * `transition` is a tile that changes the cut and sends `value` = the transition id (a fixed catalog id); `transition_remove` is the None
+     * tile; `transition_duration` is a Duration release. A shortening by another edit folds into that edit and logs nothing of its own.
+     */
+    TRANSITION("transition"),
+    TRANSITION_DURATION("transition_duration"),
+    TRANSITION_REMOVE("transition_remove"),
+
+    /**
+     * P4-11: text looks and animations (spec docs/ux/specs/P4-11-text-animations-and-looks.md → Analytics), once per committed step, `editor: "video"`; opening
+     * the sheet or panel and replaying a preview log nothing. `text_look` sends `value` = the look id; `text_animation` a tile (None too) with `value` = the
+     * animation id or `in_none`, `out_none`, `loop_none`; `text_animation_length` a Duration release with `in` or `out`; `text_animation_speed` a loop speed
+     * with `slow`, `normal` or `fast`; `text_animation_clear` has none. Values are fixed catalog ids, never user content.
+     */
+    TEXT_LOOK("text_look"),
+    TEXT_ANIMATION("text_animation"),
+    TEXT_ANIMATION_LENGTH("text_animation_length"),
+    TEXT_ANIMATION_SPEED("text_animation_speed"),
+    TEXT_ANIMATION_CLEAR("text_animation_clear"),
+
+    /**
+     * P4-09a: the Speed panel (spec docs/ux/specs/P4-09-speed.md → Analytics), once per committed step, `editor: "video"`, never while dragging. `speed` sends
+     * `value` = the rounded multiplier ("0.5", "2"); `speed_sound` sends `keep` or `mute`; `speed_reset` has none. P4-09b adds `speed_curve`.
+     */
+    SPEED("speed"),
+    SPEED_SOUND("speed_sound"),
+    SPEED_RESET("speed_reset"),
+    SPEED_CURVE("speed_curve"),
+
+    /**
+     * P4-10: Reverse and Freeze frame (spec docs/ux/specs/P4-10-reverse-and-freeze.md → Analytics), once per committed step, `editor: "video"`; a tap that only
+     * explains logs nothing. `reverse` sends `value` = `on` or `off`; `freeze_frame` has none.
+     */
+    REVERSE("reverse"),
+    FREEZE_FRAME("freeze_frame"),
+
+    /**
+     * P4-16: a clip's framing in the video editor (spec docs/ux/specs/P4-16-clip-crop-rotate-flip-fit.md → Analytics; PRD), once per committed step, no `value`.
+     * The Crop screen's Done sends one of `crop_clip`, `rotate_clip`, `flip_clip` for each part that changed; Fill or Fit on one clip sends `clip_fill` or
+     * `clip_fit`; a stage gesture on a main clip `transform_clip`; a Position step `position_clip`; Reset `reset_position_clip`.
+     */
+    CROP_CLIP("crop_clip"),
+    ROTATE_CLIP("rotate_clip"),
+    FLIP_CLIP("flip_clip"),
+    CLIP_FILL("clip_fill"),
+    CLIP_FIT("clip_fit"),
+    TRANSFORM_CLIP("transform_clip"),
+    POSITION_CLIP("position_clip"),
+    RESET_POSITION_CLIP("reset_position_clip"),
 
     /**
      * P1-11: the Canvas panel (PM, 20 Oct), each with a `value`. Fit and Fill are one event, `canvas_fit` with `value`
@@ -251,8 +487,21 @@ enum class EditorTool(val eventValue: String?) {
 
     /** P2-14 (PM, 5 Nov 2026): a sticker lands from My stickers; `delete_sticker` when a deletion becomes final (an Undo fires nothing). */
     ADD_STICKER("add_sticker"),
+
+    /** P4-12a (spec → Analytics): Replace in a sticker's bar, a stage gesture or Size step, a Position step, an Opacity release. */
+    REPLACE_STICKER("replace_sticker"),
+    TRANSFORM_STICKER("transform_sticker"),
+    POSITION_STICKER("position_sticker"),
+    STICKER_OPACITY("sticker_opacity"),
     DELETE_STICKER("delete_sticker"),
     CLEAR_CUTOUT("clear_cutout"),
+
+    /**
+     * P4-13b (spec docs/ux/specs/P4-13-video-background-removal.md → Analytics), `editor: "video"`, once per committed step: `cutout_adjust` on a slider release of the video
+     * cut-out's Edges tab (`value` = `softness`, `edge_size` or `steady`), `cutout_brush` on a committed brush stroke. The tap that starts a cut-out is `remove_bg`.
+     */
+    CUTOUT_ADJUST("cutout_adjust"),
+    CUTOUT_BRUSH("cutout_brush"),
 
     /** P2-09 (PM, 5 Nov 2026): the pack builder opens; Add or Update in WhatsApp is tapped and the pack is ready. Names, emojis and counts send nothing. */
     MAKE_PACK("make_pack"),
@@ -270,9 +519,21 @@ enum class EditorTool(val eventValue: String?) {
     CENSOR_STRENGTH(null),
 }
 
-/** `sound_add.tab` and `sound_preview.tab`: where in the sounds UI it happened. "starter" until P3-05 (PM, 8 Oct 2026). */
+/**
+ * `sound_add.tab` and `sound_preview.tab`: where in the sounds UI it happened. The editor's picker (P3-05) uses the same
+ * values as the Sounds screen's tabs, its Recently used section and search results (PRD → analytics, P3-02).
+ */
 enum class SoundTab(val eventValue: String) {
-    STARTER("starter"),
+    TRENDING("trending"),
+    LOCAL("local"),
+    GLOBAL("global"),
+    FAVORITES("favorites"),
+    RECENT("recent"),
+    MY_SOUNDS("my_sounds"),
+    SEARCH("search"),
+
+    /** The Home screen's trending row (P3-14). */
+    HOME("home"),
 }
 
 /** Where a new project came from (`project_create.source`). */

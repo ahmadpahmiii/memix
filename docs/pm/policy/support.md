@@ -1,0 +1,61 @@
+<!--
+DRAFT for P6-04a (PM, 15 Dec 2026). Facts from docs/pm/data-inventory.md and the built app (Phases 1 to 5).
+Placeholders in [SQUARE BRACKETS] are filled by the owner at publish time. English only for the closed test;
+translated with P5-06b before the production rollout. The backend engineer turns this into the static page.
+-->
+
+# Memix support
+
+Memix is a meme maker for Android: a video meme editor, a photo meme editor, a library of meme sounds, and templates. Everything is made on your phone; you don't need an account.
+
+**Contact:** [support@DOMAIN]. We read every message. Please tell us your phone model, your Android version and the Memix version (About, on the Home screen) if something isn't working. Please don't send personal details we don't need.
+
+## Common questions
+
+**Where are my exported memes?**
+In your phone's gallery. Videos are in the "Memix" folder; pictures are in the Memix album. You can also share straight from the screen you see after an export.
+
+**Where are my drafts?**
+In the Drafts tab. Drafts are saved on your phone only. If you uninstall Memix or clear its storage, your drafts are deleted (your phone's own Google backup may keep a copy of the draft data, but not the photos and videos in it).
+
+**How do I remove the watermark?**
+On the Export sheet, tap Remove and watch a short ad. The next export you finish has no watermark. If the export fails or you cancel it, you keep the reward for your next try. Closing Memix completely loses it.
+
+**Why are there ads?**
+Ads keep Memix free. You see at most one ad after every few exports, never after your first one, never inside the editors and never while an export runs. You can also choose to watch an ad to remove the watermark.
+
+**How do I change my privacy choices or turn off usage statistics?**
+On the Home screen, open About (the "more" button). "Privacy choices" reopens Google's consent form where it applies, and "Share usage statistics" turns usage statistics on or off. See the privacy policy: [PRIVACY POLICY URL].
+
+**Does Memix upload my videos or photos?**
+No. Editing and exporting happen on your phone. Memix never uploads your media, your projects or your voice recordings.
+
+**Can I use Memix offline?**
+Yes. You can edit and export offline. Meme sounds and templates you have opened before stay available; new ones need a connection.
+
+**Memix is using a lot of storage. What can I do?**
+Delete drafts you no longer need. Downloaded meme sounds and templates are kept within a limit and the oldest are removed when needed. To remove everything, go to Android Settings, Apps, Memix, Storage, and clear storage (this deletes your drafts too).
+
+**How do I change the language or my region?**
+On the Home screen, tap the region button. The region decides which local meme sounds and trending lists you see.
+
+**A meme sound is wrong, broken or shouldn't be there. How do I report it?**
+Open the sound's details and tap "Report this sound". Pick a reason and, if you like, add a short note. Please don't include personal details in the note. We can't reply to reports, but we read every one.
+
+**Who made the sounds, templates and fonts?**
+Open About, then Credits and licenses. Every credited sound, template and sticker pack is listed there with its license, along with the fonts and open-source software Memix uses.
+
+**Can I add my memes to WhatsApp as stickers?**
+Yes. In the photo editor, save a cut-out as a sticker. Then, in the Stickers sheet, open WhatsApp packs, make a pack and add it to WhatsApp.
+
+**Memix crashed. What now?**
+Crash reports reach us automatically and help us fix the problem. If it keeps happening, write to us with what you were doing.
+
+## Delete your data
+
+Memix has no accounts, so your data is on your phone. To delete it, uninstall Memix or clear its storage (Android Settings, Apps, Memix, Storage). The privacy policy explains what else exists and how to ask us about it: [PRIVACY POLICY URL].
+
+## Legal
+
+- Privacy policy: [PRIVACY POLICY URL]
+- Memix is made by [OWNER'S LEGAL NAME OR TRADING NAME].

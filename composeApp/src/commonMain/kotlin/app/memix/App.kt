@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -55,16 +56,25 @@ import app.memix.core.ui.scene.ImageToolRenderer
 import app.memix.core.ui.scene.SceneImageSource
 import app.memix.core.domain.Logger
 import app.memix.core.domain.RefreshAppConfigUseCase
+import app.memix.core.domain.ads.PrepareInterstitialUseCase
+import app.memix.core.domain.consent.AskTrackingPermissionUseCase
+import app.memix.core.domain.consent.SetConsentFormAllowedUseCase
+import app.memix.core.domain.consent.StartConsentUseCase
+import app.memix.core.domain.sound.PickedSound
+import app.memix.core.domain.sound.StartingSound
 import app.memix.core.domain.text.CaptionMeasurer
 import app.memix.core.domain.video.ExportJobState
 import app.memix.core.domain.video.ExportVideoUseCase
 import app.memix.core.domain.video.RecoverUnfinishedExportUseCase
 import app.memix.debug.DebugComponentCatalog
+import app.memix.debug.StickerFixtureFiles
+import app.memix.core.domain.sticker.CatalogStickerSources
 import app.memix.debug.openDebugEditorProject
 import app.memix.engine.video.CaptionStandIn
 import app.memix.engine.video.VideoPreviewSurface
 import app.memix.engine.video.VideoResultSurface
 import app.memix.feature.export.ExportExit
+import app.memix.feature.export.ExportPhase
 import app.memix.feature.export.ExportScreen
 import app.memix.feature.export.ExportViewModel
 import app.memix.feature.export.PhotoExportedScreen
@@ -78,8 +88,26 @@ import app.memix.feature.drafts.DraftsSheets
 import app.memix.feature.drafts.DraftsToastHost
 import app.memix.feature.drafts.DraftsUiState
 import app.memix.feature.drafts.DraftsViewModel
+import app.memix.feature.home.AboutIntent
+import app.memix.feature.home.AboutSheet
+import app.memix.feature.home.AboutUiState
+import app.memix.core.model.credits.CreditSection
+import app.memix.core.ui.appLanguageCode
+import app.memix.core.model.credits.NoticeKind
+import app.memix.feature.credits.CreditsIndexScreen
+import app.memix.feature.credits.CreditsListScreen
+import app.memix.feature.credits.CreditsListViewModel
+import app.memix.feature.credits.LicenseTextScreen
+import app.memix.feature.credits.LicenseTextViewModel
+import app.memix.feature.credits.NoticeListIntent
+import app.memix.feature.credits.NoticeListScreen
+import app.memix.feature.credits.NoticeListViewModel
+import app.memix.feature.home.AboutViewModel
 import app.memix.feature.home.HomeScreen
 import app.memix.feature.home.HomeViewModel
+import app.memix.feature.onboarding.RegionSheet
+import app.memix.feature.onboarding.RegionSheetIntent
+import app.memix.feature.onboarding.RegionSheetViewModel
 import app.memix.feature.photoeditor.PhotoEditorIntent
 import app.memix.feature.photoeditor.PhotoEditorScreen
 import app.memix.feature.photoeditor.LayerKind
@@ -89,16 +117,44 @@ import app.memix.feature.stickerpack.StickerPackScreen
 import app.memix.feature.stickerpack.StickerPackViewModel
 import app.memix.platform.services.rememberWhatsAppPackLauncher
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import app.memix.feature.sounds.HomeSoundsToasts
+import app.memix.feature.sounds.PlaybackClock
+import app.memix.feature.sounds.SoundDetailsSheet
+import app.memix.feature.sounds.MySoundImportSheet
+import app.memix.feature.sounds.MySoundPickers
+import app.memix.feature.sounds.SoundPickerSheet
+import app.memix.feature.sounds.showsSheet
+import app.memix.feature.sounds.SoundsIntent
 import app.memix.feature.sounds.SoundsScreen
+import app.memix.feature.sounds.SoundsTab
+import app.memix.feature.sounds.TrendingSoundsSection
+import app.memix.feature.sounds.SoundsTabExit
+import app.memix.feature.sounds.SoundsUiState
+import app.memix.feature.sounds.SoundsViewModel
+import app.memix.feature.mediaimport.ImportIntent
+import app.memix.feature.templates.TemplateIntent
+import app.memix.feature.templates.TemplateScreen
+import app.memix.feature.templates.TemplateViewModel
+import app.memix.feature.templates.TemplatesEvent
 import app.memix.feature.templates.TemplatesScreen
+import app.memix.feature.templates.TemplatesViewModel
+import app.memix.engine.video.TemplatePreviewSurface
+import coil3.compose.setSingletonImageLoaderFactory
 import app.memix.feature.videoeditor.StageContent
 import app.memix.feature.videoeditor.VideoEditorIntent
+import app.memix.feature.videoeditor.MicrophoneHooks
 import app.memix.feature.videoeditor.VideoEditorScreen
 import app.memix.feature.videoeditor.VideoEditorViewModel
 import app.memix.platform.services.LockPortraitOnPhones
 import app.memix.platform.services.rememberFreeUpSpaceLauncher
+import app.memix.platform.services.KeepScreenOn
+import app.memix.platform.services.KeepScreenOnWhileWorking
+import app.memix.platform.services.SwipeBackLock
+import app.memix.platform.services.rememberMicrophoneAccess
 import app.memix.platform.services.rememberNotificationPermissionRequest
+import app.memix.platform.services.rememberOpenAppSettings
 import memix.composeapp.generated.resources.Res
 import memix.composeapp.generated.resources.nav_create
 import memix.composeapp.generated.resources.nav_drafts
@@ -111,20 +167,36 @@ import org.koin.compose.viewmodel.koinViewModel
 import kotlin.uuid.Uuid
 import org.koin.core.parameter.parametersOf
 
+private const val DEBUG_TEMPLATES_LIST = "list"
+
+/** The play state of a result player that isn't open yet. */
+private val NotPlaying: StateFlow<Boolean> = MutableStateFlow(false)
+
 private val tabRoutes = listOf(HomeRoute, TemplatesRoute, SoundsRoute, DraftsRoute)
 
 /**
  * The app's root. [isDebugBuild] unlocks the component catalog (long-press on the Home wordmark).
  * [debugEditorProject] (debug and benchmark builds, from an adb extra) opens one of the hand-check projects in the
- * video editor once, at start.
+ * video editor once, at start. [debugTemplates] (same builds, `memix.openTemplates`): `list` opens the Templates tab, any other value
+ * opens that template's screen.
  */
 @Composable
-fun App(isDebugBuild: Boolean, debugEditorProject: String? = null) {
+fun App(isDebugBuild: Boolean, debugEditorProject: String? = null, debugTemplates: String? = null) {
+    // Template posters are fetched and kept on the phone by one image loader (P4-05a).
+    setSingletonImageLoaderFactory { context -> memixImageLoader(context) }
     val refreshAppConfig = koinInject<RefreshAppConfigUseCase>()
     LaunchedEffect(Unit) { refreshAppConfig() }
+    // Consent first (P5-01): Home is already on screen; the check, Google's form where required, the ad SDK and the analytics switch start here.
+    val startConsent = koinInject<StartConsentUseCase>()
+    LaunchedEffect(Unit) { startConsent() }
     // The clipboard copies of earlier runs go at the start (spec P2-08 → Copy).
     val exportPhoto = koinInject<ExportPhotoUseCase>()
     LaunchedEffect(Unit) { exportPhoto.deleteOldCopies() }
+    // Debug builds show two fixture sticker packs in the Stickers sheet until the catalog brings real ones (P4-12a, P4-15); a release build has none.
+    if (isDebugBuild) {
+        val stickerSources = koinInject<CatalogStickerSources>()
+        LaunchedEffect(Unit) { StickerFixtureFiles.packs()?.let(stickerSources::install) }
+    }
     MemixTheme {
         val navController = rememberNavController()
         val logger = koinInject<Logger>()
@@ -134,7 +206,7 @@ fun App(isDebugBuild: Boolean, debugEditorProject: String? = null) {
         // Registered here, outside the navigation, so a picker result after Android restarted the app still lands.
         val videoMemeImport = rememberVideoMemeImport(
             closeCreateSheet = { createSheetOpen = false },
-            openEditor = { projectId -> navController.navigate(VideoEditorRoute(projectId)) },
+            openEditor = { projectId, startingSound -> navController.navigate(VideoEditorRoute(projectId, startingSound = startingSound)) },
         )
         val photoMemeImport = rememberPhotoMemeImport(
             closeCreateSheet = { createSheetOpen = false },
@@ -148,6 +220,9 @@ fun App(isDebugBuild: Boolean, debugEditorProject: String? = null) {
                     ProjectType.PHOTO -> navController.navigate(PhotoEditorRoute(editor.projectId, editor.blank))
                 }
             }
+        }
+        if (debugTemplates != null && debugTemplates != DEBUG_TEMPLATES_LIST) {
+            LaunchedEffect(debugTemplates) { navController.navigate(TemplateRoute(debugTemplates)) }
         }
         val reduceMotion = MemixTheme.reduceMotion
         Box(Modifier.fillMaxSize()) {
@@ -170,6 +245,9 @@ fun App(isDebugBuild: Boolean, debugEditorProject: String? = null) {
                         photoMemeImport = photoMemeImport,
                         onOpenBlankCanvas = { navController.navigate(PhotoEditorRoute(Uuid.random().toString(), blank = true)) },
                         onOpenCatalog = { navController.navigate(CatalogRoute) },
+                        openTemplatesTab = debugTemplates == DEBUG_TEMPLATES_LIST,
+                        onOpenTemplate = { templateId -> navController.navigate(TemplateRoute(templateId)) },
+                        onOpenCredits = { navController.navigate(CreditsRoute) },
                         onOpenDraft = { draftId, type ->
                             // Start of the PRD's "open an editor" time; the engine logs "Preview opened" under the same tag.
                             logger.debug(OPEN_TIMING_TAG, "Draft opened from the drafts list")
@@ -187,9 +265,26 @@ fun App(isDebugBuild: Boolean, debugEditorProject: String? = null) {
                     VideoEditorDestination(
                         route.projectId,
                         route.madeFromPhoto,
+                        route.startingSound,
+                        route.fromTemplate,
                         onClose = { navController.popBackStack() },
                         onCouldntOpen = { editorCouldntOpenCount++ },
                         onOpenExport = { navController.navigate(ExportRoute) },
+                    )
+                }
+                fullScreen<TemplateRoute>(reduceMotion) { entry ->
+                    TemplateDestination(
+                        entry.toRoute<TemplateRoute>().templateId,
+                        reduceMotion,
+                        onClose = { navController.popBackStack() },
+                        // The editor replaces the template screen, so Back from the editor goes to the list (spec P4-05 → Open in editor).
+                        onOpenEditor = { projectId, type ->
+                            val destination: Any = when (type) {
+                                ProjectType.VIDEO -> VideoEditorRoute(projectId, fromTemplate = true)
+                                ProjectType.PHOTO -> PhotoEditorRoute(projectId)
+                            }
+                            navController.navigate(destination) { popUpTo<TemplateRoute> { inclusive = true } }
+                        },
                     )
                 }
                 fullScreen<ExportRoute>(reduceMotion) {
@@ -245,6 +340,28 @@ fun App(isDebugBuild: Boolean, debugEditorProject: String? = null) {
                         },
                     )
                 }
+                fullScreen<CreditsRoute>(reduceMotion) {
+                    CreditsIndexScreen(
+                        onOpenSection = { section -> navController.navigate(CreditsListRoute(section.name)) },
+                        onOpenNotices = { kind -> navController.navigate(NoticesRoute(kind.name)) },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                fullScreen<CreditsListRoute>(reduceMotion) { entry ->
+                    CreditsListDestination(enumValueOf<CreditSection>(entry.toRoute<CreditsListRoute>().section), onBack = { navController.popBackStack() })
+                }
+                fullScreen<NoticesRoute>(reduceMotion) { entry ->
+                    NoticeListDestination(
+                        enumValueOf<NoticeKind>(entry.toRoute<NoticesRoute>().kind),
+                        onOpen = { kind, id -> navController.navigate(LicenseTextRoute(kind.name, id)) },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                fullScreen<LicenseTextRoute>(reduceMotion) { entry ->
+                    val route = entry.toRoute<LicenseTextRoute>()
+                    val viewModel = koinViewModel<LicenseTextViewModel> { parametersOf(enumValueOf<NoticeKind>(route.kind), route.id) }
+                    LicenseTextScreen(viewModel.state.collectAsStateWithLifecycle().value, onBack = { navController.popBackStack() })
+                }
                 if (isDebugBuild) {
                     fullScreen<CatalogRoute>(reduceMotion) { DebugComponentCatalog(onClose = { navController.popBackStack() }) }
                 }
@@ -269,11 +386,16 @@ private fun MainShell(
     photoMemeImport: MemeImport,
     onOpenBlankCanvas: () -> Unit,
     onOpenCatalog: () -> Unit,
+    openTemplatesTab: Boolean,
+    onOpenTemplate: (templateId: String) -> Unit,
+    onOpenCredits: () -> Unit,
     onOpenDraft: (draftId: String, type: ProjectType) -> Unit,
     editorCouldntOpenCount: Long,
     onEditorCouldntOpenShown: () -> Unit,
 ) {
     val tabsController = rememberNavController()
+    // Debug hook `memix.openTemplates list`.
+    if (openTemplatesTab) LaunchedEffect(Unit) { tabsController.navigateToTab(TemplatesRoute) }
     val backStackEntry by tabsController.currentBackStackEntryAsState()
     val currentTab = tabRoutes.firstOrNull { route -> backStackEntry?.destination?.hasRoute(route::class) == true } ?: HomeRoute
     // The Drafts tab's ViewModel lives with the tabs, so its sheets and toast can sit over the bottom nav (P1-14). Its
@@ -281,7 +403,47 @@ private fun MainShell(
     val drafts = koinViewModel<DraftsViewModel>()
     val draftsState = drafts.state.collectAsStateWithLifecycle()
     val draftsSheetUp by remember { derivedStateOf { draftsState.value.sheetUp } }
+    // The Sounds ViewModel lives with the tabs too, so the details sheet can sit over the bottom nav (P3-03). It does
+    // nothing until the Sounds tab first shows.
+    val sounds = koinViewModel<SoundsViewModel>()
+    val soundsState = sounds.state.collectAsStateWithLifecycle()
+    val soundDetailsUp by remember { derivedStateOf { soundsState.value.details != null || soundsState.value.myImport.showsSheet } }
+    // Home's trending row (P3-14): its own instance, so a preview on Home and one on the Sounds tab never meet. Like the Sounds tab's,
+    // it reads nothing until its screen has shown its first frame.
+    val homeSounds = koinViewModel<SoundsViewModel>(qualifier = HOME_SOUNDS, key = "homeSounds")
+    val homeSoundsState = homeSounds.state.collectAsStateWithLifecycle()
+    val homeDetailsUp by remember { derivedStateOf { homeSoundsState.value.details != null } }
+    // The Region sheet (P3-11): the first-launch step, then opened from the Local tab's header and Home's region button.
+    val region = koinViewModel<RegionSheetViewModel>()
+    val regionState by region.state.collectAsStateWithLifecycle()
+    // The About sheet (P5-01), opened from Home's About button.
+    val about = koinViewModel<AboutViewModel>()
+    val aboutState = about.state.collectAsStateWithLifecycle()
+    val aboutUp by remember { derivedStateOf { aboutState.value.visible } }
     val freeUpSpace = rememberFreeUpSpaceLauncher()
+    // My sounds' two pickers (P3-07): the document picker for an audio file, the photo picker for one video.
+    val mySoundPickers = rememberMySoundPickers { source, origin -> sounds.onIntent(SoundsIntent.MySoundPicked(source, origin)) }
+    val soundsExit = koinInject<SoundsTabExit>()
+    // The Sounds tab's Use (P3-15): a sound that is ready starts a new video meme, and the tab takes taps again once the system picker is gone.
+    LaunchedEffect(sounds, videoMemeImport) { sounds.picks.collect { videoMemeImport.startWithSound(it) } }
+    // The same for the Home row's Use (P3-14).
+    LaunchedEffect(homeSounds, videoMemeImport) { homeSounds.picks.collect { videoMemeImport.startWithSound(it) } }
+    // One collector for both: the end events are one stream, so two collectors would split them and a Use could end on the wrong ViewModel.
+    // Each ViewModel ignores an end it has no Use in flight for.
+    LaunchedEffect(sounds, homeSounds, videoMemeImport) {
+        videoMemeImport.soundUseEnds.collect {
+            sounds.onIntent(SoundsIntent.UseFinished)
+            homeSounds.onIntent(SoundsIntent.UseFinished)
+        }
+    }
+    // Any way off the Sounds tab (a nav tap, system Back) ends its search and preview; a rotation keeps currentTab (spec P3-02).
+    LaunchedEffect(currentTab) {
+        if (currentTab != SoundsRoute) soundsExit.notifyLeft()
+    }
+    // The same for Home's row: another tab ends its preview; a rotation keeps currentTab, so it keeps the preview and the details sheet.
+    LaunchedEffect(currentTab) {
+        if (currentTab != HomeRoute) soundsExit.notifyHomeLeft()
+    }
     LaunchedEffect(editorCouldntOpenCount) {
         if (editorCouldntOpenCount == 0L) return@LaunchedEffect
         drafts.onIntent(DraftsIntent.EditorCouldntOpen(editorCouldntOpenCount))
@@ -290,24 +452,79 @@ private fun MainShell(
     // While a sheet or its scrim is up, the tabs and nav behind it are hidden from TalkBack and the keyboard (P1-08
     // review, F1). The scrim's own rule decides, so the hand-over from Create to the import stays covered throughout.
     val sheetUp = createSheetOpen || videoMemeImport.needsScrim || photoMemeImport.needsScrim
+    // Google's consent form shows only while Home has the screen to itself, so overlays never stack (spec P5-01 → Entry and exit).
+    val setConsentFormAllowed = koinInject<SetConsentFormAllowedUseCase>()
+    val consentFormAllowed = currentTab == HomeRoute && !(sheetUp || draftsSheetUp || soundDetailsUp || homeDetailsUp || regionState.visible || aboutUp)
+    LaunchedEffect(consentFormAllowed) { setConsentFormAllowed(consentFormAllowed) }
+    DisposableEffect(Unit) { onDispose { setConsentFormAllowed(false) } }
+    // iOS tracking prompt (P7-08a2): the last step of the first-run order (form, Region sheet, then this), asked only while Home is free; the use
+    // case waits 0.8 s, and a sheet rising meanwhile restarts this effect, which cancels the ask. It does nothing on Android.
+    val askTrackingPermission = koinInject<AskTrackingPermissionUseCase>()
+    LaunchedEffect(consentFormAllowed) { if (consentFormAllowed) askTrackingPermission() }
+    // The tabs are on screen, so no editor and no export is running: the safe moment to ready the interstitial (P5-03). It loads only
+    // when the next export would show one, and only once consent allows ad requests; on a phone that has not agreed yet it does nothing.
+    val prepareInterstitial = koinInject<PrepareInterstitialUseCase>()
+    LaunchedEffect(Unit) { prepareInterstitial() }
     Box(Modifier.fillMaxSize().background(MemixColors.canvas)) {
-        Column(Modifier.fillMaxSize().coveredByModal(sheetUp || draftsSheetUp)) {
+        Column(Modifier.fillMaxSize().coveredByModal(sheetUp || draftsSheetUp || soundDetailsUp || homeDetailsUp || regionState.visible || aboutUp)) {
             Box(Modifier.weight(1f)) {
                 TabsNavHost(
                     tabsController,
                     drafts = draftsState,
                     onDraftsIntent = drafts::onIntent,
+                    sounds = soundsState,
+                    soundsClock = sounds.clock,
+                    onSoundsIntent = sounds::onIntent,
+                    homeSounds = homeSoundsState,
+                    homeSoundsClock = homeSounds.clock,
+                    onHomeSoundsIntent = homeSounds::onIntent,
+                    onSeeAllSounds = {
+                        // Trending, whatever tab the Sounds screen was left on (spec P3-14 → Interactions).
+                        sounds.onIntent(SoundsIntent.SelectTab(SoundsTab.TRENDING))
+                        tabsController.navigateToTab(SoundsRoute)
+                    },
+                    onOpenRegion = { region.onIntent(RegionSheetIntent.Open) },
+                    onOpenAbout = { about.onIntent(AboutIntent.Open) },
+                    mySoundPickers = mySoundPickers,
+                    onFreeUpSpace = {
+                        if (!freeUpSpace.launch(SOUND_SPACE_REQUEST_BYTES)) sounds.onIntent(SoundsIntent.FreeUpSpaceUnavailable)
+                    },
                     onOpenCreate = { onCreateSheetOpenChange(true) },
-                    onStartVideoMeme = { videoMemeImport.start(fromCreateSheet = false) },
-                    onStartPhotoMeme = { photoMemeImport.start(fromCreateSheet = false) },
+                    onStartVideoMeme = {
+                        soundsExit.notifyHomeLeft()
+                        videoMemeImport.start(fromCreateSheet = false)
+                    },
+                    onStartPhotoMeme = {
+                        soundsExit.notifyHomeLeft()
+                        photoMemeImport.start(fromCreateSheet = false)
+                    },
                     onOpenDraft = onOpenDraft,
                     onOpenCatalog = if (isDebugBuild) onOpenCatalog else null,
+                    onOpenTemplate = onOpenTemplate,
                     modifier = Modifier.fillMaxSize(),
                 )
                 // Above the bottom nav (spec P1-14 → States: Deleted).
                 DraftsToast(draftsState, drafts::onIntent, Modifier.align(Alignment.BottomCenter).padding(MemixSpacing.space4))
+                if (currentTab == HomeRoute) {
+                    HomeSoundsToasts(
+                        homeSoundsState,
+                        onFreeUpSpace = {
+                            if (!freeUpSpace.launch(SOUND_SPACE_REQUEST_BYTES)) homeSounds.onIntent(SoundsIntent.FreeUpSpaceUnavailable)
+                        },
+                        onIntent = homeSounds::onIntent,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                }
             }
-            MemixBottomNav(currentTab, onSelect = { tabsController.navigateToTab(it) }, onCreate = { onCreateSheetOpenChange(true) })
+            MemixBottomNav(
+                currentTab,
+                onSelect = { tabsController.navigateToTab(it) },
+                onCreate = {
+                    soundsExit.notifyLeft()
+                    soundsExit.notifyHomeLeft()
+                    onCreateSheetOpenChange(true)
+                },
+            )
         }
         // One scrim for both sheets, so it stays up when the Create sheet hands over to the import (spec P1-02).
         Scrim(
@@ -333,6 +550,17 @@ private fun MainShell(
         DraftsSheetsOver(draftsState, drafts::onIntent, onFreeUpSpace = { requestedBytes ->
             if (!freeUpSpace.launch(requestedBytes)) drafts.onIntent(DraftsIntent.FreeUpSpaceUnavailable)
         })
+        SoundDetailsOver(soundsState, sounds.clock, sounds::onIntent)
+        SoundDetailsOver(homeSoundsState, homeSounds.clock, homeSounds::onIntent)
+        RegionSheet(regionState, region::onIntent)
+        // The sheet closes as the Credits screen slides in, so Back from it lands on Home (spec P5-07 → Entry and exit).
+        AboutOver(aboutState, about::onIntent, onOpenCredits = {
+            about.onIntent(AboutIntent.Dismiss)
+            onOpenCredits()
+        })
+        MySoundImportSheet(soundsState, sounds::onIntent, mySoundPickers, onFreeUpSpace = { requestedBytes ->
+            if (!freeUpSpace.launch(requestedBytes)) sounds.onIntent(SoundsIntent.FreeUpSpaceUnavailable)
+        })
     }
 }
 
@@ -345,16 +573,38 @@ private fun DraftsToast(state: State<DraftsUiState>, onIntent: (DraftsIntent) ->
 private fun DraftsSheetsOver(state: State<DraftsUiState>, onIntent: (DraftsIntent) -> Unit, onFreeUpSpace: (Long) -> Unit) =
     DraftsSheets(state.value, onIntent, onFreeUpSpace)
 
+// The About state is read in this small scope, so opening the sheet or its toast redraws the sheet, not MainShell.
+@Composable
+private fun AboutOver(state: State<AboutUiState>, onIntent: (AboutIntent) -> Unit, onOpenCredits: (() -> Unit)?) =
+    AboutSheet(state.value, onIntent, onOpenCredits)
+
+// The Sounds state is read in this small scope, so a change to it redraws the sheet, not MainShell.
+@Composable
+private fun SoundDetailsOver(state: State<SoundsUiState>, clock: PlaybackClock, onIntent: (SoundsIntent) -> Unit) =
+    SoundDetailsSheet(state, clock, onIntent)
+
 @Composable
 private fun TabsNavHost(
     navController: NavHostController,
     drafts: State<DraftsUiState>,
     onDraftsIntent: (DraftsIntent) -> Unit,
+    sounds: State<SoundsUiState>,
+    soundsClock: PlaybackClock,
+    onSoundsIntent: (SoundsIntent) -> Unit,
+    homeSounds: State<SoundsUiState>,
+    homeSoundsClock: PlaybackClock,
+    onHomeSoundsIntent: (SoundsIntent) -> Unit,
+    onSeeAllSounds: () -> Unit,
+    onOpenRegion: () -> Unit,
+    onOpenAbout: () -> Unit,
+    mySoundPickers: MySoundPickers,
+    onFreeUpSpace: () -> Unit,
     onOpenCreate: () -> Unit,
     onStartVideoMeme: () -> Unit,
     onStartPhotoMeme: () -> Unit,
     onOpenDraft: (draftId: String, type: ProjectType) -> Unit,
     onOpenCatalog: (() -> Unit)?,
+    onOpenTemplate: (templateId: String) -> Unit,
     modifier: Modifier,
 ) {
     NavHost(
@@ -370,14 +620,70 @@ private fun TabsNavHost(
         composable<HomeRoute> {
             val viewModel = koinViewModel<HomeViewModel>()
             val state by viewModel.state.collectAsStateWithLifecycle()
-            HomeScreen(state = state, onStartVideoMeme = onStartVideoMeme, onStartPhotoMeme = onStartPhotoMeme, onOpenCatalog = onOpenCatalog)
+            HomeScreen(
+                state = state,
+                onStartVideoMeme = onStartVideoMeme,
+                onStartPhotoMeme = onStartPhotoMeme,
+                onOpenRegion = onOpenRegion,
+                onOpenAbout = onOpenAbout,
+                trendingSounds = { TrendingSoundsSection(homeSounds, homeSoundsClock, onSeeAllSounds, onHomeSoundsIntent) },
+                onOpenCatalog = onOpenCatalog,
+            )
         }
-        composable<TemplatesRoute> { TemplatesScreen() }
-        composable<SoundsRoute> { SoundsScreen() }
+        composable<TemplatesRoute> {
+            val viewModel = koinViewModel<TemplatesViewModel>()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            LaunchedEffect(viewModel) {
+                viewModel.events.collect { event -> if (event is TemplatesEvent.OpenTemplate) onOpenTemplate(event.id) }
+            }
+            TemplatesScreen(state, viewModel::onIntent)
+        }
+        composable<SoundsRoute> {
+            SoundsScreen(state = sounds.value, onIntent = onSoundsIntent, clock = soundsClock, onFreeUpSpace = onFreeUpSpace, onOpenRegion = onOpenRegion, pickers = mySoundPickers)
+        }
         composable<DraftsRoute> {
             DraftsScreen(drafts.value, onDraftsIntent, onMakeMeme = onOpenCreate, onOpenDraft = onOpenDraft)
         }
     }
+}
+
+/** One catalog credits list (P5-07). */
+@Composable
+private fun CreditsListDestination(section: CreditSection, onBack: () -> Unit) {
+    val language = appLanguageCode()
+    val viewModel = koinViewModel<CreditsListViewModel> { parametersOf(section, language) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CreditsListScreen(section, state, viewModel::onIntent, onBack)
+}
+
+/** The Fonts or Open-source software list (P5-07). */
+@Composable
+private fun NoticeListDestination(kind: NoticeKind, onOpen: (NoticeKind, String) -> Unit, onBack: () -> Unit) {
+    val viewModel = koinViewModel<NoticeListViewModel> { parametersOf(kind) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    NoticeListScreen(kind, state, { viewModel.onIntent(NoticeListIntent.QueryChanged(it)) }, onOpen = { notice -> onOpen(kind, notice.id) }, onBack = onBack)
+}
+
+/** The Template screen (P4-05a) with the engine's picture for its preview player plugged in. */
+@Composable
+private fun TemplateDestination(templateId: String, reduceMotion: Boolean, onClose: () -> Unit, onOpenEditor: (String, ProjectType) -> Unit) {
+    val viewModel = koinViewModel<TemplateViewModel> { parametersOf(templateId) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val freeUpSpace = rememberFreeUpSpaceLauncher()
+    TemplatePickers(state.pickRequest, viewModel::onIntent)
+    TemplateScreen(
+        state = state,
+        preview = viewModel.preview,
+        events = viewModel.events,
+        reduceMotion = reduceMotion,
+        onIntent = viewModel::onIntent,
+        onBack = onClose,
+        onOpenEditor = onOpenEditor,
+        onFreeUpSpace = { requestedBytes ->
+            if (!freeUpSpace.launch(requestedBytes)) viewModel.onIntent(TemplateIntent.Import(ImportIntent.FreeUpSpaceUnavailable))
+        },
+        previewSurface = { player, modifier -> TemplatePreviewSurface(player, modifier) },
+    )
 }
 
 /**
@@ -385,16 +691,31 @@ private fun TabsNavHost(
  * and Replace (P1-16) plugged in.
  */
 @Composable
-private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, onClose: () -> Unit, onCouldntOpen: () -> Unit, onOpenExport: () -> Unit) {
+private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, startingSound: StartingSound, fromTemplate: Boolean, onClose: () -> Unit, onCouldntOpen: () -> Unit, onOpenExport: () -> Unit) {
     val viewModel = koinViewModel<VideoEditorViewModel> { parametersOf(projectId) }
     // The engine's caption renderer, which its stand-in draws with (P1-10).
     val captionMeasurer = koinInject<CaptionMeasurer>()
     // Decodes the Canvas panel's background picture for its swatch (P2-12).
     val imageSource = koinInject<SceneImageSource>()
+    // The Filters panel's tiles run the photo editor's color pass (P4-07).
+    val imageTools = koinInject<ImageToolRenderer>()
+    // The Looks sheet's tiles draw the words with the same renderer as the stage (P4-11).
+    val sceneCaptions = koinInject<SceneCaptions>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val freeUpSpace = rememberFreeUpSpaceLauncher()
+    // The sound picker's lists, downloads and previews: its own instance of the Sounds tab's ViewModel (P3-05).
+    val soundPicker = koinViewModel<SoundsViewModel>(qualifier = SOUND_PICKER, key = "soundPicker")
+    // The picker's My sounds actions open the system pickers from here, because platform code stays out of the feature.
+    val mySoundPickers = rememberMySoundPickers { source, origin -> soundPicker.onIntent(SoundsIntent.MySoundPicked(source, origin)) }
     LockPortraitOnPhones()
+    // The voiceover's microphone dialog and Settings link are the phone's, so the editor gets them from here (P3-08); a take keeps the screen on.
+    val microphoneAccess = rememberMicrophoneAccess()
+    val microphone = remember(microphoneAccess) { MicrophoneHooks(microphoneAccess::isGranted, microphoneAccess::request, microphoneAccess::openSettings) }
+    KeepScreenOn(state.voiceover?.keepsScreenOn == true)
+    // iOS locks the phone out from under a playing preview, which pauses it (no effect on Android).
+    KeepScreenOnWhileWorking(state.isPlaying)
     EditorMediaPickers(state.mediaPicker, viewModel::onIntent)
+    StickerFilePicker(state.stickerPickRequest, viewModel::onIntent)
     val currentOnClose by rememberUpdatedState(onClose)
     val currentOnCouldntOpen by rememberUpdatedState(onCouldntOpen)
     LaunchedEffect(state.isClosing) {
@@ -402,7 +723,14 @@ private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, on
         if (state.couldntOpen) currentOnCouldntOpen()
         currentOnClose()
     }
-    if (madeFromPhoto) SoundsSheetOnArrival(state.stage != StageContent.OPENING) { viewModel.onIntent(VideoEditorIntent.ArrivedFromPhoto) }
+    if (madeFromPhoto) AfterEditorArrival(state.stage != StageContent.OPENING) { viewModel.onIntent(VideoEditorIntent.ArrivedFromPhoto) }
+    if (fromTemplate) AfterEditorArrival(state.stage != StageContent.OPENING) { viewModel.onIntent(VideoEditorIntent.ArrivedFromTemplate) }
+    // At most one of these three runs: a draft made from a photo and one made by a Use are different arrivals, and each is once per editor.
+    when (startingSound) {
+        StartingSound.NONE -> Unit
+        StartingSound.ADDED -> AfterEditorArrival(state.stage != StageContent.OPENING) { viewModel.onIntent(VideoEditorIntent.ArrivedWithSound) }
+        StartingSound.MISSING -> AfterEditorArrival(state.stage != StageContent.OPENING) { viewModel.onIntent(VideoEditorIntent.ArrivedWithoutSound) }
+    }
     // Export video started an export: the Exporting screen covers the editor (spec P1-12 → Entry and exit).
     val currentOnOpenExport by rememberUpdatedState(onOpenExport)
     LaunchedEffect(state.openExportScreen) {
@@ -418,20 +746,55 @@ private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, on
             CaptionStandIn(captionMeasurer, text, style, transform, canvasWidthPx, canvasHeightPx, modifier)
         },
         imageSource = imageSource,
+        imageTools = imageTools,
+        captions = sceneCaptions,
+        microphone = microphone,
+        soundPicker = { visible, title, onDismiss, onPick, onUnplayable, zoomOn, onToggleZoom ->
+            EditorSoundPicker(soundPicker, visible, title, mySoundPickers, onDismiss, onPick, onUnplayable, zoomOn, onToggleZoom) {
+                if (!freeUpSpace.launch(SOUND_SPACE_REQUEST_BYTES)) soundPicker.onIntent(SoundsIntent.FreeUpSpaceUnavailable)
+            }
+        },
         // When no storage screen opens, the editor hides the button (spec P1-04 → Saving).
         onFreeUpSpace = { requestedBytes ->
             if (!freeUpSpace.launch(requestedBytes)) viewModel.onIntent(VideoEditorIntent.FreeUpSpaceUnavailable)
         },
     )
+    // After the screen, so it comes after the screen's own back handlers and takes the iOS edge swipe (no effect on Android).
+    SwipeBackLock()
 }
 
 /**
- * Opens the Meme sounds sheet once, after the push into the editor (320 ms, or the 120 ms fade with reduce motion) and the first frame
- * ([firstFrameShown]), as if the user had tapped Meme sounds (spec P2-10 → Arriving). Saved across a restart, so a restored editor
- * doesn't open the sheet again.
+ * The Meme sounds sheet (P3-05): the picker over the video editor. A sound it hands over goes to the editor, which lands
+ * it; the state is read here, so a change redraws the sheet and not the editor.
  */
 @Composable
-private fun SoundsSheetOnArrival(firstFrameShown: Boolean, open: () -> Unit) {
+private fun EditorSoundPicker(
+    picker: SoundsViewModel,
+    visible: Boolean,
+    title: String,
+    pickers: MySoundPickers,
+    onDismiss: () -> Unit,
+    onPick: (PickedSound) -> Unit,
+    onUnplayable: () -> Unit,
+    zoomOn: Boolean?,
+    onToggleZoom: () -> Unit,
+    onFreeUpSpace: () -> Unit,
+) {
+    val state = picker.state.collectAsStateWithLifecycle()
+    val currentOnPick by rememberUpdatedState(onPick)
+    val currentOnUnplayable by rememberUpdatedState(onUnplayable)
+    LaunchedEffect(picker) { picker.picks.collect { currentOnPick(it) } }
+    LaunchedEffect(picker) { picker.unplayable.collect { currentOnUnplayable() } }
+    SoundPickerSheet(visible, title, state, picker.clock, picker::onIntent, onDismiss, onFreeUpSpace, pickers = pickers, zoomOn = zoomOn, onToggleZoom = onToggleZoom)
+}
+
+/**
+ * Runs [onArrived] once, after the push into the editor (320 ms, or the 120 ms fade with reduce motion) and the first frame
+ * ([firstFrameShown]): the Meme sounds sheet that opens itself (spec P2-10 → Arriving), or the bonk and toast of a project that
+ * started with a sound (spec P3-15 → Arriving). Saved across a restart, so a restored editor doesn't do it again.
+ */
+@Composable
+private fun AfterEditorArrival(firstFrameShown: Boolean, onArrived: () -> Unit) {
     var pending by rememberSaveable { mutableStateOf(true) }
     var pushDone by remember { mutableStateOf(false) }
     val arrivalMillis = if (MemixTheme.reduceMotion) MemixMotion.durationPress else MemixMotion.durationScreen
@@ -439,11 +802,11 @@ private fun SoundsSheetOnArrival(firstFrameShown: Boolean, open: () -> Unit) {
         delay(arrivalMillis.toLong())
         pushDone = true
     }
-    val currentOpen by rememberUpdatedState(open)
+    val currentOnArrived by rememberUpdatedState(onArrived)
     LaunchedEffect(pending, pushDone, firstFrameShown) {
         if (!pending || !pushDone || !firstFrameShown) return@LaunchedEffect
         pending = false
-        currentOpen()
+        currentOnArrived()
     }
 }
 
@@ -465,7 +828,7 @@ private fun PhotoEditorDestination(
 ) {
     val viewModel = koinViewModel<PhotoEditorViewModel>(key = projectId) { parametersOf(projectId, blank) }
     val imageSource = koinInject<SceneImageSource>()
-    // The image tools' color pass (P2-04); iOS binds an unsupported one until P7-09.
+    // The image tools' color pass (P2-04).
     val imageTools = koinInject<ImageToolRenderer>()
     // Draws the text layers with the video engine's caption renderer (P2-03).
     val captions = koinInject<SceneCaptions>()
@@ -473,6 +836,7 @@ private fun PhotoEditorDestination(
     val freeUpSpace = rememberFreeUpSpaceLauncher()
     LockPortraitOnPhones()
     PhotoEditorPicker(state.pickRequest, viewModel::onIntent)
+    PhotoStickerFilePicker(state.stickerPickRequest, viewModel::onIntent)
     val currentOnClose by rememberUpdatedState(onClose)
     val currentOnCouldntOpen by rememberUpdatedState(onCouldntOpen)
     LaunchedEffect(state.isClosing) {
@@ -519,6 +883,7 @@ private fun PhotoEditorDestination(
             if (!freeUpSpace.launch(requestedBytes)) viewModel.onIntent(PhotoEditorIntent.FreeUpSpaceUnavailable)
         },
     )
+    SwipeBackLock()
 }
 
 /**
@@ -551,6 +916,7 @@ private fun ExportDestination(onExit: (ExportExit) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val notificationPermission = rememberNotificationPermissionRequest()
     val freeUpSpace = rememberFreeUpSpaceLauncher()
+    val openSettings = rememberOpenAppSettings()
     // After a full disk the storage screen opens; when none exists the button goes away.
     var canFreeUpSpace by remember { mutableStateOf(true) }
     ExportScreen(
@@ -559,8 +925,16 @@ private fun ExportDestination(onExit: (ExportExit) -> Unit) {
         resultSurface = { player, modifier -> VideoResultSurface(player, modifier) },
         requestNotificationPermission = notificationPermission::request,
         onFreeUpSpace = if (canFreeUpSpace) ({ neededBytes -> if (!freeUpSpace.launch(neededBytes)) canFreeUpSpace = false }) else null,
+        onOpenSettings = openSettings,
         onExit = onExit,
     )
+    // The export pauses when the phone locks, and a stray edge swipe must not leave the screen mid-export (no effect on Android).
+    val exporting = state.phase is ExportPhase.Exporting
+    KeepScreenOnWhileWorking(exporting)
+    // The result plays with the phone kept awake, like the preview (spec iOS adaptations 1.3); no effect on Android.
+    val resultPlaying by (state.resultPlayer?.isPlaying ?: NotPlaying).collectAsStateWithLifecycle()
+    KeepScreenOnWhileWorking(resultPlaying)
+    if (exporting) SwipeBackLock()
 }
 
 /** The photo Exported screen (P2-08) with the engine's decoder for the saved picture plugged in. [onExit] leaves the screen. */
@@ -568,7 +942,9 @@ private fun ExportDestination(onExit: (ExportExit) -> Unit) {
 private fun PhotoExportedDestination(onExit: (ExportExit) -> Unit) {
     val viewModel = koinViewModel<PhotoExportedViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    PhotoExportedScreen(state = state, onIntent = viewModel::onIntent, pictures = koinInject<SavedPictureSource>(), onExit = onExit)
+    // Memix's page in iOS Settings, where Photos access is turned on again (no effect on Android, whose export never needs it).
+    val openSettings = rememberOpenAppSettings()
+    PhotoExportedScreen(state = state, onIntent = viewModel::onIntent, pictures = koinInject<SavedPictureSource>(), onExit = onExit, onOpenSettings = openSettings)
 }
 
 /**
@@ -624,6 +1000,10 @@ private fun NavHostController.leaveExport(exit: ExportExit) {
 
 /** Logcat tag of the editor-open timing: the drafts list's tap here, the engine's "Preview opened" (P1-14 must-know 11). */
 private const val OPEN_TIMING_TAG = "MemixPreview"
+
+// How much room "Free up space" asks the phone's storage screen for after a sound could not be saved (P3-04): a sound is
+// about 46 KB, so a few megabytes is room for plenty.
+private const val SOUND_SPACE_REQUEST_BYTES = 16L * 1024 * 1024
 
 /** The saved-state key the packs screen sets on the editor's entry to ask for Remove background or Add photo (P2-09). */
 private const val PACKS_EMPTY_ACTION_KEY = "stickerPacksEmptyAction"

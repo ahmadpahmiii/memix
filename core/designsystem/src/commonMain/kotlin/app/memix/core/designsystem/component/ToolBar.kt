@@ -34,6 +34,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import app.memix.core.designsystem.Icon
 import app.memix.core.designsystem.MemixColors
@@ -78,6 +80,11 @@ class ToolBarItem(
     val tone: ToolTone = ToolTone.Default,
     val clickLabel: String? = null,
     val focusRequester: FocusRequester? = null,
+    /**
+     * Makes the tool a switch (P4-10's Reverse): null for a plain button, else whether it is on. A switch is spoken as "switch, on" or "off" and its
+     * [clickLabel] names what the tap does; the visual look is [tone] ([ToolTone.Active] when on), which the caller sets from the same state.
+     */
+    val switchOn: Boolean? = null,
 )
 
 /** The clip mode's leading button, which closes the clip tools; icon only, so it has a spoken name. */
@@ -88,13 +95,13 @@ class ToolBarClose(val contentDescription: String, val onClick: () -> Unit)
  * The editors' bottom tool bar (`design/system/components/ToolBar/README.md`): a `surface` bar at least
  * `toolbar-height` tall under a `hairline`, with [tools] left-aligned in a row that scrolls sideways when they
  * overflow. With [close] it's in clip mode: a 48 dp back button and a divider lead the tools. When [scrollResetKey]
- * changes the row scrolls back to its first tool.
+ * changes the row scrolls back to its first tool. [leading] is a custom first item of the scrolling row (the beat bar's Tap beat pad, P4-14).
  *
  * Each tool is `tool-item-width` wide with its label in `caption`, never cut; at large font sizes a tool widens only
  * when a word can't break, and the bar grows taller instead of cutting labels.
  */
 @Composable
-fun ToolBar(tools: ImmutableList<ToolBarItem>, modifier: Modifier = Modifier, close: ToolBarClose? = null, scrollResetKey: Any = Unit) {
+fun ToolBar(tools: ImmutableList<ToolBarItem>, modifier: Modifier = Modifier, close: ToolBarClose? = null, scrollResetKey: Any = Unit, leading: (@Composable () -> Unit)? = null) {
     val scroll = rememberScrollState()
     // A bar whose tools reorder under the user's finger starts again from its first tool (instant, no animation).
     LaunchedEffect(scrollResetKey) { scroll.scrollTo(0) }
@@ -111,6 +118,7 @@ fun ToolBar(tools: ImmutableList<ToolBarItem>, modifier: Modifier = Modifier, cl
             Box(Modifier.width(MemixStroke.strokeHairline).height(MemixSpacing.space6).background(MemixColors.hairline))
         }
         Row(Modifier.horizontalScroll(scroll).padding(horizontal = MemixSpacing.space1)) {
+            leading?.invoke()
             tools.forEach { tool -> ToolButton(tool) }
         }
     }
@@ -136,10 +144,11 @@ private fun ToolButton(tool: ToolBarItem) {
                 drawRect(highlight)
                 drawRect(pressed.value)
             }
-            .clickable(interactionSource, indication = null, role = Role.Button, onClick = tool.onClick)
+            .clickable(interactionSource, indication = null, role = if (tool.switchOn != null) Role.Switch else Role.Button, onClick = tool.onClick)
             .clearAndSetSemantics {
                 contentDescription = tool.label
-                role = Role.Button
+                role = if (tool.switchOn != null) Role.Switch else Role.Button
+                tool.switchOn?.let { toggleableState = if (it) ToggleableState.On else ToggleableState.Off }
                 onClick(label = tool.clickLabel) { tool.onClick(); true }
             }
             // `space-2` each side of the widest word, so neighbours never run together at large fonts (P2-08 review, P2).

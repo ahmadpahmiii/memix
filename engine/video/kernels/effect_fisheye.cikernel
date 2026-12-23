@@ -1,0 +1,10 @@
+// Fisheye (P4-06b): RetroShaders.FISHEYE. The pixel reads the picture at its distance from the centre (in half-diagonals) x (1 + k r^2) / (1 + k).
+kernel vec4 memixEffectFisheye(sampler image, vec2 size, float k)
+{
+  vec2 pos = destCoord();
+  vec2 halfSize = size * 0.5;
+  float reach = max(length(halfSize), 1.0);
+  vec2 d = (vec2(pos.x, size.y - pos.y) - halfSize) / reach;
+  vec2 at = halfSize + d * ((1.0 + k * dot(d, d)) / (1.0 + k)) * reach;
+  return sample(image, samplerTransform(image, vec2(at.x, size.y - at.y)));
+}

@@ -4,12 +4,15 @@ import ComposeApp
 @main
 struct iOSApp: App {
     init() {
+        // The Swift-only SDKs are handed to Kotlin before Koin builds the services that use them.
+        NativeServices.install()
         MainViewControllerKt.startKoinOnIos()
     }
 
     var body: some Scene {
         WindowGroup {
-            ComposeView().ignoresSafeArea()
+            // Compose reads the safe areas itself; the dark scheme gives light status bar content over the dark canvas.
+            ComposeView().ignoresSafeArea().preferredColorScheme(.dark)
         }
     }
 }

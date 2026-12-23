@@ -1,0 +1,40 @@
+{
+  "type": "template",
+  "slug": "example-photo-template",
+  "kind": "photo_template",
+  "title": {
+    "en": "TODO",
+    "id": "",
+    "es": "",
+    "pt": "",
+    "hi": ""
+  },
+  "category_id": "template_photo_TODO",
+  "regions": [
+    "global"
+  ],
+  "tags": [],
+  "poster": "files/example-photo-template-poster.webp",
+  "preview": "files/example-photo-template-preview.mp4",
+  "assets": [
+    "files/example-photo-template-picture.webp"
+  ],
+  "preset": {
+    "version": 1,
+    "mediaSlots": [
+      {
+        "id": "clip",
+        "label": {
+          "en": "TODO"
+        },
+        "accepts": "photo"
+      }
+    ]
+  },
+  "source_url": "TODO",
+  "license_type": "TODO",
+  "license_proof": "TODO",
+  "credit": "TODO",
+  "added_by": "TODO",
+  "revision": 0
+}

@@ -1,6 +1,8 @@
 package app.memix.engine.video
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
@@ -9,22 +11,38 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.MultipleInputVideoGraph
 import androidx.media3.exoplayer.DecoderCounters
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.CompositionPlayer
 import app.memix.core.domain.Logger
+import app.memix.core.domain.project.updateClipLook
 import app.memix.core.domain.project.videoLengthUs
 import app.memix.core.domain.video.ExportSettings
 import app.memix.core.domain.video.PreviewPlayback
 import app.memix.core.domain.video.PreviewSession
 import app.memix.core.domain.video.PreviewStatus
+import app.memix.core.domain.video.ReverseFailure
+import app.memix.engine.video.reverse.CopyState
+import app.memix.engine.video.reverse.ReversalKey
+import app.memix.engine.video.reverse.ReversedClips
+import app.memix.engine.video.reverse.ReversedPlan
+import app.memix.core.domain.voiceover.ClockSample
+import app.memix.core.model.project.ChromaKey
+import app.memix.core.model.project.ClipLook
+import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
+import app.memix.core.model.project.CanvasBackground
+import app.memix.core.model.project.Transform
+import app.memix.core.model.project.VideoCutOut
 import app.memix.core.model.project.Track
 import app.memix.core.model.project.TrackKind
+import app.memix.core.domain.cutout.CutOutCacheLayout
+import java.io.File
 import app.memix.core.model.project.VideoTimeline
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +56,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -63,8 +82,12 @@ internal class Media3PreviewSession(
     private val context: Context,
     private val sourceResolver: MediaSourceResolver,
     private val captionRenderer: AndroidCaptionRenderer,
+    private val decoderBudget: VideoDecoderBudget,
     private val logger: Logger,
     private val ioDispatcher: CoroutineDispatcher,
+    private val lutTables: LutTables,
+    /** Prepares the reversed copies of reversed clips (P4-10) and swaps them into each plan; its copies stop when this session closes. */
+    private val reversedClips: ReversedClips,
     project: Project,
     /** Hand-check builds: log where each sound is heard in the mix ([SoundOnsetLog]). */
     private val measureSoundOnsets: Boolean = false,
@@ -82,6 +105,9 @@ internal class Media3PreviewSession(
     // isCatchingUp clears only on the first frame of the newest update, not of an older one still on its way.
     private var updateCount = 0
     private var shownUpdate = 0
+
+    // Whether the player was built with the video graph that composites overlays (see playerFor).
+    private var playerComposites = false
 
     // The canvas size of the composition on the player, which becomes the picture's at its first frame.
     private var playerCanvasSize: PixelSize? = null
@@ -104,6 +130,9 @@ internal class Media3PreviewSession(
     private var scrubbing = false
     private var closed = false
 
+    // A voiceover is recording without headphones (P3-08): the picture plays, the sound doesn't.
+    private var silent = false
+
     // The live gains of the composition on the player, with the volume it already applies per sound.
     private var liveVolumes = LiveVolumes(emptyMap(), emptyMap())
 
@@ -112,6 +141,50 @@ internal class Media3PreviewSession(
     // other way round.
     private var requestedHiddenCaption: String? = null
     private var shownCaptions: CaptionVisibility? = null
+
+    // The same for the overlay a finger moves (P4-01b): the compositor of the composition on the player draws it at alpha 0.
+    private var requestedHiddenOverlay: String? = null
+    private var requestedLiveOpacity: LiveOpacity? = null
+    private var shownOverlays: OverlayVisibility? = null
+
+    // The green screen sliders' newest key (P4-04): kept for a composition still being built, and written to the shown one's shaders.
+    private var requestedLiveKey: Pair<String, ChromaKey>? = null
+    // The removed backgrounds' cache and live settings, one for the session so a slider's live value survives the rebuilds a project change makes (P4-13b).
+    private val cutOutSource = CutOutMaskSource(File(context.cacheDir, CutOutCacheLayout.ROOT_NAME))
+    private var shownKeys: Map<String, LiveChromaKey> = emptyMap()
+
+    // The same for the mask's live moves (P4-03b).
+    private var requestedLiveMask: Pair<String, ClipMask>? = null
+    private var shownMasks: Map<String, LiveMask> = emptyMap()
+
+    // A finger's newest place for one main clip (P4-16), kept for a composition still being built; null once it lets go. The armed clip is built movable,
+    // so its first drag is drawn live; read by prepare() on the I/O thread.
+    private var requestedLiveFraming: Pair<String, Transform>? = null
+    private var shownFramings: Map<String, LiveFraming> = emptyMap()
+    @Volatile
+    private var armedFramingId: String? = null
+
+    // The clip the Remove background panel shows alone over a checkerboard (P4-13); null shows the whole composition.
+    private var onlyClipId: String? = null
+
+    // A paused frame redrawn for a moving finger: one seek at a time, and the newest place once it is done (a finger moves faster than a frame is drawn).
+    private var framingSeekPending = false
+    private var framingSeekAgain = false
+    // The look sliders' newest look per clip (P4-07), the shown composition's live looks, and a counter that asks for a new composition when a
+    // look needs a shader pass or a filter the shown one wasn't built with (the first drag on a clip with no look).
+    private val requestedLiveLooks = mutableMapOf<String, ClipLook>()
+    private var shownLooks: Map<String, LiveLook> = emptyMap()
+    private val lookRebuilds = MutableStateFlow(0)
+
+    // The reversed ranges the shown composition was built for, and how each stood then (P4-10): a copy that finishes or fails asks for a new composition,
+    // and one that only moves on publishes its percent.
+    private var shownReversals: Map<ReversalKey, CopyState?> = emptyMap()
+    private val lookRebuildGate = LookRebuildGate()
+
+    // The shown composition's live effect items (P4-06), or null when it was built without the effects pass: edits of effect items then move the
+    // list the player draws from its next frame, with no new composition.
+    private var shownEffects: LiveEffects? = null
+    private var shownStickers: StickerOverlay? = null
     private val positionTicker = FrameTicker(::publishPlayerPosition)
     private val headphonesUnplugged = HeadphonesUnpluggedReceiver(context, onUnplugged = ::pause)
     private val playSpan = PlaySpanLog(logger)
@@ -151,16 +224,38 @@ internal class Media3PreviewSession(
     init {
         showTiming.start(ShowTimingLog.Change.OPEN)
         scope.launch {
-            combine(projects, trimClip, ::Pair).collectLatest { (next, clip) ->
+            // A change of effect items alone is not a new composition (see sameComposition), so the project is read here, not taken from the flow.
+            combine(projects.distinctUntilChanged(::sameComposition), trimClip, lookRebuilds) { _, clip, _ -> clip }.collectLatest { clip ->
+                val next = projects.value
                 if (clip != null) {
-                    showTrimComposition(withContext(ioDispatcher) { prepare(trimProjectOf(next, clip)) })
+                    showTrimComposition(withContext(ioDispatcher) { prepare(trimProjectOf(next, clip), trimPreview = true) })
                 } else {
                     val update = updateCount
                     captionRenderer.prepare()
-                    show(withContext(ioDispatcher) { prepare(next) }, update)
+                    val withLooks = requestedLiveLooks.entries.fold(next) { project, (itemId, look) -> project.updateClipLook(itemId) { look } }
+                    show(withContext(ioDispatcher) { prepare(withLooks) }, update)
                 }
             }
         }
+        scope.launch { reversedClips.changes.collect { onReversedCopiesChanged() } }
+    }
+
+    // A reversed copy moved on (P4-10): a new percent is published as it is; a copy that finished or failed needs a new composition, which plays it (or keeps
+    // the clip's first frame and lets the editor switch Reverse off).
+    private suspend fun onReversedCopiesChanged() {
+        val shown = shownReversals
+        if (shown.isEmpty()) return
+        val now = withContext(ioDispatcher) { reversedClips.statesOf(shown.keys) }
+        val settled = now.any { (key, state) -> shown[key].settledKind() != state.settledKind() }
+        if (settled) return startLookRebuild()
+        publish { it.copy(reversePercent = now.values.filterIsInstance<CopyState.Preparing>().minOfOrNull { state -> state.percent }) }
+    }
+
+    // What a copy's state means for the composition: only a change between these asks for a new one.
+    private fun CopyState?.settledKind(): Int = when (this) {
+        is CopyState.Ready -> 1
+        is CopyState.Failed -> 2
+        is CopyState.Preparing, null -> 0
     }
 
     override fun play() {
@@ -195,13 +290,46 @@ internal class Media3PreviewSession(
     override fun update(project: Project) {
         // An equal project renders nothing new, so there is no edit to time.
         if (closed || project == projects.value) return
+        if (sameComposition(projects.value, project)) return showEffectEdit(project)
         // A committed caption edit ends its stand-in: the new composition draws the caption itself.
         requestedHiddenCaption = null
+        requestedHiddenOverlay = null
+        requestedLiveOpacity = null
+        requestedLiveKey = null
+        requestedLiveMask = null
+        requestedLiveFraming = null
+        requestedLiveLooks.clear()
         showTiming.start(ShowTimingLog.Change.EDIT)
         lengthUs = project.videoLengthUs()
         updateCount++
         publish { it.copy(isCatchingUp = true) }
         projects.value = project
+    }
+
+    // An edit of effect or sticker items only (add, move, trim, Intensity, opacity, delete among others): the effects pass and the sticker overlay read their items live, so the player draws the
+    // new list from its next frame. The project is kept for the next composition; paused, a seek to where it is draws the frame again.
+    // Skips the show-timing, catching-up and caption bookkeeping of update() on purpose: nothing is rebuilt, so there is nothing to wait for.
+    private fun showEffectEdit(project: Project) {
+        projects.value = project
+        shownEffects?.spans = effectSpansOf(project)
+        shownStickers?.stickers = stickerClipsOf(project)
+        redrawWhenPaused()
+    }
+
+    override fun previewEffectIntensity(itemId: String, intensity: Float) {
+        if (closed) return
+        val live = shownEffects ?: return
+        live.spans = live.spans.map { if (it.itemId == itemId) it.copy(intensity = intensity) else it }
+        redrawWhenPaused()
+    }
+
+    // A sticker's picture finished opening on its own thread: a paused preview draws it now (a playing one shows it on its next frame).
+    private fun redrawAfterPictureOpened() {
+        Handler(Looper.getMainLooper()).post { if (!closed) redrawWhenPaused() }
+    }
+
+    private fun redrawWhenPaused() {
+        if (!playerShowsTrim && !mutablePlayback.value.isPlaying) mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
     }
 
     override fun showTrimFrame(clip: MediaClip, sourceTimeUs: Long) {
@@ -223,6 +351,36 @@ internal class Media3PreviewSession(
         liveVolumes.gains[itemId]?.factor = if (committed > 0f) volume / committed else volume
     }
 
+    override fun previewFades(itemId: String, fadeInUs: Long, fadeOutUs: Long) {
+        liveVolumes.fades[itemId]?.let {
+            it.fadeInUs = fadeInUs
+            it.fadeOutUs = fadeOutUs
+        }
+    }
+
+    override fun previewBass(itemId: String, bassBoost: Float, distortion: Float) {
+        liveVolumes.bass[itemId]?.let {
+            it.bassBoost = bassBoost
+            it.distortion = distortion
+        }
+    }
+
+    override fun setSilent(silent: Boolean) {
+        if (closed) return
+        this.silent = silent
+        mutablePlayer.value?.volume = playerVolume()
+    }
+
+    override fun sampleClock(): ClockSample? {
+        val player = mutablePlayer.value
+        if (closed || player == null || playerShowsTrim) return null
+        // The player's own clock follows what is heard; the reading and the clock's time are taken together.
+        val positionUs = player.currentPosition * MICROS_PER_MILLI
+        return ClockSample(positionUs, System.nanoTime())
+    }
+
+    private fun playerVolume(): Float = if (silent) 0f else 1f
+
     override fun hideCaption(itemId: String?) {
         if (closed) return
         requestedHiddenCaption = itemId
@@ -233,6 +391,127 @@ internal class Media3PreviewSession(
         if (itemId == null && mutablePlayback.value.isCatchingUp) return
         // Edits pause first. A seek to where it is renders the frame again through the overlay, without a rebuild.
         if (!playerShowsTrim) mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
+    }
+
+    override fun hideOverlay(itemId: String?) {
+        if (closed) return
+        requestedHiddenOverlay = itemId
+        val shown = shownOverlays ?: return
+        if (shown.hiddenItemId == itemId) return
+        shown.hiddenItemId = itemId
+        if (itemId == null && mutablePlayback.value.isCatchingUp) return
+        // Paused, a seek to where it is draws the frame again through the compositor, without a rebuild.
+        if (!playerShowsTrim) mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
+    }
+
+    override fun previewOpacity(itemId: String, opacity: Float?) {
+        if (closed) return
+        // Kept for a composition still being built, which takes it when it is shown (as for a hidden overlay).
+        requestedLiveOpacity = opacity?.let { LiveOpacity(itemId, it) }
+        // An overlay's or a sticker's (item ids are unique): each composition takes the one that is its own.
+        shownStickers?.liveOpacity = requestedLiveOpacity
+        shownOverlays?.liveOpacity = requestedLiveOpacity
+        if (opacity == null || (shownOverlays == null && shownStickers == null)) return
+        // Playing, the next frame draws it; paused, a seek to where it is draws the frame again through the compositor.
+        if (!playerShowsTrim && !mutablePlayback.value.isPlaying) mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
+    }
+
+    override fun previewChromaKey(itemId: String, key: ChromaKey) {
+        if (closed) return
+        requestedLiveKey = itemId to key
+        val live = shownKeys[itemId] ?: return
+        live.key = key
+        // Playing, the next frame draws it; paused, a seek to where it is draws the frame again through the shader.
+        if (!playerShowsTrim && !mutablePlayback.value.isPlaying) mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
+    }
+
+    override fun previewCutOut(itemId: String, settings: VideoCutOut?) {
+        if (closed) return
+        cutOutSource.preview(itemId, settings)
+        // Playing, the next frame draws it; paused, a seek to where it is draws the frame again through the shader.
+        if (!playerShowsTrim && !mutablePlayback.value.isPlaying) mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
+    }
+
+    override fun previewMask(itemId: String, mask: ClipMask) {
+        if (closed) return
+        requestedLiveMask = itemId to mask
+        val live = shownMasks[itemId] ?: return
+        live.mask = mask
+        // Playing, the next frame draws it; paused, a seek to where it is draws the frame again through the shader.
+        if (!playerShowsTrim && !mutablePlayback.value.isPlaying) mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
+    }
+
+    override fun previewClipFraming(itemId: String, framing: Transform?) {
+        if (closed) return
+        requestedLiveFraming = framing?.let { itemId to it }
+        val live = shownFramings[itemId] ?: return
+        live.override = framing
+        // Playing, the next frame draws it; paused, a seek to where it is draws the frame again through the shader.
+        if (!playerShowsTrim && !mutablePlayback.value.isPlaying) redrawFramingFrame()
+    }
+
+    // At most one redraw in flight: a finger that moves meanwhile gets one more, with its newest place, one frame later.
+    private fun redrawFramingFrame() {
+        if (framingSeekPending) {
+            framingSeekAgain = true
+            return
+        }
+        val player = mutablePlayer.value ?: return
+        framingSeekPending = true
+        player.seekTo(player.currentPosition)
+        scope.launch {
+            delay(FRAMING_REDRAW_MS)
+            framingSeekPending = false
+            if (framingSeekAgain) {
+                framingSeekAgain = false
+                redrawFramingFrame()
+            }
+        }
+    }
+
+    override fun armClipFraming(itemId: String?) {
+        if (closed || armedFramingId == itemId) return
+        armedFramingId = itemId
+        if (itemId == null || itemId in shownFramings) return
+        val project = projects.value
+        // A blurred copy behind the clip would slide with it, so over Blur the clip moves on release only (a known limit).
+        if (project.canvas.background == CanvasBackground.Blur) return
+        val isMainClip = project.video?.tracks.orEmpty().any { it.kind == TrackKind.MAIN_VIDEO && it.items.any { item -> item.id == itemId } }
+        if (isMainClip && lookRebuildGate.request()) startLookRebuild()
+    }
+
+    override fun showOnlyClip(itemId: String?) {
+        if (closed || onlyClipId == itemId) return
+        onlyClipId = itemId
+        // A new composition without (or with only) that clip; the position stays, as for any rebuild.
+        startLookRebuild()
+    }
+
+    // Playing, the next frame draws the new picture by itself; a seek then would only stutter it.
+    override fun redrawFrame() {
+        if (closed || playerShowsTrim || mutablePlayback.value.isPlaying) return
+        mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
+    }
+
+    override fun previewLook(itemId: String, look: ClipLook) {
+        if (closed) return
+        requestedLiveLooks[itemId] = look
+        val live = shownLooks[itemId]
+        if (live == null || !live.covers(look)) return if (look.isNeutral) Unit else rebuildForLooks()
+        live.look = look
+        // Playing, the next frame draws it; paused, a seek to where it is draws the frame again through the shaders.
+        if (!playerShowsTrim && !mutablePlayback.value.isPlaying) mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
+    }
+
+    // A look the shown composition can't draw (a pass or a filter it was built without) is drawn by a new one, built with the look in the project.
+    private fun rebuildForLooks() {
+        if (lookRebuildGate.request()) startLookRebuild()
+    }
+
+    private fun startLookRebuild() {
+        updateCount++
+        publish { it.copy(isCatchingUp = true) }
+        lookRebuilds.value++
     }
 
     override fun endTrimFrames() {
@@ -250,45 +529,89 @@ internal class Media3PreviewSession(
         headphonesUnplugged.unregister()
         mutablePlayer.value?.release()
         mutablePlayer.value = null
+        reversedClips.release(this)
+        showTiming.close()
     }
 
     // Runs on ioDispatcher.
-    private fun prepare(project: Project): PreparedPreview {
+    private fun prepare(project: Project, trimPreview: Boolean = false): PreparedPreview {
         // Silent items stay in, so raising one from 0% is heard while the slider moves.
-        val plan = when (val planned = CompositionPlanner.plan(project, keepSilentItems = true)) {
+        val planned = CompositionPlanner.plan(project, keepSilentItems = true, videoDecoderBudget = decoderBudget.videoDecoders)
+        val plan = when (planned) {
             is PlanResult.Unplayable -> return PreparedPreview.Failed("the project can't be played: ${planned.problem}", cause = null)
             is PlanResult.Ready -> planned.plan
         }
+        if (plan.skippedOverlayIds.isNotEmpty()) logger.debug(TAG, "Overlays left out of the preview: ${plan.skippedOverlayIds}")
         val resolved = sourceResolver.resolve(plan)
         // Each missing file, and each file whose length isn't known, plays as black and silence.
         val unplayable = resolved.missingItemIds.toSet() + plan.itemsWithoutLength()
-        val playablePlan = plan.withGapsFor(unplayable)
+        val overlayIds = plan.overlays.flatMap { it.segments }.filterIsInstance<OverlayClip>().map { it.itemId }.toSet()
+        // Reversed clips play their prepared copy, or hold their first frame until it is ready (P4-10). A trim drag shows the whole source and has none.
+        val reversed = if (trimPreview) ReversedPlan(plan, resolved.uriByMedia, null, emptyList()) else reversedClips.forPreview(this, plan, resolved.uriByMedia)
+        val playablePlan = reversed.plan.withGapsFor(unplayable).withMovableClip(armedFramingId).let { shown -> onlyClipId?.let(shown::withOnlyClip) ?: shown }
         return try {
             val onsetLog = if (measureSoundOnsets) listOf(SoundOnsetLog(playablePlan.soundStartsUs.toLongArray(), logger)) else emptyList()
             val volumes = itemsWithSoundOf(playablePlan)
             // A 0% item is silenced by its live gain (no fixed step), so that gain starts at 0.
             val liveGains = volumes.mapValues { (_, volume) -> LiveGainProcessor().apply { if (volume == 0f) factor = 0f } }
+            val sounds = playablePlan.audioLanes.flatMap { it.segments }.filterIsInstance<SoundClip>()
+            val liveFades = sounds.associate { it.itemId to LiveFades(it.effects.fadeInUs, it.effects.fadeOutUs) }
+            val liveBass = sounds.associate { it.itemId to LiveBass(it.effects.bassBoost, it.effects.distortion) }
+            val liveKeys = playablePlan.chromaKeys.mapValues { (_, key) -> LiveChromaKey(key) }
+            val liveMasks = playablePlan.masks.mapValues { (_, mask) -> LiveMask(mask) }
+            val liveLooks = playablePlan.looks.mapValues { (_, look) -> LiveLook(look) }
+            val liveFramings = playablePlan.mainVideo.filterIsInstance<VisualClip>().filter { it.isFramed }.associate { it.itemId to LiveFraming() }
+            val liveEffects = if (playablePlan.hasEffects) LiveEffects(playablePlan.effects) else null
             val visibility = CaptionVisibility()
+            var overlayVisibility: OverlayVisibility? = null
             val captions = playablePlan.captions.takeIf { it.isNotEmpty() }?.let {
                 CaptionOverlay(it, captionRenderer, playablePlan.canvasWidthPx, playablePlan.canvasHeightPx, visibility)
             }
+            val stickers = playablePlan.stickers.takeIf { it.isNotEmpty() }?.let {
+                StickerOverlay(it, { sticker -> sticker.source.cachedCopyPath?.let { path -> File(context.filesDir, path) } }, playablePlan.canvasWidthPx, playablePlan.canvasHeightPx, visibility, onReady = ::redrawAfterPictureOpened)
+            }
             val composition = Media3CompositionBuilder(
                 playablePlan,
-                resolved.uriByMedia,
+                reversed.uriByMedia,
                 ExportSettings.DEFAULT_FRAME_RATE,
                 onsetLog,
                 liveGains,
+                liveFades,
+                liveBass,
+                liveKeys = liveKeys,
+                liveMasks = liveMasks,
+                liveLooks = liveLooks,
+                liveFramings = liveFramings,
+                lutTables = lutTables,
+                cutOutMasks = cutOutSource,
+                liveEffects = liveEffects,
+                heldFrames = resolved.heldFrames,
                 captionOverlay = captions,
+                stickerOverlay = stickers,
                 frameShortSidePx = if (playablePlan.background == PlanBackground.Blur) BLUR_PREVIEW_SHORT_SIDE_PX else null,
                 backgroundFile = resolved.backgroundFile,
+                onOverlayVisibility = { overlayVisibility = it },
             ).build()
             PreparedPreview.Ready(
                 composition,
                 plan.durationUs,
                 missingMedia = unplayable.isNotEmpty(),
-                LiveVolumes(liveGains, volumes),
+                onlyOverlaysMissing = unplayable.isNotEmpty() && unplayable.all { it in overlayIds },
+                LiveVolumes(liveGains, volumes, liveFades, liveBass),
                 visibility,
+                overlayVisibility,
                 PixelSize(plan.canvasWidthPx, plan.canvasHeightPx),
+                compositesOverlays = playablePlan.compositesSequences,
+                skippedOverlayIds = plan.skippedOverlayIds,
+                liveKeys = liveKeys,
+                liveMasks = liveMasks,
+                liveLooks = liveLooks,
+                liveFramings = liveFramings,
+                liveEffects = liveEffects,
+                stickers = stickers,
+                reversals = reversed.states,
+                reversePercent = reversed.percent,
+                reverseFailures = reversed.failures.map { ReverseFailure(it.itemId, it.noSpace, it.tooLong) },
             )
         } catch (e: RuntimeException) {
             // Media3's own argument checks.
@@ -299,18 +622,44 @@ internal class Media3PreviewSession(
     private fun show(prepared: PreparedPreview, update: Int) {
         if (closed) return
         when (prepared) {
-            is PreparedPreview.Failed -> fail(prepared.reason, prepared.cause)
-            is PreparedPreview.Ready -> showComposition(prepared, update)
+            is PreparedPreview.Failed -> {
+                lookRebuildGate.shown(stillUncovered = false)
+                fail(prepared.reason, prepared.cause)
+            }
+            is PreparedPreview.Ready -> {
+                showComposition(prepared, update)
+                // Looks asked for while this one was built that it can't draw (a pass or filter it lacks) get exactly one more build.
+                val uncovered = requestedLiveLooks.any { (id, look) -> !look.isNeutral && shownLooks[id]?.covers(look) != true }
+                if (lookRebuildGate.shown(uncovered)) startLookRebuild()
+            }
         }
     }
 
     private fun showComposition(prepared: PreparedPreview.Ready, update: Int) {
         lengthUs = prepared.lengthUs
         val startUs = mutablePosition.value.coerceIn(0, lengthUs)
-        val player = mutablePlayer.value ?: newPlayer().also { mutablePlayer.value = it }
+        val player = playerFor(prepared.compositesOverlays)
         // A caption hidden while this composition was built (a gesture that began meanwhile) stays hidden on it.
         prepared.captions.hiddenItemId = requestedHiddenCaption
+        prepared.stickers?.liveOpacity = requestedLiveOpacity
         shownCaptions = prepared.captions
+        prepared.overlays?.hiddenItemId = requestedHiddenOverlay
+        prepared.overlays?.liveOpacity = requestedLiveOpacity
+        shownOverlays = prepared.overlays
+        requestedLiveKey?.let { (itemId, key) -> prepared.liveKeys[itemId]?.key = key }
+        shownKeys = prepared.liveKeys
+        requestedLiveMask?.let { (itemId, mask) -> prepared.liveMasks[itemId]?.mask = mask }
+        shownMasks = prepared.liveMasks
+        requestedLiveFraming?.let { (itemId, framing) -> prepared.liveFramings[itemId]?.override = framing }
+        shownFramings = prepared.liveFramings
+        requestedLiveLooks.forEach { (itemId, look) -> prepared.liveLooks[itemId]?.takeIf { it.covers(look) }?.look = look }
+        shownLooks = prepared.liveLooks
+        // Effect items edited while this one was built.
+        prepared.liveEffects?.spans = effectSpansOf(projects.value)
+        shownEffects = prepared.liveEffects
+        // Stickers edited while this one was built.
+        prepared.stickers?.stickers = stickerClipsOf(projects.value)
+        shownStickers = prepared.stickers
         try {
             // Rebuilds every decoder (Media3 1.11.1), so it costs a re-prepare; the position and play state carry on.
             player.setComposition(prepared.composition, startUs / MICROS_PER_MILLI)
@@ -329,7 +678,18 @@ internal class Media3PreviewSession(
         playerCanvasSize = prepared.canvasSize
         liveVolumes = prepared.liveVolumes
         mutablePosition.value = startUs
-        publish { it.copy(missingMedia = prepared.missingMedia) }
+        shownReversals = prepared.reversals
+        // A copy that settled while this composition was being built is not in it: look once now, or it would never be asked for.
+        if (prepared.reversals.isNotEmpty()) scope.launch { onReversedCopiesChanged() }
+        publish {
+            it.copy(
+                missingMedia = prepared.missingMedia,
+                onlyOverlaysMissing = prepared.onlyOverlaysMissing,
+                skippedOverlayIds = prepared.skippedOverlayIds,
+                reversePercent = prepared.reversePercent,
+                reverseFailures = prepared.reverseFailures,
+            )
+        }
         timeFirstFrame()
     }
 
@@ -364,15 +724,28 @@ internal class Media3PreviewSession(
         }
     }
 
-    private fun newPlayer(): CompositionPlayer {
-        val player = CompositionPlayer.Builder(context)
+    // A player's video graph is fixed when it is built (Media3 1.11.1): CompositionPlayer composites several video sequences only
+    // with the multiple-input graph, and plays a single one best with the default. So the first overlay added, or the last one
+    // removed, swaps the player; the surface shows the new one's first frame in place of the old picture.
+    private fun playerFor(compositesOverlays: Boolean): CompositionPlayer {
+        val current = mutablePlayer.value
+        if (current != null && compositesOverlays == playerComposites) return current
+        current?.release()
+        playerComposites = compositesOverlays
+        return newPlayer(compositesOverlays).also { mutablePlayer.value = it }
+    }
+
+    private fun newPlayer(compositesOverlays: Boolean): CompositionPlayer {
+        val builder = CompositionPlayer.Builder(context)
             // Pauses for calls and other apps' sound (handled by Media3), like every media player.
             .setAudioAttributes(MEDIA_AUDIO, /* handleAudioFocus= */ true)
-            .build()
+        if (compositesOverlays) builder.setVideoGraphFactory(MultipleInputVideoGraph.Factory())
+        val player = builder.build()
         player.addListener(playerListener)
         player.addAnalyticsListener(playSpan)
         player.playWhenReady = mutablePlayback.value.isPlaying
         player.setScrubbingModeEnabled(scrubbing)
+        player.volume = playerVolume()
         return player
     }
 
@@ -419,23 +792,46 @@ internal class Media3PreviewSession(
             val composition: Composition,
             val lengthUs: Long,
             val missingMedia: Boolean,
+            /** Every missing file belongs to an overlay. */
+            val onlyOverlaysMissing: Boolean,
             val liveVolumes: LiveVolumes,
             val captions: CaptionVisibility,
+            /** The hide switch of the composition's overlay compositor; null when it draws no overlays. */
+            val overlays: OverlayVisibility?,
             val canvasSize: PixelSize,
+            /** True when the composition draws overlays, so its player needs the compositing video graph. */
+            val compositesOverlays: Boolean,
+            val skippedOverlayIds: List<String>,
+            /** The green screen's live key of every keyed clip in this composition. */
+            val liveKeys: Map<String, LiveChromaKey>,
+            /** The mask's live value of every masked clip in this composition. */
+            val liveMasks: Map<String, LiveMask>,
+            val liveLooks: Map<String, LiveLook>,
+            /** The live place of every main clip drawn framed in this composition (P4-16), the armed one included. */
+            val liveFramings: Map<String, LiveFraming>,
+            /** The effects pass's live items; null when the composition has none (see [effectsChangeComposition]). */
+            val liveEffects: LiveEffects?,
+            /** The sticker overlay, whose stickers are swapped in live; null when the composition has none. */
+            val stickers: StickerOverlay?,
+            /** Where each reversed range stood when this composition was built (P4-10), so a later change of one asks for a new composition. */
+            val reversals: Map<ReversalKey, CopyState?>,
+            val reversePercent: Int?,
+            val reverseFailures: List<ReverseFailure>,
         ) : PreparedPreview
 
         class Failed(val reason: String, val cause: Throwable?) : PreparedPreview
     }
 
-    /** The volume of every item [plan] plays sound from: sounds on the audio lanes and main clips with their own sound. */
+    /** The volume of every item [plan] plays sound from: sounds on the audio lanes and main and overlay clips with their own sound. */
     private fun itemsWithSoundOf(plan: CompositionPlan): Map<String, Float> {
         val sounds = plan.audioLanes.flatMap { it.segments }.filterIsInstance<SoundClip>().map { it.itemId to it.volume }
         val clips = plan.mainVideo.filterIsInstance<VisualClip>().filter { it.playsOwnAudio }.map { it.itemId to it.volume }
-        return (sounds + clips).toMap()
+        val overlayClips = plan.overlays.flatMap { it.segments }.filterIsInstance<OverlayClip>().filter { it.playsOwnAudio }.map { it.itemId to it.volume }
+        return (sounds + clips + overlayClips).toMap()
     }
 
     /** Each item's [LiveGainProcessor] in one composition, and the volume that composition applies to it. */
-    private class LiveVolumes(val gains: Map<String, LiveGainProcessor>, val committed: Map<String, Float>)
+    private class LiveVolumes(val gains: Map<String, LiveGainProcessor>, val committed: Map<String, Float>, val fades: Map<String, LiveFades> = emptyMap(), val bass: Map<String, LiveBass> = emptyMap())
 
     private companion object {
         const val MICROS_PER_MILLI = 1_000L
@@ -456,6 +852,35 @@ internal class Media3PreviewSession(
 
 private const val TAG = "MemixPreview"
 
+/**
+ * True when the two projects need the same composition: they differ at most in their effect and sticker items, and either both have an effect this engine draws
+ * or neither does, and either both have a sticker or neither does. The effects pass and the sticker overlay read their items live, so such an edit is not a
+ * rebuild; the first effect or sticker and the last one going are (they add and remove the pass).
+ */
+private fun sameComposition(before: Project, after: Project): Boolean =
+    before.withoutLiveItems() == after.withoutLiveItems() &&
+        effectSpansOf(before).isEmpty() == effectSpansOf(after).isEmpty() &&
+        stickerClipsOf(before).isEmpty() == stickerClipsOf(after).isEmpty()
+
+// The effects pass and the sticker overlay read their items live, so effect and sticker items are not part of what a composition is built from; neither are
+// beat markers (P4-14), which no engine draws: tapping one in during playback must not rebuild the player.
+private fun Project.withoutLiveItems(): Project {
+    val timeline = video ?: return copy(beatMarkersUs = emptyList())
+    return copy(video = timeline.copy(tracks = timeline.tracks.filter { it.kind != TrackKind.EFFECT && it.kind != TrackKind.STICKER }), beatMarkersUs = emptyList())
+}
+
+/**
+ * This plan with main clip [itemId] built movable (P4-16): drawn with a framing pass so a finger can move it live, the same picture at its standard place.
+ * Not over Blur, whose blurred copy would slide with the clip.
+ */
+private fun CompositionPlan.withMovableClip(itemId: String?): CompositionPlan {
+    if (itemId == null || background == PlanBackground.Blur) return this
+    return copy(mainVideo = mainVideo.map { if (it is VisualClip && it.itemId == itemId) it.copy(movable = true) else it })
+}
+
+/** How long a paused frame redrawn for a finger is given before the next one: about a frame at 60 Hz. */
+private const val FRAMING_REDRAW_MS = 16L
+
 private const val TRIM_TRACK_ID = "trim-preview"
 
 /** A photo shows the same picture at every time; one second is enough to hold it. */
@@ -473,7 +898,8 @@ private fun wholeSourceOf(clip: MediaClip): MediaClip {
         MediaKind.IMAGE -> PHOTO_TRIM_PREVIEW_US
         MediaKind.VIDEO, MediaKind.AUDIO -> clip.source.durationUs ?: clip.trimOutUs
     }
-    return clip.copy(startUs = 0, trimInUs = 0, trimOutUs = lengthUs, audioDetached = true)
+    // At 1x and forward: the trim drag seeks in source time.
+    return clip.copy(startUs = 0, trimInUs = 0, trimOutUs = lengthUs, audioDetached = true, speed = 1f, speedCurve = null, reversed = false)
 }
 
 private fun lastFrameUs(wholeSource: MediaClip): Long = (wholeSource.trimOutUs - FRAME_US).coerceAtLeast(0)

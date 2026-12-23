@@ -1,0 +1,28 @@
+{
+  "type": "template",
+  "slug": "bad-files",
+  "kind": "photo_format",
+  "title": {
+    "en": "Bad files"
+  },
+  "category_id": "template_photo_fixture",
+  "poster": "files/two-clips-poster.webp",
+  "preview": "files/preview-with-audio.mp4",
+  "preset": {
+    "version": 1,
+    "mediaSlots": [
+      {
+        "id": "photo",
+        "label": {
+          "en": "Photo"
+        },
+        "accepts": "photo"
+      }
+    ]
+  },
+  "source_url": "own:memix/fixtures-broken/bad-files",
+  "license_type": "own",
+  "license_proof": "content/intake/fixtures-broken/proofs/original-work.md",
+  "credit": "Memix",
+  "added_by": "fixture"
+}

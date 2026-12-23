@@ -1,0 +1,19 @@
+{
+  "type": "sticker_pack",
+  "slug": "refused-term",
+  "title": {
+    "en": "Zorkblat pack",
+    "es": "Paquete de prueba"
+  },
+  "category_id": null,
+  "tags": ["fixture"],
+  "cover": "files/rule-cover.png",
+  "stickers": [
+    "files/rule-heart.png"
+  ],
+  "source_url": "own:memix/fixtures-broken/refused-term",
+  "license_type": "own",
+  "license_proof": "content/intake/fixtures-broken/proofs/original-work.md",
+  "credit": "Memix",
+  "added_by": "fixture"
+}

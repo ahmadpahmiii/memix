@@ -7,7 +7,6 @@ import app.memix.core.model.project.CanvasBackground
 import app.memix.core.model.project.CanvasRatio
 import app.memix.core.model.project.CaptionStyle
 import app.memix.core.model.project.EffectItem
-import app.memix.core.model.project.EffectSpec
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.MediaKind
@@ -31,7 +30,9 @@ import app.memix.core.model.project.VideoTimeline
  * | 3 – 5     | photo, fit                    | meme sound at 3.5–4.0 (source 0.5–1.0); muted beep at 4.2 must stay silent |
  * | 5 – 8     | clip B, source 1–4 s, fit     | clip B's audio once, from the audio track (detached)    |
  *
- * Text, sticker, overlay and effect items are there to show the engine's "not rendered yet" log lines.
+ * Text, sticker and effect items are there to show the engine's "not rendered yet" log lines. The overlay's file has no measured
+ * size here, so the engine leaves it out with a log line too (the overlay checks are `overlay-check` and `overlay-perf` in
+ * [EditorCheckProjects]).
  */
 internal object ExportCheckProject {
     const val ID = "export-check"
@@ -126,7 +127,7 @@ internal object ExportCheckProject {
     private fun effectTrack() = Track(
         id = "track-effect",
         kind = TrackKind.EFFECT,
-        items = listOf(EffectItem(id = "effect-zoom", startUs = 3_500_000, durationUs = 400_000, effect = EffectSpec("effect.zoom_punch"))),
+        items = listOf(EffectItem(id = "effect-zoom", startUs = 3_500_000, durationUs = 400_000, effectId = "zoom_punch", intensity = 0.7f)),
     )
 
     // Pushed by hand, so the origin is a stand-in; the engine plays the cached copy.

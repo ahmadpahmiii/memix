@@ -5,17 +5,38 @@ description: Add meme sounds, templates or sticker packs to the Memix catalog wi
 
 # Content intake
 
-Only content with a recorded license enters the catalog. Accepted: CC0/public domain, CC-BY (with in-app credit), royalty-free licenses that allow in-app distribution, own recordings/recreations, packs licensed in writing. Rejected: clips ripped from songs, films, TV, games; YouTube downloads; unknown licenses. When unsure, reject and say why. (Not legal advice; the PRD recommends an IP-lawyer review before launch.)
+Only content with a recorded license enters the catalog. **Sound intake accepts three sources only** (owner, 11 Nov 2026; PRD → Content and licensing policy): CC0 or public domain, CC-BY with an in-app credit, and our own or recreated sounds. A license that bars standalone redistribution (Pixabay's content license, "free to use in videos", NC, SA, ND) does not qualify, because the app redistributes each sound as a file. Royalty-free-for-apps licenses and packs licensed in writing need the owner's separate approval before a sound of that kind is loaded; the script refuses them. Rejected: clips ripped from songs, films, TV, games; YouTube downloads; unknown licenses. When unsure, reject and say why. (Not legal advice; the PRD recommends an IP-lawyer review before launch.)
 
-## Per sound
+## Per batch of about 50 sounds (`scripts/media/intake_sounds.py`, P3-12a; the owner runs the live steps, P3-12b)
 
-1. Source: Freesound (CC0 filter), Pixabay, or record a recreation. Save the license page URL and a screenshot as `license_proof`.
-2. Run the intake script (desktop; ffmpeg is fine here because it never ships in the app): trim silence → loudness-normalize to **−16 LUFS**, true peak **−1 dBTP** → encode **AAC 128 kbps `.m4a`** → write a waveform JSON (~64 buckets) → read `duration_ms`.
-3. Upload to R2: `sounds/<yyyy>/<mm>/<uuid>.m4a` (+ `waveforms/…json`). Keys are immutable; a changed file gets a new key.
-4. Insert the `sounds` row: localized `title`, `category_id`, `regions`, `tags`, `file_path`, `duration_ms`, `waveform_path`, `source_url`, `license_type`, `license_proof`, `credit` (required for CC-BY), `added_by`.
-5. Listen to it in the app after the next catalog refresh.
+Run `python3 scripts/media/intake_sounds.py <command> content/intake/<batch>`. The commands, rules and file formats are in the script's docstring and `docs/TECHNICAL_DESIGN.md` → CMS workflow. Cloud sessions build, dry-run and fix; **only the owner's Mac holds `FREESOUND_API_KEY` and `SUPABASE_SECRET_KEY`**.
 
-Templates (`templates/`, `previews/`) and sticker packs (`stickers/`) follow the same steps with their own folders and a JSON `preset` for templates (slots, timings, sound cues, effects, text styles).
+1. `init <batch>`: creates `batch.json`, `source/`, `proofs/`.
+2. Source: `fetch <batch> <freesound urls or ids> --category sound_<x>` (Freesound API; refuses anything not CC0 or CC-BY; saves the HQ preview and a text license snapshot as `license_proof`), or add rows by hand for own recordings and recreations (`license_type: own`, `source_url: own:<where>`). Fill the translated titles (machine drafts are fine until P5-06; Devanagari titles are NFC-normalized by the script) and check category, regions and tags.
+3. `prepare <batch> --dry-run`, then `prepare <batch>`: the license gate (refuses a missing `source_url`, `license_type`, `license_proof`, `title.en`, `credit` for CC-BY, an unknown category or a license outside CC0, CC-BY, own), trim silence → **−16 LUFS** with true peak **−1 dBTP** → **AAC 128 kbps `.m4a`** (via `scripts/audio/normalize.sh`) → 64-value waveform JSON → `duration_ms` → `review.md`, the table for the owner (title, source URL, license, proof, credit, length, loudness).
+4. The owner opens each source and proof, listens to `out/`, then `approve <batch> --all` (or `--ids`, `--reject`). Editing a row afterwards voids its approval.
+5. `load <batch> --dry-run`, then `load <batch>`: uploads the `.m4a` then the waveform with `upload_media.py` (`sounds/<yyyy>/<mm>/<id>.m4a`, `waveforms/<yyyy>/<mm>/<id>.json`; public Supabase Storage bucket `media` until P6-07 moves it to R2 under the same keys; keys are immutable; `Cache-Control: public, max-age=31536000`) and writes `load.sql`. Apply it in the SQL editor of project `drnhpnixnewqjfmrchrr` (or copy it to a migration). It inserts the `sounds` rows (`on conflict do nothing`).
+6. Listen to the batch in the app after the next catalog refresh. Commit `batch.json`, `proofs/`, `review.md` and `load.sql` (audio in `source/` and `out/` is gitignored).
+
+A changed file for a loaded sound gets `"revision": 1` on its row (new id, new key). The 10 starter sounds are already live; `intake_sounds.py starters <dir>` makes a waveform-only batch for them (waveform files plus `update … set waveform_path` SQL), so no row keeps a null waveform. Batches must live inside the repo (`content/intake/<name>`); `license_proof` is an https URL or a file under `content/`.
+
+## Templates and sticker packs (`scripts/media/intake_catalog.py`, P4-15a; the real load is P4-15b, owner-gated)
+
+Same license gate and hand-approval as sounds; one folder `content/intake/<name>/` with `manifest.json`, `items/*.json` (one template or pack each), `files/`, `proofs/`. The item format, limits and keys are in the script's docstring and `docs/TECHNICAL_DESIGN.md` → CMS workflow.
+
+1. Write the item JSON and put the files in `files/` and the proof in `proofs/` (https URL or a file under `content/`). All four license fields are required, credit included ("Memix" for own work). Accepted: CC0, CC-BY (credit names author and source), own. Refused: royalty-free and licensed (owner approval first), YouTube, unknown.
+2. `python3 scripts/media/intake_catalog.py check content/intake/<name>`: gates the license, the preset and every file, prints and writes the table (`review.md`) with `source_url`, `license_type`, `license_proof`, `credit` of each item. `--dry-run` writes nothing. Fix and repeat until it exits 0.
+3. The owner opens each source and proof, looks at poster, preview and stickers, then `approve content/intake/<name> --all` (or `--ids`, `--reject`). Editing an item or a file afterwards voids it.
+4. `load content/intake/<name> --dry-run`, then `load content/intake/<name>` (owner's Mac, `.env` with `SUPABASE_URL` and `SUPABASE_SECRET_KEY`): uploads, then writes `load.sql`; apply it in the SQL editor of project `drnhpnixnewqjfmrchrr`. `sql <dir>` writes the SQL alone, with no network (for a local Postgres check). Apply `20261212100000_media_bucket_allow_gif.sql` first if a pack has GIFs, and make sure the template categories exist (the manifest's `categories` list inserts them).
+5. Commit the items, proofs, `approvals.json`, `review.md` and `load.sql`. A batch's `files/` stays local (gitignored; the bucket holds them; delegated 12 Dec, owner reviews); only the fixture, broken and `_template` sets keep theirs in the repo.
+
+**Insert-only, ids and proofs.** `load.sql` is `on conflict do nothing` and `upload_media.py` skips an existing key without comparing contents, so an edited item needs a `revision` bump (new id, new keys; the old row is set inactive by hand). Ids are always derived (a hand-set `id` is refused), `month` must be `yyyy/01..12`, every key passes `upload_media.check_key` in `check`, the approval hash covers `month` and `categories`, and fixture content in a folder that is not `"fixture": true` is refused. Start a batch from `content/intake/_template/` (every example is refused until filled in), never from the fixtures. Proofs are text snapshots (URL, license text, date, author) or cropped images with no account names, emails or tabs; no browser screenshots of logged-in pages; keep a batch's files under about 20 MB, no raw originals.
+
+A folder with `"fixture": true` (`content/intake/fixtures/`, drawn by `scripts/media/make_fixture_art.py`) is test art: `sql` works, `load` refuses it. Run it with `--extra-list scripts/media/content_rules/test-extra.txt` so its `refused-term.json` (a test-only stand-in term) is refused too. L-05 (flash check, CC-BY credit line, Report pack) is not approved and not built; a flash check goes in `RULE_HOOKS`.
+
+## Content rule (P6-09; Play content-rating answers, flag F5)
+
+Refuse sexual content, slurs and strong profanity; mild crude humor is fine. Both scripts scan every text field (titles in all languages, tags, category names, caption labels and samples, pack names, credit, source) against the lists in `scripts/media/content_rules/<lang>.txt` (en, id, es, pt, hi; whole word, case and accent insensitive, Devanagari as written) and refuse a hit with the masked term and the field. The script cannot judge sound or pictures, so `review.md` has a checklist line per item: the owner listens and looks, then `approve ... --content-ok` (without the flag `approve` refuses, and `load`/`sql` refuse an approval that lacks it). A false positive: `approve <dir> --allow <id8>:<key> --reason "..."` (owner only; the key `lang:masked:hash6` is printed with the refusal, and the unmasked term is also accepted; recorded with the field, and part of the approval hash, so editing an allowance voids the approval). `title.en`, labels and samples in English are scanned against all five lists. Short ambiguous words (kike, dyke, cock, coño, rape) are matched as whole words only and are `--allow` candidates for names and objects. Zero-width characters and the soft hyphen are ignored; a Devanagari term matches with or without the nukta, and the anusvara and chandrabindu spellings are listed separately. `--extra-list FILE` adds a test list; `content_rules/test-extra.txt` is for the fixtures only. The lists are a conservative hand-written starter: extend them with the owner's approval, and keep each file short (the repo is public; the lists only block content).
 
 ## Monthly trending (1st of each month)
 
@@ -25,4 +46,6 @@ Templates (`templates/`, `previews/`) and sticker packs (`stickers/`) follow the
 
 Report or email → set `is_active = false` → record the outcome on the `reports` row → reply within 72 h.
 
-Never commit R2 or Supabase write keys; the script reads them from `.env`.
+After the R2 move (P6-07b, `docs/runbooks/r2-move.md`) add `--target r2` to `intake_sounds.py load`, `intake_catalog.py load` and `upload_media.py` (same keys, `R2_*` in `.env`, `Cache-Control: public, max-age=31536000, immutable`); `scripts/media/migrate_to_r2.py` copies what is already in Supabase Storage and `verify_media_base.py` checks a base URL.
+
+Never commit R2 or Supabase write keys, or the Freesound key; the scripts read them from `.env` (`SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `FREESOUND_API_KEY`) and never print them. The keys are on the owner's Mac only: cloud sessions build and dry-run, the owner runs the live fetch and upload.

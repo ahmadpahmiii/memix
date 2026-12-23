@@ -2,7 +2,6 @@
 <resources>
     <!-- P2-01 photo editor. English source, budgets and translator notes: docs/ux/specs/P2-01-photo-editor-shell.md -> Copy. Compose resources keep ' and % as written: use plain apostrophes and a single %. -->
     <string name="tool_layers">Layers</string>
-    <string name="tool_layer_opacity">Opacity</string>
     <string name="tool_lock">Lock</string>
     <string name="tool_unlock">Unlock</string>
     <string name="tool_hide_layer">Hide</string>
@@ -11,7 +10,6 @@
     <string name="layers_title">Layers</string>
     <string name="layers_move_up">Move layer up</string>
     <string name="layers_move_down">Move layer down</string>
-    <string name="layers_opacity">Opacity</string>
     <string name="layers_locked_opacity">Locked. Unlock this layer to change its opacity.</string>
     <string name="layer_name_photo">Photo</string>
     <string name="layer_meta_locked">Locked</string>
@@ -30,7 +28,6 @@
     <string name="a11y_layer_hidden">Hidden.</string>
     <string name="a11y_layer_missing">File missing.</string>
     <string name="a11y_layer_opacity">%1$d percent opacity.</string>
-    <string name="a11y_layer_order">Layer %1$d of %2$d</string>
     <string name="explain_layer_locked">This layer is locked. Unlock it to change it.</string>
     <string name="explain_layer_one">Reordering needs at least two layers.</string>
     <string name="explain_layer_front">This layer is already in front.</string>
@@ -43,8 +40,6 @@
     <string name="photo_background_hidden">Your photo covers the whole frame, so the background doesn't show.</string>
     <string name="photo_empty_title">This canvas is empty</string>
     <string name="photo_empty_body">Tap Undo to bring your layer back, or add something new with Text or Add photo.</string>
-    <string name="edit_transform_layer">Position and size</string>
-    <string name="edit_layer_opacity">Opacity</string>
     <string name="edit_lock">Lock</string>
     <string name="edit_unlock">Unlock</string>
     <string name="edit_layer_hide">Hide</string>
@@ -118,40 +113,10 @@
     <string name="a11y_format_slot_bubble">%1$s, empty. Tap to add a bubble.</string>
     <string name="tool_edit_photo">Edit photo</string>
     <string name="edit_photo_title">Edit photo</string>
-    <string name="edit_photo_tab_filters">Filters</string>
-    <string name="edit_photo_tab_adjust">Adjust</string>
     <string name="edit_photo_tab_deep_fry">Deep-fry</string>
     <string name="edit_photo_hidden">This layer is hidden, so you won't see the change.</string>
-    <string name="filters_none">None</string>
-    <string name="filters_intensity">Intensity</string>
-    <string name="adjust_brightness">Brightness</string>
-    <string name="adjust_contrast">Contrast</string>
-    <string name="adjust_saturation">Saturation</string>
-    <string name="adjust_warmth">Warmth</string>
-    <string name="adjust_sharpen">Sharpen</string>
-    <string name="adjust_vignette">Vignette</string>
     <string name="deep_fry_amount">Amount</string>
     <string name="deep_fry_hint">Crunchy, oversaturated and grainy: the meme look.</string>
-    <string name="filter_vivid">Vivid</string>
-    <string name="filter_warm">Warm</string>
-    <string name="filter_cool">Cool</string>
-    <string name="filter_mono">Mono</string>
-    <string name="filter_noir">Noir</string>
-    <string name="filter_fade">Fade</string>
-    <string name="filter_vintage">Vintage</string>
-    <string name="filter_film">Film</string>
-    <string name="filter_sepia">Sepia</string>
-    <string name="filter_cinema">Cinema</string>
-    <string name="filter_pastel">Pastel</string>
-    <string name="filter_punch">Punch</string>
-    <string name="filter_drama">Drama</string>
-    <string name="filter_sunset">Sunset</string>
-    <string name="filter_neon">Neon</string>
-    <string name="filter_aqua">Aqua</string>
-    <string name="filter_matte">Matte</string>
-    <string name="filter_chrome">Chrome</string>
-    <string name="filter_dusk">Dusk</string>
-    <string name="filter_bleach">Bleach</string>
     <!-- P2-05 draw. English source, budgets and translator notes: docs/ux/specs/P2-05-draw-and-censor.md -> Copy. -->
     <string name="tool_draw">Draw</string>
     <string name="draw_brush">Brush</string>
@@ -180,12 +145,6 @@
     <string name="censor_rect">Rectangle</string>
     <string name="censor_ellipse">Ellipse</string>
     <string name="censor_strength">Strength</string>
-    <string name="position_width">Width</string>
-    <string name="position_height">Height</string>
-    <string name="position_width_less">Make narrower</string>
-    <string name="position_width_more">Make wider</string>
-    <string name="position_height_less">Make shorter</string>
-    <string name="position_height_more">Make taller</string>
     <string name="explain_censor_min">A censor can't be smaller than this.</string>
     <string name="explain_censor_max">A censor can't be bigger than this.</string>
     <string name="a11y_layer_censor_added">Censor added</string>
@@ -231,17 +190,9 @@
     <string name="explain_cutout_not_ready">The cut-out isn't ready yet.</string>
     <string name="explain_cutout_nothing">Erase part of the photo by hand first.</string>
     <string name="tool_stickers">Stickers</string>
-    <string name="stickers_title">Stickers</string>
-    <string name="stickers_tab_mine">My stickers</string>
     <string name="stickers_empty_title">No stickers yet</string>
     <string name="stickers_empty_body">Cut out a person, pet or object from a photo and save it as a sticker. It will show up here.</string>
     <string name="stickers_empty_action">Remove background</string>
-    <string name="stickers_deleted">Sticker deleted</string>
-    <string name="stickers_undo">Undo</string>
-    <string name="stickers_deleted_a11y">Sticker deleted. Memes that use it are not affected.</string>
-    <string name="stickers_file_missing">This sticker's file is missing. Touch and hold it to delete it.</string>
-    <string name="stickers_add_failed">Couldn't add the sticker. Free up space and try again.</string>
-    <string name="a11y_sticker_tile">Sticker %1$d of %2$d</string>
     <string name="a11y_sticker_added">Sticker added in front</string>
     <string name="edit_add_sticker">Add sticker</string>
     <!-- Photo export (P2-08). Budgets and translator notes: docs/ux/specs/P2-08-photo-export.md -> Copy. JPG, PNG, px and Memix never translate. -->
@@ -250,11 +201,11 @@
     <string name="photo_export_png_hint">Sharpest text and edges. Bigger file.</string>
     <string name="photo_export_size">Size</string>
     <string name="photo_export_size_a11y">%1$d pixels on the short side</string>
-    <string name="photo_export_watermark_body">Small text in the top-left corner of your picture</string>
     <string name="photo_export_facts">%1$s · %2$s</string>
     <string name="photo_export_estimate">About %1$s</string>
     <string name="photo_export_facts_a11y">%1$s, %2$d by %3$d pixels. About %4$s.</string>
     <string name="photo_export_save">Save to gallery</string>
+    <string name="photo_export_save_ios">Save to Photos</string>
     <string name="photo_export_copy">Copy</string>
     <string name="photo_export_saving">Saving…</string>
     <string name="photo_export_copying">Copying…</string>
@@ -284,4 +235,15 @@
     <string name="make_video_working">Making video…</string>
     <string name="make_video_fail">Couldn't make the video meme. Try again.</string>
     <string name="make_video_fail_space">Couldn't make the video meme. Free up space and try again.</string>
+    <!-- Animated stickers and GIF export (P4-12b, spec docs/ux/specs/P4-12-stickers-in-video.md -> Copy). Animated means the picture moves in a loop; GIF is a file type, never translated. In photo_export_gif_making a single % follows the number. -->
+    <string name="anim_pause">Pause animation</string>
+    <string name="anim_play">Play animation</string>
+    <string name="photo_export_anim_first_frame">Animated stickers show their first frame. Choose GIF to keep them moving.</string>
+    <string name="photo_export_gif_hint">Up to 256 colors. Plays in a loop.</string>
+    <string name="photo_export_gif_cut">Only the first 10 seconds fit in a GIF.</string>
+    <string name="photo_export_gif_big">This GIF is big and some chat apps refuse files over 10 MB. Try 480 px.</string>
+    <string name="photo_export_gif_making">Making GIF… %1$d%</string>
+    <string name="photo_export_gif_facts">%1$s · %2$s · %3$s</string>
+    <string name="photo_export_gif_seconds">%1$s s</string>
+    <string name="explain_sticker_animated_max">Four moving stickers at once is the most. Remove one first.</string>
 </resources>

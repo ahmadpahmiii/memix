@@ -12,7 +12,7 @@ import app.memix.core.model.project.Transform
  * scene function ([drawPhotoScene]) hands it a [DrawScope] whose units are canvas pixels of a canvas [canvasWidthPx] ×
  * [canvasHeightPx] and clipped at its edge; the implementation lays the caption out once in those pixels (cached by words,
  * style and canvas) and draws it, never again per frame of a drag. Implemented in `:engine:video` (Android: android.graphics
- * text layout; iOS: nothing until P7-04) and bound in the composition root, so no engine depends on another.
+ * text layout; iOS: Core Text, P7-09a) and bound in the composition root, so no engine depends on another.
  */
 interface SceneCaptions {
     /**
@@ -31,12 +31,12 @@ interface SceneCaptions {
     /**
      * Draws the "Memix" mark ([app.memix.core.model.project.WatermarkCatalog]) on a picture [widthPx] × [heightPx] with the
      * same renderer and rules as the video export's, in this scope's pixels with nothing drawn after it (spec P2-08 → What the
-     * file is). Only exports call it; the editor never does. Draws nothing where the renderer doesn't exist (iOS until P7-04).
+     * file is). Only exports call it; the editor never does. Draws nothing where the renderer doesn't exist (the harnesses).
      */
     fun drawWatermark(scope: DrawScope, widthPx: Int, heightPx: Int) = Unit
 }
 
-/** Draws nothing: previews, harnesses and iOS until its renderer exists. */
+/** Draws nothing: previews and harnesses. */
 object NoSceneCaptions : SceneCaptions {
     override fun draw(scope: DrawScope, text: String, style: CaptionStyle, transform: Transform, opacity: Float, canvasWidthPx: Int, canvasHeightPx: Int, look: CaptionLook) = Unit
 

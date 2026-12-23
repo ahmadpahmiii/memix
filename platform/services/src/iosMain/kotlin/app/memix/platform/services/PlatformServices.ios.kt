@@ -1,95 +1,92 @@
 package app.memix.platform.services
 
 import app.memix.core.domain.Analytics
-import app.memix.core.domain.AnalyticsEvent
 import app.memix.core.domain.AppConfig
+import app.memix.core.domain.credits.LicenseNotices
+import app.memix.core.model.credits.NoticeKind
+import app.memix.core.model.credits.NoticeSummary
+import app.memix.core.model.credits.NoticeText
 import app.memix.core.domain.DeviceRegion
 import app.memix.core.domain.Logger
-import app.memix.core.domain.Outcome
+import app.memix.core.domain.consent.Ads
+import app.memix.core.domain.consent.AdsConsent
+import app.memix.core.domain.consent.TrackingPermission
 import app.memix.core.domain.drafts.LocalCalendar
 import app.memix.core.domain.media.MediaFiles
 import app.memix.core.domain.media.MediaInspector
 import app.memix.core.domain.photo.PictureClipboard
+import app.memix.core.domain.region.AppLanguageSwitch
+import app.memix.core.domain.share.ShareOption
+import app.memix.core.domain.share.ShareTarget
+import app.memix.core.domain.share.SharedFile
 import app.memix.core.domain.share.Sharer
+import app.memix.core.domain.sound.NetworkStatus
 import app.memix.core.domain.sound.SoundLibrary
 import app.memix.core.domain.stickerpack.WhatsAppStickers
 import app.memix.core.domain.video.AppExitReasons
-import app.memix.core.domain.video.ExportControls
 import app.memix.core.domain.video.ExportForeground
-import app.memix.core.domain.video.ExportNotice
+import app.memix.core.model.AppLanguage
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import org.koin.dsl.module
 import platform.Foundation.NSLocale
 import platform.Foundation.NSLocaleCountryCode
+import platform.Foundation.NSLocaleLanguageCode
 import platform.Foundation.currentLocale
+import platform.Foundation.preferredLanguages
 
 actual val platformServicesModule = module {
     single<DeviceRegion> { IosDeviceRegion() }
-    single<Logger> { IosLogger() }
-    single<AppConfig> { DefaultAppConfig() }
-    single<Analytics> { NoAnalytics() }
-    single<MediaFiles> { NoMediaFiles() }
-    single<MediaInspector> { NoMediaInspector() }
+    single<AppLanguageSwitch> { IosAppLanguageSwitch() }
+    // Firebase, UMP and Google Mobile Ads are Swift packages: the app target hands their bridges over in IosNativeServices before Koin starts
+    // (IosNativeBridges.kt). A slot left null (no GoogleService-Info.plist, CI) makes that service do nothing.
+    single<Logger> { IosLogger(IosNativeServices.crashReporter) }
+    single<AppConfig> { IosAppConfig(IosNativeServices.remoteConfig) }
+    single<Analytics> { IosAnalytics(IosNativeServices.analytics) }
+    single<TrackingPermission> { IosTrackingPermission() }
+    single<AdsConsent> { IosAdsConsent(IosNativeServices.consent) }
+    single<Ads> { IosAds(IosNativeServices.ads, get(), get(), get()) }
+    single<MediaFiles> { IosMediaFiles(Dispatchers.Default, get()) }
+    single<MediaInspector> { IosMediaInspector(Dispatchers.Default) }
     single<SoundLibrary> { BundledSoundLibrary(get(), get(), Dispatchers.Default) }
-    single<ExportForeground> { NoExportForeground() }
-    single<Sharer> { NoSharer() }
-    single<PictureClipboard> { NoPictureClipboard() }
+    single<ExportForeground> { IosExportForeground(get()) }
+    single<Sharer> { IosSharer() }
+    single<PictureClipboard> { IosPictureClipboard() }
     single<AppExitReasons> { NoAppExitReasons() }
     single<LocalCalendar> { IosLocalCalendar() }
-    single<WhatsAppStickers> { NoWhatsAppStickers() }
+    single<NetworkStatus> { IosNetworkStatus() }
+    single<WhatsAppStickers> { IosWhatsAppStickers() }
+    single<LicenseNotices> { iosLicenseNotices(get()) }
 }
 
 // iOS keeps the system region in currentLocale even when the app has its own language.
 private class IosDeviceRegion : DeviceRegion {
     override fun regionCode(): String? = NSLocale.currentLocale.objectForKey(NSLocaleCountryCode) as? String
 
-    override fun displayName(regionCode: String): String =
-        NSLocale.currentLocale.displayNameForKey(NSLocaleCountryCode, regionCode) ?: regionCode
+    override fun displayName(regionCode: String, language: AppLanguage): String =
+        NSLocale(localeIdentifier = language.code).displayNameForKey(NSLocaleCountryCode, regionCode) ?: regionCode
 }
 
-// TODO(P7-08): Crashlytics breadcrumbs and non-fatals on iOS.
-private class IosLogger : Logger {
-    override fun debug(tag: String, message: String) {
-        println("D/$tag: $message")
-    }
+// iOS changes one app's language in Settings -> Memix -> Language (listed by CFBundleLocalizations), and relaunches the app. Compose
+// resources read NSLocale.preferredLanguages, which carries that choice, so strings follow with no code; the Region sheet shows one
+// row that opens the Settings page instead of the language tiles.
+private class IosAppLanguageSwitch : AppLanguageSwitch {
+    private val phoneTag = NSLocale.preferredLanguages.firstOrNull() as? String
+    private val phoneLanguage = AppLanguage.languageSubtag(phoneTag)
 
-    override fun error(tag: String, message: String, throwable: Throwable?) {
-        println("E/$tag: $message${throwable?.let { "\n" + it.stackTraceToString() }.orEmpty()}")
-    }
-}
+    override val current: StateFlow<AppLanguage> = MutableStateFlow(AppLanguage.fromTag(phoneTag) ?: AppLanguage.Default)
+    override val canChange: Boolean = false
+    override val changesInSystemSettings: Boolean = true
 
-// TODO(P7-08): Firebase Remote Config on iOS; until then iOS uses the defaults.
-private class DefaultAppConfig : AppConfig {
-    override suspend fun refresh(): Outcome<Unit> = Outcome.Success(Unit)
-    override val mediaBaseUrl: String = ""
-}
+    override fun phoneLanguageCode(): String? = phoneLanguage
 
-// TODO(P7-08): Firebase Analytics on iOS; until then nothing is logged.
-private class NoAnalytics : Analytics {
-    override fun log(event: AnalyticsEvent) = Unit
-}
+    override fun languageName(code: String): String =
+        NSLocale(localeIdentifier = current.value.code).displayNameForKey(NSLocaleLanguageCode, code) ?: code
 
-// TODO(P7-05): iOS exports run as a background task (beginBackgroundTask). Until then nothing exports on iOS.
-private class NoExportForeground : ExportForeground {
-    override fun start(controls: ExportControls): Boolean = false
+    override fun apply(language: AppLanguage) = Unit
 
-    override fun showProgress(percent: Int, secondsLeft: Long?) = Unit
-
-    override fun finish(notice: ExportNotice?) = Unit
-}
-
-// TODO(P7-09): UIActivityViewController.
-private class NoSharer : Sharer {
-    override fun shareVideo(location: String, chooserTitle: String): Boolean = false
-
-    override fun sharePicture(location: String, mimeType: String, chooserTitle: String): Boolean = false
-}
-
-// TODO(P7-09): UIPasteboard with the picture as an image.
-private class NoPictureClipboard : PictureClipboard {
-    override val confirmsCopyItself: Boolean = false
-
-    override fun copyPicture(path: String, mimeType: String): Boolean = false
+    override fun openSystemSettings() = openAppSettings()
 }
 
 private class NoAppExitReasons : AppExitReasons {

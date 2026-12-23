@@ -1,32 +1,46 @@
 package app.memix.platform.services
 
 import android.annotation.SuppressLint
-import android.app.LocaleManager
+import android.app.Application
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import app.memix.core.domain.Analytics
 import app.memix.core.domain.AnalyticsEvent
 import app.memix.core.domain.AppConfig
+import app.memix.core.domain.credits.LicenseNotices
+import app.memix.core.domain.ads.InterstitialRules
 import app.memix.core.domain.AppError
 import app.memix.core.domain.DeviceRegion
 import app.memix.core.domain.Logger
+import app.memix.core.domain.consent.Ads
+import app.memix.core.domain.consent.AdsConsent
+import app.memix.core.domain.consent.NoTrackingPermission
+import app.memix.core.domain.consent.TrackingPermission
 import app.memix.core.domain.Outcome
+import app.memix.core.domain.limitProblems
 import app.memix.core.domain.drafts.LocalCalendar
 import app.memix.core.domain.media.MediaFiles
 import app.memix.core.domain.media.MediaInspector
 import app.memix.core.domain.photo.PictureClipboard
+import app.memix.core.domain.region.AppLanguageSwitch
 import app.memix.core.domain.share.Sharer
+import app.memix.core.domain.sound.MediaVolume
+import app.memix.core.domain.sound.NetworkStatus
 import app.memix.core.domain.sound.SoundLibrary
 import app.memix.core.domain.stickerpack.WhatsAppStickers
 import app.memix.core.domain.video.AppExitReasons
 import app.memix.core.domain.video.ExportForeground
+import app.memix.core.model.AppLanguage
 import com.google.android.gms.tasks.Task
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.analytics.FirebaseAnalytics.ConsentStatus
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
+import com.google.firebase.remoteconfig.FirebaseRemoteConfigValue
 import java.io.IOException
 import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
@@ -39,32 +53,37 @@ import org.koin.dsl.module
 
 actual val platformServicesModule = module {
     single<DeviceRegion> { AndroidDeviceRegion(androidContext()) }
+    single<AppLanguageSwitch> { AndroidAppLanguageSwitch(androidContext()) }
     single<Logger> { AndroidLogger() }
-    single<AppConfig> { FirebaseAppConfig() }
+    single<AppConfig> { FirebaseAppConfig(androidContext()) }
     single<Analytics> { FirebaseAnalyticsLogger(androidContext()) }
+    // Registered at start so the consent form never misses the first activity; the consent SDK and the ad SDK only run when the gate asks.
+    single(createdAtStart = true) { CurrentActivity(androidContext() as Application) }
+    single<AdsConsent> { AndroidAdsConsent(androidContext(), get()) }
+    // Android has no tracking permission to ask for (the iOS one is App Tracking Transparency).
+    single<TrackingPermission> { NoTrackingPermission }
+    single<Ads> { AndroidAds(androidContext(), get(), get(), get(), Dispatchers.IO, Dispatchers.Main) }
     single<MediaFiles> { AndroidMediaFiles(androidContext(), Dispatchers.IO, get()) }
     single<MediaInspector> { AndroidMediaInspector(androidContext(), Dispatchers.IO, get()) }
     single<SoundLibrary> { BundledSoundLibrary(get(), get(), Dispatchers.IO) }
     single<ExportForeground> { AndroidExportForeground(androidContext(), get()) }
-    single<Sharer> { AndroidSharer(androidContext()) }
+    single<Sharer> { AndroidSharer(androidContext(), get(), Dispatchers.IO) }
     single<PictureClipboard> { AndroidPictureClipboard(androidContext()) }
     single<AppExitReasons> { AndroidAppExitReasons(androidContext(), Dispatchers.IO) }
     single<LocalCalendar> { AndroidLocalCalendar() }
+    single<MediaVolume> { AndroidMediaVolume(androidContext()) }
+    single<NetworkStatus> { AndroidNetworkStatus(androidContext()) }
     single<WhatsAppStickers> { AndroidWhatsAppStickers(androidContext(), Dispatchers.IO, get()) }
+    // The Fonts and Open-source software lists of the Credits screen (P5-07), written by the Android build.
+    single<LicenseNotices> { androidLicenseNotices(androidContext(), get()) }
 }
 
 private class AndroidDeviceRegion(private val context: Context) : DeviceRegion {
-    override fun regionCode(): String? = systemLocale().country.ifEmpty { null }
+    // The phone's regional setting, not the per-app language's: a Hindi app on a US phone is still in the US.
+    override fun regionCode(): String? = systemLocale(context).country.ifEmpty { null }
 
-    override fun displayName(regionCode: String): String =
-        Locale.Builder().setRegion(regionCode).build().getDisplayCountry(Locale.getDefault())
-
-    // A per-app language (Android 13+) replaces Locale.getDefault(), so the phone's region comes from the system list.
-    private fun systemLocale(): Locale {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return Locale.getDefault()
-        val systemLocales = context.getSystemService(LocaleManager::class.java).systemLocales
-        return if (systemLocales.isEmpty) Locale.getDefault() else systemLocales[0]
-    }
+    override fun displayName(regionCode: String, language: AppLanguage): String =
+        Locale.Builder().setRegion(regionCode).build().getDisplayCountry(Locale.forLanguageTag(language.code))
 }
 
 /** Logcat plus Crashlytics: debug lines become breadcrumbs on the next crash report, errors become non-fatal reports. */
@@ -84,9 +103,12 @@ private class AndroidLogger : Logger {
 }
 
 /**
- * Firebase Analytics. The manifest keeps collection off until the consent flow turns it on (P5-01, P5-04); until then
- * Firebase doesn't collect what is logged here. Debug builds also print each event to logcat (tag MemixAnalytics), so
- * a hand check can see it fire while collection is off; events carry no personal data.
+ * Firebase Analytics with Google consent mode (P5-04). The manifest starts with collection off and every consent type denied
+ * (`google_analytics_default_allow_*`), so nothing is collected before the consent gate decides. [setCollectionEnabled] then
+ * sets the analytics consent and the collection switch together. The three ad consent types are never set here: the SDK reads
+ * them from the TCF keys Google's form wrote, so they follow the form. Debug builds also print each event to logcat (tag
+ * MemixAnalytics), with any breach of Firebase's limits, so a hand check can see it fire while collection is off; events carry
+ * no personal data.
  */
 private class FirebaseAnalyticsLogger(private val context: Context) : Analytics {
     // Fetched on the first event, not when the import screen's ViewModel is built during app start.
@@ -102,7 +124,28 @@ private class FirebaseAnalyticsLogger(private val context: Context) : Analytics 
         val params = Bundle()
         event.params.forEach { (key, value) -> params.putString(key, value) }
         firebase.logEvent(event.name, params)
-        if (isDebugBuild) Log.d(ANALYTICS_TAG, "${event.name} ${event.params}")
+        if (isDebugBuild) logForHandCheck(event)
+    }
+
+    // Crashlytics has its own switch and stays on: the "Share usage statistics" switch covers analytics only (spec P5-01).
+    // Both calls queue on Firebase's own thread in this order: consent is granted before collection starts, and collection
+    // stops before consent is denied, so no event can fall between the two. With collection off an event is dropped, not
+    // kept (no pings leave the phone), which is why no event is logged before the answer.
+    override fun setCollectionEnabled(enabled: Boolean) {
+        val consent = mapOf(FirebaseAnalytics.ConsentType.ANALYTICS_STORAGE to if (enabled) ConsentStatus.GRANTED else ConsentStatus.DENIED)
+        if (enabled) {
+            firebase.setConsent(consent)
+            firebase.setAnalyticsCollectionEnabled(true)
+        } else {
+            firebase.setAnalyticsCollectionEnabled(false)
+            firebase.setConsent(consent)
+        }
+        if (isDebugBuild) Log.d(ANALYTICS_TAG, "collection ${if (enabled) "on" else "off"}")
+    }
+
+    private fun logForHandCheck(event: AnalyticsEvent) {
+        Log.d(ANALYTICS_TAG, "${event.name} ${event.params}")
+        event.limitProblems().forEach { Log.w(ANALYTICS_TAG, "${event.name}: $it") }
     }
 
     private companion object {
@@ -110,9 +153,16 @@ private class FirebaseAnalyticsLogger(private val context: Context) : Analytics 
     }
 }
 
-private class FirebaseAppConfig : AppConfig {
+private class FirebaseAppConfig(private val context: Context) : AppConfig {
     private val remoteConfig = FirebaseRemoteConfig.getInstance().apply {
-        setDefaultsAsync(mapOf(MEDIA_BASE_URL to ""))
+        setDefaultsAsync(
+            mapOf(
+                MEDIA_BASE_URL to "",
+                PRIVACY_POLICY_URL to "",
+                INTERSTITIAL_ENABLED to InterstitialRules.Default.enabled,
+                INTERSTITIAL_EVERY_N_EXPORTS to InterstitialRules.DEFAULT_EVERY_NTH_EXPORT.toLong(),
+            ),
+        )
     }
 
     override suspend fun refresh(): Outcome<Unit> = try {
@@ -126,10 +176,73 @@ private class FirebaseAppConfig : AppConfig {
         Outcome.Failure(AppError.Unexpected(e))
     }
 
-    override val mediaBaseUrl: String get() = remoteConfig.getString(MEDIA_BASE_URL)
+    // Remote Config wins (the move to R2 is one console edit). Until the console key exists, the build's value from
+    // local.properties (memix.media.baseUrl), which androidApp's manifest carries as meta-data, keeps media loading.
+    override val mediaBaseUrl: String
+        get() = remoteConfig.getString(MEDIA_BASE_URL).trim().ifEmpty { buildTimeMediaBaseUrl }
+
+    override val privacyPolicyUrl: String
+        get() = remoteConfig.getString(PRIVACY_POLICY_URL).trim().ifEmpty { buildTimeValue(PRIVACY_POLICY_URL_META_DATA) }
+
+    override val versionLabel: String by lazy {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        "${info.versionName.orEmpty()} (${info.longVersionCode})"
+    }
+
+    override val rewardedAdUnitId: String get() = buildTimeValue(REWARDED_AD_UNIT_META_DATA)
+
+    override val interstitialAdUnitId: String get() = buildTimeValue(INTERSTITIAL_AD_UNIT_META_DATA)
+
+    // A key with no fetched and no default value reads as false or 0, which would switch the ad off. setDefaultsAsync above makes that
+    // case rare (a read before the defaults are applied), so this guard is mostly belt and braces: until the console has a value the in-app default stands.
+    override val interstitialRules: InterstitialRules
+        get() = InterstitialRules.of(
+            enabled = valueOrNull(INTERSTITIAL_ENABLED) { it.asBoolean() } ?: InterstitialRules.Default.enabled,
+            everyNthExport = valueOrNull(INTERSTITIAL_EVERY_N_EXPORTS) { it.asLong() } ?: 0L,
+        )
+
+    private fun <T> valueOrNull(key: String, read: (FirebaseRemoteConfigValue) -> T): T? {
+        val value = remoteConfig.getValue(key)
+        if (value.source == FirebaseRemoteConfig.VALUE_SOURCE_STATIC) return null
+        // A console typo ("yes", "three") throws; the default stands then.
+        return try {
+            read(value)
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+    }
+
+    override val supabaseUrl: String get() = buildTimeValue(SUPABASE_URL_META_DATA)
+
+    override val supabasePublishableKey: String get() = buildTimeValue(SUPABASE_PUBLISHABLE_KEY_META_DATA)
+
+    private val buildTimeMediaBaseUrl: String get() = buildTimeValue(MEDIA_BASE_URL_META_DATA)
+
+    // Read once: the manifest values are fixed for the build, and a PackageManager call per sound row would be a binder hop.
+    private val manifestMetaData: Bundle? by lazy {
+        val packageManager = context.packageManager
+        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            packageManager.getApplicationInfo(context.packageName, PackageManager.ApplicationInfoFlags.of(PackageManager.GET_META_DATA.toLong()))
+        } else {
+            @Suppress("DEPRECATION")
+            packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
+        }
+        info.metaData
+    }
+
+    private fun buildTimeValue(metaDataName: String): String = manifestMetaData?.getString(metaDataName).orEmpty().trim()
 
     private companion object {
         const val MEDIA_BASE_URL = "media_base_url"
+        const val PRIVACY_POLICY_URL = "privacy_policy_url"
+        const val INTERSTITIAL_ENABLED = "interstitial_enabled"
+        const val INTERSTITIAL_EVERY_N_EXPORTS = "interstitial_every_n_exports"
+        const val PRIVACY_POLICY_URL_META_DATA = "app.memix.privacy_policy_url"
+        const val REWARDED_AD_UNIT_META_DATA = "app.memix.admob_rewarded_id"
+        const val INTERSTITIAL_AD_UNIT_META_DATA = "app.memix.admob_interstitial_id"
+        const val MEDIA_BASE_URL_META_DATA = "app.memix.media_base_url"
+        const val SUPABASE_URL_META_DATA = "app.memix.supabase_url"
+        const val SUPABASE_PUBLISHABLE_KEY_META_DATA = "app.memix.supabase_publishable_key"
     }
 }
 

@@ -33,6 +33,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -60,7 +62,6 @@ import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -69,7 +70,9 @@ import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.lifecycle.Lifecycle
@@ -79,6 +82,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import app.memix.core.designsystem.MemixColors
 import app.memix.core.designsystem.MemixIcons
+import app.memix.core.designsystem.MemixShapes
 import app.memix.core.designsystem.MemixSize
 import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixStroke
@@ -93,6 +97,8 @@ import app.memix.core.designsystem.component.Toast
 import app.memix.core.designsystem.component.ToastAction
 import app.memix.core.designsystem.component.coveredByModal
 import app.memix.core.domain.media.ImportMediaUseCase
+import app.memix.core.model.catalog.LocalizedText
+import app.memix.core.model.project.CutOutVideoCatalog
 import app.memix.core.model.project.Transform
 import app.memix.core.domain.video.PreviewSession
 import app.memix.core.ui.editor.CanvasFrame
@@ -110,33 +116,106 @@ import app.memix.core.ui.layers.LayerGestureEvents
 import app.memix.core.ui.layers.LayerStageState
 import app.memix.core.ui.layers.LayerTouchSizes
 import app.memix.core.ui.layers.detectLayerGestures
+import app.memix.core.ui.appLanguageCode
+import app.memix.core.ui.layers.GestureTarget
 import app.memix.core.ui.spokenTime
 import app.memix.core.ui.spokenTimeOf
 import app.memix.feature.videoeditor.canvas.CanvasPanel
 import app.memix.feature.videoeditor.captions.CaptionLayer
+import app.memix.feature.videoeditor.clipframe.ClipCropOverlay
+import app.memix.feature.videoeditor.clipframe.ClipPositionPanel
+import app.memix.feature.videoeditor.clipframe.MainClipLayer
+import app.memix.feature.videoeditor.overlays.OverlayLayer
+import app.memix.feature.videoeditor.stickers.StickerLayer
+import app.memix.feature.videoeditor.stickers.StickerPictures
+import app.memix.feature.videoeditor.stickers.StickersSheetHost
+import app.memix.feature.videoeditor.cutout.BrushLayer
+import app.memix.feature.videoeditor.cutout.CutOutPanel
+import app.memix.feature.videoeditor.greenscreen.GreenScreenPanel
+import app.memix.feature.videoeditor.greenscreen.PickLayer
+import app.memix.feature.videoeditor.effects.EffectPanel
+import app.memix.feature.videoeditor.effects.EffectTiles
+import app.memix.core.model.project.FrameFit
+import app.memix.core.model.project.TrackKind
+import app.memix.feature.videoeditor.speed.SpeedPanel
+import app.memix.feature.videoeditor.textanim.AnimatePanel
+import app.memix.feature.videoeditor.textanim.LooksSheet
+import app.memix.feature.videoeditor.transitions.TransitionPanel
+import app.memix.feature.videoeditor.transitions.TransitionTiles
+import app.memix.feature.videoeditor.effects.EffectsSheet
+import app.memix.feature.videoeditor.looks.LookPanel
+import app.memix.feature.videoeditor.masks.MaskPanel
+import app.memix.feature.videoeditor.masks.MaskStage
+import app.memix.feature.videoeditor.overlays.OverlayPanels
+import memix.core.ui.generated.resources.edit_layer_opacity
+import memix.core.ui.generated.resources.edit_transform_layer
+import memix.feature.video_editor.generated.resources.a11y_sound_zoom_added
+import memix.feature.video_editor.generated.resources.a11y_beat_added_at
+import memix.feature.video_editor.generated.resources.a11y_beats_added
+import memix.feature.video_editor.generated.resources.a11y_sound_zoom_added_unnamed
+import memix.feature.video_editor.generated.resources.a11y_quick_caption_added
+import memix.feature.video_editor.generated.resources.edit_sound_zoom
+import memix.feature.video_editor.generated.resources.edit_quick_caption
+import memix.feature.video_editor.generated.resources.edit_beat_markers
+import memix.feature.video_editor.generated.resources.edit_beat_remove
+import memix.feature.video_editor.generated.resources.edit_beat_clear
+import memix.feature.video_editor.generated.resources.explain_beat_max
+import memix.feature.video_editor.generated.resources.explain_zoom_skipped
+import memix.feature.video_editor.generated.resources.explain_beat_none_prev
+import memix.feature.video_editor.generated.resources.explain_beat_none_next
+import memix.feature.video_editor.generated.resources.explain_beat_remove_none
+import memix.feature.video_editor.generated.resources.beat_hint_first
+import app.memix.core.model.project.MemeShortcutCatalog
+import memix.feature.video_editor.generated.resources.edit_add_overlay
+import memix.feature.video_editor.generated.resources.edit_add_sticker
+import memix.feature.video_editor.generated.resources.edit_position_sticker
+import memix.feature.video_editor.generated.resources.edit_replace_sticker
+import memix.feature.video_editor.generated.resources.edit_transform_sticker
+import memix.feature.video_editor.generated.resources.a11y_sticker_added_at
+import memix.feature.video_editor.generated.resources.explain_sticker_animated_max
+import memix.feature.video_editor.generated.resources.edit_overlay_order
+import memix.feature.video_editor.generated.resources.a11y_overlay_added
+import memix.feature.video_editor.generated.resources.a11y_overlay_opacity
+import memix.feature.video_editor.generated.resources.editor_missing_overlay
+import memix.feature.video_editor.generated.resources.explain_layer_order_back
+import memix.feature.video_editor.generated.resources.explain_layer_order_front
+import memix.feature.video_editor.generated.resources.explain_overlay_edge
+import memix.feature.video_editor.generated.resources.overlay_skipped_toast
+import memix.core.ui.generated.resources.a11y_layer_order
 import app.memix.feature.videoeditor.captions.CaptionStandInSlot
 import app.memix.core.ui.text.TextEntryBar
 import app.memix.feature.videoeditor.captions.TextPanels
 import app.memix.feature.videoeditor.export.ExportSheet
 import app.memix.core.ui.panels.BackgroundUi
+import app.memix.core.ui.look.FilterThumbnails
+import app.memix.core.ui.scene.ImageToolRenderer
+import app.memix.core.ui.scene.SceneCaptions
 import app.memix.core.ui.scene.SceneImageSource
 import app.memix.core.ui.scene.SceneThumbnails
 import app.memix.feature.mediaimport.ImportSheet
 import app.memix.feature.mediaimport.ImportWording
 import app.memix.feature.mediaimport.showsSheet
+import app.memix.feature.videoeditor.keyframes.EasingPanel
+import app.memix.feature.videoeditor.keyframes.easingNameOf
 import app.memix.feature.videoeditor.timeline.Timeline
+import app.memix.feature.videoeditor.timeline.TimelineThumbnails
 import app.memix.feature.videoeditor.timeline.spokenName
 import app.memix.feature.videoeditor.timeline.timelineMinHeight
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.sample
 import memix.feature.video_editor.generated.resources.Res
 import memix.core.ui.generated.resources.Res as UiRes
+import memix.core.ui.generated.resources.edit_crop
 import memix.core.ui.generated.resources.a11y_canvas_image_removed
 import memix.core.ui.generated.resources.a11y_canvas_image_set
 import memix.core.ui.generated.resources.canvas_image_missing_toast
@@ -145,7 +224,18 @@ import memix.core.ui.generated.resources.a11y_edit_on_item
 import memix.feature.video_editor.generated.resources.a11y_media_added
 import memix.feature.video_editor.generated.resources.a11y_reorder_position
 import memix.feature.video_editor.generated.resources.a11y_sound_added
+import memix.feature.video_editor.generated.resources.a11y_sound_added_unnamed
 import memix.feature.video_editor.generated.resources.a11y_text_added
+import memix.feature.video_editor.generated.resources.a11y_voiceover_added
+import memix.feature.video_editor.generated.resources.edit_voiceover
+import memix.feature.video_editor.generated.resources.voiceover_at_end_explain
+import memix.feature.video_editor.generated.resources.voiceover_busy_toast
+import memix.feature.video_editor.generated.resources.voiceover_end_toast
+import memix.feature.video_editor.generated.resources.voiceover_interrupted_toast
+import memix.feature.video_editor.generated.resources.voiceover_no_space_toast
+import memix.feature.video_editor.generated.resources.voiceover_silent_toast
+import memix.feature.video_editor.generated.resources.voiceover_stop_first_toast
+import memix.feature.video_editor.generated.resources.voiceover_too_short_toast
 import memix.core.ui.generated.resources.a11y_text_position
 import memix.core.ui.generated.resources.a11y_text_transformed
 import memix.feature.video_editor.generated.resources.canvas_layers_moved
@@ -153,8 +243,17 @@ import memix.core.ui.generated.resources.canvas_pill_a11y
 import memix.feature.video_editor.generated.resources.edit_add_media
 import memix.feature.video_editor.generated.resources.edit_add_sound
 import memix.core.ui.generated.resources.edit_add_text
+import memix.core.ui.generated.resources.edit_adjust
 import memix.core.ui.generated.resources.edit_canvas_background
+import memix.core.ui.generated.resources.edit_filter
+import memix.core.ui.generated.resources.edit_photo_reset
 import memix.feature.video_editor.generated.resources.edit_canvas_fill
+import memix.feature.video_editor.generated.resources.a11y_crop_applied
+import memix.feature.video_editor.generated.resources.explain_clip_edge
+import memix.feature.video_editor.generated.resources.explain_clip_fit_same
+import memix.feature.video_editor.generated.resources.explain_fit_keyed
+import memix.feature.video_editor.generated.resources.explain_crop_frame_failed
+import memix.feature.video_editor.generated.resources.edit_reset_position
 import memix.feature.video_editor.generated.resources.edit_canvas_fit
 import memix.core.ui.generated.resources.edit_canvas_ratio
 import memix.core.ui.generated.resources.edit_delete
@@ -166,6 +265,7 @@ import memix.feature.video_editor.generated.resources.edit_move_text
 import memix.feature.video_editor.generated.resources.edit_mute_original
 import memix.core.ui.generated.resources.edit_reorder
 import memix.feature.video_editor.generated.resources.edit_replace
+import memix.feature.video_editor.generated.resources.edit_filter_all
 import memix.feature.video_editor.generated.resources.edit_split
 import memix.core.ui.generated.resources.edit_text_color
 import memix.core.ui.generated.resources.edit_text_font
@@ -175,7 +275,22 @@ import memix.core.ui.generated.resources.edit_text_box
 import memix.feature.video_editor.generated.resources.edit_transform_text
 import memix.feature.video_editor.generated.resources.edit_trim
 import memix.feature.video_editor.generated.resources.edit_unmute_original
+import memix.feature.video_editor.generated.resources.edit_fx_reset
 import memix.feature.video_editor.generated.resources.edit_volume
+import memix.feature.video_editor.generated.resources.fx_fade_in
+import memix.feature.video_editor.generated.resources.fx_fade_out
+import memix.feature.video_editor.generated.resources.fx_moved_lane_toast
+import memix.feature.video_editor.generated.resources.fx_missing_explain
+import memix.feature.video_editor.generated.resources.fx_nothing_to_reset
+import memix.feature.video_editor.generated.resources.fx_pitch
+import memix.feature.video_editor.generated.resources.fx_speed
+import memix.feature.video_editor.generated.resources.fx_bass
+import memix.feature.video_editor.generated.resources.fx_distortion
+import memix.feature.video_editor.generated.resources.fx_echo
+import memix.feature.video_editor.generated.resources.edit_fx_echo_length
+import memix.feature.video_editor.generated.resources.edit_fx_voice
+import memix.feature.video_editor.generated.resources.fx_fade_too_short
+import memix.feature.video_editor.generated.resources.a11y_audio_effects_reset
 import memix.core.ui.generated.resources.editor_close
 import memix.feature.video_editor.generated.resources.editor_empty_body_add
 import memix.feature.video_editor.generated.resources.editor_empty_title
@@ -211,6 +326,7 @@ import memix.feature.video_editor.generated.resources.explain_reorder_one
 import memix.feature.video_editor.generated.resources.explain_replace_detached
 import memix.feature.video_editor.generated.resources.explain_replace_too_short
 import memix.feature.video_editor.generated.resources.explain_sound_unreadable
+import memix.feature.video_editor.generated.resources.picker_overhang_toast
 import memix.feature.video_editor.generated.resources.explain_split
 import memix.feature.video_editor.generated.resources.make_video_note
 import memix.feature.video_editor.generated.resources.make_video_note_ok
@@ -220,8 +336,102 @@ import memix.core.ui.generated.resources.explain_text_smallest
 import memix.feature.video_editor.generated.resources.export_fps
 import memix.core.ui.generated.resources.export_stopped_toast
 import memix.core.ui.generated.resources.position_size_value
+import memix.core.ui.generated.resources.sound_dl_storage_toast
+import memix.feature.video_editor.generated.resources.a11y_keyframe_node
+import memix.feature.video_editor.generated.resources.a11y_green_screen_picked
+import memix.feature.video_editor.generated.resources.a11y_mask_height
+import memix.feature.video_editor.generated.resources.a11y_mask_rotation
+import memix.feature.video_editor.generated.resources.a11y_mask_width
+import memix.feature.video_editor.generated.resources.edit_mask_position
+import memix.feature.video_editor.generated.resources.explain_mask_edge
+import memix.feature.video_editor.generated.resources.explain_mask_max
+import memix.feature.video_editor.generated.resources.explain_mask_min
+import memix.feature.video_editor.generated.resources.explain_mask_none
+import memix.feature.video_editor.generated.resources.tool_mask
+import memix.feature.video_editor.generated.resources.a11y_keyframe_removed
+import memix.feature.video_editor.generated.resources.edit_green_screen_off
+import memix.feature.video_editor.generated.resources.green_screen_nothing
+import memix.feature.video_editor.generated.resources.green_screen_pick_hint
+import memix.feature.video_editor.generated.resources.green_screen_pick_miss
+import memix.feature.video_editor.generated.resources.tool_green_screen
+import memix.feature.video_editor.generated.resources.edit_keyframe_clear
+import memix.feature.video_editor.generated.resources.edit_keyframe_move
+import memix.feature.video_editor.generated.resources.explain_easing_last
+import memix.feature.video_editor.generated.resources.explain_easing_none
+import memix.feature.video_editor.generated.resources.explain_keyframe_max
+import memix.feature.video_editor.generated.resources.explain_keyframe_move_blocked
+import memix.feature.video_editor.generated.resources.explain_keyframe_move_none
+import memix.feature.video_editor.generated.resources.explain_keyframe_none_next
+import memix.feature.video_editor.generated.resources.explain_keyframe_none_prev
+import memix.feature.video_editor.generated.resources.explain_keyframe_outside
+import memix.feature.video_editor.generated.resources.a11y_effect_added
+import memix.feature.video_editor.generated.resources.a11y_look_applied
+import memix.feature.video_editor.generated.resources.anim_nothing_to_clear
+import memix.feature.video_editor.generated.resources.anim_too_short
+import memix.feature.video_editor.generated.resources.edit_animation_clear
+import memix.feature.video_editor.generated.resources.edit_animation_length
+import memix.feature.video_editor.generated.resources.edit_animation_speed
+import memix.feature.video_editor.generated.resources.edit_look
+import memix.feature.video_editor.generated.resources.edit_text_animation
+import memix.feature.video_editor.generated.resources.edit_effect_add
+import memix.feature.video_editor.generated.resources.edit_effect_delete
+import memix.feature.video_editor.generated.resources.edit_effect_move
+import memix.feature.video_editor.generated.resources.effects_change_title
+import memix.feature.video_editor.generated.resources.explain_effect_flash
+import memix.feature.video_editor.generated.resources.edit_speed
+import memix.feature.video_editor.generated.resources.a11y_freeze_added
+import memix.feature.video_editor.generated.resources.a11y_reverse_ready
+import memix.feature.video_editor.generated.resources.edit_freeze_frame
+import memix.feature.video_editor.generated.resources.edit_reverse
+import memix.feature.video_editor.generated.resources.edit_speed_reset
+import memix.feature.video_editor.generated.resources.explain_detach_reversed
+import memix.feature.video_editor.generated.resources.explain_freeze_failed
+import memix.feature.video_editor.generated.resources.explain_freeze_outside
+import memix.feature.video_editor.generated.resources.explain_reverse_long
+import memix.feature.video_editor.generated.resources.a11y_cutout_video_ready
+import memix.feature.video_editor.generated.resources.cutout_video_main_hint
+import memix.feature.video_editor.generated.resources.cutout_video_redo
+import memix.feature.video_editor.generated.resources.cutout_video_working
+import memix.core.ui.generated.resources.import_free_up_space
+import memix.feature.video_editor.generated.resources.cutout_video_full
+import memix.feature.video_editor.generated.resources.cutout_view_note
+import memix.feature.video_editor.generated.resources.edit_remove_bg_video
+import memix.feature.video_editor.generated.resources.edit_cutout_brush
+import memix.feature.video_editor.generated.resources.edit_cutout_edges
+import memix.feature.video_editor.generated.resources.edit_remove_cutout
+import memix.feature.video_editor.generated.resources.explain_cutout_video_long
+import memix.feature.video_editor.generated.resources.explain_cutout_video_space
+import memix.feature.video_editor.generated.resources.explain_export_cutout_busy
+import memix.feature.video_editor.generated.resources.explain_reverse_space
+import memix.feature.video_editor.generated.resources.reverse_failed
+import memix.feature.video_editor.generated.resources.reverse_preparing
+import memix.feature.video_editor.generated.resources.edit_speed_sound
+import memix.feature.video_editor.generated.resources.explain_detach_speed
+import memix.feature.video_editor.generated.resources.speed_moved_lane_toast
+import memix.feature.video_editor.generated.resources.speed_nothing_to_reset
+import memix.feature.video_editor.generated.resources.explain_speed_points_max
+import memix.feature.video_editor.generated.resources.explain_speed_too_long
+import memix.feature.video_editor.generated.resources.speed_point_end
+import memix.feature.video_editor.generated.resources.edit_speed_curve
+import memix.feature.video_editor.generated.resources.explain_transition_last
+import memix.feature.video_editor.generated.resources.explain_transition_short
+import memix.feature.video_editor.generated.resources.edit_transition_duration
+import memix.feature.video_editor.generated.resources.edit_transition_remove
+import memix.feature.video_editor.generated.resources.tool_transition
+import memix.feature.video_editor.generated.resources.transition_removed_toast
+import memix.feature.video_editor.generated.resources.transition_shortened_toast
+import memix.feature.video_editor.generated.resources.explain_effect_max
+import memix.feature.video_editor.generated.resources.tool_intensity
+import memix.feature.video_editor.generated.resources.keyframe_add
+import memix.feature.video_editor.generated.resources.keyframe_added
+import memix.feature.video_editor.generated.resources.keyframe_easing
+import memix.feature.video_editor.generated.resources.keyframe_on
+import memix.feature.video_editor.generated.resources.keyframe_remove
 import memix.feature.video_editor.generated.resources.toast_export_fps_lowered
 import memix.feature.video_editor.generated.resources.toast_export_res_lowered
+import memix.feature.video_editor.generated.resources.templates_editor_hint
+import memix.feature.video_editor.generated.resources.use_sound_missing_toast
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -232,7 +442,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * [previewSurface] draws a preview session's picture and [captionStandIn] one caption with the engine's renderer: the
  * composition root passes the engine's, which a feature can't depend on. [onFreeUpSpace] opens the phone's storage manager, asking for the given number of bytes.
- * The picker for Add media and Replace is the app's too: it opens the one in [VideoEditorUiState.mediaPicker].
+ * The picker for Add media and Replace is the app's too: it opens the one in [VideoEditorUiState.mediaPicker]. So is the sound picker ([soundPicker], P3-05).
  */
 @Composable
 fun VideoEditorScreen(
@@ -241,6 +451,10 @@ fun VideoEditorScreen(
     previewSurface: @Composable (PreviewSession, Modifier) -> Unit,
     captionStandIn: CaptionStandInSlot,
     imageSource: SceneImageSource,
+    imageTools: ImageToolRenderer,
+    captions: SceneCaptions,
+    soundPicker: SoundPickerSlot,
+    microphone: MicrophoneHooks,
     onFreeUpSpace: (requestedBytes: Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -250,19 +464,31 @@ fun VideoEditorScreen(
     NavigationBackHandler(
         rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = !state.unsavedSheetOpen &&
-            (state.textEntry != null || state.reorder != null || state.selectedItemId != null || state.isSaveFailing),
+            (state.textEntry != null || state.reorder != null || state.selectedItemId != null || state.clipCrop != null || state.isSaveFailing),
         onBackCompleted = { onIntent(VideoEditorIntent.Back) },
     )
     // The sounds sheet, the import sheet and the Volume panel take back and Escape themselves while they're open.
-    val ownsEscape = !state.unsavedSheetOpen && !state.sounds.isOpen && !state.isImporting && state.exportSheet == null
+    val ownsEscape = !state.unsavedSheetOpen && !state.sounds.isOpen && state.effectsSheet == null && state.looksSheet == null && !state.isImporting && state.exportSheet == null && state.stickerSheet == null
     LifecycleEventEffect(Lifecycle.Event.ON_START) { onIntent(VideoEditorIntent.AppStarted) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { onIntent(VideoEditorIntent.AppStopped) }
+    // Back from Settings (or the dialog) the permission may have changed; the panel answers without starting a take.
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { onIntent(VideoEditorIntent.MicrophoneChecked(microphone.isGranted())) }
+    // The phone's own dialog, once, at the first Record tap (spec P3-08 → Permission).
+    val askMicrophone = state.voiceover?.askMicrophone == true
+    LaunchedEffect(askMicrophone) {
+        if (askMicrophone) microphone.request { granted -> onIntent(VideoEditorIntent.MicrophoneAnswered(granted)) }
+    }
     // A save needs little room; ask for the import's headroom, so the next import fits too (spec P1-04 → Saving).
     val freeUpSpaceForSave = remember(onFreeUpSpace) { { onFreeUpSpace(ImportMediaUseCase.HEADROOM_BYTES) } }
+    val hasCutOut = remember(state.timeline) { state.timeline.tracks.any { track -> track.items.any { it.cutOut } } }
     val focusTargets = remember { EditorFocusTargets() }
     val backgroundThumbnails = rememberBackgroundThumbnails(imageSource, state.canvas?.background, onIntent)
-    val panelOpen = state.volumePanel != null || state.textPanel != null || state.canvasPanel != null
-    val sheetOpen = state.sounds.isOpen || state.unsavedSheetOpen || state.exportSheet != null || importSheetShown(state.mediaImport)
+    val stickerPictures = remember(imageSource) { StickerPictures(imageSource) }
+    val lookTiles = rememberLookTiles(imageTools)
+    val effectTiles = rememberEffectTiles(imageTools)
+    val transitionTiles = rememberTransitionTiles(imageTools)
+    val panelOpen = state.volumePanel != null || state.audioEffects != null || state.voiceover != null || state.textPanel != null || state.canvasPanel != null || state.overlayPanel != null || state.clipPosition != null || state.greenScreen != null || state.cutOutPanel != null || state.maskPanel != null || state.lookPanel != null || state.effectPanel != null || state.transitionPanel != null || state.speedPanel != null || state.animatePanel != null || state.keyframeBar?.easingOpen == true
+    val sheetOpen = state.sounds.isOpen || state.stickerSheet != null || state.effectsSheet != null || state.looksSheet != null || state.unsavedSheetOpen || state.exportSheet != null || importSheetShown(state.mediaImport)
     ReturnFocus(state.returnFocus, focusTargets)
     // Typing (spec P1-10 → Typing): the field's words live here, so only the field and the stand-in redraw per key.
     val entry = state.textEntry
@@ -291,19 +517,25 @@ fun VideoEditorScreen(
         ) {
             TopBar(state.canvas, state.canvasPanel, state.textEntry != null, focusTargets, onIntent)
             EditorLayout(
-                stage = { PreviewStage(state, onIntent, previewSurface, captionStandIn, captionLayer, typingFrame, { entryField.text.toString() }, focusTargets, freeUpSpaceForSave) },
+                stage = { PreviewStage(state, onIntent, previewSurface, captionStandIn, stickerPictures, captionLayer, typingFrame, { entryField.text.toString() }, focusTargets, freeUpSpaceForSave) },
                 transport = { TransportRow(state, onIntent) },
                 timeline = {
                     Box(Modifier.coveredByModal(panelOpen), propagateMinConstraints = true) {
                         Timeline(
                             state.timeline,
                             state.selectedItemId,
+                            state.keyframeBar,
+                            state.beatBarOpen,
+                            state.selectedBeatUs,
                             state.trimRanges,
                             state.reorder,
                             state.landed,
+                            state.revealed,
                             state.preview,
                             state.thumbnails,
+                            state.waveforms,
                             state.originalAudio,
+                            state.cutOutPercents,
                             focusTargets.addSoundPill,
                             focusTargets.addMediaTile,
                             onIntent,
@@ -312,22 +544,41 @@ fun VideoEditorScreen(
                 },
                 tools = {
                     Box(Modifier.coveredByModal(panelOpen), propagateMinConstraints = true) {
-                        ToolBarRegion(state.clipTools, state.reorder, state.timeline.isEmpty, selectedIsMissing(state), focusTargets, onIntent)
+                        ToolBarRegion(state.clipTools, state.reorder, state.keyframeBar, state.beatBarOpen, state.preview, state.timeline.isEmpty, hasVideoClip(state), selectedIsMissing(state), selectedIsReversed(state), selectedIsFill(state), selectedIsAnimated(state), selectedIsCutOut(state), focusTargets, onIntent)
                     }
                 },
                 panel = {
                     VolumePanel(state.volumePanel, state.originalAudio?.muted == true, onIntent, Modifier.fillMaxSize())
+                    AudioEffectsPanel(state.audioEffects, onIntent, Modifier.fillMaxSize())
+                    VoiceoverPanel(state.voiceover, microphone, onIntent, Modifier.fillMaxSize())
+                    // A keyed item's Position panel reads its place under the playhead, sampled at most ten times a second and only for a keyed item.
+                    val panelPlayhead = rememberSampledPlayhead(state.preview, enabled = selectedIsKeyed(state))
                     val panelCaption = selectedCaption(state)
-                    TextPanels(state.textPanel, panelCaption?.style, panelCaption?.transform, onIntent, Modifier.fillMaxSize())
+                    TextPanels(state.textPanel, panelCaption?.style, panelCaption?.let { caption -> { timeUs: Long -> caption.atTime(timeUs).transform } }, panelPlayhead, panelCaption != null && (panelCaption.keyframes.isNotEmpty() || state.keyframeBar?.itemId == panelCaption.itemId), onIntent, Modifier.fillMaxSize())
+                    EasingPanel(state.keyframeBar, onIntent, Modifier.fillMaxSize())
+                    GreenScreenPanel(state.greenScreen, onIntent, Modifier.fillMaxSize())
+                    CutOutPanel(state.cutOutPanel, onIntent, Modifier.fillMaxSize())
+                    MaskPanel(state.maskPanel, onIntent, Modifier.fillMaxSize())
+                    LookPanel(state.lookPanel, lookTiles, onIntent, Modifier.fillMaxSize())
+                    EffectPanel(state.effectPanel, onIntent, Modifier.fillMaxSize())
+                    TransitionPanel(state.transitionPanel, transitionTiles, onIntent, Modifier.fillMaxSize())
+                    SpeedPanel(state.speedPanel, onIntent, Modifier.fillMaxSize())
+                    AnimatePanel(state.animatePanel, onIntent, Modifier.fillMaxSize())
+                    OverlayPanels(state.overlayPanel, { timeUs -> selectedOverlayTransform(state, timeUs) }, panelPlayhead, onIntent, Modifier.fillMaxSize())
+                    ClipPositionPanel(state.clipPosition, { timeUs -> selectedClipTransform(state, timeUs) }, panelPlayhead, onIntent, Modifier.fillMaxSize())
                     CanvasPanel(state.canvasPanel, state.canvas, backgroundThumbnails, onIntent, Modifier.fillMaxSize())
                 },
-                entryBar = entry?.let { { TextEntryBar(it, entryField, onChanged = { text -> onIntent(VideoEditorIntent.TextEntryChanged(text)) }, onDone = { onIntent(VideoEditorIntent.TextEntryDone) }) } },
+                entryBar = entry?.let { { TextEntryBar(it, entryField, onChanged = { text -> onIntent(VideoEditorIntent.TextEntryChanged(text)) }, onDone = { onIntent(VideoEditorIntent.TextEntryDone) }, onNext = { onIntent(VideoEditorIntent.TextEntryNext) }) } },
                 timelineMinHeight = timelineMinHeight(),
                 // While typing, the layout ends at the keyboard: the entry bar rides on it.
                 modifier = Modifier.weight(1f).then(if (entry != null) Modifier.windowInsetsPadding(WindowInsets.ime) else Modifier),
             )
         }
-        MemeSoundsSheet(state.sounds, onIntent)
+        ClipCropOverlay(state.clipCrop, onIntent, Modifier.fillMaxSize())
+        MemeSoundsSheet(state.sounds, !state.timeline.isEmpty, soundPicker, onIntent)
+        EffectsSheet(state.effectsSheet, effectTiles, onIntent)
+        StickersSheetHost(state.stickerSheet, imageSource, onIntent)
+        LooksSheet(state.looksSheet, captions, onIntent)
         state.mediaImport?.let { EditorImportSheet(it, state.importWording, onIntent, onFreeUpSpace) }
         UnsavedChangesSheet(
             state.unsavedSheetOpen,
@@ -335,7 +586,7 @@ fun VideoEditorScreen(
             onLeave = { onIntent(VideoEditorIntent.LeaveAnyway) },
             onFreeUpSpace = freeUpSpaceForSave.takeIf { state.canFreeUpSpace },
         )
-        ExportSheet(state.exportSheet, state.missingMedia, onIntent, onFreeUpSpace.takeIf { state.canFreeUpSpace })
+        ExportSheet(state.exportSheet, state.watermarkAd, state.missingMedia, hasCutOut, onIntent, onFreeUpSpace.takeIf { state.canFreeUpSpace })
     }
 }
 
@@ -343,6 +594,27 @@ fun VideoEditorScreen(
  * The small pictures of the Canvas panel's Image swatch, and the watch on the background picture's file: when its thumbnail
  * can't be decoded the editor is told once, so the swatch, the panel and a toast say it is missing (spec P2-12 → States).
  */
+// The Effects sheet's tiles, made from a frame of the clip under the playhead (spec P4-06 → The grid); emptied when the sheet closes.
+@Composable
+private fun rememberEffectTiles(imageTools: ImageToolRenderer): EffectTiles {
+    val scope = rememberCoroutineScope()
+    return remember(imageTools) { EffectTiles(imageTools, scope) }
+}
+
+// The Transition panel's 21 tiles, made from the cut's two frames (spec P4-08 → The Transition panel); emptied when the panel closes.
+@Composable
+private fun rememberTransitionTiles(imageTools: ImageToolRenderer): TransitionTiles {
+    val scope = rememberCoroutineScope()
+    return remember(imageTools) { TransitionTiles(imageTools, scope) }
+}
+
+// The Filters panel's 21 tiles, made from a frame of the clip (spec P4-07 → The panel); they live as long as the screen and are emptied when the panel closes.
+@Composable
+private fun rememberLookTiles(imageTools: ImageToolRenderer): FilterThumbnails {
+    val scope = rememberCoroutineScope()
+    return remember(imageTools) { FilterThumbnails(source = null, tools = imageTools, scope = scope) }
+}
+
 @Composable
 private fun rememberBackgroundThumbnails(imageSource: SceneImageSource, background: BackgroundUi?, onIntent: (VideoEditorIntent) -> Unit): SceneThumbnails {
     val scope = rememberCoroutineScope()
@@ -402,12 +674,27 @@ private fun ReturnFocus(returnFocus: ReturnFocus?, focusTargets: EditorFocusTarg
     }
 }
 
+/** The selected caption has an animation: its Animate tool takes the active look (P4-11). */
+private fun selectedIsAnimated(state: VideoEditorUiState): Boolean = state.selectedItemId?.let { state.timeline.item(it)?.textAnimation } != null
+
 /** The selected main clip's file is missing (its thumbnails couldn't find it), so Replace comes first. */
 @Composable
 private fun selectedIsMissing(state: VideoEditorUiState): Boolean {
     val media = state.selectedItemId?.let { state.timeline.item(it)?.media } ?: return false
     return state.thumbnails?.missingSources?.contains(media) == true
 }
+
+/** The selected clip plays backward: the Reverse tool is on (P4-10). */
+private fun selectedIsCutOut(state: VideoEditorUiState): Boolean = state.selectedItemId?.let { state.timeline.item(it)?.cutOut } == true
+
+private fun selectedIsReversed(state: VideoEditorUiState): Boolean = state.selectedItemId?.let { state.timeline.item(it)?.reversed } == true
+
+/** The selected main clip fills the canvas: its Fill or Fit tool then reads Fit (P4-16). */
+private fun selectedIsFill(state: VideoEditorUiState): Boolean = state.mainClips.firstOrNull { it.itemId == state.selectedItemId }?.fit == FrameFit.FILL
+
+/** Whether the main track holds a video clip: the main bar's Speed shows only then (spec P4-09 → Entry and exit). */
+private fun hasVideoClip(state: VideoEditorUiState): Boolean =
+    state.timeline.tracks.firstOrNull { it.kind == TrackKind.MAIN_VIDEO }?.items?.any { !it.isPhoto } == true
 
 /**
  * Close at the start, the ratio pill in the center of the screen (spec P1-11 → The ratio pill) and Export at the end
@@ -520,6 +807,7 @@ private fun PreviewStage(
     onIntent: (VideoEditorIntent) -> Unit,
     previewSurface: @Composable (PreviewSession, Modifier) -> Unit,
     captionStandIn: CaptionStandInSlot,
+    stickerPictures: StickerPictures,
     captionLayer: LayerStageState,
     typingFrame: TypingFrame,
     entryText: () -> String,
@@ -537,19 +825,29 @@ private fun PreviewStage(
         Modifier
     }
     val visibleCaptions = rememberVisibleCaptions(state.captions, state.preview)
+    // A keyed overlay or caption follows its keyframes under the playhead: read in draw and layout lambdas only, never in composition.
+    val playheadState = state.preview?.positionUs?.collectAsState()
+    val playheadUs: () -> Long = remember(playheadState) { { playheadState?.value ?: 0L } }
+    // Overlays left out of the preview are on their lane only: no frame, handle, touch area, node or picture on the stage.
+    val stageOverlays = remember(state.overlays, state.skippedOverlayIds) { state.overlays.filter { it.itemId !in state.skippedOverlayIds }.toImmutableList() }
+    val visibleOverlays = rememberVisibleOverlays(stageOverlays, state.preview, state.thumbnails)
+    val visibleStickers = rememberVisibleStickers(state.stickers, state.preview)
+    // The selected main clip takes the stage's gestures (spec P4-16 D4) while the playhead is inside it: a clip that isn't selected can't be moved by accident.
+    val selectedMainClip = rememberSelectedMainClip(state.mainClips, state.selectedItemId, state.preview)
     // A traversal group, so screen readers reach the save banner before the preview (spec P1-04 → Accessibility).
     // Clipped, so a caption's frame and its TalkBack bounds never draw over the top bar, transport row or entry bar
     // (P1-10 review M1).
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().background(MemixColors.stage).semantics { isTraversalGroup = true }) {
         val frame = rememberCanvasFrame(canvas, constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), typing = state.textEntry != null, captionLayer, typingFrame)
         // With the Canvas panel open, a tap anywhere on the stage plays or pauses, even over a caption (spec P1-11).
-        val gesturesOn = canvas != null && state.textEntry == null && state.stage == StageContent.VIDEO && state.canvasPanel == null
+        // With the Mask panel open, the stage's touches edit the mask, not the clip (spec P4-03b → The mask on the stage).
+        val gesturesOn = canvas != null && state.textEntry == null && state.stage == StageContent.VIDEO && state.canvasPanel == null && state.maskPanel == null
         Box(
             Modifier
                 .matchParentSize()
                 .then(playOnTap)
                 // Inside the stage's tap, so a touch on a caption is the caption's (spec P1-10 → On the preview).
-                .captionGestures(gesturesOn, captionLayer, visibleCaptions, state, onIntent)
+                .stageGestures(gesturesOn, captionLayer, selectedMainClip, visibleOverlays, visibleStickers, visibleCaptions, playheadUs, state, onIntent)
                 .clearAndSetSemantics { contentDescription = previewLabel },
         ) {
             if (canvas != null) {
@@ -568,7 +866,41 @@ private fun PreviewStage(
             }
         }
         if (canvas != null) {
-            FrameEdge({ frame }, visible = state.canvasPanel != null || captionLayer.gesture != null)
+            FrameEdge({ frame }, visible = state.canvasPanel != null || captionLayer.gesture != null || state.maskPanel?.mask != null)
+            // Under the captions, which are in front of every overlay (spec P4-01b → Rendering rules).
+            OverlayLayer(
+                captionLayer,
+                canvas,
+                visibleOverlays.value,
+                stageOverlays,
+                // The overlay's white frame and handle go while the eyedropper is on (spec P4-04 → The selected item on the stage).
+                state.selectedItemId.takeUnless { state.greenScreen?.picking == true },
+                state.overlayStandIn,
+                state.hiddenOverlayId,
+                state.overlayFrames,
+                state.preview,
+                focusTargets.selectedOverlay,
+                interactive = state.canvasPanel == null && state.textEntry == null && state.maskPanel == null,
+                playheadUs = playheadUs,
+                onIntent = onIntent,
+            )
+            // Over the overlays and under the captions (spec P4-12 → The sticker on the timeline).
+            StickerLayer(
+                captionLayer,
+                canvas,
+                visibleStickers.value,
+                state.stickers,
+                state.selectedItemId,
+                state.stickerStandIn,
+                stickerPictures,
+                state.preview,
+                focusTargets.selectedSticker,
+                interactive = state.canvasPanel == null && state.textEntry == null && state.maskPanel == null,
+                playheadUs = playheadUs,
+                onIntent = onIntent,
+            )
+            // Under the overlays and captions in front of it, which take a touch first (spec P4-16 → The selected main clip on the preview).
+            MainClipLayer(captionLayer, canvas, selectedMainClip.value, interactive = state.canvasPanel == null && state.textEntry == null && state.maskPanel == null && state.greenScreen?.picking != true, playheadUs = playheadUs)
             CaptionLayer(
                 captionLayer,
                 canvas,
@@ -581,16 +913,51 @@ private fun PreviewStage(
                 captionStandIn,
                 focusTargets.selectedCaption,
                 interactive = state.canvasPanel == null,
+                playheadUs = playheadUs,
                 onIntent = onIntent,
             )
+            // The eyedropper (spec P4-04 → Pick mode) takes every touch on the preview, over the clips and captions.
+            state.greenScreen?.takeIf { it.picking }?.let { PickLayer(frame, it.colorAt, onIntent) }
+            // The brush (spec P4-13 → Brush tab): while the Brush tab of a ready cut-out is open, one finger paints over the clips and captions.
+            state.cutOutPanel?.takeIf { it.tab == CutOutTab.BRUSH && it.phase == CutOutPhase.Ready }?.let { BrushLayer(frame, it, onIntent) }
+            // The mask's frame and handles, over the clips and captions, only while its panel is open and a shape is picked.
+            state.maskPanel?.let { MaskStage(it, canvas, frame, playheadUs, state.canPlay, onIntent) }
             FrameMessage(state.stage, frame, onRetry = { onIntent(VideoEditorIntent.RetryPreview) })
         }
+        // The Checkerboard view shows this clip alone: a quiet pill at the stage's top says so, above the toasts (spec P4-13 amendments).
+        val alone = state.cutOutPanel?.takeIf { it.phase == CutOutPhase.Ready && it.view == CutOutView.CHECKERBOARD }
+        val pillHeight = with(LocalDensity.current) { MemixTheme.type.label.lineHeight.toDp() } + MemixSpacing.space1 * 2
+        FadingToast(alone) { ViewNote(Modifier.align(Alignment.TopCenter).padding(top = MemixSpacing.space2)) }
         StageMessages(
             state,
             onIntent,
             onFreeUpSpace,
-            Modifier.align(Alignment.TopCenter).semantics { traversalIndex = -1f },
+            Modifier.align(Alignment.TopCenter).padding(top = if (alone != null) pillHeight + MemixSpacing.space2 else 0.dp).semantics { traversalIndex = -1f },
         )
+    }
+}
+
+/** The selected main clip while the playhead is inside it; the stage recomposes only when that changes, not every frame. */
+@Composable
+private fun rememberSelectedMainClip(clips: ImmutableList<MainClipUi>, selectedItemId: String?, preview: EditorPreview?): State<MainClipUi?> {
+    val position = preview?.positionUs?.collectAsState()
+    return remember(clips, selectedItemId, position) {
+        derivedStateOf {
+            val clip = clips.firstOrNull { it.itemId == selectedItemId } ?: return@derivedStateOf null
+            clip.takeIf { it.isShownAt(position?.value ?: 0L) }
+        }
+    }
+}
+
+/** The stickers shown at the preview's time, back to front; the stage recomposes only when that set changes, not every frame. */
+@Composable
+private fun rememberVisibleStickers(stickers: ImmutableList<StickerUi>, preview: EditorPreview?): State<List<StickerUi>> {
+    val position = preview?.positionUs?.collectAsState()
+    return remember(stickers, position) {
+        derivedStateOf {
+            val timeUs = position?.value ?: 0L
+            stickers.filter { it.isShownAt(timeUs) }
+        }
     }
 }
 
@@ -602,6 +969,22 @@ private fun rememberVisibleCaptions(captions: ImmutableList<CaptionUi>, preview:
         derivedStateOf {
             val timeUs = position?.value ?: 0L
             captions.filter { it.isShownAt(timeUs) }
+        }
+    }
+}
+
+/**
+ * The overlays shown at the preview's time, back to front, without those whose file is missing (they aren't drawn, so nothing
+ * on the stage stands for them); the stage recomposes only when that set changes, not every frame.
+ */
+@Composable
+private fun rememberVisibleOverlays(overlays: ImmutableList<OverlayUi>, preview: EditorPreview?, thumbnails: TimelineThumbnails?): State<List<OverlayUi>> {
+    val position = preview?.positionUs?.collectAsState()
+    return remember(overlays, position, thumbnails) {
+        derivedStateOf {
+            val timeUs = position?.value ?: 0L
+            val missing = thumbnails?.missingSources.orEmpty()
+            overlays.filter { it.isShownAt(timeUs) && it.media !in missing }
         }
     }
 }
@@ -632,10 +1015,14 @@ private fun rememberCanvasFrame(
     return frame
 }
 
-private fun Modifier.captionGestures(
+private fun Modifier.stageGestures(
     enabled: Boolean,
     layer: LayerStageState,
-    visible: State<List<CaptionUi>>,
+    mainClip: State<MainClipUi?>,
+    overlays: State<List<OverlayUi>>,
+    stickers: State<List<StickerUi>>,
+    captions: State<List<CaptionUi>>,
+    playheadUs: () -> Long,
     state: VideoEditorUiState,
     onIntent: (VideoEditorIntent) -> Unit,
 ): Modifier = composed {
@@ -643,27 +1030,81 @@ private fun Modifier.captionGestures(
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val sizes = remember(density) {
-        with(density) { LayerTouchSizes(MemixSize.touchTarget.toPx(), MemixSpacing.space1.toPx(), MemixSpacing.space2.toPx()) }
+        with(density) { LayerTouchSizes(MemixSize.touchTarget.toPx(), MemixSpacing.space1.toPx(), MemixSpacing.space2.toPx(), MemixSize.canvasHandleSize.toPx() / 2) }
     }
     val selected by rememberUpdatedState(state.selectedItemId)
     val canvasWidth by rememberUpdatedState(state.canvas?.widthPx ?: 0)
     val currentOnIntent by rememberUpdatedState(onIntent)
     val currentHaptics by rememberUpdatedState(haptics)
-    val events = remember { CaptionGestureEvents { currentOnIntent(it) } }
+    // The visible lists are derived states that are made again with every project change, so the gesture reads them through these holders: a
+    // pointerInput block started once would keep the first ones (a new overlay would not be hit).
+    val currentMainClip by rememberUpdatedState(mainClip)
+    val currentOverlays by rememberUpdatedState(overlays)
+    val currentStickers by rememberUpdatedState(stickers)
+    val currentCaptions by rememberUpdatedState(captions)
+    val currentPlayheadUs by rememberUpdatedState(playheadUs)
+    val isOverlay = { layerId: String -> currentOverlays.value.any { it.itemId == layerId } }
+    val isSticker = { layerId: String -> currentStickers.value.any { it.itemId == layerId } }
+    val isMainClip = { layerId: String -> currentMainClip.value?.itemId == layerId }
+    val events = remember { StageGestureEvents(isOverlay, isSticker, isMainClip) { currentOnIntent(it) } }
     pointerInput(layer, sizes) {
-        detectLayerGestures(layer, { visible.value }, { selected }, { canvasWidth }, sizes, { currentHaptics }, events)
+        // Back to front: the overlays, then the captions in front of them, so a touch finds a caption first (spec P4-01b → Gestures).
+        detectLayerGestures(layer, { currentTargets(currentMainClip.value, currentOverlays.value, currentStickers.value, currentCaptions.value, currentPlayheadUs()) }, { selected }, { canvasWidth }, sizes, { currentHaptics }, events)
     }
 }
 
-/** The stage's gestures as the video editor's caption intents. */
-private class CaptionGestureEvents(private val onIntent: (VideoEditorIntent) -> Unit) : LayerGestureEvents {
-    override fun onTap(layerId: String) = onIntent(VideoEditorIntent.CaptionTapped(layerId))
+// Back to front, each as it looks under the playhead, so a gesture starts from where a keyed item is drawn.
+private fun currentTargets(mainClip: MainClipUi?, overlays: List<OverlayUi>, stickers: List<StickerUi>, captions: List<CaptionUi>, timeUs: Long): List<GestureTarget> {
+    val targets = ArrayList<GestureTarget>(overlays.size + stickers.size + captions.size + 1)
+    // Behind everything: a touch finds a caption or an overlay first, then the selected main clip (spec P4-16 → Gestures).
+    if (mainClip != null) targets += mainClip.atTime(timeUs)
+    for (overlay in overlays) targets += overlay.atTime(timeUs)
+    for (sticker in stickers) targets += sticker.atTime(timeUs)
+    for (caption in captions) targets += caption.atTime(timeUs)
+    return targets
+}
 
-    override fun onStarted(layerId: String) = onIntent(VideoEditorIntent.CaptionGestureStarted(layerId))
+/** The stage's gestures as the video editor's intents for captions and overlays; [isOverlay] says which a layer id is. */
+private class StageGestureEvents(
+    private val isOverlay: (String) -> Boolean,
+    private val isSticker: (String) -> Boolean,
+    private val isMainClip: (String) -> Boolean,
+    private val onIntent: (VideoEditorIntent) -> Unit,
+) : LayerGestureEvents {
+    // A tap on the selected main clip is a tap on the stage: it plays or pauses.
+    override fun onTap(layerId: String) = onIntent(
+        when {
+            isMainClip(layerId) -> VideoEditorIntent.ClipTapped
+            isOverlay(layerId) -> VideoEditorIntent.OverlayTapped(layerId)
+            isSticker(layerId) -> VideoEditorIntent.StickerTapped(layerId)
+            else -> VideoEditorIntent.CaptionTapped(layerId)
+        },
+    )
 
-    override fun onEnded(layerId: String, transform: Transform) = onIntent(VideoEditorIntent.CaptionGestureEnded(layerId, transform))
+    override fun onStarted(layerId: String) = onIntent(
+        when {
+            isMainClip(layerId) -> VideoEditorIntent.ClipGestureStarted(layerId)
+            isOverlay(layerId) -> VideoEditorIntent.OverlayGestureStarted(layerId)
+            isSticker(layerId) -> VideoEditorIntent.StickerGestureStarted(layerId)
+            else -> VideoEditorIntent.CaptionGestureStarted(layerId)
+        },
+    )
 
-    // Captions in a video are never locked.
+    // Only a main clip is drawn live by the preview while the fingers move; overlays and captions have the editor's stand-ins.
+    override fun onMoved(layerId: String, transform: Transform) {
+        if (isMainClip(layerId)) onIntent(VideoEditorIntent.ClipGestureMoved(layerId, transform))
+    }
+
+    override fun onEnded(layerId: String, transform: Transform) = onIntent(
+        when {
+            isMainClip(layerId) -> VideoEditorIntent.ClipGestureEnded(layerId, transform)
+            isOverlay(layerId) -> VideoEditorIntent.OverlayGestureEnded(layerId, transform)
+            isSticker(layerId) -> VideoEditorIntent.StickerGestureEnded(layerId, transform)
+            else -> VideoEditorIntent.CaptionGestureEnded(layerId, transform)
+        },
+    )
+
+    // Nothing in a video is locked.
     override fun onLockedTouch(layerId: String) = Unit
 }
 
@@ -681,9 +1122,47 @@ private fun CancelCaptionGestureOnBack(layer: LayerStageState, onIntent: (VideoE
         onBackCompleted = {
             layer.gesture?.cancelled = true
             layer.gesture = null
-            onIntent(VideoEditorIntent.CaptionGestureCancelled)
+            onIntent(VideoEditorIntent.StageGestureCancelled)
         },
     )
+}
+
+/** The preview's position, refreshed at most ten times a second while [enabled]; for panels that show a keyed item's values under the playhead. */
+@OptIn(FlowPreview::class)
+@Composable
+private fun rememberSampledPlayhead(preview: EditorPreview?, enabled: Boolean): State<Long> {
+    val sampled = remember(preview) { mutableLongStateOf(preview?.positionUs?.value ?: 0L) }
+    LaunchedEffect(preview, enabled) {
+        if (!enabled || preview == null) return@LaunchedEffect
+        sampled.longValue = preview.positionUs.value
+        preview.positionUs.sample(PANEL_REFRESH).collect { sampled.longValue = it }
+    }
+    return sampled
+}
+
+private val PANEL_REFRESH = 100.milliseconds
+
+/** The selected overlay's place as the Position panel shows it: a held arrow's or a commit's stand-in while one is on its way. */
+private fun selectedIsKeyed(state: VideoEditorUiState): Boolean {
+    val itemId = state.selectedItemId ?: return false
+    if (state.keyframeBar?.itemId == itemId) return true
+    return state.overlays.firstOrNull { it.itemId == itemId }?.keyframes?.isNotEmpty() == true ||
+        state.stickers.firstOrNull { it.itemId == itemId }?.keyframes?.isNotEmpty() == true ||
+        state.mainClips.firstOrNull { it.itemId == itemId }?.keyframes?.isNotEmpty() == true ||
+        state.captions.firstOrNull { it.itemId == itemId }?.keyframes?.isNotEmpty() == true
+}
+
+/** The selected main clip's framing as its Position panel shows it, from its keyframes at [playheadUs] when it has them. */
+private fun selectedClipTransform(state: VideoEditorUiState, playheadUs: Long): Transform? {
+    val itemId = state.clipPosition?.itemId ?: return null
+    return state.mainClips.firstOrNull { it.itemId == itemId }?.atTime(playheadUs)?.transform
+}
+
+private fun selectedOverlayTransform(state: VideoEditorUiState, playheadUs: Long): Transform? {
+    val itemId = state.selectedItemId ?: return null
+    state.stickerStandIn?.takeIf { it.itemId == itemId }?.let { return it.transform }
+    state.stickers.firstOrNull { it.itemId == itemId }?.let { return it.atTime(playheadUs).transform }
+    return state.overlayStandIn?.takeIf { it.itemId == itemId }?.transform ?: state.overlays.firstOrNull { it.itemId == itemId }?.atTime(playheadUs)?.transform
 }
 
 /** The selected caption as its panels show it: the stand-in's values while a hold or a commit is on its way. */
@@ -768,20 +1247,55 @@ private fun StageMessages(
                     onDismiss = { onIntent(VideoEditorIntent.DismissSaveBanner) },
                 )
             }
-            FadingToast(shownToast) { shown -> Toast(toastText(shown.message)) }
+            val freeUpLabel = stringResource(UiRes.string.import_free_up_space)
+            FadingToast(shownToast) { shown ->
+                // A full phone offers the way out right on the toast (spec P4-13 amendments: Free up space), where the phone has a storage screen to open.
+                val freeUp = ToastAction(freeUpLabel) { onFreeUpSpace() }.takeIf { state.canFreeUpSpace && (shown.message as? ToastMessage.Explain)?.explanation == Explanation.CUTOUT_SPACE }
+                Toast(toastText(shown.message), Modifier.spokenAs(spokenText(shown.message)), action = freeUp)
+            }
             FadingToast((noteShown && shownToast == null).takeIf { it }) {
                 Toast(
                     stringResource(Res.string.make_video_note),
                     action = ToastAction(stringResource(Res.string.make_video_note_ok)) { onIntent(VideoEditorIntent.DismissVideoMemeNote) },
                 )
             }
+            // The Green screen panel's own line (spec P4-04 → States): how to pick, a miss, or "nothing to remove"; the one stage slot, under any toast.
+            FadingToast(state.greenScreen?.hint?.takeIf { banner == null && shownToast == null }) { hint -> Toast(greenScreenHintText(hint)) }
             FadingToast(if (updatingShown) PreviewUpdating else null) { Toast(stringResource(Res.string.editor_preview_updating), announce = false) }
+            // "Reversing 40%" (spec P4-10 → Preparing the reversed picture): after a second, in the same one slot, under every other message; its percent is announced by the
+            // spoken-only toasts every 25%, so the line itself is silent.
+            val reversing = state.reversePercent
+            var lastPercent by remember { mutableIntStateOf(0) }
+            if (reversing != null) lastPercent = reversing
+            FadingToast(if (reversing != null && banner == null && shownToast == null && !updatingShown) ReversingStatus else null) { Toast(stringResource(Res.string.reverse_preparing, lastPercent), announce = false) }
+            // "Removing background 40%" (spec P4-13 → Status in the stage's one slot): after a second of work, only while the panel is closed, under the Reverse line; spoken every quarter by the editor.
+            val removing = state.cutOutPercent
+            var lastRemovedPercent by remember { mutableIntStateOf(0) }
+            if (removing != null) lastRemovedPercent = removing
+            val slotFree = banner == null && shownToast == null && !updatingShown && reversing == null
+            FadingToast(if (removing != null && state.cutOutPanel == null && slotFree) CutOutStatus else null) { Toast(stringResource(Res.string.cutout_video_working, lastRemovedPercent), announce = false) }
         }
         // A new node per toast, so the same text twice ("Undo: Trim") is announced twice.
         if (toast != null && toast.isSpokenOnly) key(toast.id) { SpokenOnly(toastText(toast.message)) }
         SavedAgainAnnouncement(state.savedAgainCount)
     }
 }
+
+@Composable
+private fun maskStepText(message: ToastMessage.MaskStepped): String = when (message.reading) {
+    MaskReading.WIDTH -> stringResource(Res.string.a11y_mask_width, message.value)
+    MaskReading.HEIGHT -> stringResource(Res.string.a11y_mask_height, message.value)
+    MaskReading.ROTATION -> stringResource(Res.string.a11y_mask_rotation, message.value)
+}
+
+@Composable
+private fun greenScreenHintText(hint: GreenScreenHint): String = stringResource(
+    when (hint) {
+        GreenScreenHint.PICK -> Res.string.green_screen_pick_hint
+        GreenScreenHint.PICK_MISS -> Res.string.green_screen_pick_miss
+        GreenScreenHint.NOTHING -> Res.string.green_screen_nothing
+    },
+)
 
 /** The note stays [VIDEO_MEME_NOTE_MILLIS], or longer when the user's "Time to take action" setting asks for it (the Got it button ends it sooner). */
 @Composable
@@ -796,6 +1310,9 @@ private fun VideoMemeNoteTimer(shown: Boolean, onTimedOut: () -> Unit) {
 
 private const val VIDEO_MEME_NOTE_MILLIS = 8_000L
 
+/** A transition shortened or removed by another edit says so for three seconds (spec P4-08 → States). */
+private const val TRANSITION_TOAST_MILLIS = 3_000L
+
 /**
  * Hides [toast] after its time: 2 s for what happened, 4 s for an explanation, or longer when the user's "Time to
  * take action" setting asks for it. It runs even while the save banner hides the toast.
@@ -805,33 +1322,85 @@ private fun ToastTimer(toast: EditorToast, onTimedOut: (id: Long) -> Unit) {
     val accessibilityManager = LocalAccessibilityManager.current
     LaunchedEffect(toast.id) {
         val baseMillis = when (toast.message) {
-            is ToastMessage.Undone, is ToastMessage.Redone, is ToastMessage.Edited, is ToastMessage.ReorderPosition, is ToastMessage.SoundAdded,
-            is ToastMessage.MediaAdded, is ToastMessage.TextAdded, is ToastMessage.TextTransformed, is ToastMessage.TextPositioned,
+            is ToastMessage.Undone, is ToastMessage.Redone, is ToastMessage.Edited, ToastMessage.FreezeAdded, ToastMessage.ReverseReady, is ToastMessage.ReverseProgress, ToastMessage.CutOutReady, is ToastMessage.CutOutProgress, is ToastMessage.ReorderPosition, is ToastMessage.SoundAdded, is ToastMessage.SoundZoomAdded, ToastMessage.QuickCaptionAdded, is ToastMessage.BeatAdded, is ToastMessage.BeatsAdded,
+            is ToastMessage.MediaAdded, ToastMessage.OverlayAdded, ToastMessage.EffectAdded, ToastMessage.LookApplied, is ToastMessage.OverlayOpacity, is ToastMessage.OverlayLayer, ToastMessage.NothingToReset, ToastMessage.CropApplied, ToastMessage.AudioEffectsReset, is ToastMessage.VoiceoverAdded, is ToastMessage.TextAdded, is ToastMessage.StickerAdded, is ToastMessage.TextTransformed, is ToastMessage.TextPositioned, is ToastMessage.MaskStepped, is ToastMessage.KeyframeAdded, is ToastMessage.KeyframePicked, ToastMessage.GreenScreenPicked, ToastMessage.KeyframeRemoved, is ToastMessage.EasingChanged,
             -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.RatioStepped, ToastMessage.ExportStopped, ToastMessage.BackgroundImageSet, ToastMessage.BackgroundImageRemoved -> WHAT_HAPPENED_TOAST_MILLIS
+            is ToastMessage.TransitionSettled -> TRANSITION_TOAST_MILLIS
             is ToastMessage.ExportFrameRateLowered, is ToastMessage.ExportResolutionLowered, is ToastMessage.ExportCantDo,
             is ToastMessage.ExportShapeCantDo,
             -> EXPLANATION_TOAST_MILLIS
             // An unexpected move, so it stays as long as an explanation.
-            ToastMessage.MissingMedia, is ToastMessage.Explain, is ToastMessage.ReplaceTooShort, ToastMessage.LayersMoved, is ToastMessage.BackgroundMissing -> EXPLANATION_TOAST_MILLIS
+            ToastMessage.KeyframesOn, ToastMessage.MissingMedia, ToastMessage.MissingOverlay, ToastMessage.OverlaysSkipped, is ToastMessage.Explain, is ToastMessage.ReplaceTooShort, ToastMessage.CutOutMainHint, ToastMessage.CutOutRedo, ToastMessage.LayersMoved, ToastMessage.SoundMovedLane, ToastMessage.SpeedMovedLane, is ToastMessage.SoundPastEnd, is ToastMessage.BackgroundMissing -> EXPLANATION_TOAST_MILLIS
         }
         delay(recommendedTimeoutMillis(accessibilityManager, baseMillis))
         onTimedOut(toast.id)
     }
 }
 
+// What a screen reader hears when it differs from the words on the toast: the landing before the trim-or-move advice.
+@Composable
+private fun spokenText(message: ToastMessage): String? = when (message) {
+    is ToastMessage.SoundPastEnd -> soundAddedText(message.title, message.atUs) + " " + stringResource(Res.string.picker_overhang_toast)
+    else -> null
+}
+
+// "{name} added at {time}", or without the name when the sound has none (a sound the catalog copy doesn't know).
+@Composable
+private fun soundAddedText(title: LocalizedText?, atUs: Long): String {
+    val name = title?.inLanguage(appLanguageCode()).orEmpty()
+    return if (name.isBlank()) stringResource(Res.string.a11y_sound_added_unnamed, spokenTime(atUs))
+    else stringResource(Res.string.a11y_sound_added, name, spokenTime(atUs))
+}
+
+@Composable
+private fun soundZoomAddedText(title: LocalizedText?, atUs: Long): String {
+    val name = title?.inLanguage(appLanguageCode()).orEmpty()
+    return if (name.isBlank()) stringResource(Res.string.a11y_sound_zoom_added_unnamed, spokenTime(atUs))
+    else stringResource(Res.string.a11y_sound_zoom_added, name, spokenTime(atUs))
+}
+
+private fun Modifier.spokenAs(text: String?): Modifier = if (text == null) this else semantics { contentDescription = text }
+
 @Composable
 private fun toastText(message: ToastMessage): String = when (message) {
+    ToastMessage.FreezeAdded -> stringResource(Res.string.a11y_freeze_added)
+    ToastMessage.ReverseReady -> stringResource(Res.string.a11y_reverse_ready)
+    ToastMessage.CutOutReady -> stringResource(Res.string.a11y_cutout_video_ready)
+    is ToastMessage.CutOutProgress -> stringResource(Res.string.cutout_video_working, message.percent)
+    ToastMessage.CutOutMainHint -> stringResource(Res.string.cutout_video_main_hint)
+    ToastMessage.CutOutRedo -> stringResource(Res.string.cutout_video_redo)
+    is ToastMessage.ReverseProgress -> stringResource(Res.string.reverse_preparing, message.percent)
     is ToastMessage.Undone -> stringResource(UiRes.string.editor_undo_toast, editName(message.edit))
     is ToastMessage.Redone -> stringResource(UiRes.string.editor_redo_toast, editName(message.edit))
     ToastMessage.MissingMedia -> stringResource(Res.string.editor_missing_media)
+    ToastMessage.MissingOverlay -> stringResource(Res.string.editor_missing_overlay)
+    ToastMessage.OverlaysSkipped -> stringResource(Res.string.overlay_skipped_toast)
+    ToastMessage.OverlayAdded -> stringResource(Res.string.a11y_overlay_added)
+    ToastMessage.EffectAdded -> stringResource(Res.string.a11y_effect_added)
+    ToastMessage.LookApplied -> stringResource(Res.string.a11y_look_applied)
+    is ToastMessage.OverlayOpacity -> stringResource(Res.string.a11y_overlay_opacity, message.percent)
+    is ToastMessage.OverlayLayer -> stringResource(UiRes.string.a11y_layer_order, message.layer, message.count)
     is ToastMessage.Explain -> explanationText(message.explanation)
+    is ToastMessage.TransitionSettled -> stringResource(if (message.removed) Res.string.transition_removed_toast else Res.string.transition_shortened_toast)
+    is ToastMessage.KeyframeAdded -> stringResource(Res.string.keyframe_added, formatTimecode(message.atUs))
+    ToastMessage.KeyframesOn -> stringResource(Res.string.keyframe_on)
+    ToastMessage.KeyframeRemoved -> stringResource(Res.string.a11y_keyframe_removed)
+    ToastMessage.GreenScreenPicked -> stringResource(Res.string.a11y_green_screen_picked)
+    is ToastMessage.MaskStepped -> maskStepText(message)
+    is ToastMessage.KeyframePicked -> stringResource(Res.string.a11y_keyframe_node, message.position, message.count, spokenTime(message.atUs), stringResource(easingNameOf(message.easing)))
+    is ToastMessage.EasingChanged -> stringResource(easingNameOf(message.easing))
     is ToastMessage.Edited -> stringResource(UiRes.string.a11y_edit_on_item, editName(message.edit), spokenName(message.item))
     is ToastMessage.ReorderPosition -> stringResource(Res.string.a11y_reorder_position, message.position, message.count)
-    is ToastMessage.SoundAdded ->
-        stringResource(Res.string.a11y_sound_added, message.title.inLanguage(LocalLocale.current.language), spokenTime(message.atUs))
+    is ToastMessage.SoundAdded -> soundAddedText(message.title, message.atUs)
+    is ToastMessage.SoundZoomAdded -> soundZoomAddedText(message.title, message.atUs)
     is ToastMessage.MediaAdded -> pluralStringResource(Res.plurals.a11y_media_added, message.count, message.count)
+    is ToastMessage.VoiceoverAdded -> stringResource(Res.string.a11y_voiceover_added, spokenTime(message.atUs), spokenTime(message.lengthUs))
     is ToastMessage.TextAdded -> stringResource(Res.string.a11y_text_added, spokenTime(message.atUs))
+    ToastMessage.QuickCaptionAdded -> stringResource(Res.string.a11y_quick_caption_added)
+    is ToastMessage.BeatAdded -> stringResource(Res.string.a11y_beat_added_at, spokenTime(message.atUs))
+    is ToastMessage.BeatsAdded -> pluralStringResource(Res.plurals.a11y_beats_added, message.count, message.count)
+    is ToastMessage.StickerAdded -> stringResource(Res.string.a11y_sticker_added_at, spokenTime(message.atUs))
     is ToastMessage.TextPositioned -> stringResource(UiRes.string.a11y_text_position, message.acrossPercent, message.downPercent)
     is ToastMessage.TextTransformed -> stringResource(
         UiRes.string.a11y_text_transformed,
@@ -841,6 +1410,12 @@ private fun toastText(message: ToastMessage): String = when (message) {
     // The timecode is never translated (spec P1-06 → Copy).
     is ToastMessage.ReplaceTooShort -> stringResource(Res.string.explain_replace_too_short, formatTimecode(message.clipLengthUs))
     ToastMessage.LayersMoved -> stringResource(Res.string.canvas_layers_moved)
+    is ToastMessage.SoundPastEnd -> stringResource(Res.string.picker_overhang_toast)
+    ToastMessage.SoundMovedLane -> stringResource(Res.string.fx_moved_lane_toast)
+    ToastMessage.SpeedMovedLane -> stringResource(Res.string.speed_moved_lane_toast)
+    ToastMessage.NothingToReset -> stringResource(Res.string.fx_nothing_to_reset)
+    ToastMessage.CropApplied -> stringResource(Res.string.a11y_crop_applied)
+    ToastMessage.AudioEffectsReset -> stringResource(Res.string.a11y_audio_effects_reset)
     is ToastMessage.BackgroundMissing -> stringResource(UiRes.string.canvas_image_missing_toast, message.ratioLabel)
     ToastMessage.BackgroundImageSet -> stringResource(UiRes.string.a11y_canvas_image_set)
     ToastMessage.BackgroundImageRemoved -> stringResource(UiRes.string.a11y_canvas_image_removed)
@@ -866,12 +1441,28 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.REORDER -> UiRes.string.edit_reorder
         VideoEdit.MOVE -> Res.string.edit_move
         VideoEdit.VOLUME -> Res.string.edit_volume
+        VideoEdit.FADE_IN -> Res.string.fx_fade_in
+        VideoEdit.FADE_OUT -> Res.string.fx_fade_out
+        VideoEdit.PITCH -> Res.string.fx_pitch
+        VideoEdit.SPEED -> Res.string.fx_speed
+        VideoEdit.BASS -> Res.string.fx_bass
+        VideoEdit.DISTORTION -> Res.string.fx_distortion
+        VideoEdit.ECHO -> Res.string.fx_echo
+        VideoEdit.ECHO_LENGTH -> Res.string.edit_fx_echo_length
+        VideoEdit.VOICE -> Res.string.edit_fx_voice
+        VideoEdit.RESET_EFFECTS -> Res.string.edit_fx_reset
         VideoEdit.ADD_SOUND -> Res.string.edit_add_sound
+        VideoEdit.ADD_SOUND_ZOOM -> Res.string.edit_sound_zoom
+        VideoEdit.QUICK_CAPTION -> Res.string.edit_quick_caption
+        VideoEdit.BEAT_MARKERS -> Res.string.edit_beat_markers
+        VideoEdit.BEAT_REMOVE -> Res.string.edit_beat_remove
+        VideoEdit.BEAT_CLEAR -> Res.string.edit_beat_clear
         VideoEdit.ADD_MEDIA -> Res.string.edit_add_media
         VideoEdit.REPLACE -> Res.string.edit_replace
         VideoEdit.MUTE_ORIGINAL -> Res.string.edit_mute_original
         VideoEdit.UNMUTE_ORIGINAL -> Res.string.edit_unmute_original
         VideoEdit.DETACH_AUDIO -> Res.string.edit_detach_audio
+        VideoEdit.VOICEOVER -> Res.string.edit_voiceover
         VideoEdit.ADD_TEXT -> UiRes.string.edit_add_text
         VideoEdit.EDIT_TEXT -> UiRes.string.edit_edit_text
         VideoEdit.TEXT_FONT -> UiRes.string.edit_text_font
@@ -881,6 +1472,56 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.TEXT_BOX -> UiRes.string.edit_text_box
         VideoEdit.POSITION_TEXT -> Res.string.edit_move_text
         VideoEdit.TRANSFORM_TEXT -> Res.string.edit_transform_text
+        VideoEdit.ADD_OVERLAY -> Res.string.edit_add_overlay
+        VideoEdit.TRANSFORM_OVERLAY, VideoEdit.POSITION_OVERLAY -> UiRes.string.edit_transform_layer
+        VideoEdit.OVERLAY_OPACITY -> UiRes.string.edit_layer_opacity
+        VideoEdit.OVERLAY_ORDER -> Res.string.edit_overlay_order
+        VideoEdit.ADD_STICKER -> Res.string.edit_add_sticker
+        VideoEdit.REPLACE_STICKER -> Res.string.edit_replace_sticker
+        VideoEdit.POSITION_STICKER -> Res.string.edit_position_sticker
+        VideoEdit.TRANSFORM_STICKER -> Res.string.edit_transform_sticker
+        VideoEdit.STICKER_OPACITY -> UiRes.string.edit_layer_opacity
+        VideoEdit.CLIP_CUTOUT -> Res.string.edit_remove_bg_video
+        VideoEdit.CLIP_CUTOUT_OFF -> Res.string.edit_remove_cutout
+        VideoEdit.CLIP_CUTOUT_EDGES -> Res.string.edit_cutout_edges
+        VideoEdit.CLIP_CUTOUT_BRUSH -> Res.string.edit_cutout_brush
+        VideoEdit.GREEN_SCREEN -> Res.string.tool_green_screen
+        VideoEdit.GREEN_SCREEN_OFF -> Res.string.edit_green_screen_off
+        VideoEdit.MASK, VideoEdit.MASK_ADJUST -> Res.string.tool_mask
+        VideoEdit.FILTER -> UiRes.string.edit_filter
+        VideoEdit.FILTER_ALL -> Res.string.edit_filter_all
+        VideoEdit.ADJUST_BRIGHTNESS, VideoEdit.ADJUST_CONTRAST, VideoEdit.ADJUST_SATURATION, VideoEdit.ADJUST_WARMTH, VideoEdit.ADJUST_SHARPEN, VideoEdit.ADJUST_VIGNETTE -> UiRes.string.edit_adjust
+        VideoEdit.RESET_LOOK -> UiRes.string.edit_photo_reset
+        VideoEdit.MASK_POSITION -> Res.string.edit_mask_position
+        VideoEdit.EFFECT_ADD -> Res.string.edit_effect_add
+        VideoEdit.EFFECT_CHANGE -> Res.string.effects_change_title
+        VideoEdit.EFFECT_INTENSITY -> Res.string.tool_intensity
+        VideoEdit.EFFECT_MOVE -> Res.string.edit_effect_move
+        VideoEdit.EFFECT_DELETE -> Res.string.edit_effect_delete
+        VideoEdit.KEYFRAME_ADD -> Res.string.keyframe_add
+        VideoEdit.KEYFRAME_REMOVE -> Res.string.keyframe_remove
+        VideoEdit.KEYFRAME_MOVE -> Res.string.edit_keyframe_move
+        VideoEdit.KEYFRAME_EASING -> Res.string.keyframe_easing
+        VideoEdit.KEYFRAME_CLEAR -> Res.string.edit_keyframe_clear
+        VideoEdit.TEXT_LOOK -> Res.string.edit_look
+        VideoEdit.TEXT_ANIMATION -> Res.string.edit_text_animation
+        VideoEdit.TEXT_ANIMATION_LENGTH -> Res.string.edit_animation_length
+        VideoEdit.TEXT_ANIMATION_SPEED -> Res.string.edit_animation_speed
+        VideoEdit.TEXT_ANIMATION_CLEAR -> Res.string.edit_animation_clear
+        VideoEdit.TRANSITION -> Res.string.tool_transition
+        VideoEdit.TRANSITION_DURATION -> Res.string.edit_transition_duration
+        VideoEdit.TRANSITION_REMOVE -> Res.string.edit_transition_remove
+        VideoEdit.CLIP_SPEED -> Res.string.edit_speed
+        VideoEdit.CLIP_SPEED_SOUND -> Res.string.edit_speed_sound
+        VideoEdit.CLIP_SPEED_RESET -> Res.string.edit_speed_reset
+        VideoEdit.CLIP_SPEED_CURVE -> Res.string.edit_speed_curve
+        VideoEdit.CLIP_REVERSE -> Res.string.edit_reverse
+        VideoEdit.FREEZE_FRAME -> Res.string.edit_freeze_frame
+        VideoEdit.CROP -> UiRes.string.edit_crop
+        VideoEdit.CLIP_FILL -> Res.string.edit_canvas_fill
+        VideoEdit.CLIP_FIT -> Res.string.edit_canvas_fit
+        VideoEdit.CLIP_TRANSFORM, VideoEdit.CLIP_POSITION -> UiRes.string.edit_transform_layer
+        VideoEdit.CLIP_RESET_POSITION -> Res.string.edit_reset_position
         VideoEdit.CANVAS_RATIO -> UiRes.string.edit_canvas_ratio
         VideoEdit.CANVAS_FIT -> Res.string.edit_canvas_fit
         VideoEdit.CANVAS_FILL -> Res.string.edit_canvas_fill
@@ -889,31 +1530,97 @@ private fun editName(edit: VideoEdit): String = stringResource(
 )
 
 @Composable
-private fun explanationText(explanation: Explanation): String = stringResource(
+private fun explanationText(explanation: Explanation): String {
+    // The one explanation that names a number: the 60 seconds of source Remove BG works on.
+    if (explanation == Explanation.BEAT_MAX) return stringResource(Res.string.explain_beat_max, MemeShortcutCatalog.BEAT_MARKERS_MAX)
+    if (explanation == Explanation.CUTOUT_LONG) return stringResource(Res.string.explain_cutout_video_long, CutOutVideoCatalog.MAX_SOURCE_SECONDS)
+    return stringResource(explanationResource(explanation))
+}
+
+private fun explanationResource(explanation: Explanation): StringResource =
     when (explanation) {
+        Explanation.CUTOUT_LONG -> Res.string.explain_cutout_video_long
+        Explanation.CUTOUT_SPACE -> Res.string.explain_cutout_video_space
+        Explanation.CUTOUT_BRUSH_FULL -> Res.string.cutout_video_full
+        Explanation.EXPORT_CUTOUT_BUSY -> Res.string.explain_export_cutout_busy
         Explanation.SPLIT_OUTSIDE -> Res.string.explain_split
+        Explanation.STICKER_ANIMATED_MAX -> Res.string.explain_sticker_animated_max
+        Explanation.KEYFRAME_MAX -> Res.string.explain_keyframe_max
+        Explanation.KEYFRAME_OUTSIDE -> Res.string.explain_keyframe_outside
+        Explanation.KEYFRAME_NONE_PREVIOUS -> Res.string.explain_keyframe_none_prev
+        Explanation.KEYFRAME_NONE_NEXT -> Res.string.explain_keyframe_none_next
+        Explanation.EASING_NONE -> Res.string.explain_easing_none
+        Explanation.EASING_LAST -> Res.string.explain_easing_last
+        Explanation.KEYFRAME_MOVE_NONE -> Res.string.explain_keyframe_move_none
+        Explanation.KEYFRAME_MOVE_BLOCKED -> Res.string.explain_keyframe_move_blocked
         Explanation.LAST_CLIP -> Res.string.explain_last_clip
         Explanation.REORDER_ONE_CLIP -> Res.string.explain_reorder_one
         Explanation.ALREADY_FIRST -> Res.string.explain_reorder_first
         Explanation.ALREADY_LAST -> Res.string.explain_reorder_last
         Explanation.SOUND_UNREADABLE -> Res.string.explain_sound_unreadable
+        Explanation.SOUND_NO_SPACE -> UiRes.string.sound_dl_storage_toast
+        Explanation.SOUND_MISSING -> Res.string.use_sound_missing_toast
+        Explanation.TEMPLATE_HINT -> Res.string.templates_editor_hint
         Explanation.REPLACE_DETACHED -> Res.string.explain_replace_detached
         Explanation.NO_SOUND -> Res.string.explain_no_sound
+        Explanation.DETACH_SPEED -> Res.string.explain_detach_speed
+        Explanation.SPEED_NOTHING_TO_RESET -> Res.string.speed_nothing_to_reset
+        Explanation.SPEED_POINTS_MAX -> Res.string.explain_speed_points_max
+        Explanation.SPEED_POINT_END -> Res.string.speed_point_end
+        Explanation.SPEED_TOO_LONG -> Res.string.explain_speed_too_long
+        Explanation.DETACH_REVERSED -> Res.string.explain_detach_reversed
+        Explanation.REVERSE_LONG -> Res.string.explain_reverse_long
+        Explanation.REVERSE_NO_SPACE -> Res.string.explain_reverse_space
+        Explanation.REVERSE_FAILED -> Res.string.reverse_failed
+        Explanation.FREEZE_OUTSIDE -> Res.string.explain_freeze_outside
+        Explanation.FREEZE_FAILED -> Res.string.explain_freeze_failed
         Explanation.DETACHED -> Res.string.explain_detached
         Explanation.DETACHED_MUTED -> Res.string.explain_detached_muted
         Explanation.TEXT_SMALLEST -> UiRes.string.explain_text_smallest
         Explanation.TEXT_BIGGEST -> UiRes.string.explain_text_biggest
         Explanation.TEXT_EDGE -> Res.string.explain_text_edge
+        Explanation.OVERLAY_EDGE -> Res.string.explain_overlay_edge
+        Explanation.CLIP_EDGE -> Res.string.explain_clip_edge
+        Explanation.CLIP_FIT_SAME -> Res.string.explain_clip_fit_same
+        Explanation.CLIP_FIT_KEYED -> Res.string.explain_fit_keyed
+        Explanation.CROP_FRAME_FAILED -> Res.string.explain_crop_frame_failed
+        Explanation.EFFECT_MAX -> Res.string.explain_effect_max
+        Explanation.ZOOM_SKIPPED -> Res.string.explain_zoom_skipped
+        Explanation.BEAT_NONE_PREVIOUS -> Res.string.explain_beat_none_prev
+        Explanation.BEAT_NONE_NEXT -> Res.string.explain_beat_none_next
+        Explanation.BEAT_REMOVE_NONE -> Res.string.explain_beat_remove_none
+        Explanation.BEAT_MAX -> Res.string.explain_beat_max
+        Explanation.BEAT_HINT -> Res.string.beat_hint_first
+        Explanation.EFFECT_FLASH -> Res.string.explain_effect_flash
+        Explanation.TRANSITION_LAST -> Res.string.explain_transition_last
+        Explanation.TRANSITION_SHORT -> Res.string.explain_transition_short
+        Explanation.ANIM_TOO_SHORT -> Res.string.anim_too_short
+        Explanation.ANIM_NOTHING_TO_CLEAR -> Res.string.anim_nothing_to_clear
+        Explanation.MASK_NONE -> Res.string.explain_mask_none
+        Explanation.MASK_MIN -> Res.string.explain_mask_min
+        Explanation.MASK_MAX -> Res.string.explain_mask_max
+        Explanation.MASK_EDGE -> Res.string.explain_mask_edge
+        Explanation.LAYER_ORDER_FRONT -> Res.string.explain_layer_order_front
+        Explanation.LAYER_ORDER_BACK -> Res.string.explain_layer_order_back
         Explanation.CANVAS_WIDEST -> UiRes.string.explain_canvas_widest
         Explanation.CANVAS_TALLEST -> UiRes.string.explain_canvas_tallest
         Explanation.CANVAS_MIN -> UiRes.string.explain_canvas_min
         Explanation.CANVAS_MAX -> UiRes.string.explain_canvas_max
         Explanation.CANVAS_REORDER -> Res.string.explain_canvas_reorder
+        Explanation.VOICEOVER_AT_END -> Res.string.voiceover_at_end_explain
+        Explanation.VOICEOVER_END -> Res.string.voiceover_end_toast
+        Explanation.VOICEOVER_INTERRUPTED -> Res.string.voiceover_interrupted_toast
+        Explanation.VOICEOVER_TOO_SHORT -> Res.string.voiceover_too_short_toast
+        Explanation.VOICEOVER_SILENT -> Res.string.voiceover_silent_toast
+        Explanation.VOICEOVER_BUSY -> Res.string.voiceover_busy_toast
+        Explanation.VOICEOVER_NO_SPACE -> Res.string.voiceover_no_space_toast
+        Explanation.VOICEOVER_STOP_FIRST -> Res.string.voiceover_stop_first_toast
+        Explanation.AUDIO_EFFECTS_MISSING -> Res.string.fx_missing_explain
+        Explanation.FADE_TOO_SHORT -> Res.string.fx_fade_too_short
         Explanation.EXPORT_EMPTY -> Res.string.explain_export_empty
         Explanation.EXPORT_NO_SHAPE -> Res.string.explain_export_no_shape
         Explanation.EXPORT_NO_SPACE -> Res.string.explain_export_no_space
-    },
-)
+    }
 
 @Composable
 private fun TransportRow(state: VideoEditorUiState, onIntent: (VideoEditorIntent) -> Unit) {
@@ -1018,6 +1725,13 @@ private val NoPosition: StateFlow<Long> = MutableStateFlow(0L)
 /** The key FadingToast keeps while "Updating the preview" fades out. */
 private object PreviewUpdating
 
+/** The same for "Reversing 40%" (P4-10). */
+private object CutOutStatus
+
+private object CutOutViewNote
+
+private object ReversingStatus
+
 /** The timeline's share of the space it splits with the stage (spec P1-04 → Layout). */
 private const val TIMELINE_SHARE = 0.4f
 
@@ -1028,3 +1742,14 @@ private const val MICROS_PER_TENTH = 100_000L
 
 // EditorLayout's slots, in order: stage, transport, timeline, tools, panel, entry bar.
 private const val ENTRY_BAR_SLOT = 5
+
+// The pill: `surface-raised`, `radius-full`, `label` text (spec P4-13 → The Remove background panel, View). Output only.
+@Composable
+private fun ViewNote(modifier: Modifier = Modifier) {
+    Text(
+        stringResource(Res.string.cutout_view_note),
+        MemixTheme.type.label,
+        color = MemixColors.text,
+        modifier = modifier.clip(MemixShapes.radiusFull).background(MemixColors.surfaceRaised).padding(horizontal = MemixSpacing.space3, vertical = MemixSpacing.space1),
+    )
+}

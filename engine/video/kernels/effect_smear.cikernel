@@ -1,0 +1,24 @@
+// Smear (P4-06b): BlurShaders.SMEAR. 16 taps along the row, over lineLength pixels centred on the pixel; tap i is at (i / 15 - 0.5) x length. Written out, as the glow's reads.
+kernel vec4 memixEffectSmear(sampler image, float lineLength)
+{
+  vec4 src = sample(image, samplerCoord(image));
+  vec2 pos = destCoord();
+  vec3 sum = vec3(0.0);
+  sum = sum + sample(image, samplerTransform(image, vec2(pos.x + (0.0 / 15.0 - 0.5) * lineLength, pos.y))).rgb;
+  sum = sum + sample(image, samplerTransform(image, vec2(pos.x + (1.0 / 15.0 - 0.5) * lineLength, pos.y))).rgb;
+  sum = sum + sample(image, samplerTransform(image, vec2(pos.x + (2.0 / 15.0 - 0.5) * lineLength, pos.y))).rgb;
+  sum = sum + sample(image, samplerTransform(image, vec2(pos.x + (3.0 / 15.0 - 0.5) * lineLength, pos.y))).rgb;
+  sum = sum + sample(image, samplerTransform(image, vec2(pos.x + (4.0 / 15.0 - 0.5) * lineLength, pos.y))).rgb;
+  sum = sum + sample(image, samplerTransform(image, vec2(pos.x + (5.0 / 15.0 - 0.5) * lineLength, pos.y))).rgb;
+  sum = sum + sample(image, samplerTransform(image, vec2(pos.x + (6.0 / 15.0 - 0.5) * lineLength, pos.y))).rgb;
+  sum = sum + sample(image, samplerTransform(image, vec2(pos.x + (7.0 / 15.0 - 0.5) * lineLength, pos.y))).rgb;
+  sum = sum + sample(image, samplerTransform(image, vec2(pos.x + (8.0 / 15.0 - 0.5) * lineLength, pos.y))).rgb;
+  sum = sum + sample(image, samplerTransform(image, vec2(pos.x + (9.0 / 15.0 - 0.5) * lineLength, pos.y))).rgb;
+  sum = sum + sample(image, samplerTransform(image, vec2(pos.x + (10.0 / 15.0 - 0.5) * lineLength, pos.y))).rgb;
+  sum = sum + sample(image, samplerTransform(image, vec2(pos.x + (11.0 / 15.0 - 0.5) * lineLength, pos.y))).rgb;
+  sum = sum + sample(image, samplerTransform(image, vec2(pos.x + (12.0 / 15.0 - 0.5) * lineLength, pos.y))).rgb;
+  sum = sum + sample(image, samplerTransform(image, vec2(pos.x + (13.0 / 15.0 - 0.5) * lineLength, pos.y))).rgb;
+  sum = sum + sample(image, samplerTransform(image, vec2(pos.x + (14.0 / 15.0 - 0.5) * lineLength, pos.y))).rgb;
+  sum = sum + sample(image, samplerTransform(image, vec2(pos.x + (15.0 / 15.0 - 0.5) * lineLength, pos.y))).rgb;
+  return vec4(sum / 16.0, src.a);
+}

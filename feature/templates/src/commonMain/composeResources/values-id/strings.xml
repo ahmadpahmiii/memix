@@ -2,5 +2,71 @@
 <resources>
     <string name="templates_title">Template</string>
     <string name="templates_empty_title">Belum ada template</string>
-    <string name="templates_empty_body">Koleksi template hadir di build berikutnya.</string>
+    <string name="templates_empty_body">Template baru hadir tiap bulan. Cek lagi nanti.</string>
+    <string name="templates_tab_video">Video</string>
+    <string name="templates_tab_photo">Foto</string>
+    <string name="templates_chip_trending">Tren</string>
+    <string name="templates_chip_all">Semua</string>
+    <string name="template_type_green_screen">Layar hijau</string>
+    <string name="template_type_character">Karakter</string>
+    <string name="template_type_preset">Preset</string>
+    <string name="template_type_format">Format</string>
+    <string name="template_type_photo">Foto</string>
+    <string name="templates_category_empty">Belum ada. Coba kategori lain.</string>
+    <string name="templates_offline_line">Kamu offline. Menampilkan yang tersimpan.</string>
+    <string name="templates_offline_title">Kamu offline</string>
+    <string name="templates_offline_body">Sambungkan internet untuk melihat template. Yang sudah dibuka tetap berfungsi.</string>
+    <string name="templates_error_title">Template gagal dimuat</string>
+    <string name="templates_error_body">Periksa koneksi lalu coba lagi.</string>
+    <string name="templates_retry">Coba lagi</string>
+    <string name="templates_more_failed">Gagal memuat lagi.</string>
+    <string name="templates_gone_title">Template ini tidak tersedia</string>
+    <string name="templates_gone_body">Template ini sudah dihapus. Pilih yang lain di Template.</string>
+    <string name="templates_gone_action">Lihat template</string>
+    <string name="templates_preview_offline">Pratinjau butuh internet.</string>
+    <string name="templates_credit">Oleh %1$s</string>
+    <string name="templates_back_a11y">Kembali</string>
+    <string name="templates_loading_a11y">Memuat template</string>
+    <string name="a11y_template_card">%1$s, %2$s, %3$s</string>
+    <string name="a11y_template_card_no_length">%1$s, %2$s</string>
+    <string name="a11y_template_preview_play">Putar pratinjau</string>
+    <string name="a11y_template_preview_pause">Jeda pratinjau</string>
+    <string name="a11y_template_sound_on">Nyalakan suara pratinjau</string>
+    <string name="a11y_template_sound_off">Matikan suara pratinjau</string>
+    <string name="a11y_template_preview">Pratinjau template</string>
+    <plurals name="templates_summary_clips">
+        <item quantity="other">%1$d klip</item>
+    </plurals>
+    <plurals name="templates_summary_captions">
+        <item quantity="other">%1$d teks</item>
+    </plurals>
+    <plurals name="templates_summary_photos">
+        <item quantity="other">%1$d foto</item>
+    </plurals>
+    <plurals name="templates_count">
+        <item quantity="other">%1$d template</item>
+    </plurals>
+    <string name="templates_slots_clips">Klipmu</string>
+    <string name="templates_slots_photo">Fotomu</string>
+    <string name="templates_slots_text">Teksmu</string>
+    <string name="templates_slot_kind_video">Video</string>
+    <string name="templates_slot_kind_photo">Foto</string>
+    <string name="templates_slot_kind_any">Video atau foto</string>
+    <string name="templates_slot_meta">%1$s · %2$s</string>
+    <string name="templates_slot_change">Ketuk untuk ganti</string>
+    <string name="templates_slot_short">Klip ini lebih pendek dari slot. Frame terakhir ditahan.</string>
+    <string name="templates_slot_long">Hanya %1$s pertama yang dipakai. Bisa dipersingkat di editor.</string>
+    <string name="templates_slot_failed">File itu tidak bisa dipakai. Pilih yang lain.</string>
+    <string name="templates_fill_missing">Isi semua slot klip dulu.</string>
+    <string name="templates_open_editor">Buka di editor</string>
+    <string name="templates_getting">Mengambil template… %1$d%</string>
+    <string name="templates_offline_assets">Sambungkan internet sekali untuk mengunduh template ini.</string>
+    <string name="templates_assets_failed">Template gagal diambil. Periksa koneksi lalu coba lagi.</string>
+    <string name="templates_open_failed">Template gagal dibuka. Coba lagi.</string>
+    <string name="templates_storage_full">Ruang tidak cukup. Kosongkan sedikit ruang lalu coba lagi.</string>
+    <string name="a11y_template_ready">Template siap</string>
+    <string name="a11y_template_slot">%1$s, slot %2$d dari %3$d, %4$s</string>
+    <string name="a11y_slot_empty">Kosong</string>
+    <string name="a11y_slot_filled">Terisi</string>
+    <string name="a11y_template_caption_field">%1$s, %2$d dari %3$d karakter</string>
 </resources>

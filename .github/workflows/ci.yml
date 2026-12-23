@@ -4,7 +4,9 @@ on:
   pull_request:
   push:
     # claude/phase-*: phase branches created by Claude Code cloud sessions, which can't push to phase-<n>.
-    branches: [main, 'phase-*', 'claude/phase-*']
+    # claude/friendly-brown-km8lwu: the branch Phases 3 to 7 are built on (owner, 17 Dec 2026: run CI on every push so the
+    # iOS framework is compiled while Phase 7 is written; it never compiled on this branch before).
+    branches: [main, 'phase-*', 'claude/phase-*', 'claude/friendly-brown-km8lwu']
 
 # Read-only token: CI only builds and scans.
 permissions:
@@ -12,7 +14,9 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # On the long-lived build branch a running check finishes (the iOS compile takes up to 45 minutes and WIP pushes
+  # are frequent); only the newest waiting push runs after it. Elsewhere a newer push cancels the running check.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/claude/friendly-brown-km8lwu' }}
 
 jobs:
   secrets:
@@ -48,7 +52,8 @@ jobs:
       # Release build (R8): the bundle the owner signs and uploads by hand, built unsigned (CI holds no keystore), so a
       # missing keep rule or a release-only error fails here and not on the owner's phone. The Crashlytics mapping upload
       # is off (-Pmemix.mappingUpload=none) because the Firebase config above is a placeholder. Not uploaded anywhere.
-      - run: ./gradlew :androidApp:bundleRelease -Pmemix.mappingUpload=none --console=plain
+      # -Pmemix.catalogConfig=none and -Pmemix.adsConfig=none: CI holds no Supabase settings and no AdMob ids, and a release build refuses to build without them otherwise.
+      - run: ./gradlew :androidApp:bundleRelease -Pmemix.mappingUpload=none -Pmemix.catalogConfig=none -Pmemix.adsConfig=none --console=plain
 
   ios:
     name: iOS framework compile
@@ -65,4 +70,33 @@ jobs:
         with:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+      # The Core Image kernels the compositor makes from source at run time (engine/video/kernels): compile each with Core Image, so a syntax slip fails here.
+      - run: swift ci/check-kernels.swift engine/video/kernels
       - run: ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 --console=plain
+      # The Swift wrapper around Firebase, Google Mobile Ads and UMP (iosApp/iosApp/Native, P7-08a2) and the Swift package resolution: build the app for
+      # the simulator, unsigned, with no GoogleService-Info.plist and no AdMob ids (the app then starts without those services; Debug carries Google's
+      # test ids). The Kotlin framework step inside the build is up to date from the link above. Firebase 13 needs Xcode 26.2 or newer.
+      - name: Select the newest Xcode
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)"
+          if [ -z "$XCODE" ]; then echo "No Xcode 26 on this runner"; ls /Applications | grep -i xcode; exit 1; fi
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          swift --version
+      - uses: actions/cache@v6
+        with:
+          path: ~/spm-packages
+          key: spm-${{ runner.os }}-${{ hashFiles('iosApp/iosApp.xcodeproj/project.pbxproj', 'iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+      - name: Build the iOS app
+        run: |
+          # Once the owner commits Package.resolved (owner checklist step 1), CI builds with exactly those versions.
+          RESOLVED=iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          PINNED=""
+          if [ -f "$RESOLVED" ]; then PINNED="-onlyUsePackageVersionsFromResolvedFile"; fi
+          xcodebuild -resolvePackageDependencies -project iosApp/iosApp.xcodeproj -scheme iosApp -clonedSourcePackagesDirPath "$HOME/spm-packages" $PINNED
+          xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+            -derivedDataPath "$RUNNER_TEMP/ios-build" -clonedSourcePackagesDirPath "$HOME/spm-packages" $PINNED \
+            CODE_SIGNING_ALLOWED=NO
+      - name: The privacy manifest is in the app
+        run: test -f "$RUNNER_TEMP/ios-build/Build/Products/Debug-iphonesimulator/iosApp.app/PrivacyInfo.xcprivacy"

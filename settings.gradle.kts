@@ -30,9 +30,10 @@ dependencyResolutionManagement {
 }
 
 include(":androidApp")
+include(":baselineprofile")
 include(":composeApp")
 include(":core:model", ":core:domain", ":core:data", ":core:designsystem", ":core:ui")
-include(":engine:video", ":engine:photo", ":engine:segmentation")
+include(":engine:video", ":engine:photo", ":engine:segmentation", ":engine:animation")
 include(":platform:services")
 include(
     ":feature:onboarding",
@@ -45,4 +46,5 @@ include(
     ":feature:sticker-pack",
     ":feature:media-import",
     ":feature:export",
+    ":feature:credits",
 )

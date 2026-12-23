@@ -1,0 +1,12 @@
+-- Version 8 to 9 (P5-07): the phone's copy of the credits list. Same definition as Credits.sq. A new table only, so drafts, the
+-- catalog, downloads and reports are untouched; the list is read from the catalog the first time the Credits screen opens.
+
+CREATE TABLE credit_entry (
+    section TEXT NOT NULL,
+    id TEXT NOT NULL,
+    title_json TEXT NOT NULL,
+    credit TEXT NOT NULL,
+    source_url TEXT,
+    license_type TEXT NOT NULL,
+    PRIMARY KEY (section, id)
+);

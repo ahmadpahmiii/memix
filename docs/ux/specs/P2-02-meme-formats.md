@@ -195,8 +195,8 @@ English source; the engineer machine-drafts id, es, pt and hi (until P5). Budget
 | `format_bubbles` | Bubbles | 14 | Tile. Comic speech bubbles |
 | `formats_hint_room` | The photo fits inside what the format leaves. A taller canvas gives it more room. | 90 | Under the tiles |
 | `canvas_background_format` | Demotivational paints its own black background, so this color doesn't show. | 80 | Under the Canvas panel's swatches while that format is on |
-| `format_slot_hint` | Tap to add text | 24 | Editor-only hint on an empty text slot |
-| `format_slot_bubble_hint` | Tap to add a bubble | 28 | Hint on the bubble slot |
+| `format_slot_hint` | Tap to add text | 28 (P5-06a: the slot spans the photo, about 300 dp) | Editor-only hint on an empty text slot |
+| `format_slot_bubble_hint` | Tap to add a bubble | 30 (P5-06a) | Hint on the bubble slot |
 | `a11y_format_slot` | %1$s, empty. Tap to add text. | 40 | Spoken name of a slot; %1$s from the position words below |
 | `format_slot_top` | Top | 12 | Spoken position of a slot |
 | `format_slot_bottom` | Bottom | 12 | |
@@ -226,7 +226,7 @@ English source; the engineer machine-drafts id, es, pt and hi (until P5). Budget
 | `bubble_thought` | Thought | 14 | Tile. The cloud-like bubble for thinking |
 | `bubble_fill` | Fill | 16 | Row heading: the bubble's color |
 | `position_tail` | Tail | 16 | Row label in a bubble's Position panel. The pointed part that shows who is speaking |
-| `position_tail_left` | Move tail left | 24 | Spoken labels of the four arrows |
+| `position_tail_left` | Move tail left | 24 | Spoken labels of the four arrows (spoken only: the budget is advisory, P5-06a) |
 | `position_tail_up` | Move tail up | 24 | |
 | `position_tail_down` | Move tail down | 24 | |
 | `position_tail_right` | Move tail right | 24 | |

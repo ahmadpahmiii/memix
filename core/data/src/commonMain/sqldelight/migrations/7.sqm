@@ -1,0 +1,12 @@
+-- Version 7 to 8 (L-10): the downloaded template files and when each was last used, so they can be trimmed to a size
+-- limit. Same definition as TemplateFiles.sq. A new table only, so drafts, the catalog, downloaded sounds and the template
+-- catalog rows are untouched; files already on the phone get their rows at the next launch.
+
+CREATE TABLE template_file (
+    path TEXT NOT NULL PRIMARY KEY,
+    folder TEXT NOT NULL,
+    size_bytes INTEGER NOT NULL,
+    last_used_epoch_us INTEGER NOT NULL
+);
+
+CREATE INDEX template_file_last_used ON template_file(last_used_epoch_us);

@@ -32,13 +32,16 @@ interface ExportPreferences {
     suspend fun saveUnfinishedExport(export: UnfinishedExport?)
 
     /**
-     * How many exports have finished on this phone, video saves and photo saves and copies together: the count P5-03's
-     * "1 interstitial per 3 exports, never on the first" reads.
+     * How many exports have finished on this phone, video saves and photo saves and copies together (never a cancelled or
+     * failed one): the count P5-03's "1 interstitial per 3 exports, never on the first" reads.
      */
     suspend fun finishedExportCount(): Int
 
     /** One more export finished. */
     suspend fun countFinishedExport()
+
+    /** Back to no exports (the debug counter reset for the interstitial hand check). */
+    suspend fun resetFinishedExportCount()
 }
 
 /** An export that was running: its draft and how far it got, whole percent. */
@@ -49,6 +52,12 @@ data class UnfinishedExport(val projectId: String, val percent: Int)
  * and its notification). Main thread only.
  */
 interface ExportForeground {
+    /**
+     * True when the export goes on while the user is in another app (Android: the foreground service). False on iOS, which gives a
+     * backgrounded app seconds: the export pauses when Memix is left and continues on return (spec P7 adaptations, 5), and the screen says so.
+     */
+    val keepsRunningWhenLeft: Boolean get() = true
+
     /**
      * Starts keeping the export alive, from the user's tap while the app is visible. [controls] receive the
      * notification's Cancel and Android's own stop. False when Android refused (the export doesn't start then).

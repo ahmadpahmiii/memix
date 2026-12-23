@@ -38,6 +38,7 @@ internal class CopyProgressTracker(timeSource: TimeSource = TimeSource.Monotonic
             percent = floor(progress.fraction * PERCENT).toInt().coerceIn(0, MAX_PERCENT_WHILE_COPYING),
             timeLeft = timeLeft(now, progress),
             currentFileCopiedBytes = if (progress.currentItemSizeKnown) null else progress.currentItemCopiedBytes,
+            preparing = progress.preparing,
         )
     }
 

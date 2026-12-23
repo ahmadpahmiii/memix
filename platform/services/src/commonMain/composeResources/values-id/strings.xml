@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- P7-05a: the local notifications of an iOS export (spec P7-ios-adaptations 5). Android has its own in androidMain/res. -->
+    <string name="notif_paused_title">Ekspor dijeda</string>
+    <string name="notif_paused_text">Buka Memix untuk melanjutkan.</string>
+    <string name="notif_done_text_ios">Di Foto · %1$s · %2$s</string>
+    <string name="notif_done_title">Meme kamu tersimpan</string>
+    <string name="notif_failed_title">Ekspor tidak selesai</string>
+    <string name="notif_failed_text">Buka Memix untuk mencoba lagi.</string>
+</resources>

@@ -44,4 +44,60 @@ internal val projectMigrations: List<ProjectMigration> = listOf(
     // 9 → 10 (P2-07): ImageLayer gained the nullable "cutOut" (mask file, refine strokes, softness). Version-9 JSON has none, which
     // decodes as null (the whole picture), so a draft saved before opens as saved and the step only moves the version on.
     ProjectMigration(fromVersion = 9) { json -> json },
+    // 10 → 11 (P3-07): MediaOrigin gained the "my_sound" subtype (a sound from My sounds, with the name it had when it was added). A new
+    // subtype leaves every saved origin as it was, so version-10 JSON decodes as it is and the step only moves the version on.
+    ProjectMigration(fromVersion = 10) { json -> json },
+    // 11 → 12 (P3-08): MediaOrigin gained the "recording" subtype (a voiceover take). Again a new subtype only, so version-11 JSON decodes as it is.
+    ProjectMigration(fromVersion = 11) { json -> json },
+    // 12 → 13 (P3-09a): AudioClip gained "effects" (fades, pitch, speed and the P3-09b voice, bass, distortion and echo fields), all with
+    // defaults that mean off. Version-12 JSON has no "effects", which decodes as the defaults: a sound saved before plays as saved, at
+    // speed 1 so its length is unchanged. The step only moves the version on.
+    ProjectMigration(fromVersion = 12) { json -> json },
+    // 13 → 14 (P4-01a): MediaClip gained "transform" (center, scale, turn), "opacity" (overlay tracks) and "edit" (P4-16's crop, turns and mirrors, inert until then). All have
+    // defaults (centered, scale 1, 0°, fully opaque, no edit) and the codec writes defaults, so version-13 JSON decodes as it is; a main clip
+    // ignores both, and an overlay track saved before (only the debug hand-check projects had one) draws as a full-canvas Fit overlay.
+    ProjectMigration(fromVersion = 13) { json -> json },
+    // 14 → 15 (P4-02a): MediaClip, AudioClip, TextItem and StickerItem gained "keyframes" (a list, empty by default). Version-14 JSON has no
+    // "keyframes", which decodes as none: an item saved before moves as it did. The step only moves the version on.
+    ProjectMigration(fromVersion = 14) { json -> json },
+    // 15 → 16 (P4-04): MediaClip gained the nullable "chromaKey" (color, strength, softness; null is off). Version-15 JSON has none, which
+    // decodes as null: a clip saved before is unkeyed and looks as saved. The step only moves the version on.
+    ProjectMigration(fromVersion = 15) { json -> json },
+    // 16 → 17 (P4-03b): MediaClip gained the nullable "mask" (shape, center, size, turn, softness, invert, corner roundness; null is none). Version-16
+    // JSON has none, which decodes as null: a clip saved before is unmasked and looks as saved. The step only moves the version on.
+    ProjectMigration(fromVersion = 16) { json -> json },
+    // 17 → 18 (P4-07): a clip's "edit" now carries a look: its "adjust" (six adjustments) and "filter" are read by both engines. The fields
+    // were already part of ImageEdit since P2-04 and nothing wrote them on a clip, so version-17 JSON decodes as it is: a clip saved before is
+    // unfiltered and looks as saved. The step only moves the version on; the bump keeps an older build from opening a draft whose look it
+    // would draw without (see Project.needsNewerApp).
+    ProjectMigration(fromVersion = 17) { json -> json },
+    // 18 → 19 (P4-06a): EffectItem is now (effectId, intensity) on an "effect" lane: the video effects. No build before this one could place an effect (only the
+    // debug hand-check projects carried one, in a shape that no draft saved), so version-18 JSON has no effect items and decodes as it is. The step only
+    // moves the version on; the bump keeps an older build from opening a draft whose effects it would drop on the next save. P4-06b adds no bump:
+    // the 30 effect ids are data.
+    ProjectMigration(fromVersion = 18) { json -> json },
+    // 19 → 20 (P4-08): MediaClip gained the nullable "transitionOut" (id, durationUs; null is a plain cut). Version-19 JSON has none, which decodes as
+    // null: a draft saved before has plain cuts and looks as saved. The step only moves the version on; the bump keeps an older build from opening a
+    // draft whose transitions it would drop on the next save.
+    ProjectMigration(fromVersion = 19) { json -> json },
+    // 20 → 21 (P4-09a): MediaClip gained "speed" (1), "speedCurve" (null), "soundMode" (keep), "reversed" (false) and "freeze" (null): the speed tool and the
+    // fields P4-09b (curves) and P4-10 (reverse, freeze frame) use, so those two add no bump. Version-20 JSON has none of them, which decodes as the
+    // defaults: a draft saved before plays at 1x as saved. The step only moves the version on; the bump keeps an older build from opening a draft whose
+    // speed it would drop on the next save.
+    ProjectMigration(fromVersion = 20) { json -> json },
+    // 21 → 22 (P4-11): TextItem gained "animIn", "animOut", "animLoop" (nullable; null is none) and "loopOffsetUs" (0). Version-21 JSON has none of them, which
+    // decodes as unanimated: a caption saved before looks and plays as saved. The step only moves the version on; the bump keeps an older build from opening
+    // a draft whose animations it would drop on the next save.
+    ProjectMigration(fromVersion = 21) { json -> json },
+    // 22 → 23 (P4-12a): StickerItem gained "opacity" (1) and "trimInUs" (0), and MediaRef the nullable "animation" (frame count, loop length). Version-22 JSON has none of
+    // them, which decodes as a fully solid sticker at its first frame: a sticker saved before looks as saved (none could be placed in a video before this ticket). The step
+    // only moves the version on; the bump keeps an older build from opening a draft whose opacity and loop phase it would drop on the next save.
+    ProjectMigration(fromVersion = 22) { json -> json },
+    // 23 → 24 (P4-13a): MediaClip gained the nullable "cutOut" (softness, edge size, steady edges, brush strokes, model version; null is none). Version-23 JSON has none, which
+    // decodes as null: a clip saved before has its background and looks as saved. The step only moves the version on; the bump keeps an older build from opening a draft whose
+    // cut-out settings it would drop on the next save.
+    ProjectMigration(fromVersion = 23) { json -> json },
+    // 24 → 25 (P4-14): Project gained "beatMarkersUs" (a sorted list of times, empty by default). Version-24 JSON has none, which decodes as no markers: a draft saved
+    // before looks and snaps as saved. The step only moves the version on; the bump keeps an older build from opening a draft whose markers it would drop on the next save.
+    ProjectMigration(fromVersion = 24) { json -> json },
 )

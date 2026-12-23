@@ -2,7 +2,7 @@
 <resources>
     <string name="drafts_title">Tus borradores</string>
     <string name="drafts_empty_title">Aún no hay borradores</string>
-    <string name="drafts_empty_body">Ve a crear algo bien loco.</string>
+    <string name="drafts_empty_body">Ve a crear algo descabellado.</string>
     <string name="drafts_empty_action">Haz un meme</string>
     <!-- P1-14 Drafts screen (spec docs/ux/specs/P1-14-drafts.md -> Copy). -->
     <string name="drafts_untitled_video">Meme de video sin título</string>
@@ -40,9 +40,9 @@
     <string name="drafts_duplicated">Borrador duplicado.</string>
     <string name="drafts_duplicating_title">Copiando tu borrador</string>
     <string name="drafts_cant_open">Este borrador no se puede abrir. Actualiza Memix o elimínalo.</string>
-    <string name="drafts_rename_failed">No se pudo cambiar el nombre. Inténtalo otra vez.</string>
-    <string name="drafts_duplicate_failed">No se pudo duplicar el borrador. Inténtalo otra vez.</string>
-    <string name="drafts_delete_failed">No se pudo eliminar el borrador. Inténtalo otra vez.</string>
+    <string name="drafts_rename_failed">No se pudo cambiar el nombre. Inténtalo de nuevo.</string>
+    <string name="drafts_duplicate_failed">No se pudo duplicar el borrador. Inténtalo de nuevo.</string>
+    <string name="drafts_delete_failed">No se pudo eliminar el borrador. Inténtalo de nuevo.</string>
     <string name="drafts_load_error">No se pudieron cargar tus borradores.</string>
     <string name="drafts_try_again">Reintentar</string>
     <string name="a11y_draft_row">%1$s, %2$s, %3$s</string>

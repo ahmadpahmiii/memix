@@ -122,7 +122,7 @@ English source; machine drafts until P5. Budgets in characters.
 | `packs_sticker_count` | %1$d stickers | 14 | Plural-aware; row meta |
 | `packs_in_whatsapp` | In WhatsApp | 16 | Row meta when WhatsApp reports it |
 | `packs_deleted` | Pack deleted. It stays in WhatsApp until you remove it there. | 80 | Toast |
-| `packs_undo` | Undo | 10 | Reuse the common label |
+| `packs_undo` | Undo | 12 (P5-06a: same as every other Undo, `editor_undo`) | Reuse the common label |
 | `explain_packs_max` | You have 10 packs. Delete one to make another. | 60 | |
 | `pack_builder_new` | New pack | 14 | Uppercase in Anton |
 | `pack_builder_edit` | Edit pack | 14 | Uppercase in Anton |
@@ -142,8 +142,8 @@ English source; machine drafts until P5. Budgets in characters.
 | `pack_emojis_done` | Done | 12 | Reuse `export_done` |
 | `explain_pack_emoji_max` | Up to 3 emojis per sticker. | 40 | Toast |
 | `explain_pack_emoji_min` | Pick at least 1 emoji. | 40 | Toast |
-| `pack_add` | Add to WhatsApp | 20 | Primary. "WhatsApp" never translates |
-| `pack_update` | Update in WhatsApp | 22 | Primary for a pack added before |
+| `pack_add` | Add to WhatsApp | 22 (P5-06a: the button is two thirds of the bar, about 24 characters at 100%, full width when stacked) | Primary. "WhatsApp" never translates |
+| `pack_update` | Update in WhatsApp | 24 (P5-06a) | Primary for a pack added before |
 | `pack_preparing` | Getting your pack ready · %1$d of %2$d | 50 | |
 | `pack_too_big` | %1$d sticker is too detailed for WhatsApp's size limit. Unselect it or pick another. | 100 | Plural-aware |
 | `a11y_pack_too_big` | Too detailed for WhatsApp | 30 | Spoken name of the "!" disc |

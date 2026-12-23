@@ -2,13 +2,16 @@ package app.memix.engine.video
 
 import android.content.Context
 import android.net.Uri
+import android.os.Trace
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import app.memix.core.domain.Logger
+import app.memix.core.domain.Outcome
 import app.memix.core.domain.sound.SoundPlayer
+import app.memix.core.domain.video.AudioPeaks
 import app.memix.core.domain.video.EXPORT_AUDIO_BITRATE_BPS
 import app.memix.core.domain.video.ExportCapabilities
 import app.memix.core.domain.video.ExportError
@@ -22,6 +25,11 @@ import app.memix.core.domain.video.VideoEngine
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
+import app.memix.engine.video.reverse.ReverseCopyMaker
+import app.memix.engine.video.reverse.ReverseException
+import app.memix.engine.video.reverse.ReversedClips
+import app.memix.engine.video.reverse.ReversedCopies
+import app.memix.core.domain.cutout.CutOutCacheLayout
 import java.io.File
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
@@ -45,14 +53,21 @@ internal class Media3VideoEngine(
     /** Builds with hand checks: previews log where each sound is heard ([SoundOnsetLog]). */
     private val measureSoundOnsets: Boolean = false,
 ) : VideoEngine {
-    private val sourceResolver = MediaSourceResolver(context.filesDir)
+    private val heldFrameFiles = HeldFrames(context, context.cacheDir)
+    private val sourceResolver = MediaSourceResolver(context.filesDir, heldFrameFiles)
     private val transformerExport = TransformerExport(context)
+    private val reversedClips = ReversedClips(ReversedCopies(File(context.cacheDir, "reversed"), ioDispatcher, ReverseCopyMaker(context, transformerExport, logger), logger), heldFrameFiles)
+    private val peaksReader = AudioPeaksReader(context.filesDir, context.cacheDir, ioDispatcher, logger)
+    private val decoderBudget = VideoDecoderBudget(logger)
+    private val lutTables = LutTables(logger)
     private val capabilityScanner = ExportCapabilityScanner(ioDispatcher, GalleryVideoFile.WRITES_STRAIGHT_TO_GALLERY)
 
     override fun createPreview(project: Project): PreviewSession =
-        Media3PreviewSession(context, sourceResolver, captionRenderer, logger, ioDispatcher, project, measureSoundOnsets)
+        Media3PreviewSession(context, sourceResolver, captionRenderer, decoderBudget, logger, ioDispatcher, lutTables, reversedClips, project, measureSoundOnsets)
 
     override fun openThumbnails(): ThumbnailReader = MediaThumbnailReader(context.filesDir, ioDispatcher, logger)
+
+    override suspend fun waveform(source: MediaRef): Outcome<AudioPeaks> = peaksReader.read(source)
 
     override fun openSoundPlayer(): SoundPlayer = Media3SoundPlayer(context, logger)
 
@@ -73,9 +88,16 @@ internal class Media3VideoEngine(
         project: Project,
         settings: ExportSettings,
         onProgress: (Float) -> Unit,
-    ): ExportOutcome = when (val planned = CompositionPlanner.plan(project)) {
-        is PlanResult.Unplayable -> unplayable(planned.problem)
-        is PlanResult.Ready -> exportPlan(planned.plan, settings, onProgress)
+    ): ExportOutcome {
+        Trace.beginAsyncSection(EXPORT_TRACE_NAME, EXPORT_TRACE_COOKIE)
+        try {
+            return when (val planned = CompositionPlanner.plan(project, videoDecoderBudget = withContext(ioDispatcher) { decoderBudget.videoDecoders })) {
+                is PlanResult.Unplayable -> unplayable(planned.problem)
+                is PlanResult.Ready -> exportPlan(planned.plan, settings, onProgress)
+            }
+        } finally {
+            Trace.endAsyncSection(EXPORT_TRACE_NAME, EXPORT_TRACE_COOKIE)
+        }
     }
 
     private suspend fun exportPlan(plan: CompositionPlan, settings: ExportSettings, onProgress: (Float) -> Unit): ExportOutcome {
@@ -83,7 +105,21 @@ internal class Media3VideoEngine(
         val resolved = withContext(ioDispatcher) { sourceResolver.resolve(plan) }
         // A clip already missing exports black and silent, as the preview plays it (the sheet said so first).
         if (resolved.missingItemIds.isNotEmpty()) logger.debug(TAG, "Exporting ${resolved.missingItemIds.size} missing clip(s) as black")
-        val playable = plan.withGapsFor(resolved.missingItemIds.toSet())
+        // Reversed clips wait for their copies first; the Exporting screen's progress covers that time (P4-10).
+        var preparedCopies = false
+        val reversed = try {
+            // Reads the cache folder and the source frames: off the main thread.
+            withContext(ioDispatcher) {
+                reversedClips.forExport(exportOwner, plan, resolved.uriByMedia) { fraction ->
+                    preparedCopies = true
+                    onProgress(fraction * COPIES_SHARE)
+                }
+            }
+        } catch (e: ReverseException) {
+            return failed(e)
+        }
+        val playable = reversed.plan.withGapsFor(resolved.missingItemIds.toSet())
+        val renderProgress: (Float) -> Unit = if (preparedCopies) { fraction -> onProgress(COPIES_SHARE + fraction * (1f - COPIES_SHARE)) } else onProgress
         val output = try {
             withContext(ioDispatcher) { ExportOutput.create(context, settings.destination) }
         } catch (e: IOException) {
@@ -91,12 +127,13 @@ internal class Media3VideoEngine(
         } catch (e: SecurityException) {
             return failed(e)
         }
-        return writeFile(playable, resolved.uriByMedia, resolved.backgroundFile, settings, output, onProgress)
+        return writeFile(playable, reversed.uriByMedia, resolved.heldFrames, resolved.backgroundFile, settings, output, renderProgress)
     }
 
     private suspend fun writeFile(
         plan: CompositionPlan,
         sources: Map<MediaRef, Uri>,
+        heldFrames: Map<HoldKey, Uri>,
         backgroundFile: File?,
         settings: ExportSettings,
         output: ExportOutput,
@@ -109,17 +146,25 @@ internal class Media3VideoEngine(
             val captions = plan.captions.takeIf { it.isNotEmpty() }?.let {
                 CaptionOverlay(it, captionRenderer, plan.canvasWidthPx, plan.canvasHeightPx)
             }
+            val stickers = plan.stickers.takeIf { it.isNotEmpty() }?.let {
+                StickerOverlay(it, { sticker -> sticker.source.cachedCopyPath?.let { path -> File(context.filesDir, path) } }, plan.canvasWidthPx, plan.canvasHeightPx, waitsForPictures = true)
+            }
             // Off the main thread: a background picture is decoded at the export's frame size (P2-12).
             val composition = withContext(ioDispatcher) {
                 Media3CompositionBuilder(
                     plan,
                     sources,
                     settings.frameRate,
+                    heldFrames = heldFrames,
                     captionOverlay = captions,
+                    stickerOverlay = stickers,
                     watermarkOverlay = if (settings.watermark) WatermarkOverlay(captionRenderer) else null,
                     frameShortSidePx = settings.shortSidePx,
                     frameSizePx = settings.frameSize,
                     backgroundFile = backgroundFile,
+                    lutTables = lutTables,
+                    // The export alone adds the guided step against the full-resolution frame (P4-13b).
+                    cutOutMasks = CutOutMaskSource(File(context.cacheDir, CutOutCacheLayout.ROOT_NAME), guided = true),
                 ).build()
             }
             val result = transformerExport.run(
@@ -192,9 +237,16 @@ internal class Media3VideoEngine(
 
     private companion object {
         const val TAG = "MemixVideoEngine"
+
+        // The first part of an export's progress when reversed copies had to be made (P4-10); the rest is the render.
+        const val COPIES_SHARE = 0.3f
+        private val exportOwner = Any()
         const val MICROS_PER_MILLI = 1_000L
         const val MICROS_PER_SECOND = 1_000_000L
         const val CONTAINER_ALLOWANCE = 1.05
         const val BITS_PER_BYTE = 8
+        // Perfetto name of the whole export; one export runs at a time, so one cookie is enough.
+        const val EXPORT_TRACE_NAME = "Memix.export"
+        const val EXPORT_TRACE_COOKIE = 1
     }
 }

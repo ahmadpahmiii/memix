@@ -12,7 +12,23 @@
     <string name="export_stop">Stop</string>
     <string name="export_done_title">Exported</string>
     <string name="export_saved">Saved to your gallery · %1$s · %2$s</string>
-    <string name="export_share">Share</string>
+    <string name="share_heading">Share to</string>
+    <string name="share_tiktok">TikTok</string>
+    <string name="share_instagram">Instagram</string>
+    <string name="share_whatsapp">WhatsApp</string>
+    <string name="share_shorts">Shorts</string>
+    <string name="share_gallery">Gallery</string>
+    <string name="share_more">More</string>
+    <string name="share_to_a11y">Share to %1$s</string>
+    <string name="share_shorts_a11y">Share to YouTube Shorts</string>
+    <string name="share_gallery_a11y">Open in your gallery</string>
+    <string name="share_more_a11y">More ways to share</string>
+    <string name="share_failed">Couldn't open %1$s. Try More instead.</string>
+    <string name="share_gallery_failed">Couldn't open your gallery. Your file is saved in the Memix album.</string>
+    <string name="share_photos">Photos</string>
+    <string name="share_photos_a11y">Open Photos</string>
+    <string name="share_photos_failed">Couldn't open Photos. Your file is saved there.</string>
+    <string name="share_photos_save_failed">Couldn't save to Photos. Allow access in Settings.</string>
     <string name="export_share_sheet_title">Share your meme</string>
     <string name="export_play_a11y">Play your video</string>
     <string name="export_pause_a11y">Pause your video</string>
@@ -34,4 +50,15 @@
     <!-- Photo Exported screen (P2-08). -->
     <string name="photo_export_saved">Saved to your gallery · %1$s · %2$s</string>
     <string name="photo_export_result_a11y">Your exported picture</string>
+    <!-- P4-12b: the Exported screen's saved GIF is one button; its spoken action is Pause while it plays and Play while it is paused. -->
+    <string name="a11y_gif_pause">Pause</string>
+    <string name="a11y_gif_play">Play</string>
+    <!-- P7-05a: the iOS Exporting and Exported screens (spec P7-ios-adaptations 2.1 and 5) -->
+    <string name="export_saved_ios">Saved to Photos · %1$s · %2$s</string>
+    <string name="export_photos_denied">Memix couldn't save to Photos. Check access in Settings, or share the video from here.</string>
+    <string name="export_photos_denied_photo">Memix couldn't save to Photos. Allow access in Settings, or share the picture from here.</string>
+    <string name="export_photos_failed_photo">Couldn't save to Photos. Your picture is safe here. Try again, or share it.</string>
+    <string name="export_leave_ok_ios">Keep Memix open while it exports. If you leave, it pauses until you come back.</string>
+    <string name="export_fail_system_ios">Export was interrupted. Your draft is safe. Try again.</string>
+    <string name="export_open_settings">Open settings</string>
 </resources>

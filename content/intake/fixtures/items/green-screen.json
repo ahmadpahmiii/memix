@@ -1,0 +1,52 @@
+{
+  "type": "template",
+  "slug": "green-screen",
+  "kind": "video_overlay",
+  "title": {
+    "en": "Fixture: green screen frame",
+    "id": "Fixture: bingkai layar hijau",
+    "es": "Fixture: marco de pantalla verde",
+    "pt": "Fixture: moldura de tela verde",
+    "hi": "फ़िक्स्चर: ग्रीन स्क्रीन फ़्रेम"
+  },
+  "category_id": "template_video_fixture",
+  "regions": [
+    "global"
+  ],
+  "tags": [
+    "fixture"
+  ],
+  "poster": "files/green-screen-poster.webp",
+  "preview": "files/green-screen-preview.mp4",
+  "assets": [
+    "files/green-screen-overlay.mp4"
+  ],
+  "preset": {
+    "version": 1,
+    "durationMs": 4000,
+    "mediaSlots": [
+      {
+        "id": "clip",
+        "label": {
+          "en": "Your clip",
+          "id": "Klipmu",
+          "es": "Tu clip",
+          "pt": "Seu clipe",
+          "hi": "आपकी क्लिप"
+        },
+        "accepts": "any"
+      }
+    ],
+    "keying": {
+      "color": "#00B140",
+      "strength": 0.5,
+      "softness": 0.1
+    }
+  },
+  "source_url": "own:memix/fixtures/green-screen",
+  "license_type": "own",
+  "license_proof": "content/intake/fixtures/proofs/original-work.md",
+  "credit": "Memix",
+  "added_by": "fixture",
+  "revision": 0
+}

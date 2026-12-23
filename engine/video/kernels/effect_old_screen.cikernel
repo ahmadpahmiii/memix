@@ -1,0 +1,23 @@
+// Old screen (P4-06b): RetroShaders.OLD_SCREEN. The picture bent by look.x, a row of every 3 darkened and a stripe mask over the columns (both to look.y), a vignette of look.z;
+// unit = RetroMath.patternUnitPx. The conditionals of the shader are weights here (no flow control on run-time values in a kernel).
+kernel vec4 memixEffectOldScreen(sampler image, vec2 size, vec3 look, float patternUnit)
+{
+  vec2 halfSize = max(size * 0.5, vec2(1.0));
+  vec2 pos = destCoord();
+  vec2 p = vec2(pos.x, size.y - pos.y);
+  vec2 pixel = floor(p);
+  vec2 n = (p - halfSize) / halfSize;
+  float radiusSquared = dot(n, n);
+  vec2 q = n * (1.0 + look.x * radiusSquared);
+  float inside = clamp((1.0 - abs(q.x)) * halfSize.x + 0.5, 0.0, 1.0) * clamp((1.0 - abs(q.y)) * halfSize.y + 0.5, 0.0, 1.0);
+  vec2 at = (q + 1.0) * halfSize;
+  vec4 src = sample(image, samplerTransform(image, vec2(at.x, size.y - at.y)));
+  float rowDark = 1.0 - step(2.0, mod(floor(pixel.y / patternUnit), 3.0)) * (1.0 - look.y);
+  float column = mod(floor(pixel.x / patternUnit), 3.0);
+  float isRed = 1.0 - step(0.5, column);
+  float isGreen = step(0.5, column) * (1.0 - step(1.5, column));
+  float isBlue = step(1.5, column);
+  vec3 stripe = vec3(mix(look.y, 1.0, isRed), mix(look.y, 1.0, isGreen), mix(look.y, 1.0, isBlue));
+  float vignette = 1.0 - look.z * smoothstep(@SCREEN_VIGNETTE_NEAR@, @SCREEN_VIGNETTE_FAR@, sqrt(radiusSquared));
+  return vec4(src.rgb * stripe * (rowDark * vignette * inside), src.a);
+}

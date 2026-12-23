@@ -1,0 +1,11 @@
+// Spotlight (P4-06a): EffectShaders.SPOTLIGHT line by line. params = the bright circle's radius (a share of the half-diagonal), the outside's darkening, the feather's share of the radius.
+// The frame is opaque when the effects run (it is drawn over black), so the picture's premultiplied colour is its straight colour.
+kernel vec4 memixEffectSpotlight(sampler image, vec2 size, vec3 params)
+{
+  vec4 src = sample(image, samplerCoord(image));
+  vec2 pos = destCoord();
+  vec2 p = vec2(pos.x, size.y - pos.y);
+  float fromCenter = length(p - size * 0.5) / max(0.5 * length(size), 1.0);
+  float outside = smoothstep(params.x * (1.0 - params.z * 0.5), params.x * (1.0 + params.z * 0.5), fromCenter);
+  return vec4(src.rgb * (1.0 - params.y * outside), src.a);
+}

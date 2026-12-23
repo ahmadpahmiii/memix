@@ -1,6 +1,8 @@
 package app.memix.engine.video
 
 import android.os.SystemClock
+import android.os.Trace
+import java.util.concurrent.atomic.AtomicInteger
 import app.memix.core.domain.Logger
 
 /**
@@ -12,19 +14,26 @@ import app.memix.core.domain.Logger
  * Build or rebuild runs until `setComposition` returns (planning, file checks and building on the IO thread, then
  * the player's own setup); first frame runs from there to the player reporting its first rendered frame. Main thread
  * only. A newer start replaces a measurement still running, so quick edits report only the last one.
+ *
+ * Each measurement is also an asynchronous trace section (P6-02a), `Memix.previewOpen` and `Memix.editShown`, so a Perfetto
+ * trace or a macrobenchmark's TraceSectionMetric reads the same span the log line prints.
  */
 internal class ShowTimingLog(private val logger: Logger) {
-    enum class Change(val label: String, val buildLabel: String) {
-        OPEN("Preview opened", "build"),
-        EDIT("Edit shown", "rebuild"),
+    enum class Change(val label: String, val buildLabel: String, val traceName: String) {
+        OPEN("Preview opened", "build", "Memix.previewOpen"),
+        EDIT("Edit shown", "rebuild", "Memix.editShown"),
     }
 
+    // A cookie of its own, so two previews alive at once (an editor opening while another closes) never share a trace slice.
+    private val traceCookie = nextTraceCookie.incrementAndGet()
     private var change: Change? = null
     private var startedAtMs = 0L
     private var compositionSetAtMs = NOT_YET
 
     fun start(change: Change) {
+        this.change?.let(::endTraceSection)
         this.change = change
+        Trace.beginAsyncSection(change.traceName, traceCookie)
         startedAtMs = SystemClock.elapsedRealtime()
         compositionSetAtMs = NOT_YET
     }
@@ -43,6 +52,7 @@ internal class ShowTimingLog(private val logger: Logger) {
                 "first frame ${nowMs - compositionSetAtMs} ms)",
         )
         change = null
+        endTraceSection(shown)
     }
 
     /** Called a while after [compositionSet]: if the player never reported a first frame, says so once. */
@@ -55,10 +65,20 @@ internal class ShowTimingLog(private val logger: Logger) {
                 "the composition was set (${shown.buildLabel} ${compositionSetAtMs - startedAtMs} ms)",
         )
         change = null
+        endTraceSection(shown)
     }
+
+    /** Ends a trace section still running when the preview is released. */
+    fun close() {
+        change?.let(::endTraceSection)
+        change = null
+    }
+
+    private fun endTraceSection(ended: Change) = Trace.endAsyncSection(ended.traceName, traceCookie)
 
     private companion object {
         const val TAG = "MemixPreview"
         const val NOT_YET = -1L
+        val nextTraceCookie = AtomicInteger()
     }
 }

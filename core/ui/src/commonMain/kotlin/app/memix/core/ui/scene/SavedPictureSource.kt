@@ -12,4 +12,10 @@ interface SavedPictureSource {
      * Null when it can't be read. Runs off the main thread; safe to call from it.
      */
     suspend fun decode(location: String, maxLongSidePx: Int): ImageBitmap?
+
+    /**
+     * The saved GIF at [location] opened for looping on the Exported screen (P4-12b), or null when it isn't an animated GIF, can't be read, or the platform has no decoder
+     * (the screen then shows [decode]'s first frame). The caller closes it.
+     */
+    suspend fun openAnimation(location: String): AnimatedPicture? = null
 }

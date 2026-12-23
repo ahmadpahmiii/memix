@@ -152,7 +152,7 @@ private fun DrawScope.drawBackgroundImage(background: CanvasBackground.Image, ca
 // A sticker: its size at scale 1 is 35% of the shorter side on its longer side (never fitted inside the frame), else as an image.
 private fun DrawScope.drawStickerLayer(layer: StickerLayer, transform: Transform, opacity: Float, canvasSize: PixelSize, images: SceneImages) {
     val path = layer.source.cachedCopyPath ?: return
-    val picture = images.imageOf(path) ?: return
+    val picture = images.stickerFrameOf(path) ?: images.imageOf(path) ?: return
     val image = picture.image
     val size = stickerSizeAtScaleOne(layer.source.pixelSize ?: picture.sourceSize, canvasSize)
     drawPicture(image, size.width * transform.scale, size.height * transform.scale, transform, opacity * images.appearanceOf(path), canvasSize)
