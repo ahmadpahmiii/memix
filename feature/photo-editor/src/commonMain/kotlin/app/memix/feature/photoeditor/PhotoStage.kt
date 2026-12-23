@@ -369,7 +369,7 @@ internal fun PhotoStage(
             } else {
                 SelectionOverlay(state, scene, stage, live, panelHoldsCanvas, onIntent)
                 LayerNodes(state, scene, stage, onIntent, interactive = !panelHoldsCanvas)
-                SlotHints(state, scene, stage, onIntent)
+                SlotHints(state, stage, onIntent)
                 PanelsOverlay(state, scene, stage, live, onIntent)
                 CellNodes(state, scene, stage, onIntent)
             }
@@ -539,7 +539,7 @@ private fun BoxScope.GestureLayer(state: PhotoEditorUiState, scene: SceneUi, bit
             .matchParentSize()
             .pointerInput(Unit) { detectTapGestures(onTap = { currentOnIntent(PhotoEditorIntent.ClearSelection) }) }
             // Cells get the touches the layers didn't take (the layers' detector runs first, being the innermost).
-            .pointerInput(stage, cellHost) { detectCellGestures(stage, cellHost) { currentHaptics } }
+            .pointerInput(stage, cellHost) { detectCellGestures(stage, cellHost) }
             .pointerInput(stage, sizes) {
                 detectLayerGestures(stage, { currentTargets }, { selected }, { canvasWidth }, sizes, { currentHaptics }, events)
             },

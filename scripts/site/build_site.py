@@ -27,11 +27,11 @@ CSS = """:root{color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:#111111;color:#F2F2F2;font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 header,main,footer{max-width:42rem;margin:0 auto;padding:0 20px}
-header{padding-top:20px;padding-bottom:12px;display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #393939}
-header a.brand{color:#F2F2F2;font-weight:700;font-size:1.25rem;text-decoration:none;letter-spacing:.02em}
-nav a{margin-left:16px}
+header{padding-top:20px;padding-bottom:4px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #393939}
+header a.brand{padding:10px 0;color:#F2F2F2;font-weight:700;font-size:1.25rem;text-decoration:none;letter-spacing:.02em}
+nav a{display:inline-block;padding:12px 0;margin-left:20px}
 main{padding-top:24px;padding-bottom:40px}
-h1{font-size:1.8rem;line-height:1.25;margin:.4em 0 .6em}
+h1{font-size:1.8rem;line-height:1.25;text-wrap:balance;margin:.4em 0 .6em}
 h2{font-size:1.3rem;margin:1.8em 0 .5em}
 h3{font-size:1.1rem;margin:1.5em 0 .4em}
 p,ul,ol,table,pre{margin:.8em 0}
@@ -48,7 +48,7 @@ th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px soli
 th{background:#1B1B1B;color:#A6A6A6;font-weight:600}
 mark.todo{background:#E78E40;color:#111111;padding:.05em .3em;border-radius:3px;font-weight:600}
 footer{padding-top:16px;padding-bottom:32px;border-top:1px solid #393939;color:#A6A6A6;font-size:.9rem}
-footer a{color:#A6A6A6}
+footer a{display:inline-block;padding:4px 0;color:#A6A6A6}
 """
 
 PLACEHOLDER = re.compile(r"\[[^\[\]\n]*(?:[A-Z]{2,}|@DOMAIN)[^\[\]\n]*\](?!\()")

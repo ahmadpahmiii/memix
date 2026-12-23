@@ -24,14 +24,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -361,8 +359,8 @@ internal class LayerReorder(
                 val top = dragged.offset + dragOffset
                 val bottom = top + dragged.size
                 val step = when {
-                    top < edgePx -> -SCROLL_STEP_PX
-                    bottom > viewportHeight - edgePx -> SCROLL_STEP_PX
+                    top < edgePx -> -edgePx * SCROLL_STEP_OF_EDGE
+                    bottom > viewportHeight - edgePx -> edgePx * SCROLL_STEP_OF_EDGE
                     else -> 0f
                 }
                 if (step != 0f) dragOffset += listState.scrollBy(step)
@@ -372,7 +370,8 @@ internal class LayerReorder(
     }
 
     private companion object {
-        const val SCROLL_STEP_PX = 16f
+        // 6 dp a frame.
+        const val SCROLL_STEP_OF_EDGE = 0.25f
         const val SCROLL_FRAME_MILLIS = 16L
     }
 }

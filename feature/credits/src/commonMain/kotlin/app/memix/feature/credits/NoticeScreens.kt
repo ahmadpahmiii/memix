@@ -2,6 +2,7 @@ package app.memix.feature.credits
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,8 +20,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collectionInfo
@@ -28,10 +32,13 @@ import androidx.compose.ui.semantics.semantics
 import app.memix.core.designsystem.Icon
 import app.memix.core.designsystem.MemixColors
 import app.memix.core.designsystem.MemixIcons
+import app.memix.core.designsystem.MemixShapes
 import app.memix.core.designsystem.MemixSize
 import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.Text
+import app.memix.core.designsystem.focusRing
+import app.memix.core.designsystem.pressedColor
 import app.memix.core.model.credits.NoticeKind
 import app.memix.core.model.credits.NoticeSummary
 import app.memix.core.ui.EmptyState
@@ -80,12 +87,19 @@ fun NoticeListScreen(
 private fun NoticeRow(notice: NoticeSummary, onClick: () -> Unit) {
     // "Apache-2.0 · 1.9.0": names and versions are licensed data and are never translated.
     val meta = if (notice.version == null) notice.licenseName else stringResource(Res.string.credits_license_name, notice.licenseName, notice.version.orEmpty())
+    val interactionSource = remember { MutableInteractionSource() }
+    val container = pressedColor(interactionSource, MemixColors.surfaceRaised.copy(alpha = 0f), MemixColors.surfaceRaised)
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
+            // The pressed fill and the focus ring stay whole at the screen edge; the text keeps its `space-4` margin.
+            .padding(horizontal = MemixSpacing.space2)
+            .focusRing(interactionSource, MemixShapes.radiusMd)
+            .clip(MemixShapes.radiusMd)
+            .drawBehind { drawRect(container.value) }
+            .clickable(interactionSource, indication = null, role = Role.Button, onClick = onClick)
             .defaultMinSize(minHeight = MemixSize.touchTarget)
-            .padding(horizontal = MemixSpacing.space4, vertical = MemixSpacing.space2),
+            .padding(horizontal = MemixSpacing.space2, vertical = MemixSpacing.space2),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space3),
     ) {

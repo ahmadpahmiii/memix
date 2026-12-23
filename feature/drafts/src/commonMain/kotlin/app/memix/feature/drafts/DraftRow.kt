@@ -44,6 +44,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -142,6 +143,7 @@ internal fun DraftRow(
                     .combinedClickable(
                         interactionSource = interactionSource,
                         indication = null,
+                        role = Role.Button,
                         // combinedClickable gives the LongPress haptic itself (hapticFeedbackEnabled, on by default).
                         onLongClick = { menuAt = anchors.lastPress.round() },
                         onClick = { onIntent(DraftsIntent.Open(row.id)) },

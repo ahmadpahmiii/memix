@@ -416,7 +416,7 @@ private fun NeedMoreStickers(have: Int, hasImage: Boolean, onAction: () -> Unit,
 private val TILE_MIN_WIDTH = MemixSize.gridTileMin
 private val MARK_SIZE = MemixSpacing.space6
 private val MARK_ICON_SIZE = MemixSize.iconSmall
-private val EMPTY_ICON_SIZE = MemixSpacing.space8
+private val EMPTY_ICON_SIZE = MemixSize.iconLarge
 private const val PINNED_MAX_SHARE = MemixSize.pinnedBarMaxFraction
 private const val EXCLAMATION_BAR_DIVISOR = 6f
 private const val COUNTER_FROM = 25
