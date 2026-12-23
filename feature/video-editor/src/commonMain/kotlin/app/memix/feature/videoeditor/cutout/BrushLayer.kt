@@ -23,7 +23,6 @@ import app.memix.core.model.project.CutOutCatalog
 import app.memix.core.ui.layers.CanvasFrameRect
 import app.memix.feature.videoeditor.CutOutPanelUi
 import app.memix.feature.videoeditor.VideoEditorIntent
-import kotlin.math.abs
 import kotlin.math.hypot
 
 /**

@@ -4,7 +4,6 @@ import app.memix.core.domain.Logger
 import app.memix.core.domain.cutout.CutOutCacheLayout
 import app.memix.core.domain.cutout.CutOutMask
 import app.memix.core.domain.cutout.CutOutMaskCodec
-import app.memix.core.model.project.CutOutVideoCatalog
 import app.memix.engine.video.ClipCutOut
 import kotlin.time.TimeSource
 import kotlinx.cinterop.BetaInteropApi

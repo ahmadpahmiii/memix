@@ -836,7 +836,7 @@ internal class TimelinePainter(
      * centered on the cut in the main row. It is output only. Hidden while either neighbour is the selected clip (its handle sits on the cut),
      * and when either neighbour is narrower than the touch target at this zoom; the caller leaves it out in Reorder mode and during a trim or move.
      */
-    fun DrawScope.drawTransitionCues(timeline: TimelineUi, lanes: LaneLayout, selectedItemId: String?, playheadUs: Long, pxPerUs: Float, icon: Painter) {
+    fun DrawScope.drawTransitionCues(lanes: LaneLayout, selectedItemId: String?, playheadUs: Long, pxPerUs: Float, icon: Painter) {
         if (pxPerUs <= 0f) return
         val row = lanes.rows.firstOrNull { it.track.kind == TrackKind.MAIN_VIDEO } ?: return
         val items = row.track.items

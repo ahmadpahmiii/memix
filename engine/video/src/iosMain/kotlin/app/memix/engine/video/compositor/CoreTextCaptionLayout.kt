@@ -26,7 +26,6 @@ import platform.CoreText.CTFontGetAscent
 import platform.CoreText.CTFontGetBoundingBox
 import platform.CoreText.CTFontGetDescent
 import platform.CoreText.CTFontRef
-import platform.CoreText.CTLineDraw
 import platform.CoreText.CTLineGetOffsetForStringIndex
 import platform.CoreText.CTLineGetTypographicBounds
 import platform.CoreText.CTLineRef

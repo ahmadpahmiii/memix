@@ -32,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
@@ -360,7 +359,7 @@ private fun TimelineContent(
                             }
                             // The cue stays out of reorder mode and of a trim or a carry, where the cut is not at rest.
                             if (strip == null && trim == null && move == null) {
-                                with(painter) { drawTransitionCues(timeline, lanes, selectedItemId, playheadUs, pxPerUs, transitionIcon) }
+                                with(painter) { drawTransitionCues(lanes, selectedItemId, playheadUs, pxPerUs, transitionIcon) }
                             }
                             keyframeBar?.let { bar ->
                                 lanes.rowOf(bar.itemId)?.let { row ->

@@ -21,7 +21,6 @@ import app.memix.core.model.project.CutOut
 import app.memix.core.model.project.DrawCatalog
 import app.memix.core.model.project.Stroke
 import app.memix.core.model.project.StrokeMode
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers

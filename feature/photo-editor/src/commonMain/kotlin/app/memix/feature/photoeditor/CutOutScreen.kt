@@ -327,12 +327,12 @@ private fun Stage(
                 drawCutOut(picture, original?.image, cut != null, view)
             }
         }
-        StatusLayer(session, edits, notice, onIntent, view)
+        StatusLayer(session, notice, onIntent, view)
     }
 }
 
 @Composable
-private fun StatusLayer(session: CutOutSessionUi, edits: CutOutEdits, notice: Boolean, onIntent: (PhotoEditorIntent) -> Unit, view: CutOutView) {
+private fun StatusLayer(session: CutOutSessionUi, notice: Boolean, onIntent: (PhotoEditorIntent) -> Unit, view: CutOutView) {
     val phase = session.phase
     // A card over the whole stage dims the picture and scrolls inside the stage, so Try again stays reachable at 200% fonts (spec → States).
     // Nothing found is a small card at the top instead: the picture stays whole and the brush stays live under it.

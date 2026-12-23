@@ -25,7 +25,6 @@ import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.SpeedCatalog
-import app.memix.core.model.project.SpeedPoint
 import app.memix.core.model.project.SpeedPreset
 import app.memix.core.model.project.SpeedSound
 import kotlin.math.abs

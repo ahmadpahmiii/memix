@@ -11,7 +11,6 @@ import app.memix.core.model.stickerpack.StickerPackLimits
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineDispatcher

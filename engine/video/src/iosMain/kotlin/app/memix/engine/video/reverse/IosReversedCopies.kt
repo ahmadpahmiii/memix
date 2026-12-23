@@ -33,7 +33,7 @@ internal sealed interface CopyOutcome {
  */
 @OptIn(ExperimentalForeignApi::class)
 internal class IosReversedCopies(private val logger: Logger) {
-    private val maker = IosReverseCopyMaker(logger)
+    private val maker = IosReverseCopyMaker()
     private val oneAtATime = Mutex()
     private var tidied = false
 

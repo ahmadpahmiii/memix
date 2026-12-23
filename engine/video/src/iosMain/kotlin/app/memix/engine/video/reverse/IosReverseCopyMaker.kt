@@ -1,6 +1,5 @@
 package app.memix.engine.video.reverse
 
-import app.memix.core.domain.Logger
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.FreezeReverseCatalog
 import app.memix.engine.video.AppActivity
@@ -97,7 +96,7 @@ import platform.Foundation.NSURL
  * copy until the end. Runs on a background thread, stops while the app is not in front and when cancelled. Fails with a [ReverseException].
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-internal class IosReverseCopyMaker(private val logger: Logger) {
+internal class IosReverseCopyMaker {
     /**
      * Writes the reversed [key] range of [source] to [target], through a ".part.mp4" file next to it that is renamed when whole. [onProgress] gets 0 to 1.
      * Cancelling stops at the next frame and leaves no file behind.

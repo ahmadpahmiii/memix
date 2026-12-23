@@ -18,7 +18,6 @@ import app.memix.feature.mediaimport.LandingResult
 import app.memix.feature.mediaimport.ProjectPickImport
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 /**
  * The editor's Add media, Replace and canvas background picture (spec P1-06 → Add media, Replace; P2-12). The pick itself

@@ -11,7 +11,6 @@ import platform.CoreFoundation.CFDictionaryCreateMutable
 import platform.CoreFoundation.CFDictionarySetValue
 import platform.CoreFoundation.CFNumberCreate
 import platform.CoreFoundation.CFRelease
-import platform.CoreFoundation.CFStringRef
 import platform.CoreFoundation.kCFNumberDoubleType
 import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
 import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks

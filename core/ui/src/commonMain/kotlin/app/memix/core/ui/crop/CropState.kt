@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.memix.core.model.project.CropFrames
-import app.memix.core.model.project.CropRect
 import app.memix.core.model.project.ImageEdit
 import app.memix.core.model.project.ImageToolCatalog
 import app.memix.core.model.project.PixelSize
