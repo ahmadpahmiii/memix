@@ -12,5 +12,35 @@
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "unslop@heydamir": true,
+    "ponytail@ponytail": true,
+    "impeccable@impeccable": true
+  },
+  "extraKnownMarketplaces": {
+    "heydamir": {
+      "source": {
+        "source": "github",
+        "repo": "heydamir/unslop"
+      }
+    },
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "dietrichgebert/ponytail",
+        "ref": "v5.4.0"
+      }
+    },
+    "impeccable": {
+      "source": {
+        "source": "github",
+        "repo": "pbakaus/impeccable",
+        "ref": "skill-v4.13.20"
+      }
+    }
+  },
+  "env": {
+    "DO_NOT_TRACK": "1"
   }
 }
