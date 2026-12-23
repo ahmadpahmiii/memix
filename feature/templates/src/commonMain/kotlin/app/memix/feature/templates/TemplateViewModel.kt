@@ -24,7 +24,6 @@ import app.memix.core.model.template.SlotMedia
 import app.memix.core.model.template.Template
 import app.memix.core.model.template.TemplateCatalog
 import app.memix.core.ui.MemixViewModel
-import app.memix.feature.mediaimport.ImportIntent
 import app.memix.feature.mediaimport.ImportUiState
 import app.memix.feature.mediaimport.LandingResult
 import app.memix.feature.mediaimport.ProjectImportUi

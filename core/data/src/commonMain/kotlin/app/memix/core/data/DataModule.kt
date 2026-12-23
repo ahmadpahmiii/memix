@@ -147,10 +147,10 @@ val dataModule = module {
         )
     }
     single<SoundCollectionsRepository> {
-        SqlDelightSoundCollectionsRepository(database = lazy { get<MemixDatabase>() }, clock = get(), ioDispatcher = Dispatchers.IO)
+        SqlDelightSoundCollectionsRepository(database = lazy { get<MemixDatabase>() }, clock = get(), ioDispatcher = Dispatchers.IO, logger = get())
     }
     // The user's own sounds (P3-07): a list on this phone, never synced.
-    single<MySoundsRepository> { SqlDelightMySounds(database = lazy { get<MemixDatabase>() }, ioDispatcher = Dispatchers.IO) }
+    single<MySoundsRepository> { SqlDelightMySounds(database = lazy { get<MemixDatabase>() }, ioDispatcher = Dispatchers.IO, logger = get()) }
     // The downloaded sounds and their 500 MB cache (P3-04). Projects copy a sound when it lands (P3-05), so any file may go.
     single<SoundDownloads> {
         FileSoundDownloads(

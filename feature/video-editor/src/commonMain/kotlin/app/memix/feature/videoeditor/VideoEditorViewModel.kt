@@ -50,7 +50,6 @@ import app.memix.core.domain.video.ReadClipFrameUseCase
 import app.memix.core.domain.video.ReadFreezePictureUseCase
 import app.memix.core.domain.video.ReadWaveformUseCase
 import app.memix.core.domain.video.StartThumbnailsUseCase
-import app.memix.core.model.project.CanvasBackground
 import app.memix.core.model.project.ItemLook
 import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.MediaKind

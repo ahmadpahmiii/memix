@@ -496,11 +496,12 @@ private const val EMPTY_SLOT = "\u0001"
 private const val PREFIX_END = ": "
 private const val PART_SEPARATOR = ", "
 
-// "Filter: Vivid", or "Adjusted" when only sliders are set; null for a clip with no look.
+// "Filter: Vivid", or "Adjusted" when only sliders are set; null for a clip with no look. A filter this build doesn't know (a draft from a
+// newer one) isn't drawn, so it isn't named either.
 @Composable
 private fun lookDescription(item: ItemUi): String? {
-    val filterId = item.filterId
-    if (filterId != null) return stringResource(Res.string.a11y_state_filtered, stringResource(filterNames().getValue(filterId)))
+    val filterName = item.filterId?.let { filterNames()[it] }
+    if (filterName != null) return stringResource(Res.string.a11y_state_filtered, stringResource(filterName))
     return if (item.adjusted) stringResource(Res.string.a11y_state_adjusted) else null
 }
 

@@ -3,6 +3,7 @@ package app.memix.core.data.report
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.memix.core.data.db.MemixDatabase
+import app.memix.core.data.db.guardedRead
 import app.memix.core.data.nowEpochUs
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Logger
@@ -40,6 +41,7 @@ internal class SqlDelightSoundReports(
             .map { it.toSet() }
             .distinctUntilChanged()
             .flowOn(ioDispatcher)
+            .guardedRead(emptySet()) { logger.error(TAG, "Could not read the reported ids", it) }
 
     override suspend fun submit(report: SoundReport): Outcome<Unit> {
         try {

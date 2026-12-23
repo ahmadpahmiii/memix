@@ -1,6 +1,7 @@
 package app.memix.core.designsystem
 
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -22,6 +23,8 @@ fun Text(
     overflow: TextOverflow = TextOverflow.Ellipsis,
     minLines: Int = 1,
     softWrap: Boolean = true,
+    /** Shrinks the text to fit its lines instead of cutting it; null keeps the style's size. */
+    autoSize: TextAutoSize? = null,
 ) {
     BasicText(
         text = text,
@@ -31,6 +34,7 @@ fun Text(
         maxLines = maxLines,
         minLines = minLines,
         softWrap = softWrap,
+        autoSize = autoSize,
     )
 }
 

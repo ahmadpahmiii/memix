@@ -66,14 +66,22 @@ internal class ExportCapabilityScanner(private val dispatcher: CoroutineDispatch
             val mimeType = codec.mimeType()
             for (encoder in EncoderUtil.getSupportedEncoders(mimeType)) {
                 if (hardwareOnly && !EncoderUtil.isHardwareAccelerated(encoder, mimeType)) continue
-                val aligned = alignedSize(encoder, mimeType, encoded) ?: continue
-                if (!supports(encoder, mimeType, aligned, frameRate)) continue
-                val bitrate = EncoderUtil.getSupportedBitrateRange(encoder, mimeType).clamp(bitrateBps)
+                val (aligned, bitrate) = offerOf(encoder, mimeType, encoded, frameRate, bitrateBps) ?: continue
                 val frameSize = if (portrait) PixelSize(aligned.heightPx, aligned.widthPx) else aligned
                 return ExportOption(codec, frameSize, bitrate)
             }
         }
         return null
+    }
+
+    // The aligned size and bitrate [encoder] offers, or null when it can't. An encoder that describes itself wrongly answers these questions
+    // with an IllegalArgumentException; it counts as one that can't, so the next encoder is asked.
+    private fun offerOf(encoder: MediaCodecInfo, mimeType: String, size: PixelSize, frameRate: Int, bitrateBps: Int): Pair<PixelSize, Int>? = try {
+        alignedSize(encoder, mimeType, size)
+            ?.takeIf { supports(encoder, mimeType, it, frameRate) }
+            ?.let { it to EncoderUtil.getSupportedBitrateRange(encoder, mimeType).clamp(bitrateBps) }
+    } catch (e: IllegalArgumentException) {
+        null
     }
 
     // Each side rounded to the encoder's alignment (at least even), which moves the shape by under 1%.

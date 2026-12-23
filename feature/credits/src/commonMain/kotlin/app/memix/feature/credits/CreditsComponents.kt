@@ -2,6 +2,7 @@ package app.memix.feature.credits
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,9 +14,11 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -35,6 +38,8 @@ import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.Text
 import app.memix.core.designsystem.component.IconButton
+import app.memix.core.designsystem.focusRing
+import app.memix.core.designsystem.pressedColor
 import memix.feature.credits.generated.resources.Res
 import memix.feature.credits.generated.resources.credits_back_a11y
 import memix.feature.credits.generated.resources.credits_search_clear_a11y
@@ -106,12 +111,15 @@ internal fun CreditsStrip(text: String, modifier: Modifier = Modifier) {
 /** One index row: title, a line under it and a chevron, at least [MemixSize.navRowHeight] tall, growing with the font. */
 @Composable
 internal fun CreditsNavRow(title: String, body: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val container = pressedColor(interactionSource, MemixColors.surfaceRaised, MemixColors.hairline)
     Row(
         modifier
             .fillMaxWidth()
+            .focusRing(interactionSource, MemixShapes.radiusMd)
             .clip(MemixShapes.radiusMd)
-            .background(MemixColors.surfaceRaised)
-            .clickable(role = Role.Button, onClick = onClick)
+            .drawBehind { drawRect(container.value) }
+            .clickable(interactionSource, indication = null, role = Role.Button, onClick = onClick)
             .defaultMinSize(minHeight = MemixSize.navRowHeight)
             .padding(horizontal = MemixSpacing.space4, vertical = MemixSpacing.space2),
         verticalAlignment = Alignment.CenterVertically,

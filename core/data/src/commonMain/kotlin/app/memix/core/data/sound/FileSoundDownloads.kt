@@ -3,6 +3,7 @@ package app.memix.core.data.sound
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.memix.core.data.db.MemixDatabase
+import app.memix.core.data.db.guardedRead
 import app.memix.core.data.nowEpochUs
 import app.memix.core.data.withStallWatch
 import app.memix.core.domain.AppConfig
@@ -99,6 +100,7 @@ internal class FileSoundDownloads(
         flow { emitAll(queries.selectFileIds().asFlow().mapToList(ioDispatcher).map { it.toSet() }) }
             .distinctUntilChanged()
             .flowOn(ioDispatcher)
+            .guardedRead(emptySet()) { logger.error(TAG, "Could not read the downloaded ids", it) }
 
     override suspend fun downloadedFile(soundId: String): String? = guarded("read $soundId") {
         val row = queries.selectFile(soundId).executeAsOneOrNull() ?: return@guarded null

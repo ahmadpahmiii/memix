@@ -30,8 +30,8 @@ object CropFrames {
 
     /** [crop] moved by ([dx], [dy]) fractions, stopped at the picture's edges. */
     fun moved(crop: CropRect, dx: Float, dy: Float): CropRect {
-        val x = dx.coerceIn(-crop.left, 1f - crop.right)
-        val y = dy.coerceIn(-crop.top, 1f - crop.bottom)
+        val x = dx.coerceInRounded(-crop.left, 1f - crop.right)
+        val y = dy.coerceInRounded(-crop.top, 1f - crop.bottom)
         return CropRect(crop.left + x, crop.top + y, crop.right + x, crop.bottom + y)
     }
 
@@ -42,22 +42,21 @@ object CropFrames {
      */
     fun dragged(crop: CropRect, handle: Handle, x: Float, y: Float, lockedAspect: Float?, turned: PixelSize): CropRect {
         if (handle == Handle.MOVE) return crop
-        if (lockedAspect != null) return draggedKeepingAspect(crop, handle, x, y, lockedAspect, turned)
+        if (lockedAspect != null) return draggedKeepingAspect(crop, handle, x, lockedAspect, turned)
         val minimum = ImageToolCatalog.MIN_CROP
         var left = crop.left
         var right = crop.right
         var top = crop.top
         var bottom = crop.bottom
-        if (handle.touchesLeft) left = x.coerceIn(0f, right - minimum)
-        if (handle.touchesRight) right = x.coerceIn(left + minimum, 1f)
-        if (handle.touchesTop) top = y.coerceIn(0f, bottom - minimum)
-        if (handle.touchesBottom) bottom = y.coerceIn(top + minimum, 1f)
+        if (handle.touchesLeft) left = x.coerceInRounded(0f, right - minimum)
+        if (handle.touchesRight) right = x.coerceInRounded(left + minimum, 1f)
+        if (handle.touchesTop) top = y.coerceInRounded(0f, bottom - minimum)
+        if (handle.touchesBottom) bottom = y.coerceInRounded(top + minimum, 1f)
         return CropRect(left, top, right, bottom)
     }
 
-    private fun draggedKeepingAspect(crop: CropRect, handle: Handle, x: Float, y: Float, aspect: Float, turned: PixelSize): CropRect {
-        val corner = handle.isCorner
-        if (!corner) return crop
+    private fun draggedKeepingAspect(crop: CropRect, handle: Handle, x: Float, aspect: Float, turned: PixelSize): CropRect {
+        if (!handle.isCorner) return crop
         // The opposite corner stays; the dragged corner goes toward the finger, along the locked shape.
         val anchorX = if (handle.touchesLeft) crop.right else crop.left
         val anchorY = if (handle.touchesTop) crop.bottom else crop.top

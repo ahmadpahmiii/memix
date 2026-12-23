@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import app.memix.core.designsystem.DisplayText
 import app.memix.core.designsystem.Icon
 import app.memix.core.designsystem.MemixColors
@@ -71,7 +70,7 @@ private fun EditorRow(title: String, body: String, icon: DrawableResource, empha
         Modifier
             .fillMaxWidth()
             .focusRing(interactionSource, MemixShapes.radiusLg)
-            .defaultMinSize(minHeight = 88.dp)
+            .defaultMinSize(minHeight = MemixSize.entryRowHeight)
             .clip(MemixShapes.radiusLg)
             .drawBehind { drawRect(container.value) }
             .clickable(interactionSource, indication = null, role = Role.Button, onClick = onClick)
@@ -79,7 +78,7 @@ private fun EditorRow(title: String, body: String, icon: DrawableResource, empha
         horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space4),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = if (emphasized) MemixColors.onPrimary else MemixColors.primary, size = 32.dp)
+        Icon(icon, contentDescription = null, tint = if (emphasized) MemixColors.onPrimary else MemixColors.primary, size = MemixSize.iconLarge)
         Column(Modifier.weight(1f)) {
             DisplayText(title, color = content)
             Text(body, MemixTheme.type.label, color = content)
@@ -104,9 +103,9 @@ private fun TemplateRow(label: String, icon: DrawableResource, onClick: () -> Un
         horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = MemixColors.text, size = 22.dp)
+        Icon(icon, contentDescription = null, tint = MemixColors.text)
         Text(label, MemixTheme.type.bodyStrong, Modifier.weight(1f))
-        Icon(MemixIcons.ChevronRight, contentDescription = null, tint = MemixColors.text, size = 20.dp)
+        Icon(MemixIcons.ChevronRight, contentDescription = null, tint = MemixColors.text, size = MemixSize.iconMedium)
     }
 }
 

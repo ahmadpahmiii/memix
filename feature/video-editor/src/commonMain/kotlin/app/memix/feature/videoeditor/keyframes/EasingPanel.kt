@@ -12,14 +12,13 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.unit.dp
 import app.memix.core.designsystem.MemixColors
+import app.memix.core.designsystem.MemixSize
 import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixStroke
 import app.memix.core.designsystem.MemixTheme
@@ -115,7 +114,7 @@ internal fun easingNameOf(easing: Easing): StringResource = when (easing) {
     Easing.HOLD -> Res.string.easing_hold
 }
 
-private val CURVE_SIZE = 20.dp
+private val CURVE_SIZE = MemixSize.iconMedium
 
 /** Where a Hold's step stands in its picture: late, since the item stays until the next keyframe. */
 private const val HOLD_JUMP = 0.75f

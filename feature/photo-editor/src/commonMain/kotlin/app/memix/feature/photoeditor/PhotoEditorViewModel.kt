@@ -141,7 +141,6 @@ import app.memix.core.model.project.PhotoCatalog
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.RatioTerms
 import app.memix.core.model.project.SizeLadder
-import app.memix.core.model.project.TextLayer
 import app.memix.core.model.project.Transform
 import app.memix.core.model.project.size
 import app.memix.core.designsystem.MemixMotion

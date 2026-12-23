@@ -293,7 +293,7 @@ private fun DrawScope.drawMask(geometry: MaskStageGeometry, mask: ClipMask, snap
                 }
             }
         }
-        drawSnapGuides(geometry, snaps, selection, hairline)
+        drawSnapGuides(geometry, snaps, hairline)
     }
     drawHandles(geometry, mask, handle)
 }
@@ -310,7 +310,7 @@ private fun DrawScope.drawArrowhead(head: Path, size: Float, selection: Float, h
 }
 
 // Lines through the box's middle while the mask's center holds there: two-tone like the frame.
-private fun DrawScope.drawSnapGuides(geometry: MaskStageGeometry, snaps: MaskSnaps, selection: Float, hairline: Float) {
+private fun DrawScope.drawSnapGuides(geometry: MaskStageGeometry, snaps: MaskSnaps, hairline: Float) {
     val halfW = geometry.box.width / 2f
     val halfH = geometry.box.height / 2f
     if (snaps.centerX) twoTone(hairline, hairline) { color, width -> drawLine(color, geometry.toStage(Offset(0f, -halfH)), geometry.toStage(Offset(0f, halfH)), width) }

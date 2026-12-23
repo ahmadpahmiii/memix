@@ -218,7 +218,7 @@ internal class VoiceoverControl(
         // Lazy, so the job is on the take before a watcher can end it.
         current.watchers = host.scope.launch(start = CoroutineStart.LAZY) {
             launch { watchPosition(current) }
-            launch { watchPlayback(current) }
+            launch { watchPlayback() }
             launch { watchLevel(current) }
             launch { watchInterruption(current) }
         }
@@ -240,7 +240,7 @@ internal class VoiceoverControl(
     }
 
     // Anything that pauses the preview ends the take: our own Stop first, otherwise a call, the end, or an unplugged headset.
-    private suspend fun watchPlayback(current: Recording) {
+    private suspend fun watchPlayback() {
         val preview = host.preview ?: return
         preview.playback.first { !it.isPlaying }
         end(StopCause.INTERRUPTED)

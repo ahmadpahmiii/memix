@@ -337,7 +337,7 @@ private fun PackFailed(onRetry: () -> Unit) {
 @Composable
 private fun EmptyMine(hasPacks: Boolean) {
     Column(Modifier.fillMaxWidth().padding(vertical = MemixSpacing.space4), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space3), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(MemixIcons.Sticker, null, MemixColors.textSecondary, size = MemixSpacing.space8)
+        Icon(MemixIcons.Sticker, null, MemixColors.textSecondary, size = MemixSize.iconLarge)
         Text(stringResource(Res.string.stickers_empty_title), MemixTheme.type.title, textAlign = TextAlign.Center)
         val body = if (hasPacks) Res.string.stickers_empty_body_video else Res.string.stickers_empty_body_video_alone
         Text(stringResource(body), MemixTheme.type.body, color = MemixColors.textSecondary, textAlign = TextAlign.Center)

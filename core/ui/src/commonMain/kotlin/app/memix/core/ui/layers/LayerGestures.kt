@@ -20,6 +20,7 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.positionChanged
 import app.memix.core.model.project.Transform
+import app.memix.core.model.project.coerceInRounded
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -379,13 +380,13 @@ fun handleCenterOf(box: LayerBox, stageWidth: Float, stageHeight: Float, outset:
     fun onStage(point: Offset) = point.x in wholeInset..(stageWidth - wholeInset) && point.y in wholeInset..(stageHeight - wholeInset)
     // A point to keep clear of (a bubble's tail handle): the first corner, in the usual order, at least a handle's reach from it.
     val avoid = box.avoid
-    fun clear(point: Offset) = avoid == null || (point - avoid).getDistance() >= HANDLE_CLEARANCE_PX
+    fun clear(point: Offset) = avoid == null || (point - avoid).getDistance() >= outset * HANDLE_CLEARANCE_IN_OUTSETS
     if (onStage(preferred) && clear(preferred)) return preferred
     val nearest = corners.filter { onStage(it) && clear(it) }.minByOrNull { (it - preferred).getDistance() }
         ?: corners.filter(::onStage).minByOrNull { (it - preferred).getDistance() }
     if (nearest != null || wholeInset == 0f) return nearest ?: preferred
     // A full-bleed layer: no corner has room, so the handle is held inside the stage at the preferred corner's side.
-    return Offset(preferred.x.coerceIn(wholeInset, stageWidth - wholeInset), preferred.y.coerceIn(wholeInset, stageHeight - wholeInset))
+    return Offset(preferred.x.coerceInRounded(wholeInset, stageWidth - wholeInset), preferred.y.coerceInRounded(wholeInset, stageHeight - wholeInset))
 }
 
 private const val MIDDLE = 0.5f
@@ -393,5 +394,5 @@ private const val QUARTER_TURN = 90f
 private const val ROTATION_SNAP_DEGREES = 4f
 private const val SCALE_SNAP = 0.03f
 
-// Two 48 dp handles: their centers stay at least this far apart (about 40 dp at 3x), so neither covers the other.
-private const val HANDLE_CLEARANCE_PX = 120f
+// Two 48 dp handles: their centers stay at least 40 dp apart (ten times the frame's `space-1` outset), so neither covers the other.
+private const val HANDLE_CLEARANCE_IN_OUTSETS = 10f

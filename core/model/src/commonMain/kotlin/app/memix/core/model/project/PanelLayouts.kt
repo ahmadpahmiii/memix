@@ -46,7 +46,7 @@ object PanelLayouts {
     }
 
     /** What a new Panels format starts as: two photos side by side, the first holding the main photo. */
-    val default: PanelLayoutSpec = of("cols-2")!!
+    val default: PanelLayoutSpec = of(PhotoFormatCatalog.PANELS_MIN_CELLS, PanelFamily.COLUMNS)
 
     fun of(id: String): PanelLayoutSpec? = all.firstOrNull { it.id == id }
 
@@ -179,7 +179,7 @@ fun PanelsFormat.geometry(canvas: PixelSize): PanelsGeometry? {
 /** Divider [index] at [position] (a share of its extent), kept within its limits; no change for an unknown divider. */
 fun PanelsFormat.withDivider(canvas: PixelSize, index: Int, position: Float): PanelsFormat {
     val divider = geometry(canvas)?.dividers?.firstOrNull { it.index == index } ?: return this
-    val moved = dividerPositions().toMutableList().apply { this[index] = position.coerceIn(divider.min, divider.max) }
+    val moved = dividerPositions().toMutableList().apply { this[index] = position.coerceInRounded(divider.min, divider.max) }
     return copy(dividers = moved)
 }
 
@@ -217,8 +217,8 @@ fun PanelCell.clampedToCover(cellRect: FormatRect, photo: PixelSize): PanelCell 
     return PanelCell(
         source = source,
         zoom = zoomed,
-        centerX = centerX.coerceIn(halfAcross, 1f - halfAcross),
-        centerY = centerY.coerceIn(halfDown, 1f - halfDown),
+        centerX = centerX.coerceInRounded(halfAcross, 1f - halfAcross),
+        centerY = centerY.coerceInRounded(halfDown, 1f - halfDown),
     )
 }
 

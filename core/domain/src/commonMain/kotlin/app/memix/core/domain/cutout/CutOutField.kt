@@ -3,7 +3,6 @@ package app.memix.core.domain.cutout
 import app.memix.core.model.project.CutOutVideoCatalog
 import kotlin.math.abs
 import kotlin.math.min
-import kotlin.math.sqrt
 
 /**
  * The refine of a video cut-out (P4-13b, spec docs/ux/specs/P4-13-video-background-removal.md → How it is cut). The model's mask is small (256 pixels on its long side);

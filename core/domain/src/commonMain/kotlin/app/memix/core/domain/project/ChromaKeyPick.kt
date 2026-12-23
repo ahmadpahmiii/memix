@@ -8,7 +8,6 @@ import app.memix.core.model.project.shownSize
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
-import app.memix.core.model.project.SpeedCatalog
 import app.memix.core.model.project.TrackKind
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.Transform

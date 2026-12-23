@@ -48,7 +48,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
 import app.memix.core.designsystem.Icon
 import app.memix.core.designsystem.MemixColors
 import app.memix.core.designsystem.MemixIcons
@@ -117,7 +116,7 @@ private fun EmptyPacks(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(MemixSpacing.space3, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(MemixIcons.Sticker, null, MemixColors.textSecondary, size = MemixSpacing.space8)
+        Icon(MemixIcons.Sticker, null, MemixColors.textSecondary, size = MemixSize.iconLarge)
         Text(stringResource(Res.string.packs_empty_title), MemixTheme.type.title, textAlign = TextAlign.Center)
         Text(stringResource(Res.string.packs_empty_body), MemixTheme.type.body, color = MemixColors.textSecondary, textAlign = TextAlign.Center)
     }

@@ -48,6 +48,7 @@ import app.memix.core.designsystem.Icon
 import app.memix.core.designsystem.MemixColors
 import app.memix.core.designsystem.MemixIcons
 import app.memix.core.designsystem.MemixShapes
+import app.memix.core.designsystem.MemixSize
 import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.Text
@@ -63,7 +64,6 @@ import app.memix.core.ui.EmptyState
 import app.memix.core.ui.appLanguageCode
 import app.memix.core.ui.soundLengthText
 import app.memix.core.ui.spokenTime
-import kotlinx.collections.immutable.ImmutableList
 import memix.feature.templates.generated.resources.Res
 import memix.feature.templates.generated.resources.a11y_template_card
 import memix.feature.templates.generated.resources.a11y_template_card_no_length
@@ -321,7 +321,7 @@ private fun MoreFailed(onIntent: (TemplatesIntent) -> Unit) {
 @Composable
 private fun EmptyCatalog() {
     Column(Modifier.fillMaxWidth().padding(top = MemixSpacing.space10), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(MemixIcons.Templates, contentDescription = null, tint = MemixColors.textSecondary, size = MemixSpacing.space8)
+        Icon(MemixIcons.Templates, contentDescription = null, tint = MemixColors.textSecondary, size = MemixSize.iconLarge)
         EmptyState(stringResource(Res.string.templates_empty_title), stringResource(Res.string.templates_empty_body))
     }
 }

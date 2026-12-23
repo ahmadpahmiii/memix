@@ -29,6 +29,9 @@ internal class AndroidExportForeground(private val context: Context, private val
     private var controls: ExportControls? = null
     private var running = false
 
+    // Whether the service has shown its notification for the export running now (see finish).
+    private var serviceInForeground = false
+
     /** The running export's controls, for the service's Cancel and Android's time limit. */
     fun controls(): ExportControls? = controls
 
@@ -36,6 +39,7 @@ internal class AndroidExportForeground(private val context: Context, private val
         createChannel()
         notifications.cancel(RESULT_ID)
         this.controls = controls
+        serviceInForeground = false
         return try {
             // Started from the user's tap while Memix is on screen, as Android 12+ requires.
             context.startForegroundService(Intent(context, ExportForegroundService::class.java))
@@ -55,9 +59,17 @@ internal class AndroidExportForeground(private val context: Context, private val
     override fun finish(notice: ExportNotice?) {
         running = false
         controls = null
-        context.stopService(Intent(context, ExportForegroundService::class.java))
+        // Android ends the app when a service started for the foreground is stopped before it calls startForeground, which an export that
+        // fails at once would do. The start still on its way then finds no controls and stops the service itself (onStartCommand).
+        if (serviceInForeground) context.stopService(Intent(context, ExportForegroundService::class.java))
+        serviceInForeground = false
         // The screen already says how it ended when Memix is in front.
         if (notice != null && !isInFront()) notifications.notify(RESULT_ID, resultNotification(notice))
+    }
+
+    /** The service is in the foreground, so [finish] may stop it. */
+    fun onServiceInForeground() {
+        serviceInForeground = true
     }
 
     private fun isInFront(): Boolean {
@@ -161,14 +173,15 @@ class ExportForegroundService : Service(), KoinComponent {
         if (controls == null) {
             // Nothing is exporting (a late Cancel tap, or Android restarting the service): stop at once.
             startTyped(export.progressNotification(0, null))
-            stopSelf()
+            // Only this start: a newer one, for the next export, keeps the service.
+            stopSelf(startId)
             return START_NOT_STICKY
         }
         if (intent?.action == ACTION_CANCEL) {
             controls.cancel()
             return START_NOT_STICKY
         }
-        startTyped(export.progressNotification(0, null))
+        if (startTyped(export.progressNotification(0, null))) export.onServiceInForeground()
         return START_NOT_STICKY
     }
 
@@ -178,18 +191,21 @@ class ExportForegroundService : Service(), KoinComponent {
         stopSelf()
     }
 
-    private fun startTyped(notification: Notification) {
+    /** False when Android refused the foreground, which ends the export and the service. */
+    private fun startTyped(notification: Notification): Boolean {
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING
         } else {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
         }
-        try {
+        return try {
             startForeground(AndroidExportForeground.PROGRESS_ID, notification, type)
+            true
         } catch (e: IllegalStateException) {
             // ForegroundServiceStartNotAllowedException (Android 12+): Android stopped it before it began.
             (foreground as AndroidExportForeground).controls()?.stoppedBySystem()
             stopSelf()
+            false
         }
     }
 

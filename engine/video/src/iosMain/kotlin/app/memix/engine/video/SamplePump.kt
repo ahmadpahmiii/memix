@@ -19,7 +19,6 @@ import platform.AVFoundation.AVAssetWriterStatusFailed
 import platform.AVFoundation.AVAssetWriterStatusWriting
 import platform.CoreFoundation.CFRelease
 import platform.CoreMedia.CMSampleBufferGetPresentationTimeStamp
-import platform.CoreMedia.CMSampleBufferRef
 import platform.Foundation.NSError
 
 /** What went wrong while reading or writing media, in the terms the callers turn into an `ExportError` or a reverse failure. */

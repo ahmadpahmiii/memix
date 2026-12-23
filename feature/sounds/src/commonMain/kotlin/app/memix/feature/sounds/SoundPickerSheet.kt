@@ -52,7 +52,6 @@ import app.memix.core.designsystem.component.IconButton
 import app.memix.core.designsystem.component.Sheet
 import app.memix.core.designsystem.component.SoundFavoriteHeart
 import app.memix.core.designsystem.component.SoundRowLook
-import app.memix.core.designsystem.component.Toast
 import app.memix.core.ui.appLanguageCode
 import kotlinx.coroutines.delay
 import memix.feature.sounds.generated.resources.Res
@@ -119,11 +118,7 @@ fun SoundPickerSheet(
         Sheet(
             visible = visible,
             onDismiss = { if (importUi.isBlocking) onIntent(SoundsIntent.CancelMySoundImport) else onDismiss() },
-            title = when {
-                importUi != null -> myImportTitle(importUi!!)
-                reportOpen -> stringResource(Res.string.sound_detail_report)
-                else -> name ?: title
-            },
+            title = importUi?.let { myImportTitle(it) } ?: if (reportOpen) stringResource(Res.string.sound_detail_report) else name ?: title,
             opensAtHalfHeight = true,
             minOpeningHeight = PickerMinHeight,
             grow = searchFocused,

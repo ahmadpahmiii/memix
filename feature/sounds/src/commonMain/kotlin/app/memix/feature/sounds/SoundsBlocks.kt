@@ -33,7 +33,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import app.memix.core.designsystem.Icon
 import app.memix.core.designsystem.MemixColors
 import app.memix.core.designsystem.MemixIcons
@@ -380,7 +379,7 @@ internal fun EmptyBlock(reason: EmptyReason, query: String, regionName: String?,
             action = { GoToButton(Res.string.sounds_show_all) { onIntent(SoundsIntent.SelectCategory(null)) } },
         )
         EmptyReason.FAVORITES -> Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(MemixIcons.Heart, contentDescription = null, tint = MemixColors.textSecondary, modifier = Modifier.padding(top = MemixSpacing.space10), size = MemixSpacing.space8)
+            Icon(MemixIcons.Heart, contentDescription = null, tint = MemixColors.textSecondary, modifier = Modifier.padding(top = MemixSpacing.space10), size = MemixSize.iconLarge)
             EmptyState(
                 stringResource(Res.string.sounds_empty_favorites_title),
                 stringResource(Res.string.sounds_empty_favorites_body),

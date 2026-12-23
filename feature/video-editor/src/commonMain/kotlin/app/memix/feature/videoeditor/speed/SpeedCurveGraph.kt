@@ -47,7 +47,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
 import app.memix.core.designsystem.MemixColors
 import app.memix.core.designsystem.MemixShapes
 import app.memix.core.designsystem.MemixSize
@@ -253,11 +252,11 @@ private fun nearestPoint(curve: List<SpeedPoint>, geometry: Geometry, at: Offset
         .minByOrNull { (_, delta) -> delta.getDistanceSquared() }
         ?.first
 
-private val GRAPH_HEIGHT: Dp = 96.dp
-private val GUTTER: Dp = 32.dp
-private val EDGE: Dp = 12.dp
-private val POINT: Dp = 12.dp
-private val SELECTED_POINT: Dp = 16.dp
+private val GRAPH_HEIGHT: Dp = MemixSize.curveGraphHeight
+private val GUTTER: Dp = MemixSpacing.space8
+private val EDGE: Dp = MemixSpacing.space3
+private val POINT: Dp = MemixSize.curvePointSize
+private val SELECTED_POINT: Dp = MemixSize.curvePointSizeSelected
 private val HIT_RADIUS: Dp = MemixSize.touchTarget / 2
 private const val LINE_SAMPLES = 96
 

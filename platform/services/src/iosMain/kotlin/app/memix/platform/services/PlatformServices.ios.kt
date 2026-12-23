@@ -3,9 +3,6 @@ package app.memix.platform.services
 import app.memix.core.domain.Analytics
 import app.memix.core.domain.AppConfig
 import app.memix.core.domain.credits.LicenseNotices
-import app.memix.core.model.credits.NoticeKind
-import app.memix.core.model.credits.NoticeSummary
-import app.memix.core.model.credits.NoticeText
 import app.memix.core.domain.DeviceRegion
 import app.memix.core.domain.Logger
 import app.memix.core.domain.consent.Ads
@@ -16,9 +13,6 @@ import app.memix.core.domain.media.MediaFiles
 import app.memix.core.domain.media.MediaInspector
 import app.memix.core.domain.photo.PictureClipboard
 import app.memix.core.domain.region.AppLanguageSwitch
-import app.memix.core.domain.share.ShareOption
-import app.memix.core.domain.share.ShareTarget
-import app.memix.core.domain.share.SharedFile
 import app.memix.core.domain.share.Sharer
 import app.memix.core.domain.sound.NetworkStatus
 import app.memix.core.domain.sound.SoundLibrary

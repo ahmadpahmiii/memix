@@ -25,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -34,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import app.memix.core.designsystem.Icon
 import app.memix.core.designsystem.MemixColors
 import app.memix.core.designsystem.MemixIcons
+import app.memix.core.designsystem.MemixSize
 import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.Text
@@ -223,7 +223,7 @@ private fun ToolRow(state: CropState, onEdges: () -> Unit) {
     }
 }
 
-private val TOP_BAR_HEIGHT = 56.dp
+private val TOP_BAR_HEIGHT = MemixSize.touchTarget + MemixSpacing.space2
 private val BOTTOM_AREA_MAX_HEIGHT = 300.dp
 private const val STRAIGHTEN_KEY_STEP = 1f
 private const val STRAIGHTEN_SNAP_DEGREES = 1f

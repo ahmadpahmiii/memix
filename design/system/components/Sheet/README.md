@@ -7,6 +7,7 @@ A bottom sheet for choices that sit above the current screen: Create, Export, th
 - **Export sheet:** resolution, frame rate, format, an estimate line in `timecode`, the watermark row with **Remove** (watches one rewarded ad), then **Export**.
 - **Blocking variant:** for work that must finish or be cancelled (media import), and for a result the user must acknowledge. No grabber and no close button; scrim taps and drags do nothing; system back and Escape run the screen's cancel or continue action. Everything else uses the standard sheet.
 - **Long content:** the sheet grows with its content until its top is `space-10` below the status bar; then the middle scrolls while the title and the bottom button stay in place.
+- **Drag to close:** a drag of 60 dp or more, or a flick of 450 dp a second, on the grabber or the title row closes the sheet; anything shorter springs back. Both are in dp, so it feels the same on every screen density.
 - **Half-height opening** (`opensAtHalfHeight`, first used by the editor's Meme sounds sheet, P1-08): for a long list picked while the screen behind still matters.
   - It opens no taller than half the window, so the top of the screen behind stays visible above the scrim (in the editor, the top of the preview). A shorter content (an empty state) just takes its own height.
   - The list scrolls inside the half-height sheet, so every row is reachable with no extra step, also with TalkBack.

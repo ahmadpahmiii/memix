@@ -132,7 +132,6 @@ internal class IosPreviewSession(
     private val mutablePlayback = MutableStateFlow(PreviewPlayback.Preparing)
     private val mutablePosition = MutableStateFlow(0L)
     private val positionSink = PositionSink(mutablePosition)
-    private val loggedUnsupported = HashSet<String>()
 
     // What the editor changes while a gesture runs; the compositor of every composition of this session reads it per frame, so none of it rebuilds anything.
     private val live = LiveFrameState()
@@ -459,10 +458,6 @@ internal class IosPreviewSession(
         val spans = live.effectSpans ?: return
         live.effectSpans = spans.map { if (it.itemId == itemId) it.copy(intensity = intensity) else it }
         redrawWhenPaused()
-    }
-
-    private fun unsupported(call: String, ticket: String) {
-        if (loggedUnsupported.add(call)) logger.debug(TAG, "$call does nothing on iOS until $ticket")
     }
 
     private fun startBuild(project: Project) {

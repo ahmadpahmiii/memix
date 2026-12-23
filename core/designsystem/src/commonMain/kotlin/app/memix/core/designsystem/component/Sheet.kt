@@ -205,6 +205,8 @@ private fun SheetSurface(
     // Never lower than [minOpeningHeight] while it is open, expanded or not (a filtered list must not shrink it below its rows).
     val heightLimit = Modifier.heightIn(min = minOpeningHeight).then(if (expanded) Modifier else Modifier.heightIn(max = maxOf(halfWindowHeight, minOpeningHeight)))
     val sizeSpec: FiniteAnimationSpec<IntSize> = if (MemixTheme.reduceMotion) snap() else tween(MemixMotion.durationSheet)
+    val dismissDistancePx = with(LocalDensity.current) { DismissDistance.toPx() }
+    val dismissVelocityPx = with(LocalDensity.current) { DismissVelocityPerSecond.toPx() }
     val focusRequester = remember { FocusRequester() }
     // Focus moves to the sheet itself (no ring is drawn there), so Escape reaches it even after a touch open.
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
@@ -219,7 +221,7 @@ private fun SheetSurface(
             },
             Orientation.Vertical,
             onDragStopped = { velocity ->
-                if (dragOffset.value > DismissDistancePx || velocity > DismissVelocityPx) onDismiss()
+                if (dragOffset.value > dismissDistancePx || velocity > dismissVelocityPx) onDismiss()
                 else dragOffset.animateTo(0f, tween(MemixMotion.durationSheet))
             },
         )
@@ -295,5 +297,6 @@ fun CloseButton(contentDescription: String, onClick: () -> Unit, modifier: Modif
     }
 }
 
-private const val DismissDistancePx = 160f
-private const val DismissVelocityPx = 1200f
+// In dp, so the same drag or flick closes a sheet on every screen density.
+private val DismissDistance = 60.dp
+private val DismissVelocityPerSecond = 450.dp

@@ -15,7 +15,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -161,7 +160,6 @@ private fun BoxScope.OverlayNodes(
     playheadUs: () -> Long,
     onIntent: (VideoEditorIntent) -> Unit,
 ) {
-    val density = LocalDensity.current
     val positionLabel = stringResource(UiRes.string.tool_position)
     val opacityLabel = stringResource(UiRes.string.layers_opacity)
     val orderLabel = stringResource(Res.string.tool_layer_order)

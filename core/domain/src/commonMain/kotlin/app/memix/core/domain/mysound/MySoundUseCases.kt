@@ -9,6 +9,7 @@ import app.memix.core.model.catalog.LocalizedText
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.MediaRef
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
@@ -51,7 +52,13 @@ class SearchMySoundsUseCase(private val repository: MySoundsRepository) {
  */
 class PrepareMySoundUseCase(private val repository: MySoundsRepository, private val inspector: MediaInspector) {
     suspend operator fun invoke(id: String, tab: SoundTab = SoundTab.MY_SOUNDS): Outcome<PickedSound> {
-        val sound = repository.get(id) ?: return Outcome.Failure(AppError.NotFound)
+        val sound = try {
+            repository.get(id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return Outcome.Failure(AppError.Unexpected(e))
+        } ?: return Outcome.Failure(AppError.NotFound)
         // The measured length, not the stored one: trims and the end rule must match the file that plays.
         val facts = inspector.inspect(sound.path, MediaKind.AUDIO) ?: return Outcome.Failure(AppError.NotFound)
         val media = MediaRef(MediaOrigin.MySound(sound.name), MediaKind.AUDIO, sound.path, durationUs = facts.durationUs, hasAudio = facts.hasAudio)

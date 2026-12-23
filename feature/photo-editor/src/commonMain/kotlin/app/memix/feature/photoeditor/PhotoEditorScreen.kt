@@ -118,7 +118,6 @@ import memix.feature.photo_editor.generated.resources.explain_sticker_animated_m
 import memix.feature.photo_editor.generated.resources.tool_stickers
 import memix.feature.photo_editor.generated.resources.edit_add_sticker
 import memix.feature.photo_editor.generated.resources.a11y_sticker_added
-import memix.feature.photo_editor.generated.resources.layer_meta_cutout
 import memix.core.ui.generated.resources.edit_deep_fry
 import memix.core.ui.generated.resources.edit_filter
 import memix.core.ui.generated.resources.edit_photo_reset

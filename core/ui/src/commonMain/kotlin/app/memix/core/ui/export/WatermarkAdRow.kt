@@ -81,7 +81,7 @@ fun ExportWatermarkRow(state: WatermarkAdState, photo: Boolean, onRemove: () -> 
         Crossfade(state, animationSpec = tween(MemixMotion.durationPress), label = "watermark-row") { shown ->
             TextBesideAction(
                 text = { RowText(shown, photo) },
-                action = actionOf(shown, photo, onRemove),
+                action = actionOf(shown, onRemove),
             )
         }
     }
@@ -132,7 +132,7 @@ private fun lineOf(state: WatermarkAdState, photo: Boolean): StringResource = wh
 
 // The button the state calls for, or null in Done. Remove while no ad is on its way; Try again after a failure; "Loading ad…" while one is.
 @Composable
-private fun actionOf(state: WatermarkAdState, photo: Boolean, onRemove: () -> Unit): (@Composable () -> Unit)? = when (state) {
+private fun actionOf(state: WatermarkAdState, onRemove: () -> Unit): (@Composable () -> Unit)? = when (state) {
     WatermarkAdState.Done -> null
     WatermarkAdState.Loading -> {
         { Button(

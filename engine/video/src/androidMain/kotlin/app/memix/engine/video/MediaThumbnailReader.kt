@@ -62,6 +62,9 @@ internal class MediaThumbnailReader(
         } catch (e: Exception) {
             // MediaMetadataRetriever and ImageDecoder report damaged or unsupported files with several exception types.
             unreadable(e)
+        } catch (e: OutOfMemoryError) {
+            // A picture too large for this phone's memory: the tile stays empty, the editor goes on.
+            unreadable(e)
         }
     }
 
@@ -79,6 +82,8 @@ internal class MediaThumbnailReader(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            unreadable(e)
+        } catch (e: OutOfMemoryError) {
             unreadable(e)
         }
     }
@@ -145,7 +150,7 @@ internal class MediaThumbnailReader(
             decoder.setTargetSampleSize(sampleSizeFor(min(info.size.width, info.size.height), sizePx))
         }
 
-    private fun unreadable(cause: Exception): Outcome<Thumbnail> {
+    private fun unreadable(cause: Throwable): Outcome<Thumbnail> {
         // Only the exception type: messages can quote a path.
         logger.debug(TAG, "No thumbnail: ${cause::class.simpleName}")
         return Outcome.Failure(AppError.Unexpected(cause))

@@ -12,5 +12,36 @@
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "unslop@heydamir": true,
+    "ponytail@ponytail": true,
+    "impeccable@impeccable": true
+  },
+  "extraKnownMarketplaces": {
+    "heydamir": {
+      "source": {
+        "source": "github",
+        "repo": "heydamir/unslop",
+        "ref": "7b01aa91a3f0074dadc00d6d4b3d098ab12dcbfd"
+      }
+    },
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "dietrichgebert/ponytail",
+        "ref": "c01848810e995f356b91dfcf5d1d24fa8c5dda67"
+      }
+    },
+    "impeccable": {
+      "source": {
+        "source": "github",
+        "repo": "pbakaus/impeccable",
+        "ref": "3c761b60f7ef4c27c8254692b7138b63ff9a90df"
+      }
+    }
+  },
+  "env": {
+    "DO_NOT_TRACK": "1"
   }
 }

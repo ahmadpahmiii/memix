@@ -120,6 +120,17 @@ object MemixSize {
     /** A medium glyph: the search field's magnifier, the glyphs in SoundRow's play disc and Use block (P3-02); `icon-medium` in design/tokens.json. */
     val iconMedium = 20.dp
 
+    /** A decorative icon that leads a block: an empty state's and the Create sheet's editor rows'; `icon-large` in design/tokens.json. */
+    val iconLarge = 32.dp
+
+    /** The least height of the Create sheet's Video meme and Photo meme rows; `entry-row-height` in design/tokens.json. */
+    val entryRowHeight = 88.dp
+
+    /** The speed curve graph and its points (P4-09b); `curve-graph-height`, `curve-point-size` and `curve-point-size-selected` in design/tokens.json. */
+    val curveGraphHeight = 96.dp
+    val curvePointSize = 12.dp
+    val curvePointSizeSelected = 16.dp
+
     /** SoundRow's play disc and its loading placeholder (P3-02); `sound-disc-size` in design/tokens.json. */
     val soundDiscSize = 40.dp
 

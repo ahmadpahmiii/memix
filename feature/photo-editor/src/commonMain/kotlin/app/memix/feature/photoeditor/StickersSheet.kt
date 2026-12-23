@@ -132,5 +132,5 @@ private fun EmptyState(hasImage: Boolean, onIntent: (PhotoEditorIntent) -> Unit)
 
 /** A tile's first frame is read at about this long side, a little over the tile on a dense screen. */
 private const val TILE_PICTURE_PX = 128
-private val EMPTY_ICON_SIZE = MemixSpacing.space8
+private val EMPTY_ICON_SIZE = MemixSize.iconLarge
 private val PACKS_ROW_HEIGHT = MemixSize.navRowHeight

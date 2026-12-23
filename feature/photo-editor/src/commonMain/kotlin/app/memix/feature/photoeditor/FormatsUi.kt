@@ -4,8 +4,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -43,6 +43,8 @@ import app.memix.core.designsystem.Text
 import app.memix.core.designsystem.component.OptionTile
 import app.memix.core.designsystem.component.OptionTileLayout
 import app.memix.core.designsystem.component.ToolPanel
+import app.memix.core.designsystem.focusRing
+import app.memix.core.designsystem.pressedColor
 import app.memix.core.model.project.DemotivationalFormat
 import app.memix.core.model.project.FormatSlot
 import app.memix.core.model.project.SlotId
@@ -195,7 +197,7 @@ private const val BOX_UNITS = 24f
  * typing or a gesture is on.
  */
 @Composable
-internal fun BoxScope.SlotHints(state: PhotoEditorUiState, scene: SceneUi, stage: LayerStageState, onIntent: (PhotoEditorIntent) -> Unit) {
+internal fun BoxScope.SlotHints(state: PhotoEditorUiState, stage: LayerStageState, onIntent: (PhotoEditorIntent) -> Unit) {
     // On the Demotivational poster's black a scrim chip is invisible: the fill is surface-raised there (design review P1).
     val onPoster = state.format is DemotivationalFormat
     val shown = state.selectedLayerId == null && state.panel == null && state.textEntry == null && state.emptySlots.isNotEmpty()
@@ -234,12 +236,15 @@ private fun SlotHint(slot: FormatSlot, onPoster: Boolean, onIntent: (PhotoEditor
     val position = stringResource(slotName(slot.id))
     val label = stringResource(if (slot.id == SlotId.BUBBLE) Res.string.format_slot_bubble_hint else Res.string.format_slot_hint)
     val spoken = stringResource(if (slot.id == SlotId.BUBBLE) Res.string.a11y_format_slot_bubble else Res.string.a11y_format_slot, position)
+    val interactionSource = remember { MutableInteractionSource() }
+    val container = pressedColor(interactionSource, if (onPoster) MemixColors.surfaceRaised else MemixColors.scrim, MemixColors.hairline)
     Column(
         Modifier
+            .focusRing(interactionSource, MemixShapes.radiusMd)
             .clip(MemixShapes.radiusMd)
-            .background(if (onPoster) MemixColors.surfaceRaised else MemixColors.scrim)
+            .drawBehind { drawRect(container.value) }
             .defaultMinSize(minHeight = MemixSize.touchTarget)
-            .clickable(role = Role.Button, onClick = { onIntent(PhotoEditorIntent.TapSlot(slot)) })
+            .clickable(interactionSource, indication = null, role = Role.Button, onClick = { onIntent(PhotoEditorIntent.TapSlot(slot)) })
             .padding(horizontal = MemixSpacing.space3)
             .semantics { contentDescription = spoken },
         verticalArrangement = Arrangement.Center,
