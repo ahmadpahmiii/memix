@@ -65,6 +65,8 @@ Component ToolBar (`design/system/components/ToolBar/README.md`, updated with th
 - Canvas and ratio are entered from the top-bar chip (P1-04 slot for P1-11), not the tool bar.
 
 ### Clip tool bar (one item selected)
+**L-14 (26 Dec 2026):** Speed, Frame and Cut out are groups that open in the same bar; the orders below and in later specs are the order *before* grouping (`L-before-launch-improvements.md`).
+
 The same bar, same height. From the left:
 1. **Close clip tools:** a 48 dp icon button, `MemixIcons.ArrowBack` in `text`. It clears the selection.
 2. A `stroke-hairline` divider in `hairline`, `space-6` tall, centered vertically.

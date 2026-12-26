@@ -83,6 +83,10 @@ data class VideoEditorUiState(
     val selectedItemId: String? = null,
     /** The clip tool bar's tools for the selected item; null shows the main tool bar (spec P1-06 → Layout). */
     val clipTools: ClipTools? = null,
+    /** The group whose tools the clip tool bar shows (L-14), or null for all of the item's tools. */
+    val toolGroup: ToolGroup? = null,
+    /** The preview fills the screen and the editing tools are hidden (L-15). */
+    val fullPreview: Boolean = false,
     /** Where the selected item's handles can trim it to; null with nothing selected. */
     val trimRanges: TrimRanges? = null,
     /** Reorder mode (spec P1-06 → Reorder): the main clips as tiles in their new order; null otherwise. */
@@ -336,6 +340,21 @@ enum class ClipTools {
 
     /** A sticker (P4-12a): Position, Opacity, Delete, Split, Keyframes, Move here, Duplicate, Replace. */
     STICKER,
+}
+
+/**
+ * Clip tools that share one place in the bar (L-14); a tap shows them in a bar of their own. An item that has only one of a
+ * group's tools shows that tool itself.
+ */
+enum class ToolGroup {
+    /** Speed, Freeze frame, Reverse. */
+    SPEED,
+
+    /** Crop, Fill or Fit, Position. */
+    FRAME,
+
+    /** Green screen, Remove BG, Mask. */
+    CUT_OUT,
 }
 
 /**
@@ -609,6 +628,11 @@ enum class FocusTarget {
     /** The Stickers tool of the main bar, and the sticker landed or replaced by the sheet (P4-12a). */
     STICKERS_TOOL,
     SELECTED_STICKER,
+
+    /** The clip bar's groups (L-14), focused when one closes. */
+    SPEED_GROUP,
+    FRAME_GROUP,
+    CUT_OUT_GROUP,
 }
 
 /** What a spoken mask step reads out: the width or height in percent, or the turn in degrees (a move is read as a place). */
@@ -1035,6 +1059,14 @@ sealed interface VideoEditorIntent {
 
     /** System back or Escape inside the editor: undoes the innermost thing first, then closes (spec P1-04 back order). */
     data object Back : VideoEditorIntent
+
+    /** One of the clip bar's groups (L-14): its own tools take the bar until [CloseToolGroup] or back. */
+    data class OpenToolGroup(val group: ToolGroup) : VideoEditorIntent
+
+    data object CloseToolGroup : VideoEditorIntent
+
+    /** The full-screen preview (L-15), opened and closed from the transport row; back closes it too. */
+    data object ToggleFullPreview : VideoEditorIntent
 
     /** The Edit tool: selects the main clip under the playhead, or the last one at the very end. */
     data object EditTool : VideoEditorIntent
