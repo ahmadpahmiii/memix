@@ -101,6 +101,14 @@ internal class MemeImport(
         openPicker(fromCreateSheet = false)
     }
 
+    /** Photos or videos another app shared with Memix (L-13): the same import as after a pick, with no picker. The caller waits for a running import. */
+    fun startWithShared(shared: List<MediaOrigin>, fromCreateSheet: Boolean) {
+        if (state != ImportUiState.Idle) return
+        savedSound.value = null
+        if (fromCreateSheet) handOverFromCreateSheet()
+        viewModel.onIntent(ImportIntent.Picked(shared))
+    }
+
     /** The picker returned: what was picked, or nothing. */
     fun onPicked(picked: List<MediaOrigin>) {
         if (picked.isNotEmpty() && pickStartedOnCreateSheet.value) handOverFromCreateSheet()

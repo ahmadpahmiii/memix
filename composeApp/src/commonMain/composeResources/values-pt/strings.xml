@@ -8,8 +8,10 @@
     <string name="create_title">Criar</string>
     <string name="create_video_title">Meme de vídeo</string>
     <string name="create_video_body">Escolha vídeos e fotos</string>
+    <string name="create_video_body_shared">Adicione sons e efeitos à sua foto</string>
     <string name="create_photo_title">Meme de foto</string>
     <string name="create_photo_body">Escolha uma foto da sua galeria</string>
+    <string name="create_photo_body_shared">Coloque texto e figurinhas na sua foto</string>
     <string name="create_template">Comece com um modelo</string>
     <string name="create_blank">Comece com uma tela em branco</string>
 </resources>

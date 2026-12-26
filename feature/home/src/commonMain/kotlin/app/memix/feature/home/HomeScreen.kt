@@ -64,9 +64,9 @@ import org.jetbrains.compose.resources.stringResource
 private const val STACK_CARDS_FONT_SCALE = 1.5f
 
 /**
- * [onStartVideoMeme] opens the gallery picker (P1-02). [onOpenRegion] opens the Region sheet (P3-11). [onOpenAbout] opens the About sheet (P5-01). [trendingSounds] is the
- * "Trending sounds" section (P3-14): the app fills it, so this module needs no dependency on the sounds feature; it is drawn under
- * the entry cards and draws nothing when there is nothing to show. [onOpenCatalog] is non-null only in debug builds; it opens the
+ * [onStartVideoMeme] opens the gallery picker (P1-02). [onOpenRegion] opens the Region sheet (P3-11). [onOpenAbout] opens the About sheet (P5-01). [trendingTemplates] (L-03) and
+ * [trendingSounds] (P3-14) are the two rows under the entry cards: the app fills them, so this module needs no dependency on those
+ * features; each draws nothing when there is nothing to show. [onOpenCatalog] is non-null only in debug builds; it opens the
  * component catalog on a long-press of the wordmark.
  *
  * Home is one top-aligned column that scrolls, so the section never pushes the cards off the first screen.
@@ -78,6 +78,7 @@ fun HomeScreen(
     onStartPhotoMeme: () -> Unit,
     onOpenRegion: () -> Unit,
     onOpenAbout: () -> Unit,
+    trendingTemplates: @Composable () -> Unit,
     trendingSounds: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     onOpenCatalog: (() -> Unit)? = null,
@@ -90,6 +91,7 @@ fun HomeScreen(
             style = MemixTheme.type.displayXl,
         )
         EntryCards(onStartVideoMeme, onStartPhotoMeme, Modifier.padding(horizontal = MemixSpacing.space4).padding(top = MemixSpacing.space5))
+        trendingTemplates()
         trendingSounds()
     }
 }

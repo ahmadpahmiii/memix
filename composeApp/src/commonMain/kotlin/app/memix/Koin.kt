@@ -179,6 +179,7 @@ import app.memix.core.domain.sticker.StickerSheetUseCases
 import app.memix.feature.photoeditor.PhotoEditorViewModel
 import app.memix.feature.stickerpack.StickerPackViewModel
 import app.memix.feature.templates.TemplateViewModel
+import app.memix.feature.templates.HomeTemplatesViewModel
 import app.memix.feature.templates.TemplatesViewModel
 import app.memix.feature.mediaimport.MediaImportViewModel
 import app.memix.feature.mediaimport.PhotoMemeImportViewModel
@@ -379,6 +380,7 @@ private val appModule = module {
     viewModelOf(::HomeViewModel)
     viewModelOf(::AboutViewModel)
     viewModelOf(::TemplatesViewModel)
+    viewModelOf(::HomeTemplatesViewModel)
     viewModel { (templateId: String) ->
         TemplateViewModel(
             templateId = templateId,

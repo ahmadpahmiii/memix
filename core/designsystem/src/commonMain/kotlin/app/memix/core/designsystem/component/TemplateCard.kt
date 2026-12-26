@@ -49,6 +49,7 @@ fun TemplateCard(
     posterRatio: Float = VIDEO_POSTER_RATIO,
     durationLabel: String? = null,
     description: String? = null,
+    showType: Boolean = true,
     thumbnail: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -70,7 +71,7 @@ fun TemplateCard(
                 horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space1),
                 verticalArrangement = Arrangement.spacedBy(MemixSpacing.space1),
             ) {
-                PosterChip(typeLabel, maxLines = 2)
+                if (showType) PosterChip(typeLabel, maxLines = 2)
                 if (durationLabel != null) PosterChip(durationLabel, timecode = true)
             }
         }

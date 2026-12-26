@@ -50,6 +50,7 @@ import app.memix.core.designsystem.component.NavDestination
 import app.memix.core.designsystem.component.FadingToast
 import app.memix.core.designsystem.component.Scrim
 import app.memix.core.designsystem.component.coveredByModal
+import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.ProjectType
 import app.memix.core.ui.scene.SceneCaptions
 import app.memix.core.ui.scene.ImageToolRenderer
@@ -74,12 +75,15 @@ import app.memix.engine.video.CaptionStandIn
 import app.memix.engine.video.VideoPreviewSurface
 import app.memix.engine.video.VideoResultSurface
 import app.memix.feature.export.ExportExit
+import app.memix.feature.export.ExportIntent
 import app.memix.feature.export.ExportPhase
 import app.memix.feature.export.ExportScreen
 import app.memix.feature.export.ExportViewModel
+import app.memix.feature.export.PhotoExportedIntent
 import app.memix.feature.export.PhotoExportedScreen
 import app.memix.feature.export.PhotoExportedViewModel
 import app.memix.core.domain.photo.ExportPhotoUseCase
+import app.memix.core.domain.photo.PhotoExportState
 import app.memix.core.ui.scene.SavedPictureSource
 import app.memix.feature.export.LastExportStoppedToast
 import app.memix.feature.drafts.DraftsIntent
@@ -119,6 +123,8 @@ import app.memix.platform.services.rememberWhatsAppPackLauncher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import app.memix.feature.sounds.HomeSoundsToasts
 import app.memix.feature.sounds.PlaybackClock
 import app.memix.feature.sounds.SoundDetailsSheet
@@ -134,12 +140,15 @@ import app.memix.feature.sounds.SoundsTabExit
 import app.memix.feature.sounds.SoundsUiState
 import app.memix.feature.sounds.SoundsViewModel
 import app.memix.feature.mediaimport.ImportIntent
+import app.memix.feature.mediaimport.ImportUiState
+import app.memix.feature.templates.HomeTemplatesViewModel
 import app.memix.feature.templates.TemplateIntent
 import app.memix.feature.templates.TemplateScreen
 import app.memix.feature.templates.TemplateViewModel
 import app.memix.feature.templates.TemplatesEvent
 import app.memix.feature.templates.TemplatesScreen
 import app.memix.feature.templates.TemplatesViewModel
+import app.memix.feature.templates.TrendingTemplatesSection
 import app.memix.engine.video.TemplatePreviewSurface
 import coil3.compose.setSingletonImageLoaderFactory
 import app.memix.feature.videoeditor.StageContent
@@ -178,10 +187,16 @@ private val tabRoutes = listOf(HomeRoute, TemplatesRoute, SoundsRoute, DraftsRou
  * The app's root. [isDebugBuild] unlocks the component catalog (long-press on the Home wordmark).
  * [debugEditorProject] (debug and benchmark builds, from an adb extra) opens one of the hand-check projects in the
  * video editor once, at start. [debugTemplates] (same builds, `memix.openTemplates`): `list` opens the Templates tab, any other value
- * opens that template's screen.
+ * opens that template's screen. [sharedMedia] came from another app's share sheet (L-13); [onSharedMediaTaken] once the app has it.
  */
 @Composable
-fun App(isDebugBuild: Boolean, debugEditorProject: String? = null, debugTemplates: String? = null) {
+fun App(
+    isDebugBuild: Boolean,
+    debugEditorProject: String? = null,
+    debugTemplates: String? = null,
+    sharedMedia: SharedMedia? = null,
+    onSharedMediaTaken: () -> Unit = {},
+) {
     // Template posters are fetched and kept on the phone by one image loader (P4-05a).
     setSingletonImageLoaderFactory { context -> memixImageLoader(context) }
     val refreshAppConfig = koinInject<RefreshAppConfigUseCase>()
@@ -201,6 +216,13 @@ fun App(isDebugBuild: Boolean, debugEditorProject: String? = null, debugTemplate
         val navController = rememberNavController()
         val logger = koinInject<Logger>()
         var createSheetOpen by rememberSaveable { mutableStateOf(false) }
+        // The one photo another app shared, while the Create sheet asks which meme to make with it (L-13). It stays until the sheet opens
+        // for something else, so the sheet's rows don't change while it slides away.
+        var sharedPhoto by rememberSaveable { mutableStateOf<String?>(null) }
+        val openCreateSheet = {
+            sharedPhoto = null
+            createSheetOpen = true
+        }
         // Goes up each time an editor couldn't open its draft; the drafts toast says so (spec P1-14 → States).
         var editorCouldntOpenCount by rememberSaveable { mutableStateOf(0L) }
         // Registered here, outside the navigation, so a picker result after Android restarted the app still lands.
@@ -212,6 +234,18 @@ fun App(isDebugBuild: Boolean, debugEditorProject: String? = null, debugTemplate
             closeCreateSheet = { createSheetOpen = false },
             openEditor = { projectId -> navController.navigate(PhotoEditorRoute(projectId)) },
         )
+        // A share waits for a running export, and for an ended one whose screen comes back (ReopenRunningExport).
+        val export = koinInject<ExportVideoUseCase>()
+        val exportIdle by remember(export) { export.state.map(ExportJobState::isOver).distinctUntilChanged() }.collectAsStateWithLifecycle(false)
+        val waitingShare = sharedMedia.takeIf { exportIdle }
+        // A photo being saved ends first, and its result screen shows it.
+        val photoResultDue by remember(exportPhoto) { exportPhoto.state.map { it is PhotoExportState.Running || it is PhotoExportState.Saved }.distinctUntilChanged() }.collectAsStateWithLifecycle(true)
+        ReceiveSharedMedia(navController, sharedMedia, exportIdle, imports = listOf(videoMemeImport, photoMemeImport)) { shared ->
+            sharedPhoto = shared.uris.first().takeIf { shared.isOnePhoto }
+            createSheetOpen = shared.isOnePhoto
+            if (!shared.isOnePhoto) videoMemeImport.startWithShared(shared.uris.map(MediaOrigin::GalleryUri), fromCreateSheet = false)
+            onSharedMediaTaken()
+        }
         if (debugEditorProject != null) {
             LaunchedEffect(debugEditorProject) {
                 val editor = openDebugEditorProject(debugEditorProject) ?: return@LaunchedEffect
@@ -240,7 +274,8 @@ fun App(isDebugBuild: Boolean, debugEditorProject: String? = null, debugTemplate
                     MainShell(
                         isDebugBuild = isDebugBuild,
                         createSheetOpen = createSheetOpen,
-                        onCreateSheetOpenChange = { createSheetOpen = it },
+                        onCreateSheetOpenChange = { open -> if (open) openCreateSheet() else createSheetOpen = false },
+                        sharedPhoto = sharedPhoto?.let(MediaOrigin::GalleryUri),
                         videoMemeImport = videoMemeImport,
                         photoMemeImport = photoMemeImport,
                         onOpenBlankCanvas = { navController.navigate(PhotoEditorRoute(Uuid.random().toString(), blank = true)) },
@@ -267,6 +302,7 @@ fun App(isDebugBuild: Boolean, debugEditorProject: String? = null, debugTemplate
                         route.madeFromPhoto,
                         route.startingSound,
                         route.fromTemplate,
+                        closeFor = waitingShare,
                         onClose = { navController.popBackStack() },
                         onCouldntOpen = { editorCouldntOpenCount++ },
                         onOpenExport = { navController.navigate(ExportRoute) },
@@ -289,10 +325,11 @@ fun App(isDebugBuild: Boolean, debugEditorProject: String? = null, debugTemplate
                 }
                 fullScreen<ExportRoute>(reduceMotion) {
                     ExportDestination(
+                        closeFor = sharedMedia,
                         onExit = { exit ->
                             navController.leaveExport(exit)
                             // Make another: Home with the Create sheet open (spec P1-12 → Exported screen).
-                            if (exit == ExportExit.MAKE_ANOTHER) createSheetOpen = true
+                            if (exit == ExportExit.MAKE_ANOTHER) openCreateSheet()
                         },
                     )
                 }
@@ -301,6 +338,7 @@ fun App(isDebugBuild: Boolean, debugEditorProject: String? = null, debugTemplate
                     PhotoEditorDestination(
                         route.projectId,
                         route.blank,
+                        closeFor = waitingShare.takeUnless { photoResultDue },
                         onClose = { navController.popBackStack() },
                         onCouldntOpen = { editorCouldntOpenCount++ },
                         // The video editor takes this editor's place, so Close there goes Home; the photo draft stays on Drafts (spec P2-10 → Entry and exit).
@@ -333,10 +371,11 @@ fun App(isDebugBuild: Boolean, debugEditorProject: String? = null, debugTemplate
                 }
                 fullScreen<PhotoExportedRoute>(reduceMotion) {
                     PhotoExportedDestination(
+                        closeFor = sharedMedia,
                         onExit = { exit ->
                             navController.leaveExport(exit)
                             // Make another: Home with the Create sheet open (spec P1-12 → Exported screen).
-                            if (exit == ExportExit.MAKE_ANOTHER) createSheetOpen = true
+                            if (exit == ExportExit.MAKE_ANOTHER) openCreateSheet()
                         },
                     )
                 }
@@ -382,6 +421,7 @@ private fun MainShell(
     isDebugBuild: Boolean,
     createSheetOpen: Boolean,
     onCreateSheetOpenChange: (Boolean) -> Unit,
+    sharedPhoto: MediaOrigin?,
     videoMemeImport: MemeImport,
     photoMemeImport: MemeImport,
     onOpenBlankCanvas: () -> Unit,
@@ -534,8 +574,9 @@ private fun MainShell(
         CreateSheet(
             visible = createSheetOpen,
             onDismiss = { onCreateSheetOpenChange(false) },
-            onVideoMeme = { videoMemeImport.start(fromCreateSheet = true) },
-            onPhotoMeme = { photoMemeImport.start(fromCreateSheet = true) },
+            hasSharedPhoto = sharedPhoto != null,
+            onVideoMeme = { videoMemeImport.startFromCreateSheet(sharedPhoto) },
+            onPhotoMeme = { photoMemeImport.startFromCreateSheet(sharedPhoto) },
             onBlankCanvas = {
                 onCreateSheetOpenChange(false)
                 onOpenBlankCanvas()
@@ -626,6 +667,11 @@ private fun TabsNavHost(
                 onStartPhotoMeme = onStartPhotoMeme,
                 onOpenRegion = onOpenRegion,
                 onOpenAbout = onOpenAbout,
+                trendingTemplates = {
+                    val viewModel = koinViewModel<HomeTemplatesViewModel>()
+                    val templates by viewModel.state.collectAsStateWithLifecycle()
+                    TrendingTemplatesSection(templates, viewModel::onIntent, onOpenTemplate, onSeeAll = { navController.navigateToTab(TemplatesRoute) })
+                },
                 trendingSounds = { TrendingSoundsSection(homeSounds, homeSoundsClock, onSeeAllSounds, onHomeSoundsIntent) },
                 onOpenCatalog = onOpenCatalog,
             )
@@ -691,7 +737,7 @@ private fun TemplateDestination(templateId: String, reduceMotion: Boolean, onClo
  * and Replace (P1-16) plugged in.
  */
 @Composable
-private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, startingSound: StartingSound, fromTemplate: Boolean, onClose: () -> Unit, onCouldntOpen: () -> Unit, onOpenExport: () -> Unit) {
+private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, startingSound: StartingSound, fromTemplate: Boolean, closeFor: SharedMedia?, onClose: () -> Unit, onCouldntOpen: () -> Unit, onOpenExport: () -> Unit) {
     val viewModel = koinViewModel<VideoEditorViewModel> { parametersOf(projectId) }
     // The engine's caption renderer, which its stand-in draws with (P1-10).
     val captionMeasurer = koinInject<CaptionMeasurer>()
@@ -723,6 +769,7 @@ private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, st
         if (state.couldntOpen) currentOnCouldntOpen()
         currentOnClose()
     }
+    CloseForShare(closeFor) { viewModel.onIntent(VideoEditorIntent.Close) }
     if (madeFromPhoto) AfterEditorArrival(state.stage != StageContent.OPENING) { viewModel.onIntent(VideoEditorIntent.ArrivedFromPhoto) }
     if (fromTemplate) AfterEditorArrival(state.stage != StageContent.OPENING) { viewModel.onIntent(VideoEditorIntent.ArrivedFromTemplate) }
     // At most one of these three runs: a draft made from a photo and one made by a Use are different arrivals, and each is once per editor.
@@ -818,6 +865,7 @@ private fun AfterEditorArrival(firstFrameShown: Boolean, onArrived: () -> Unit) 
 private fun PhotoEditorDestination(
     projectId: String,
     blank: Boolean,
+    closeFor: SharedMedia?,
     onClose: () -> Unit,
     onCouldntOpen: () -> Unit,
     onOpenVideoMeme: (videoProjectId: String) -> Unit,
@@ -844,6 +892,7 @@ private fun PhotoEditorDestination(
         if (state.couldntOpen) currentOnCouldntOpen()
         currentOnClose()
     }
+    CloseForShare(closeFor) { viewModel.onIntent(PhotoEditorIntent.Close) }
     // Save to gallery finished: the Exported screen covers the editor (spec P2-08 → Entry and exit).
     val currentOnOpenExported by rememberUpdatedState(onOpenExported)
     LaunchedEffect(state.openExportedScreen) {
@@ -911,9 +960,10 @@ private fun StickerPacksDestination(hasImage: Boolean, onClose: () -> Unit, onEm
  * storage screen plugged in. [onExit] leaves the screen.
  */
 @Composable
-private fun ExportDestination(onExit: (ExportExit) -> Unit) {
+private fun ExportDestination(closeFor: SharedMedia?, onExit: (ExportExit) -> Unit) {
     val viewModel = koinViewModel<ExportViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    CloseSeenResultForShare(closeFor, showsResult = state.phase !is ExportPhase.Exporting) { viewModel.onIntent(ExportIntent.Back) }
     val notificationPermission = rememberNotificationPermissionRequest()
     val freeUpSpace = rememberFreeUpSpaceLauncher()
     val openSettings = rememberOpenAppSettings()
@@ -939,13 +989,67 @@ private fun ExportDestination(onExit: (ExportExit) -> Unit) {
 
 /** The photo Exported screen (P2-08) with the engine's decoder for the saved picture plugged in. [onExit] leaves the screen. */
 @Composable
-private fun PhotoExportedDestination(onExit: (ExportExit) -> Unit) {
+private fun PhotoExportedDestination(closeFor: SharedMedia?, onExit: (ExportExit) -> Unit) {
     val viewModel = koinViewModel<PhotoExportedViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    CloseSeenResultForShare(closeFor, showsResult = state.revealed) { viewModel.onIntent(PhotoExportedIntent.Back) }
     // Memix's page in iOS Settings, where Photos access is turned on again (no effect on Android, whose export never needs it).
     val openSettings = rememberOpenAppSettings()
     PhotoExportedScreen(state = state, onIntent = viewModel::onIntent, pictures = koinInject<SavedPictureSource>(), onExit = onExit, onOpenSettings = openSettings)
 }
+
+/** The Create sheet's two rows: the photo another app shared (L-13) goes straight in, otherwise the picker opens. */
+private fun MemeImport.startFromCreateSheet(sharedPhoto: MediaOrigin?) {
+    if (sharedPhoto == null) start(fromCreateSheet = true) else startWithShared(listOf(sharedPhoto), fromCreateSheet = true)
+}
+
+/**
+ * Hands [sharedMedia] (L-13) to [onReceived] once the tabs are on screen and no import runs. The editors and the result screens close
+ * themselves (their closeFor), so typed words and changes that can't be saved get what the Close button gives them; any other screen
+ * is popped here. Until then the share waits, for as long as the user stays.
+ */
+@Composable
+private fun ReceiveSharedMedia(
+    navController: NavHostController,
+    sharedMedia: SharedMedia?,
+    exportIdle: Boolean,
+    imports: List<MemeImport>,
+    onReceived: (SharedMedia) -> Unit,
+) {
+    val current by navController.currentBackStackEntryAsState()
+    val importsIdle = imports.all { it.state == ImportUiState.Idle }
+    LaunchedEffect(sharedMedia, current, exportIdle, importsIdle) {
+        val destination = current?.destination
+        if (sharedMedia == null || destination == null || !exportIdle) return@LaunchedEffect
+        val closesItself = destination.hasRoute(VideoEditorRoute::class) || destination.hasRoute(PhotoEditorRoute::class) ||
+            destination.hasRoute(ExportRoute::class) || destination.hasRoute(PhotoExportedRoute::class)
+        when {
+            closesItself -> Unit
+            !destination.hasRoute(MainRoute::class) -> navController.popBackStack()
+            importsIdle -> onReceived(sharedMedia)
+            // The last import's result sheet makes way; a copy still running ends first.
+            else -> imports.forEach { it.scrimTap?.invoke() }
+        }
+    }
+}
+
+/** Closes this screen for a share that waits for it to go (L-13), once for each share. */
+@Composable
+private fun CloseForShare(share: SharedMedia?, close: () -> Unit) {
+    val currentClose by rememberUpdatedState(close)
+    LaunchedEffect(share) { if (share != null) currentClose() }
+}
+
+/** The same for a result screen, but only when its result was on screen before the share came: a new result is always seen first. */
+@Composable
+private fun CloseSeenResultForShare(share: SharedMedia?, showsResult: Boolean, close: () -> Unit) {
+    var seen by remember { mutableStateOf(false) }
+    // In this order, so a result that arrives in the same frame as the share isn't taken for seen.
+    CloseForShare(share) { if (seen) close() }
+    LaunchedEffect(showsResult) { seen = showsResult }
+}
+
+private fun ExportJobState.isOver(): Boolean = this == ExportJobState.Idle || this is ExportJobState.Cancelled
 
 /**
  * Brings the Exporting screen back when Memix is opened (from the notification or the recents screen) while an export is
