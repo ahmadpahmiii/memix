@@ -31,6 +31,11 @@ Rules
 - Keys are immutable: sounds/<yyyy>/<mm>/<id>.m4a and waveforms/<yyyy>/<mm>/<id>.json, never overwritten. The id is
   uuid5(source_url) (the same rule as the starter sounds), so a row cannot be loaded twice. A changed file needs a
   new "revision" on its row.
+- Picture (optional, L-12): "picture" on a row shows what the sound is, in the app's sound lists. Either a drawn word,
+  {"text": "BRUH"} (at most 2 words of 6 characters; mask a strong swear word yourself, "F**K"), or a square-cropped file,
+  {"file": "source/x.png", "license_type": "own" or "CC0", "source_url": "...", "license_proof": "..."}: a picture has its own license.
+  Characters from films, TV, games and cartoons, and memes made from their stills, belong to someone else: never use them.
+  It is uploaded as sounds/<yyyy>/<mm>/<id>.jpg (192 x 192); the app's play badge covers its bottom right corner.
 - Waveform file: {"v":1,"peaks":[64 numbers from 0 to 1, three decimals]}; max of each 1/64 of the sound,
   scaled so the loudest bucket is 1 (each sound shows its own shape, not its loudness; P3-03 spec).
 """
@@ -74,6 +79,11 @@ UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 SAFE_NAME = re.compile(r"^[A-Za-z0-9_-]+$")
 MONTH = re.compile(r"^\d{4}/\d{2}$")
 TITLE_LANGS = ("en", "id", "es", "pt", "hi")
+PICTURE_LICENSES = ("own", "CC0")  # not CC-BY: the app's Credits screen credits the sound, not its picture
+PICTURE_PX = 192  # the app draws it at 48 dp
+PICTURE_WORD = re.compile(r"^\S{1,6}( \S{1,6})?$")
+PICTURE_COLORS = ("0x8FD6F8", "0xF2C94C", "0xE78E40", "0xAA84EB")  # the starter pictures' backgrounds
+FONTS = ROOT / "core/designsystem/src/commonMain/composeResources/font"
 CC_BY_CREDIT = re.compile(r"\bby\b|CC[ -]BY", re.I)
 STRIPPED = ("license_type", "source_url", "license_proof", "added_by", "credit", "category_id")
 REGION = re.compile(r"^([A-Z]{2}|global)$")
@@ -135,6 +145,30 @@ def processed_path(batch_dir, relative):
         return None
     path = batch_dir / relative
     return path if inside(path, batch_dir / "out") else None
+
+
+def picture_problems(row, batch_dir):
+    picture = row.get("picture")
+    if picture is None:
+        return []
+    if not isinstance(picture, dict) or ("text" in picture) == ("file" in picture):
+        return ['picture must be {"text": "BRUH"} or {"file": ..., "license_type": ..., "source_url": ..., "license_proof": ...}']
+    if "text" in picture:
+        return [] if isinstance(picture["text"], str) and PICTURE_WORD.match(picture["text"]) else ["picture.text must be one or two words of at most 6 characters each"]
+    problems = []
+    if not (batch_dir / str(picture["file"])).is_file() or not inside(batch_dir / str(picture["file"]), batch_dir):
+        problems.append("picture.file must be an image inside the batch folder")
+    if picture.get("license_type") not in PICTURE_LICENSES:
+        problems.append(f"picture.license_type must be {' or '.join(PICTURE_LICENSES)}")
+    for name in ("source_url", "license_proof"):
+        value = picture.get(name)
+        if not isinstance(value, str) or not value.strip() or PLACEHOLDER.match(value):
+            problems.append(f"picture.{name} is missing")
+        elif name == "license_proof" and not proof_ok(value):
+            problems.append("picture.license_proof is neither an https URL nor a file under content/ in this repo")
+        elif name == "source_url" and not (URL.match(value) or (picture.get("license_type") == "own" and value.startswith("own:"))):
+            problems.append("picture.source_url must be the picture's page, or 'own:<how it was made>'")
+    return problems
 
 
 def gate(row, batch_dir, categories):
@@ -220,12 +254,25 @@ def gate(row, batch_dir, categories):
             for name in ("file", "waveform"):
                 if (name in processed or name == "waveform") and processed_path(batch_dir, processed.get(name)) is None:
                     problems.append(f"processed.{name} must be a file inside this batch's out/ folder")
+            if "picture" in processed and processed_path(batch_dir, processed["picture"]) is None:
+                problems.append("processed.picture must be a file inside this batch's out/ folder")
+            if processed.get("pictureSpec") != row.get("picture"):  # or the old image would go up under the new word or license
+                problems.append("the picture was changed after prepare; run prepare --force")
             if not isinstance(processed.get("durationMs"), int) or isinstance(processed.get("durationMs"), bool):
                 problems.append("processed.durationMs must be an integer")
-    problems += content_rules.problems({k: row.get(k) for k in ("title", "tags", "credit", "source_url")},
+    problems += picture_problems(row, batch_dir)
+    problems += content_rules.problems(scanned_text(row),
                                        {(a.get("field"), a["key"]) for a in row.get("contentAllow") or [] if isinstance(a, dict) and "key" in a},
                                        EXTRA_LIST, str(row.get("id", "?"))[:8])
     return problems
+
+
+def scanned_text(row):
+    """What the content rule reads."""
+    fields = {k: row.get(k) for k in ("title", "tags", "credit", "source_url")}
+    if isinstance(row.get("picture"), dict) and "text" in row["picture"]:
+        fields["picture"] = row["picture"]["text"]
+    return fields
 
 
 def warnings(row):
@@ -242,6 +289,8 @@ def canonical_hash(row):
     fields["contentRuleChecked"] = True
     fields["file"] = (row.get("processed") or {}).get("sha256")
     fields["waveform"] = (row.get("processed") or {}).get("waveformSha256")
+    if row.get("picture"):  # only then, so approvals from before L-12 stay valid
+        fields["picture"] = [row["picture"], (row.get("processed") or {}).get("pictureSha256")]
     proof = proof_file(row.get("license_proof") or "")
     fields["proofSha256"] = hashlib.sha256(proof.read_bytes()).hexdigest() if proof else None
     return hashlib.sha256(json.dumps(fields, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
@@ -359,6 +408,40 @@ def waveform(path):
     return json.dumps({"v": 1, "peaks": peaks}, separators=(",", ":")).encode()
 
 
+def draw_picture(row, batch_dir):
+    """The row's picture -> out/<id>.jpg, a square; {} for a row without one. JPEG because every ffmpeg can write it."""
+    picture = row.get("picture")
+    if picture is None:
+        return {}
+    out = batch_dir / "out" / f"{row['id']}.jpg"
+    if "file" in picture:
+        source = ["-i", str(batch_dir / picture["file"])]
+        look = f"scale={PICTURE_PX}:{PICTURE_PX}:force_original_aspect_ratio=increase,crop={PICTURE_PX}:{PICTURE_PX}"
+    else:
+        text = picture["text"].upper()
+
+        def letter_size(lines):
+            widest = max(sum(0.8 if c in "MW" else 0.55 for c in line) for line in lines)  # in ems, with room to spare
+            # In the upper part of the square: the app draws its play badge over the bottom right corner.
+            return min(int(PICTURE_PX * 0.86 / widest), int(PICTURE_PX * 0.46 / len(lines)))
+
+        lines = max([text], text.split(" "), key=letter_size)  # two words: side by side or one under the other, whichever is larger
+        size = letter_size(lines)
+        # Anton has no Devanagari letters.
+        font = FONTS / ("teko_bold.ttf" if any("\u0900" <= c <= "\u097f" for c in picture["text"]) else "anton_regular.ttf")
+        source = ["-f", "lavfi", "-i", f"color={PICTURE_COLORS[int(row['id'][:8], 16) % len(PICTURE_COLORS)]}:s={PICTURE_PX}x{PICTURE_PX}"]
+        looks = []
+        for i, line in enumerate(lines):
+            words = batch_dir / "out" / ".tmp" / f"{row['id']}.{i}.txt"  # a file, so no character needs escaping
+            words.write_text(line, encoding="utf-8")
+            middle = PICTURE_PX * 0.27 + (i - len(lines) / 2 + 0.5) * size
+            looks.append(f"drawtext=fontfile='{font}':textfile='{words}':expansion=none:fontsize={size}:fontcolor=0x111111:"
+                         f"x=(w-tw)/2:y={middle}-th/2")
+        look = ",".join(looks)
+    run(["ffmpeg", "-nostdin", "-v", "error", "-y", *source, "-vf", look, "-frames:v", "1", "-q:v", "3", str(out)])
+    return {"picture": f"out/{out.name}", "pictureSpec": dict(picture), "pictureSha256": hashlib.sha256(out.read_bytes()).hexdigest()}
+
+
 def process(row, batch_dir):
     """Source file -> out/<id>.m4a and out/<id>.waveform.json. Returns the processed record."""
     source = Path(row["source"])
@@ -381,6 +464,7 @@ def process(row, batch_dir):
     wf = out_dir / f"{row['id']}.waveform.json"
     shutil.move(str(tmp_m4a), m4a)
     wf.write_bytes(waveform(m4a))
+    picture = draw_picture(row, batch_dir)
     for leftover in tmp.glob(f"{row['id']}*"):
         leftover.unlink()
     return {
@@ -388,7 +472,7 @@ def process(row, batch_dir):
         "durationMs": probe_ms(m4a), "lufs": lufs, "truePeakDbtp": peak,
         "bytes": m4a.stat().st_size, "sha256": hashlib.sha256(m4a.read_bytes()).hexdigest(),
         "waveformSha256": hashlib.sha256(wf.read_bytes()).hexdigest(),
-        "sourceSha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+        "sourceSha256": hashlib.sha256(source.read_bytes()).hexdigest(), **picture,
     }
 
 
@@ -427,20 +511,29 @@ def md(text):
     return str(text if text is not None else "").replace("|", "\\|").replace("\n", " ")
 
 
+def picture_note(row):
+    picture = row.get("picture")
+    if picture is None:
+        return "none"
+    if "text" in picture:
+        return f"word: {md(picture['text'])}"
+    return f"{md(picture['license_type'])}, {md(picture['source_url'])}, proof {md(picture['license_proof'])}"
+
+
 def write_review(batch_dir, batch, refused):
     rows = [r for r in batch["rows"] if r.get("processed")]
     lines = [f"# Review table: {batch['batch']}", "",
              f"{len(rows)} sounds to review, {len(refused)} refused. Accepted licenses: CC0, CC-BY with an in-app credit, own "
              "(owner rule, 11 Nov 2026). Open each source URL and proof, listen to the file in `out/`, then approve with "
              f"`python3 scripts/media/intake_sounds.py approve {batch_dir} --all` (or `--ids`, `--reject`).", "",
-             "| # | id | Title (en) | Category | Source URL | License | Proof | Credit | Length | Loudness | Status |",
-             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+             "| # | id | Title (en) | Category | Source URL | License | Proof | Credit | Length | Loudness | Picture | Status |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for i, r in enumerate(rows, 1):
         p = r["processed"]
         flag = " (quiet: peak-capped)" if p["lufs"] < -20 else ""
         lines.append(f"| {i} | {short(r)} | {md(r['title']['en'])} | {r['category_id']} | {md(r['source_url'])} | {r['license_type']} | "
                      f"{md(r['license_proof'])} | {md(r.get('credit'))} | {p['durationMs'] / 1000:.2f} s | "
-                     f"{p['lufs']:.1f} LUFS, {p['truePeakDbtp']:.1f} dBTP{flag} | {r.get('status', 'pending')} |")
+                     f"{p['lufs']:.1f} LUFS, {p['truePeakDbtp']:.1f} dBTP{flag} | {picture_note(r)} | {r.get('status', 'pending')} |")
     lines += ["", "## Content rule checklist (owner, by ear)", "",
               "Sexual content, slurs and strong profanity are refused; mild crude humor is OK. The script scanned the text only. Listen to each file in "
               "`out/`, then approve with `--content-ok`.", ""]
@@ -477,7 +570,8 @@ def cmd_prepare(args):
         print(f"note: {len(batch['rows'])} rows; a review batch is about 50 sounds.")
     seen = {}
     for row in batch["rows"]:
-        problems = gate(row, args.batch_dir, categories)
+        # --force makes the files again, so what the last prepare left can't refuse the row.
+        problems = gate({k: v for k, v in row.items() if not (args.force and k == "processed")}, args.batch_dir, categories)
         if row["id"] in seen:
             problems.append(f"same id as row {seen[row['id']]} (same source_url); use another sound or a 'revision'")
         seen[row["id"]] = short(row)
@@ -586,7 +680,7 @@ def cmd_approve(args):
             continue
         prefix, _, wanted = spec.strip().partition(":")
         row = pick(batch, [prefix.lower()])[0]
-        hits = [(path, key) for path, _, matched, key in content_rules.findings({k: row.get(k) for k in ("title", "tags", "credit", "source_url")}, EXTRA_LIST)
+        hits = [(path, key) for path, _, matched, key in content_rules.findings(scanned_text(row), EXTRA_LIST)
                 if content_rules.matches_allow(wanted, matched, key)]
         if not wanted or not hits:
             sys.exit(f"--allow '{spec}': use <id8>:<lang>:<masked term> of a refused term in that row")
@@ -626,12 +720,13 @@ def row_sql(row, batch):
     credit = sql_text(row["credit"].strip()) if row.get("credit") else "null"
     month, rid = batch["month"], row["id"]
     file_key, wave_key = f"sounds/{month}/{rid}.m4a", f"waveforms/{month}/{rid}.json"
+    picture = sql_text(f"sounds/{month}/{rid}.jpg") if row.get("picture") else "null"
     if batch.get("mode") == "waveform-only":
         return f"update public.sounds set waveform_path = {sql_text(wave_key)} where id = {sql_text(rid)} and waveform_path is null;"
     return (f"  ({sql_text(rid)}, {sql_text(title)}::jsonb, {sql_text(row['category_id'])}, {regions}, {tags},\n"
             f"   {sql_text(file_key)}, {int(row['processed']['durationMs'])}, {sql_text(wave_key)},\n"
             f"   {sql_text(row['source_url'])}, {sql_text(row['license_type'])}, {sql_text(row['license_proof'])}, {credit}, "
-            f"{sql_text(row['added_by'])})")
+            f"{sql_text(row['added_by'])}, {picture})")
 
 
 def write_sql(batch, rows):
@@ -639,10 +734,11 @@ def write_sql(batch, rows):
         return (f"-- Waveforms for sounds that are already live (batch {batch['batch']}, P3-12): run after the waveform files are uploaded.\n"
                 "-- Idempotent: only fills a null waveform_path.\n" + "\n".join(row_sql(r, batch) for r in rows) + "\n")
     head = [f"-- Sounds batch {batch['batch']} (P3-12): {len(rows)} owner-approved rows, generated by scripts/media/intake_sounds.py.",
+            "-- Needs migration 20261226100000_sounds_picture.sql.",
             "-- Apply AFTER the files are uploaded (load does that first): the rows are active as soon as they exist.",
             "-- Idempotent: re-running changes nothing (on conflict do nothing). Takedown: update public.sounds set is_active = false where id = '...';",
             "insert into public.sounds (id, title, category_id, regions, tags, file_path, duration_ms, waveform_path,",
-            "                           source_url, license_type, license_proof, credit, added_by)", "values"]
+            "                           source_url, license_type, license_proof, credit, added_by, picture_path)", "values"]
     return "\n".join(head) + "\n" + ",\n".join(row_sql(r, batch) for r in rows) + "\non conflict (id) do nothing;\n"
 
 
@@ -680,6 +776,8 @@ def cmd_load(args):
             if not waveform_only:
                 files.append((processed_path(args.batch_dir, p.get("file")), f"sounds/{batch['month']}/{row['id']}.m4a", p.get("sha256")))
             files.append((processed_path(args.batch_dir, p.get("waveform")), f"waveforms/{batch['month']}/{row['id']}.json", p.get("waveformSha256")))
+            if "picture" in p:
+                files.append((processed_path(args.batch_dir, p["picture"]), f"sounds/{batch['month']}/{row['id']}.jpg", p.get("pictureSha256")))
             for path, _, sha in files:
                 if path is None or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != sha:
                     problems.append(f"{path.name if path else 'a processed file'} is missing or changed since prepare")

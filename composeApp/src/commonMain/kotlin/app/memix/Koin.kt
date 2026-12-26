@@ -26,6 +26,7 @@ import app.memix.core.domain.consent.SetUsageStatisticsUseCase
 import app.memix.core.domain.consent.StartConsentUseCase
 import app.memix.core.domain.catalog.LoadSoundFeedPageUseCase
 import app.memix.core.domain.catalog.LoadWaveformUseCase
+import app.memix.core.domain.catalog.SoundPictureUrlUseCase
 import app.memix.core.domain.catalog.ObserveRemovedSoundIdsUseCase
 import app.memix.core.domain.catalog.ObserveSoundCategoriesUseCase
 import app.memix.core.domain.catalog.ObserveSoundFeedUseCase
@@ -315,6 +316,7 @@ private val appModule = module {
     factoryOf(::ToggleFavoriteSoundUseCase)
     factoryOf(::RecordRecentSoundUseCase)
     factoryOf(::LoadWaveformUseCase)
+    factoryOf(::SoundPictureUrlUseCase)
     // Downloads, the offline look and the removed-sound check (P3-04).
     factoryOf(::SoundsOnPhone)
     factoryOf(::ObserveRemovedSoundIdsUseCase)

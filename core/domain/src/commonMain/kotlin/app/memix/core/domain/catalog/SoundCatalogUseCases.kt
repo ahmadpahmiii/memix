@@ -1,7 +1,9 @@
 package app.memix.core.domain.catalog
 
+import app.memix.core.domain.AppConfig
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Outcome
+import app.memix.core.domain.media.mediaUrl
 import app.memix.core.domain.mysound.MySound
 import app.memix.core.domain.mysound.SearchMySoundsUseCase
 import app.memix.core.domain.sound.SoundDownloads
@@ -40,6 +42,11 @@ class LoadSoundFeedPageUseCase(private val repository: SoundCatalogRepository) {
 /** The waveform for a playing row or the details sheet; null means draw the rail. */
 class LoadWaveformUseCase(private val repository: SoundCatalogRepository) {
     suspend operator fun invoke(sound: LibrarySound): Waveform? = repository.waveformOf(sound)
+}
+
+/** Where a sound's picture (L-12) is on the network; null when it has none, and the row then shows the plain play disc. */
+class SoundPictureUrlUseCase(private val appConfig: AppConfig) {
+    operator fun invoke(sound: LibrarySound): String? = sound.picturePath?.let { mediaUrl(appConfig.mediaBaseUrl, it) }
 }
 
 /** The sounds the catalog has dropped, for the "No longer available" row look (P3-04). */

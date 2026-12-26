@@ -252,7 +252,7 @@ internal fun ColumnScope.DetailsBody(
     val status = playerStatusText(look)
     val statusColor = if (look == SoundRowLook.FAILED || look == SoundRowLook.FAILED_STORAGE) MemixColors.danger else MemixColors.textSecondary
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(MemixSpacing.space3), Alignment.CenterVertically) {
-        SoundPlayDisc(name, playback == RowPlayback.PLAYING, { onIntent(SoundsIntent.ToggleDetailsPlay) }, look = look, disabledReason = status)
+        SoundPlayDisc(name, playback == RowPlayback.PLAYING, { onIntent(SoundsIntent.ToggleDetailsPlay) }, look = look, disabledReason = status, picture = rememberSoundPicture(details.id, details.pictureUrl))
         Box(Modifier.weight(1f)) {
             when {
                 // The rail under the player row is the download's progress.

@@ -28,7 +28,7 @@ DELETE FROM sound_favorite WHERE sound_id = :soundId;
 -- Last favorited first. A favorite whose sound row is missing is left out by the inner join (it can't be drawn).
 selectFavoriteSounds:
 SELECT sound.id, sound.title_json, sound.category_id, sound.file_path, sound.duration_ms, sound.waveform_path,
-       sound.license_type, sound.source_url, sound.credit
+       sound.license_type, sound.source_url, sound.credit, sound.picture_path
 FROM sound_favorite
 JOIN sound ON sound.id = sound_favorite.sound_id
 ORDER BY sound_favorite.favorited_at_epoch_us DESC, sound_favorite.rowid DESC;
@@ -36,7 +36,7 @@ ORDER BY sound_favorite.favorited_at_epoch_us DESC, sound_favorite.rowid DESC;
 -- Last used first.
 selectRecentSounds:
 SELECT sound.id, sound.title_json, sound.category_id, sound.file_path, sound.duration_ms, sound.waveform_path,
-       sound.license_type, sound.source_url, sound.credit
+       sound.license_type, sound.source_url, sound.credit, sound.picture_path
 FROM sound_recent
 JOIN sound ON sound.id = sound_recent.sound_id
 ORDER BY sound_recent.used_at_epoch_us DESC, sound_recent.rowid DESC

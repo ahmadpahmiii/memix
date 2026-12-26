@@ -29,8 +29,9 @@ private const val MICROS_PER_MILLI = 1_000L
 /** A waveform file is under 1 KB today; anything past this is refused unread. */
 private const val MAX_WAVEFORM_BYTES = 64 * 1024L
 private const val TAG = "SoundCatalog"
-private const val SOUND_COLUMNS =
-    "id,title,category_id,tags,file_path,duration_ms,waveform_path,source_url,license_type,credit"
+
+// Every column, as search_sounds answers: naming picture_path here would fail the whole list on a database whose L-12 migration is not applied yet.
+private const val SOUND_COLUMNS = "*"
 
 /**
  * The catalog on Supabase, read with the publishable key through the auto-generated API (TECHNICAL_DESIGN → Backend,
@@ -148,6 +149,7 @@ private class SoundRow(
     @SerialName("source_url") val sourceUrl: String,
     @SerialName("license_type") val licenseType: String,
     val credit: String? = null,
+    @SerialName("picture_path") val picturePath: String? = null,
 ) {
     fun toRemoteSound() = RemoteSound(
         sound = LibrarySound(
@@ -160,6 +162,7 @@ private class SoundRow(
             licenseType = licenseType,
             sourceUrl = sourceUrl,
             credit = credit,
+            picturePath = picturePath,
         ),
         tags = tags,
     )

@@ -8,7 +8,7 @@
 
 What it does
 - Lists every object in the bucket (Storage API, secret key) and every key the catalog rows name (sounds.file_path and
-  waveform_path, templates.poster_path, preview_path and asset_paths, sticker_packs.cover_path, stickers.file_path; inactive rows
+  waveform_path, picture_path, templates.poster_path, preview_path and asset_paths, sticker_packs.cover_path, stickers.file_path; inactive rows
   included, read with the secret key), and reconciles them:
     copied      in both: copied
     missing     in the catalog, not in the bucket: reported, never invented (the run exits 1)
@@ -62,7 +62,7 @@ BUCKET = up.BUCKET
 CACHE_CONTROL = r2.IMMUTABLE_CACHE_CONTROL
 PAGE = 1000
 CATALOG_COLUMNS = {  # table -> (columns holding one key, columns holding a list of keys)
-    "sounds": (("file_path", "waveform_path"), ()),
+    "sounds": (("file_path", "waveform_path", "picture_path"), ()),
     "templates": (("poster_path", "preview_path"), ("asset_paths",)),
     "sticker_packs": (("cover_path",), ()),
     "stickers": (("file_path",), ()),

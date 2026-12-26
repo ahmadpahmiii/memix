@@ -20,6 +20,8 @@ data class LibrarySound(
     val sourceUrl: String,
     /** The attribution the license asks for; null when it asks for none. */
     val credit: String?,
+    /** Storage key of the picture that shows what the sound is (L-12), or null: the row then shows the plain play disc. */
+    val picturePath: String? = null,
 ) {
     /** What the meta line credits: the attribution, else the license type. Never translated. */
     val creditLine: String get() = credit ?: licenseType

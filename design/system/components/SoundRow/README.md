@@ -4,6 +4,7 @@ One sound in the library: play button, name, duration and category or credit, wa
 
 - **Provide:** the sound's name, its meta line (duration and category or credit), waveform peaks (about 32 bars, from P3-09), playing state, favorite state (or none), and the add action.
 - **Play button:** a 40px `primary-subtle` disc with a `primary` icon in a `touch-target` square, so sounds read as Memix blue everywhere they appear. Pressed: the disc turns `surface-raised` (the icon stays `primary`, 5.9:1).
+- **Picture (L-12):** a sound with a picture shows it in place of the disc: the whole `touch-target` square, `radius-md`, with a `badge-size` play badge at the bottom right (`surface` with a `primary` icon; filled `primary` with an `on-primary` icon while playing; the disc's cancel and retry icons too). Not playable: `scrim` over it and a `text-muted` icon. Own art, drawn words or CC0 only; keep the bottom right corner free.
 - **Name:** `body-strong`, up to two lines, then an ellipsis.
 - **Meta line:** `label` in `text-secondary`. It wraps and is **never cut**: it can hold a license's credit, and a CC-BY credit is a license condition (PRD → Content and licensing). The editor's sheet shows "{duration} · {credit}", for example "0:05 · CC0".
 - **Playing:**

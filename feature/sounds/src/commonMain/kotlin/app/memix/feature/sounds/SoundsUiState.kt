@@ -56,6 +56,8 @@ data class SoundItemUi(
     val durationUs: Long,
     /** Set for a My sound (P3-07): no heart, its meta says where it came from, and a blank title is drawn as a default name. */
     val mine: MySoundSource? = null,
+    /** Where the catalog's picture of the sound is (L-12); null: a starter's bundled picture, or the plain play disc. */
+    val pictureUrl: String? = null,
 )
 
 /** Where a sound's audio is (spec P3-03 → Facts, "On this phone"): in the app, downloaded, or not on the phone yet. */
@@ -89,6 +91,8 @@ data class SoundDetailsUi(
     val sourceHost: String?,
     /** Set for a My sound: the sheet shows its origin as the credit and has Rename and Delete instead of the catalog facts and Report. */
     val mine: MySoundSource? = null,
+    /** As in [SoundItemUi.pictureUrl]. */
+    val pictureUrl: String? = null,
 )
 
 /** Whether this row is a My sound. */

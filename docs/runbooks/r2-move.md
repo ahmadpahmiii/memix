@@ -2,7 +2,7 @@
 
 Owner steps. The scripts are built and checked in P6-07a. Nothing here needs an app update: the app reads `media_base_url` from Remote Config and builds every file address as `media_base_url + "/" + file_path`, and the files keep their keys.
 
-Before you start: Python 3.9 or newer on your Mac, `.env` with `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (see `docs/CREDENTIALS.md`), and decision 1 (the domain) made. Never paste a key into chat, a commit or a pull request.
+Before you start: Python 3.9 or newer on your Mac, `.env` with `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (see `docs/CREDENTIALS.md`), decision 1 (the domain) made, and every file in `supabase/migrations/` applied (the scripts read `sounds.picture_path`, added on 26 Dec 2026). Never paste a key into chat, a commit or a pull request.
 
 ## 1. Create the bucket
 Cloudflare dashboard, R2 Object Storage, Create bucket. Name it for example `memix-media`, location automatic (or the hint nearest your listeners), storage class Standard. Put the name in `.env` as `R2_BUCKET`, and your account id (R2 overview page, 32 characters) as `R2_ACCOUNT_ID`.
@@ -48,6 +48,7 @@ The address is never stored in the database or in a file name; every download bu
 | Cache | Key | Effect of a new base address |
 | --- | --- | --- |
 | Downloaded sounds (`FileSoundDownloads`, 500 MB LRU, `SoundPaths.fileOf(id, filePath)`) | sound id plus file extension | **Kept.** No re-download. |
+| Sound pictures (Coil disk cache, L-12) | the full address | Loaded again, a few KB each. |
 | Waveforms (SQLDelight `selectWaveform`, compared by `waveform_path`) | the catalog path | **Kept.** |
 | Template files (`FileTemplateAssets`, `TemplateAssetPaths.fileOf(template.id, assetPath)`) | template id plus path | **Kept.** |
 | Catalog rows (SQLDelight) | ids and paths only | **Kept.** Templates' `posterUrl` and `previewUrl` are rebuilt from the current base each time a row is read (`withMediaUrls`). |
