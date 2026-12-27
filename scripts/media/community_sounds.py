@@ -110,17 +110,23 @@ def finish(folder):
     print(f"{len(rows) - len(refused)} approved, {len(refused)} refused; all deleted from the inbox.")
 
 
+def connect(args):
+    """Reads the server's address and key (community_templates.py calls this too), and checks the folder. -> the folder"""
+    global BASE, SECRET
+    env = uploader.read_env(args.env_file)
+    BASE, SECRET = env.get("SUPABASE_URL", "").rstrip("/"), env.get("SUPABASE_SECRET_KEY", "")
+    if not uploader.SUPABASE_URL_PATTERN.match(BASE) or not SECRET:
+        sys.exit("Set SUPABASE_URL (https://<project-ref>.supabase.co) and SUPABASE_SECRET_KEY in .env (docs/CREDENTIALS.md).")
+    folder = args.batch_dir.resolve()
+    if not intake.inside(folder, intake.ROOT / "content" / "intake"):
+        sys.exit("Use a folder in content/intake/.")
+    return folder
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("pull", "finish"))
     parser.add_argument("batch_dir", type=Path)
     parser.add_argument("--env-file", type=Path, default=intake.ROOT / ".env")
     args = parser.parse_args()
-    env = uploader.read_env(args.env_file)
-    BASE, SECRET = env.get("SUPABASE_URL", "").rstrip("/"), env.get("SUPABASE_SECRET_KEY", "")
-    if not uploader.SUPABASE_URL_PATTERN.match(BASE) or not SECRET:
-        sys.exit("Set SUPABASE_URL (https://<project-ref>.supabase.co) and SUPABASE_SECRET_KEY in .env (docs/CREDENTIALS.md).")
-    args.batch_dir = args.batch_dir.resolve()
-    if not intake.inside(args.batch_dir, intake.ROOT / "content" / "intake"):
-        sys.exit("Use a folder in content/intake/.")
-    {"pull": pull, "finish": finish}[args.command](args.batch_dir)
+    {"pull": pull, "finish": finish}[args.command](connect(args))

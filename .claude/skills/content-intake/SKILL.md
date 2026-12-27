@@ -30,11 +30,19 @@ A changed file for a loaded sound gets `"revision": 1` on its row (new id, new k
 
 These rows are the only ones that may be `license_type: licensed`; the script checks that. To hide the whole feature: `update public.categories set is_active = false where id = 'sound_community'`.
 
+## Community templates (L-27; owner's Mac, about once a week while they are on)
+
+1. `python3 scripts/media/community_templates.py pull content/intake/community-templates-<yyyy-mm-dd>`: downloads the waiting templates (at most 50) into a new batch, with a proof file each. Needs ffmpeg.
+2. `intake_catalog.py check <batch>`, then **open every picture and read every word it lists**: the sender made the card, so it can hide what the template brings (a photo template has two pictures, and they must show the same meme). Refuse a famous character, a scene from a film, show or game, a person who didn't agree or a child, sexual content, slurs, or a claim about a real person. When in doubt, refuse. `approve <batch> --ids <id>,<id>` (`--reject <id>` stays, also with `--all`), `load <batch>`, run `load.sql`.
+3. `community_templates.py finish <batch> --refuse-rest`: marks them, empties the inbox and removes the refused ones from the batch. Then commit the batch, never before. The pictures (`files/community-*`) are git-ignored on purpose.
+
+To hide them: `update public.categories set is_active = false where id in ('template_photo_community', 'template_video_community')`.
+
 ## Templates and sticker packs (`scripts/media/intake_catalog.py`, P4-15a; the real load is P4-15b, owner-gated)
 
 Same license gate and hand-approval as sounds; one folder `content/intake/<name>/` with `manifest.json`, `items/*.json` (one template or pack each), `files/`, `proofs/`. The item format, limits and keys are in the script's docstring and `docs/TECHNICAL_DESIGN.md` → CMS workflow.
 
-1. Write the item JSON and put the files in `files/` and the proof in `proofs/` (https URL or a file under `content/`). All four license fields are required, credit included ("Memix" for own work). Accepted: CC0, CC-BY (credit names author and source), own. Refused: royalty-free and licensed (owner approval first), YouTube, unknown.
+1. Write the item JSON and put the files in `files/` and the proof in `proofs/` (https URL or a file under `content/`). All four license fields are required, credit included ("Memix" for own work). `tags` are what people type to find it, famous joke names included (at most 10; the app never shows them). Accepted: CC0, CC-BY (credit names author and source), own. Refused: royalty-free and licensed (owner approval first), YouTube, unknown.
 2. `python3 scripts/media/intake_catalog.py check content/intake/<name>`: gates the license, the preset and every file, prints and writes the table (`review.md`) with `source_url`, `license_type`, `license_proof`, `credit` of each item. `--dry-run` writes nothing. Fix and repeat until it exits 0.
 3. The owner opens each source and proof, looks at poster, preview and stickers, then `approve content/intake/<name> --all` (or `--ids`, `--reject`). Editing an item or a file afterwards voids it.
 4. `load content/intake/<name> --dry-run`, then `load content/intake/<name>` (owner's Mac, `.env` with `SUPABASE_URL` and `SUPABASE_SECRET_KEY`): uploads, then writes `load.sql`; apply it in the SQL editor of project `drnhpnixnewqjfmrchrr`. `sql <dir>` writes the SQL alone, with no network (for a local Postgres check). Apply `20261212100000_media_bucket_allow_gif.sql` first if a pack has GIFs, and make sure the template categories exist (the manifest's `categories` list inserts them).

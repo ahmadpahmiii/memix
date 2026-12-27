@@ -6,6 +6,10 @@ Twelfth Phase 4 spec (written 18 Nov 2026). It reuses, and does not repeat:
 - `P1-10-text.md`: caption styles and the Classic all-caps keyboard; `P4-04-green-screen.md`, `P4-01b-overlay-layers.md`, `P4-06-video-effects.md`, `P2-02-meme-formats.md`: what a template builds. `P1-12-export.md`: the busy Button look in `P2-08`.
 - PRD → Templates (five types, "pick a template, fill its slots, preview, then open the result in the matching editor with everything still editable"), TECHNICAL_DESIGN → catalog (`templates` table, `categories`, `trending`).
 
+> **Changed by L-28 (27 Dec 2026, `L-23-fast-memes.md`):** a search box between the heading and the switch; the switch is Photo · Video and opens on Photo; no type badge on the app's own cards.
+>
+> **Changed by L-27 (27 Dec 2026, `L-23-fast-memes.md`):** a template can have no preview video; every template has Report at the end of its screen; caption slots can carry their own style, size and turn.
+
 ## Job
 "Make a meme from a ready structure in under a minute": open Templates, tap one, drop in my clip and my words, open it in the editor and export. **The one main action** on the Template screen: **Open in editor** (blue). The tab itself has no blue action (a card tap is the action).
 
@@ -270,7 +274,7 @@ Use the three debug fixture templates (a 2-slot preset, a green screen overlay, 
 | Query | The list query asks for `kind in (…)` for the chosen side, a category or trending, and only versions the app supports; 30 per page |
 | Trending | `trending` rows with `kind = template` per month, region and global (exists) |
 | Analytics | `template_open` and `project_create` as above |
-| Not modeled | No favorites, no search, no per-template usage count |
+| Not modeled | No favorites, no per-template usage count (search came with L-28) |
 
 ## Requests to the principal mobile engineer
 1. **Repository and use cases** in `:core:domain` over `:core:data` (catalog fetch with the 6 h and 24 h refresh, the SQLDelight cache, a `.sqm` migration if a table is added, `verifySqlDelightMigration`): list by side and category, trending, detail. **Features call use cases only.**

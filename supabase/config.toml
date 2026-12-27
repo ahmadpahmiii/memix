@@ -3,3 +3,6 @@ project_id = "memix"
 # The app sends its publishable key, which is not a JWT; the function checks the key itself.
 [functions.submit-sound]
 verify_jwt = false
+
+[functions.submit-template]
+verify_jwt = false

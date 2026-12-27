@@ -434,11 +434,12 @@ private fun typingLayers(layers: List<Layer>, entry: TextEntryUi, bubbleEntry: B
     if (entry.itemId == null) {
         layers + (typingBubble(entry, bubbleEntry, text, canvas, measure) ?: TextLayer(TYPING_LAYER_ID, text, entry.style, entry.transform))
     } else {
+        val shown = entry.shown(text)
         layers.map {
             when {
                 it.id != entry.itemId -> it
-                it is TextLayer -> it.copy(text = text)
-                it is BubbleLayer -> it.copy(text = text)
+                it is TextLayer -> it.copy(text = shown.text, transform = shown.transform)
+                it is BubbleLayer -> it.copy(text = shown.text)
                 else -> it
             }
         }
@@ -471,7 +472,8 @@ private fun BoxScope.TypingFrame(entry: TextEntryUi, bubbleEntry: BubbleEntryUi?
     val outsetPx = with(density) { MemixSpacing.space1.toPx() }
     val selectionPx = with(density) { MemixStroke.strokeSelection.toPx() }
     val hairlinePx = with(density) { MemixStroke.strokeHairline.toPx() }
-    val text = field.text.toString()
+    val shown = entry.shown(field.text.toString())
+    val text = shown.text
     // A bubble's frame is its whole drawn box (body and tail); a text's is its laid-out block.
     val editedBubble = remember(entry.itemId, scene.layers) { scene.layers.firstOrNull { it.id == entry.itemId } as? BubbleLayer }
     val bubble = remember(text, entry, bubbleEntry, scene.canvas, measure, editedBubble) {
@@ -494,9 +496,9 @@ private fun BoxScope.TypingFrame(entry: TextEntryUi, bubbleEntry: BubbleEntryUi?
             val frame = stage.frame
             if (frame.isEmpty) return@drawBehind
             val box = if (bubbleBox != null) {
-                LayerBox.of(bubbleBox.width, bubbleBox.height, bubble?.transform ?: entry.transform, frame, scene.canvas.widthPx, bubbleBox.offsetX, bubbleBox.offsetY)
+                LayerBox.of(bubbleBox.width, bubbleBox.height, bubble?.transform ?: shown.transform, frame, scene.canvas.widthPx, bubbleBox.offsetX, bubbleBox.offsetY)
             } else {
-                LayerBox.of(block?.widthPx ?: 0f, block?.heightPx ?: 0f, entry.transform, frame, scene.canvas.widthPx)
+                LayerBox.of(block?.widthPx ?: 0f, block?.heightPx ?: 0f, shown.transform, frame, scene.canvas.widthPx)
             }
             val shown = if (block == null && bubbleBox == null) box.copy(halfWidth = targetPx / 2 - outsetPx, halfHeight = targetPx / 2 - outsetPx) else box
             drawTwoToneFrame(shown, outsetPx, selectionPx, hairlinePx)

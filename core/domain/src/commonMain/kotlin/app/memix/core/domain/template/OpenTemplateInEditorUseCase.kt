@@ -7,6 +7,7 @@ import app.memix.core.domain.Logger
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.ProjectSource
 import app.memix.core.domain.SoundTab
+import app.memix.core.domain.catalog.SoundCatalogRepository
 import app.memix.core.domain.drafts.UpdateDraftThumbnailUseCase
 import app.memix.core.domain.media.CopyResult
 import app.memix.core.domain.media.LeftoverMediaCleaner
@@ -19,8 +20,10 @@ import app.memix.core.domain.project.SaveProjectUseCase
 import app.memix.core.domain.sound.PickedSound
 import app.memix.core.domain.sound.PlaceSoundInProjectUseCase
 import app.memix.core.domain.sound.PrepareSoundUseCase
+import app.memix.core.domain.sound.SoundDownloads
 import app.memix.core.domain.sound.SoundLibrary
 import app.memix.core.domain.video.ReadFreezePictureUseCase
+import app.memix.core.model.catalog.CatalogSound
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.MediaRef
@@ -29,9 +32,11 @@ import app.memix.core.model.project.ProjectType
 import app.memix.core.model.template.Template
 import app.memix.core.model.template.TemplateKind
 import app.memix.core.model.template.TemplateSide
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val TAG = "OpenTemplate"
 
@@ -52,6 +57,8 @@ class OpenTemplateInEditorUseCase(
     private val mediaFiles: MediaFiles,
     private val inspector: MediaInspector,
     private val soundLibrary: SoundLibrary,
+    private val soundCatalog: SoundCatalogRepository,
+    private val soundDownloads: SoundDownloads,
     private val prepareSound: PrepareSoundUseCase,
     private val placeSound: PlaceSoundInProjectUseCase,
     private val readFreezePicture: ReadFreezePictureUseCase,
@@ -147,10 +154,11 @@ class OpenTemplateInEditorUseCase(
         return assets.fileOf(template, assetPath)
     }
 
-    // A cue is a starter-pack or downloaded library sound by its catalog id; one the phone does not have is skipped. Null: the phone is full.
+    // A cue is a starter-pack or library sound by its catalog id; one the phone does not have and can't get is skipped. Null: the phone is full.
     private suspend fun placeCueSounds(template: Template, projectId: String, made: MutableList<String>): Map<Int, MediaRef>? {
         if (template.spec.soundCues.isEmpty()) return emptyMap()
-        val known = soundLibrary.starterSounds().associateBy { it.id }
+        val starters = soundLibrary.starterSounds().associateBy { it.id }
+        val known = starters + fetchLibrarySounds(template.spec.soundCues.mapTo(HashSet()) { it.soundId } - starters.keys)
         val placed = HashMap<Int, MediaRef>()
         template.spec.soundCues.forEachIndexed { index, cue ->
             val sound = known[cue.soundId] ?: return@forEachIndexed logger.debug(TAG, "Sound cue $index skipped: not on this phone")
@@ -165,6 +173,13 @@ class OpenTemplateInEditorUseCase(
             }
         }
         return placed
+    }
+
+    // Without a connection, or after [SOUND_WAIT], the template opens with the sounds that are here.
+    private suspend fun fetchLibrarySounds(ids: Set<String>): Map<String, CatalogSound> {
+        val sounds = withTimeoutOrNull(SOUND_WAIT) { soundCatalog.soundsOf(ids) }.orEmpty()
+        withTimeoutOrNull(SOUND_WAIT) { sounds.forEach { if (soundDownloads.downloadedFile(it.id) == null) soundDownloads.download(it).last() } }
+        return sounds.associate { it.id to it.toCatalogSound() }
     }
 
     // A still of the last frame for every clip shorter than its slot. Null: the phone is full.
@@ -193,5 +208,6 @@ class OpenTemplateInEditorUseCase(
 
     private companion object {
         const val ORIGIN_PREFIX = "template/"
+        val SOUND_WAIT = 15.seconds
     }
 }

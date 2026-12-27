@@ -1,9 +1,12 @@
 package app.memix.feature.templates
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import app.memix.core.domain.template.ReadyTemplatePosters
 import app.memix.core.designsystem.MemixMotion
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
@@ -18,7 +21,19 @@ import coil3.request.crossfade
 @Composable
 internal fun PosterImage(url: String?, modifier: Modifier = Modifier) {
     if (url == null) return
+    Poster(url, cacheKey = url, modifier)
+}
+
+/** The card picture of a ready template (L-25), drawn on the phone in [languageCode]; the surface shows until it is there. */
+@Composable
+internal fun DrawnPoster(templateId: String, languageCode: String, posters: ReadyTemplatePosters, modifier: Modifier = Modifier) {
+    val jpeg by produceState<ByteArray?>(null, templateId, languageCode) { value = posters.posterOf(templateId, languageCode) }
+    jpeg?.let { Poster(it, cacheKey = "$templateId $languageCode", modifier) }
+}
+
+@Composable
+private fun Poster(data: Any, cacheKey: String, modifier: Modifier) {
     val context = LocalPlatformContext.current
-    val request = remember(url, context) { ImageRequest.Builder(context).data(url).crossfade(MemixMotion.durationPress).build() }
+    val request = remember(cacheKey, context) { ImageRequest.Builder(context).data(data).memoryCacheKey(cacheKey).crossfade(MemixMotion.durationPress).build() }
     AsyncImage(request, contentDescription = null, modifier = modifier, contentScale = ContentScale.Fit)
 }

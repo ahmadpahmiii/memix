@@ -56,6 +56,9 @@ interface SoundCatalogRepository {
     /** The titles of the sounds the phone's copy of the catalog has among [soundIds], by id; an id it lacks is left out. Phone only, never the network. */
     suspend fun titlesOf(soundIds: Set<String>): Map<String, LocalizedText>
 
+    /** The sounds with these ids: from the phone's copy, the others asked from the catalog. One that isn't listed any more, or can't be reached, is left out. */
+    suspend fun soundsOf(soundIds: Set<String>): List<LibrarySound>
+
     /** The sound's waveform, or null when it has none, the file is missing or damaged, or it can't be fetched now. */
     suspend fun waveformOf(sound: LibrarySound): Waveform?
 

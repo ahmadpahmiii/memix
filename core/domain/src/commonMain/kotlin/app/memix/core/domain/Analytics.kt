@@ -122,6 +122,18 @@ sealed interface AnalyticsEvent {
         override val params = mapOf("results" to results.toString(), "offline" to offline.toString())
     }
 
+    /** A template search settled (L-28): how many templates it found and whether the catalog could be asked. Never the text. */
+    data class TemplateSearch(val results: Int, val offline: Boolean) : AnalyticsEvent {
+        override val name = "template_search"
+        override val params = mapOf("results" to results.toString(), "offline" to offline.toString())
+    }
+
+    /** "Find on Google" was tapped (L-28); [results] is how many templates Memix had for the same words. Never the text. */
+    data class TemplateWebSearch(val results: Int) : AnalyticsEvent {
+        override val name = "template_web_search"
+        override val params = mapOf("results" to results.toString())
+    }
+
     /** A card tap opened the Template screen (P4-05a). [kind] is the catalog kind (`video_preset` ... `photo_template`); the id is the catalog's, never user content. */
     data class TemplateOpen(val templateId: String, val kind: TemplateKind) : AnalyticsEvent {
         override val name = "template_open"
@@ -150,6 +162,18 @@ sealed interface AnalyticsEvent {
     data class SoundSubmitted(val picture: SharedPicture) : AnalyticsEvent {
         override val name = "sound_submit"
         override val params = mapOf("picture" to picture.code)
+    }
+
+    /** The server took a meme the user shared as a template (L-27): which editor it came from, never its name or anything from it. */
+    data class TemplateSubmitted(val editor: ProjectType) : AnalyticsEvent {
+        override val name = "template_submit"
+        override val params = mapOf("editor" to editor.eventValue)
+    }
+
+    /** A report of a template reached the server (L-27). */
+    data class TemplateReported(val templateId: String, val reason: SoundReportReason) : AnalyticsEvent {
+        override val name = "template_report"
+        override val params = mapOf("template_id" to templateId, "reason" to reason.code)
     }
 
     /**
@@ -264,6 +288,7 @@ enum class EditorTool(val eventValue: String?) {
     /** One pick added from the editor, however many items went in (P1-16). */
     ADD_MEDIA("add_media"),
     REPLACE_CLIP("replace_clip"),
+    REPLACE_PHOTO("replace_photo"),
 
     /** P3-08: once per voiceover take that lands in the project (PM, 11 Nov 2026); a discarded or empty take sends nothing. */
     VOICEOVER("voiceover"),
@@ -572,6 +597,9 @@ enum class ProjectSource(val eventValue: String) {
 
     /** Media picked from the gallery. */
     GALLERY("gallery"),
+
+    /** Another like this (L-26): a copy of a meme the user made, with the words and pictures to change. */
+    COPY("copy"),
 }
 
 private val ProjectType.eventValue: String

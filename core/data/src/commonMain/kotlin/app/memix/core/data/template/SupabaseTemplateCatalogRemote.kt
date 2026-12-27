@@ -9,11 +9,14 @@ import app.memix.core.model.template.TemplateCategory
 import app.memix.core.model.template.TemplateKind
 import app.memix.core.model.template.TemplateSpec
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 private const val TAG = "TemplateCatalog"
 
@@ -100,6 +103,15 @@ internal class SupabaseTemplateCatalogRemote(
             }
             .decodeList<JsonObject>()
         decodeTemplateRows(rows, ::logSkipped)
+    }
+
+    override suspend fun search(query: String, regionTag: String, limit: Int): List<Template> = gate.reachable {
+        val parameters = buildJsonObject {
+            put("q", query)
+            put("region", regionTag)
+            put("lim", limit)
+        }
+        decodeTemplateRows(client.postgrest.rpc("search_templates", parameters).decodeList<JsonObject>(), ::logSkipped)
     }
 
     private fun logSkipped(id: String) = logger.debug(TAG, "Template $id is not readable by this app version; not listed")

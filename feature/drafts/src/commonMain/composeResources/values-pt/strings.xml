@@ -27,6 +27,8 @@
     <string name="drafts_needs_update">Precisa de uma versão mais nova do Memix</string>
     <string name="drafts_more_a11y">Mais opções</string>
     <string name="drafts_rename">Renomear</string>
+    <string name="drafts_make_another">Criar outro como este</string>
+    <string name="drafts_share_template">Compartilhar como modelo</string>
     <string name="drafts_duplicate">Duplicar</string>
     <string name="drafts_delete">Excluir</string>
     <string name="drafts_rename_title">Renomear rascunho</string>

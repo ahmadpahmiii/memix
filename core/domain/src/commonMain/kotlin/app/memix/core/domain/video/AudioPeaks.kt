@@ -32,12 +32,19 @@ class AudioPeaks(val peaksPerSecond: Int, private val levels: ByteArray) {
         return loudest / MAX_LEVEL
     }
 
+    /** Where the sound hits: its first moment at [HIT_LEVEL] of its own loudest, in source time; 0 for a silent file (L-24). */
+    fun hitUs(): Long {
+        val first = levels.indexOfFirst { (it.toInt() and BYTE_MASK) >= HIT_LEVEL * MAX_LEVEL }
+        return if (first < 0) 0L else (first * MICROS_PER_SECOND / peaksPerSecond).toLong()
+    }
+
     /** The peaks of a range, for checks by eye. */
     override fun toString(): String = "AudioPeaks($count at $peaksPerSecond/s)"
 
     companion object {
         /** About 100 a second (spec P3-09 → Waveforms on the timeline → Peaks). */
         const val DEFAULT_PEAKS_PER_SECOND = 100
+        private const val HIT_LEVEL = 0.5f
         private const val MICROS_PER_SECOND = 1_000_000.0
         private const val BYTE_MASK = 0xFF
         private const val MAX_LEVEL = 255f

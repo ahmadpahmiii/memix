@@ -66,11 +66,18 @@ data class Template(
     val previewUrl: String? = null,
     /** The addresses of [assetPaths], in the same order; null where no base URL is configured. */
     val assetUrls: List<String?> = emptyList(),
+    /** Words people look for it by, famous meme names included; never shown (L-28). */
+    val searchWords: String = "",
+    /** Part of the app itself (L-25): it opens in the editor at once, and its card is drawn from [TemplateSpec.scene]. */
+    val isReady: Boolean = false,
 ) {
     val side: TemplateSide get() = kind.side
 
     /** What the credit line shows: the attribution, else the license type. Never translated. */
     val creditLine: String get() = credit ?: licenseType
+
+    /** Shared by someone who uses Memix (L-27); its source is the id it had in the owner's inbox. */
+    val fromCommunity: Boolean get() = sourceUrl.startsWith("community:")
 }
 
 /** One list on the Templates tab. [categoryId] is the selected chip, or null for "All". */

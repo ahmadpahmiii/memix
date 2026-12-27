@@ -77,9 +77,11 @@ import memix.feature.drafts.generated.resources.drafts_edited_hours
 import memix.feature.drafts.generated.resources.drafts_edited_minutes
 import memix.feature.drafts.generated.resources.drafts_edited_now
 import memix.feature.drafts.generated.resources.drafts_edited_yesterday
+import memix.feature.drafts.generated.resources.drafts_make_another
 import memix.feature.drafts.generated.resources.drafts_more_a11y
 import memix.feature.drafts.generated.resources.drafts_needs_update
 import memix.feature.drafts.generated.resources.drafts_rename
+import memix.feature.drafts.generated.resources.drafts_share_template
 import memix.feature.drafts.generated.resources.drafts_type_photo
 import memix.feature.drafts.generated.resources.drafts_type_video
 import memix.feature.drafts.generated.resources.drafts_untitled_photo
@@ -89,7 +91,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * One draft (spec P1-14 → Draft row): thumbnail with its type badge, name (two lines, then an ellipsis), edit time and
- * More options. A tap opens the draft; a long-press or More options opens the row's menu (Rename, Duplicate, Delete),
+ * More options. A tap opens the draft; a long-press or More options opens the row's menu (Rename, Make another like this, Share as a template, Duplicate, Delete),
  * which screen readers get as the row's actions. The row is one screen-reader node; More options is its own focus
  * stop for keyboards and Switch Access. [focusRequester] lets the list move focus to the row.
  */
@@ -100,13 +102,15 @@ internal fun DraftRow(
     undoWindowMillis: Long,
     focusRequester: FocusRequester,
     onIntent: (DraftsIntent) -> Unit,
+    /** Opens Share as a template (L-27); null hides it. */
+    onShareAsTemplate: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val name = row.name.ifEmpty { untitledName(row.type) }
     val typeLabel = stringResource(if (row.type == ProjectType.PHOTO) Res.string.drafts_type_photo else Res.string.drafts_type_video)
     val meta = metaText(row)
     val moreLabel = stringResource(Res.string.drafts_more_a11y)
-    val actions = rowActions(row.id, undoWindowMillis, onIntent)
+    val actions = rowActions(row.id, undoWindowMillis, onIntent, onShareAsTemplate)
     val spoken = stringResource(Res.string.a11y_draft_row, name, typeLabel, meta)
     val interactionSource = remember { MutableInteractionSource() }
     val pressedFill = pressedColor(interactionSource, MemixColors.surface.copy(alpha = 0f), MemixColors.surface)
@@ -148,7 +152,7 @@ internal fun DraftRow(
                         onLongClick = { menuAt = anchors.lastPress.round() },
                         onClick = { onIntent(DraftsIntent.Open(row.id)) },
                     )
-                    // One node: "Cat fail, Video meme, Edited 2 hours ago", with Rename, Duplicate and Delete as actions.
+                    // One node: "Cat fail, Video meme, Edited 2 hours ago", with the menu's items as actions.
                     .clearAndSetSemantics {
                         contentDescription = spoken
                         customActions = actions.map { action -> CustomAccessibilityAction(action.label) { action.onClick(); true } }
@@ -239,10 +243,12 @@ private fun metaText(row: DraftRowUi): String {
     }
 }
 
-/** Rename · Duplicate · Delete, for the menu and the row's screen-reader actions alike. */
+/** Rename · Make another like this · Share as a template · Duplicate · Delete, for the menu and the row's screen-reader actions alike. */
 @Composable
-private fun rowActions(draftId: String, undoWindowMillis: Long, onIntent: (DraftsIntent) -> Unit): List<RowAction> = listOf(
+private fun rowActions(draftId: String, undoWindowMillis: Long, onIntent: (DraftsIntent) -> Unit, onShareAsTemplate: (() -> Unit)?): List<RowAction> = listOfNotNull(
     RowAction(stringResource(Res.string.drafts_rename)) { onIntent(DraftsIntent.Rename(draftId)) },
+    RowAction(stringResource(Res.string.drafts_make_another)) { onIntent(DraftsIntent.MakeAnother(draftId)) },
+    onShareAsTemplate?.let { RowAction(stringResource(Res.string.drafts_share_template), it) },
     RowAction(stringResource(Res.string.drafts_duplicate)) { onIntent(DraftsIntent.Duplicate(draftId)) },
     RowAction(stringResource(Res.string.drafts_delete)) { onIntent(DraftsIntent.Delete(draftId, undoWindowMillis)) },
 )

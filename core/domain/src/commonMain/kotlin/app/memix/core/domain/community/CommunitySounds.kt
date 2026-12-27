@@ -32,14 +32,15 @@ const val COMMUNITY_TERMS_VERSION = 1
 /** What the person chose as the sound's picture; [code] is `sound_submit.picture`. */
 enum class SharedPicture(val code: String) { TITLE("title"), PHOTO("photo"), DRAWING("drawing") }
 
-enum class SoundShareResult { SENT, OFFLINE, LIMIT, FAILED }
+/** How sending a sound (L-22) or a template (L-27) to the owner's inbox ended. */
+enum class CommunityShareResult { SENT, OFFLINE, LIMIT, FAILED }
 
 /** One sound on its way to the owner's inbox. It holds nothing about the person. */
 class SoundToShare(val audio: ByteArray, val picturePng: ByteArray, val title: String, val language: String)
 
 /** Where people send sounds for others. Implemented in :core:data. Nothing is queued: a sound that can't be sent is sent again by the person. */
 interface CommunitySounds {
-    suspend fun send(sound: SoundToShare): SoundShareResult
+    suspend fun send(sound: SoundToShare): CommunityShareResult
 }
 
 /** The title as typed so far, cut to what the server takes: the field shows what is sent. */
@@ -47,11 +48,11 @@ fun limitCommunityTitle(text: String): String = limitCharacters(text, MAX_COMMUN
 
 /** Offers one of the user's own sounds to everyone (L-22). The owner listens to it before anyone else can see it. */
 class ShareSoundUseCase(private val files: MediaFiles, private val community: CommunitySounds, private val analytics: Analytics) {
-    suspend operator fun invoke(sound: MySound, title: String, picturePng: ByteArray, picture: SharedPicture, language: String): SoundShareResult {
-        if (sound.durationUs > MAX_COMMUNITY_SOUND_DURATION_US) return SoundShareResult.FAILED
-        val audio = files.read(sound.path) ?: return SoundShareResult.FAILED
+    suspend operator fun invoke(sound: MySound, title: String, picturePng: ByteArray, picture: SharedPicture, language: String): CommunityShareResult {
+        if (sound.durationUs > MAX_COMMUNITY_SOUND_DURATION_US) return CommunityShareResult.FAILED
+        val audio = files.read(sound.path) ?: return CommunityShareResult.FAILED
         val result = community.send(SoundToShare(audio, picturePng, limitCommunityTitle(title.trim()).trim(), language))
-        if (result == SoundShareResult.SENT) analytics.log(AnalyticsEvent.SoundSubmitted(picture))
+        if (result == CommunityShareResult.SENT) analytics.log(AnalyticsEvent.SoundSubmitted(picture))
         return result
     }
 }

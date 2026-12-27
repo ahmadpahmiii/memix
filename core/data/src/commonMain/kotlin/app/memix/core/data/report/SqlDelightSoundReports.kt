@@ -25,7 +25,7 @@ import kotlinx.coroutines.withContext
 
 private const val TAG = "SoundReports"
 
-/** Sends reports through [remote] and remembers each reported sound in `sound_reported` (SoundReports.sq). */
+/** Sends reports through [remote] and remembers each reported sound and template in `sound_reported` (SoundReports.sq; the ids are uuids, so the two never meet). */
 internal class SqlDelightSoundReports(
     database: Lazy<MemixDatabase>,
     private val remote: SoundReportRemote,
@@ -46,7 +46,7 @@ internal class SqlDelightSoundReports(
     override suspend fun submit(report: SoundReport): Outcome<Unit> {
         try {
             // On the IO dispatcher: the first call builds the Supabase client (reads the settings, creates an HTTP client).
-            withContext(ioDispatcher) { remote.file(report.soundId, report.storedReason) }
+            withContext(ioDispatcher) { remote.file(report.kind, report.itemId, report.storedReason) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: ReportUnreachableException) {
@@ -56,15 +56,15 @@ internal class SqlDelightSoundReports(
             logger.error(TAG, "A report was not sent: ${e::class.simpleName}${(e as? ReportRefusedException)?.let { " ${it.statusCode}" }.orEmpty()}")
             return Outcome.Failure(AppError.Unexpected(ReportNotSentException()))
         }
-        rememberReported(report.soundId)
+        rememberReported(report.itemId)
         return Outcome.Success(Unit)
     }
 
     // The server has the report, so the note is written even if the screen leaves meanwhile. If the phone can't note it
     // (disk full), the sound just shows its Report row again.
-    private suspend fun rememberReported(soundId: String) {
+    private suspend fun rememberReported(itemId: String) {
         try {
-            withContext(ioDispatcher + NonCancellable) { queries.insertReported(soundId, clock.nowEpochUs()) }
+            withContext(ioDispatcher + NonCancellable) { queries.insertReported(itemId, clock.nowEpochUs()) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

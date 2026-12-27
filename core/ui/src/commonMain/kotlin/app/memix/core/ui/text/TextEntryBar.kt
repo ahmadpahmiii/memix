@@ -1,9 +1,17 @@
 package app.memix.core.ui.text
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
@@ -37,7 +45,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import app.memix.core.designsystem.MemixColors
+import app.memix.core.designsystem.MemixMotion
 import app.memix.core.designsystem.MemixShapes
 import app.memix.core.designsystem.MemixSize
 import app.memix.core.designsystem.MemixSpacing
@@ -52,6 +63,7 @@ import app.memix.core.model.project.CaptionCatalog
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import memix.core.ui.generated.resources.Res
+import memix.core.ui.generated.resources.caption_starters
 import memix.core.ui.generated.resources.panel_done
 import memix.core.ui.generated.resources.quick_caption_bottom_hint
 import memix.core.ui.generated.resources.quick_caption_next
@@ -62,6 +74,7 @@ import memix.core.ui.generated.resources.text_entry_count_a11y
 import memix.core.ui.generated.resources.text_entry_hint
 import memix.core.ui.generated.resources.text_entry_label
 import memix.core.ui.generated.resources.text_entry_limit_a11y
+import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -84,11 +97,12 @@ fun TextEntryBar(entry: TextEntryUi, field: TextFieldState, onChanged: (String) 
     }
     CommitWhenKeyboardGoes { currentOnDone() }
     val quick = entry.quick
-    val label = when (quick?.step) {
+    val label = entry.sample ?: when (quick?.step) {
         QuickCaptionStep.TOP -> stringResource(Res.string.quick_caption_top_hint)
         QuickCaptionStep.BOTTOM -> stringResource(Res.string.quick_caption_bottom_hint)
-        null -> stringResource(Res.string.text_entry_label)
+        null -> stringResource(entry.slotLabel ?: Res.string.text_entry_label)
     }
+    val named = quick != null || entry.slotLabel != null || entry.sample != null
     val count = field.text.toString().graphemeCount()
     Column(
         modifier
@@ -98,6 +112,7 @@ fun TextEntryBar(entry: TextEntryUi, field: TextFieldState, onChanged: (String) 
             .padding(horizontal = MemixSpacing.space4, vertical = MemixSpacing.space2),
         verticalArrangement = Arrangement.spacedBy(MemixSpacing.space1),
     ) {
+        CaptionStarters(entry.offersStarters && field.text.isEmpty()) { starter -> field.edit { append("$starter ") } }
         Row(horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space2), verticalAlignment = Alignment.Bottom) {
             BasicTextField(
                 state = field,
@@ -118,18 +133,29 @@ fun TextEntryBar(entry: TextEntryUi, field: TextFieldState, onChanged: (String) 
                 lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = MAX_FIELD_LINES),
                 decorator = { innerField ->
                     Box(Modifier.padding(MemixSpacing.space3), contentAlignment = Alignment.CenterStart) {
-                        if (field.text.isEmpty()) Text(if (quick != null) label else stringResource(Res.string.text_entry_hint), MemixTheme.type.body, color = MemixColors.textMuted)
+                        if (field.text.isEmpty()) Text(if (named) label else stringResource(Res.string.text_entry_hint), MemixTheme.type.body, color = MemixColors.textMuted, maxLines = MAX_FIELD_LINES, overflow = TextOverflow.Ellipsis)
                         innerField()
                     }
                 },
             )
             when {
-                quick?.step == QuickCaptionStep.TOP ->
+                entry.hasNext ->
                     Button(stringResource(if (field.text.isEmpty()) Res.string.quick_caption_skip else Res.string.quick_caption_next), onNext, variant = ButtonVariant.Ghost)
                 else -> Button(stringResource(Res.string.panel_done), onDone, variant = ButtonVariant.Ghost)
             }
         }
         if (count >= COUNTER_FROM) Counter(count)
+    }
+}
+
+/** The ways a caption often starts ("When you", "POV:"), one tap each, in a row above the empty field (spec L-23 → Caption starters). */
+@Composable
+private fun ColumnScope.CaptionStarters(visible: Boolean, onPick: (String) -> Unit) {
+    val motion = if (MemixTheme.reduceMotion) snap<IntSize>() else tween(MemixMotion.durationPress)
+    AnimatedVisibility(visible, enter = expandVertically(motion), exit = shrinkVertically(motion)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space2)) {
+            stringArrayResource(Res.array.caption_starters).forEach { starter -> Button(starter, { onPick(starter) }) }
+        }
     }
 }
 

@@ -48,6 +48,7 @@
     <string name="tool_add_photo">Tambah foto</string>
     <string name="a11y_layer_added">Foto ditambahkan di depan</string>
     <string name="edit_add_photo">Tambah foto</string>
+    <string name="edit_replace_photo">Ganti foto</string>
     <!-- Text and stickers (P2-03). Budgets and translator notes: docs/ux/specs/P2-03-photo-text-and-stickers.md -> Copy. "Text", "Add photo" and "Undo" in the empty-canvas card are the names of buttons on the same screen. -->
     <string name="layer_name_sticker">Stiker</string>
     <string name="a11y_layer_text_added">Teks ditambahkan</string>
@@ -244,4 +245,8 @@
     <string name="photo_export_gif_facts">%1$s · %2$s · %3$s</string>
     <string name="photo_export_gif_seconds">%1$s dtk</string>
     <string name="explain_sticker_animated_max">Empat stiker bergerak sekaligus adalah batasnya. Hapus satu dulu.</string>
+    <!-- L-23: Start with a look -->
+    <string name="looks_title">Mulai dari gaya</string>
+    <string name="looks_close">Tutup pilihan gaya</string>
+    <string name="looks_sample">Teks</string>
 </resources>

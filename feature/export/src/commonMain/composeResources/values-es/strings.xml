@@ -33,7 +33,8 @@
     <string name="export_play_a11y">Reproduce tu video</string>
     <string name="export_pause_a11y">Pausa tu video</string>
     <string name="export_back_to_editor">Volver al editor</string>
-    <string name="export_make_another">Crear otro</string>
+    <string name="export_make_another">Otro como este</string>
+    <string name="export_share_template">Compartir como plantilla</string>
     <string name="export_done">Listo</string>
     <string name="export_fail_heading">No exportado</string>
     <string name="export_fail_space">Tu teléfono se quedó sin espacio. Libera espacio e inténtalo de nuevo.</string>

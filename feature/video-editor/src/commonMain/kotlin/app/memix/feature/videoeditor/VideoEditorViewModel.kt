@@ -2,15 +2,16 @@ package app.memix.feature.videoeditor
 
 import androidx.lifecycle.viewModelScope
 import app.memix.core.designsystem.MemixMotion
-import app.memix.core.domain.image.ManageLooksUseCase
 import app.memix.core.domain.AppError
-import app.memix.core.domain.sticker.StickerSheetUseCases
+import app.memix.core.domain.EditorTool
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.drafts.UpdateDraftThumbnailUseCase
+import app.memix.core.domain.image.ManageLooksUseCase
 import app.memix.core.domain.media.ImportMediaUseCase
-import app.memix.core.domain.EditorTool
-import app.memix.core.domain.project.MediaPlace
 import app.memix.core.domain.photo.VideoMemeNoteUseCase
+import app.memix.core.domain.project.CaptionBlockMeasure
+import app.memix.core.domain.project.EffectRefusal
+import app.memix.core.domain.project.MediaPlace
 import app.memix.core.domain.project.OpenVideoDraftUseCase
 import app.memix.core.domain.project.ProjectEditSession
 import app.memix.core.domain.project.ProjectEditState
@@ -24,32 +25,33 @@ import app.memix.core.domain.project.canSplit
 import app.memix.core.domain.project.deleteItem
 import app.memix.core.domain.project.duplicateItem
 import app.memix.core.domain.project.effectItem
-import app.memix.core.domain.project.EffectRefusal
-import app.memix.core.domain.project.hasNoClips
-import app.memix.core.domain.project.pictureClip
-import app.memix.core.domain.project.mainClip
 import app.memix.core.domain.project.hasKeyframes
+import app.memix.core.domain.project.hasNoClips
 import app.memix.core.domain.project.hasOriginalAudio
 import app.memix.core.domain.project.isOriginalMuted
+import app.memix.core.domain.project.mainClip
 import app.memix.core.domain.project.mainClipIds
 import app.memix.core.domain.project.moveMainClip
 import app.memix.core.domain.project.overlayClip
-import app.memix.core.domain.project.stickerItem
+import app.memix.core.domain.project.pictureClip
 import app.memix.core.domain.project.reorderMainClips
 import app.memix.core.domain.project.sharedClipsFit
 import app.memix.core.domain.project.splitItem
+import app.memix.core.domain.project.stickerItem
 import app.memix.core.domain.project.trimItem
 import app.memix.core.domain.project.trimRange
 import app.memix.core.domain.project.videoLengthUs
+import app.memix.core.domain.sticker.StickerSheetUseCases
+import app.memix.core.domain.template.QuickFills
 import app.memix.core.domain.video.ExportJobState
 import app.memix.core.domain.video.ExportSettings
 import app.memix.core.domain.video.PreviewPlayback
 import app.memix.core.domain.video.PreviewSession
 import app.memix.core.domain.video.PreviewStatus
-import app.memix.core.domain.video.StartPreviewUseCase
 import app.memix.core.domain.video.ReadClipFrameUseCase
 import app.memix.core.domain.video.ReadFreezePictureUseCase
 import app.memix.core.domain.video.ReadWaveformUseCase
+import app.memix.core.domain.video.StartPreviewUseCase
 import app.memix.core.domain.video.StartThumbnailsUseCase
 import app.memix.core.model.project.ItemLook
 import app.memix.core.model.project.MediaClip
@@ -59,10 +61,10 @@ import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.RatioTerms
 import app.memix.core.model.project.SpeedCatalog
-import app.memix.core.model.project.pictureChangeAtEnd
-import app.memix.core.model.project.pictureTakenFromStart
 import app.memix.core.model.project.TextItem
 import app.memix.core.model.project.TrackKind
+import app.memix.core.model.project.pictureChangeAtEnd
+import app.memix.core.model.project.pictureTakenFromStart
 import app.memix.core.model.project.size
 import app.memix.core.ui.MemixViewModel
 import app.memix.core.ui.editor.SaveProblem
@@ -87,9 +89,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /**
  * The video editor (specs docs/ux/specs/P1-04-editor-and-preview.md, P1-05-timeline.md and
@@ -133,6 +135,7 @@ class VideoEditorViewModel(
     private val videoMemeNote: VideoMemeNoteUseCase,
     private val decodeDispatcher: CoroutineDispatcher,
     private val debugEdit: EditorDebugEdit?,
+    private val quickFills: QuickFills,
 ) : MemixViewModel<VideoEditorUiState, VideoEditorIntent>(VideoEditorUiState(canMakeDebugEdit = debugEdit != null)) {
 
     private var editSession: ProjectEditSession? = null
@@ -186,7 +189,9 @@ class VideoEditorViewModel(
     private val reverse = ReverseControl(host)
     private val freeze = FreezeControl(host, readFreezePicture)
     private val clipFrame = ClipFrameControl(host, readClipFrame, decodeDispatcher)
-    private val canvasPanel = CanvasPanelControl(host) { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
+    private val captionBlocks = CaptionBlockMeasure { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
+    private val canvasPanel = CanvasPanelControl(host, captionBlocks)
+    private val quickFill = QuickFillControl(host, captions, captionBlocks) { itemId -> requestPick(MediaPickRequest.Replace(itemId)) }
     private val exportSheet = ExportSheetControl(host, export)
     // The canvas size of the picture on screen, as the preview last reported it.
     private var shownCanvasSize: PixelSize? = null
@@ -366,7 +371,8 @@ class VideoEditorViewModel(
             VideoEditorIntent.BeatRemove -> beats.remove()
             VideoEditorIntent.BeatClear -> beats.clearAll()
             is VideoEditorIntent.BeatSelect -> beats.select(intent.timeUs)
-            VideoEditorIntent.TextEntryNext -> captions.advanceQuick()
+            VideoEditorIntent.TextEntryNext -> captions.advanceSlot()?.let(quickFill::typeAfter) ?: captions.advanceQuick()
+            is VideoEditorIntent.Quick -> quickFill.onIntent(intent.intent)
             VideoEditorIntent.EditTextSelected -> captions.editSelected()
             is VideoEditorIntent.TextEntryChanged -> captions.changeEntry(intent.text)
             VideoEditorIntent.TextEntryDone -> captions.commitEntry()
@@ -555,6 +561,7 @@ class VideoEditorViewModel(
         addCloseable(AutoCloseable { currentProject()?.takeUnless { it.hasNoClips() }?.let { updateDraftThumbnail(it) } })
         editSession = session
         draftOpened.complete(session)
+        quickFill.open(quickFills.take(project.id))
         viewModelScope.launch { labelLibrarySounds(project) }
         exportSheet.warmUp(project)
         val thumbnails = TimelineThumbnails(startThumbnails(), viewModelScope, decodeDispatcher)
@@ -592,6 +599,7 @@ class VideoEditorViewModel(
                 pictureOutOfShape = isOutOfShape(shownCanvasSize, project),
                 lengthUs = project.videoLengthUs(),
                 timeline = timeline,
+                quickFill = quickFill.uiOf(project, it.quickFill?.choosingFor),
                 selectedBeatUs = it.selectedBeatUs?.takeIf { us -> us in project.beatMarkersUs },
                 reorder = it.reorder?.takeIf { reorder -> reorder.originalOrder.toSet() == clipIds },
                 volumePanel = it.volumePanel?.takeIf { panel -> timeline.item(panel.itemId) != null },

@@ -42,7 +42,7 @@ No board: the P0-05 frame plus this spec. Title "Your drafts" (`title-l`, P0-05)
 ### Row menu
 Component Menu (`design/system/components/Menu/README.md`), anchored to the More options button (or to the press point after a long-press):
 
-**Rename · Duplicate · Delete**
+**Rename · Make another like this (L-26, `L-23-fast-memes.md`) · Duplicate · Delete**
 
 - Labels in `body` `text`. Delete stays `text`: `danger` on the menu's `surface-raised` is 4.3:1, under the 4.5:1 text needs, and the word says enough. The undo toast is the safety net, not color.
 - The Menu rule "never the only route" holds: TalkBack and Switch Access get the same three as row actions; long-press is a shortcut.

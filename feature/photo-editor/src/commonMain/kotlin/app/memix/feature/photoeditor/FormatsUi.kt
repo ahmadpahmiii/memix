@@ -55,6 +55,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import memix.core.ui.generated.resources.Res as UiRes
 import memix.core.ui.generated.resources.panel_done
+import memix.core.ui.generated.resources.quick_caption_bottom_hint
+import memix.core.ui.generated.resources.quick_caption_top_hint
 import memix.feature.photo_editor.generated.resources.Res
 import memix.feature.photo_editor.generated.resources.a11y_format_slot
 import memix.feature.photo_editor.generated.resources.a11y_format_slot_bubble
@@ -261,6 +263,13 @@ private fun slotName(id: SlotId): StringResource = when (id) {
     SlotId.TITLE -> Res.string.format_slot_title
     SlotId.SUBTITLE -> Res.string.format_slot_subtitle
     SlotId.BUBBLE -> Res.string.format_slot_top
+}
+
+/** What the empty field says while the words of slot [id] are typed: "Top text", "Title". */
+internal fun typingLabel(id: SlotId): StringResource = when (id) {
+    SlotId.TOP -> UiRes.string.quick_caption_top_hint
+    SlotId.BOTTOM -> UiRes.string.quick_caption_bottom_hint
+    else -> slotName(id)
 }
 
 private const val SLOT_HINT_MAX_OF_SHORT_SIDE = 0.9f

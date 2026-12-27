@@ -83,6 +83,7 @@ import app.memix.core.ui.scene.ImageToolRenderer
 import app.memix.core.ui.scene.SceneImageSource
 import app.memix.core.ui.text.TextEntryBar
 import app.memix.core.ui.scene.SceneCaptions
+import app.memix.core.ui.quick.QuickFillRow
 import app.memix.core.ui.scene.SceneThumbnails
 import app.memix.feature.mediaimport.ImportWording
 import app.memix.feature.mediaimport.ProjectImportSheet
@@ -165,6 +166,7 @@ import memix.feature.photo_editor.generated.resources.a11y_layer_row
 import memix.feature.photo_editor.generated.resources.a11y_draw_done
 import memix.feature.photo_editor.generated.resources.a11y_draw_mode
 import memix.feature.photo_editor.generated.resources.edit_add_photo
+import memix.feature.photo_editor.generated.resources.edit_replace_photo
 import memix.feature.photo_editor.generated.resources.edit_draw
 import memix.feature.photo_editor.generated.resources.edit_erase
 import memix.feature.photo_editor.generated.resources.explain_draw_full
@@ -305,6 +307,8 @@ fun PhotoEditorScreen(
                 PhotoStage(state, state.scene, bitmaps, captions, stage, live, coverPx, entryField, onIntent, Modifier.fillMaxSize())
                 StageMessages(state, onIntent, freeUpSpaceForSave, Modifier.align(Alignment.TopCenter).semantics { traversalIndex = -1f })
             }
+            if (state.showsQuickFill) state.quickFill?.let { QuickFillRow(it, thumbnails, { intent -> onIntent(PhotoEditorIntent.Quick(intent)) }) }
+            LooksRow(state, bitmaps, captions, onIntent)
             MakeVideoRow(state, onIntent)
             Box(Modifier.coveredByModal(panelOpen).onSizeChanged { toolRegionPx = it.height }) {
                 ToolBarRegion(state, entryField, panelMaxHeight, onIntent)
@@ -424,7 +428,7 @@ private fun ToolBarRegion(state: PhotoEditorUiState, entryField: TextFieldState,
     if (entry != null) {
         // The entry bar rides the keyboard in place of the tool bar (spec P2-03 → Typing).
         Box(Modifier.fillMaxWidth().background(MemixColors.surface).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
-            TextEntryBar(entry, entryField, onChanged = { onIntent(PhotoEditorIntent.TextEntryChanged(it)) }, onDone = { onIntent(PhotoEditorIntent.TextEntryDone) })
+            TextEntryBar(entry, entryField, onChanged = { onIntent(PhotoEditorIntent.TextEntryChanged(it)) }, onDone = { onIntent(PhotoEditorIntent.TextEntryDone) }, onNext = { onIntent(PhotoEditorIntent.TextEntryNext) })
         }
         return
     }
@@ -711,6 +715,7 @@ private fun editName(edit: PhotoEdit): String = stringResource(
         PhotoEdit.CANVAS_RATIO -> UiRes.string.edit_canvas_ratio
         PhotoEdit.CANVAS_BACKGROUND -> UiRes.string.edit_canvas_background
         PhotoEdit.ADD_PHOTO -> Res.string.edit_add_photo
+        PhotoEdit.REPLACE_PHOTO -> Res.string.edit_replace_photo
         PhotoEdit.ADD_TEXT -> UiRes.string.edit_add_text
         PhotoEdit.EDIT_TEXT -> UiRes.string.edit_edit_text
         PhotoEdit.TEXT_FONT -> UiRes.string.edit_text_font

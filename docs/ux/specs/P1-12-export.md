@@ -165,7 +165,7 @@ Channel "Exports" (low importance: no sound). Shown only when notifications are 
 - **Leaving the app:** the export continues in a foreground service; the notification carries progress when allowed. The editor can't be used during an export (the Exporting screen covers it), so the file always matches what the user saw.
 - **Finished:** the file is saved to the gallery ("Memix" album, request 4) before the Exported state shows; `export_complete` fires.
 - **Share:** opens the Android share sheet with the video (`video/mp4`, the gallery item's content URI, read permission granted) and the title "Share your meme". `share_target` fires with `target: "more"` when the share sheet opens (owner, 21 Oct; the same value P5-05's More will use). Coming back from the share sheet or the chosen app lands on the Exported screen as it was.
-- **Make another:** Home with the Create sheet open (PM, 20 Oct). **Done:** Home. **×** or back: the editor, draft unchanged.
+- **Another like this** (was Make another; changed by L-26, `L-23-fast-memes.md`): a copy of this meme opens in the editor with its words and pictures to change; Home with the Create sheet only when no copy could be made. **Done:** Home. **×** or back: the editor, draft unchanged.
 - **After an export** (P5-03): the interstitial, when its rules allow, appears between Exporting and Exported, never before the first export. Nothing to build here; keep the transition a single place where P5-03 can hook in.
 - **Next start after Memix was stopped mid-export:** the persistent toast "Your last export didn't finish. Nothing was saved." with **Open draft** (opens that draft in the editor) and ×. Shown once.
 - **Haptics:** one Confirm when the export finishes, if the screen is showing (content landed).
@@ -226,7 +226,7 @@ English source; machine drafts until P5. Budgets in characters.
 | `export_share_sheet_title` | Share your meme | 40 | Title passed to Android's share sheet |
 | `export_play_a11y` | Play your video | 24 | |
 | `export_back_to_editor` | Back to editor | 20 | × label and error-state button |
-| `export_make_another` | Make another | 18 | |
+| `export_make_another` | Another like this (L-26) | 18 | |
 | `export_done` | Done | 12 | |
 | `export_fail_title` | The export didn't finish | 40 | Replaced on the screen by `export_fail_heading` (review); kept for the notification title family only if the engineer wants one source |
 | `export_fail_space` | Your phone ran out of space. Free up space and try again. | 80 | |

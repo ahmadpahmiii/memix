@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import app.memix.core.domain.template.ReadyTemplatePosters
 import app.memix.core.designsystem.MemixMotion
 import app.memix.core.designsystem.MemixSize
 import app.memix.core.designsystem.MemixSpacing
@@ -50,7 +51,7 @@ import org.jetbrains.compose.resources.stringResource
 fun TrendingTemplatesSection(
     state: HomeTemplatesUiState,
     onIntent: (HomeTemplatesIntent) -> Unit,
-    onOpenTemplate: (templateId: String) -> Unit,
+    posters: ReadyTemplatePosters,
     onSeeAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -73,10 +74,8 @@ fun TrendingTemplatesSection(
                     key(card.id) {
                         GridCard(
                             card,
-                            onOpen = {
-                                onIntent(HomeTemplatesIntent.Opened(card))
-                                onOpenTemplate(card.id)
-                            },
+                            posters,
+                            onOpen = { language -> onIntent(HomeTemplatesIntent.Opened(card.id, language)) },
                             // One poster height for both shapes, so a photo template is wider than a video one.
                             Modifier.width(posterHeight * card.posterRatio).fillMaxHeight(),
                             // "Preset" and "Character" would cover a poster this small; the spoken name still says it.

@@ -4,19 +4,27 @@ import androidx.lifecycle.viewModelScope
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.region.ObserveRegionUseCase
+import app.memix.core.domain.template.FindPictureOnlineUseCase
+import app.memix.core.domain.template.FoundTemplates
 import app.memix.core.domain.template.LoadTemplateFeedPageUseCase
 import app.memix.core.domain.template.LogTemplateOpenUseCase
 import app.memix.core.domain.template.ObserveTemplateCategoriesUseCase
 import app.memix.core.domain.template.ObserveTemplateFeedUseCase
+import app.memix.core.domain.template.OpenReadyTemplateUseCase
+import app.memix.core.domain.template.ReadyTemplatePosters
 import app.memix.core.domain.template.RefreshTemplateCategoriesUseCase
+import app.memix.core.domain.template.SearchTemplatesUseCase
 import app.memix.core.model.Region
+import app.memix.core.model.template.Template
 import app.memix.core.model.template.TemplateCategory
 import app.memix.core.model.template.TemplateFeed
 import app.memix.core.model.template.TemplateFeedContent
 import app.memix.core.model.template.TemplateSide
 import app.memix.core.ui.MemixViewModel
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -27,7 +35,8 @@ import kotlinx.coroutines.launch
 /**
  * The Templates tab (spec P4-05). Every list shows from the phone's copy at once and the network refreshes it behind (offline
  * works from the copy). Two feeds run at a time: the side's Trending, which decides whether the Trending chip exists and opens
- * first, and the feed of the chip that is selected (All or a category).
+ * first, and the feed of the chip that is selected (All or a category). While something is typed in the search box, the grid shows what the search found
+ * on both sides instead (L-28).
  */
 class TemplatesViewModel(
     private val observeCategories: ObserveTemplateCategoriesUseCase,
@@ -36,12 +45,19 @@ class TemplatesViewModel(
     private val loadFeedPage: LoadTemplateFeedPageUseCase,
     private val observeRegion: ObserveRegionUseCase,
     private val logTemplateOpen: LogTemplateOpenUseCase,
+    private val openReady: OpenReadyTemplateUseCase,
+    private val searchTemplates: SearchTemplatesUseCase,
+    private val findPictureOnline: FindPictureOnlineUseCase,
+    val posters: ReadyTemplatePosters,
 ) : MemixViewModel<TemplatesUiState, TemplatesIntent>(TemplatesUiState()) {
     private val mutableEvents = Channel<TemplatesEvent>(Channel.BUFFERED)
     val events: Flow<TemplatesEvent> = mutableEvents.receiveAsFlow()
 
     private var regionCode: String? = null
     private var regionKnown = false
+
+    /** The side being looked through; a search has its own ([searchSide]) and comes back to this one. */
+    private var side = TemplateSide.PHOTO
 
     /** The chip picked on each side during this visit (spec: the last choice is remembered). */
     private val pickedChips = mutableMapOf<TemplateSide, TemplateChip>()
@@ -68,6 +84,13 @@ class TemplatesViewModel(
     private var feedJob: Job? = null
     private var moreJob: Job? = null
     private var lastResultCount: Int? = null
+    private var opening: Job? = null
+
+    private var found: FoundTemplates? = null
+    private var searchJob: Job? = null
+    /** The side tapped during this search; null: the one with results. */
+    private var searchSide: TemplateSide? = null
+    private var searchChip: TemplateChip = TemplateChip.All
 
     init {
         viewModelScope.launch { observeRegion().collect(::regionChanged) }
@@ -75,9 +98,12 @@ class TemplatesViewModel(
 
     override fun onIntent(intent: TemplatesIntent) {
         when (intent) {
-            is TemplatesIntent.SelectSide -> selectSide(intent.side)
-            is TemplatesIntent.SelectChip -> selectChip(intent.chip)
-            is TemplatesIntent.OpenTemplate -> openTemplate(intent.id)
+            is TemplatesIntent.SelectSide -> if (state.value.searching) filterSearch(intent.side, TemplateChip.All) else selectSide(intent.side)
+            is TemplatesIntent.SelectChip -> if (state.value.searching) filterSearch(state.value.side, intent.chip) else selectChip(intent.chip)
+            is TemplatesIntent.QueryChanged -> search(intent.query)
+            TemplatesIntent.FindOnline -> openPictureSearch()
+            TemplatesIntent.LinkFailed -> updateState { it.copy(linkFailed = true) }
+            is TemplatesIntent.OpenTemplate -> openTemplate(intent.id, intent.languageCode)
             TemplatesIntent.LoadMore -> loadMore(afterFailure = false)
             TemplatesIntent.RetryMore -> loadMore(afterFailure = true)
             TemplatesIntent.Retry -> showSide(force = true)
@@ -95,13 +121,12 @@ class TemplatesViewModel(
     }
 
     private fun selectSide(side: TemplateSide) {
-        if (side == state.value.side) return
-        updateState { it.copy(side = side) }
+        if (side == this.side) return
+        this.side = side
         showSide(force = false)
     }
 
     private fun selectChip(chip: TemplateChip) {
-        val side = state.value.side
         if (pickedChips[side] == chip || (pickedChips[side] == null && chip == effectiveChip())) return
         pickedChips[side] = chip
         lastResultCount = null
@@ -113,7 +138,7 @@ class TemplatesViewModel(
     /** Starts the side over: its categories and Trending come from the phone at once, then the network refreshes them. */
     private fun showSide(force: Boolean) {
         if (!regionKnown) return
-        val side = state.value.side
+        val side = side
         categoriesJob?.cancel()
         trendingJob?.cancel()
         everythingJob?.cancel()
@@ -173,7 +198,7 @@ class TemplatesViewModel(
     /** The chip that is on: the person's pick if it still makes sense, else Trending when it has rows, else All. */
     private fun effectiveChip(): TemplateChip {
         val trendingShows = trending.templates.isNotEmpty()
-        return when (val pick = pickedChips[state.value.side]) {
+        return when (val pick = pickedChips[side]) {
             is TemplateChip.Category, TemplateChip.All -> pick
             TemplateChip.Trending, null -> if (trendingShows) TemplateChip.Trending else TemplateChip.All
         }
@@ -184,7 +209,6 @@ class TemplatesViewModel(
     /** Makes sure the list of the chip that is on is the one loading; Trending needs none (it is already running). */
     private fun ensureFeed() {
         if (!trendingSettled) return
-        val side = state.value.side
         val chip = effectiveChip()
         val wanted = when (chip) {
             TemplateChip.Trending -> null
@@ -224,7 +248,7 @@ class TemplatesViewModel(
 
     private fun loadMore(afterFailure: Boolean) {
         val feed = activeFeed ?: return
-        if (loadingMore || latest.loadedPages == 0 || latest.endReached) return
+        if (state.value.searching || loadingMore || latest.loadedPages == 0 || latest.endReached) return
         if (moreFailed && !afterFailure) return
         loadingMore = true
         moreFailed = false
@@ -240,18 +264,79 @@ class TemplatesViewModel(
         }
     }
 
-    private fun openTemplate(id: String) {
-        val template = shownContent().templates.firstOrNull { it.id == id } ?: return
+    private fun openTemplate(id: String, languageCode: String) {
+        // A second tap while the draft is being made would make two.
+        if (opening?.isActive == true) return
+        val shown = if (state.value.searching) found?.templates.orEmpty() else shownContent().templates
+        val template = shown.firstOrNull { it.id == id } ?: return
         logTemplateOpen(template.id, template.kind)
-        mutableEvents.trySend(TemplatesEvent.OpenTemplate(id))
+        opening = viewModelScope.launch { mutableEvents.send(openReady.eventFor(template, languageCode)) }
+    }
+
+    // ---- Search ----
+
+    private fun search(query: String) {
+        updateState { it.copy(query = query, scrollResets = it.scrollResets + 1, linkFailed = false) }
+        searchJob?.cancel()
+        searchChip = TemplateChip.All
+        if (state.value.searching) {
+            // What was found for the word so far stays until the longer one has its answer.
+            searchJob = viewModelScope.launch { searchTemplates(query, regionCode).collect { found = it; render() } }
+        } else {
+            found = null
+            searchSide = null
+        }
+        render()
+    }
+
+    private fun filterSearch(side: TemplateSide, chip: TemplateChip) {
+        searchSide = side
+        searchChip = chip
+        updateState { it.copy(scrollResets = it.scrollResets + 1) }
+        render()
+    }
+
+    private fun openPictureSearch() {
+        val url = findPictureOnline(state.value.query, found?.templates.orEmpty().size)
+        mutableEvents.trySend(TemplatesEvent.OpenAddress(url))
     }
 
     // ---- State ----
 
     private fun shownContent(): TemplateFeedContent = if (effectiveChip() == TemplateChip.Trending) trending else latest
 
+    private fun renderSearch() {
+        val templates = found?.templates.orEmpty()
+        val counts = TemplateSide.entries.associateWith { side -> templates.count { it.side == side } }
+        val shownSide = searchSide ?: TemplateSide.entries.filter { counts[it] != 0 }.let { if (side in it || it.isEmpty()) side else it.first() }
+        val here = templates.filter { it.side == shownSide }
+        val present = here.mapTo(HashSet()) { it.categoryId }
+        val chips = found?.categories.orEmpty().filter { it.id in present }.map { TemplateChip.Category(it.id, it.name) }
+        val chip = searchChip.takeIf { it in chips } ?: TemplateChip.All
+        val shown = if (chip is TemplateChip.Category) here.filter { it.categoryId == chip.id } else here
+        val settled = found?.state.let { it != null && it != FoundTemplates.State.SEARCHING }
+        updateState {
+            it.copy(
+                side = shownSide,
+                counts = counts.toImmutableMap(),
+                // One category is no choice.
+                chips = if (chips.size > 1) (listOf(TemplateChip.All) + chips).toImmutableList() else persistentListOf(),
+                selected = chip,
+                body = when {
+                    shown.isNotEmpty() -> TemplatesBody.CARDS
+                    settled -> TemplatesBody.NOTHING_FOUND
+                    else -> TemplatesBody.SEARCHING
+                },
+                cards = shown.map { template -> template.toCard() }.toImmutableList(),
+                offlineLine = found?.state == FoundTemplates.State.OFFLINE,
+                footer = TemplatesFooter.NONE,
+                resultCount = here.size.takeIf { settled },
+            )
+        }
+    }
+
     private fun render() {
-        val side = state.value.side
+        if (state.value.searching) return renderSearch()
         val chip = effectiveChip()
         val trendingShown = chip == TemplateChip.Trending
         val content = if (trendingShown) trending else latest
@@ -279,7 +364,17 @@ class TemplatesViewModel(
         }
         val offlineLine = (offline && loaded) || (body == TemplatesBody.EMPTY_CATEGORY && failure == AppError.Offline)
         updateState {
-            it.copy(chips = chips, selected = chip, body = body, cards = cards, offlineLine = offlineLine, footer = footer, resultCount = lastResultCount)
+            it.copy(
+                side = side,
+                counts = persistentMapOf(),
+                chips = chips,
+                selected = chip,
+                body = body,
+                cards = cards,
+                offlineLine = offlineLine,
+                footer = footer,
+                resultCount = lastResultCount,
+            )
         }
     }
 
@@ -296,4 +391,11 @@ class TemplatesViewModel(
         /** Placeholders show only when a first answer takes longer than this (spec P4-05 → States). */
         const val PLACEHOLDER_DELAY_MILLIS = 300L
     }
+}
+
+/** Where a tapped template goes: a ready one straight to its editor as a new draft, any other to its own screen. */
+internal suspend fun OpenReadyTemplateUseCase.eventFor(template: Template, languageCode: String): TemplatesEvent {
+    if (!template.isReady) return TemplatesEvent.OpenTemplate(template.id)
+    val opened = (this(template, languageCode) as? Outcome.Success)?.value ?: return TemplatesEvent.CouldntOpen
+    return TemplatesEvent.OpenEditor(opened.projectId, opened.type)
 }

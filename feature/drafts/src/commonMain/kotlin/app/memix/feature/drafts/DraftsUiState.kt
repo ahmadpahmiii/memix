@@ -24,6 +24,8 @@ data class DraftsUiState(
     val openDraftId: String? = null,
     /** The kind of [openDraftId]'s project, which decides the editor (video or photo). */
     val openDraftType: ProjectType? = null,
+    /** The kinds of drafts that can be shared as templates now (L-27); empty hides the menu row. */
+    val shareableTypes: Set<ProjectType> = emptySet(),
     /** False once the phone's storage screen failed to open, so Free up space hides. */
     val canFreeUpSpace: Boolean = true,
 ) {
@@ -115,6 +117,9 @@ sealed interface DraftsIntent {
     data object CloseRename : DraftsIntent
 
     data class Duplicate(val draftId: String) : DraftsIntent
+
+    /** Make another like this (L-26): a copy that opens in the editor with its words and pictures to change. */
+    data class MakeAnother(val draftId: String) : DraftsIntent
     data object CancelCopy : DraftsIntent
     data object CloseSpaceSheet : DraftsIntent
     data object FreeUpSpaceUnavailable : DraftsIntent

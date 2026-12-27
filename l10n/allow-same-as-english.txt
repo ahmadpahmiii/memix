@@ -39,6 +39,8 @@ token B
 token s
 token min
 token h
+# Meme words used as they are everywhere
+token POV
 
 # Cognates, per language. Each is the right word in that language too (a loan word every user says, a preset or filter name kept
 # in Latin script, or a name the glossary keeps as it is, such as Deep-fry, Sticker (es), Look, Overlay and Playhead). Exact value match.

@@ -304,4 +304,20 @@
     <string name="watermark_nofill">Ahora no hay anuncios. Inténtalo en un minuto o exporta con la marca de agua.</string>
     <string name="watermark_offline">Estás sin conexión. Conéctate a internet para ver un anuncio o exporta con la marca de agua.</string>
     <string name="watermark_retry">Reintentar</string>
+    <!-- L-23: the ways a caption often starts; local jokes, not translations. Same number in every language. -->
+    <string-array name="caption_starters">
+        <item>Cuando</item>
+        <item>POV:</item>
+        <item>Nadie:</item>
+        <item>Yo:</item>
+        <item>Ese amigo que</item>
+        <item>Mi mamá:</item>
+    </string-array>
+    <!-- What to change first in a meme made from a template (L-25) -->
+    <string name="quick_your_photo">Tu foto</string>
+    <string name="quick_back">Volver a todos los cambios</string>
+    <string name="quick_close">Ocultar lo que puedes cambiar</string>
+    <string name="a11y_quick_words">Cambiar el texto: %1$s</string>
+    <string name="a11y_quick_picture">Cambiar la imagen %1$d de %2$d</string>
+    <string name="a11y_quick_cast">Personaje %1$d de %2$d</string>
 </resources>

@@ -150,6 +150,12 @@ Templates give users a finished meme structure to fill. **v1 launches with 40 vi
 
 The flow is: pick a template, fill its slots, preview, then open the result in the matching editor with everything still editable. Each template is a set of media files plus a JSON preset (slots, timings, sound cues, effects, text styles). Users can also import their own green screen videos and key them in the Video editor. The licensing policy below applies to every template asset.
 
+**Ready templates (L-25, 27 Dec 2026):** 29 photo and 8 video templates with our own characters ship inside the app, work offline and open straight in the editor with a sample joke in place; one row of chips changes the words or the pictures. They use the idea of a famous meme, never its picture or character.
+
+**Find a template (L-28, owner, 27 Dec 2026):** a search box over photo and video templates, with counts per side and category chips as filters. It knows the names in five languages and the famous names of the jokes, forgives a typing mistake and works offline for the app's own templates. For a picture Memix may not ship, "Find on Google" opens the browser with the same words; the person shares or saves the picture and goes on in the photo editor.
+
+**Community templates (L-27, owner, 27 Dec 2026):** the user offers a finished meme as a template. A photo goes out without its words; of a video only the recipe goes out (times, words, library sounds, effects), never the video. The owner looks at each one first; approved ones show in Templates under Community for everyone, with no name of the sender.
+
 ## Export and sharing
 
 Exports have **no length limit**: video is encoded straight to the output file, so length is limited only by free storage and time.
@@ -194,13 +200,13 @@ Only content with a recorded license enters the catalog. Platforms fingerprint a
 | Royalty-free licenses that allow distribution inside an app | Anything with an unknown license |
 | Our own recordings and recreations |  |
 | Packs licensed in writing |  |
-| Community sounds, when the sender confirmed they may share it **and** the owner listened and approved it (owner, 27 Dec 2026) |  |
+| Community sounds and templates, when the sender confirmed they may share it **and** the owner checked and approved it (owner, 27 Dec 2026) |  |
 
 - **Sound intake rule (owner, 11 Nov 2026):** the sound intake script (P3-12a) accepts only three sources: CC0 or public domain, CC-BY with an in-app credit, and our own or recreated sounds. A license that bars standalone redistribution (for example "free to use in videos" terms) does not qualify, because a catalog sound is a file the app redistributes on its own. The owner approves the rule once and reviews a table of about 50 sounds per batch (title, source URL, license, proof, credit); the script refuses any row with a missing field. The other rows of the table above (royalty-free for apps, packs licensed in writing) need the owner's separate approval before a sound of that kind is loaded. Applies to P3-12a and P3-12b.
 - **Every catalog item records:** source URL, license type, license proof (link or screenshot), credit text, who added it, and when.
 - **Takedowns:** a Report button in the app plus a support email. Setting `is_active = false` in the CMS hides the item on the next catalog refresh. Each request is logged, with a 72-hour response target.
-- **User imports:** stay on the user's phone and need no moderation, unless the user shares a sound.
-- **Community sounds are the only user content others can see** (owner, 27 Dec 2026, L-22; replaces "no community feed in v1"). Nothing shows before the owner approves it, every sound has Report, and the owner can switch the whole tab off without an app update. The sharing statement is in `docs/ux/specs/L-22-community-sounds.md`; it goes on the legal check.
+- **User imports:** stay on the user's phone and need no moderation, unless the user shares a sound or a template.
+- **Community sounds and community templates are the only user content others can see** (owner, 27 Dec 2026, L-22 and L-27; replaces "no community feed in v1"). Nothing shows before the owner approves it, every sound and template has Report, and the owner can switch each one off without an app update. The sharing statements are in `docs/ux/specs/L-22-community-sounds.md` and `docs/ux/specs/L-23-fast-memes.md` (L-27); they go on the legal check.
 - **Fonts and stickers:** fonts must be OFL or licensed for app embedding; stickers follow the same rule as sounds.
 
 This isn't legal advice. A one-hour review with an IP lawyer before launch is recommended.
@@ -233,7 +239,7 @@ The north-star metric is **DAU, with a target of 5,000 by month 3 after the Andr
 | Event | Fires when | Parameters |
 | --- | --- | --- |
 | `onboarding_complete` | Language and region confirmed: the first confirm of the Region sheet at first launch (P3-11, owner 11 Nov 2026) | language, region |
-| `project_create` | A project starts | editor (video, photo), source (blank, template, gallery); `gallery` for picked media, `blank` only for the photo editor's blank layout. Duplicating a draft doesn't fire it (PM, 20 Oct 2026); template_id (the catalog id) when source is template (P4-05, PM 18 Nov 2026) |
+| `project_create` | A project starts | editor (video, photo), source (blank, template, gallery, copy); `gallery` for picked media, `copy` for Another like this (L-26), `blank` only for the photo editor's blank layout. Duplicating a draft doesn't fire it (PM, 20 Oct 2026); template_id (the catalog id) when source is template (P4-05, PM 18 Nov 2026) |
 | `template_open` | A template opens (a card tap opens the Template screen, P4-05) | template\_id, type (`video_preset`, `video_overlay`, `video_cutout`, `photo_format`, `photo_template`) |
 | `sound_preview` | A sound plays in the library | sound\_id (the constant `my_sound` for an imported sound), tab (`trending`, `local`, `global`, `favorites`, `recent`, `my_sounds`, `community`, `search`, `home`) |
 | `sound_add` | A sound lands on a timeline | sound\_id (the constant `my_sound` for an imported sound), tab (same values as `sound_preview`; `home` from P3-14's Home row), editor |
@@ -251,6 +257,10 @@ The north-star metric is **DAU, with a target of 5,000 by month 3 after the Andr
 | `region_change` | The Region sheet is saved with a different language or region after first launch (P3-11, PM 11 Nov 2026, owner's delegation); not for opening it | language, region |
 | `sound_import` | An import from My sounds finishes (P3-07, PM 11 Nov 2026, owner's delegation) | source (`file`, `video`), success, reason (failure only: `unsupported`, `no_audio`, `too_long`, `unreadable`, `denied`, `storage`); never a file name, path, length or size |
 | `sound_submit` | The server took a sound the user offered to the community (L-22, 27 Dec 2026) | picture (`title`, `photo`, `drawing`); never the name, the sound or the picture |
+| `template_search` | A template search completes, after the 300 ms pause and for two characters or more (L-28, 27 Dec 2026) | results (count), offline; never the query text |
+| `template_web_search` | "Find on Google" is tapped (L-28) | results (how many templates Memix had for the words); never the query text |
+| `template_submit` | The server took a meme the user offered as a template (L-27, 27 Dec 2026) | editor (video, photo); never the name, the words or the picture |
+| `template_report` | A template is reported (once, on a successful insert; L-27) | template\_id, reason (`rights`, `offensive`, `broken`, `other`) |
 | `sound_search` | A sound search completes, after the 300 ms pause and for two characters or more | results (count), offline (true when it searched saved sounds only); never the query text (PM, 11 Nov 2026) |
 
 Events carry no personal data, and analytics follow the user's consent choice (P5-04, owner decision 3A applied 12 Dec 2026): outside the EEA, UK and Switzerland they are on by default and the About sheet's switch turns them off; inside those regions they start only after consent (TCF purposes 1, 8 and 10); a US-state privacy message follows the switch; nothing is queued before the answer, and `onboarding_complete` is held until collection is on and dropped on a decline.

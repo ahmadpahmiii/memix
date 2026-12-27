@@ -40,15 +40,15 @@ Everything else agrees: `NSPrivacyTracking` true; tracking domains empty on purp
 | **Identifiers: Device ID** | Yes | No | **Yes** | Third-party advertising, Analytics, App functionality | IDFA (after ATT), Firebase installation id and app instance id, IDFV (Firebase Analytics collects it by default; unverified). Addendum 12.3 |
 | **Usage data: Product interaction** | Yes | No | No (judgment) | Analytics, App functionality, Third-party advertising | Firebase Analytics events (follow the consent choice); AdMob ad interactions (unverified) |
 | **Usage data: Advertising data** | Yes | No | No (judgment) | Third-party advertising | AdMob (ads shown and interacted with; unverified) |
-| **Usage data: Search history** | Yes | No | No | App functionality | The text of a sound search, sent to the catalog database when the person searches online. Optional. Not in analytics. As Android's "In-app search history" |
+| **Usage data: Search history** | Yes | No | No | App functionality | The text of a sound or template search, sent to the catalog database when the person searches online. Optional. Not in analytics. As Android's "In-app search history" |
 | **Diagnostics: Crash data** | Yes | No | No | App functionality, Analytics | Firebase Crashlytics, always on |
 | **Diagnostics: Performance data** | Yes | No | No | App functionality, Analytics | Crashlytics sessions and device details (unverified) |
 | **Location: Coarse location** | Yes | No | No | App functionality, Analytics, Third-party advertising | Google estimates it from the network address (unverified); the confirmed region (a country code) goes to the catalog and two analytics events. Memix has no location permission. Conservative, as Android |
-| **User content: Other user content** | Yes | No | No | App functionality | The optional note (up to 480 characters) on a sound report; the name of a sound shared with the community. No identifier |
+| **User content: Other user content** | Yes | No | No | App functionality | The optional note (up to 480 characters) on a sound report; the name of a sound or template shared with the community, and the words of the template. No identifier |
 | **User content: Audio data** | Yes | No | No | App functionality | Only a sound the person shares with the community (L-22). Optional |
-| **User content: Photos or videos** | Yes | No | No | App functionality | Only the small square picture of a shared sound, when they picked a photo. Optional |
+| **User content: Photos or videos** | Yes | No | No | App functionality | Only the small square picture of a shared sound, when they picked a photo, and the picture of a photo meme they share as a template (L-27). Optional |
 
-**Not collected:** any other photo, video or audio, contacts, name, email, phone number, precise location, purchases, health, financial info, browsing history. Memix never uploads the person's media, except a sound they choose to share (policy sections 1 and 2.1). Third-party SDK data (Google) is covered by the rows above, not by extra rows.
+**Not collected:** any other photo, video or audio, contacts, name, email, phone number, precise location, purchases, health, financial info, browsing history. Memix never uploads the person's media, except a sound or a template they choose to share (policy sections 1 and 2.1). Third-party SDK data (Google) is covered by the rows above, not by extra rows.
 
 **Judgment notes.** Apple defines "tracking" as linking data with third-party data for advertising or sharing it with data brokers. Only the IDFA path is declared as tracking; Firebase and AdMob usage and ad-interaction data are declared as collected but not tracking. If Apple's review disagrees, the safe correction is to set Product interaction and Advertising data to tracking (a longer label, no code change). Re-read Apple's current wording before submitting (unverified here).
 
@@ -72,7 +72,7 @@ Apple's questionnaire (the 4+, 9+, 13+, 16+, 18+ scale; wording unverified, read
 | Gambling and contests | None | No purchases, no loot boxes |
 | Medical or health | None | |
 | Unrestricted web access | **No** | Links in Credits open the system browser; no in-app browser |
-| User-generated content shared with other users in the app | **Yes** once Community is switched on (L-22, 27 Dec 2026) | A sound with a name and a picture, approved by the owner before anyone sees it; no profiles, comments or messages. Apple's guideline 1.2 (user-generated content) applies: filter, report, contact address. See `play-forms.md`, F9 |
+| User-generated content shared with other users in the app | **Yes** once Community is switched on (L-22, 27 Dec 2026) | A sound with a name and a picture, or a meme as a template (L-27), approved by the owner before anyone sees it; no profiles, comments or messages. Apple's guideline 1.2 (user-generated content) applies: filter, report, contact address. See `play-forms.md`, F9 |
 | Messaging or chat | **No** | A sound report goes only to the team |
 | Contains ads | **Yes** | Interstitial after an export, optional rewarded ad, no banners, none in editors or during export |
 | Made for Kids | **No** | Not designed for children; 13+ (PRD) |
@@ -110,7 +110,7 @@ The app uses encryption only through the operating system and the Google SDKs fo
 >
 > **Notifications.** Asked once, at the first export, to report progress if the app is in the background.
 >
-> **Uploads.** The person's photos, videos and audio never leave the device, with one exception: they can offer a short sound, with a name and a picture, to the Community list. We listen to each one before anyone else can see it, every sound can be reported in the app, and the sender confirms first that they may share it. The app downloads the sound and template catalog (and posters) from our servers. The only text sent from the person is an optional sound search, an optional note on a sound report and the name of a sound they share.
+> **Uploads.** The person's photos, videos and audio never leave the device, with two exceptions: they can offer a short sound, with a name and a picture, to the Community list, and a photo meme as a template (its picture without the words; of a video meme only the timing, words and effects are sent). We check each one before anyone else can see it, every sound and template can be reported in the app, and the sender confirms first that they may share it. The app downloads the sound and template catalog (and posters) from our servers. The only text sent from the person is an optional sound or template search, an optional note on a sound report and the name of a sound or template they share, with its words.
 >
 > **Content.** The catalog's sounds, templates and stickers each have a recorded license (source, license type, proof, credit); a sound can be reported in the app ("Report this sound") and the support page has our contact address. Credits and licenses are in the app (About, Credits).
 >

@@ -33,7 +33,8 @@
     <string name="export_play_a11y">Putar video kamu</string>
     <string name="export_pause_a11y">Jeda video kamu</string>
     <string name="export_back_to_editor">Kembali ke editor</string>
-    <string name="export_make_another">Buat lagi</string>
+    <string name="export_make_another">Buat yang mirip</string>
+    <string name="export_share_template">Bagikan sebagai template</string>
     <string name="export_done">Selesai</string>
     <string name="export_fail_heading">Tidak diekspor</string>
     <string name="export_fail_space">Ruang ponsel habis. Kosongkan ruang dan coba lagi.</string>

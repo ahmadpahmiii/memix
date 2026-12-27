@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
@@ -119,6 +120,8 @@ import app.memix.feature.photoeditor.PhotoEditorViewModel
 import app.memix.feature.stickerpack.StickerPackIntent
 import app.memix.feature.stickerpack.StickerPackScreen
 import app.memix.feature.stickerpack.StickerPackViewModel
+import app.memix.feature.templates.ShareTemplateScreen
+import app.memix.feature.templates.ShareTemplateViewModel
 import app.memix.platform.services.DocumentKind
 import app.memix.platform.services.PickerMedia
 import app.memix.platform.services.rememberDocumentPickerLauncher
@@ -150,6 +153,7 @@ import app.memix.feature.templates.TemplateIntent
 import app.memix.feature.templates.TemplateScreen
 import app.memix.feature.templates.TemplateViewModel
 import app.memix.feature.templates.TemplatesEvent
+import app.memix.feature.templates.TemplatesIntent
 import app.memix.feature.templates.TemplatesScreen
 import app.memix.feature.templates.TemplatesViewModel
 import app.memix.feature.templates.TrendingTemplatesSection
@@ -286,6 +290,9 @@ fun App(
                         onOpenCatalog = { navController.navigate(CatalogRoute) },
                         openTemplatesTab = debugTemplates == DEBUG_TEMPLATES_LIST,
                         onOpenTemplate = { templateId -> navController.navigate(TemplateRoute(templateId)) },
+                        onShareAsTemplate = { projectId -> navController.navigate(ShareTemplateRoute(projectId)) },
+                        onOpenNewDraft = { projectId, type -> navController.navigate(editorRouteOf(projectId, type)) },
+                        onCouldntOpenTemplate = { editorCouldntOpenCount++ },
                         onOpenCredits = { navController.navigate(CreditsRoute) },
                         onOpenDraft = { draftId, type ->
                             // Start of the PRD's "open an editor" time; the engine logs "Preview opened" under the same tag.
@@ -319,22 +326,22 @@ fun App(
                         onClose = { navController.popBackStack() },
                         // The editor replaces the template screen, so Back from the editor goes to the list (spec P4-05 → Open in editor).
                         onOpenEditor = { projectId, type ->
-                            val destination: Any = when (type) {
-                                ProjectType.VIDEO -> VideoEditorRoute(projectId, fromTemplate = true)
-                                ProjectType.PHOTO -> PhotoEditorRoute(projectId)
-                            }
-                            navController.navigate(destination) { popUpTo<TemplateRoute> { inclusive = true } }
+                            navController.navigate(editorRouteOf(projectId, type)) { popUpTo<TemplateRoute> { inclusive = true } }
                         },
                     )
+                }
+                fullScreen<ShareTemplateRoute>(reduceMotion) { entry ->
+                    ShareTemplateDestination(entry.toRoute<ShareTemplateRoute>().projectId, onClose = { navController.popBackStack() })
                 }
                 fullScreen<ExportRoute>(reduceMotion) {
                     ExportDestination(
                         closeFor = sharedMedia,
                         onExit = { exit ->
                             navController.leaveExport(exit)
-                            // Make another: Home with the Create sheet open (spec P1-12 → Exported screen).
-                            if (exit == ExportExit.MAKE_ANOTHER) openCreateSheet()
+                            // No room for a copy: a new meme from Home instead (L-26).
+                            if (exit is ExportExit.Another && exit.project == null) openCreateSheet()
                         },
+                        onShareAsTemplate = { projectId -> navController.navigate(ShareTemplateRoute(projectId)) },
                     )
                 }
                 fullScreen<PhotoEditorRoute>(reduceMotion) { entry ->
@@ -378,9 +385,10 @@ fun App(
                         closeFor = sharedMedia,
                         onExit = { exit ->
                             navController.leaveExport(exit)
-                            // Make another: Home with the Create sheet open (spec P1-12 → Exported screen).
-                            if (exit == ExportExit.MAKE_ANOTHER) openCreateSheet()
+                            // No room for a copy: a new meme from Home instead (L-26).
+                            if (exit is ExportExit.Another && exit.project == null) openCreateSheet()
                         },
+                        onShareAsTemplate = { projectId -> navController.navigate(ShareTemplateRoute(projectId)) },
                     )
                 }
                 fullScreen<CreditsRoute>(reduceMotion) {
@@ -432,8 +440,11 @@ private fun MainShell(
     onOpenCatalog: () -> Unit,
     openTemplatesTab: Boolean,
     onOpenTemplate: (templateId: String) -> Unit,
+    onOpenNewDraft: (projectId: String, type: ProjectType) -> Unit,
+    onCouldntOpenTemplate: () -> Unit,
     onOpenCredits: () -> Unit,
     onOpenDraft: (draftId: String, type: ProjectType) -> Unit,
+    onShareAsTemplate: (draftId: String) -> Unit,
     editorCouldntOpenCount: Long,
     onEditorCouldntOpenShown: () -> Unit,
 ) {
@@ -545,8 +556,11 @@ private fun MainShell(
                         photoMemeImport.start(fromCreateSheet = false)
                     },
                     onOpenDraft = onOpenDraft,
+                    onShareAsTemplate = onShareAsTemplate,
                     onOpenCatalog = if (isDebugBuild) onOpenCatalog else null,
                     onOpenTemplate = onOpenTemplate,
+                    onOpenNewDraft = onOpenNewDraft,
+                    onCouldntOpenTemplate = onCouldntOpenTemplate,
                     modifier = Modifier.fillMaxSize(),
                 )
                 // Above the bottom nav (spec P1-14 → States: Deleted).
@@ -650,8 +664,11 @@ private fun TabsNavHost(
     onStartVideoMeme: () -> Unit,
     onStartPhotoMeme: () -> Unit,
     onOpenDraft: (draftId: String, type: ProjectType) -> Unit,
+    onShareAsTemplate: (draftId: String) -> Unit,
     onOpenCatalog: (() -> Unit)?,
     onOpenTemplate: (templateId: String) -> Unit,
+    onOpenNewDraft: (projectId: String, type: ProjectType) -> Unit,
+    onCouldntOpenTemplate: () -> Unit,
     modifier: Modifier,
 ) {
     NavHost(
@@ -676,7 +693,8 @@ private fun TabsNavHost(
                 trendingTemplates = {
                     val viewModel = koinViewModel<HomeTemplatesViewModel>()
                     val templates by viewModel.state.collectAsStateWithLifecycle()
-                    TrendingTemplatesSection(templates, viewModel::onIntent, onOpenTemplate, onSeeAll = { navController.navigateToTab(TemplatesRoute) })
+                    LaunchedEffect(viewModel) { viewModel.events.collect { it.open(onOpenTemplate, onOpenNewDraft, onCouldntOpenTemplate) } }
+                    TrendingTemplatesSection(templates, viewModel::onIntent, viewModel.posters, onSeeAll = { navController.navigateToTab(TemplatesRoute) })
                 },
                 trendingSounds = { TrendingSoundsSection(homeSounds, homeSoundsClock, onSeeAllSounds, onHomeSoundsIntent) },
                 onOpenCatalog = onOpenCatalog,
@@ -685,18 +703,41 @@ private fun TabsNavHost(
         composable<TemplatesRoute> {
             val viewModel = koinViewModel<TemplatesViewModel>()
             val state by viewModel.state.collectAsStateWithLifecycle()
+            val browser = LocalUriHandler.current
             LaunchedEffect(viewModel) {
-                viewModel.events.collect { event -> if (event is TemplatesEvent.OpenTemplate) onOpenTemplate(event.id) }
+                viewModel.events.collect { event ->
+                    event.open(onOpenTemplate, onOpenNewDraft, onCouldntOpenTemplate) { url ->
+                        runCatching { browser.openUri(url) }.onFailure { viewModel.onIntent(TemplatesIntent.LinkFailed) }
+                    }
+                }
             }
-            TemplatesScreen(state, viewModel::onIntent)
+            TemplatesScreen(state, viewModel.posters, viewModel::onIntent)
         }
         composable<SoundsRoute> {
             SoundsScreen(state = sounds.value, onIntent = onSoundsIntent, clock = soundsClock, onFreeUpSpace = onFreeUpSpace, onOpenRegion = onOpenRegion, pickers = mySoundPickers)
         }
         composable<DraftsRoute> {
-            DraftsScreen(drafts.value, onDraftsIntent, onMakeMeme = onOpenCreate, onOpenDraft = onOpenDraft)
+            DraftsScreen(drafts.value, onDraftsIntent, onMakeMeme = onOpenCreate, onOpenDraft = onOpenDraft, onShareAsTemplate = onShareAsTemplate)
         }
     }
+}
+
+/** The editor of a draft that was just made from a template. */
+private fun editorRouteOf(projectId: String, type: ProjectType): Any = when (type) {
+    ProjectType.VIDEO -> VideoEditorRoute(projectId, fromTemplate = true)
+    ProjectType.PHOTO -> PhotoEditorRoute(projectId)
+}
+
+private fun TemplatesEvent.open(
+    onTemplate: (String) -> Unit,
+    onEditor: (String, ProjectType) -> Unit,
+    onFailed: () -> Unit,
+    onAddress: (String) -> Unit = {},
+) = when (this) {
+    is TemplatesEvent.OpenTemplate -> onTemplate(id)
+    is TemplatesEvent.OpenEditor -> onEditor(projectId, type)
+    is TemplatesEvent.OpenAddress -> onAddress(url)
+    TemplatesEvent.CouldntOpen -> onFailed()
 }
 
 /** One catalog credits list (P5-07). */
@@ -736,6 +777,14 @@ private fun TemplateDestination(templateId: String, reduceMotion: Boolean, onClo
         },
         previewSurface = { player, modifier -> TemplatePreviewSurface(player, modifier) },
     )
+}
+
+/** Share as a template (L-27) for one saved meme. */
+@Composable
+private fun ShareTemplateDestination(projectId: String, onClose: () -> Unit) {
+    val viewModel = koinViewModel<ShareTemplateViewModel> { parametersOf(projectId) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    ShareTemplateScreen(state, viewModel::onIntent, onClose)
 }
 
 /**
@@ -970,7 +1019,7 @@ private fun StickerPacksDestination(hasImage: Boolean, onClose: () -> Unit, onEm
  * storage screen plugged in. [onExit] leaves the screen.
  */
 @Composable
-private fun ExportDestination(closeFor: SharedMedia?, onExit: (ExportExit) -> Unit) {
+private fun ExportDestination(closeFor: SharedMedia?, onExit: (ExportExit) -> Unit, onShareAsTemplate: (projectId: String) -> Unit) {
     val viewModel = koinViewModel<ExportViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     CloseSeenResultForShare(closeFor, showsResult = state.phase !is ExportPhase.Exporting) { viewModel.onIntent(ExportIntent.Back) }
@@ -987,6 +1036,7 @@ private fun ExportDestination(closeFor: SharedMedia?, onExit: (ExportExit) -> Un
         onFreeUpSpace = if (canFreeUpSpace) ({ neededBytes -> if (!freeUpSpace.launch(neededBytes)) canFreeUpSpace = false }) else null,
         onOpenSettings = openSettings,
         onExit = onExit,
+        onShareAsTemplate = onShareAsTemplate,
     )
     // The export pauses when the phone locks, and a stray edge swipe must not leave the screen mid-export (no effect on Android).
     val exporting = state.phase is ExportPhase.Exporting
@@ -999,13 +1049,13 @@ private fun ExportDestination(closeFor: SharedMedia?, onExit: (ExportExit) -> Un
 
 /** The photo Exported screen (P2-08) with the engine's decoder for the saved picture plugged in. [onExit] leaves the screen. */
 @Composable
-private fun PhotoExportedDestination(closeFor: SharedMedia?, onExit: (ExportExit) -> Unit) {
+private fun PhotoExportedDestination(closeFor: SharedMedia?, onExit: (ExportExit) -> Unit, onShareAsTemplate: (projectId: String) -> Unit) {
     val viewModel = koinViewModel<PhotoExportedViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     CloseSeenResultForShare(closeFor, showsResult = state.revealed) { viewModel.onIntent(PhotoExportedIntent.Back) }
     // Memix's page in iOS Settings, where Photos access is turned on again (no effect on Android, whose export never needs it).
     val openSettings = rememberOpenAppSettings()
-    PhotoExportedScreen(state = state, onIntent = viewModel::onIntent, pictures = koinInject<SavedPictureSource>(), onExit = onExit, onOpenSettings = openSettings)
+    PhotoExportedScreen(state = state, onIntent = viewModel::onIntent, pictures = koinInject<SavedPictureSource>(), onExit = onExit, onShareAsTemplate = onShareAsTemplate, onOpenSettings = openSettings)
 }
 
 /** The Create sheet's two rows: the photo another app shared (L-13) goes straight in, otherwise the picker opens. */
@@ -1107,8 +1157,12 @@ private fun BoxScope.LastExportStoppedNotice(onOpenDraft: (projectId: String) ->
 
 private fun NavHostController.leaveExport(exit: ExportExit) {
     when (exit) {
-        ExportExit.EDITOR -> popBackStack()
-        ExportExit.HOME, ExportExit.MAKE_ANOTHER -> popBackStack(MainRoute, inclusive = false)
+        ExportExit.Editor -> popBackStack()
+        ExportExit.Home -> popBackStack(MainRoute, inclusive = false)
+        is ExportExit.Another -> {
+            popBackStack(MainRoute, inclusive = false)
+            exit.project?.let { navigate(editorRouteOf(it.projectId, it.type)) }
+        }
     }
 }
 

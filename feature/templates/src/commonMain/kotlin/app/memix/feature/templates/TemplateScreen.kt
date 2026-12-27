@@ -58,7 +58,10 @@ import app.memix.core.designsystem.component.Button
 import app.memix.core.designsystem.component.ButtonVariant
 import app.memix.core.designsystem.component.FadingToast
 import app.memix.core.designsystem.component.IconButton
+import app.memix.core.designsystem.component.Sheet
 import app.memix.core.designsystem.component.Toast
+import app.memix.core.designsystem.component.coveredByModal
+import app.memix.core.domain.sound.SoundReportReason
 import app.memix.core.domain.template.TemplatePreviewPlayer
 import app.memix.core.domain.template.TemplatePreviewState
 import app.memix.core.model.project.ProjectType
@@ -67,6 +70,7 @@ import app.memix.feature.mediaimport.ImportWording
 import app.memix.feature.mediaimport.ProjectImportSheet
 import kotlinx.coroutines.flow.Flow
 import app.memix.core.ui.EmptyState
+import app.memix.core.ui.ReportRow
 import app.memix.core.ui.appLanguageCode
 import app.memix.core.ui.soundLengthText
 import kotlinx.coroutines.flow.StateFlow
@@ -85,15 +89,28 @@ import memix.feature.templates.generated.resources.templates_gone_title
 import memix.feature.templates.generated.resources.templates_offline_body
 import memix.feature.templates.generated.resources.templates_offline_title
 import memix.feature.templates.generated.resources.templates_preview_offline
+import memix.feature.templates.generated.resources.templates_report
+import memix.feature.templates.generated.resources.templates_report_broken
+import memix.feature.templates.generated.resources.templates_report_failed
+import memix.feature.templates.generated.resources.templates_report_info
+import memix.feature.templates.generated.resources.templates_report_offensive
+import memix.feature.templates.generated.resources.templates_report_offline
+import memix.feature.templates.generated.resources.templates_report_other
+import memix.feature.templates.generated.resources.templates_report_prompt
+import memix.feature.templates.generated.resources.templates_report_rights
+import memix.feature.templates.generated.resources.templates_report_thanks
+import memix.feature.templates.generated.resources.templates_reported
 import memix.feature.templates.generated.resources.templates_retry
 import memix.feature.templates.generated.resources.templates_summary_captions
 import memix.feature.templates.generated.resources.templates_summary_clips
 import memix.feature.templates.generated.resources.templates_summary_photos
+import memix.feature.templates.generated.resources.templates_from_community
 import memix.feature.templates.generated.resources.templates_gone_action
 import memix.feature.templates.generated.resources.templates_fill_missing
 import memix.feature.templates.generated.resources.templates_offline_assets
 import memix.feature.templates.generated.resources.templates_open_failed
 import memix.feature.templates.generated.resources.templates_storage_full
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -138,7 +155,7 @@ fun TemplateScreen(
         }
     }
     Box(modifier.fillMaxSize().background(MemixColors.canvas).windowInsetsPadding(WindowInsets.statusBars)) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().coveredByModal(state.reportOpen)) {
             TopBar(detail?.name?.inLanguage(appLanguageCode()).orEmpty(), onBack)
             if (detail != null) {
                 Ready(detail, state, requesters, preview, onIntent, previewSurface)
@@ -149,6 +166,7 @@ fun TemplateScreen(
         FadingToast(state.toast, Modifier.align(Alignment.TopCenter).padding(top = MemixSize.navRowHeight, start = MemixSpacing.space4, end = MemixSpacing.space4)) { toast ->
             Toast(templateToastText(toast))
         }
+        ReportSheet(state.reportOpen, onIntent)
         state.importUi?.let { importUi ->
             ProjectImportSheet(
                 importUi,
@@ -168,14 +186,17 @@ private fun templateToastText(toast: TemplateToast): String = stringResource(
         TemplateToast.OFFLINE_ASSETS -> Res.string.templates_offline_assets
         TemplateToast.OPEN_FAILED -> Res.string.templates_open_failed
         TemplateToast.STORAGE_FULL -> Res.string.templates_storage_full
+        TemplateToast.REPORT_SENT -> Res.string.templates_report_thanks
+        TemplateToast.REPORT_OFFLINE -> Res.string.templates_report_offline
+        TemplateToast.REPORT_FAILED -> Res.string.templates_report_failed
     },
 )
 
 @Composable
-private fun TopBar(title: String, onBack: () -> Unit) {
+internal fun TopBar(title: String, onBack: () -> Unit, maxLines: Int = 1) {
     Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = MemixSize.navRowHeight), verticalAlignment = Alignment.CenterVertically) {
         IconButton(MemixIcons.ArrowBack, stringResource(Res.string.templates_back_a11y), onBack, Modifier.padding(start = MemixSpacing.space1))
-        Text(title, MemixTheme.type.title, Modifier.weight(1f).padding(horizontal = MemixSpacing.space2).semantics { heading() }, maxLines = 1)
+        Text(title, MemixTheme.type.title, Modifier.weight(1f).padding(horizontal = MemixSpacing.space2).semantics { heading() }, maxLines = maxLines)
     }
 }
 
@@ -200,6 +221,7 @@ private fun Ready(
                 Column(Modifier.padding(horizontal = MemixSpacing.space4), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space4)) {
                     MediaSlotArea(state.slots, requesters, onPick = { onIntent(TemplateIntent.PickSlot(it)) })
                     CaptionSlotArea(state.slots, onCaption = { slotId, text -> onIntent(TemplateIntent.CaptionChanged(slotId, text)) })
+                    ReportEntry(state.reported, onOpen = { onIntent(TemplateIntent.OpenReport) })
                 }
             }
         }
@@ -224,8 +246,8 @@ private fun PreviewBand(
             Picture(detail, player, previewState, onIntent, previewSurface, Modifier.fillMaxHeight().aspectRatio(ratio))
         }
     }
-    // No file to play (never saved and offline, or damaged): the poster stays and says why.
-    if (detail.previewUrl == null || previewState?.failed == true) {
+    // No file to play (never saved and offline, or damaged): the poster stays and says why. A community template never had one.
+    if (detail.hasPreview && (detail.previewUrl == null || previewState?.failed == true)) {
         Text(
             stringResource(Res.string.templates_preview_offline),
             MemixTheme.type.label,
@@ -312,11 +334,46 @@ private fun Facts(detail: TemplateDetailUi) {
             }
         }
         BasicText(line, style = labelStyle)
+        if (detail.community) {
+            Text(stringResource(Res.string.templates_from_community), MemixTheme.type.caption, color = MemixColors.textSecondary)
+        }
         if (detail.credit != null) {
             Text(stringResource(Res.string.templates_credit, detail.credit), MemixTheme.type.caption, color = MemixColors.textMuted)
         }
     }
 }
+
+@Composable
+private fun ReportEntry(reported: Boolean, onOpen: () -> Unit) {
+    Box(Modifier.fillMaxWidth().padding(bottom = MemixSpacing.space4), contentAlignment = Alignment.Center) {
+        if (reported) {
+            Text(stringResource(Res.string.templates_reported), MemixTheme.type.body, color = MemixColors.textSecondary, textAlign = TextAlign.Center)
+        } else {
+            ReportRow(stringResource(Res.string.templates_report), onOpen)
+        }
+    }
+}
+
+/** One tap on a reason sends the report. */
+@Composable
+private fun ReportSheet(visible: Boolean, onIntent: (TemplateIntent) -> Unit) {
+    Sheet(visible, onDismiss = { onIntent(TemplateIntent.CloseReport) }, title = stringResource(Res.string.templates_report_prompt)) {
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space3)) {
+            SoundReportReason.entries.forEach { reason ->
+                Button(stringResource(reason.label), { onIntent(TemplateIntent.Report(reason)) }, Modifier.fillMaxWidth())
+            }
+            Text(stringResource(Res.string.templates_report_info), MemixTheme.type.label, color = MemixColors.textSecondary)
+        }
+    }
+}
+
+private val SoundReportReason.label: StringResource
+    get() = when (this) {
+        SoundReportReason.RIGHTS -> Res.string.templates_report_rights
+        SoundReportReason.OFFENSIVE -> Res.string.templates_report_offensive
+        SoundReportReason.BROKEN -> Res.string.templates_report_broken
+        SoundReportReason.OTHER -> Res.string.templates_report_other
+    }
 
 @Composable
 private fun Unavailable(status: TemplateStatus, onIntent: (TemplateIntent) -> Unit, onBack: () -> Unit) {

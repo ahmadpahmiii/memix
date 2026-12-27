@@ -5,13 +5,18 @@ import androidx.lifecycle.viewModelScope
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.ads.PrepareInterstitialUseCase
 import app.memix.core.domain.ads.ShowInterstitialAfterExportUseCase
+import app.memix.core.domain.community.ObserveTemplateSharingUseCase
 import app.memix.core.domain.project.videoLengthUs
 import app.memix.core.domain.share.ListShareOptionsUseCase
 import app.memix.core.domain.share.SaveToGalleryUseCase
 import app.memix.core.domain.share.ShareTarget
 import app.memix.core.domain.share.ShareToTargetUseCase
-import app.memix.core.domain.share.ShowQualityTipUseCase
 import app.memix.core.domain.share.SharedFile
+import app.memix.core.domain.share.ShowQualityTipUseCase
+import app.memix.core.domain.template.MadeAnother
+import app.memix.core.domain.template.MakeAnotherUseCase
+import app.memix.core.domain.template.OpenedTemplate
+import app.memix.core.domain.video.EXPORT_HEADROOM_BYTES
 import app.memix.core.domain.video.ExportCapabilities
 import app.memix.core.domain.video.ExportChoice
 import app.memix.core.domain.video.ExportError
@@ -20,14 +25,13 @@ import app.memix.core.domain.video.ExportJobState
 import app.memix.core.domain.video.ExportNotificationPermissionUseCase
 import app.memix.core.domain.video.ExportResolution
 import app.memix.core.domain.video.ExportVideoUseCase
-import app.memix.core.domain.video.EXPORT_HEADROOM_BYTES
-import app.memix.core.domain.video.estimateExport
-import app.memix.core.domain.video.exportSpaceNeededBytes
 import app.memix.core.domain.video.GetExportCapabilitiesUseCase
 import app.memix.core.domain.video.OpenResultPlayerUseCase
 import app.memix.core.domain.video.ResultPlayer
 import app.memix.core.domain.video.SavedTo
 import app.memix.core.domain.video.StartThumbnailsUseCase
+import app.memix.core.domain.video.estimateExport
+import app.memix.core.domain.video.exportSpaceNeededBytes
 import app.memix.core.model.project.CanvasBackground
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.MediaClip
@@ -35,6 +39,8 @@ import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.TrackKind
 import app.memix.core.ui.MemixViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -55,8 +61,11 @@ class ExportViewModel(
     private val openResultPlayer: OpenResultPlayerUseCase,
     private val showInterstitial: ShowInterstitialAfterExportUseCase,
     private val prepareInterstitial: PrepareInterstitialUseCase,
+    private val makeAnother: MakeAnotherUseCase,
+    private val templateSharing: ObserveTemplateSharingUseCase,
 ) : MemixViewModel<ExportUiState, ExportIntent>(ExportUiState(keepsRunningWhenLeft = export.keepsRunningWhenLeft)) {
     private var askedPermission = false
+    private var copying: Job? = null
     private var frameLoadedFor: String? = null
     private var resultPlayer: ResultPlayer? = null
     private var resultLocation: String? = null
@@ -76,9 +85,9 @@ class ExportViewModel(
                 updateState { it.copy(stopSheetOpen = false) }
                 export.cancel()
             }
-            ExportIntent.BackToEditor -> leave(ExportExit.EDITOR)
-            ExportIntent.Done -> leave(ExportExit.HOME)
-            ExportIntent.MakeAnother -> leave(ExportExit.MAKE_ANOTHER)
+            ExportIntent.BackToEditor -> leave(ExportExit.Editor)
+            ExportIntent.Done -> leave(ExportExit.Home)
+            ExportIntent.MakeAnother -> leaveForAnother()
             is ExportIntent.ShareTo -> shareResult(intent.target, intent.chooserTitle)
             ExportIntent.CloseQualityTip -> shareRow.closeQualityTip()
             ExportIntent.RefreshShareTargets -> refreshAfterResume()
@@ -93,12 +102,12 @@ class ExportViewModel(
     private fun show(jobState: ExportJobState) {
         when (jobState) {
             // Nothing to show (the app came back with no export): back to where it was.
-            ExportJobState.Idle -> if (state.value.exit == null) updateState { it.copy(exit = ExportExit.EDITOR) }
+            ExportJobState.Idle -> if (state.value.exit == null) updateState { it.copy(exit = ExportExit.Editor) }
             is ExportJobState.Running -> showRunning(jobState)
             is ExportJobState.Done -> showResult(jobState)
             is ExportJobState.Failed -> showFailure(jobState.job, jobState.error)
             // The editor says "Export stopped." and clears the state.
-            is ExportJobState.Cancelled -> updateState { it.copy(exit = ExportExit.EDITOR, stopSheetOpen = false) }
+            is ExportJobState.Cancelled -> updateState { it.copy(exit = ExportExit.Editor, stopSheetOpen = false) }
         }
     }
 
@@ -132,6 +141,7 @@ class ExportViewModel(
 
     private fun revealResult(done: ExportJobState.Done) {
         showResultPlayer(done.video.location)
+        viewModelScope.launch { if (templateSharing(done.job.project).first()) updateState { it.copy(shareableProjectId = done.job.project.id) } }
         updateState {
             it.copy(
                 phase = ExportPhase.Exported(done.video.location, done.video.durationUs, done.job.choice.resolution.label, done.video.savedTo),
@@ -183,11 +193,19 @@ class ExportViewModel(
             // A back gesture can be accidental, and a long export is worth one question (spec → Back while exporting).
             // Once the job is Done only the ad (if due) is left: the file is saved, so there is nothing to stop.
             is ExportPhase.Exporting -> if (export.state.value !is ExportJobState.Done) updateState { it.copy(stopSheetOpen = true) }
-            is ExportPhase.Exported, is ExportPhase.Failed -> leave(ExportExit.EDITOR)
+            is ExportPhase.Exported, is ExportPhase.Failed -> leave(ExportExit.Editor)
         }
     }
 
+    private fun leaveForAnother() {
+        val job = (export.state.value as? ExportJobState.Done)?.job ?: return
+        if (copying?.isActive == true || state.value.exit != null) return
+        copying = viewModelScope.launch { leave(ExportExit.Another((makeAnother(job.project.id) as? MadeAnother.Opened)?.project)) }
+    }
+
     private fun leave(exit: ExportExit) {
+        // Left another way while the copy was being made: the copy goes.
+        if (exit !is ExportExit.Another) copying?.cancel()
         export.dismiss()
         // The phase stays, so the screen doesn't change its look while it slides away.
         updateState { it.copy(exit = exit) }
@@ -286,6 +304,8 @@ data class ExportUiState(
     val resultPlayer: ResultPlayer? = null,
     /** The share row of the Exported screen (P5-05). */
     val share: ShareRowUi = ShareRowUi(),
+    /** The meme "Share as a template" (L-27) opens with; null hides it. */
+    val shareableProjectId: String? = null,
     /** Where the app goes now; the screen sends it to its caller once. Null while the screen stays. */
     val exit: ExportExit? = null,
 )
@@ -305,15 +325,15 @@ sealed interface ExportPhase {
 }
 
 /** Where the screen goes when it's left. */
-enum class ExportExit {
+sealed interface ExportExit {
     /** × or back after the export, Back to editor, or a Cancel. */
-    EDITOR,
+    data object Editor : ExportExit
 
     /** Done. */
-    HOME,
+    data object Home : ExportExit
 
-    /** Make another: Home with the Create sheet open (PM, 20 Oct 2026). */
-    MAKE_ANOTHER,
+    /** Another like this (L-26): the editor with the copy in [project]; null when no copy could be made (a full phone), which opens Home with the Create sheet. */
+    data class Another(val project: OpenedTemplate?) : ExportExit
 }
 
 /**

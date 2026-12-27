@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +50,7 @@ internal fun OpenBar(button: OpenButtonUi, onClick: () -> Unit, modifier: Modifi
             .fillMaxWidth()
             .background(MemixColors.canvas)
             .drawBehind { drawLine(hairline, Offset(0f, strokePx / 2), Offset(size.width, strokePx / 2), strokePx) }
+            .navigationBarsPadding()
             .padding(MemixSpacing.space4),
         verticalArrangement = Arrangement.spacedBy(MemixSpacing.space2),
     ) {

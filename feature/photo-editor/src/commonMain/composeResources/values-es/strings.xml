@@ -48,6 +48,7 @@
     <string name="tool_add_photo">Agregar foto</string>
     <string name="a11y_layer_added">Foto agregada delante</string>
     <string name="edit_add_photo">Agregar foto</string>
+    <string name="edit_replace_photo">Reemplazar foto</string>
     <!-- Text and stickers (P2-03). Budgets and translator notes: docs/ux/specs/P2-03-photo-text-and-stickers.md -> Copy. "Text", "Add photo" and "Undo" in the empty-canvas card are the names of buttons on the same screen. -->
     <string name="layer_name_sticker">Sticker</string>
     <string name="a11y_layer_text_added">Texto agregado</string>
@@ -246,4 +247,8 @@
     <string name="photo_export_gif_facts">%1$s · %2$s · %3$s</string>
     <string name="photo_export_gif_seconds">%1$s s</string>
     <string name="explain_sticker_animated_max">Cuatro stickers en movimiento a la vez es el máximo. Quita uno antes.</string>
+    <!-- L-23: Start with a look -->
+    <string name="looks_title">Empieza con un estilo</string>
+    <string name="looks_close">Cerrar los estilos</string>
+    <string name="looks_sample">Texto</string>
 </resources>

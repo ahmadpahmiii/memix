@@ -1,7 +1,8 @@
 package app.memix.feature.videoeditor
 
-import app.memix.core.domain.project.TEXT_SIZE_LADDER
+import app.memix.core.domain.project.CaptionBlockMeasure
 import app.memix.core.domain.project.QuickCaptionRequest
+import app.memix.core.domain.project.TEXT_SIZE_LADDER
 import app.memix.core.domain.project.addText
 import app.memix.core.domain.project.addTopAndBottomText
 import app.memix.core.domain.project.clampedForText
@@ -12,24 +13,29 @@ import app.memix.core.domain.project.textItem
 import app.memix.core.domain.project.textLandingCenterY
 import app.memix.core.domain.project.textLandingSpan
 import app.memix.core.domain.project.videoLengthUs
+import app.memix.core.domain.template.QuickSlot
+import app.memix.core.domain.template.fillWords
+import app.memix.core.domain.template.fitWords
 import app.memix.core.model.project.ArgbColor
-import app.memix.core.model.project.CaptionCatalog
 import app.memix.core.model.project.CaptionBox
+import app.memix.core.model.project.CaptionCatalog
 import app.memix.core.model.project.CaptionShadow
 import app.memix.core.model.project.CaptionStyle
 import app.memix.core.model.project.KeyframeCatalog
 import app.memix.core.model.project.MemeShortcutCatalog
+import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.TextAnimationSet
 import app.memix.core.model.project.TextItem
 import app.memix.core.model.project.Transform
-import app.memix.core.ui.text.QuickCaptionEntry
-import app.memix.core.ui.text.QuickCaptionStep
-import app.memix.core.ui.text.TextEntryUi
 import app.memix.core.ui.panels.PositionLimit
 import app.memix.core.ui.panels.PositionStep
 import app.memix.core.ui.panels.changesPlace
 import app.memix.core.ui.panels.limit
 import app.memix.core.ui.panels.steppedBy
+import app.memix.core.ui.text.EntryWords
+import app.memix.core.ui.text.QuickCaptionEntry
+import app.memix.core.ui.text.QuickCaptionStep
+import app.memix.core.ui.text.TextEntryUi
 import app.memix.feature.videoeditor.timeline.nameOf
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentSetOf
@@ -100,6 +106,35 @@ internal class CaptionControl(private val host: EditorHost) {
         host.updateUiState { it.copy(textEntry = TextEntryUi(nextEntrySerial++, item.id, item.text, item.style, item.transform), textPanel = null) }
     }
 
+    // The words of a template's or a copied meme's place being typed (L-25), and who remembers what was typed.
+    private var typedSlot: TypedSlot? = null
+
+    private class TypedSlot(val slot: QuickSlot.Words, val measure: CaptionBlockMeasure, val onTyped: (String) -> Unit)
+
+    /** Typing new words for [slot]: the caption stays on the stage until the first letter, and stays for good when nothing is typed. */
+    fun typeWords(slot: QuickSlot.Words, typedBefore: String, hasNext: Boolean, measure: CaptionBlockMeasure, onTyped: (String) -> Unit) {
+        val project = host.currentProject() ?: return
+        val item = project.textItem(slot.itemId) ?: return
+        if (host.uiState.textEntry != null) return
+        host.preview?.pause()
+        host.select(item.id)
+        showAtPlayhead(item)
+        host.preview?.hideCaption(item.id)
+        entryText = typedBefore
+        typedSlot = TypedSlot(slot, measure, onTyped)
+        val size = PixelSize(project.canvas.widthPx, project.canvas.heightPx)
+        val fit = { typed: String -> if (typed.isBlank()) EntryWords(item.text, item.transform) else fitWords(slot, typed, item.style, item.transform, size, measure).let { EntryWords(it.text, it.transform) } }
+        val entry = TextEntryUi(nextEntrySerial++, item.id, typedBefore, item.style, item.transform, hasNext = hasNext, sample = item.text.replace('\n', ' '), fit = fit)
+        host.updateUiState { it.copy(textEntry = entry, textPanel = null) }
+    }
+
+    /** Next or Skip while a template's words are typed: puts them in and answers whose they were. Null for any other typing. */
+    fun advanceSlot(): QuickSlot.Words? {
+        val slot = typedSlot?.slot ?: return null
+        commitEntry()
+        return slot
+    }
+
     fun changeEntry(text: String) {
         entryText = text
     }
@@ -111,7 +146,10 @@ internal class CaptionControl(private val host: EditorHost) {
         val text = entryText
         val itemId = entry.itemId
         val quick = entry.quick
+        val typed = typedSlot
+        typedSlot = null
         when {
+            typed != null -> commitWords(typed, text)
             quick != null -> addQuick(text, quick, entry.style)
             itemId == null -> addNew(text, entry)
             else -> commitEdit(itemId, text)
@@ -243,6 +281,13 @@ internal class CaptionControl(private val host: EditorHost) {
         host.currentProject()?.textItem(selectedId)?.let(::showCommittedStandIn)
         host.showToast(ToastMessage.QuickCaptionAdded, spokenOnly = true)
         host.returnFocusTo(FocusTarget.SELECTED_CAPTION)
+    }
+
+    private fun commitWords(typed: TypedSlot, text: String) {
+        val filled = text.isNotBlank() && host.commit(VideoEdit.EDIT_TEXT) { it.fillWords(typed.slot, text, typed.measure) }
+        if (!filled) return host.preview?.hideCaption(null) ?: Unit
+        typed.onTyped(text)
+        host.currentProject()?.textItem(typed.slot.itemId)?.let(::showCommittedStandIn)
     }
 
     private fun commitEdit(itemId: String, text: String) {

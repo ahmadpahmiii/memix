@@ -1,7 +1,7 @@
 package app.memix.core.data
 
 import app.memix.core.data.catalog.SqlDelightSoundCatalogRepository
-import app.memix.core.data.community.KtorCommunitySounds
+import app.memix.core.data.community.KtorCommunityInbox
 import app.memix.core.data.credits.SqlDelightCreditsRepository
 import app.memix.core.data.credits.SupabaseCreditsRemote
 import app.memix.core.data.catalog.SqlDelightSoundCollectionsRepository
@@ -23,6 +23,7 @@ import app.memix.core.data.sound.FileSoundDownloads
 import app.memix.core.data.template.FileTemplateAssets
 import app.memix.core.data.template.TemplateAssetRules
 import app.memix.core.data.template.FixtureTemplateCatalogRemote
+import app.memix.core.data.template.ReadyFirstTemplateRepository
 import app.memix.core.data.template.SqlDelightTemplateRepository
 import app.memix.core.data.template.SupabaseTemplateCatalogRemote
 import app.memix.core.data.template.TemplateCatalogRemote
@@ -35,6 +36,7 @@ import app.memix.core.data.settings.SettingsRegionPreferences
 import app.memix.core.data.settings.SettingsUsageStatistics
 import app.memix.core.data.settings.SettingsVideoMemeNotePreferences
 import app.memix.core.data.settings.SettingsVoiceoverPreferences
+import app.memix.core.domain.community.CommunityTemplates
 import app.memix.core.domain.image.ImportedLooks
 import app.memix.core.domain.AppConfig
 import app.memix.core.domain.catalog.SoundCatalogRepository
@@ -59,6 +61,7 @@ import app.memix.core.domain.video.ExportPreferences
 import app.memix.core.model.project.Project
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import org.koin.dsl.binds
 import org.koin.dsl.module
 
 /** The app's one SQLite file. The app layer opens it with its platform's SqlDriver and [MemixDatabase.Schema]. */
@@ -118,7 +121,7 @@ val dataModule = module {
     single<TemplateRepository> {
         val live: TemplateCatalogRemote = SupabaseTemplateCatalogRemote(get(), logger = get())
         val fixtures = getOrNull<TemplateFixtures>()
-        SqlDelightTemplateRepository(
+        val catalog = SqlDelightTemplateRepository(
             database = lazy { get<MemixDatabase>() },
             remote = if (fixtures == null) live else FixtureTemplateCatalogRemote(live, fixtures),
             appConfig = get(),
@@ -127,6 +130,8 @@ val dataModule = module {
             logger = get(),
             fixtures = fixtures,
         )
+        // The app's own templates (L-25) come first in every list.
+        ReadyFirstTemplateRepository(catalog, get())
     }
     // The files a template builds its project from, downloaded on the Template screen (P4-05b) and trimmed to 500 MB (L-10); fixtures are already on the phone.
     single<TemplateAssets> {
@@ -154,11 +159,11 @@ val dataModule = module {
             logger = get(),
         )
     }
-    // Sounds people share with everyone (L-22), sent to the owner's inbox.
-    single<CommunitySounds> {
+    // Sounds (L-22) and templates (L-27) people share with everyone, sent to the owner's inbox.
+    single {
         val appConfig = get<AppConfig>()
-        KtorCommunitySounds(lazy { SupabaseConfig(appConfig.supabaseUrl, appConfig.supabasePublishableKey) }, logger = get())
-    }
+        KtorCommunityInbox(lazy { SupabaseConfig(appConfig.supabaseUrl, appConfig.supabasePublishableKey) }, logger = get())
+    } binds arrayOf(CommunitySounds::class, CommunityTemplates::class)
     single<SoundCollectionsRepository> {
         SqlDelightSoundCollectionsRepository(database = lazy { get<MemixDatabase>() }, clock = get(), ioDispatcher = Dispatchers.IO, logger = get())
     }

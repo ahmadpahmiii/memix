@@ -1,5 +1,6 @@
 package app.memix.core.domain.project
 
+import app.memix.core.model.project.AudioClip
 import app.memix.core.model.project.CaptionStyle
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.MemeShortcutCatalog
@@ -18,14 +19,14 @@ import app.memix.core.model.project.Transform
 class SoundZoomIds(val clipId: String, val zoomId: String, val soundTrackId: String, val effectTrackId: String)
 
 /**
- * [addSound] plus a zoom punch whose start is the sound's own start (after the end-of-video rule moved it), with the effect's default length and
+ * [addSound] plus a zoom punch that starts where the sound hits ([hitUs] in its file, L-24; its own start when that is 0), with the effect's default length and
  * intensity and the effect landing rules. Returns this project unchanged when the sound can't land. The caller checks [effectRefusal] on the
  * result: a zoom that would be a fourth overlapping effect is refused as a whole, and the caller then commits the sound alone.
  */
-fun Project.addSoundWithZoom(sound: MediaRef, ids: SoundZoomIds, atUs: Long): Project {
-    val withSound = addSound(sound, ids.clipId, atUs, ids.soundTrackId)
-    val soundStartUs = withSound.findItem(ids.clipId)?.item?.startUs ?: return this
-    return withSound.addEffect(MemeShortcutCatalog.ZOOM_EFFECT_ID, soundStartUs, ids.zoomId, ids.effectTrackId)
+fun Project.addSoundWithZoom(sound: MediaRef, ids: SoundZoomIds, atUs: Long, hitUs: Long = 0L): Project {
+    val withSound = addSound(sound, ids.clipId, atUs, ids.soundTrackId, hitUs)
+    val landed = withSound.findItem(ids.clipId)?.item as? AudioClip ?: return this
+    return withSound.addEffect(MemeShortcutCatalog.ZOOM_EFFECT_ID, landed.startUs + (hitUs - landed.trimInUs).coerceAtLeast(0L), ids.zoomId, ids.effectTrackId)
 }
 
 /** What a Top & bottom commit adds: the words (null or blank: that line is skipped) and the ids of its two captions and their possible new lanes. */

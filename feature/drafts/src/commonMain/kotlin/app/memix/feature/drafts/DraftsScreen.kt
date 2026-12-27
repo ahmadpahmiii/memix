@@ -64,6 +64,7 @@ fun DraftsScreen(
     onIntent: (DraftsIntent) -> Unit,
     onMakeMeme: () -> Unit,
     onOpenDraft: (draftId: String, type: ProjectType) -> Unit,
+    onShareAsTemplate: (draftId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LifecycleEventEffect(Lifecycle.Event.ON_START) { onIntent(DraftsIntent.Shown) }
@@ -79,7 +80,7 @@ fun DraftsScreen(
                 if (list.rows.isEmpty()) {
                     NoDrafts(onMakeMeme, Modifier.weight(1f))
                 } else {
-                    DraftList(list.rows, state.thumbnails, state.focus, onIntent, Modifier.weight(1f))
+                    DraftList(list.rows, state.thumbnails, state.focus, state.shareableTypes, onIntent, onShareAsTemplate, Modifier.weight(1f))
                 }
         }
     }
@@ -90,7 +91,9 @@ private fun DraftList(
     rows: ImmutableList<DraftRowUi>,
     thumbnails: DraftThumbnailImages,
     focus: FocusRequestUi?,
+    shareableTypes: Set<ProjectType>,
     onIntent: (DraftsIntent) -> Unit,
+    onShareAsTemplate: (draftId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -111,6 +114,7 @@ private fun DraftList(
                 undoWindowMillis,
                 requester,
                 onIntent,
+                if (row.type in shareableTypes && !row.needsNewerApp) ({ onShareAsTemplate(row.id) }) else null,
                 // A deleted row collapses and the rows below slide up; an undone or new one fades in as the rows part.
                 Modifier.animateItem(
                     fadeInSpec = if (reduceMotion) null else tween(MemixMotion.durationSheet),

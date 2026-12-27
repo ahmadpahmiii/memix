@@ -19,6 +19,9 @@ captures/
 # ---- Local machine config (sdk.dir, app config values)
 local.properties
 
+# ---- Pictures of community templates (L-27): they may have to be taken down later, and git keeps everything
+content/intake/*/files/community-*
+
 # ---- Environment files: secrets for scripts, backend and tooling (.env.example is the committed template)
 .env
 .env.*

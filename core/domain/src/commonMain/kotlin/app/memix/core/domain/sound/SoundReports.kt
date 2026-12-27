@@ -16,26 +16,29 @@ enum class SoundReportReason(val code: String) {
     OTHER("other"),
 }
 
+/** What a report is about; [code] is `reports.item_kind`. */
+enum class ReportedKind(val code: String) { SOUND("sound"), TEMPLATE("template") }
+
 /**
- * One report of a library sound, ready to send. [note] is already limited by [limitReportNote]. It holds nothing about
+ * One report of a library sound or a template (L-27), ready to send. [note] is already limited by [limitReportNote]. It holds nothing about
  * the person or the phone: the table has no column for it.
  */
-class SoundReport(val soundId: String, val reason: SoundReportReason, val note: String) {
+class SoundReport(val kind: ReportedKind, val itemId: String, val reason: SoundReportReason, val note: String) {
     /** The `reports.reason` text: the code alone, or "code: note". At most 9 + 2 + 480 characters, inside the table's 500. */
     val storedReason: String get() = if (note.isEmpty()) reason.code else "${reason.code}: $note"
 }
 
 /**
- * Reports of library sounds. Implemented in :core:data (Supabase for the report, SQLDelight for the phone's memory of it).
+ * Reports of library sounds and templates. Implemented in :core:data (Supabase for the report, SQLDelight for the phone's memory of it).
  *
  * Nothing is queued: a report that can't be sent is returned as a failure and the screen offers to send it again.
  */
 interface SoundReports {
-    /** The ids of every sound this phone has reported successfully. Answers from the phone at once; safe on the main thread. */
+    /** The ids of every sound and template this phone has reported successfully. Answers from the phone at once; safe on the main thread. */
     fun observeReportedIds(): Flow<Set<String>>
 
     /**
-     * Sends [report] and, once the server has taken it, remembers the sound as reported. [AppError.Offline] when the
+     * Sends [report] and, once the server has taken it, remembers the item as reported. [AppError.Offline] when the
      * server couldn't be reached (no network, a timeout); [AppError.Unexpected] for anything else, including a
      * refusal. Never logs or returns the note in an error.
      */

@@ -36,7 +36,8 @@ internal class TemplateRow(
     val title: Map<String, String>,
     @SerialName("category_id") val categoryId: String,
     @SerialName("poster_path") val posterPath: String? = null,
-    @SerialName("preview_path") val previewPath: String,
+    /** Null on a community template (L-27), which has no preview video; kept as an empty path. */
+    @SerialName("preview_path") val previewPath: String? = null,
     @SerialName("asset_paths") val assetPaths: List<String> = emptyList(),
     val preset: JsonElement,
     @SerialName("license_type") val licenseType: String,
@@ -66,7 +67,7 @@ internal fun TemplateRow.toTemplateOrNull(): Template? {
         title = LocalizedText(title),
         categoryId = categoryId,
         posterPath = posterPath,
-        previewPath = previewPath,
+        previewPath = previewPath.orEmpty(),
         assetPaths = assetPaths,
         spec = spec,
         licenseType = licenseType,

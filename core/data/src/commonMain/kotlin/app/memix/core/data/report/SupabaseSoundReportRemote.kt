@@ -1,6 +1,7 @@
 package app.memix.core.data.report
 
 import app.memix.core.data.supabase.SupabaseClientSource
+import app.memix.core.domain.sound.ReportedKind
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.postgrest.from
@@ -17,10 +18,10 @@ import kotlinx.serialization.Serializable
  * publishable key could post many rows, which is the price of an account-free form (TECHNICAL_DESIGN → Reports).
  */
 internal class SupabaseSoundReportRemote(private val source: SupabaseClientSource) : SoundReportRemote {
-    override suspend fun file(soundId: String, reason: String) {
+    override suspend fun file(kind: ReportedKind, itemId: String, reason: String) {
         check(source.isConfigured) { "This build has no Supabase settings." }
         try {
-            source.client.from(REPORTS_TABLE).insert(ReportRow(itemKind = KIND_SOUND, itemId = soundId, reason = reason))
+            source.client.from(REPORTS_TABLE).insert(ReportRow(itemKind = kind.code, itemId = itemId, reason = reason))
         } catch (e: CancellationException) {
             throw e
         } catch (e: RestException) {
@@ -36,7 +37,6 @@ internal class SupabaseSoundReportRemote(private val source: SupabaseClientSourc
 }
 
 private const val REPORTS_TABLE = "reports"
-private const val KIND_SOUND = "sound"
 
 // Exactly the columns the app may set; `status` is left to its default, `open`, which is what the insert rule demands.
 @Serializable
