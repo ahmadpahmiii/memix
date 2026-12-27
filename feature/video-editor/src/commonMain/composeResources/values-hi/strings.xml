@@ -671,4 +671,18 @@
     <string name="export_advice_grain">Instagram और TikTok पर ग्रेन और नॉइज़ धुंधले हो जाते हैं। साफ़ पोस्ट के लिए इफ़ेक्ट कम करें।</string>
     <string name="export_advice_small">एक क्लिप छोटी है, इसलिए धुंधली दिख सकती है। ओरिजिनल फ़ाइल हो तो वही इस्तेमाल करें।</string>
     <string name="export_advice_fps">Instagram और TikTok पर वीडियो अक्सर 30 fps पर ज़्यादा साफ़ दिखते हैं।</string>
+    <string name="tool_moments">मोमेंट</string>
+    <string name="tool_moments_click">प्लेहेड पर पूरा मज़ाक जोड़ें</string>
+    <string name="moments_title">मीम मोमेंट</string>
+    <string name="moments_hint">एक टैप से इफ़ेक्ट, साउंड और स्टिकर जुड़ जाते हैं। पूर्ववत करें दबाने पर सब हट जाता है।</string>
+    <string name="moment_boom">धमाका</string>
+    <string name="moment_wait_what">रुको, क्या?</string>
+    <string name="moment_so_sad">बहुत दुखद</string>
+    <string name="moment_too_cool">बहुत कूल</string>
+    <string name="moment_awkward">अजीब सन्नाटा</string>
+    <string name="moment_wrong">गलत</string>
+    <string name="moment_fail">फेल</string>
+    <string name="moment_funny">मज़ेदार</string>
+    <string name="edit_moment">मीम मोमेंट जोड़ें</string>
+    <string name="explain_moment_partly">जोड़ दिया, पर कुछ हिस्से छूट गए: यहाँ पहले से बहुत कुछ हो रहा है।</string>
 </resources>

@@ -179,6 +179,8 @@ data class VideoEditorUiState(
     val importedLooks: ImmutableList<ImportedLook> = persistentListOf(),
     /** The Effects sheet (P4-06), from the main bar (add) or an effect item's bar (replace), or null when it is closed. */
     val effectsSheet: EffectsSheetUi? = null,
+    /** The Moments sheet (L-31), or null when it is closed. */
+    val momentsSheet: MomentsSheetUi? = null,
     /** The Intensity panel of the selected effect item (P4-06), or null when it is closed. */
     val effectPanel: EffectPanelUi? = null,
     /** The Transition panel of the selected main clip's cut (P4-08), or null when it is closed. */
@@ -639,6 +641,7 @@ enum class FocusTarget {
 
     /** The Stickers tool of the main bar, and the sticker landed or replaced by the sheet (P4-12a). */
     STICKERS_TOOL,
+    MOMENTS_TOOL,
     SELECTED_STICKER,
 
     /** The clip bar's groups (L-14), focused when one closes. */
@@ -787,6 +790,9 @@ enum class Explanation {
     /** Sound + zoom (P4-14): the sound landed, three effects already overlap so there is no zoom. */
     ZOOM_SKIPPED,
 
+    /** A meme moment landed without the parts the stacking rules refuse, or without its held frame (L-31). */
+    MOMENT_PARTLY,
+
     /** Beat markers (P4-14): Previous and Next with none that way, Remove with nothing selected, the 500 limit. */
     BEAT_NONE_PREVIOUS,
     BEAT_NONE_NEXT,
@@ -881,6 +887,9 @@ sealed interface ToastMessage {
 
     /** Spoken only, after an effect landed on the timeline (P4-06). */
     data object EffectAdded : ToastMessage
+
+    /** Spoken only, after meme moment [momentId] landed at [atUs] (L-31). */
+    data class MomentAdded(val momentId: String, val atUs: Long) : ToastMessage
 
     /** Spoken only, after a text look was applied and its sheet closed (P4-11). */
     data object LookApplied : ToastMessage
@@ -1452,6 +1461,11 @@ sealed interface VideoEditorIntent {
 
     /** A mask slider was let go (or stepped): one step, none if unchanged. */
     data object MaskSliderReleased : VideoEditorIntent
+
+    /** Moments on the main bar, its sheet's close (Close, the scrim, back, Escape) and a tile (L-31). */
+    data object MomentsTool : VideoEditorIntent
+    data object CloseMomentsSheet : VideoEditorIntent
+    data class MomentPicked(val momentId: String) : VideoEditorIntent
 
     /** Effects on the main bar: the sheet opens to add an effect at the playhead (P4-06). */
     data object EffectsTool : VideoEditorIntent

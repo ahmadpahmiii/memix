@@ -175,7 +175,7 @@ fun StickerSheet(
             titleLeading = if (share != null) ({ IconButton(MemixIcons.ArrowBack, stringResource(Res.string.stickers_share_back_a11y), { onAction(StickerSheetAction.CloseShare) }) }) else null,
         ) {
             when {
-                share != null -> StickerSharePane(share, onAction) { StickerPicture(share.tile, remember { HashMap() }, imageSource, moves = share.tile.animated && !MemixTheme.reduceMotion, Modifier.size(MemixSize.gridTileMin)) }
+                share != null -> StickerSharePane(share, onAction) { StickerPicture(share.tile.path, remember { HashMap() }, imageSource, moves = share.tile.animated && !MemixTheme.reduceMotion, Modifier.size(MemixSize.gridTileMin)) }
                 shown != null -> StickerSheetContent(shown, onAction, imageSource, aboveGrid, emptyMine, onMenu = { tile, at ->
                     pressed = PressedTile(tile, at)
                     showsMenu = true
@@ -442,15 +442,20 @@ private fun StickerTile(
             },
         contentAlignment = Alignment.Center,
     ) {
-        StickerPicture(tile, pictures, imageSource, moves, Modifier.fillMaxSize().padding(MemixSpacing.space2))
+        StickerPicture(tile.path, pictures, imageSource, moves, Modifier.fillMaxSize().padding(MemixSpacing.space2))
         if (tile.animated && !tile.plays) PlayChip(Modifier.align(Alignment.TopEnd).padding(MemixSpacing.space1))
     }
 }
 
+/** The picture of the sticker at [path] on another sheet's tile (meme moments, L-31); it moves unless the user turned animations off. */
+@Composable
+fun StickerTilePicture(path: String, imageSource: SceneImageSource, modifier: Modifier) =
+    StickerPicture(path, remember { HashMap() }, imageSource, moves = !MemixTheme.reduceMotion, modifier)
+
 /** The tile's picture, moving with [moves]; the photo icon when its file can't be read, nothing while there is none yet. [pictures] keeps the still ones. */
 @Composable
-private fun StickerPicture(tile: StickerTileUi, pictures: HashMap<String, ImageBitmap?>, imageSource: SceneImageSource, moves: Boolean, modifier: Modifier) {
-    val path = tile.path ?: return
+private fun StickerPicture(path: String?, pictures: HashMap<String, ImageBitmap?>, imageSource: SceneImageSource, moves: Boolean, modifier: Modifier) {
+    if (path == null) return
     val picture by produceState<Pair<Boolean, ImageBitmap?>>(pictures.containsKey(path) to pictures[path], path) {
         if (!pictures.containsKey(path)) pictures[path] = imageSource.decode(path, TILE_PICTURE_PX, SceneImageUse.SCREEN)?.image
         value = true to pictures[path]

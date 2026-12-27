@@ -62,6 +62,8 @@ import memix.core.ui.generated.resources.panel_done
 import memix.feature.video_editor.generated.resources.reorder_move_earlier
 import memix.feature.video_editor.generated.resources.reorder_move_later
 import memix.feature.video_editor.generated.resources.tool_add_media
+import memix.feature.video_editor.generated.resources.tool_moments
+import memix.feature.video_editor.generated.resources.tool_moments_click
 import memix.feature.video_editor.generated.resources.tool_voiceover
 import memix.core.ui.generated.resources.tool_delete
 import memix.feature.video_editor.generated.resources.tool_detach_audio
@@ -271,6 +273,8 @@ private fun ReorderBar(onIntent: (VideoEditorIntent) -> Unit, moveEarlierFocus: 
 private fun rememberMainTools(isEmpty: Boolean, hasVideoClip: Boolean, focus: EditorFocusTargets, onIntent: (VideoEditorIntent) -> Unit): ImmutableList<ToolBarItem> {
     val edit = stringResource(Res.string.tool_edit)
     val memeSounds = stringResource(Res.string.tool_meme_sounds)
+    val moments = stringResource(Res.string.tool_moments)
+    val momentsClickLabel = stringResource(Res.string.tool_moments_click)
     val text = stringResource(UiRes.string.tool_text)
     val addMedia = stringResource(Res.string.tool_add_media)
     val quickCaption = stringResource(Res.string.tool_quick_caption)
@@ -290,12 +294,13 @@ private fun rememberMainTools(isEmpty: Boolean, hasVideoClip: Boolean, focus: Ed
     val cutOutClickLabel = stringResource(Res.string.tool_remove_bg_video_click)
     val speed = stringResource(Res.string.tool_speed)
     val speedClickLabel = stringResource(Res.string.tool_speed_click)
-    return remember(quickCaption, quickCaptionClickLabel, beats, beatsClickLabel, isEmpty, hasVideoClip, cutOut, cutOutClickLabel, edit, memeSounds, text, addMedia, voiceover, overlay, overlayClickLabel, stickers, stickersClickLabel, filters, filtersClickLabel, effects, effectsClickLabel, speed, speedClickLabel, focus, onIntent) {
+    return remember(quickCaption, quickCaptionClickLabel, beats, beatsClickLabel, isEmpty, hasVideoClip, cutOut, cutOutClickLabel, edit, memeSounds, moments, momentsClickLabel, text, addMedia, voiceover, overlay, overlayClickLabel, stickers, stickersClickLabel, filters, filtersClickLabel, effects, effectsClickLabel, speed, speedClickLabel, focus, onIntent) {
         val addMediaTool = ToolBarItem(addMedia, MemixIcons.Create, { onIntent(VideoEditorIntent.AddMediaTool) }, focusRequester = focus.addMediaTool)
         if (isEmpty) return@remember persistentListOf(addMediaTool)
         listOfNotNull(
             ToolBarItem(edit, MemixIcons.Edit, { onIntent(VideoEditorIntent.EditTool) }),
             ToolBarItem(memeSounds, MemixIcons.Sounds, { onIntent(VideoEditorIntent.MemeSoundsTool) }, ToolTone.MemeSound, focusRequester = focus.memeSoundsTool),
+            ToolBarItem(moments, MemixIcons.Moments, { onIntent(VideoEditorIntent.MomentsTool) }, clickLabel = momentsClickLabel, focusRequester = focus.momentsTool),
             ToolBarItem(text, MemixIcons.Text, { onIntent(VideoEditorIntent.TextTool) }, focusRequester = focus.textTool),
             // Top & bottom right after Text, Beats right after Voiceover (spec P4-14 → Entry and layout).
             ToolBarItem(quickCaption, MemixIcons.CaptionBars, { onIntent(VideoEditorIntent.QuickCaptionTool) }, clickLabel = quickCaptionClickLabel, focusRequester = focus.quickCaptionTool),
@@ -567,6 +572,7 @@ internal class EditorFocusTargets {
     val animateTool = FocusRequester()
     val cropTool = FocusRequester()
     val stickersTool = FocusRequester()
+    val momentsTool = FocusRequester()
     val selectedSticker = FocusRequester()
     val speedGroup = FocusRequester()
     val frameGroup = FocusRequester()
@@ -609,6 +615,7 @@ internal class EditorFocusTargets {
             FocusTarget.ANIMATE_TOOL -> animateTool
             FocusTarget.CROP_TOOL -> cropTool
             FocusTarget.STICKERS_TOOL -> stickersTool
+            FocusTarget.MOMENTS_TOOL -> momentsTool
             FocusTarget.SELECTED_STICKER -> selectedSticker
             FocusTarget.SPEED_GROUP -> speedGroup
             FocusTarget.FRAME_GROUP -> frameGroup

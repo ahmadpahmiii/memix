@@ -10,6 +10,7 @@ import app.memix.core.domain.project.SoundZoomIds
 import app.memix.core.domain.project.addSound
 import app.memix.core.domain.project.addSoundWithZoom
 import app.memix.core.domain.project.effectRefusal
+import app.memix.core.model.catalog.CatalogSound
 import app.memix.core.model.project.MemeShortcutCatalog
 import app.memix.core.domain.project.unheardTailUs
 import app.memix.core.domain.project.videoLengthUs
@@ -99,8 +100,13 @@ internal class EditorSoundTools(private val sounds: EditorSounds, private val ho
         }
     }
 
+    /** The title of a sound another tool puts on the timeline (a meme moment), so its clip has a name. */
+    fun nameSound(sound: CatalogSound) {
+        titles = titles + (sound.id to sound.title)
+    }
+
     // Where the sound hits (L-24); 0, so it starts at the playhead, for music and for a file whose loudness can't be read in time.
-    private suspend fun hitOf(file: MediaRef): Long {
+    suspend fun hitOf(file: MediaRef): Long {
         if ((file.durationUs ?: 0L) !in 1..HIT_SOUND_MAX_US) return 0L
         val peaks = withTimeoutOrNull(HIT_WAIT_MS) { sounds.readWaveform(file) }
         return (peaks as? Outcome.Success)?.value?.hitUs()?.takeIf { it <= HIT_LATEST_US } ?: 0L

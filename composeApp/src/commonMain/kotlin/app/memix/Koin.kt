@@ -36,6 +36,7 @@ import app.memix.core.domain.catalog.ObserveRemovedSoundIdsUseCase
 import app.memix.core.domain.catalog.ObserveSoundCategoriesUseCase
 import app.memix.core.domain.catalog.ObserveSoundFeedUseCase
 import app.memix.core.domain.catalog.RefreshSoundCategoriesUseCase
+import app.memix.core.domain.moment.PrepareMomentUseCase
 import app.memix.core.domain.sound.ReportTemplateUseCase
 import app.memix.core.domain.template.LoadTemplateFeedPageUseCase
 import app.memix.core.domain.template.ObserveTemplateCategoriesUseCase
@@ -303,6 +304,7 @@ private val appModule = module {
     factoryOf(::ReadDraftThumbnailUseCase)
     factoryOf(::LoadStarterSoundsUseCase)
     factoryOf(::PrepareSoundUseCase)
+    factoryOf(::PrepareMomentUseCase)
     factoryOf(::OpenSoundPlayerUseCase)
     factoryOf(::LogSoundEventsUseCase)
     // Once per app session, so a single (P3-03).

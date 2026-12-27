@@ -674,4 +674,18 @@
     <string name="export_advice_grain">Grain and noise turn blurry on Instagram and TikTok. Lower the effect for a sharper post.</string>
     <string name="export_advice_small">A clip is small, so it may look blurry. Use the original file if you have it.</string>
     <string name="export_advice_fps">Instagram and TikTok often look sharper at 30 fps.</string>
+    <string name="tool_moments">Moments</string>
+    <string name="tool_moments_click">Add a whole joke at the playhead</string>
+    <string name="moments_title">Meme moments</string>
+    <string name="moments_hint">One tap adds the effect, the sound and the sticker. Undo takes it all away.</string>
+    <string name="moment_boom">Boom</string>
+    <string name="moment_wait_what">Wait, what?</string>
+    <string name="moment_so_sad">So sad</string>
+    <string name="moment_too_cool">Too cool</string>
+    <string name="moment_awkward">Awkward</string>
+    <string name="moment_wrong">Wrong</string>
+    <string name="moment_fail">Fail</string>
+    <string name="moment_funny">That's funny</string>
+    <string name="edit_moment">Add meme moment</string>
+    <string name="explain_moment_partly">Added, but some parts are left out: too much is already happening here.</string>
 </resources>

@@ -433,6 +433,8 @@ enum class EditorTool(val eventValue: String?) {
      * `beat_marker` is a tap-along session or a paused add (`value` = `tap` or `paused`, `count` = the markers in the step), `beat_remove` and `beat_clear` have none.
      */
     SOUND_ZOOM("sound_zoom"),
+    /** L-31: a meme moment landed; `value` is its id (a fixed catalog id). Its parts log nothing of their own. */
+    MOMENT("moment"),
     QUICK_CAPTION("quick_caption"),
     BEAT_MARKER("beat_marker"),
     BEAT_REMOVE("beat_remove"),

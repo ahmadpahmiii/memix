@@ -671,4 +671,18 @@
     <string name="export_advice_grain">Granulado e ruído ficam borrados no Instagram e no TikTok. Diminua o efeito para postar com mais nitidez.</string>
     <string name="export_advice_small">Um clipe é pequeno e pode ficar borrado. Use o arquivo original se tiver.</string>
     <string name="export_advice_fps">Instagram e TikTok costumam ficar mais nítidos a 30 fps.</string>
+    <string name="tool_moments">Momentos</string>
+    <string name="tool_moments_click">Adicionar uma piada inteira no cursor</string>
+    <string name="moments_title">Momentos de meme</string>
+    <string name="moments_hint">Um toque adiciona o efeito, o som e a figurinha. Desfazer tira tudo.</string>
+    <string name="moment_boom">Bum</string>
+    <string name="moment_wait_what">Espera, quê?</string>
+    <string name="moment_so_sad">Que triste</string>
+    <string name="moment_too_cool">Estiloso demais</string>
+    <string name="moment_awkward">Que climão</string>
+    <string name="moment_wrong">Errado</string>
+    <string name="moment_fail">Deu ruim</string>
+    <string name="moment_funny">Que engraçado</string>
+    <string name="edit_moment">Adicionar momento de meme</string>
+    <string name="explain_moment_partly">Adicionado, mas faltam partes: já tem coisa demais acontecendo aqui.</string>
 </resources>

@@ -671,4 +671,18 @@
     <string name="export_advice_grain">Efek bintik dan noise jadi buram di Instagram dan TikTok. Kurangi efeknya agar lebih tajam.</string>
     <string name="export_advice_small">Ada klip yang kecil, jadi bisa terlihat buram. Pakai file aslinya kalau ada.</string>
     <string name="export_advice_fps">Instagram dan TikTok sering terlihat lebih tajam di 30 fps.</string>
+    <string name="tool_moments">Momen</string>
+    <string name="tool_moments_click">Tambah lelucon utuh di playhead</string>
+    <string name="moments_title">Momen meme</string>
+    <string name="moments_hint">Sekali ketuk menambah efek, suara, dan stiker. Urungkan menghapus semuanya.</string>
+    <string name="moment_boom">Duar</string>
+    <string name="moment_wait_what">Hah, apa?</string>
+    <string name="moment_so_sad">Sedih banget</string>
+    <string name="moment_too_cool">Keren banget</string>
+    <string name="moment_awkward">Krik krik</string>
+    <string name="moment_wrong">Salah</string>
+    <string name="moment_fail">Gagal total</string>
+    <string name="moment_funny">Lucu banget</string>
+    <string name="edit_moment">Tambah momen meme</string>
+    <string name="explain_moment_partly">Ditambahkan, tapi sebagian dilewati: di sini sudah terlalu ramai.</string>
 </resources>

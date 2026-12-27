@@ -1072,6 +1072,10 @@ Spec: `docs/ux/specs/L-23-fast-memes.md` → L-27. Built like community sounds: 
 - **Report:** `SoundReport` has a kind (`sound` or `template`); reported template ids are kept in the table `sound_reported` too.
 - **Checked (27 Dec 2026):** the app's own maker on a desktop (a photo with turned, hidden and see-through words; four video memes with a library sound and an own sound), its recipes accepted by `template_preset_valid` on a local Postgres and rebuilt into the same timeline; the function and the script as for L-22. Not checked: a phone, a real Supabase project.
 
+## Meme moments (L-31)
+
+`MemeMomentCatalog` (`:core:model`) lists the eight moments by effect ids, a starter sound's catalog id, a pack sticker with its place, and whether the picture is held. `PrepareMomentUseCase` gets the sound and the sticker, `ReadFreezePictureUseCase` the held frame, and the pure edit `Project.addMoment` lands it all as ordinary items: freeze first (its start is the moment's start), then effects, sound (`addSound` with the hit), sticker. Each part is kept only when `effectRefusal` allows it, so `commit` never refuses the whole. Nothing of a moment is saved in the draft but its items, so there is no schema change and both engines need nothing new. `MomentControl` runs it in the editor; `PreviewSession.playOnce` (shared with the Transition panel) plays it.
+
 ## Community stickers and the online shelves (L-33, L-34)
 
 Spec: `docs/ux/specs/L-29-stickers-that-move.md` → L-33. The Stickers sheet can hold any number of **shelves**: searchable lists of stickers on the internet, one tab each.

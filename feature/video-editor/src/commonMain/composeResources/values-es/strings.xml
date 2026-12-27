@@ -671,4 +671,18 @@
     <string name="export_advice_grain">El grano y el ruido se ven borrosos en Instagram y TikTok. Baja el efecto para que se vea más nítido.</string>
     <string name="export_advice_small">Un clip es pequeño y puede verse borroso. Usa el archivo original si lo tienes.</string>
     <string name="export_advice_fps">Instagram y TikTok suelen verse más nítidos a 30 fps.</string>
+    <string name="tool_moments">Momentos</string>
+    <string name="tool_moments_click">Agregar un chiste completo en el cabezal</string>
+    <string name="moments_title">Momentos de meme</string>
+    <string name="moments_hint">Un toque agrega el efecto, el sonido y el sticker. Deshacer lo quita todo.</string>
+    <string name="moment_boom">Bum</string>
+    <string name="moment_wait_what">Espera, ¿qué?</string>
+    <string name="moment_so_sad">Qué triste</string>
+    <string name="moment_too_cool">Demasiado cool</string>
+    <string name="moment_awkward">Qué incómodo</string>
+    <string name="moment_wrong">Incorrecto</string>
+    <string name="moment_fail">Qué fracaso</string>
+    <string name="moment_funny">Qué risa</string>
+    <string name="edit_moment">Agregar momento de meme</string>
+    <string name="explain_moment_partly">Agregado, pero faltan partes: aquí ya pasan demasiadas cosas.</string>
 </resources>
