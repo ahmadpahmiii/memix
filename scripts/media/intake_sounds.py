@@ -424,7 +424,7 @@ def draw_picture(row, batch_dir):
         return {}
     out = batch_dir / "out" / f"{row['id']}.jpg"
     if "file" in picture:
-        source = ["-protocol_whitelist", "file", "-i", str(batch_dir / picture["file"])]
+        source = ["-max_alloc", "50000000", "-protocol_whitelist", "file", "-i", str(batch_dir / picture["file"])]  # a small PNG can unpack into gigabytes
         look = f"scale={PICTURE_PX}:{PICTURE_PX}:force_original_aspect_ratio=increase,crop={PICTURE_PX}:{PICTURE_PX}"
     else:
         text = picture["text"].upper()
@@ -638,7 +638,8 @@ def cmd_prepare(args):
             refused.append((row, bad))
             row.pop("processed", None)  # a refused re-run must not leave an approved row pointing at deleted files
             row.pop("approvedHash", None)
-            row["status"] = "refused"
+            if row.get("status") != "rejected":  # what the owner refused stays theirs to take back
+                row["status"] = "refused"
             print(f"REFUSED {short(row)} {title}")
             for p in bad:
                 print(f"    - {p}")
