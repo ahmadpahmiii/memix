@@ -16,7 +16,7 @@ The 71 stickers that ship inside the app and work without internet, in five tabs
 - **Our own (33 files):** original drawings made for Memix on 27 Dec 2026: `license_type` own, no outside source.
 - **Emoji (38 files, the `emoji` list in `packs.mjs`):** Google's animated Noto emoji, `license_type` CC-BY, `credit` "Google (Noto Emoji), CC BY 4.0".
   - `source_url`: `https://fonts.gstatic.com/s/e/notoemoji/latest/<code>/512.webp`, shown on <https://googlefonts.github.io/noto-emoji-files/>
-  - `license_proof`: that page, read on 27 Dec 2026, under "Can I use these animated assets commercially: for a video, for broadcast, apps, etc.?": "Animated Noto Emoji is licensed under CC BY 4.0. See the full license for all details."
+  - `license_proof`: `content/licenses/noto-animated-emoji.pdf`, that page printed on 27 Dec 2026 (its part "Documentation", which the site folds away), under "Can I use these animated assets commercially: for a video, for broadcast, apps, etc.?": "Animated Noto Emoji is licensed under CC BY 4.0. See the full license for all details."
   - Changed by us: scaled to 256 px, fewer frames, saved again (the license asks to say so).
   - Where the credit shows: under the tabs in the Stickers sheet, and in Settings → Credits → Open-source software with the full license.
 

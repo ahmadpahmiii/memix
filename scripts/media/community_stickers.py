@@ -57,6 +57,8 @@ def frames_of(path, file_format):
             if kept and waiting < STEP_MS:
                 kept[-1] = (kept[-1][0], kept[-1][1] + length)
             else:
+                # Kept no bigger than the biggest size made: 300 pictures of 2048 x 2048 would fill 5 GB.
+                picture.thumbnail((STICKER_SIZES[0][0],) * 2, Image.LANCZOS)
                 kept.append((picture, length))
                 waiting = 0
             waiting += length
