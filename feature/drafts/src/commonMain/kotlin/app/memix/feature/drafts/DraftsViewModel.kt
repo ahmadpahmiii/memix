@@ -11,6 +11,9 @@ import app.memix.core.domain.drafts.ReadDraftThumbnailUseCase
 import app.memix.core.domain.drafts.RenameDraftUseCase
 import app.memix.core.domain.drafts.UndoableDelete
 import app.memix.core.domain.project.ObserveProjectSummariesUseCase
+import app.memix.core.domain.template.MadeAnother
+import app.memix.core.domain.template.MakeAnotherUseCase
+import app.memix.core.domain.template.OpenedTemplate
 import app.memix.core.model.project.ProjectSummary
 import app.memix.core.ui.MemixViewModel
 import kotlin.time.Duration.Companion.milliseconds
@@ -42,6 +45,7 @@ class DraftsViewModel(
     private val observeDrafts: ObserveProjectSummariesUseCase,
     private val renameDraft: RenameDraftUseCase,
     private val duplicateDraft: DuplicateDraftUseCase,
+    private val makeAnother: MakeAnotherUseCase,
     private val deleteDraft: DeleteDraftUseCase,
     private val describeEditTime: DescribeEditTimeUseCase,
     readThumbnail: ReadDraftThumbnailUseCase,
@@ -56,6 +60,8 @@ class DraftsViewModel(
     private var minuteTick: Job? = null
     private var copyJob: Job? = null
     private var copyingDraftId: String? = null
+    // The copy being made opens in the editor (Make another like this) instead of staying in the list.
+    private var copyOpens = false
     private val copyFraction = MutableStateFlow(0f)
     private var nextSerial = 0L
     private var lastEditorFailure = -1L
@@ -79,7 +85,8 @@ class DraftsViewModel(
             is DraftsIntent.Rename -> startRename(intent.draftId)
             is DraftsIntent.SaveName -> saveName(intent.typedName)
             DraftsIntent.CloseRename -> closeRename(focusRow = true)
-            is DraftsIntent.Duplicate -> duplicate(intent.draftId)
+            is DraftsIntent.Duplicate -> duplicate(intent.draftId, opens = false)
+            is DraftsIntent.MakeAnother -> duplicate(intent.draftId, opens = true)
             DraftsIntent.CancelCopy -> cancelCopy()
             DraftsIntent.CloseSpaceSheet -> closeSpaceSheet()
             DraftsIntent.FreeUpSpaceUnavailable -> updateState { it.copy(canFreeUpSpace = false) }
@@ -209,11 +216,12 @@ class DraftsViewModel(
         if (focusRow) requestFocus(renaming.draftId, scrollToTop = false)
     }
 
-    private fun duplicate(draftId: String) {
+    private fun duplicate(draftId: String, opens: Boolean) {
         val draft = summaries.firstOrNull { it.id == draftId } ?: return
         if (draft.needsNewerApp) return showToast(DraftsToast.CantOpen(newSerial()))
         if (copyJob?.isActive == true) return
         copyingDraftId = draftId
+        copyOpens = opens
         copyFraction.value = 0f
         val sheetAlreadyUp = state.value.copySheet != null
         copyJob = viewModelScope.launch {
@@ -222,13 +230,25 @@ class DraftsViewModel(
                 if (!sheetAlreadyUp) delay(SHEET_DELAY)
                 updateState { it.copy(copySheet = CopySheetUi.Copying(CopyProgress(copyFraction.asStateFlow()))) }
             }
-            val outcome = try {
-                duplicateDraft(draftId, ::copySuffix) { fraction -> copyFraction.value = fraction }
+            val onProgress = { fraction: Float -> copyFraction.value = fraction }
+            try {
+                if (opens) {
+                    when (val made = makeAnother(draftId, onProgress)) {
+                        is MadeAnother.Opened -> openCopy(made.project)
+                        is MadeAnother.Failed -> showDuplicateOutcome(made.reason)
+                    }
+                } else {
+                    showDuplicateOutcome(duplicateDraft(draftId, ::copySuffix, onProgress))
+                }
             } finally {
                 sheetTimer.cancel()
             }
-            showDuplicateOutcome(outcome)
         }
+    }
+
+    private fun openCopy(copy: OpenedTemplate) {
+        copyingDraftId = null
+        updateState { it.copy(copySheet = null, openDraftId = copy.projectId, openDraftType = copy.type) }
     }
 
     private suspend fun copySuffix(name: String, number: Int): String =
@@ -270,7 +290,7 @@ class DraftsViewModel(
     // Back from the storage screen: try the whole duplicate again; it checks the space first.
     private fun retryCopyAfterSpace() {
         if (state.value.copySheet !is CopySheetUi.NotEnoughSpace) return
-        copyingDraftId?.let(::duplicate)
+        copyingDraftId?.let { duplicate(it, copyOpens) }
     }
 
     private fun delete(draftId: String, undoWindowMillis: Long) {

@@ -235,7 +235,7 @@ The north-star metric is **DAU, with a target of 5,000 by month 3 after the Andr
 | Event | Fires when | Parameters |
 | --- | --- | --- |
 | `onboarding_complete` | Language and region confirmed: the first confirm of the Region sheet at first launch (P3-11, owner 11 Nov 2026) | language, region |
-| `project_create` | A project starts | editor (video, photo), source (blank, template, gallery); `gallery` for picked media, `blank` only for the photo editor's blank layout. Duplicating a draft doesn't fire it (PM, 20 Oct 2026); template_id (the catalog id) when source is template (P4-05, PM 18 Nov 2026) |
+| `project_create` | A project starts | editor (video, photo), source (blank, template, gallery, copy); `gallery` for picked media, `copy` for Another like this (L-26), `blank` only for the photo editor's blank layout. Duplicating a draft doesn't fire it (PM, 20 Oct 2026); template_id (the catalog id) when source is template (P4-05, PM 18 Nov 2026) |
 | `template_open` | A template opens (a card tap opens the Template screen, P4-05) | template\_id, type (`video_preset`, `video_overlay`, `video_cutout`, `photo_format`, `photo_template`) |
 | `sound_preview` | A sound plays in the library | sound\_id (the constant `my_sound` for an imported sound), tab (`trending`, `local`, `global`, `favorites`, `recent`, `my_sounds`, `community`, `search`, `home`) |
 | `sound_add` | A sound lands on a timeline | sound\_id (the constant `my_sound` for an imported sound), tab (same values as `sound_preview`; `home` from P3-14's Home row), editor |

@@ -115,6 +115,9 @@ sealed interface DraftsIntent {
     data object CloseRename : DraftsIntent
 
     data class Duplicate(val draftId: String) : DraftsIntent
+
+    /** Make another like this (L-26): a copy that opens in the editor with its words and pictures to change. */
+    data class MakeAnother(val draftId: String) : DraftsIntent
     data object CancelCopy : DraftsIntent
     data object CloseSpaceSheet : DraftsIntent
     data object FreeUpSpaceUnavailable : DraftsIntent

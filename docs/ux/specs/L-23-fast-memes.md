@@ -37,3 +37,14 @@ Find the joke, change the words or the picture, export. Screenshots: `docs/ux/re
 - **Known limit:** more than about 60 letters in a place made for a few words get small. The user can make the text bigger by hand.
 
 **Phone check:** Home → a photo template → type → Next → Done → export, with a stopwatch and in airplane mode; swap a picture for a photo and for a character; a long text; a video template: play, change the words, replace the clip; undo after each; large text; TalkBack on the chips.
+
+## L-26 · Another like this
+Many people post a series: the same look with new words. Every meme someone made is now their own template.
+
+- **Where:** the **Another like this** button on both Exported screens (it was Make another, which opened Home with the Create sheet; Done still goes Home, one tap from Create). And **Make another like this** in a draft's menu, between Rename and Duplicate.
+- **What happens:** a copy of the meme opens in its editor with the "change this first" row (L-25): one chip per text and picture. The original draft stays as it was. "Monday" becomes "Monday 2"; a draft without a name stays without one.
+- **Too little space:** from Drafts the "Not enough space" sheet, as for Duplicate. From the Exported screen Home opens with the Create sheet.
+- **Analytics:** `project_create` with source `copy`. Duplicate still logs nothing.
+- **"My templates" is the Drafts tab.** A second list of the same memes would only be one more place to look.
+
+**Phone check:** export a photo meme → Another like this → change one text → export, with a stopwatch (goal: under 20 s); the same for a video; from a draft's menu; the first draft is unchanged; delete the first draft, the second still shows its pictures.

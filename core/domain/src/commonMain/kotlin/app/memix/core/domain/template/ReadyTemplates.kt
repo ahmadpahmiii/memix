@@ -140,16 +140,24 @@ class OpenReadyTemplateUseCase(
 }
 
 /**
- * "Make another like this" (L-26): a copy of the draft, opened with the list of what to change, so the look stays and the photo and the words are new.
- * The draft itself is not touched.
+ * Another meme like the draft [invoke] gets (spec docs/ux/specs/L-23-fast-memes.md → L-26): a copy with its own files, named "Monday 2" after "Monday",
+ * whose editor opens with every text and picture to change in a row. The original stays as it is.
  */
-class MakeAnotherUseCase(private val duplicate: DuplicateDraftUseCase, private val repository: ProjectRepository, private val fills: QuickFills) {
-    /** The copy's project, or the outcome that stopped it. */
-    suspend operator fun invoke(draftId: String, withCopySuffix: suspend (name: String, number: Int) -> String): MadeAnother {
-        val copied = duplicate(draftId, withCopySuffix) { }
+class MakeAnotherUseCase(
+    private val duplicate: DuplicateDraftUseCase,
+    private val repository: ProjectRepository,
+    private val fills: QuickFills,
+    private val analytics: Analytics,
+) {
+    suspend operator fun invoke(draftId: String, onProgress: (Float) -> Unit = {}): MadeAnother {
+        val copied = duplicate(draftId, { name, number -> "$name ${number + 1}" }, onProgress)
         if (copied !is DuplicateOutcome.Duplicated) return MadeAnother.Failed(copied)
-        val copy = (repository.get(copied.copyId) as? Outcome.Success)?.value ?: return MadeAnother.Failed(copied)
+        val copy = when (val read = repository.get(copied.copyId)) {
+            is Outcome.Success -> read.value
+            is Outcome.Failure -> return MadeAnother.Failed(DuplicateOutcome.Failed(read.error))
+        }
         fills.put(copy.id, QuickFill(copy.quickSlots()))
+        analytics.log(AnalyticsEvent.ProjectCreate(editor = copy.type, source = ProjectSource.COPY))
         return MadeAnother.Opened(OpenedTemplate(copy.id, copy.type))
     }
 }

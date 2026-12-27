@@ -573,6 +573,9 @@ enum class ProjectSource(val eventValue: String) {
 
     /** Media picked from the gallery. */
     GALLERY("gallery"),
+
+    /** Another like this (L-26): a copy of a meme the user made, with the words and pictures to change. */
+    COPY("copy"),
 }
 
 private val ProjectType.eventValue: String

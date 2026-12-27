@@ -31,6 +31,7 @@
     <string name="drafts_needs_update">Needs a newer version of Memix</string>
     <string name="drafts_more_a11y">More options</string>
     <string name="drafts_rename">Rename</string>
+    <string name="drafts_make_another">Make another like this</string>
     <string name="drafts_duplicate">Duplicate</string>
     <string name="drafts_delete">Delete</string>
     <string name="drafts_rename_title">Rename draft</string>

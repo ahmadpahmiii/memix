@@ -330,8 +330,8 @@ fun App(
                         closeFor = sharedMedia,
                         onExit = { exit ->
                             navController.leaveExport(exit)
-                            // Make another: Home with the Create sheet open (spec P1-12 → Exported screen).
-                            if (exit == ExportExit.MAKE_ANOTHER) openCreateSheet()
+                            // No room for a copy: a new meme from Home instead (L-26).
+                            if (exit is ExportExit.Another && exit.project == null) openCreateSheet()
                         },
                     )
                 }
@@ -376,8 +376,8 @@ fun App(
                         closeFor = sharedMedia,
                         onExit = { exit ->
                             navController.leaveExport(exit)
-                            // Make another: Home with the Create sheet open (spec P1-12 → Exported screen).
-                            if (exit == ExportExit.MAKE_ANOTHER) openCreateSheet()
+                            // No room for a copy: a new meme from Home instead (L-26).
+                            if (exit is ExportExit.Another && exit.project == null) openCreateSheet()
                         },
                     )
                 }
@@ -1122,8 +1122,12 @@ private fun BoxScope.LastExportStoppedNotice(onOpenDraft: (projectId: String) ->
 
 private fun NavHostController.leaveExport(exit: ExportExit) {
     when (exit) {
-        ExportExit.EDITOR -> popBackStack()
-        ExportExit.HOME, ExportExit.MAKE_ANOTHER -> popBackStack(MainRoute, inclusive = false)
+        ExportExit.Editor -> popBackStack()
+        ExportExit.Home -> popBackStack(MainRoute, inclusive = false)
+        is ExportExit.Another -> {
+            popBackStack(MainRoute, inclusive = false)
+            exit.project?.let { navigate(editorRouteOf(it.projectId, it.type)) }
+        }
     }
 }
 

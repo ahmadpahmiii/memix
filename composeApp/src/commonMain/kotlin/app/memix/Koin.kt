@@ -429,7 +429,7 @@ private val appModule = module {
     viewModelOf(::StickerPackViewModel)
     viewModelOf(::MediaImportViewModel)
     viewModelOf(::PhotoMemeImportViewModel)
-    viewModel { DraftsViewModel(get(), get(), get(), get(), get(), get(), decodeDispatcher = Dispatchers.Default) }
+    viewModel { DraftsViewModel(get(), get(), get(), get(), get(), get(), get(), decodeDispatcher = Dispatchers.Default) }
     viewModel { params ->
         PhotoEditorViewModel(
             projectId = params.get(),

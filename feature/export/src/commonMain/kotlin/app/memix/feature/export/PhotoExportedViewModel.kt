@@ -7,11 +7,13 @@ import app.memix.core.domain.ads.ShowInterstitialAfterExportUseCase
 import app.memix.core.domain.photo.ExportPhotoUseCase
 import app.memix.core.domain.photo.PhotoExportState
 import app.memix.core.domain.share.ListShareOptionsUseCase
+import app.memix.core.domain.share.SaveToGalleryUseCase
 import app.memix.core.domain.share.ShareTarget
 import app.memix.core.domain.share.ShareToTargetUseCase
-import app.memix.core.domain.share.ShowQualityTipUseCase
-import app.memix.core.domain.share.SaveToGalleryUseCase
 import app.memix.core.domain.share.SharedFile
+import app.memix.core.domain.share.ShowQualityTipUseCase
+import app.memix.core.domain.template.MadeAnother
+import app.memix.core.domain.template.MakeAnotherUseCase
 import app.memix.core.domain.video.SavedTo
 import app.memix.core.model.project.PhotoExportFormat
 import app.memix.core.ui.MemixViewModel
@@ -31,6 +33,7 @@ class PhotoExportedViewModel(
     private val showInterstitial: ShowInterstitialAfterExportUseCase,
     private val prepareInterstitial: PrepareInterstitialUseCase,
     private val saveToGallery: SaveToGalleryUseCase,
+    private val makeAnother: MakeAnotherUseCase,
 ) : MemixViewModel<PhotoExportedUiState, PhotoExportedIntent>(PhotoExportedUiState()) {
     private val shareRow = ShareRowController(viewModelScope, listShareOptions, shareToTarget, showQualityTip) { change -> updateState { it.copy(share = change(it.share)) } }
 
@@ -40,10 +43,10 @@ class PhotoExportedViewModel(
 
     override fun onIntent(intent: PhotoExportedIntent) {
         when (intent) {
-            PhotoExportedIntent.BackToEditor -> leave(ExportExit.EDITOR)
-            PhotoExportedIntent.Back -> leave(ExportExit.EDITOR)
-            PhotoExportedIntent.Done -> leave(ExportExit.HOME)
-            PhotoExportedIntent.MakeAnother -> leave(ExportExit.MAKE_ANOTHER)
+            PhotoExportedIntent.BackToEditor -> leave(ExportExit.Editor)
+            PhotoExportedIntent.Back -> leave(ExportExit.Editor)
+            PhotoExportedIntent.Done -> leave(ExportExit.Home)
+            PhotoExportedIntent.MakeAnother -> leaveForAnother()
             is PhotoExportedIntent.ShareTo -> shareResult(intent.target, intent.chooserTitle)
             PhotoExportedIntent.CloseQualityTip -> shareRow.closeQualityTip()
             PhotoExportedIntent.RefreshShareTargets -> refreshAfterResume()
@@ -55,7 +58,7 @@ class PhotoExportedViewModel(
         when (exportState) {
             is PhotoExportState.Saved -> revealAfterInterstitial(exportState)
             // Nothing saved to show (the app came back with no export): back to where it was.
-            PhotoExportState.Idle -> if (this.state.value.exit == null && this.state.value.picture == null) updateState { it.copy(exit = ExportExit.EDITOR) }
+            PhotoExportState.Idle -> if (this.state.value.exit == null && this.state.value.picture == null) updateState { it.copy(exit = ExportExit.Editor) }
             is PhotoExportState.Running, is PhotoExportState.Copied, is PhotoExportState.Failed, is PhotoExportState.Cancelled -> Unit
         }
     }
@@ -129,8 +132,18 @@ class PhotoExportedViewModel(
 
     private fun SavedTo.isInPhotosOrGallery() = this == SavedTo.GALLERY || this == SavedTo.PHOTOS
 
+    private fun leaveForAnother() {
+        val job = (export.state.value as? PhotoExportState.Saved)?.job ?: return
+        if (copying?.isActive == true || state.value.exit != null) return
+        copying = viewModelScope.launch { leave(ExportExit.Another((makeAnother(job.project.id) as? MadeAnother.Opened)?.project)) }
+    }
+
+    private var copying: Job? = null
+
     private fun leave(exit: ExportExit) {
         if (state.value.exit != null) return
+        // Left another way while the copy was being made: the copy goes.
+        if (exit !is ExportExit.Another) copying?.cancel()
         export.dismiss()
         // The picture stays, so the screen doesn't change its look while it slides away.
         updateState { it.copy(exit = exit) }

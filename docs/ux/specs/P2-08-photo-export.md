@@ -107,7 +107,7 @@ A failure keeps the user in the sheet with the settings intact; the primary stay
 ## Interactions
 - **Export:** opens the sheet (or explains). **Format, Size:** select; the facts line updates at once. **Quality:** drag, tap the rail, or step with TalkBack; one `SegmentTick` haptic each step.
 - **Save to gallery:** starts the save; on success the Exported screen pushes in (320 ms, as P1-12). **Copy:** starts the copy.
-- **Share:** the system share sheet with the saved file. **Make another:** Home with the Create sheet open. **Done:** Home. **×:** back to the editor.
+- **Share:** the system share sheet with the saved file. **Another like this** (was Make another; L-26, `L-23-fast-memes.md`): a copy of this meme opens in the editor with its words and pictures to change. **Done:** Home. **×:** back to the editor.
 - **Back** on the Exported screen: back to the editor (the file is already saved).
 
 ## Motion

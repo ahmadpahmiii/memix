@@ -77,6 +77,7 @@ import memix.feature.drafts.generated.resources.drafts_edited_hours
 import memix.feature.drafts.generated.resources.drafts_edited_minutes
 import memix.feature.drafts.generated.resources.drafts_edited_now
 import memix.feature.drafts.generated.resources.drafts_edited_yesterday
+import memix.feature.drafts.generated.resources.drafts_make_another
 import memix.feature.drafts.generated.resources.drafts_more_a11y
 import memix.feature.drafts.generated.resources.drafts_needs_update
 import memix.feature.drafts.generated.resources.drafts_rename
@@ -89,7 +90,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * One draft (spec P1-14 → Draft row): thumbnail with its type badge, name (two lines, then an ellipsis), edit time and
- * More options. A tap opens the draft; a long-press or More options opens the row's menu (Rename, Duplicate, Delete),
+ * More options. A tap opens the draft; a long-press or More options opens the row's menu (Rename, Make another like this, Duplicate, Delete),
  * which screen readers get as the row's actions. The row is one screen-reader node; More options is its own focus
  * stop for keyboards and Switch Access. [focusRequester] lets the list move focus to the row.
  */
@@ -148,7 +149,7 @@ internal fun DraftRow(
                         onLongClick = { menuAt = anchors.lastPress.round() },
                         onClick = { onIntent(DraftsIntent.Open(row.id)) },
                     )
-                    // One node: "Cat fail, Video meme, Edited 2 hours ago", with Rename, Duplicate and Delete as actions.
+                    // One node: "Cat fail, Video meme, Edited 2 hours ago", with the menu's items as actions.
                     .clearAndSetSemantics {
                         contentDescription = spoken
                         customActions = actions.map { action -> CustomAccessibilityAction(action.label) { action.onClick(); true } }
@@ -239,10 +240,11 @@ private fun metaText(row: DraftRowUi): String {
     }
 }
 
-/** Rename · Duplicate · Delete, for the menu and the row's screen-reader actions alike. */
+/** Rename · Make another like this · Duplicate · Delete, for the menu and the row's screen-reader actions alike. */
 @Composable
 private fun rowActions(draftId: String, undoWindowMillis: Long, onIntent: (DraftsIntent) -> Unit): List<RowAction> = listOf(
     RowAction(stringResource(Res.string.drafts_rename)) { onIntent(DraftsIntent.Rename(draftId)) },
+    RowAction(stringResource(Res.string.drafts_make_another)) { onIntent(DraftsIntent.MakeAnother(draftId)) },
     RowAction(stringResource(Res.string.drafts_duplicate)) { onIntent(DraftsIntent.Duplicate(draftId)) },
     RowAction(stringResource(Res.string.drafts_delete)) { onIntent(DraftsIntent.Delete(draftId, undoWindowMillis)) },
 )
