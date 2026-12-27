@@ -130,7 +130,10 @@ import app.memix.core.model.project.PhotoFormatCatalog
 import app.memix.core.model.project.SlotKind
 import app.memix.core.model.project.bubbleBodySize
 import app.memix.core.model.project.clampedTail
+import app.memix.core.model.project.ImageLayer
 import app.memix.core.model.project.emptySlots
+import app.memix.core.model.project.isFilledBy
+import app.memix.core.model.project.slots
 import app.memix.core.model.project.mainPhoto
 import app.memix.core.model.project.pictureArea
 import app.memix.core.model.project.MediaKind
@@ -163,6 +166,8 @@ import app.memix.feature.mediaimport.ProjectPickImport
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.CompletableDeferred
@@ -227,6 +232,9 @@ class PhotoEditorViewModel(
         measureCaption(text, style, width, height, look)
     }
     private var nextEntrySerial = 0L
+    // The format's text place being typed, so Next knows where to go on (L-23); null for any other typing.
+    private var entrySlot: FormatSlot? = null
+    private var looksClosed = false
     private var entryText = ""
     private var lastStyle: CaptionStyle = CaptionCatalog.defaultStyle
 
@@ -392,6 +400,12 @@ class PhotoEditorViewModel(
             // Inert while typing: the canvas mustn't change under the keyboard (spec P2-03 → Typing).
             PhotoEditorIntent.RatioPill -> if (state.value.textEntry == null && state.value.draw == null) toggleCanvasPanel()
             PhotoEditorIntent.AddText -> startNewText()
+            is PhotoEditorIntent.StartLook -> startLook(intent.choice)
+            PhotoEditorIntent.CloseLooks -> {
+                looksClosed = true
+                updateState { it.copy(looks = persistentListOf()) }
+            }
+            PhotoEditorIntent.TextEntryNext -> typeNextSlot()
             is PhotoEditorIntent.SetFormat -> setFormat(intent.choice)
             is PhotoEditorIntent.TapSlot -> if (intent.slot.kind == SlotKind.BUBBLE) startNewBubble(intent.slot) else startNewText(intent.slot)
             PhotoEditorIntent.AddBubble -> startNewBubble()
@@ -485,6 +499,7 @@ class PhotoEditorViewModel(
                 hadLayers = state.hadLayers || layers.isNotEmpty(),
                 format = project.photo?.format,
                 emptySlots = project.photo?.format.emptySlots(canvasSize, project.layers()).toImmutableList(),
+                looks = if (state.scene?.canvas == project.canvas && state.scene.layers == project.layers() && state.scene.format == project.photo?.format) state.looks else looksOf(project),
                 formatHintRoom = photoLeavesRoom(project),
                 backgroundShows = project.photoBackgroundShows(),
                 backgroundMissing = project.backgroundImage()?.cachedCopyPath?.let { it == missingBackgroundPath } == true,
@@ -752,12 +767,59 @@ class PhotoEditorViewModel(
         val inSlot = slot ?: project.nextTextSlot()
         val transform = if (inSlot != null) Transform(inSlot.centerX, inSlot.centerY, inSlot.scale) else Transform(centerX = 0.5f, centerY = project.photoTextLandingCenterY())
         entryText = ""
+        entrySlot = inSlot
         updateState {
             it.copy(
-                textEntry = TextEntryUi(nextEntrySerial++, itemId = null, initialText = "", inSlot?.style ?: lastStyle, transform),
+                textEntry = TextEntryUi(
+                    nextEntrySerial++, itemId = null, initialText = "", inSlot?.style ?: lastStyle, transform,
+                    slotLabel = inSlot?.let { slot -> typingLabel(slot.id) },
+                    hasNext = inSlot != null && project.slotAfter(inSlot) != null,
+                    offersStarters = inSlot == null || inSlot == project.textSlots().first(),
+                ),
                 panel = null, canvasPanel = null,
             )
         }
+    }
+
+    private fun Project.textSlots(): List<FormatSlot> = photo?.format.slots(canvas.size()).filter { it.kind == SlotKind.TEXT }
+
+    private fun Project.slotAfter(slot: FormatSlot): FormatSlot? =
+        textSlots().dropWhile { it.id != slot.id }.drop(1).firstOrNull { !it.isFilledBy(layers()) }
+
+    /** Next or Skip (L-23): the words go in as Done puts them, then the format's next empty place is typed. */
+    private fun typeNextSlot() {
+        val typed = entrySlot
+        commitEntry()
+        val next = typed?.let { currentProject()?.slotAfter(it) } ?: return
+        select(null)
+        startNewText(next)
+    }
+
+    /** A tile of "Start with a look": its format, then straight to the words (a bubble's, a text's) or to the second photo of Panels. */
+    private fun startLook(choice: FormatChoice) {
+        setFormat(choice)
+        when (choice) {
+            FormatChoice.PANELS -> requestPick(PhotoPickRequest.Cell(1))
+            FormatChoice.BUBBLES -> startNewBubble()
+            else -> startNewText()
+        }
+    }
+
+    // The photo in each format, with a text where its words go. Only for a photo nothing was done to yet: any layer that isn't a photo, or a format, ends it.
+    private fun looksOf(project: Project): ImmutableList<LookUi> {
+        val untouched = project.photo?.format == null && project.layers().isNotEmpty() && project.layers().all { it is ImageLayer }
+        if (looksClosed || !untouched) return persistentListOf()
+        return LOOKS.map { choice ->
+            var look = project.setPhotoFormat(choice.toFormat(), restoredPhotoId = "").project
+            look.photo?.format.slots(look.canvas.size()).forEach { slot ->
+                look = if (slot.kind == SlotKind.BUBBLE) {
+                    look.addBubbleLayer(LOOK_WORDS, BubbleLook.Default, slot.id.name)
+                } else {
+                    look.addTextLayer(LOOK_WORDS, slot.style ?: CaptionCatalog.defaultStyle, slot.id.name, Transform(slot.centerX, slot.centerY, slot.scale))
+                }
+            }
+            LookUi(choice, SceneUi(look.canvas, look.layers().toImmutableList(), look.photo?.format))
+        }.toImmutableList()
     }
 
     /** Edit text on the bar, or a tap on the selected text: typing its words. A locked text explains instead. */
@@ -1603,6 +1665,12 @@ class PhotoEditorViewModel(
     private companion object {
         /** The `filter` parameter when a filter is removed (spec P2-04 → Analytics). */
         const val NO_FILTER = "none"
+
+        /** The tiles of "Start with a look" (L-23). */
+        val LOOKS = listOf(FormatChoice.CLASSIC, FormatChoice.CAPTION_BAR, FormatChoice.BUBBLES, FormatChoice.PANELS, FormatChoice.DEMOTIVATIONAL)
+
+        /** Stands where the words go until the tile puts the sample in the user's language there. */
+        const val LOOK_WORDS = "…"
         const val PERCENT = 100
         /** `tool_use.value` for a custom ratio: never its numbers (spec → Analytics). */
         const val CUSTOM_VALUE = "custom"

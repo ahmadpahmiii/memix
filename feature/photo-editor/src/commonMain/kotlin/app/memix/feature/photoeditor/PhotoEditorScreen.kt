@@ -305,6 +305,7 @@ fun PhotoEditorScreen(
                 PhotoStage(state, state.scene, bitmaps, captions, stage, live, coverPx, entryField, onIntent, Modifier.fillMaxSize())
                 StageMessages(state, onIntent, freeUpSpaceForSave, Modifier.align(Alignment.TopCenter).semantics { traversalIndex = -1f })
             }
+            LooksRow(state, bitmaps, captions, onIntent)
             MakeVideoRow(state, onIntent)
             Box(Modifier.coveredByModal(panelOpen).onSizeChanged { toolRegionPx = it.height }) {
                 ToolBarRegion(state, entryField, panelMaxHeight, onIntent)
@@ -424,7 +425,7 @@ private fun ToolBarRegion(state: PhotoEditorUiState, entryField: TextFieldState,
     if (entry != null) {
         // The entry bar rides the keyboard in place of the tool bar (spec P2-03 → Typing).
         Box(Modifier.fillMaxWidth().background(MemixColors.surface).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
-            TextEntryBar(entry, entryField, onChanged = { onIntent(PhotoEditorIntent.TextEntryChanged(it)) }, onDone = { onIntent(PhotoEditorIntent.TextEntryDone) })
+            TextEntryBar(entry, entryField, onChanged = { onIntent(PhotoEditorIntent.TextEntryChanged(it)) }, onDone = { onIntent(PhotoEditorIntent.TextEntryDone) }, onNext = { onIntent(PhotoEditorIntent.TextEntryNext) })
         }
         return
     }

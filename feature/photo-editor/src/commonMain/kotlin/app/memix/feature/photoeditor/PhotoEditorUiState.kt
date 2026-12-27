@@ -106,6 +106,8 @@ data class PhotoEditorUiState(
     val format: PhotoFormat? = null,
     /** The format's slots nothing fills yet: each shows an editor-only hint while nothing is selected and no panel is open. */
     val emptySlots: ImmutableList<FormatSlot> = persistentListOf(),
+    /** "Start with a look" (L-23): the photo in each format, while nothing was made with it yet and the row wasn't closed; empty otherwise. */
+    val looks: ImmutableList<LookUi> = persistentListOf(),
     /** Caption bar or Demotivational with a photo that doesn't fill the picture area's width: the Formats panel says why (spec → Formats panel). */
     val formatHintRoom: Boolean = false,
     val canUndo: Boolean = false,
@@ -174,7 +176,12 @@ data class PhotoEditorUiState(
      * Whether the Make it a video meme row shows under the stage (spec P2-10 → Layout): in the default and layer-selected states, and
      * never while a panel, the keyboard, Draw mode, the Crop or cut-out screen or the Stickers sheet takes the room.
      */
-    val showsMakeVideoRow: Boolean
+    val showsMakeVideoRow: Boolean get() = stageRowFits && looks.isEmpty()
+
+    /** Whether "Start with a look" shows there instead (L-23). */
+    val showsLooksRow: Boolean get() = stageRowFits && looks.isNotEmpty()
+
+    private val stageRowFits: Boolean
         get() = scene != null && panel == null && textEntry == null && draw == null && cropLayerId == null && cutOut == null && stickerSheet == null
 
     /** A picture's file is missing or can't be read, in a layer, a Panels cell or the background: an export leaves it out. */
@@ -667,6 +674,14 @@ sealed interface PhotoEditorIntent {
 
     // Text (P2-03).
     /** The Text tool: typing a new text at the first free slot. */
+    /** A tile of "Start with a look": the format goes on and typing opens (Panels: the picker, for its second photo). */
+    data class StartLook(val choice: FormatChoice) : PhotoEditorIntent
+
+    data object CloseLooks : PhotoEditorIntent
+
+    /** Next (or Skip) while typing in a format with another empty text place: these words are kept and that place is typed. */
+    data object TextEntryNext : PhotoEditorIntent
+
     data object AddText : PhotoEditorIntent
 
     /** Edit text on the bar, or a tap on the selected text. */

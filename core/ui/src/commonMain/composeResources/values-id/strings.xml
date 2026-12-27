@@ -303,4 +303,13 @@
     <string name="watermark_nofill">Belum ada iklan saat ini. Coba lagi sebentar lagi, atau ekspor dengan watermark.</string>
     <string name="watermark_offline">Kamu sedang offline. Sambungkan ke internet untuk menonton iklan, atau ekspor dengan watermark.</string>
     <string name="watermark_retry">Coba lagi</string>
+    <!-- L-23: the ways a caption often starts; local jokes, not translations. Same number in every language. -->
+    <string-array name="caption_starters">
+        <item>Ketika kamu</item>
+        <item>POV:</item>
+        <item>Nggak ada yang nanya:</item>
+        <item>Aku:</item>
+        <item>Temen yang selalu</item>
+        <item>Emak:</item>
+    </string-array>
 </resources>

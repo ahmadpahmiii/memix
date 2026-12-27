@@ -246,4 +246,8 @@
     <string name="photo_export_gif_facts">%1$s · %2$s · %3$s</string>
     <string name="photo_export_gif_seconds">%1$s सेकंड</string>
     <string name="explain_sticker_animated_max">एक साथ चार चलते स्टिकर ही हो सकते हैं। पहले एक हटाएं।</string>
+    <!-- L-23: Start with a look -->
+    <string name="looks_title">एक लुक से शुरू करें</string>
+    <string name="looks_close">लुक बंद करें</string>
+    <string name="looks_sample">टेक्स्ट</string>
 </resources>

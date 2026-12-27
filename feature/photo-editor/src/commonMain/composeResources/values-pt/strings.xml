@@ -246,4 +246,8 @@
     <string name="photo_export_gif_facts">%1$s · %2$s · %3$s</string>
     <string name="photo_export_gif_seconds">%1$s s</string>
     <string name="explain_sticker_animated_max">O máximo são quatro figurinhas em movimento. Remova uma antes.</string>
+    <!-- L-23: Start with a look -->
+    <string name="looks_title">Comece com um estilo</string>
+    <string name="looks_close">Fechar os estilos</string>
+    <string name="looks_sample">Texto</string>
 </resources>

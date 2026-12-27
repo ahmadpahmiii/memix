@@ -304,4 +304,13 @@
     <string name="watermark_nofill">Ahora no hay anuncios. Inténtalo en un minuto o exporta con la marca de agua.</string>
     <string name="watermark_offline">Estás sin conexión. Conéctate a internet para ver un anuncio o exporta con la marca de agua.</string>
     <string name="watermark_retry">Reintentar</string>
+    <!-- L-23: the ways a caption often starts; local jokes, not translations. Same number in every language. -->
+    <string-array name="caption_starters">
+        <item>Cuando</item>
+        <item>POV:</item>
+        <item>Nadie:</item>
+        <item>Yo:</item>
+        <item>Ese amigo que</item>
+        <item>Mi mamá:</item>
+    </string-array>
 </resources>

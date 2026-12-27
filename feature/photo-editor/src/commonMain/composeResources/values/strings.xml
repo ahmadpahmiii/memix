@@ -246,4 +246,8 @@
     <string name="photo_export_gif_facts">%1$s · %2$s · %3$s</string>
     <string name="photo_export_gif_seconds">%1$s s</string>
     <string name="explain_sticker_animated_max">Four moving stickers at once is the most. Remove one first.</string>
+    <!-- L-23: Start with a look -->
+    <string name="looks_title">Start with a look</string>
+    <string name="looks_close">Close looks</string>
+    <string name="looks_sample">Text</string>
 </resources>

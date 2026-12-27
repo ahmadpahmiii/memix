@@ -246,4 +246,8 @@
     <string name="photo_export_gif_facts">%1$s · %2$s · %3$s</string>
     <string name="photo_export_gif_seconds">%1$s s</string>
     <string name="explain_sticker_animated_max">Cuatro stickers en movimiento a la vez es el máximo. Quita uno antes.</string>
+    <!-- L-23: Start with a look -->
+    <string name="looks_title">Empieza con un estilo</string>
+    <string name="looks_close">Cerrar los estilos</string>
+    <string name="looks_sample">Texto</string>
 </resources>

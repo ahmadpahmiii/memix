@@ -307,4 +307,13 @@
     <string name="watermark_nofill">No ad is available right now. Try again in a minute, or export with the watermark.</string>
     <string name="watermark_offline">You're offline. Connect to the internet to watch an ad, or export with the watermark.</string>
     <string name="watermark_retry">Try again</string>
+    <!-- L-23: the ways a caption often starts; local jokes, not translations. Same number in every language. -->
+    <string-array name="caption_starters">
+        <item>When you</item>
+        <item>POV:</item>
+        <item>Nobody:</item>
+        <item>Me:</item>
+        <item>That one friend who</item>
+        <item>My mom:</item>
+    </string-array>
 </resources>

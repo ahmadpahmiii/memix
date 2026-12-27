@@ -304,4 +304,13 @@
     <string name="watermark_nofill">अभी कोई विज्ञापन नहीं है। एक मिनट बाद फिर कोशिश करें, या वॉटरमार्क के साथ एक्सपोर्ट करें।</string>
     <string name="watermark_offline">आप ऑफ़लाइन हैं। विज्ञापन देखने के लिए इंटरनेट से जुड़ें, या वॉटरमार्क के साथ एक्सपोर्ट करें।</string>
     <string name="watermark_retry">फिर कोशिश करें</string>
+    <!-- L-23: the ways a caption often starts; local jokes, not translations. Same number in every language. -->
+    <string-array name="caption_starters">
+        <item>जब आप</item>
+        <item>POV:</item>
+        <item>कोई नहीं:</item>
+        <item>मैं:</item>
+        <item>वो दोस्त जो</item>
+        <item>मम्मी:</item>
+    </string-array>
 </resources>
