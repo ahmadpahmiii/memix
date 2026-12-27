@@ -38,6 +38,14 @@ These rows are the only ones that may be `license_type: licensed`; the script ch
 
 To hide them: `update public.categories set is_active = false where id in ('template_photo_community', 'template_video_community')`.
 
+## Community stickers (L-33; owner's Mac, about once a week while they are on)
+
+1. `python3 scripts/media/community_stickers.py pull content/intake/community-stickers-<yyyy-mm-dd>`: downloads the waiting stickers (at most 50), draws each one anew as WebP (the sender's own file is never published) with a small one for the tile, and writes a proof file each. Needs Pillow (`python3 -m pip install Pillow`).
+2. `intake_catalog.py check <batch>`, then **open every sticker and watch a moving one to its end**. Refuse a famous character, a scene from a film, show or game, a person who didn't agree or a child, sexual content, slurs, fast flashing. When in doubt, refuse. `approve <batch> --ids <id>,<id>`, `load <batch>`, run `load.sql`.
+3. `community_stickers.py finish <batch> --refuse-rest`: marks them, empties the inbox and removes the refused ones from the batch. Then commit the batch, never before. The pictures (`files/community-*`) are git-ignored on purpose.
+
+To hide them: `update public.categories set is_active = false where id = 'sticker_community'`.
+
 ## Templates and sticker packs (`scripts/media/intake_catalog.py`, P4-15a; the real load is P4-15b, owner-gated)
 
 Same license gate and hand-approval as sounds; one folder `content/intake/<name>/` with `manifest.json`, `items/*.json` (one template or pack each), `files/`, `proofs/`. The item format, limits and keys are in the script's docstring and `docs/TECHNICAL_DESIGN.md` → CMS workflow.

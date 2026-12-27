@@ -846,12 +846,14 @@ create table template_submissions (                  -- L-27: the same, for temp
   title text not null, preset jsonb not null, content_sha256 text not null unique, language text, terms_version int not null,
   sender text not null, status text not null default 'pending', created_at timestamptz not null default now()
 );  -- filled by add_template_submission(...), service_role only
+-- sticker_submissions (L-33): the same for stickers, with format in ('gif','webp','png'); filled by add_sticker_submission(...), service_role only
 
 create index sounds_search_trgm on sounds using gin ((sound_search_text(title, tags)) gin_trgm_ops);  -- P3-01: values only
 create index sounds_tags on sounds using gin (tags);
 -- sound_search_text(title jsonb, tags text[]): the five titles' values and the tags as one text (immutable, standard SQL body)
 -- search_sounds(q text, region text, lim int, off int): `q <% sound_search_text(...)` (word similarity, threshold 0.4 set by the function), active rows only
 -- search_templates(q text, region text, lim int): the same for templates (L-28), both sides, best first
+-- community_stickers(q text, lim int, off int): the active stickers of the category sticker_community (L-33); without words the newest first, with words the best first; empty while the category is off
 ```
 
 - **Access rules (RLS):** the app's publishable key can read rows where `is_active = true` (stickers follow their pack; trending ranks are readable) and can insert into `reports` with `status = 'open'` and a reason of at most 500 characters (the table privileges are explicit, in migration `20261111120000_api_role_grants.sql`: select on the catalog tables, insert on `reports`, execute on `search_sounds` and `sound_search_text`, because Supabase no longer grants the API roles new tables by default). No reads of reports, no updates or deletes, and no rate limit (see Report a sound (P3-10)). A CC-BY item can't be saved without its credit (check constraint). All other writes happen in the Supabase dashboard; the service key never ships in the app.
@@ -1070,6 +1072,19 @@ Spec: `docs/ux/specs/L-23-fast-memes.md` → L-27. Built like community sounds: 
 - **Report:** `SoundReport` has a kind (`sound` or `template`); reported template ids are kept in the table `sound_reported` too.
 - **Checked (27 Dec 2026):** the app's own maker on a desktop (a photo with turned, hidden and see-through words; four video memes with a library sound and an own sound), its recipes accepted by `template_preset_valid` on a local Postgres and rebuilt into the same timeline; the function and the script as for L-22. Not checked: a phone, a real Supabase project.
 
+## Community stickers and the online shelves (L-33)
+
+Spec: `docs/ux/specs/L-29-stickers-that-move.md` → L-33. The Stickers sheet can hold any number of **shelves**: searchable lists of stickers on the internet, one tab each.
+
+- **Domain** (`sticker/StickerShelves.kt`): `StickerShelf` (is it open, one page of a search) and `StickerDownloads` (the file of an address), behind `BrowseStickerShelvesUseCase`. A new shelf is one class in `:core:data`, one `StickerShelfKind` and its place in the list in `DataModule`.
+- **Community shelf** (`CommunityStickerShelf`): `rpc/community_stickers` with 30 a page; open = the row `sticker_community` of `categories` is readable, remembered in Settings (`stickers.communityOpen`). An approved sticker is a pack of one: a row of `sticker_packs` in the category `sticker_community` with one row of `stickers`; the shelf's id is the pack's.
+- **Files** (`FileStickerDownloads`): fetched into `sticker-downloads/`, once each while the app runs, the folder emptied at the first use after a start; at most 6 MB, and only what `StickerFileFacts` can read as GIF, WebP or PNG is kept. Landing copies it into the project like every sticker (`MediaOrigin.CatalogItem("community-sticker/<id>")`).
+- **Sheet** (`:feature:stickers`): `StickerShelfBrowser` holds one tab's words, pages and state; `StickerShareForm` the form.
+- **Sending** (`ShareStickerUseCase`): a still sticker is encoded anew (`StickerPackEncoder`, 512 px WebP); a moving one goes through `StickerFileFacts.picturesOnly`, which copies the header, the frames and their timing and nothing else (GIF: no comment, plain text or foreign application block, nothing after the end; WebP: no EXIF, XMP or color profile). Then `CommunityStickers` of `KtorCommunityInbox`, a multipart POST to `functions/v1/submit-sticker` (3 MB at most, the format told by the first bytes). It shares `_shared/inbox.ts` with the other two, so **deploy all three when that file changes**.
+- **Intake** (`scripts/media/community_stickers.py`): Pillow decodes and draws every file anew, 512 px and 700 KB, plus a tile of 192 px and 90 KB, so a strange file never reaches another phone.
+- **Report:** `ReportedKind.STICKER` (`sticker_pack`, the only sticker kind the table takes) with the pack's id; reported ids are left out of the list on this phone.
+- **Checked (27 Dec 2026):** the migration on a local Postgres (switch, limits, duplicates, search with a typing mistake, what the app's key can and can't do), the function by type check, the script against a pretend inbox with damaged and disguised files, from pull to finish, its SQL loaded there and read back with the app's query, `picturesOnly` on a GIF and two WebP files with planted texts (texts gone, every frame and its timing the same, cut files refused), the sheet and the form drawn on a desktop in five languages and at 200% text. Not checked: a phone, a deployed function.
+
 ## CMS workflow
 
 Until phase 4, the Supabase dashboard is the CMS and a desktop script does the file work. A small admin web page (bulk upload, waveform generation, trending editor) comes in phase 4, hosted separately from the app.
@@ -1263,8 +1278,8 @@ It finds every resource set (a module's `values/` folder with its siblings) unde
 2. **A value different from English**, unless the value is only placeholders, symbols, digits and `token` words (brands, file formats, units), or is listed for that language in `l10n/allow-same-as-english.txt` (a cognate such as "Volume", or a name the glossary keeps, such as "Deep-fry"). The file documents both lists. Add a cognate only with a reason a native speaker accepts; when unsure, translate.
 3. **The same format arguments** as English: same count, positions and types of `%1$s`, `%2$d`. A plural item may leave an argument out but not add one; its `other` item must match exactly. Compose resources fill only `%N$s` and `%N$d`, so a bare `%s` or `%d` fails there.
 4. **Percent signs that print right**: in Compose resources `%%` fails (Compose prints both characters, the P4-05b bug; write one `%`); in Android resources a lone `%` fails (it needs `%%`).
-
-5. **iOS permission texts** (P7-02a): `iosApp/**/<lang>.lproj/InfoPlist.strings` (`InfoPlistStringsCheck`): the file parses as Apple's `"key" = "value";` format (no unterminated string, missing `;` or duplicate key), `en`, `id`, `es`, `pt` and `hi` each have exactly the three purpose keys (`NSPhotoLibraryAddUsageDescription`, `NSMicrophoneUsageDescription`, `NSUserTrackingUsageDescription`; any other key fails, so a camera or full-library string cannot slip in), none empty, none over 120 characters, none left in English, the same format arguments as English. Proven on 17 Dec 2026 by breaking `pt.lproj`: an English value, an extra `NSPhotoLibraryUsageDescription` key, a missing `;` and (in `hi`) a deleted key, each reported with its file; passed again after the revert.
+5. **No backslash before a quote in Compose resources** (27 Dec 2026): Android needs `\'`, Compose prints it, and 22 English texts showed `I\'m`. Write the quote alone.
+6. **iOS permission texts** (P7-02a): `iosApp/**/<lang>.lproj/InfoPlist.strings` (`InfoPlistStringsCheck`): the file parses as Apple's `"key" = "value";` format (no unterminated string, missing `;` or duplicate key), `en`, `id`, `es`, `pt` and `hi` each have exactly the three purpose keys (`NSPhotoLibraryAddUsageDescription`, `NSMicrophoneUsageDescription`, `NSUserTrackingUsageDescription`; any other key fails, so a camera or full-library string cannot slip in), none empty, none over 120 characters, none left in English, the same format arguments as English. Proven on 17 Dec 2026 by breaking `pt.lproj`: an English value, an extra `NSPhotoLibraryUsageDescription` key, a missing `;` and (in `hi`) a deleted key, each reported with its file; passed again after the revert.
 
 Every problem is listed before the build stops. Proven on 16 Dec 2026 by breaking strings in `feature/drafts`: a deleted key, an English value, a `%2$s` turned `%2$d`, a `%%`, and (review fixes) an es `many` slot with an extra argument, an empty one, an English one, and a bare `%s`: every one reported with its file path, and the task passed again after the revert.
 

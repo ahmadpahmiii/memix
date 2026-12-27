@@ -44,14 +44,17 @@ class CatalogStickerFileUseCase(private val source: CatalogStickerSource) {
 /** Lands a pack sticker: its file is copied into the project like a My stickers file (spec → Landing a sticker). */
 class PlaceCatalogStickerUseCase(private val source: CatalogStickerSource, private val place: PlaceStickerUseCase) {
     suspend operator fun invoke(projectId: String, packId: String, stickerId: String): CatalogStickerPlacement =
-        when (val file = source.fileOf(packId, stickerId)) {
-            CatalogStickerFile.Offline -> CatalogStickerPlacement.Offline
-            CatalogStickerFile.Failed -> CatalogStickerPlacement.Failed
-            is CatalogStickerFile.Ready -> when (val placed = place.place(projectId, file.path, MediaOrigin.CatalogItem("pack-sticker/$packId/$stickerId"))) {
-                is StickerPlacement.Placed -> CatalogStickerPlacement.Placed(placed.media)
-                StickerPlacement.Missing, StickerPlacement.NoSpace -> CatalogStickerPlacement.Failed
-            }
-        }
+        place.placeFile(projectId, source.fileOf(packId, stickerId), MediaOrigin.CatalogItem("pack-sticker/$packId/$stickerId"))
+}
+
+/** Copies a sticker's [file] into the project, or says why there is none. */
+internal suspend fun PlaceStickerUseCase.placeFile(projectId: String, file: CatalogStickerFile, origin: MediaOrigin): CatalogStickerPlacement = when (file) {
+    CatalogStickerFile.Offline -> CatalogStickerPlacement.Offline
+    CatalogStickerFile.Failed -> CatalogStickerPlacement.Failed
+    is CatalogStickerFile.Ready -> when (val placed = place(projectId, file.path, origin)) {
+        is StickerPlacement.Placed -> CatalogStickerPlacement.Placed(placed.media)
+        StickerPlacement.Missing, StickerPlacement.NoSpace -> CatalogStickerPlacement.Failed
+    }
 }
 
 /** How landing a pack sticker ended. */

@@ -1,6 +1,8 @@
 package app.memix.feature.stickers
 
 import androidx.compose.runtime.Immutable
+import app.memix.core.domain.sound.SoundReportReason
+import app.memix.core.domain.sticker.StickerShelfKind
 import app.memix.core.model.catalog.LocalizedText
 import app.memix.core.model.project.MediaOrigin
 import kotlinx.collections.immutable.ImmutableList
@@ -9,16 +11,41 @@ import kotlinx.collections.immutable.persistentListOf
 /** The id of the My stickers tab; a pack's tab is the pack's own id. */
 const val MY_STICKERS_TAB = "mine"
 
-/** One tab of the Stickers sheet: My stickers first (a null [title], which the sheet words itself), then the packs. */
+/** One tab of the Stickers sheet: My stickers first, then the online shelves (its [shelf]), then the packs. Only a pack has a [title]; the sheet words the others itself. */
 @Immutable
-data class StickerTabUi(val id: String, val title: LocalizedText?)
+data class StickerTabUi(val id: String, val title: LocalizedText?, val shelf: StickerShelfKind? = null)
 
 /**
  * One tile of the grid. [key] is stable (a store path, or pack id and sticker id) and names the tile in the callbacks; [path] is the file to draw, or null while a pack
  * sticker isn't on the phone (a plain tile, spec P4-12 → States). [animated] puts "Animated" in its spoken name; with [plays] it moves on the tile, else it wears the play chip.
+ * [title] is the name an online sticker has.
  */
 @Immutable
-data class StickerTileUi(val key: String, val path: String?, val animated: Boolean, val plays: Boolean = false)
+data class StickerTileUi(val key: String, val path: String?, val animated: Boolean, val plays: Boolean = false, val title: String? = null)
+
+/** What an online tab is doing. The tiles found before stay while it searches again. */
+enum class StickerShelfStatus { LOADING, READY, OFFLINE, FAILED }
+
+/** The search of an online tab (L-33). */
+@Immutable
+data class StickerShelfUi(val kind: StickerShelfKind, val query: String = "", val status: StickerShelfStatus = StickerShelfStatus.LOADING)
+
+/** Why Send in the share form did nothing, or what went wrong while sending. */
+enum class StickerShareMessage { NEEDS_NAME, NEEDS_CONSENT, OFFLINE, LIMIT, FAILED }
+
+/** How far the file is that would be sent. */
+enum class StickerShareStatus { MAKING, READY, TOO_BIG, UNREADABLE }
+
+/** The share form that takes the sheet's place (L-33): [tile] is one of My stickers. [messageCount] tells a message shown again from the same one still there. */
+@Immutable
+data class StickerShareUi(
+    val tile: StickerTileUi,
+    val status: StickerShareStatus = StickerShareStatus.MAKING,
+    val agreed: Boolean = false,
+    val sending: Boolean = false,
+    val message: StickerShareMessage? = null,
+    val messageCount: Int = 0,
+)
 
 /** What the import row says while a file is read (spec P4-12 → Add from your files → Wait). */
 enum class StickerImportState {
@@ -51,6 +78,15 @@ sealed interface StickerSheetToast {
 
     /** A file in the grid that can't be read: "touch and hold to delete it". */
     data object FileMissing : StickerSheetToast
+
+    /** A sticker went to the owner's inbox (L-33). */
+    data object Shared : StickerSheetToast
+
+    data object Reported : StickerSheetToast
+
+    data object ReportOffline : StickerSheetToast
+
+    data object ReportFailed : StickerSheetToast
 }
 
 /**
@@ -69,6 +105,12 @@ data class StickerSheetUi(
     val placingKey: String? = null,
     val importState: StickerImportState = StickerImportState.IDLE,
     val toast: StickerSheetToast? = null,
+    /** The search of the selected tab when it is an online one. */
+    val shelf: StickerShelfUi? = null,
+    /** The owner takes stickers from users now: My stickers and the Community tab offer it. */
+    val canShare: Boolean = false,
+    /** The share form, in place of everything else in the sheet. */
+    val share: StickerShareUi? = null,
 ) {
     val isMine: Boolean get() = selectedTabId == MY_STICKERS_TAB
 }
@@ -97,6 +139,32 @@ sealed interface StickerSheetAction {
     data class Delete(val tile: StickerTileUi) : StickerSheetAction
 
     data object UndoDelete : StickerSheetAction
+
+    /** Typed in the search field of an online tab. */
+    data class Search(val query: String) : StickerSheetAction
+
+    /** The end of an online tab's list is near. */
+    data object MoreShown : StickerSheetAction
+
+    /** Try again in an online tab. */
+    data object Retry : StickerSheetAction
+
+    /** A reason picked in the long-press menu of a community sticker. */
+    data class Report(val tile: StickerTileUi, val reason: SoundReportReason) : StickerSheetAction
+
+    /** "Share yours" in the Community tab: picks a file, keeps it in My stickers and opens the share form with it. */
+    data object ShareFromFiles : StickerSheetAction
+
+    /** "Share with everyone" in the long-press menu of one of My stickers. */
+    data class OpenShare(val tile: StickerTileUi) : StickerSheetAction
+
+    /** The form's back arrow, system back or Escape. */
+    data object CloseShare : StickerSheetAction
+
+    data class ShareAgreed(val agreed: Boolean) : StickerSheetAction
+
+    /** Send, with the name as typed and the app's language. */
+    data class SendShare(val name: String, val language: String) : StickerSheetAction
 
     /** Close, scrim, drag down, system back or Escape: nothing changes. */
     data object Dismiss : StickerSheetAction

@@ -32,6 +32,7 @@ import javax.xml.parsers.DocumentBuilderFactory
  *    an argument out ("One sticker") but may not add one; its `other` item must match exactly.
  * 4. In Compose resources (`composeResources/`) a `%%` fails, because Compose prints both characters; write one `%`.
  *    In Android resources (`res/`) a lone `%` fails, because the formatter wants `%%`.
+ * 5. In Compose resources a backslash before a quote (`\'`) fails: Android needs it, Compose prints it.
  *
  * The iOS permission texts (`InfoPlist.strings`, five languages) follow the rules in [InfoPlistStringsCheck].
  *
@@ -88,7 +89,7 @@ abstract class CheckTranslationsTask : DefaultTask() {
         val byFolder = files.groupBy { it.parentFile.name }
         val english = byFolder["values"].orEmpty().flatMap { readEntries(it, problems, root) }.associateBy { it.name }
         if (english.isEmpty()) return
-        english.values.forEach { checkPercent(it, "values", setName, isCompose, problems) }
+        english.values.forEach { checkCharacters(it, "values", setName, isCompose, problems) }
         for (language in LANGUAGES) {
             val folders = FOLDERS.getValue(language).filter { it in byFolder }
             if (folders.isEmpty()) {
@@ -112,7 +113,7 @@ abstract class CheckTranslationsTask : DefaultTask() {
             problems += "$where: '$name' is a ${translation.kind} here and a ${english.kind} in English."
             return
         }
-        checkPercent(translation, "values-$language", where.substringBefore("/values-"), isCompose, problems)
+        checkCharacters(translation, "values-$language", where.substringBefore("/values-"), isCompose, problems)
         for ((slot, englishText) in english.items) {
             val text = translation.items[slot]
             if (text == null) {
@@ -144,10 +145,13 @@ abstract class CheckTranslationsTask : DefaultTask() {
         }
     }
 
-    private fun checkPercent(entry: Entry, folder: String, setName: String, isCompose: Boolean, problems: MutableList<String>) {
+    private fun checkCharacters(entry: Entry, folder: String, setName: String, isCompose: Boolean, problems: MutableList<String>) {
         for ((slot, text) in entry.items) {
             if (isCompose && COMPOSE_UNPOSITIONED.containsMatchIn(text)) {
                 problems += "$setName/$folder/strings.xml: '${entry.name}'${slot.asItem()} has an unpositioned %s or %d. Compose resources fill only %1\$s style arguments."
+            }
+            if (isCompose && ESCAPED_QUOTE.containsMatchIn(text)) {
+                problems += "$setName/$folder/strings.xml: '${entry.name}'${slot.asItem()} has a backslash before a quote. Compose prints it: write the quote alone."
             }
             val bad = if (isCompose) "%%" in text else ANDROID_LONE_PERCENT.containsMatchIn(text.replace("%%", ""))
             if (bad) {
@@ -210,6 +214,7 @@ abstract class CheckTranslationsTask : DefaultTask() {
         val FOLDERS = mapOf("id" to listOf("values-id", "values-in"), "es" to listOf("values-es"), "pt" to listOf("values-pt"), "hi" to listOf("values-hi"))
         val COMPOSE_ARGUMENT = Regex("""%(\d+)\$([sd])""")
         val COMPOSE_UNPOSITIONED = Regex("""%(?!\d+\$)[sd]""")
+        val ESCAPED_QUOTE = Regex("""\\['"]""")
         val ANDROID_ARGUMENT = Regex("""%(\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?([a-zA-Z])""")
         val ANDROID_LONE_PERCENT = Regex("""%(?!(\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?[a-zA-Z])""")
     }

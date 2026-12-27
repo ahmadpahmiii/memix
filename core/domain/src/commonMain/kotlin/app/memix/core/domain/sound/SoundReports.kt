@@ -17,10 +17,10 @@ enum class SoundReportReason(val code: String) {
 }
 
 /** What a report is about; [code] is `reports.item_kind`. */
-enum class ReportedKind(val code: String) { SOUND("sound"), TEMPLATE("template") }
+enum class ReportedKind(val code: String) { SOUND("sound"), TEMPLATE("template"), STICKER("sticker_pack") }
 
 /**
- * One report of a library sound or a template (L-27), ready to send. [note] is already limited by [limitReportNote]. It holds nothing about
+ * One report of a library sound, a template (L-27) or a community sticker (L-33), ready to send. [note] is already limited by [limitReportNote]. It holds nothing about
  * the person or the phone: the table has no column for it.
  */
 class SoundReport(val kind: ReportedKind, val itemId: String, val reason: SoundReportReason, val note: String) {
@@ -29,12 +29,12 @@ class SoundReport(val kind: ReportedKind, val itemId: String, val reason: SoundR
 }
 
 /**
- * Reports of library sounds and templates. Implemented in :core:data (Supabase for the report, SQLDelight for the phone's memory of it).
+ * Reports of library sounds, templates and stickers. Implemented in :core:data (Supabase for the report, SQLDelight for the phone's memory of it).
  *
  * Nothing is queued: a report that can't be sent is returned as a failure and the screen offers to send it again.
  */
 interface SoundReports {
-    /** The ids of every sound and template this phone has reported successfully. Answers from the phone at once; safe on the main thread. */
+    /** The ids of every sound, template and sticker this phone has reported successfully. Answers from the phone at once; safe on the main thread. */
     fun observeReportedIds(): Flow<Set<String>>
 
     /**

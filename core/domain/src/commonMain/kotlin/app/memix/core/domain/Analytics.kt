@@ -170,6 +170,18 @@ sealed interface AnalyticsEvent {
         override val params = mapOf("editor" to editor.eventValue)
     }
 
+    /** The server took a sticker the user shared with everyone (L-33): its file type, never its name or anything from it. */
+    data class StickerSubmitted(val format: String) : AnalyticsEvent {
+        override val name = "sticker_submit"
+        override val params = mapOf("format" to format)
+    }
+
+    /** A report of a community sticker reached the server (L-33). */
+    data class StickerReported(val stickerId: String, val reason: SoundReportReason) : AnalyticsEvent {
+        override val name = "sticker_report"
+        override val params = mapOf("sticker_id" to stickerId, "reason" to reason.code)
+    }
+
     /** A report of a template reached the server (L-27). */
     data class TemplateReported(val templateId: String, val reason: SoundReportReason) : AnalyticsEvent {
         override val name = "template_report"

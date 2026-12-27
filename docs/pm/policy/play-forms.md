@@ -33,7 +33,7 @@ PM draft, 16 Dec 2026, for the owner to enter in Play Console (P6-05b). Sources:
 | Financial info | No | No | | | | | No purchases |
 | Health and fitness | No | No | | | | | |
 | Messages (emails, SMS, other in-app messages) | No | No | | | | | Judgment: a sound report is not a message to another user; declared as user-generated content below |
-| **Photos and videos: Photos** | **Yes** (L-22) | No (judgment: the user shows it to others by their own action) | Catalog database: the small square picture of a sound the user shares with the community, only when they picked a photo; the picture of a photo meme the user shares as a template (L-27) | App functionality | **Yes** | No | Policy §2.1 "Sharing a sound" |
+| **Photos and videos: Photos** | **Yes** (L-22) | No (judgment: the user shows it to others by their own action) | Catalog database: the small square picture of a sound the user shares with the community, only when they picked a photo; the picture of a photo meme the user shares as a template (L-27); a sticker the user shares (L-33) | App functionality | **Yes** | No | Policy §2.1 "Sharing a sound" |
 | Photos and videos: Videos | **No** | **No** | | | | | Edited, exported and segmented on the phone (§3.2, §2.9); exports go to the user's gallery by the user's action, not to us |
 | **Audio: voice or sound recordings, other audio** | **Yes** (L-22) | No (judgment, as above) | Catalog database: a sound the user shares with the community | App functionality | **Yes** | No | Policy §2.1. Every other voiceover and imported sound stays on the phone (§3.2) |
 | Audio: music | No | No | | | | | The sharing statement refuses songs |
@@ -71,7 +71,7 @@ Category: **Entertainment** (judgment; the other close fit is "Photo and video" 
 | Controlled substances (drugs, alcohol, tobacco) | No (owner to confirm against the content) | |
 | Gambling, simulated gambling | No | No gambling, no loot boxes, no purchases |
 | Fear, horror | No | |
-| User-generated content shared with other users **in the app** | **Yes** once Community is switched on (L-22) | Users can offer a sound with a name and a picture, or a meme as a template (L-27); the owner approves each one before anyone sees it. No profiles, comments or messages. Owner flag F9 |
+| User-generated content shared with other users **in the app** | **Yes** once Community is switched on (L-22) | Users can offer a sound with a name and a picture, a sticker (L-33), or a meme as a template (L-27); the owner approves each one before anyone sees it. No profiles, comments or messages. Owner flag F9 |
 | Users can interact or communicate with each other | **No** | No chat, comments or profiles; a sound report goes only to the team |
 | Shares the user's location with other users | No | |
 | Digital purchases | No | Ads only |
@@ -159,5 +159,6 @@ Expected result: with strong swearing answered "Yes", probably a mature rating i
 - *What Memix has:* the sharing statement with a switch before every send, approval of every sound before it shows, Report on every sound with a 72-hour target, and one switch that hides the whole tab. The rules are on the support page ("How do I share a sound with other people?").
 - *The open risk: there is no Block button.* Senders are anonymous, can't contact anyone, and nothing of theirs shows without approval, so there is nobody a user could block. A reviewer may still ask for one. If that happens, the smallest answer is "Hide this sound" next to Report; until then the tab can be switched off.
 - *What is left for the owner:* add the sharing statement to the legal check (decision 2); submit the content-rating and Data safety forms again **before** `sound_community` is switched on; listen to every sound.
-- *Templates (L-27, same day):* everything above goes for them too: statement and switch, approval, Report on every template, their own two switches (`template_photo_community`, `template_video_community`). Send the forms once for both.
+- *Templates (L-27, same day):* everything above goes for them too: statement and switch, approval, Report on every template, their own two switches (`template_photo_community`, `template_video_community`). Send the forms once for all.
+- *Stickers (L-33, same day):* the same again: statement and switch, approval, Report on every sticker (touch and hold), their own switch (`sticker_community`).
 - *Easy way back:* leave the categories off. The app then shows no trace of the feature and the old answers are true again.

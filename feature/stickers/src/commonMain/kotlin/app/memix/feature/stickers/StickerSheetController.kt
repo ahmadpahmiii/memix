@@ -1,7 +1,10 @@
 package app.memix.feature.stickers
 
 import app.memix.core.domain.AnalyticsEvent
+import app.memix.core.domain.AppError
 import app.memix.core.domain.EditorTool
+import app.memix.core.domain.Outcome
+import app.memix.core.domain.sound.SoundReportReason
 import app.memix.core.domain.sticker.CatalogStickerFile
 import app.memix.core.domain.sticker.CatalogStickerPack
 import app.memix.core.domain.sticker.CatalogStickerPlacement
@@ -10,6 +13,7 @@ import app.memix.core.domain.sticker.StickerImport
 import app.memix.core.domain.sticker.StickerImportFailure
 import app.memix.core.domain.sticker.StickerPlacement
 import app.memix.core.domain.sticker.StickerSheetUseCases
+import app.memix.core.domain.sticker.StickerShelfKind
 import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.ProjectType
@@ -40,15 +44,24 @@ interface StickerSheetHost {
 
 /**
  * The Stickers sheet of both editors (spec docs/ux/specs/P4-12-stickers-in-video.md): the lists (My stickers, the packs), the tiles' pictures, landing a sticker, Add from
- * your files and Delete with Undo. A sticker's file is copied into the project's folder before the one step that puts it in the project, so a failure leaves the sheet open
- * and writes nothing.
+ * your files, Delete with Undo, the online tabs ([StickerShelfBrowser]) and the share form ([StickerShareForm]). A sticker's file is copied into the project's folder
+ * before the one step that puts it in the project, so a failure leaves the sheet open and writes nothing.
  */
 class StickerSheetController(private val host: StickerSheetHost, private val projectId: String, private val use: StickerSheetUseCases) {
     private var mine: List<MySticker> = emptyList()
     private var packs: List<CatalogStickerPack> = emptyList()
 
-    // Where the pack stickers shown so far are on the phone, by tile key.
+    // Where the pack and online stickers shown so far are on the phone, by tile key, and the keys being fetched.
     private val files = HashMap<String, String>()
+    private val fetching = HashSet<String>()
+
+    private var openShelves: List<StickerShelfKind> = emptyList()
+    private val browsers = HashMap<StickerShelfKind, StickerShelfBrowser>()
+    private var shelfWatch: Job? = null
+    private val shareForm = StickerShareForm(host, use.share)
+
+    // The next picked file goes to the share form, not into the project.
+    private var isPickingToShare = false
 
     // The tab last used in this visit (spec → Entry and exit).
     private var lastTabId: String? = null
@@ -67,6 +80,13 @@ class StickerSheetController(private val host: StickerSheetHost, private val pro
             load()
             afterLoad()
         }
+        // Remembered shelves are there with the first lists; a tab the server has just switched on or off comes or goes a moment later.
+        shelfWatch = host.scope.launch {
+            use.shelves.observeOpen().collect { open ->
+                openShelves = open
+                host.sheet?.takeIf { it.loaded }?.let { showTabs(it) }
+            }
+        }
     }
 
     /** Closes the sheet; a delete still waiting for its Undo becomes final. */
@@ -75,6 +95,9 @@ class StickerSheetController(private val host: StickerSheetHost, private val pro
         finishPendingDelete()
         working?.cancel()
         working = null
+        shelfWatch?.cancel()
+        shareForm.close()
+        browsers.values.forEach { it.stop() }
         host.sheet = null
     }
 
@@ -83,11 +106,23 @@ class StickerSheetController(private val host: StickerSheetHost, private val pro
             is StickerSheetAction.SelectTab -> selectTab(action.tabId)
             is StickerSheetAction.TileShown -> loadPicture(action.tile)
             is StickerSheetAction.Pick -> pick(action.tile)
-            StickerSheetAction.Import -> if (host.sheet?.importState == StickerImportState.IDLE) host.openFilePicker()
+            StickerSheetAction.Import -> pickFile(toShare = false)
             is StickerSheetAction.FilePicked -> filePicked(action.origin)
             StickerSheetAction.PickerUnavailable -> showToast(StickerSheetToast.Unreadable)
             is StickerSheetAction.Delete -> delete(action.tile)
             StickerSheetAction.UndoDelete -> undoDelete()
+            is StickerSheetAction.Search -> browser()?.search(action.query)
+            StickerSheetAction.MoreShown -> browser()?.more()
+            StickerSheetAction.Retry -> browser()?.retry()
+            is StickerSheetAction.Report -> report(action.tile, action.reason)
+            StickerSheetAction.ShareFromFiles -> pickFile(toShare = true)
+            is StickerSheetAction.OpenShare -> {
+                finishPendingDelete()
+                shareForm.open(action.tile)
+            }
+            StickerSheetAction.CloseShare -> shareForm.close()
+            is StickerSheetAction.ShareAgreed -> shareForm.agree(action.agreed)
+            is StickerSheetAction.SendShare -> shareForm.send(action.name, action.language)
             StickerSheetAction.Dismiss -> {
                 close()
                 host.dismissed()
@@ -117,26 +152,51 @@ class StickerSheetController(private val host: StickerSheetHost, private val pro
     private suspend fun load() {
         mine = use.listMine()
         packs = use.listPacks()
-        val sheet = host.sheet ?: return
-        val tabs = (listOf(StickerTabUi(MY_STICKERS_TAB, null)) + packs.map { StickerTabUi(it.id, it.title) }).toImmutableList()
-        val wanted = lastTabId?.takeIf { id -> tabs.any { it.id == id } } ?: if (mine.isNotEmpty() || packs.isEmpty()) MY_STICKERS_TAB else packs.first().id
-        show(sheet.copy(tabs = tabs, selectedTabId = wanted, loaded = true))
+        val first = lastTabId ?: if (mine.isNotEmpty() || packs.isEmpty()) MY_STICKERS_TAB else packs.first().id
+        host.sheet?.let { showTabs(it.copy(selectedTabId = first, loaded = true)) }
     }
 
-    // The sheet with the tiles and the credit line of its selected tab.
+    private fun showTabs(sheet: StickerSheetUi) {
+        val shelves = openShelves.map { StickerTabUi(it.code, null, it) }
+        val tabs = (listOf(StickerTabUi(MY_STICKERS_TAB, null)) + shelves + packs.map { StickerTabUi(it.id, it.title) }).toImmutableList()
+        val selected = sheet.selectedTabId.takeIf { id -> tabs.any { it.id == id } } ?: MY_STICKERS_TAB
+        show(sheet.copy(tabs = tabs, selectedTabId = selected, canShare = StickerShelfKind.COMMUNITY in openShelves))
+    }
+
+    // The sheet with the tiles, the credit line and the search of its selected tab.
     private fun show(sheet: StickerSheetUi) {
         val pack = packs.firstOrNull { it.id == sheet.selectedTabId }
-        val tiles = pack?.stickers?.map { sticker -> tileOf("${pack.id}/${sticker.id}", sticker.animated) } ?: mine.map { StickerTileUi(it.path, it.path, it.animated) }
-        host.sheet = sheet.copy(tiles = tiles.toImmutableList(), credit = pack?.credit)
+        val browser = sheet.tabs.firstOrNull { it.id == sheet.selectedTabId }?.shelf?.let(::browserOf)
+        browser?.start()
+        val tiles = when {
+            pack != null -> pack.stickers.map { tileOf("${pack.id}/${it.id}", it.animated) }
+            browser != null -> browser.found.map { tileOf(browser.keyOf(it), it.animated).copy(title = it.title) }
+            else -> mine.map { StickerTileUi(it.path, it.path, it.animated) }
+        }
+        host.sheet = sheet.copy(tiles = tiles.toImmutableList(), credit = pack?.credit, shelf = browser?.ui)
     }
 
     private fun tileOf(key: String, animated: Boolean) = StickerTileUi(key, files[key], animated, plays = animated)
 
+    private fun browserOf(kind: StickerShelfKind) = browsers.getOrPut(kind) {
+        StickerShelfBrowser(host.scope, use.shelves, kind) { host.sheet?.takeIf { it.selectedTabId == kind.code }?.let(::show) }
+    }
+
+    // The browser of the selected tab, or null when that isn't an online one.
+    private fun browser(): StickerShelfBrowser? = host.sheet?.shelf?.let { browserOf(it.kind) }
+
     // A tile came into view: its picture is put on the phone (spec → Catalog tiles and the phone). One that can't be had stays a plain tile, and a tap on it says why.
     private fun loadPicture(tile: StickerTileUi) {
         if (tile.path != null || tile.key in files) return
+        val online = browser()?.stickerOf(tile.key)
+        if (!fetching.add(tile.key)) return
         host.scope.launch {
-            val file = use.catalogFile(tile.key.substringBefore('/'), tile.key.substringAfter('/')) as? CatalogStickerFile.Ready ?: return@launch
+            val file = try {
+                if (online != null) use.shelves.preview(online) else use.catalogFile(tile.key.substringBefore('/'), tile.key.substringAfter('/'))
+            } finally {
+                fetching -= tile.key
+            }
+            if (file !is CatalogStickerFile.Ready) return@launch
             files[tile.key] = file.path
             val sheet = host.sheet ?: return@launch
             host.sheet = sheet.copy(tiles = sheet.tiles.map { if (it.key == tile.key) it.copy(path = file.path) else it }.toImmutableList())
@@ -147,7 +207,13 @@ class StickerSheetController(private val host: StickerSheetHost, private val pro
         val sheet = host.sheet ?: return
         if (sheet.placingKey != null) return
         host.sheet = sheet.copy(placingKey = tile.key, toast = null)
-        working = host.scope.launch { if (sheet.isMine) placeMine(tile) else placeFromPack(tile) }
+        working = host.scope.launch {
+            when {
+                sheet.isMine -> placeMine(tile)
+                sheet.shelf != null -> placeFromShelf(tile)
+                else -> placeFromPack(tile)
+            }
+        }
     }
 
     private suspend fun placeMine(tile: StickerTileUi) {
@@ -161,20 +227,50 @@ class StickerSheetController(private val host: StickerSheetHost, private val pro
 
     private suspend fun placeFromPack(tile: StickerTileUi) {
         val packId = tile.key.substringBefore('/')
-        when (val placed = use.placeCatalog(projectId, packId, tile.key.substringAfter('/'))) {
-            is CatalogStickerPlacement.Placed -> land(placed.media, source = "pack", packId)
-            CatalogStickerPlacement.Offline -> showToast(StickerSheetToast.Offline)
-            CatalogStickerPlacement.Failed -> showToast(StickerSheetToast.AddFailed)
+        landOrSay(use.placeCatalog(projectId, packId, tile.key.substringAfter('/')), source = "pack", packId)
+    }
+
+    private suspend fun placeFromShelf(tile: StickerTileUi) {
+        val shelf = browser() ?: return
+        val sticker = shelf.stickerOf(tile.key) ?: return showToast(StickerSheetToast.AddFailed)
+        landOrSay(use.shelves.place(projectId, shelf.kind, sticker), source = shelf.kind.code)
+    }
+
+    private fun landOrSay(placed: CatalogStickerPlacement, source: String, packId: String? = null) = when (placed) {
+        is CatalogStickerPlacement.Placed -> land(placed.media, source, packId)
+        CatalogStickerPlacement.Offline -> showToast(StickerSheetToast.Offline)
+        CatalogStickerPlacement.Failed -> showToast(StickerSheetToast.AddFailed)
+    }
+
+    private fun report(tile: StickerTileUi, reason: SoundReportReason) {
+        val shelf = browser() ?: return
+        val sticker = shelf.stickerOf(tile.key) ?: return
+        host.scope.launch {
+            when (val outcome = use.report(sticker.id, reason)) {
+                is Outcome.Success -> {
+                    shelf.remove(sticker)
+                    showToast(StickerSheetToast.Reported)
+                }
+                is Outcome.Failure -> showToast(if (outcome.error is AppError.Offline) StickerSheetToast.ReportOffline else StickerSheetToast.ReportFailed)
+            }
         }
     }
 
-    // The system picker ended: nothing picked leaves the sheet as it was; a file is read, kept in My stickers and landed at once (spec → Add from your files).
-    private fun filePicked(origin: MediaOrigin?) {
-        if (origin == null || host.sheet == null) return
-        working = host.scope.launch { importAndLand(origin) }
+    private fun pickFile(toShare: Boolean) {
+        if (host.sheet?.importState != StickerImportState.IDLE) return
+        isPickingToShare = toShare
+        host.openFilePicker()
     }
 
-    private suspend fun importAndLand(origin: MediaOrigin) {
+    // The system picker ended: nothing picked leaves the sheet as it was; a file is read, kept in My stickers and landed at once (spec → Add from your files), or opened in
+    // the share form.
+    private fun filePicked(origin: MediaOrigin?) {
+        if (origin == null || host.sheet == null) return
+        val toShare = isPickingToShare
+        working = host.scope.launch { importFile(origin, toShare) }
+    }
+
+    private suspend fun importFile(origin: MediaOrigin, toShare: Boolean) {
         // Under 300 ms nothing shows; after that the row looks pressed, and for a big file it says "Adding…" (spec → Add from your files → Wait).
         val pressedLook = host.scope.launch {
             delay(WORKING_LOOK_DELAY_MS)
@@ -188,11 +284,17 @@ class StickerSheetController(private val host: StickerSheetHost, private val pro
         }
         when (result) {
             is StickerImport.Failed -> showToast(toastOf(result.failure))
-            is StickerImport.Added -> when (val placed = use.place(projectId, result.storePath)) {
+            is StickerImport.Added -> if (toShare) shareImported(result.storePath) else when (val placed = use.place(projectId, result.storePath)) {
                 is StickerPlacement.Placed -> land(placed.media, source = "file")
                 StickerPlacement.Missing, StickerPlacement.NoSpace -> showToast(StickerSheetToast.AddFailed)
             }
         }
+    }
+
+    private suspend fun shareImported(path: String) {
+        mine = use.listMine()
+        val added = mine.firstOrNull { it.path == path } ?: return showToast(StickerSheetToast.AddFailed)
+        shareForm.open(StickerTileUi(path, path, added.animated))
     }
 
     // The host closes the sheet while this runs inside [working]: it must not be cancelled halfway.

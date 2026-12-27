@@ -5,8 +5,11 @@ import app.memix.core.domain.Logger
 import app.memix.core.domain.community.COMMUNITY_TERMS_VERSION
 import app.memix.core.domain.community.CommunitySounds
 import app.memix.core.domain.community.CommunityShareResult
+import app.memix.core.domain.community.CommunityStickers
 import app.memix.core.domain.community.CommunityTemplates
+import app.memix.core.domain.community.STICKER_TERMS_VERSION
 import app.memix.core.domain.community.SoundToShare
+import app.memix.core.domain.community.StickerToShare
 import app.memix.core.domain.community.TEMPLATE_TERMS_VERSION
 import app.memix.core.domain.community.TemplateToShare
 import app.memix.core.model.template.TemplateSpec
@@ -24,10 +27,10 @@ import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 
 /**
- * Sends a sound (L-22) or a template (L-27) to the Edge Function `submit-sound` or `submit-template`, which checks it and puts it in the owner's
+ * Sends a sound (L-22), a template (L-27) or a sticker (L-33) to the Edge Function `submit-sound`, `submit-template` or `submit-sticker`, which checks it and puts it in the owner's
  * private inbox. The publishable key can only knock there: it can't read, list or write the inbox. Nothing about the person or the phone is sent.
  */
-internal class KtorCommunityInbox(private val config: Lazy<SupabaseConfig>, private val logger: Logger) : CommunitySounds, CommunityTemplates {
+internal class KtorCommunityInbox(private val config: Lazy<SupabaseConfig>, private val logger: Logger) : CommunitySounds, CommunityTemplates, CommunityStickers {
     private val http by lazy {
         HttpClient {
             install(HttpTimeout) {
@@ -53,6 +56,13 @@ internal class KtorCommunityInbox(private val config: Lazy<SupabaseConfig>, priv
         append("preset", presetJson.encodeToString(TemplateSpec.serializer(), template.spec))
         append("poster", template.posterJpeg, fileHeaders("image/jpeg", "poster.jpg"))
         template.pictureJpeg?.let { append("picture", it, fileHeaders("image/jpeg", "picture.jpg")) }
+    }
+
+    override suspend fun send(sticker: StickerToShare, title: String, language: String): CommunityShareResult = submit("submit-sticker") {
+        append("title", title)
+        append("language", language)
+        append("terms", STICKER_TERMS_VERSION.toString())
+        append("sticker", sticker.bytes, fileHeaders(sticker.format.mimeType, "sticker.${sticker.format.extension}"))
     }
 
     private suspend fun submit(function: String, fields: FormBuilder.() -> Unit): CommunityShareResult {
@@ -89,7 +99,7 @@ internal class KtorCommunityInbox(private val config: Lazy<SupabaseConfig>, priv
         const val TAG = "CommunityInbox"
         const val CONNECT_TIMEOUT_MILLIS = 8_000L
 
-        /** At most 1.7 MB goes up; a slow phone connection needs a while. */
-        const val REQUEST_TIMEOUT_MILLIS = 60_000L
+        /** At most 3 MB goes up; a slow phone connection needs a while. */
+        const val REQUEST_TIMEOUT_MILLIS = 120_000L
     }
 }

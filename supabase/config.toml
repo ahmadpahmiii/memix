@@ -6,3 +6,6 @@ verify_jwt = false
 
 [functions.submit-template]
 verify_jwt = false
+
+[functions.submit-sticker]
+verify_jwt = false

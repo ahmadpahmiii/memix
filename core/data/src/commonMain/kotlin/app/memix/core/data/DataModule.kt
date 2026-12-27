@@ -29,6 +29,8 @@ import app.memix.core.data.template.SupabaseTemplateCatalogRemote
 import app.memix.core.data.template.TemplateCatalogRemote
 import app.memix.core.data.template.TemplateFixtures
 import app.memix.core.data.sound.KtorSoundFileSource
+import app.memix.core.data.sticker.CommunityStickerShelf
+import app.memix.core.data.sticker.FileStickerDownloads
 import app.memix.core.data.stickerpack.FileStickerPackRepository
 import app.memix.core.data.settings.SettingsPhotoExportPreferences
 import app.memix.core.data.settings.SettingsQualityTipPreferences
@@ -41,6 +43,7 @@ import app.memix.core.domain.image.ImportedLooks
 import app.memix.core.domain.AppConfig
 import app.memix.core.domain.catalog.SoundCatalogRepository
 import app.memix.core.domain.community.CommunitySounds
+import app.memix.core.domain.community.CommunityStickers
 import app.memix.core.domain.credits.CreditsRepository
 import app.memix.core.domain.mysound.MySoundsRepository
 import app.memix.core.domain.ads.InterstitialHistory
@@ -53,6 +56,8 @@ import app.memix.core.domain.project.ProjectRepository
 import app.memix.core.domain.sound.SoundCollectionsRepository
 import app.memix.core.domain.sound.SoundDownloads
 import app.memix.core.domain.sound.SoundReports
+import app.memix.core.domain.sticker.BrowseStickerShelvesUseCase
+import app.memix.core.domain.sticker.StickerDownloads
 import app.memix.core.domain.stickerpack.StickerPackRepository
 import app.memix.core.domain.template.TemplateAssets
 import app.memix.core.domain.template.TemplateRepository
@@ -159,11 +164,17 @@ val dataModule = module {
             logger = get(),
         )
     }
-    // Sounds (L-22) and templates (L-27) people share with everyone, sent to the owner's inbox.
+    // Sounds (L-22), templates (L-27) and stickers (L-33) people share with everyone, sent to the owner's inbox.
     single {
         val appConfig = get<AppConfig>()
         KtorCommunityInbox(lazy { SupabaseConfig(appConfig.supabaseUrl, appConfig.supabasePublishableKey) }, logger = get())
-    } binds arrayOf(CommunitySounds::class, CommunityTemplates::class)
+    } binds arrayOf(CommunitySounds::class, CommunityTemplates::class, CommunityStickers::class)
+    // The online tabs of the Stickers sheet (L-33), in their order, and the files they show.
+    single<StickerDownloads> { FileStickerDownloads(KtorSoundFileSource(), get(), get(), Dispatchers.IO) }
+    single {
+        val shelves = listOf(CommunityStickerShelf(get(), get(), get(), get(), Dispatchers.IO))
+        BrowseStickerShelvesUseCase(shelves, get(), get(), get())
+    }
     single<SoundCollectionsRepository> {
         SqlDelightSoundCollectionsRepository(database = lazy { get<MemixDatabase>() }, clock = get(), ioDispatcher = Dispatchers.IO, logger = get())
     }

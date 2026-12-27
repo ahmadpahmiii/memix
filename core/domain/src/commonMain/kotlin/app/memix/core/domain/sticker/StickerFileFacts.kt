@@ -39,6 +39,16 @@ class StickerFileFacts(
         fun webpHeaderSaysAnimated(head: ByteArray): Boolean =
             WebpHeader.matches(head) && head.startsWith("VP8X", at = 12) && head.size > 20 && head.u8(20) and 0x02 != 0
 
+        /**
+         * The animation in [bytes] without what a GIF or WebP can say besides its pictures (comments, EXIF, XMP: the place, the phone, a name), for a file that leaves
+         * the phone (L-33). Null when it isn't a whole GIF or WebP. The pictures themselves are not touched.
+         */
+        fun picturesOnly(bytes: ByteArray): ByteArray? = when {
+            GifHeader.matches(bytes) -> GifHeader.picturesOnly(bytes)
+            WebpHeader.matches(bytes) -> WebpHeader.picturesOnly(bytes)
+            else -> null
+        }
+
         /** The facts of the file whose bytes are [bytes], or null when it isn't a readable GIF, WebP or PNG (a damaged or cut-short file). */
         fun read(bytes: ByteArray): StickerFileFacts? = when {
             GifHeader.matches(bytes) -> GifHeader.read(bytes)
@@ -62,6 +72,17 @@ private fun ByteArray.u32be(at: Int): Long = (u8(at).toLong() shl 24) or (u8(at 
 private fun ByteArray.startsWith(text: String, at: Int = 0): Boolean {
     if (size < at + text.length) return false
     return text.indices.all { this[at + it].toInt() == text[it].code }
+}
+
+/** These parts of the array, one after the other. */
+private fun ByteArray.joined(parts: List<IntRange>): ByteArray {
+    val out = ByteArray(parts.sumOf { it.last - it.first + 1 })
+    var at = 0
+    for (part in parts) {
+        copyInto(out, at, part.first, part.last + 1)
+        at += part.last - part.first + 1
+    }
+    return out
 }
 
 private const val MICROS_PER_CENTISECOND = 10_000L
@@ -102,6 +123,33 @@ private object GifHeader {
         return null
     }
 
+    /** Keeps the header, the pictures, their timing and the loop count; drops comments, plain text and every other application's block. */
+    fun picturesOnly(bytes: ByteArray): ByteArray? {
+        if (bytes.size < SCREEN_END) return null
+        var at = SCREEN_END + colorTableBytes(bytes.u8(10))
+        val kept = arrayListOf(0 until at)
+        while (at < bytes.size) {
+            val start = at
+            val keep = when (bytes.u8(at)) {
+                TRAILER -> return bytes.joined(kept + listOf(at..at))
+                EXTENSION -> {
+                    if (at + 1 >= bytes.size) return null
+                    at = skipSubBlocks(bytes, at + 2) ?: return null
+                    val label = bytes.u8(start + 1)
+                    label == GRAPHIC_CONTROL || (label == APPLICATION && LOOP_COUNTS.any { bytes.startsWith(it, start + 3) })
+                }
+                IMAGE -> {
+                    if (at + IMAGE_HEADER_END > bytes.size) return null
+                    at = skipSubBlocks(bytes, at + IMAGE_HEADER_END + colorTableBytes(bytes.u8(at + IMAGE_HEADER_END - 1)) + 1) ?: return null
+                    true
+                }
+                else -> return null
+            }
+            if (keep) kept += start until at
+        }
+        return null
+    }
+
     private fun facts(width: Int, height: Int, delays: List<Long>): StickerFileFacts? =
         if (delays.isEmpty()) null else StickerFileFacts(StickerFormat.GIF, PixelSize(width, height), if (delays.size > 1) delays else emptyList())
 
@@ -124,6 +172,8 @@ private object GifHeader {
     private const val EXTENSION = 0x21
     private const val IMAGE = 0x2C
     private const val GRAPHIC_CONTROL = 0xF9
+    private const val APPLICATION = 0xFF
+    private val LOOP_COUNTS = listOf("NETSCAPE2.0", "ANIMEXTS1.0")
 }
 
 // The WebP container: "RIFF" size "WEBP", then chunks of fourcc + little-endian size (+ a pad byte when odd). An animation has a VP8X chunk with the animation flag, then one ANMF per frame.
@@ -155,6 +205,28 @@ private object WebpHeader {
         return StickerFileFacts(StickerFormat.WEBP, size, if (animated && delays.size > 1) delays else emptyList())
     }
 
+    /** Keeps the chunks that are pictures and their timing; the header then no longer promises a color profile, EXIF or XMP. */
+    fun picturesOnly(bytes: ByteArray): ByteArray? {
+        var at = FIRST_CHUNK
+        val kept = arrayListOf(0 until FIRST_CHUNK)
+        while (at + CHUNK_HEADER <= bytes.size) {
+            val size = bytes.u32le(at + 4)
+            if (at + CHUNK_HEADER + size > bytes.size) return null
+            // The pad byte of an odd last chunk can be missing.
+            val end = minOf(at + CHUNK_HEADER + size + (size and 1L), bytes.size.toLong()).toInt()
+            if (PICTURE_CHUNKS.any { bytes.startsWith(it, at) }) kept += at until end
+            at = end
+        }
+        val out = bytes.joined(kept)
+        val riffSize = out.size - CHUNK_HEADER
+        for (index in 0 until 4) out[4 + index] = (riffSize shr (8 * index)).toByte()
+        if (out.startsWith("VP8X", FIRST_CHUNK) && out.size > FIRST_CHUNK + CHUNK_HEADER) {
+            val flags = FIRST_CHUNK + CHUNK_HEADER
+            out[flags] = (out.u8(flags) and PICTURE_FLAGS).toByte()
+        }
+        return out
+    }
+
     // A lossy frame: a 3-byte tag, the start code 9D 01 2A, then 14-bit width and height.
     private fun vp8Size(bytes: ByteArray, body: Int): PixelSize? {
         if (bytes.u8(body + 3) != 0x9D || bytes.u8(body + 4) != 0x01 || bytes.u8(body + 5) != 0x2A) return null
@@ -173,6 +245,8 @@ private object WebpHeader {
     private const val VP8X_BODY = 10
     private const val ANMF_HEADER = 16
     private const val ANIMATION_FLAG = 0x02
+    private const val PICTURE_FLAGS = 0x12 // animation and transparency
+    private val PICTURE_CHUNKS = listOf("VP8X", "VP8 ", "VP8L", "ALPH", "ANIM", "ANMF")
 }
 
 // PNG: the 8-byte signature, then the IHDR chunk whose first two fields are the width and height (big endian).

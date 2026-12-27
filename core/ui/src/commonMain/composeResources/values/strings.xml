@@ -169,7 +169,7 @@
     <string name="crop_edge_bottom">Bottom</string>
     <string name="crop_edge_more_a11y">Trim more from %1$s</string>
     <string name="crop_edge_less_a11y">Trim less from %1$s</string>
-    <string name="explain_crop_min">The crop can\'t get smaller than this.</string>
+    <string name="explain_crop_min">The crop can't get smaller than this.</string>
     <string name="edit_crop">Crop</string>
     <string name="edit_photo_reset">Reset</string>
     <string name="edit_filter">Filter</string>

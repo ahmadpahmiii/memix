@@ -400,7 +400,7 @@
     <string name="edit_effect_add">Add effect</string>
     <string name="edit_effect_move">Move effect</string>
     <string name="edit_effect_delete">Delete effect</string>
-    <string name="explain_effect_flash">Flashes can\'t come faster than three a second. Move one first.</string>
+    <string name="explain_effect_flash">Flashes can't come faster than three a second. Move one first.</string>
     <string name="tool_transition">Transition</string>
     <string name="tool_transition_click">Change how this clip leads into the next</string>
     <string name="transition_none">None</string>
@@ -599,7 +599,7 @@
     <string name="cutout_view_note">Showing this clip only</string>
     <string name="cutout_video_privacy">Works on people. Runs on your phone; your video is never uploaded.</string>
     <string name="cutout_video_main_hint">The background is gone. Put a video behind it, or pick a color in Canvas.</string>
-    <string name="cutout_video_none_title">We couldn\'t find a person in this clip</string>
+    <string name="cutout_video_none_title">We couldn't find a person in this clip</string>
     <string name="cutout_video_none_body">Background removal in video works on people. Photos can cut out pets and objects.</string>
     <string name="cutout_video_memory_title">This clip is too big to cut out right now</string>
     <string name="cutout_video_memory_body">Close other apps, or trim the clip.</string>
@@ -648,7 +648,7 @@
     <string name="explain_beat_none_prev">No beat marker before this.</string>
     <string name="explain_beat_none_next">No beat marker after this.</string>
     <string name="explain_beat_remove_none">Select a marker first, or move the playhead onto one.</string>
-    <string name="explain_beat_max">That\'s the most beat markers (%1$d). Remove some first.</string>
+    <string name="explain_beat_max">That's the most beat markers (%1$d). Remove some first.</string>
     <string name="a11y_beat_add_here">Add beat marker here</string>
     <string name="edit_beat_markers">Beat markers</string>
     <string name="edit_beat_remove">Remove beat marker</string>

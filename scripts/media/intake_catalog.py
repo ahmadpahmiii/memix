@@ -26,7 +26,7 @@ Sticker pack item: {"type":"sticker_pack", "slug", "title", "category_id" (or nu
   "stickers": ["files/a.png", "files/b.gif", ...] (this order is the sticker order), + license fields, "added_by", "revision"}.
 License fields on every item: source_url, license_type, license_proof, credit. All four are required (the ticket's rule, stricter
 than the database, where credit is only required for CC-BY), and all four are listed in the review table.
-Community templates (L-27) are written into a folder by community_templates.py pull: "licensed" by the statement their sender agreed to, with
+Community templates (L-27) and stickers (L-33) are written into a folder by community_templates.py pull and community_stickers.py pull: "licensed" by the statement their sender agreed to, with
 no credit and no preview video. Look at each as its docstring says, then check, approve and load as any other item.
 
 Rules
@@ -114,7 +114,8 @@ HEX_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
 BANNED_HOSTS = re.compile(r"^https?://([a-z0-9-]+\.)*(youtube\.com|youtu\.be|youtube-nocookie\.com)(/|$)", re.I)
 TEMPLATE_CATEGORY = {"video": re.compile(r"^template_video_[a-z0-9_]+$"), "photo": re.compile(r"^template_photo_[a-z0-9_]+$")}
 STICKER_CATEGORY = re.compile(r"^sticker_[a-z0-9_]+$")
-COMMUNITY_CATEGORIES = ("template_photo_community", "template_video_community")  # L-27; their items come from community_templates.py
+# L-27, L-33: their items come from community_templates.py and community_stickers.py
+COMMUNITY_CATEGORIES = ("template_photo_community", "template_video_community", "sticker_community")
 
 # Later content rules (L-05, not approved): each hook is called as hook(item, files) and returns a list of problem strings.
 # `files` maps a file role ("poster", "preview", "asset", "sticker", "cover") to the list of Paths of that item.
@@ -268,7 +269,7 @@ def license_problems(item):
     community = item.get("category_id") in COMMUNITY_CATEGORIES
     if community or str(source_url).startswith("community:"):
         if not (community and license_type == "licensed" and re.fullmatch(r"community:[0-9a-f-]{36}", str(source_url)) and proof and sounds.proof_ok(proof)):
-            problems.append("a community template comes from community_templates.py: category template_photo_community or template_video_community, "
+            problems.append(f"a community template or sticker comes from community_templates.py or community_stickers.py: category one of {', '.join(COMMUNITY_CATEGORIES)}, "
                             "license_type licensed, source_url community:<id>, and its proof file")
         return problems
     if license_type is not None and license_type not in sounds.ACCEPTED_LICENSES:
@@ -553,8 +554,8 @@ def sticker_problems(path, cover=False):
     frames, side = len(facts["delays"]), max(facts["width"], facts["height"])
     animated = frames > 1
     if cover:
-        if facts["format"] == "gif" or animated:
-            problems.append("the cover must be a still PNG or WebP")
+        if facts["format"] == "gif":
+            problems.append("the cover must be a PNG or WebP (a WebP may move: the tile of a community sticker does)")
         if side > COVER_MAX_SIDE or len(data) > COVER_MAX_BYTES:
             problems.append(f"cover is {facts['width']} x {facts['height']}, {len(data)} bytes; the limit is {COVER_MAX_SIDE} px and {COVER_MAX_BYTES} bytes")
         return problems, facts
@@ -1083,6 +1084,31 @@ def cmd_load(args):
 
 
 # ---------------------------------------------------------------- entry
+
+def finish_community(folder, refuse_rest, api, table, inbox_files):
+    """The last step for what people sent (community_templates.py, community_stickers.py): marks each one decided and deletes it from the inbox, and what was
+    refused from this computer too. [api] calls the server, [table] holds the rows, [inbox_files] are the names a file can have there."""
+    approved = {key for key in read_approvals(folder) if not key.startswith("_")}
+    good, bad = [], []
+    for path in sorted((folder / "items").glob("community-*.json")):
+        sid = path.stem.removeprefix("community-")
+        item = json.loads(path.read_text(encoding="utf-8"))
+        (good if item_id(item) in approved else bad).append((sid, item["title"]["en"]))
+    if bad and not refuse_rest:
+        sys.exit("Not approved:\n" + "\n".join(f"  {sid[:8]} {title}" for sid, title in bad) + "\nApprove and load them, or run finish again with --refuse-rest: it refuses and deletes them.")
+    if good and not (folder / "load.sql").is_file():
+        sys.exit(f"{folder / 'load.sql'} is not there: run intake_catalog.py load {folder} and apply it first.")
+    for rows, status in ((good, "approved"), (bad, "rejected")):
+        for sid, _ in rows:
+            api(f"/rest/v1/{table}?id=eq.{sid}", "PATCH", {"status": status})
+            api("/storage/v1/object/community-inbox", "DELETE", {"prefixes": [f"{sid}/{name}" for name in inbox_files]})
+    for sid, _ in bad:
+        for file in folder.glob(f"*/community-{sid}*"):
+            file.unlink()
+    if bad:  # review.md still names what was refused, and the folder is committed next
+        cmd_check(argparse.Namespace(folder=folder, dry_run=False))
+    print(f"{len(good)} approved, {len(bad)} refused; all deleted from the inbox.")
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

@@ -7,6 +7,7 @@ import app.memix.core.data.template.TemplateFixtures
 import app.memix.core.designsystem.readCaptionFontFile
 import app.memix.core.domain.community.MakeTemplateUseCase
 import app.memix.core.domain.community.ObserveTemplateSharingUseCase
+import app.memix.core.domain.community.ShareStickerUseCase
 import app.memix.core.domain.community.ShareTemplateUseCase
 import app.memix.core.domain.image.ManageLooksUseCase
 import app.memix.core.domain.RefreshAppConfigUseCase
@@ -35,6 +36,7 @@ import app.memix.core.domain.catalog.ObserveRemovedSoundIdsUseCase
 import app.memix.core.domain.catalog.ObserveSoundCategoriesUseCase
 import app.memix.core.domain.catalog.ObserveSoundFeedUseCase
 import app.memix.core.domain.catalog.RefreshSoundCategoriesUseCase
+import app.memix.core.domain.sound.ReportStickerUseCase
 import app.memix.core.domain.sound.ReportTemplateUseCase
 import app.memix.core.domain.template.LoadTemplateFeedPageUseCase
 import app.memix.core.domain.template.ObserveTemplateCategoriesUseCase
@@ -283,6 +285,9 @@ private val appModule = module {
     factoryOf(::ListCatalogStickerPacksUseCase)
     factoryOf(::CatalogStickerFileUseCase)
     factoryOf(::PlaceCatalogStickerUseCase)
+    // Community stickers (L-33); the shelves themselves are bound in dataModule.
+    factoryOf(::ShareStickerUseCase)
+    factoryOf(::ReportStickerUseCase)
     // WhatsApp sticker packs (P2-09).
     factoryOf(::ListStickerPacksUseCase)
     factoryOf(::GetStickerPacksRowUseCase)

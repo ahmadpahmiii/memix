@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import app.memix.core.designsystem.Icon
 import app.memix.core.designsystem.MemixColors
 import app.memix.core.designsystem.MemixIcons
@@ -29,16 +30,16 @@ import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.Text
 import app.memix.core.designsystem.component.IconButton
 
-/** The search box of a list: a magnifier, the typed text and a Clear button once there is text. Results update as you type. [label] is its spoken name. */
+/** The search box of a list: a magnifier, the typed text and a Clear button once there is text. Results update as you type. [label] is its spoken name. A sheet, which pads its content already, sets [sidePadding] to 0. */
 @Composable
-fun SearchField(query: String, hint: String, clearLabel: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier, label: String = hint) {
+fun SearchField(query: String, hint: String, clearLabel: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier, label: String = hint, sidePadding: Dp = MemixSpacing.space4) {
     val focusManager = LocalFocusManager.current
     BasicTextField(
         value = query,
         onValueChange = onQueryChange,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = MemixSpacing.space4)
+            .padding(horizontal = sidePadding)
             .defaultMinSize(minHeight = MemixSize.touchTarget)
             .clip(MemixShapes.radiusMd)
             .background(MemixColors.surfaceRaised)
