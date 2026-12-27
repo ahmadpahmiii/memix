@@ -57,7 +57,9 @@ Versions: `gradle/libs.versions.toml` (Firebase BoM 34.19.0, play-services-ads 2
 | `template_open` | `template_id`, `type` |
 | `sound_preview` | `sound_id`, `tab` |
 | `sound_add` | `sound_id`, `tab`, `editor` |
-| `sound_search` | `results`, `offline` (not the text) |
+| `sound_search`, `template_search` (L-28) | `results`, `offline` (not the text) |
+| `template_web_search` (L-28) | `results` (not the text) |
+| `template_submit`, `template_report` (L-27) | `editor`; `template_id`, `reason` |
 | `sound_import` | `source`, `success`, `reason` on failure |
 | `sound_report` | `sound_id`, `reason` (the code only, never the note, `Analytics.kt:141-145`) |
 | `tool_use` | `editor`, `tool`, and where it applies `font`, `value`, `filter`, `pack_id`, `count` |
@@ -117,6 +119,7 @@ The one client uses the publishable key from the manifest (`SupabaseClientSource
 | Trending | month, region tags | `SupabaseSoundCatalogRemote.kt:82-94` |
 | Sounds by id | the ids of the user's favourites and recents | `SupabaseSoundCatalogRemote.kt:97-107`, `SoundCollections.sq:5-11` |
 | **Sound search** | **the typed query `q`**, region tag, paging, to RPC `search_sounds` | `SupabaseSoundCatalogRemote.kt:109-116` |
+| **Template search** (L-28) | **the typed query `q`** without filler words, region tag, to RPC `search_templates` | `SupabaseTemplateCatalogRemote.kt` |
 | Template categories, templates, trending, by id | kinds, region tags, category id, paging, template ids | `SupabaseTemplateCatalogRemote.kt:38-105` |
 | Credits | tables `sounds`, `templates`, `sticker_packs`, columns id, title, credit, source_url, license_type | `SupabaseCreditsRemote.kt:22-28` |
 
@@ -188,7 +191,7 @@ Debug-only: LeakCanary (`androidApp/build.gradle.kts:291`), not in the release l
 
 | Call | Direction | Carries user content? | Source |
 | --- | --- | --- | --- |
-| Supabase catalog reads | down, plus filters | Region tag; sound search text; ids of favourites and recents | 2.5 |
+| Supabase catalog reads | down, plus filters | Region tag; sound and template search text; ids of favourites and recents | 2.5 |
 | Supabase `reports` insert | up | Sound id, reason code and the typed note; for a template its id and the reason code | 2.5 |
 | Supabase Edge Function `submit-sound` (L-22, 27 Dec 2026) | up | The shared sound (`.m4a`, tags removed), its name, a 192 px PNG, the app's language, the version of the sharing statement | `KtorCommunityInbox.kt` |
 | Supabase Edge Function `submit-template` (L-27, 27 Dec 2026) | up | The recipe (times, words, their look, ids of library sounds and effects), a 540 px picture of the card, for a photo the picture without its words, the name, the app's language, the version of the sharing statement | `KtorCommunityInbox.kt` |
@@ -380,7 +383,7 @@ Facts from code and manifests. "Not run" marks anything I could not execute.
 | Crash logs, diagnostics | Crashlytics | Google | App stability | Not gated |
 | Approximate location (country, from IP / region setting) | Firebase, AdMob, Supabase (IP) | Google; Supabase | Analytics, ads | Not separately gated (**SDK behaviour**) |
 | Other user-generated content (report note) | Memix to Supabase | Supabase (the developer's processor) | Content moderation | Optional; user types it |
-| Search history (sound search text) | Memix to Supabase | Supabase | App functionality | Not optional when searching online |
+| Search history (sound and template search text) | Memix to Supabase | Supabase | App functionality | Not optional when searching online |
 | Audio: other audio, or a voice recording (a sound shared with the community, L-22) | Memix to Supabase | Everyone who uses Memix, once approved | App functionality | Optional; the user sends it |
 | Photos (the small square picture of a shared sound, when it is a photo; the picture of a shared photo template, L-27) | Memix to Supabase | Everyone who uses Memix, once approved | App functionality | Optional |
 | Other photos, videos and audio | Not collected (stay on device) | n/a | n/a | n/a |

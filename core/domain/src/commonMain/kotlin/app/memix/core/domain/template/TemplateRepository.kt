@@ -37,6 +37,12 @@ interface TemplateRepository {
      */
     suspend fun loadFeedPage(feed: TemplateFeed, pageIndex: Int, force: Boolean): Outcome<Unit>
 
+    /**
+     * Typo-tolerant search over the whole catalog, both sides, best first, for [regionCode] and global; at most [TEMPLATE_PAGE_SIZE]. Fails with
+     * Offline when the catalog can't be reached. The app's own templates are not in it ([SearchTemplatesUseCase] looks through those).
+     */
+    suspend fun search(query: String, regionCode: String?): Outcome<List<Template>>
+
     /** One template from the phone's copy; null while the phone has never seen it. Emits again after a refresh. */
     fun observeTemplate(id: String): Flow<Template?>
 

@@ -15,7 +15,7 @@ The 29 photo and 8 video meme templates that ship inside the app. They work with
 
 - Every picture is an original drawing made for Memix on 27 Dec 2026: `license_type` own, no outside source, no credit needed.
 - A template may use the **idea** of a famous meme (two choices, someone looking back, four steps getting stranger), because an idea or a layout belongs to nobody. It never copies the famous picture, its characters or its exact words.
-- `find` holds the famous names people type ("spongebob", "drake"). They are used by the search only and are never shown.
+- `find` holds the famous names people type ("spongebob", "bob esponja", "drake"), in every app language that has its own, without accents. They are used by the search only (L-28) and are never shown. `build.mjs` adds the animal in the picture.
 
 ## Rules
 

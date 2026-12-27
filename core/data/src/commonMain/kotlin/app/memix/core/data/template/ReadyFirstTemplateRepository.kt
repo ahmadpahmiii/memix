@@ -40,6 +40,8 @@ internal class ReadyFirstTemplateRepository(private val catalog: TemplateReposit
     override suspend fun loadFeedPage(feed: TemplateFeed, pageIndex: Int, force: Boolean): Outcome<Unit> =
         catalog.loadFeedPage(feed, if (pageIndex == 0) 0 else min(pageIndex, catalog.observeFeed(feed).first().loadedPages), force)
 
+    override suspend fun search(query: String, regionCode: String?): Outcome<List<Template>> = catalog.search(query, regionCode)
+
     override fun observeTemplate(id: String): Flow<Template?> = flow {
         val own = ready.templates().firstOrNull { it.id == id }
         if (own != null) emit(own) else emitAll(catalog.observeTemplate(id))

@@ -13,6 +13,15 @@
     <string name="template_type_format">Format</string>
     <string name="template_type_photo">Photo</string>
     <string name="templates_category_empty">Nothing here yet. Try another category.</string>
+    <string name="templates_search_hint">Try two buttons, cat or waiting</string>
+    <string name="templates_search_a11y">Search templates</string>
+    <string name="templates_search_clear_a11y">Clear search</string>
+    <string name="templates_searching">Searching…</string>
+    <string name="templates_search_none">No template for "%1$s"</string>
+    <string name="templates_search_more">Another picture in mind?</string>
+    <string name="templates_find_online">Find on Google</string>
+    <string name="templates_find_online_body">On Google, hold a picture and share it to Memix, or save it and tap Create. It belongs to its maker, so check you may use it.</string>
+    <string name="templates_find_online_failed">Couldn't open your browser.</string>
     <string name="templates_offline_line">You're offline. Showing what's saved.</string>
     <string name="templates_offline_title">You're offline</string>
     <string name="templates_offline_body">Connect to see templates. The ones you opened before still work.</string>

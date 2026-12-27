@@ -3,13 +3,16 @@ package app.memix.feature.templates
 import androidx.compose.runtime.Immutable
 import app.memix.core.designsystem.component.PHOTO_POSTER_RATIO
 import app.memix.core.designsystem.component.VIDEO_POSTER_RATIO
+import app.memix.core.domain.catalog.MIN_SEARCH_LENGTH
 import app.memix.core.model.catalog.LocalizedText
 import app.memix.core.model.project.ProjectType
 import app.memix.core.model.template.Template
 import app.memix.core.model.template.TemplateKind
 import app.memix.core.model.template.TemplateSide
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 
 /** A chip of the Templates tab (spec P4-05 → The Templates tab). Trending and All are always the first two when they show. */
 sealed interface TemplateChip {
@@ -63,13 +66,21 @@ enum class TemplatesBody {
     EMPTY_CATEGORY,
     OFFLINE,
     FAILED,
+
+    /** A search that has found nothing yet and is still asking the catalog. */
+    SEARCHING,
+    NOTHING_FOUND,
 }
 
 enum class TemplatesFooter { NONE, LOADING_MORE, MORE_FAILED }
 
 @Immutable
 data class TemplatesUiState(
-    val side: TemplateSide = TemplateSide.VIDEO,
+    val side: TemplateSide = TemplateSide.PHOTO,
+    /** What is typed in the search box. */
+    val query: String = "",
+    /** While searching: how many templates each side has. */
+    val counts: ImmutableMap<TemplateSide, Int> = persistentMapOf(),
     val chips: ImmutableList<TemplateChip> = persistentListOf(),
     val selected: TemplateChip = TemplateChip.All,
     val body: TemplatesBody = TemplatesBody.WAITING,
@@ -81,11 +92,21 @@ data class TemplatesUiState(
     val scrollResets: Int = 0,
     /** How many templates the chip's first page holds, spoken once when a chip or side changes; null until it is known. */
     val resultCount: Int? = null,
-)
+    /** No browser took the address of the picture search. */
+    val linkFailed: Boolean = false,
+) {
+    /** The grid shows what the search found, not a list of the catalog. */
+    val searching: Boolean get() = query.trim().length >= MIN_SEARCH_LENGTH
+}
 
 sealed interface TemplatesIntent {
     data class SelectSide(val side: TemplateSide) : TemplatesIntent
     data class SelectChip(val chip: TemplateChip) : TemplatesIntent
+    data class QueryChanged(val query: String) : TemplatesIntent
+
+    /** "Find on Google": pictures for the words that are typed (L-28). */
+    data object FindOnline : TemplatesIntent
+    data object LinkFailed : TemplatesIntent
     /** [languageCode]: the language a ready template's sample words open in. */
     data class OpenTemplate(val id: String, val languageCode: String) : TemplatesIntent
 
@@ -104,6 +125,9 @@ sealed interface TemplatesEvent {
 
     /** A ready template became a new draft: its editor opens (L-25). */
     data class OpenEditor(val projectId: String, val type: ProjectType) : TemplatesEvent
+
+    /** Opens in the browser. */
+    data class OpenAddress(val url: String) : TemplatesEvent
 
     /** The new draft couldn't be made or saved. */
     data object CouldntOpen : TemplatesEvent

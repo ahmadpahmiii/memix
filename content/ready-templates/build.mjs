@@ -21,7 +21,10 @@ const sizeOf = ({ w, h }) => { const k = SHORT_SIDE / Math.min(w, h); return { w
 const uuid = (key) => { const h = createHash('sha256').update(`memix:ready:${key}`).digest('hex'); return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}` }
 const checkText = (where, text) => { for (const l of LANGUAGES) if (!text[l]?.trim()) throw Error(`${where}: no ${l}`) }
 const seen = new Set()
-const common = (x) => { if (seen.has(x.key)) throw Error(`Twice: ${x.key}`); seen.add(x.key); checkText(x.key, x.title); if (!categories.some((c) => c.id === x.category)) throw Error(x.key); return { id: uuid(x.key), title: x.title, category: x.category, find: x.find } }
+// People also look for the animal ("cat meme"): the pictures' names start with it.
+const ANIMALS = { cat: 'cat kucing gato बिल्ली', dog: 'dog anjing perro cachorro कुत्ता', hen: 'chicken ayam gallina galinha मुर्गी', chick: 'chicken ayam pollito pintinho', duck: 'duck bebek pato बत्तख', frog: 'frog kodok rana sapo मेंढक', capy: 'capybara kapibara capibara capivara' }
+const animalsIn = (x) => [...new Set([...(x.pictures ?? []), ...(x.clips ?? [])].map(({ file }) => ANIMALS[file.split('-')[0]]).filter(Boolean))]
+const common = (x) => { if (seen.has(x.key)) throw Error(`Twice: ${x.key}`); seen.add(x.key); checkText(x.key, x.title); if (!categories.some((c) => c.id === x.category)) throw Error(x.key); return { id: uuid(x.key), title: x.title, category: x.category, find: [x.find, ...animalsIn(x)].join(' ') } }
 const place = ([x, y, w, h], [cw, ch]) => { if (x < 0 || y < 0 || x + w > cw || y + h > ch) throw Error(`Outside the canvas: ${[x, y, w, h]}`); const r = (n) => Math.round(n * 1e4) / 1e4; return { x: r((x + w / 2) / cw), y: r((y + h / 2) / ch), width: r(w / cw), height: r(h / ch) } }
 const words = (x, canvas) => x.words.map(({ id, box, sample, ...rest }) => { checkText(`${x.key}.${id}`, sample); return { id, box: place(box, canvas), sample, ...rest } })
 const used = new Set()

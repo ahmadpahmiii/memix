@@ -122,6 +122,18 @@ sealed interface AnalyticsEvent {
         override val params = mapOf("results" to results.toString(), "offline" to offline.toString())
     }
 
+    /** A template search settled (L-28): how many templates it found and whether the catalog could be asked. Never the text. */
+    data class TemplateSearch(val results: Int, val offline: Boolean) : AnalyticsEvent {
+        override val name = "template_search"
+        override val params = mapOf("results" to results.toString(), "offline" to offline.toString())
+    }
+
+    /** "Find on Google" was tapped (L-28); [results] is how many templates Memix had for the same words. Never the text. */
+    data class TemplateWebSearch(val results: Int) : AnalyticsEvent {
+        override val name = "template_web_search"
+        override val params = mapOf("results" to results.toString())
+    }
+
     /** A card tap opened the Template screen (P4-05a). [kind] is the catalog kind (`video_preset` ... `photo_template`); the id is the catalog's, never user content. */
     data class TemplateOpen(val templateId: String, val kind: TemplateKind) : AnalyticsEvent {
         override val name = "template_open"

@@ -13,6 +13,15 @@
     <string name="template_type_format">Formato</string>
     <string name="template_type_photo">Foto</string>
     <string name="templates_category_empty">Aún no hay nada. Prueba otra categoría.</string>
+    <string name="templates_search_hint">Prueba dos botones, gato o esperando</string>
+    <string name="templates_search_a11y">Buscar plantillas</string>
+    <string name="templates_search_clear_a11y">Borrar búsqueda</string>
+    <string name="templates_searching">Buscando…</string>
+    <string name="templates_search_none">Sin plantilla para "%1$s"</string>
+    <string name="templates_search_more">¿Pensabas en otra imagen?</string>
+    <string name="templates_find_online">Buscar en Google</string>
+    <string name="templates_find_online_body">En Google, mantén pulsada una imagen y compártela con Memix, o guárdala y toca Crear. Es de quien la hizo: comprueba que puedes usarla.</string>
+    <string name="templates_find_online_failed">No se pudo abrir el navegador.</string>
     <string name="templates_offline_line">Sin conexión. Se muestra lo guardado.</string>
     <string name="templates_offline_title">Sin conexión</string>
     <string name="templates_offline_body">Conéctate para ver plantillas. Las que abriste antes siguen funcionando.</string>

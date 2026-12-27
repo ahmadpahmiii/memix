@@ -14,5 +14,7 @@ kotlin {
         implementation(libs.coil.compose)
         // Stops the preview when the app goes to the background (LifecycleEventEffect).
         implementation(libs.jetbrains.lifecycle.runtime.compose)
+        // Back ends a search first.
+        implementation(libs.jetbrains.navigationevent.compose)
     }
 }

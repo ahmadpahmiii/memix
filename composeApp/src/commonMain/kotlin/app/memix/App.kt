@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
@@ -152,6 +153,7 @@ import app.memix.feature.templates.TemplateIntent
 import app.memix.feature.templates.TemplateScreen
 import app.memix.feature.templates.TemplateViewModel
 import app.memix.feature.templates.TemplatesEvent
+import app.memix.feature.templates.TemplatesIntent
 import app.memix.feature.templates.TemplatesScreen
 import app.memix.feature.templates.TemplatesViewModel
 import app.memix.feature.templates.TrendingTemplatesSection
@@ -701,7 +703,14 @@ private fun TabsNavHost(
         composable<TemplatesRoute> {
             val viewModel = koinViewModel<TemplatesViewModel>()
             val state by viewModel.state.collectAsStateWithLifecycle()
-            LaunchedEffect(viewModel) { viewModel.events.collect { it.open(onOpenTemplate, onOpenNewDraft, onCouldntOpenTemplate) } }
+            val browser = LocalUriHandler.current
+            LaunchedEffect(viewModel) {
+                viewModel.events.collect { event ->
+                    event.open(onOpenTemplate, onOpenNewDraft, onCouldntOpenTemplate) { url ->
+                        runCatching { browser.openUri(url) }.onFailure { viewModel.onIntent(TemplatesIntent.LinkFailed) }
+                    }
+                }
+            }
             TemplatesScreen(state, viewModel.posters, viewModel::onIntent)
         }
         composable<SoundsRoute> {
@@ -719,9 +728,15 @@ private fun editorRouteOf(projectId: String, type: ProjectType): Any = when (typ
     ProjectType.PHOTO -> PhotoEditorRoute(projectId)
 }
 
-private fun TemplatesEvent.open(onTemplate: (String) -> Unit, onEditor: (String, ProjectType) -> Unit, onFailed: () -> Unit) = when (this) {
+private fun TemplatesEvent.open(
+    onTemplate: (String) -> Unit,
+    onEditor: (String, ProjectType) -> Unit,
+    onFailed: () -> Unit,
+    onAddress: (String) -> Unit = {},
+) = when (this) {
     is TemplatesEvent.OpenTemplate -> onTemplate(id)
     is TemplatesEvent.OpenEditor -> onEditor(projectId, type)
+    is TemplatesEvent.OpenAddress -> onAddress(url)
     TemplatesEvent.CouldntOpen -> onFailed()
 }
 

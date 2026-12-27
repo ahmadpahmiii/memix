@@ -200,6 +200,8 @@ internal class FixtureTemplateCatalogRemote(
         }
     }
 
+    override suspend fun search(query: String, regionTag: String, limit: Int): List<Template> = live.search(query, regionTag, limit)
+
     override suspend fun trendingRanks(month: String, regionTags: List<String>): List<TemplateRank> =
         liveOrFixture(
             live = { live.trendingRanks(month, regionTags) },

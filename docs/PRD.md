@@ -152,6 +152,8 @@ The flow is: pick a template, fill its slots, preview, then open the result in t
 
 **Ready templates (L-25, 27 Dec 2026):** 29 photo and 8 video templates with our own characters ship inside the app, work offline and open straight in the editor with a sample joke in place; one row of chips changes the words or the pictures. They use the idea of a famous meme, never its picture or character.
 
+**Find a template (L-28, owner, 27 Dec 2026):** a search box over photo and video templates, with counts per side and category chips as filters. It knows the names in five languages and the famous names of the jokes, forgives a typing mistake and works offline for the app's own templates. For a picture Memix may not ship, "Find on Google" opens the browser with the same words; the person shares or saves the picture and goes on in the photo editor.
+
 **Community templates (L-27, owner, 27 Dec 2026):** the user offers a finished meme as a template. A photo goes out without its words; of a video only the recipe goes out (times, words, library sounds, effects), never the video. The owner looks at each one first; approved ones show in Templates under Community for everyone, with no name of the sender.
 
 ## Export and sharing
@@ -255,6 +257,8 @@ The north-star metric is **DAU, with a target of 5,000 by month 3 after the Andr
 | `region_change` | The Region sheet is saved with a different language or region after first launch (P3-11, PM 11 Nov 2026, owner's delegation); not for opening it | language, region |
 | `sound_import` | An import from My sounds finishes (P3-07, PM 11 Nov 2026, owner's delegation) | source (`file`, `video`), success, reason (failure only: `unsupported`, `no_audio`, `too_long`, `unreadable`, `denied`, `storage`); never a file name, path, length or size |
 | `sound_submit` | The server took a sound the user offered to the community (L-22, 27 Dec 2026) | picture (`title`, `photo`, `drawing`); never the name, the sound or the picture |
+| `template_search` | A template search completes, after the 300 ms pause and for two characters or more (L-28, 27 Dec 2026) | results (count), offline; never the query text |
+| `template_web_search` | "Find on Google" is tapped (L-28) | results (how many templates Memix had for the words); never the query text |
 | `template_submit` | The server took a meme the user offered as a template (L-27, 27 Dec 2026) | editor (video, photo); never the name, the words or the picture |
 | `template_report` | A template is reported (once, on a successful insert; L-27) | template\_id, reason (`rights`, `offensive`, `broken`, `other`) |
 | `sound_search` | A sound search completes, after the 300 ms pause and for two characters or more | results (count), offline (true when it searched saved sounds only); never the query text (PM, 11 Nov 2026) |

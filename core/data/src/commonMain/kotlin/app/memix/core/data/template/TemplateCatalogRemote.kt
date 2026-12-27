@@ -23,6 +23,9 @@ internal interface TemplateCatalogRemote {
 
     /** The active templates among [ids] (of [kinds] when given), in any order; ones that were switched off are missing. */
     suspend fun templatesByIds(ids: List<String>, kinds: List<TemplateKind>?): List<Template>
+
+    /** At most [limit] active templates for [regionTag] and global whose names or tags are like [query], best first. */
+    suspend fun search(query: String, regionTag: String, limit: Int): List<Template>
 }
 
 internal class RemotePage(val templates: List<Template>, val rawCount: Int)

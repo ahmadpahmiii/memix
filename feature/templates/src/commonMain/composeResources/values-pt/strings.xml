@@ -13,6 +13,15 @@
     <string name="template_type_format">Formato</string>
     <string name="template_type_photo">Foto</string>
     <string name="templates_category_empty">Nada aqui ainda. Tente outra categoria.</string>
+    <string name="templates_search_hint">Tente dois botões, gato ou esperando</string>
+    <string name="templates_search_a11y">Pesquisar modelos</string>
+    <string name="templates_search_clear_a11y">Limpar pesquisa</string>
+    <string name="templates_searching">Pesquisando…</string>
+    <string name="templates_search_none">Nenhum modelo para "%1$s"</string>
+    <string name="templates_search_more">Pensou em outra imagem?</string>
+    <string name="templates_find_online">Buscar no Google</string>
+    <string name="templates_find_online_body">No Google, segure uma imagem e compartilhe com o Memix, ou salve e toque em Criar. Ela é de quem a fez: veja se você pode usar.</string>
+    <string name="templates_find_online_failed">Não foi possível abrir o navegador.</string>
     <string name="templates_offline_line">Você está offline. Mostrando o que está salvo.</string>
     <string name="templates_offline_title">Você está offline</string>
     <string name="templates_offline_body">Conecte-se para ver modelos. Os que você abriu antes continuam funcionando.</string>

@@ -844,6 +844,7 @@ create index sounds_search_trgm on sounds using gin ((sound_search_text(title, t
 create index sounds_tags on sounds using gin (tags);
 -- sound_search_text(title jsonb, tags text[]): the five titles' values and the tags as one text (immutable, standard SQL body)
 -- search_sounds(q text, region text, lim int, off int): `q <% sound_search_text(...)` (word similarity, threshold 0.4 set by the function), active rows only
+-- search_templates(q text, region text, lim int): the same for templates (L-28), both sides, best first
 ```
 
 - **Access rules (RLS):** the app's publishable key can read rows where `is_active = true` (stickers follow their pack; trending ranks are readable) and can insert into `reports` with `status = 'open'` and a reason of at most 500 characters (the table privileges are explicit, in migration `20261111120000_api_role_grants.sql`: select on the catalog tables, insert on `reports`, execute on `search_sounds` and `sound_search_text`, because Supabase no longer grants the API roles new tables by default). No reads of reports, no updates or deletes, and no rate limit (see Report a sound (P3-10)). A CC-BY item can't be saved without its credit (check constraint). All other writes happen in the Supabase dashboard; the service key never ships in the app.
@@ -861,6 +862,7 @@ create index sounds_tags on sounds using gin (tags);
 | Sounds page | `sounds?category_id=eq.X&regions=ov.{ID}&order=created_at.desc&limit=30&offset=N` (Local; Global uses `ov.{global}`) | 6 h |
 | Search | `rpc/search_sounds` | Never cached as a list (rows are kept; offline falls back to a contains-match on saved sounds, Sound catalog) |
 | Trending | `trending?month=eq.<this month>&region=in.(ID,global)` plus the items | 6 h |
+| Template search | `rpc/search_templates` (L-28) | Never cached as a list (rows are kept); offline and while the function is missing: the app's own and the saved templates |
 | Templates page | `templates?is_active=eq.true&kind=in.(video_overlay,video_cutout,video_preset)&regions=ov.{ID,global}&preset->>version=in.(1)&category_id=eq.X&order=created_at.desc&limit=30&offset=N` (the Photo side asks for `photo_*`; `category_id` only on a category chip; the columns are only `id,kind,title,category_id,poster_path,preview_path,asset_paths,preset,license_type,source_url,credit`) | 6 h |
 | Templates trending | `trending?month=eq.<this month>&kind=eq.template&region=in.(ID,global)` plus `templates?id=in.(...)` of that side | 6 h |
 | Template detail | `templates?id=in.(X)` (same columns and version filter) | 24 h |
@@ -1039,6 +1041,16 @@ Spec: `docs/ux/specs/L-22-community-sounds.md`. A user offers one of their My so
 - **Where they show:** the Community tab is the feed `Global(sound_community)`. A feed with no category leaves community sounds out; search doesn't. The tab, the Add row and "Share with everyone" need the category to be active: `update public.categories set is_active = true where id = 'sound_community'`. Switching it off hides the tab, not sounds already in Favorites, drafts or search; a sound is taken down by its own `is_active`.
 - **Tags in the audio:** both importers write My sounds without metadata (Android: an `InAppMp4Muxer` whose entries are cleared; iOS: an empty `metadata` list on the export session plus `metadataItemFilterForSharing()`, which alone would keep a buyer's id), and `normalize.sh` drops it again. A sound imported before L-22 may still carry the title and artist tags of its source file; nothing shows them, and `normalize.sh` removes them before anyone else gets the file.
 - **Checked (27 Dec 2026):** the migration, the function and the script against a local Postgres 16 with the API roles and a small stand-in for storage; the app's own `KtorCommunitySounds` (now `KtorCommunityInbox`) against that function (sent, the same file again, a 1.3 MB file, a file that is no sound, one too many, a wrong key, no server, no settings); then, after the review: category off, storage that refuses or breaks off, a faked address header, joiners and control characters in a name, a listed word, missing files, and a 1.4 MB file that holds 25 minutes. Not checked: a real Supabase project and a phone (owner steps, `docs/pm/STATUS.md`).
+
+## Template search (L-28)
+
+Spec: `docs/ux/specs/L-23-fast-memes.md` → L-28. `SearchTemplatesUseCase` (`:core:domain`, `template/SearchTemplates.kt`) is a flow: first the ready templates that match, then, after 300 ms, those plus the catalog's answer (`TemplateRepository.search` → `rpc/search_templates`, 30 rows).
+
+- **Matching on the phone:** the words of the query against the words of the five titles, the category's names and `Template.searchWords`, lower case and without accents: same start, or one letter off from five letters on. Filler words ("meme", "template") and words under three letters are dropped unless there is nothing else. Results are ordered by how many words match, down to half of the best.
+- **Search words of the ready templates** are `find` in `content/ready-templates/templates.mjs`; `build.mjs` adds the animal in five languages from the pictures' names. For catalog templates the row's `tags` do the same on the server; they are never downloaded.
+- **`search_templates`** (migration `20261229100000_template_search.sql`) is `search_sounds` for templates and reuses `sound_search_text(title, tags)`. No index: 28 ms for 2,000 rows on a local Postgres. A project without the function answers with an error, which the app treats like "nothing more found".
+- **View model:** `TemplatesViewModel` keeps the browsing state untouched while searching; `renderSearch()` writes the results into the same `TemplatesUiState` (side, chips, cards), so the grid is the same code. `FindPictureOnlineUseCase` builds the Google address; `App.kt` opens it.
+- `SearchField` moved from `:feature:credits` to `:core:ui`; Credits and Templates share it.
 
 ## Community templates (L-27)
 

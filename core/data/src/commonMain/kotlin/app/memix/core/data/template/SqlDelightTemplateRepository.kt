@@ -116,6 +116,13 @@ internal class SqlDelightTemplateRepository(
         }
     }
 
+    override suspend fun search(query: String, regionCode: String?): Outcome<List<Template>> = runOnIo("search") {
+        val found = remote.search(query, regionCode?.uppercase() ?: GLOBAL_REGION_TAG, TEMPLATE_PAGE_SIZE)
+        // The rows are kept so a result opens its screen at once; read back, they have their files' addresses.
+        db.transaction { found.forEach(::insertTemplate) }
+        Outcome.Success(found.mapNotNull { queries.selectTemplate(it.id, ::readTemplate).executeAsOneOrNull()?.template })
+    }
+
     override fun observeTemplate(id: String): Flow<Template?> =
         flow {
             emitAll(queries.selectTemplate(id, ::readTemplate).asFlow().mapToOneOrNull(ioDispatcher).map { it?.template })

@@ -13,6 +13,15 @@
     <string name="template_type_format">Format</string>
     <string name="template_type_photo">Foto</string>
     <string name="templates_category_empty">Belum ada. Coba kategori lain.</string>
+    <string name="templates_search_hint">Coba dua tombol, kucing, atau nunggu</string>
+    <string name="templates_search_a11y">Cari template</string>
+    <string name="templates_search_clear_a11y">Hapus pencarian</string>
+    <string name="templates_searching">Mencari…</string>
+    <string name="templates_search_none">Tak ada template untuk "%1$s"</string>
+    <string name="templates_search_more">Punya gambar lain di pikiranmu?</string>
+    <string name="templates_find_online">Cari di Google</string>
+    <string name="templates_find_online_body">Di Google, tahan gambar lalu bagikan ke Memix, atau simpan lalu ketuk Buat. Gambar itu milik pembuatnya, jadi pastikan kamu boleh memakainya.</string>
+    <string name="templates_find_online_failed">Browser tidak bisa dibuka.</string>
     <string name="templates_offline_line">Kamu offline. Menampilkan yang tersimpan.</string>
     <string name="templates_offline_title">Kamu offline</string>
     <string name="templates_offline_body">Sambungkan internet untuk melihat template. Yang sudah dibuka tetap berfungsi.</string>

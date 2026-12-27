@@ -39,7 +39,9 @@ import app.memix.core.domain.sound.ReportTemplateUseCase
 import app.memix.core.domain.template.LoadTemplateFeedPageUseCase
 import app.memix.core.domain.template.ObserveTemplateCategoriesUseCase
 import app.memix.core.domain.template.ObserveTemplateFeedUseCase
+import app.memix.core.domain.template.FindPictureOnlineUseCase
 import app.memix.core.domain.template.LogTemplateOpenUseCase
+import app.memix.core.domain.template.SearchTemplatesUseCase
 import app.memix.core.domain.template.MakeAnotherUseCase
 import app.memix.core.domain.template.OpenReadyTemplateUseCase
 import app.memix.core.domain.template.QuickFills
@@ -321,6 +323,8 @@ private val appModule = module {
     factoryOf(::ReadSlotThumbnailUseCase)
     factoryOf(::OpenTemplateInEditorUseCase)
     factoryOf(::LogTemplateOpenUseCase)
+    factoryOf(::SearchTemplatesUseCase)
+    factoryOf(::FindPictureOnlineUseCase)
     // Ready templates and "Make another like this" (L-25, L-26): what to change first waits here for the editor.
     singleOf(::QuickFills)
     singleOf(::ReadyTemplatePosters)

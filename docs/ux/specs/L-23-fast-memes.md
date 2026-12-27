@@ -77,3 +77,21 @@ Look at the picture and read the words. Refuse a famous character, a scene from 
 `template_submit {editor}` when the server took it; `template_report {template_id, reason}`. Never the name, the words or the picture.
 
 **Phone check** (after the owner's steps): share a photo meme and a video meme, run the script to the end, open both on a second phone and change the words; the photo has the words in the same place and look; the video's sound plays on time; airplane mode keeps the form; report a template; with three navigation buttons the blue buttons of both screens are free; TalkBack reads the switch and the messages.
+
+## L-28 · Find a template
+Owner: "the experience when i want to create meme is googling template then edit the title". So the googling happens in Memix, and where Memix has no picture it hands over to Google and takes the picture back. Screenshots: `docs/ux/reviews/L-28/`.
+
+- **A search box** on the Templates tab, between the heading and the Photo/Video switch. It scrolls away with the heading, so the grid keeps its room.
+- **What it finds, both sides at once:** a template's name in all five languages, its category, the animal in it, and the famous names people know the joke by ("spongebob", "bob esponja", "drake"). Those names are hidden words: they never show on the screen. Words like "meme" and "template" are ignored, one wrong or missing letter is fine, accents don't matter.
+- **How fast:** the app's own templates answer while typing, without internet. 300 ms after the last letter the catalog is asked too.
+- **Filters:** the switch says how many there are on each side ("Photo · 4", "Video · 0") and moves by itself to the side that has some, until the person taps a side. Under it one chip per category that is among the results, when there are at least two.
+- **A famous character we may not ship** (SpongeBob, Spider-Man…) finds the same joke with our own characters. No picture of those characters is in the app or the catalog (decision log, 27 Dec 2026).
+- **Find on Google:** always after the results, and as the main button when nothing fits. It opens Google's picture search in the browser with the typed words plus "meme template". The text above it says how to come back: hold a picture and share it to Memix (L-13), or save it and tap Create. It also says whose the picture is, in one short sentence. The photo editor then opens with "Start with a look" (L-23).
+- **Back** or the box's Clear ends the search; the side, chip and list from before are there again.
+- **Offline:** the app's own and the saved templates, with the line "You're offline. Showing what's saved."
+- **Also changed:** the tab opens on **Photo**, now the first of the two (29 of the 37 templates are photos, and most searches are for a picture). The type badge ("Photo", "Preset") is gone from the cards of our own templates, where it covered words of the joke; TalkBack still says the type.
+
+### Analytics
+`template_search {results, offline}` when a search settles; `template_web_search {results}` when Find on Google is tapped, with how many templates Memix had. Never the words. Many `template_web_search` with 0 results means: draw more templates.
+
+**Phone check:** type "spongebob", "bob esponja" and a word with a typing mistake; Find on Google, hold a picture in Chrome, share it to Memix: the photo editor opens with it; the same after saving the picture; the end of the list can be scrolled out from under the keyboard; Back ends the search first; airplane mode; TalkBack says the number of results once; a phone without a browser shows "Couldn't open your browser."
