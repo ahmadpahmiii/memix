@@ -28,14 +28,19 @@ Ads keep Memix free. You see at most one ad after every few exports, never after
 On the Home screen, open About (the "more" button). "Privacy choices" reopens Google's consent form where it applies, and "Share usage statistics" turns usage statistics on or off. See the privacy policy: [PRIVACY POLICY URL].
 
 **Does Memix upload my videos or photos?**
-No. Editing and exporting happen on your phone. Memix never uploads your projects, videos, photos or recordings. The only thing you can send us is a sound you choose to share with the community, with its name and picture.
+No. Editing and exporting happen on your phone. Memix never uploads your projects, videos, photos or recordings. The only things you can send us are a sound you choose to share with the community and a meme you choose to share as a template.
 
 **How do I share a sound with other people?**
 Open Sounds, then Community, and tap "Add your sound". Pick an audio file of up to 30 seconds, give it a name and choose a picture, or keep the one Memix makes from the name. Confirm that you made it or may share it, then tap Send. We listen to every sound before others can see it, so it can take a few days, and we can't tell you if we say no.
 
 What you may share: a sound you made or are allowed to share. What we refuse: songs, clips from movies, TV or games, the voice of a private person or a child, sexual content, and anything that attacks people for who they are. By sending it you let everyone use it in their memes.
 
-**How do I take back a sound I shared?**
+**How do I share a meme as a template?**
+Export it and tap "Share as a template", or open Drafts and pick it from the meme's menu. Give it a name, confirm that you made it or may share it, and tap Send. Of a photo we get the picture without your words. Of a video we get only the recipe: the timing, the words, the meme sounds from our library and the effects. Your video stays on your phone. We look at every template before others can see it, so it can take a few days, and we can't tell you if we say no.
+
+What we refuse: characters or scenes from movies, TV or games, a photo of someone who didn't agree or of a child, sexual content, and anything that attacks people for who they are. By sending it you let everyone use it in their memes.
+
+**How do I take back a sound or a template I shared?**
 Write to us with its name. We take it out of the library; copies people already downloaded stay with them.
 
 **Can I use Memix offline?**

@@ -152,6 +152,18 @@ sealed interface AnalyticsEvent {
         override val params = mapOf("picture" to picture.code)
     }
 
+    /** The server took a meme the user shared as a template (L-27): which editor it came from, never its name or anything from it. */
+    data class TemplateSubmitted(val editor: ProjectType) : AnalyticsEvent {
+        override val name = "template_submit"
+        override val params = mapOf("editor" to editor.eventValue)
+    }
+
+    /** A report of a template reached the server (L-27). */
+    data class TemplateReported(val templateId: String, val reason: SoundReportReason) : AnalyticsEvent {
+        override val name = "template_report"
+        override val params = mapOf("template_id" to templateId, "reason" to reason.code)
+    }
+
     /**
      * An import to My sounds ended (P3-07, PM 11 Nov 2026): [source] `file` or `video`, [reason] only on failure. Never a file
      * name, path, length or size.

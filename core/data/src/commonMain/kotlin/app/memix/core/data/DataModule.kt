@@ -1,7 +1,7 @@
 package app.memix.core.data
 
 import app.memix.core.data.catalog.SqlDelightSoundCatalogRepository
-import app.memix.core.data.community.KtorCommunitySounds
+import app.memix.core.data.community.KtorCommunityInbox
 import app.memix.core.data.credits.SqlDelightCreditsRepository
 import app.memix.core.data.credits.SupabaseCreditsRemote
 import app.memix.core.data.catalog.SqlDelightSoundCollectionsRepository
@@ -36,6 +36,7 @@ import app.memix.core.data.settings.SettingsRegionPreferences
 import app.memix.core.data.settings.SettingsUsageStatistics
 import app.memix.core.data.settings.SettingsVideoMemeNotePreferences
 import app.memix.core.data.settings.SettingsVoiceoverPreferences
+import app.memix.core.domain.community.CommunityTemplates
 import app.memix.core.domain.image.ImportedLooks
 import app.memix.core.domain.AppConfig
 import app.memix.core.domain.catalog.SoundCatalogRepository
@@ -60,6 +61,7 @@ import app.memix.core.domain.video.ExportPreferences
 import app.memix.core.model.project.Project
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import org.koin.dsl.binds
 import org.koin.dsl.module
 
 /** The app's one SQLite file. The app layer opens it with its platform's SqlDriver and [MemixDatabase.Schema]. */
@@ -157,11 +159,11 @@ val dataModule = module {
             logger = get(),
         )
     }
-    // Sounds people share with everyone (L-22), sent to the owner's inbox.
-    single<CommunitySounds> {
+    // Sounds (L-22) and templates (L-27) people share with everyone, sent to the owner's inbox.
+    single {
         val appConfig = get<AppConfig>()
-        KtorCommunitySounds(lazy { SupabaseConfig(appConfig.supabaseUrl, appConfig.supabasePublishableKey) }, logger = get())
-    }
+        KtorCommunityInbox(lazy { SupabaseConfig(appConfig.supabaseUrl, appConfig.supabasePublishableKey) }, logger = get())
+    } binds arrayOf(CommunitySounds::class, CommunityTemplates::class)
     single<SoundCollectionsRepository> {
         SqlDelightSoundCollectionsRepository(database = lazy { get<MemixDatabase>() }, clock = get(), ioDispatcher = Dispatchers.IO, logger = get())
     }

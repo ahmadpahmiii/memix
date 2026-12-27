@@ -5,6 +5,9 @@ import app.memix.core.data.template.DebugTemplateFixtures
 import app.memix.core.data.template.TemplateAssetRules
 import app.memix.core.data.template.TemplateFixtures
 import app.memix.core.designsystem.readCaptionFontFile
+import app.memix.core.domain.community.MakeTemplateUseCase
+import app.memix.core.domain.community.ObserveTemplateSharingUseCase
+import app.memix.core.domain.community.ShareTemplateUseCase
 import app.memix.core.domain.image.ManageLooksUseCase
 import app.memix.core.domain.RefreshAppConfigUseCase
 import app.memix.core.domain.catalog.CheckRemovedSoundsUseCase
@@ -32,6 +35,7 @@ import app.memix.core.domain.catalog.ObserveRemovedSoundIdsUseCase
 import app.memix.core.domain.catalog.ObserveSoundCategoriesUseCase
 import app.memix.core.domain.catalog.ObserveSoundFeedUseCase
 import app.memix.core.domain.catalog.RefreshSoundCategoriesUseCase
+import app.memix.core.domain.sound.ReportTemplateUseCase
 import app.memix.core.domain.template.LoadTemplateFeedPageUseCase
 import app.memix.core.domain.template.ObserveTemplateCategoriesUseCase
 import app.memix.core.domain.template.ObserveTemplateFeedUseCase
@@ -130,6 +134,7 @@ import app.memix.core.domain.voiceover.PlaceVoiceTakeUseCase
 import app.memix.core.domain.voiceover.StartVoiceTakeUseCase
 import app.memix.core.domain.voiceover.VoiceRouteUseCase
 import app.memix.core.domain.voiceover.VoiceoverTuning
+import app.memix.feature.templates.ShareTemplateViewModel
 import app.memix.feature.videoeditor.EditorVoiceover
 import app.memix.core.domain.video.ExportSheetFactsUseCase
 import app.memix.core.domain.photo.ExportPhotoUseCase
@@ -352,6 +357,7 @@ private val appModule = module {
     // Report a sound (P3-10): the details sheet's Report pane sends through these; the reported ids come from the phone.
     factoryOf(::ObserveReportedSoundIdsUseCase)
     factoryOf(::ReportSoundUseCase)
+    factoryOf(::ReportTemplateUseCase)
     factoryOf(::SoundReportTools)
     // My sounds (P3-07): the list, the import, rename, and delete with Undo (one delete waits at a time, in the app's scope).
     factoryOf(::ObserveMySoundsUseCase)
@@ -365,6 +371,10 @@ private val appModule = module {
     factoryOf(::MySoundTools)
     // Sharing a My sound with everyone (L-22).
     factoryOf(::ShareSoundUseCase)
+    // A finished meme becomes a template for everyone (L-27).
+    factoryOf(::ObserveTemplateSharingUseCase)
+    factoryOf(::MakeTemplateUseCase)
+    factoryOf(::ShareTemplateUseCase)
     factoryOf(::ReadSoundPictureUseCase)
     factory { SoundShareTools(get(), get(), encodePng = get<ImageToolRenderer>()::encodePng) }
     // The library sound a Use is carrying to the next new video meme (P3-15); the import ViewModel owns one.
@@ -413,8 +423,10 @@ private val appModule = module {
             prepareAssets = get(),
             readThumbnail = get(),
             openInEditor = get(),
+            report = get(),
         )
     }
+    viewModel { (projectId: String) -> ShareTemplateViewModel(projectId, get(), get(), decodeDispatcher = Dispatchers.Default) }
     viewModelOf(::RegionSheetViewModel)
     singleOf(::SoundsTabExit)
     // The last tab the editor's sound picker showed this run (P3-05).
@@ -429,7 +441,7 @@ private val appModule = module {
     viewModelOf(::StickerPackViewModel)
     viewModelOf(::MediaImportViewModel)
     viewModelOf(::PhotoMemeImportViewModel)
-    viewModel { DraftsViewModel(get(), get(), get(), get(), get(), get(), get(), decodeDispatcher = Dispatchers.Default) }
+    viewModel { DraftsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), decodeDispatcher = Dispatchers.Default) }
     viewModel { params ->
         PhotoEditorViewModel(
             projectId = params.get(),

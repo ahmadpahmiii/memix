@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import app.memix.core.domain.community.ReadSoundPictureUseCase
 import app.memix.core.domain.community.ShareSoundUseCase
 import app.memix.core.domain.community.SharedPicture
-import app.memix.core.domain.community.SoundShareResult
+import app.memix.core.domain.community.CommunityShareResult
 import app.memix.core.domain.mysound.MySound
 import app.memix.core.model.project.MediaOrigin
 import kotlin.coroutines.cancellation.CancellationException
@@ -79,13 +79,13 @@ internal class SoundShareController(
         change(form.copy(sending = true, message = null))
         job = scope.launch {
             val png = tools.encodePng(art)
-            val result = if (png == null) SoundShareResult.FAILED else tools.share(sound, title, png, picture, language)
+            val result = if (png == null) CommunityShareResult.FAILED else tools.share(sound, title, png, picture, language)
             change(form.copy(sending = false))
             when (result) {
-                SoundShareResult.SENT -> onSent()
-                SoundShareResult.OFFLINE -> change(form.says(SoundShareMessage.OFFLINE))
-                SoundShareResult.LIMIT -> change(form.says(SoundShareMessage.LIMIT))
-                SoundShareResult.FAILED -> change(form.says(SoundShareMessage.FAILED))
+                CommunityShareResult.SENT -> onSent()
+                CommunityShareResult.OFFLINE -> change(form.says(SoundShareMessage.OFFLINE))
+                CommunityShareResult.LIMIT -> change(form.says(SoundShareMessage.LIMIT))
+                CommunityShareResult.FAILED -> change(form.says(SoundShareMessage.FAILED))
             }
         }
     }

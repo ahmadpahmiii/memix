@@ -10,7 +10,7 @@ For the PM's privacy policy and the Play Data safety form. Written 15 Dec 2026 f
 
 ## 1. Summary: the five facts the policy must state
 
-1. **Memix never uploads the user's videos, photos, voice recordings, sounds or projects, except a sound the user shares with the community on purpose** (L-22, 27 Dec 2026: the sound, its name and a small picture). Every other network call is a download, a catalog read, an SDK call, or the one `reports` insert (section 3.2).
+1. **Memix never uploads the user's videos, photos, voice recordings, sounds or projects, except a sound or a meme template the user shares with the community on purpose** (27 Dec 2026; L-22: the sound, its name and a small picture; L-27: a photo without its words, or the recipe of a video, never the video). Every other network call is a download, a catalog read, an SDK call, or the one `reports` insert (section 3.2).
 2. **A sound report sends free text the user typed.** The `reports.reason` column holds `"<code>"` or `"<code>: <note>"`, with a note of up to 480 characters (`SoundReports.kt:9,24-26`). The row has no device or user identifier (`SupabaseSoundReportRemote.kt:43-47`).
 3. **Sound search text is sent to Supabase.** The typed query `q` goes to the `search_sounds` function together with the region tag (`SupabaseSoundCatalogRemote.kt:109-116`). It is not sent to analytics (`docs/qa/phase-5/analytics-audit.md:58`).
 4. **Crash reports and Remote Config run no matter what the user chooses.** Crashlytics has no off switch in the app and no manifest opt-out (`PlatformServices.android.kt:126`; no `firebase_crashlytics_collection_enabled` in the merged manifest). Remote Config is fetched at every start with no consent check (`App.kt:178-179`). Both use a Firebase installation ID (section 5).
@@ -189,8 +189,9 @@ Debug-only: LeakCanary (`androidApp/build.gradle.kts:291`), not in the release l
 | Call | Direction | Carries user content? | Source |
 | --- | --- | --- | --- |
 | Supabase catalog reads | down, plus filters | Region tag; sound search text; ids of favourites and recents | 2.5 |
-| Supabase `reports` insert | up | Sound id, reason code and the typed note | 2.5 |
-| Supabase Edge Function `submit-sound` (L-22, 27 Dec 2026) | up | The shared sound (`.m4a`, tags removed), its name, a 192 px PNG, the app's language, the version of the sharing statement | `KtorCommunitySounds.kt` |
+| Supabase `reports` insert | up | Sound id, reason code and the typed note; for a template its id and the reason code | 2.5 |
+| Supabase Edge Function `submit-sound` (L-22, 27 Dec 2026) | up | The shared sound (`.m4a`, tags removed), its name, a 192 px PNG, the app's language, the version of the sharing statement | `KtorCommunityInbox.kt` |
+| Supabase Edge Function `submit-template` (L-27, 27 Dec 2026) | up | The recipe (times, words, their look, ids of library sounds and effects), a 540 px picture of the card, for a photo the picture without its words, the name, the app's language, the version of the sharing statement | `KtorCommunityInbox.kt` |
 | Sound, template and waveform downloads | down | No | `KtorSoundFileSource.kt:33-48`, `SupabaseSoundCatalogRemote.kt:121-129` |
 | Coil poster fetch | down | No | `MemixImageLoader.kt:26` |
 | Media3 template preview | down | No | `Media3TemplatePreviewPlayer.kt:38` |
@@ -201,9 +202,9 @@ Debug-only: LeakCanary (`androidApp/build.gradle.kts:291`), not in the release l
 
 Searches for `HttpClient`, `prepareGet`, `.post(`, `openConnection`, `URL(` and `MediaItem.fromUri` across `core`, `engine`, `platform`, `feature`, `composeApp` find no other call. The two Ktor clients only use `prepareGet`.
 
-### 3.2 No user media is uploaded, except a shared sound
+### 3.2 No user media is uploaded, except a shared sound or template
 
-The project, clips, photos, stickers, voiceovers, imported sounds, cut-out masks and exported files never appear in any request body. Two uploads hold something of the user: the report note, and a **community sound** (L-22): `POST <supabase>/functions/v1/submit-sound` with the publishable key, sent only from the Share pane after its switch is on and Send is tapped. The server keeps name, SHA-256 of the file, language, statement version, date and a keyed hash of network address and day (cleared by the first submission after 24 hours) in `sound_submissions`, and the two files in the private bucket `community-inbox` until the owner decides; the app can read neither. Segmentation (photo and video) runs on the phone (2.9). "No uploads of user media, no cloud rendering", with this one exception, is also a stated rule in `CLAUDE.md`.
+The project, clips, photos, stickers, voiceovers, imported sounds, cut-out masks and exported files never appear in any request body. Three uploads hold something of the user: the report note, a **community template** (L-27: `POST <supabase>/functions/v1/submit-template`, sent only from the Share as a template screen after its switch is on and Send is tapped; the pictures are drawn new, so they carry no photo metadata; kept in `template_submissions` and the same private bucket), and a **community sound** (L-22): `POST <supabase>/functions/v1/submit-sound` with the publishable key, sent only from the Share pane after its switch is on and Send is tapped. The server keeps name, SHA-256 of the file, language, statement version, date and a keyed hash of network address and day (cleared by the first submission after 24 hours) in `sound_submissions`, and the two files in the private bucket `community-inbox` until the owner decides; the app can read neither. Segmentation (photo and video) runs on the phone (2.9). "No uploads of user media, no cloud rendering", with these two exceptions, is also a stated rule in `CLAUDE.md`.
 
 ### 3.3 Leaving the phone by the user's own action (not a Memix upload)
 
@@ -381,7 +382,7 @@ Facts from code and manifests. "Not run" marks anything I could not execute.
 | Other user-generated content (report note) | Memix to Supabase | Supabase (the developer's processor) | Content moderation | Optional; user types it |
 | Search history (sound search text) | Memix to Supabase | Supabase | App functionality | Not optional when searching online |
 | Audio: other audio, or a voice recording (a sound shared with the community, L-22) | Memix to Supabase | Everyone who uses Memix, once approved | App functionality | Optional; the user sends it |
-| Photos (the small square picture of a shared sound, when it is a photo) | Memix to Supabase | Everyone who uses Memix, once approved | App functionality | Optional |
+| Photos (the small square picture of a shared sound, when it is a photo; the picture of a shared photo template, L-27) | Memix to Supabase | Everyone who uses Memix, once approved | App functionality | Optional |
 | Other photos, videos and audio | Not collected (stay on device) | n/a | n/a | n/a |
 
 ---

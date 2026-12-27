@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.ads.PrepareInterstitialUseCase
 import app.memix.core.domain.ads.ShowInterstitialAfterExportUseCase
+import app.memix.core.domain.community.ObserveTemplateSharingUseCase
 import app.memix.core.domain.project.videoLengthUs
 import app.memix.core.domain.share.ListShareOptionsUseCase
 import app.memix.core.domain.share.SaveToGalleryUseCase
@@ -39,6 +40,7 @@ import app.memix.core.model.project.Project
 import app.memix.core.model.project.TrackKind
 import app.memix.core.ui.MemixViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -60,6 +62,7 @@ class ExportViewModel(
     private val showInterstitial: ShowInterstitialAfterExportUseCase,
     private val prepareInterstitial: PrepareInterstitialUseCase,
     private val makeAnother: MakeAnotherUseCase,
+    private val templateSharing: ObserveTemplateSharingUseCase,
 ) : MemixViewModel<ExportUiState, ExportIntent>(ExportUiState(keepsRunningWhenLeft = export.keepsRunningWhenLeft)) {
     private var askedPermission = false
     private var copying: Job? = null
@@ -138,6 +141,7 @@ class ExportViewModel(
 
     private fun revealResult(done: ExportJobState.Done) {
         showResultPlayer(done.video.location)
+        viewModelScope.launch { if (templateSharing(done.job.project).first()) updateState { it.copy(shareableProjectId = done.job.project.id) } }
         updateState {
             it.copy(
                 phase = ExportPhase.Exported(done.video.location, done.video.durationUs, done.job.choice.resolution.label, done.video.savedTo),
@@ -300,6 +304,8 @@ data class ExportUiState(
     val resultPlayer: ResultPlayer? = null,
     /** The share row of the Exported screen (P5-05). */
     val share: ShareRowUi = ShareRowUi(),
+    /** The meme "Share as a template" (L-27) opens with; null hides it. */
+    val shareableProjectId: String? = null,
     /** Where the app goes now; the screen sends it to its caller once. Null while the screen stays. */
     val exit: ExportExit? = null,
 )

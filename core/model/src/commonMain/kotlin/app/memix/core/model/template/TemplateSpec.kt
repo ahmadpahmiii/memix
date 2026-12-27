@@ -1,6 +1,7 @@
 package app.memix.core.model.template
 
 import app.memix.core.model.catalog.LocalizedText
+import app.memix.core.model.project.CaptionStyle
 import app.memix.core.model.project.Project
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -90,6 +91,10 @@ data class CaptionSlotSpec(
     val box: SlotBox? = null,
     /** The words are shown in mIxEd CaSe, the way of mocking someone. */
     val mixedCase: Boolean = false,
+    /** The exact look, size and turn of the words, in a template made from someone's own meme (L-27). A null [style] leaves the look to [styleId]. */
+    val style: CaptionStyle? = null,
+    val scale: Float = 1f,
+    val rotation: Float = 0f,
 ) {
     fun labelFor(languageCode: String): String = LocalizedText(label).inLanguage(languageCode)
 

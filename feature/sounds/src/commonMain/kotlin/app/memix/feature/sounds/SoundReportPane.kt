@@ -1,7 +1,6 @@
 package app.memix.feature.sounds
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -51,9 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import app.memix.core.designsystem.Icon
 import app.memix.core.designsystem.MemixColors
-import app.memix.core.designsystem.MemixIcons
 import app.memix.core.designsystem.MemixShapes
 import app.memix.core.designsystem.MemixSize
 import app.memix.core.designsystem.MemixSpacing
@@ -68,6 +65,7 @@ import app.memix.core.domain.sound.MAX_REPORT_NOTE_CHARACTERS
 import app.memix.core.domain.sound.SoundReportReason
 import app.memix.core.domain.sound.limitReportNoteLength
 import app.memix.core.model.text.graphemeCount
+import app.memix.core.ui.ReportRow
 import memix.feature.sounds.generated.resources.Res
 import memix.feature.sounds.generated.resources.sound_detail_report
 import memix.feature.sounds.generated.resources.sound_detail_reported
@@ -290,23 +288,7 @@ internal fun ReportEntry(reported: Boolean, onOpen: () -> Unit, focus: FocusRequ
         }
         return
     }
-    val interactionSource = remember { MutableInteractionSource() }
-    val content by pressedColor(interactionSource, MemixColors.textSecondary, MemixColors.text)
-    Row(
-        modifier
-            .fillMaxWidth()
-            .focusRequester(focus)
-            .focusRing(interactionSource, MemixShapes.radiusMd)
-            .heightIn(min = MemixSize.touchTarget)
-            .clip(MemixShapes.radiusMd)
-            .clickable(interactionSource, indication = null, role = Role.Button, onClick = onOpen)
-            .padding(horizontal = MemixSpacing.space2),
-        horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space2, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(MemixIcons.Flag, contentDescription = null, tint = content, size = MemixSize.iconMedium)
-        Text(stringResource(Res.string.sound_detail_report), MemixTheme.type.bodyStrong, color = content, textAlign = TextAlign.Center)
-    }
+    ReportRow(stringResource(Res.string.sound_detail_report), onOpen, modifier.focusRequester(focus))
 }
 
 /**

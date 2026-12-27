@@ -75,6 +75,9 @@ data class Template(
 
     /** What the credit line shows: the attribution, else the license type. Never translated. */
     val creditLine: String get() = credit ?: licenseType
+
+    /** Shared by someone who uses Memix (L-27); its source is the id it had in the owner's inbox. */
+    val fromCommunity: Boolean get() = sourceUrl.startsWith("community:")
 }
 
 /** One list on the Templates tab. [categoryId] is the selected chip, or null for "All". */

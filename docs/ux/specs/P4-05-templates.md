@@ -6,6 +6,8 @@ Twelfth Phase 4 spec (written 18 Nov 2026). It reuses, and does not repeat:
 - `P1-10-text.md`: caption styles and the Classic all-caps keyboard; `P4-04-green-screen.md`, `P4-01b-overlay-layers.md`, `P4-06-video-effects.md`, `P2-02-meme-formats.md`: what a template builds. `P1-12-export.md`: the busy Button look in `P2-08`.
 - PRD → Templates (five types, "pick a template, fill its slots, preview, then open the result in the matching editor with everything still editable"), TECHNICAL_DESIGN → catalog (`templates` table, `categories`, `trending`).
 
+> **Changed by L-27 (27 Dec 2026, `L-23-fast-memes.md`):** a template can have no preview video; every template has Report at the end of its screen; caption slots can carry their own style, size and turn.
+
 ## Job
 "Make a meme from a ready structure in under a minute": open Templates, tap one, drop in my clip and my words, open it in the editor and export. **The one main action** on the Template screen: **Open in editor** (blue). The tab itself has no blue action (a card tap is the action).
 

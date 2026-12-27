@@ -53,12 +53,13 @@ fun Template.sampleScene(languageCode: String, measure: CaptionBlockMeasure): Pr
         spec.captionSlots.fold(scene) { project, slot -> project.fillWords(QuickSlot.Words(slot.id, slot.box, slot.mixedCase), slot.sampleFor(languageCode), measure) }
     }
 
-/** One picture that stands for this video: the clip and the words that show when its last words come in. Photo projects are their own picture. */
+/** One picture that stands for this video: the clip and all the words that show when its last words come in. Photo projects are their own picture. */
 internal fun Project.posterScene(): Project {
     val items = video?.tracks.orEmpty().flatMap { it.items }
     val lastWords = items.filterIsInstance<TextItem>().maxByOrNull { it.startUs } ?: return this
     val clip = mainTrack()?.items.orEmpty().filterIsInstance<MediaClip>().lastOrNull { it.startUs <= lastWords.startUs } ?: return this
-    val layers = listOf(ImageLayer(clip.id, clip.source, clip.transform), TextLayer(lastWords.id, lastWords.text, lastWords.style, lastWords.transform))
+    val words = items.filterIsInstance<TextItem>().filter { it.startUs <= lastWords.startUs && it.startUs + it.durationUs > lastWords.startUs }
+    val layers = listOf(ImageLayer(clip.id, clip.source, clip.transform)) + words.map { TextLayer(it.id, it.text, it.style, it.transform) }
     return copy(type = ProjectType.PHOTO, canvas = canvas.copy(background = CanvasBackground.Solid(ArgbColor(BLACK_ARGB))), photo = PhotoScene(layers), video = null)
 }
 

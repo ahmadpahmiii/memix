@@ -48,3 +48,32 @@ Many people post a series: the same look with new words. Every meme someone made
 - **"My templates" is the Drafts tab.** A second list of the same memes would only be one more place to look.
 
 **Phone check:** export a photo meme → Another like this → change one text → export, with a stopwatch (goal: under 20 s); the same for a video; from a draft's menu; the first draft is unchanged; delete the first draft, the second still shows its pictures.
+
+## L-27 · Community templates
+A finished meme becomes a template for everyone. This is how the app gets many templates without us drawing them. Screenshots: `docs/ux/reviews/L-27/`. **Switched off** until the owner lists the two community categories; until then the app shows nothing of it.
+
+- **Where:** **Share as a template** on both Exported screens (only when the meme has words) and in a draft's menu.
+- **What others get**
+  - **Photo:** the picture without its words, as one new JPEG (1080 px on the short side, smaller only when the file is too big), and the words as fields with the same place, size, turn and look. Stickers, drawings and see-through words are part of the picture.
+  - **Video:** only the recipe: how long each of the first eight clips is, the words with their times and look, the library meme sounds, the effects. **No frame and no sound of the user's own leaves the phone**: own sounds, voiceovers, pictures over the clip and transitions are left out. The card shows one of our characters in place of the clips.
+- **The screen:** the card exactly as it will look, one line that says what others get, a name (at most 60 characters), the statement's switch, what happens next, and **Send**. Send says what is missing and goes there. Offline, limit and failure keep the form. Sent and "No words to change" are full screens with Done.
+- **Then:** nobody sees it before the owner looked at it and approved it. It then shows in Templates like any other, under **Community**, with the line "Shared by someone who uses Memix". It has no preview video: the card is all there is.
+- **Report:** every catalog template has **Report this template** at the end of its screen; one tap on a reason sends it. After that the row says "Reported. Thank you."
+- **A meme sound of the library** in such a template is downloaded when the template opens, at most 15 seconds; without a connection the template opens without it.
+- **The blue button** of the Template screen now stays clear of Android's navigation buttons.
+
+### The sharing statement, version 1
+> **I made it, or I'm allowed to share it.** This goes for the picture and the words. Anyone may use them in their memes. No characters or scenes from movies, TV or games, and no photo of someone else without their OK.
+
+(`templates_share_agree`, `templates_share_agree_body`.) It is the license record of a community template. **A change of meaning needs a new version** in three places: this heading, `TEMPLATE_TERMS_VERSION` (`:core:domain`) and `TERMS_VERSION` (`submit-template`). It goes on the legal check with the one for sounds. It doesn't make someone else's character legal, so the owner's own look at each template is the real gate.
+
+### What leaves the phone
+Photo: the card picture, the picture without words, the words, the name, the app's language. Video: the card picture (our character, their words), the recipe, the name, the app's language. No id of the person or the phone. The server sees the network address and keeps a scrambled form of it for a day (20 templates a day from one place, 100 waiting).
+
+### Approval (owner)
+Look at the picture and read the words. Refuse a famous character, a scene from a film, show or game, someone who didn't agree or a child, sexual content, slurs, and anything that says something about a real person. Strong swearing is refused by the script (templates keep the P6-09 rule). Steps: `content-intake` skill → Community templates.
+
+### Analytics
+`template_submit {editor}` when the server took it; `template_report {template_id, reason}`. Never the name, the words or the picture.
+
+**Phone check** (after the owner's steps): share a photo meme and a video meme, run the script to the end, open both on a second phone and change the words; the photo has the words in the same place and look; the video's sound plays on time; airplane mode keeps the form; report a template; with three navigation buttons the blue buttons of both screens are free; TalkBack reads the switch and the messages.

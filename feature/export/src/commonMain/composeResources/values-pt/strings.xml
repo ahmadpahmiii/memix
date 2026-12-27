@@ -34,6 +34,7 @@
     <string name="export_pause_a11y">Pausar seu vídeo</string>
     <string name="export_back_to_editor">Voltar ao editor</string>
     <string name="export_make_another">Outro como este</string>
+    <string name="export_share_template">Compartilhar como modelo</string>
     <string name="export_done">Concluído</string>
     <string name="export_fail_heading">Não exportado</string>
     <string name="export_fail_space">Seu celular ficou sem espaço. Libere espaço e tente de novo.</string>

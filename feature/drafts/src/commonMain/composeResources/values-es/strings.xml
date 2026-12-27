@@ -28,6 +28,7 @@
     <string name="drafts_more_a11y">Más opciones</string>
     <string name="drafts_rename">Cambiar nombre</string>
     <string name="drafts_make_another">Crear otro como este</string>
+    <string name="drafts_share_template">Compartir como plantilla</string>
     <string name="drafts_duplicate">Duplicar</string>
     <string name="drafts_delete">Eliminar</string>
     <string name="drafts_rename_title">Cambiar nombre del borrador</string>

@@ -111,6 +111,7 @@ import memix.feature.export.generated.resources.export_play_a11y
 import memix.feature.export.generated.resources.export_progress_title
 import memix.feature.export.generated.resources.export_saved
 import memix.feature.export.generated.resources.export_share_sheet_title
+import memix.feature.export.generated.resources.export_share_template
 import memix.feature.export.generated.resources.share_photos_save_failed
 import memix.feature.export.generated.resources.export_stop
 import memix.feature.export.generated.resources.export_stop_title
@@ -135,6 +136,7 @@ fun ExportScreen(
     onFreeUpSpace: ((neededBytes: Long) -> Unit)?,
     onOpenSettings: () -> Unit,
     onExit: (ExportExit) -> Unit,
+    onShareAsTemplate: (projectId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val phase = state.phase
@@ -177,7 +179,7 @@ fun ExportScreen(
                 ) { screen ->
                     when (screen) {
                         PhaseScreen.EXPORTING -> Exporting(state, sizes, exportingFocus, onIntent)
-                        PhaseScreen.EXPORTED -> Exported(state, sizes, exportedFocus, resultSurface, onOpenSettings, onIntent)
+                        PhaseScreen.EXPORTED -> Exported(state, sizes, exportedFocus, resultSurface, onOpenSettings, onShareAsTemplate, onIntent)
                         PhaseScreen.FAILED -> Failed(state, sizes, failedFocus, onIntent, onFreeUpSpace)
                     }
                 }
@@ -318,6 +320,7 @@ private fun Exported(
     titleFocus: FocusRequester,
     resultSurface: @Composable (ResultPlayer, Modifier) -> Unit,
     onOpenSettings: () -> Unit,
+    onShareAsTemplate: (projectId: String) -> Unit,
     onIntent: (ExportIntent) -> Unit,
 ) {
     val exported = state.phase as? ExportPhase.Exported ?: return
@@ -341,6 +344,7 @@ private fun Exported(
         // Asked again each time the screen is back in front, so an app installed meanwhile gets its tile (spec P5-05).
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { onIntent(ExportIntent.RefreshShareTargets) }
         ShareRow(state.share, { onIntent(ExportIntent.ShareTo(it, chooserTitle)) })
+        ShareAsTemplate(state.shareableProjectId, onShareAsTemplate)
         Footer(
             first = { Button(stringResource(Res.string.export_make_another), { onIntent(ExportIntent.MakeAnother) }, it) },
             last = { Button(stringResource(Res.string.export_done), { onIntent(ExportIntent.Done) }, it, ButtonVariant.Primary) },
@@ -420,6 +424,11 @@ internal fun StatusPill(text: String) {
  * Two buttons side by side at equal width, [first] then [last], `space-3` apart; stacked, [first] above [last], when
  * either label doesn't fit its half (200% font), so [last] stays last and lowest.
  */
+@Composable
+internal fun ShareAsTemplate(projectId: String?, onShare: (projectId: String) -> Unit) {
+    if (projectId != null) Button(stringResource(Res.string.export_share_template), { onShare(projectId) }, Modifier.fillMaxWidth(), ButtonVariant.Ghost)
+}
+
 @Composable
 internal fun Footer(first: @Composable (Modifier) -> Unit, last: @Composable (Modifier) -> Unit) {
     val gap = MemixSpacing.space3

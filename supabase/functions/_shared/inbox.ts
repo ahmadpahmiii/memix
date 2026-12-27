@@ -1,0 +1,108 @@
+// What submit-sound (L-22) and submit-template (L-27) share: only our app's requests get in, sizes are limited while reading, and what
+// passed goes into the private inbox as one row plus its files, or not at all.
+
+const url = Deno.env.get("SUPABASE_URL")!;
+const key: string = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")!)["default"];
+const appKeys: string[] = Object.values(JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS")!));
+
+export const answer = (status: number, result: string) =>
+  new Response(JSON.stringify({ result }), { status, headers: { "Content-Type": "application/json" } });
+
+/** The form of a request from our app, or the answer that refuses it. */
+export async function readForm(request: Request, maxBytes: number): Promise<FormData | Response> {
+  if (request.method !== "POST") return answer(405, "refused");
+  if (!appKeys.includes(request.headers.get("apikey") ?? "")) return answer(401, "refused");
+  const body = await readLimited(request, maxBytes);
+  if (body === null) return answer(413, "too_big");
+  try {
+    return await new Response(body as BodyInit, { headers: { "Content-Type": request.headers.get("Content-Type") ?? "" } }).formData();
+  } catch {
+    return answer(400, "refused");
+  }
+}
+
+async function readLimited(request: Request, limit: number): Promise<Uint8Array | null> {
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for await (const part of request.body ?? []) {
+    size += part.length;
+    if (size > limit) return null;
+    parts.push(part);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const part of parts) {
+    all.set(part, at);
+    at += part.length;
+  }
+  return all;
+}
+
+export function text(form: FormData, name: string): string {
+  const value = form.get(name);
+  return typeof value === "string" ? value : "";
+}
+
+/** Text for one line: control and text-direction characters become a space; the two joiners stay, because emoji and Hindi need them. */
+export const oneLine = (value: string) => value.replace(/(?:(?![\u200c\u200d])[\p{C}\s])+/gu, " ").trim();
+
+/** The title, the language and the sharing statement every submission has. */
+export function commonFields(form: FormData, termsVersion: number): { title: string; language: string } | null {
+  const title = oneLine(text(form, "title"));
+  const language = text(form, "language");
+  const length = [...title].length;
+  return length >= 1 && length <= 60 && /^[a-z]{2}$/.test(language) && text(form, "terms") === String(termsVersion) ? { title, language } : null;
+}
+
+export async function bytes(form: FormData, name: string): Promise<Uint8Array | null> {
+  const value = form.get(name);
+  return value instanceof File ? new Uint8Array(await value.arrayBuffer()) : null;
+}
+
+export async function sha256(...parts: Uint8Array[]): Promise<string> {
+  return hex(await crypto.subtle.digest("SHA-256", await new Blob(parts as BlobPart[]).arrayBuffer()));
+}
+
+export type InboxFile = { name: string; type: string; data: Uint8Array };
+
+/** Adds the row with the database function [add], then its files. Without its files a row is worth nothing and would block sending the same thing again, so it goes too. */
+export async function submit(add: string, table: string, fields: Record<string, unknown>, files: InboxFile[]): Promise<Response> {
+  const added = await call(`/rest/v1/rpc/${add}`, "POST", "application/json", JSON.stringify(fields));
+  if (!added.ok) return answer(500, "failed");
+  const [{ result, submission_id: id }] = await added.json();
+  if (result === "limit") return answer(429, "limit");
+  // The same again: it is waiting or was decided already, and the person needs to do nothing.
+  if (result === "duplicate") return answer(200, "sent");
+
+  const inbox = "/storage/v1/object/community-inbox";
+  try {
+    let stored = true;
+    for (const file of files) stored = stored && (await call(`${inbox}/${id}/${file.name}`, "POST", file.type, file.data as BodyInit)).ok;
+    if (stored) return answer(200, "sent");
+  } catch {
+    // The connection to the storage broke; cleaned up below like a refusal.
+  }
+  await call(`/rest/v1/${table}?id=eq.${id}`, "DELETE");
+  await call(inbox, "DELETE", "application/json", JSON.stringify({ prefixes: files.map((file) => `${id}/${file.name}`) }));
+  return answer(500, "failed");
+}
+
+function call(path: string, method: string, type = "application/json", body?: BodyInit) {
+  return fetch(url + path, { method, headers: { apikey: key, "Content-Type": type }, body });
+}
+
+// shortcut: many addresses can still fill all the places that wait. If the inbox gets flooded, switch the category off (then
+// nothing is taken) and add an app check (Play Integrity).
+export async function senderToday(request: Request): Promise<string> {
+  // Cloudflare, in front of every Supabase project, sets the first header itself; the start of the second one is whatever the caller wrote.
+  const address = request.headers.get("cf-connecting-ip") ?? (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
+  // One home has a whole block of IPv6 addresses: only the first half, the network, counts.
+  const place = address.includes(":") ? address.split("::")[0].split(":").slice(0, 4).join(":").replace(/(:0)+$/, "") : address;
+  const secret = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const day = new Date().toISOString().slice(0, 10);
+  return hex(await crypto.subtle.sign("HMAC", secret, new TextEncoder().encode(`${day} ${place}`)));
+}
+
+function hex(buffer: ArrayBuffer): string {
+  return [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}

@@ -5,6 +5,8 @@ import app.memix.core.designsystem.MemixMotion
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.media.ImportMediaUseCase
+import app.memix.core.domain.sound.ReportTemplateUseCase
+import app.memix.core.domain.sound.SoundReportReason
 import app.memix.core.domain.template.ObserveTemplateUseCase
 import app.memix.core.domain.template.OpenTemplateInEditorUseCase
 import app.memix.core.domain.template.OpenTemplatePreviewUseCase
@@ -63,6 +65,7 @@ class TemplateViewModel(
     private val prepareAssets: PrepareTemplateAssetsUseCase,
     private val readThumbnail: ReadSlotThumbnailUseCase,
     private val openInEditor: OpenTemplateInEditorUseCase,
+    private val report: ReportTemplateUseCase,
 ) : MemixViewModel<TemplateUiState, TemplateIntent>(TemplateUiState()) {
     private val mutablePreview = MutableStateFlow<TemplatePreviewPlayer?>(null)
 
@@ -103,6 +106,7 @@ class TemplateViewModel(
                 prepareAssetsFor(it)
             }
         }
+        viewModelScope.launch { report.observeReported(templateId).collect { reported -> updateState { it.copy(reported = reported) } } }
         refresh(force = false)
     }
 
@@ -124,6 +128,9 @@ class TemplateViewModel(
             is TemplateIntent.Import -> pick.onIntent(intent.intent)
             TemplateIntent.PickAgain -> pickAgain()
             is TemplateIntent.CaptionChanged -> fills.setCaption(templateId, intent.slotId, intent.text)
+            TemplateIntent.OpenReport -> updateState { it.copy(reportOpen = true) }
+            TemplateIntent.CloseReport -> updateState { it.copy(reportOpen = false) }
+            is TemplateIntent.Report -> sendReport(intent.reason)
             TemplateIntent.OpenInEditor -> openTemplate()
         }
     }
@@ -291,6 +298,17 @@ class TemplateViewModel(
         }
     }
 
+    private fun sendReport(reason: SoundReportReason) {
+        if (!state.value.reportOpen) return
+        updateState { it.copy(reportOpen = false) }
+        viewModelScope.launch {
+            when (val sent = report(templateId, reason)) {
+                is Outcome.Success -> showToast(TemplateToast.REPORT_SENT)
+                is Outcome.Failure -> showToast(if (sent.error == AppError.Offline) TemplateToast.REPORT_OFFLINE else TemplateToast.REPORT_FAILED)
+            }
+        }
+    }
+
     private fun showToast(toast: TemplateToast) {
         updateState { it.copy(toast = toast) }
         toastJob?.cancel()
@@ -379,6 +397,8 @@ class TemplateViewModel(
         credit = credit,
         posterUrl = posterUrl,
         previewUrl = previewUrl,
+        hasPreview = previewPath.isNotEmpty(),
+        community = fromCommunity,
     )
 
     private companion object {

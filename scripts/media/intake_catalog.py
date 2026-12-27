@@ -26,6 +26,8 @@ Sticker pack item: {"type":"sticker_pack", "slug", "title", "category_id" (or nu
   "stickers": ["files/a.png", "files/b.gif", ...] (this order is the sticker order), + license fields, "added_by", "revision"}.
 License fields on every item: source_url, license_type, license_proof, credit. All four are required (the ticket's rule, stricter
 than the database, where credit is only required for CC-BY), and all four are listed in the review table.
+Community templates (L-27) are written into a folder by community_templates.py pull: "licensed" by the statement their sender agreed to, with
+no credit and no preview video. Look at each as its docstring says, then check, approve and load as any other item.
 
 Rules
 - License gate: as the sounds (PRD, Content and licensing policy, owner 11 Nov 2026): CC0, CC-BY (credit names the author and
@@ -112,6 +114,7 @@ HEX_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
 BANNED_HOSTS = re.compile(r"^https?://([a-z0-9-]+\.)*(youtube\.com|youtu\.be|youtube-nocookie\.com)(/|$)", re.I)
 TEMPLATE_CATEGORY = {"video": re.compile(r"^template_video_[a-z0-9_]+$"), "photo": re.compile(r"^template_photo_[a-z0-9_]+$")}
 STICKER_CATEGORY = re.compile(r"^sticker_[a-z0-9_]+$")
+COMMUNITY_CATEGORIES = ("template_photo_community", "template_video_community")  # L-27; their items come from community_templates.py
 
 # Later content rules (L-05, not approved): each hook is called as hook(item, files) and returns a list of problem strings.
 # `files` maps a file role ("poster", "preview", "asset", "sticker", "cover") to the list of Paths of that item.
@@ -261,6 +264,13 @@ def license_problems(item):
         return value.strip()
 
     source_url, license_type, proof = text("source_url"), text("license_type"), text("license_proof")
+    # L-27 (owner, 27 Dec 2026): what a person sent in and said they may share is "licensed", and only such an item is. Nobody is named, so it has no credit.
+    community = item.get("category_id") in COMMUNITY_CATEGORIES
+    if community or str(source_url).startswith("community:"):
+        if not (community and license_type == "licensed" and re.fullmatch(r"community:[0-9a-f-]{36}", str(source_url)) and proof and sounds.proof_ok(proof)):
+            problems.append("a community template comes from community_templates.py: category template_photo_community or template_video_community, "
+                            "license_type licensed, source_url community:<id>, and its proof file")
+        return problems
     if license_type is not None and license_type not in sounds.ACCEPTED_LICENSES:
         if license_type in sounds.NEEDS_OWNER_APPROVAL:
             problems.append(f"license_type '{license_type}' needs the owner's separate approval; this script accepts only {', '.join(sounds.ACCEPTED_LICENSES)}")
@@ -365,8 +375,8 @@ def preset_problems(preset, kind):
             for field in TIME_FIELDS:
                 if field in entry and not (is_int(entry[field]) and 0 <= entry[field] <= MAX_TIME):
                     problems.append(f"{name}[{entry.get('id', entry.get('soundId', entry.get('effectId', '?')))}].{field} must be a whole number of ms (0 to {MAX_TIME})")
-    if not lists["mediaSlots"]:
-        problems.append("a template needs at least one media slot")
+    if not lists["mediaSlots"] and not (kind == "photo_template" and lists["captionSlots"]):
+        problems.append("a template needs at least one media slot, or a caption slot on its own picture (photo_template)")
     for name in ("mediaSlots", "captionSlots"):
         ids = [s.get("id") for s in lists[name]]
         if not all(isinstance(i, str) and i.strip() for i in ids):
@@ -393,6 +403,13 @@ def preset_problems(preset, kind):
         for field in ("centerX", "centerY"):
             if field in slot and (p := fraction_problem(f"{where}.{field}", slot[field])):
                 problems.append(p)
+        for field, low, high in (("scale", 0.1, 10), ("rotation", -360, 360)):
+            if field in slot and (p := fraction_problem(f"{where}.{field}", slot[field], low, high)):
+                problems.append(p)
+        style = slot.get("style")
+        if style is not None and not (isinstance(style, dict) and isinstance(style.get("fontId"), str) and is_int(style.get("color"))
+                                      and "outlineColor" in style and (style["outlineColor"] is None or is_int(style["outlineColor"]))):
+            problems.append(f"{where}.style must be a caption style as the app writes it (fontId, color, outlineColor)")
         if slot.get("styleId") is not None and slot["styleId"] not in styles:
             problems.append(f"{where}.styleId '{slot['styleId']}' is not a style the app has ({', '.join(sorted(styles))}); an unknown id would read as the default")
     for cue in lists["soundCues"]:
@@ -575,7 +592,8 @@ def keys_of(item, manifest, files):
     pairs = []
     if item["type"] == "template":
         pairs.append((files["poster"][0], f"templates/{month}/{rid}-poster.webp"))
-        pairs.append((files["preview"][0], f"templates/{month}/{rid}-preview.mp4"))
+        if files["preview"]:
+            pairs.append((files["preview"][0], f"templates/{month}/{rid}-preview.mp4"))
         for n, path in enumerate(files["asset"], 1):
             pairs.append((path, f"templates/{month}/{rid}-asset-{n}{path.suffix.lower()}"))
     else:
@@ -606,7 +624,8 @@ def check_item(item, folder, manifest, declared_categories):
             problems += preset_problems(item.get("preset"), kind)
             warns += preset_warnings(item.get("preset"), kind)
         poster = item_file(folder, item.get("poster"), problems, "poster")
-        preview = item_file(folder, item.get("preview"), problems, "preview")
+        # A community template has no preview video (L-27): its Template screen shows the poster.
+        preview = None if "preview" not in item and category in COMMUNITY_CATEGORIES else item_file(folder, item.get("preview"), problems, "preview")
         assets = [item_file(folder, a, problems, "asset") for a in item.get("assets", [])]
         files = {"poster": [poster] if poster else [], "preview": [preview] if preview else [], "asset": [a for a in assets if a]}
         if poster and kind in VIDEO_KINDS + PHOTO_KINDS:
@@ -974,9 +993,10 @@ def write_sql(manifest, passing):
         rows = []
         for item, files in templates:
             keys = dict((str(p), k) for p, k in keys_of(item, manifest, files))
-            poster, preview = keys[str(files["poster"][0])], keys[str(files["preview"][0])]
+            poster = keys[str(files["poster"][0])]
+            preview = q(keys[str(files["preview"][0])]) if files["preview"] else "null"
             assets = [keys[str(p)] for p in files["asset"]]
-            rows.append(f"  ({q(item['id'])}, {q(item['kind'])}, {shared_sql(item)},\n   {q(poster)}, {q(preview)}, {text_array(assets)},\n"
+            rows.append(f"  ({q(item['id'])}, {q(item['kind'])}, {shared_sql(item)},\n   {q(poster)}, {preview}, {text_array(assets)},\n"
                         f"   {json_sql(item['preset'])},\n   {license_sql(item)})")
         out.append("insert into public.templates (id, kind, title, category_id, regions, tags, poster_path, preview_path, asset_paths, preset,\n"
                    "                              source_url, license_type, license_proof, credit, added_by)\nvalues\n" + ",\n".join(rows) + "\non conflict (id) do nothing;")

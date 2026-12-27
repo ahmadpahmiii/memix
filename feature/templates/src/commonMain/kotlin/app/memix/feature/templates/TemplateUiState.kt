@@ -2,6 +2,7 @@ package app.memix.feature.templates
 
 import androidx.compose.runtime.Immutable
 import app.memix.core.domain.template.SlotNote
+import app.memix.core.domain.sound.SoundReportReason
 import app.memix.core.model.catalog.LocalizedText
 import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.ProjectType
@@ -39,6 +40,10 @@ data class TemplateDetailUi(
     val credit: String?,
     val posterUrl: String?,
     val previewUrl: String?,
+    /** False for a template with no preview video: the poster is all there is (L-27). */
+    val hasPreview: Boolean,
+    /** Shared by someone who uses Memix (L-27). */
+    val community: Boolean,
 ) {
     val side: TemplateSide get() = kind.side
 }
@@ -106,7 +111,7 @@ data class OpenButtonUi(
 )
 
 /** The short messages the screen shows for a moment (spec P4-05 → States). */
-enum class TemplateToast { FILL_MISSING, OFFLINE_ASSETS, OPEN_FAILED, STORAGE_FULL }
+enum class TemplateToast { FILL_MISSING, OFFLINE_ASSETS, OPEN_FAILED, STORAGE_FULL, REPORT_SENT, REPORT_OFFLINE, REPORT_FAILED }
 
 /** Which system picker a slot asks for, and for which slot. */
 data class TemplatePickRequest(val slotId: String, val accepts: SlotMedia)
@@ -122,6 +127,9 @@ data class TemplateUiState(
     val importUi: ProjectImportUi? = null,
     /** Set while the composition root should open the system picker. */
     val pickRequest: TemplatePickRequest? = null,
+    /** This phone has reported the template. */
+    val reported: Boolean = false,
+    val reportOpen: Boolean = false,
 )
 
 /** One-off things for the screen. */
@@ -166,6 +174,10 @@ sealed interface TemplateIntent {
 
     /** Words typed in a caption field. */
     data class CaptionChanged(val slotId: String, val text: String) : TemplateIntent
+
+    data object OpenReport : TemplateIntent
+    data object CloseReport : TemplateIntent
+    data class Report(val reason: SoundReportReason) : TemplateIntent
 
     /** The pinned blue button. */
     data object OpenInEditor : TemplateIntent

@@ -195,8 +195,8 @@ private fun Project.withCaption(slot: CaptionSlotSpec, typed: String?, lengthUs:
         startUs = startUs,
         durationUs = durationUs,
         text = text,
-        style = TemplateCatalog.captionStyleOf(slot.styleId),
-        transform = Transform(slot.centerX, slot.centerY),
+        style = slot.style ?: TemplateCatalog.captionStyleOf(slot.styleId),
+        transform = slot.transform(),
     )
     return withItemOnFreeLane(item, TrackKind.TEXT, tracks().filter { it.kind == TrackKind.TEXT }, Uuid.random().toString())
 }
@@ -246,7 +246,9 @@ private fun Project.withMainPhoto(photo: MediaRef?, format: PhotoFormat?): Proje
 private fun Project.withPhotoCaption(slot: CaptionSlotSpec, typed: String?, formatSlot: FormatSlot?): Project {
     val text = typed?.trim().orEmpty().takeGraphemes(slot.maxLength.coerceAtMost(TemplateCatalog.CAPTION_MAX_CHARACTERS))
     if (text.isEmpty()) return this
-    val style = slot.styleId?.let { TemplateCatalog.captionStyleOf(it) } ?: formatSlot?.style ?: CaptionCatalog.defaultStyle
-    val transform = formatSlot?.let { Transform(it.centerX, it.centerY, it.scale) } ?: Transform(slot.centerX, slot.centerY)
+    val style = slot.style ?: slot.styleId?.let { TemplateCatalog.captionStyleOf(it) } ?: formatSlot?.style ?: CaptionCatalog.defaultStyle
+    val transform = formatSlot?.let { Transform(it.centerX, it.centerY, it.scale) } ?: slot.transform()
     return addTextLayer(text, style, Uuid.random().toString(), transform)
 }
+
+private fun CaptionSlotSpec.transform() = Transform(centerX, centerY, scale, rotation)

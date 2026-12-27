@@ -155,6 +155,24 @@ internal class SqlDelightSoundCatalogRepository(
         }
     }
 
+    override suspend fun soundsOf(soundIds: Set<String>): List<LibrarySound> = withContext(ioDispatcher) {
+        if (soundIds.isEmpty()) return@withContext emptyList()
+        try {
+            val saved = queries.selectSoundsByIds(soundIds, ::toLibrarySound).executeAsList()
+            val missing = soundIds - saved.mapTo(HashSet()) { it.id }
+            if (missing.isEmpty()) saved else saved + try {
+                remote.soundsByIds(missing.toList()).map { it.sound }
+            } catch (e: CatalogUnreachableException) {
+                emptyList()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.error(TAG, "Sounds lookup failed", e)
+            emptyList()
+        }
+    }
+
     // Never throws: a sound without a readable waveform shows the rail.
     override suspend fun waveformOf(sound: LibrarySound): Waveform? = withContext(ioDispatcher) {
         val path = sound.waveformPath ?: return@withContext null

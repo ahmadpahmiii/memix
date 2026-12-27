@@ -3,6 +3,7 @@ package app.memix.feature.drafts
 import androidx.lifecycle.viewModelScope
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Outcome
+import app.memix.core.domain.community.ObserveTemplateSharingUseCase
 import app.memix.core.domain.drafts.DeleteDraftUseCase
 import app.memix.core.domain.drafts.DescribeEditTimeUseCase
 import app.memix.core.domain.drafts.DuplicateDraftUseCase
@@ -48,6 +49,7 @@ class DraftsViewModel(
     private val makeAnother: MakeAnotherUseCase,
     private val deleteDraft: DeleteDraftUseCase,
     private val describeEditTime: DescribeEditTimeUseCase,
+    observeTemplateSharing: ObserveTemplateSharingUseCase,
     readThumbnail: ReadDraftThumbnailUseCase,
     decodeDispatcher: CoroutineDispatcher,
 ) : MemixViewModel<DraftsUiState, DraftsIntent>(
@@ -73,6 +75,7 @@ class DraftsViewModel(
 
     init {
         viewModelScope.launch { deleteDraft.undoable.collect(::showUndoable) }
+        viewModelScope.launch { observeTemplateSharing().collect { types -> updateState { it.copy(shareableTypes = types) } } }
     }
 
     override fun onIntent(intent: DraftsIntent) {
