@@ -159,7 +159,7 @@ import app.memix.feature.videoeditor.overlays.OverlayPanels
 import app.memix.feature.videoeditor.speed.SpeedPanel
 import app.memix.feature.videoeditor.stickers.StickerLayer
 import app.memix.feature.videoeditor.stickers.StickerPictures
-import app.memix.feature.videoeditor.stickers.StickersSheetHost
+import app.memix.feature.stickers.StickerSheet
 import app.memix.feature.videoeditor.textanim.AnimatePanel
 import app.memix.feature.videoeditor.textanim.LooksSheet
 import app.memix.feature.videoeditor.timeline.Timeline
@@ -587,7 +587,7 @@ fun VideoEditorScreen(
         ClipCropOverlay(state.clipCrop, onIntent, Modifier.fillMaxSize())
         MemeSoundsSheet(state.sounds, !state.timeline.isEmpty, soundPicker, onIntent)
         EffectsSheet(state.effectsSheet, effectTiles, onIntent)
-        StickersSheetHost(state.stickerSheet, imageSource, onIntent)
+        StickerSheet(state.stickerSheet, { onIntent(VideoEditorIntent.StickerSheet(it)) }, imageSource)
         LooksSheet(state.looksSheet, captions, onIntent)
         state.mediaImport?.let { EditorImportSheet(it, state.importWording, onIntent, onFreeUpSpace) }
         UnsavedChangesSheet(

@@ -24,7 +24,7 @@ private const val OFL_NAME = "SIL Open Font License 1.1"
  * (P5-07). The hand-kept [manifest] says which license goes with which file; this task reads the license texts themselves and fails
  * the build when a font or model file in the app has no entry, so a new one can't ship without a credit.
  *
- * The "file" of an asset in [manifest] is a file name found in [modelFiles].
+ * The "file" of an asset in [manifest] is a file name found in [modelFiles]; an asset that isn't a model (the emoji stickers) has none.
  */
 @CacheableTask
 abstract class GenerateBundledNoticesTask : DefaultTask() {
@@ -94,7 +94,7 @@ abstract class GenerateBundledNoticesTask : DefaultTask() {
     }
 
     private fun checkEveryModelIsListed(root: Map<*, *>) {
-        val listed = (root["assets"] as List<*>).map { (it as Map<*, *>)["file"] }.toSet()
+        val listed = (root["assets"] as List<*>).mapNotNull { (it as Map<*, *>)["file"] }.toSet()
         val found = modelFiles.files.map { it.name }.toSet()
         val missing = found.filter { it !in listed }
         if (missing.isNotEmpty()) {

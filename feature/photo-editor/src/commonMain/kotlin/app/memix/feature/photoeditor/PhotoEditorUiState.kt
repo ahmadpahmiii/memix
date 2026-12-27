@@ -49,8 +49,8 @@ import app.memix.core.model.project.PhotoFormat
 import app.memix.core.model.project.panelsFormatOf
 import app.memix.core.model.project.ImageLayer
 import app.memix.core.model.project.MediaOrigin
-import app.memix.core.ui.stickers.StickerSheetUi
-import app.memix.core.ui.stickers.StickerTileUi
+import app.memix.feature.stickers.StickerSheetAction
+import app.memix.feature.stickers.StickerSheetUi
 import app.memix.core.model.project.Layer
 import app.memix.core.model.project.PhotoCatalog
 import app.memix.core.model.project.RatioTerms
@@ -765,28 +765,8 @@ sealed interface PhotoEditorIntent {
     /** The Stickers tool: opens the sheet. */
     data object OpenStickers : PhotoEditorIntent
 
-    data object CloseStickers : PhotoEditorIntent
-
-    /** The sheet's tabs (My stickers, a pack). */
-    data class StickerTabSelected(val tabId: String) : PhotoEditorIntent
-
-    /** A tile tap: the sticker lands on the canvas as one step. */
-    data class StickerTilePicked(val tile: StickerTileUi) : PhotoEditorIntent
-
-    /** Add from your files: the app opens the system picker. */
-    data object StickerImportTapped : PhotoEditorIntent
-
-    /** The picker's answer: the file picked, or null when nothing was. */
-    data class StickerFilePicked(val origin: MediaOrigin?) : PhotoEditorIntent
-
-    /** The phone has no file picker. */
-    data object StickerPickerUnavailable : PhotoEditorIntent
-
-    data class StickerTileDeleted(val tile: StickerTileUi) : PhotoEditorIntent
-
-    data object StickerDeleteUndone : PhotoEditorIntent
-
-    data object StickerPackRetry : PhotoEditorIntent
+    /** Something the user did in the Stickers sheet. */
+    data class StickerSheet(val action: StickerSheetAction) : PhotoEditorIntent
 
     /** The empty state's button: Remove background on the main photo when there is an image layer, else Add photo. */
     data object StickersEmptyAction : PhotoEditorIntent

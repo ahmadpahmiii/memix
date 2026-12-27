@@ -47,8 +47,8 @@ import app.memix.core.ui.panels.PositionStep
 import app.memix.core.ui.panels.RatioStep
 import app.memix.core.ui.quick.QuickFillIntent
 import app.memix.core.ui.quick.QuickFillUi
-import app.memix.core.ui.stickers.StickerSheetUi
-import app.memix.core.ui.stickers.StickerTileUi
+import app.memix.feature.stickers.StickerSheetAction
+import app.memix.feature.stickers.StickerSheetUi
 import app.memix.core.ui.text.TextEntryUi
 import app.memix.feature.mediaimport.ImportIntent
 import app.memix.feature.mediaimport.ImportUiState
@@ -1369,30 +1369,8 @@ sealed interface VideoEditorIntent {
     /** The Stickers tool of the main bar: pauses and opens the sheet (P4-12a). */
     data object StickersTool : VideoEditorIntent
 
-    /** Close, scrim, drag down, system back or Escape on the Stickers sheet: nothing changes. */
-    data object CloseStickers : VideoEditorIntent
-
-    data class StickerTabSelected(val tabId: String) : VideoEditorIntent
-
-    /** A tile of the sheet: lands it (or replaces the selected sticker with it). */
-    data class StickerTilePicked(val tile: StickerTileUi) : VideoEditorIntent
-
-    /** The Add from your files row: opens the system file picker. */
-    data object StickerImportTapped : VideoEditorIntent
-
-    /** The system picker ended: the picked file, or null when nothing was picked. */
-    data class StickerFilePicked(val origin: MediaOrigin?) : VideoEditorIntent
-
-    /** The system picker couldn't open (no app to pick files). */
-    data object StickerPickerUnavailable : VideoEditorIntent
-
-    /** Delete from My stickers' long-press menu: the tile leaves at once; Undo brings it back for a few seconds. */
-    data class StickerTileDeleted(val tile: StickerTileUi) : VideoEditorIntent
-
-    data object StickerDeleteUndone : VideoEditorIntent
-
-    /** Try again on a pack that failed to load. */
-    data object StickerPackRetry : VideoEditorIntent
+    /** Something the user did in the Stickers sheet. */
+    data class StickerSheet(val action: StickerSheetAction) : VideoEditorIntent
 
     /** A tap on sticker [itemId] on the preview: selects it; on the selected sticker, plays or pauses. */
     data class StickerTapped(val itemId: String) : VideoEditorIntent

@@ -1,4 +1,4 @@
-package app.memix.core.ui.stickers
+package app.memix.feature.stickers
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -20,9 +20,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -59,8 +62,6 @@ import app.memix.core.designsystem.MemixSize
 import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.Text
-import app.memix.core.designsystem.component.Button
-import app.memix.core.designsystem.component.ButtonVariant
 import app.memix.core.designsystem.component.FadingToast
 import app.memix.core.designsystem.component.Menu
 import app.memix.core.designsystem.component.MenuItem
@@ -69,45 +70,48 @@ import app.memix.core.designsystem.component.Tabs
 import app.memix.core.designsystem.component.Toast
 import app.memix.core.designsystem.component.ToastAction
 import app.memix.core.model.project.StickerAnimationCatalog
-import memix.core.ui.generated.resources.Res
-import memix.core.ui.generated.resources.a11y_sticker_tile
-import memix.core.ui.generated.resources.a11y_sticker_tile_animated
+import app.memix.core.ui.appLanguageCode
+import app.memix.core.ui.scene.SceneImageSource
+import app.memix.core.ui.scene.SceneImageUse
+import kotlin.time.TimeSource
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import memix.feature.stickers.generated.resources.Res
+import memix.feature.stickers.generated.resources.a11y_sticker_tile
+import memix.feature.stickers.generated.resources.a11y_sticker_tile_animated
+import memix.core.ui.generated.resources.Res as UiRes
 import memix.core.ui.generated.resources.edit_delete
-import memix.core.ui.generated.resources.stickers_add_failed
-import memix.core.ui.generated.resources.stickers_deleted
-import memix.core.ui.generated.resources.stickers_deleted_a11y
-import memix.core.ui.generated.resources.stickers_empty_body_video
-import memix.core.ui.generated.resources.stickers_empty_body_video_alone
-import memix.core.ui.generated.resources.stickers_empty_title
-import memix.core.ui.generated.resources.stickers_file_missing
-import memix.core.ui.generated.resources.stickers_import_hint
-import memix.core.ui.generated.resources.stickers_import_row
-import memix.core.ui.generated.resources.stickers_import_too_big
-import memix.core.ui.generated.resources.stickers_import_too_long
-import memix.core.ui.generated.resources.stickers_import_unreadable
-import memix.core.ui.generated.resources.stickers_import_unsupported
-import memix.core.ui.generated.resources.stickers_import_working
-import memix.core.ui.generated.resources.stickers_offline
-import memix.core.ui.generated.resources.stickers_pack_credit
-import memix.core.ui.generated.resources.stickers_pack_failed_body
-import memix.core.ui.generated.resources.stickers_pack_failed_title
-import memix.core.ui.generated.resources.stickers_retry
-import memix.core.ui.generated.resources.stickers_tab_mine
-import memix.core.ui.generated.resources.stickers_title
-import memix.core.ui.generated.resources.stickers_undo
+import memix.feature.stickers.generated.resources.stickers_add_failed
+import memix.feature.stickers.generated.resources.stickers_deleted
+import memix.feature.stickers.generated.resources.stickers_deleted_a11y
+import memix.feature.stickers.generated.resources.stickers_empty_body_video
+import memix.feature.stickers.generated.resources.stickers_empty_title
+import memix.feature.stickers.generated.resources.stickers_file_missing
+import memix.feature.stickers.generated.resources.stickers_import_hint
+import memix.feature.stickers.generated.resources.stickers_import_row
+import memix.feature.stickers.generated.resources.stickers_import_too_big
+import memix.feature.stickers.generated.resources.stickers_import_too_long
+import memix.feature.stickers.generated.resources.stickers_import_unreadable
+import memix.feature.stickers.generated.resources.stickers_import_unsupported
+import memix.feature.stickers.generated.resources.stickers_import_working
+import memix.feature.stickers.generated.resources.stickers_offline
+import memix.feature.stickers.generated.resources.stickers_pack_credit
+import memix.feature.stickers.generated.resources.stickers_tab_mine
+import memix.feature.stickers.generated.resources.stickers_title
+import memix.feature.stickers.generated.resources.stickers_undo
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The Stickers sheet (spec docs/ux/specs/P4-12-stickers-in-video.md → The Stickers sheet; P2-14 is its base): My stickers with the Add from your files row and, when the
- * catalog has packs, one tab for each pack. A tap on a tile lands it; a long press on My stickers' tile offers Delete with Undo. Lives at the root of the editor
- * screen, so its Menu and toast are placed in window coordinates. [thumbnail] decodes a tile's first frame (about 128 px) off the main thread; pictures are held only
- * while the sheet is open.
+ * The Stickers sheet (spec docs/ux/specs/P4-12-stickers-in-video.md → The Stickers sheet; P2-14 is its base): My stickers with the Add from your files row, and one tab for
+ * each pack, whose moving stickers move (L-29). A tap on a tile lands it; a long press on My stickers' tile offers Delete with Undo. Lives at the root of the editor
+ * screen, so its Menu and toast are placed in window coordinates. [imageSource] decodes the tiles off the main thread; pictures are held only while the
+ * sheet is open.
  */
 @Composable
 fun StickerSheet(
     sheet: StickerSheetUi?,
-    actions: StickerSheetActions,
-    thumbnail: suspend (path: String) -> ImageBitmap?,
+    onAction: (StickerSheetAction) -> Unit,
+    imageSource: SceneImageSource,
     modifier: Modifier = Modifier,
     /** A row an editor adds under the import row while My stickers has stickers (the photo editor's WhatsApp packs row, P2-09); null for none. */
     aboveGrid: (@Composable () -> Unit)? = null,
@@ -119,32 +123,32 @@ fun StickerSheet(
     if (sheet != null) last[0] = sheet
     var menu by remember { mutableStateOf<Pair<StickerTileUi, IntOffset>?>(null) }
     Box(modifier.fillMaxSize()) {
-        Sheet(visible = sheet != null, onDismiss = actions.onDismiss, title = stringResource(Res.string.stickers_title)) {
+        Sheet(visible = sheet != null, onDismiss = { onAction(StickerSheetAction.Dismiss) }, title = stringResource(Res.string.stickers_title)) {
             val shown = sheet ?: last[0]
-            if (shown != null) StickerSheetContent(shown, actions, thumbnail, aboveGrid, emptyMine, onMenu = { tile, at -> menu = tile to at })
+            if (shown != null) StickerSheetContent(shown, onAction, imageSource, aboveGrid, emptyMine, onMenu = { tile, at -> menu = tile to at })
         }
         val pressed = menu
-        val deleteLabel = stringResource(Res.string.edit_delete)
+        val deleteLabel = stringResource(UiRes.string.edit_delete)
         Menu(
             expanded = pressed != null && sheet != null,
             pressPoint = pressed?.second ?: IntOffset.Zero,
             title = deleteLabel,
-            items = { listOf(MenuItem(deleteLabel, { pressed?.first?.let(actions.onDelete) })) },
+            items = { listOf(MenuItem(deleteLabel, { pressed?.first?.let { onAction(StickerSheetAction.Delete(it)) } })) },
             onDismiss = { menu = null },
         )
         Box(Modifier.fillMaxSize().safeDrawingPadding().padding(MemixSpacing.space4), contentAlignment = Alignment.TopCenter) {
-            FadingToast(sheet?.toast) { toast -> SheetToast(toast, actions) }
+            FadingToast(sheet?.toast) { toast -> SheetToast(toast, onAction) }
         }
     }
 }
 
 @Composable
-private fun SheetToast(toast: StickerSheetToast, actions: StickerSheetActions) {
+private fun SheetToast(toast: StickerSheetToast, onAction: (StickerSheetAction) -> Unit) {
     val width = Modifier.fillMaxWidth()
     when (toast) {
         is StickerSheetToast.Deleted -> {
             val spoken = stringResource(Res.string.stickers_deleted_a11y)
-            Toast(stringResource(Res.string.stickers_deleted), action = ToastAction(stringResource(Res.string.stickers_undo), actions.onUndoDelete), modifier = width.semantics { contentDescription = spoken })
+            Toast(stringResource(Res.string.stickers_deleted), action = ToastAction(stringResource(Res.string.stickers_undo)) { onAction(StickerSheetAction.UndoDelete) }, modifier = width.semantics { contentDescription = spoken })
         }
         StickerSheetToast.Offline -> Toast(stringResource(Res.string.stickers_offline), width)
         StickerSheetToast.AddFailed -> Toast(stringResource(Res.string.stickers_add_failed), width)
@@ -159,8 +163,8 @@ private fun SheetToast(toast: StickerSheetToast, actions: StickerSheetActions) {
 @Composable
 private fun StickerSheetContent(
     sheet: StickerSheetUi,
-    actions: StickerSheetActions,
-    thumbnail: suspend (path: String) -> ImageBitmap?,
+    onAction: (StickerSheetAction) -> Unit,
+    imageSource: SceneImageSource,
     aboveGrid: (@Composable () -> Unit)?,
     emptyMine: (@Composable () -> Unit)?,
     onMenu: (StickerTileUi, IntOffset) -> Unit,
@@ -172,17 +176,16 @@ private fun StickerSheetContent(
         if (sheet.tabs.size > 1) {
             val selected = sheet.tabs.indexOfFirst { it.id == sheet.selectedTabId }.coerceAtLeast(0)
             val mineTitle = stringResource(Res.string.stickers_tab_mine)
-            Tabs(sheet.tabs.map { it.title ?: mineTitle }, selected, onSelect = { actions.onSelectTab(sheet.tabs[it].id) })
+            val language = appLanguageCode()
+            Tabs(sheet.tabs.map { it.title?.inLanguage(language) ?: mineTitle }, selected, onSelect = { onAction(StickerSheetAction.SelectTab(sheet.tabs[it].id)) })
         }
-        if (sheet.isMine) ImportRow(sheet.importState, actions.onImport)
+        if (sheet.isMine) ImportRow(sheet.importState) { onAction(StickerSheetAction.Import) }
         if (sheet.isMine && sheet.loaded && sheet.tiles.isNotEmpty()) aboveGrid?.invoke()
         sheet.credit?.let { Text(stringResource(Res.string.stickers_pack_credit, it), MemixTheme.type.label, color = MemixColors.textSecondary) }
         when {
             !sheet.loaded -> Unit
-            sheet.packFailed -> PackFailed(actions.onRetry)
-            sheet.packLoading -> Placeholders()
-            sheet.tiles.isEmpty() && sheet.isMine -> emptyMine?.invoke() ?: EmptyMine(hasPacks = sheet.tabs.size > 1)
-            else -> TileGrid(sheet, actions, pictures, thumbnail, onMenu)
+            sheet.tiles.isEmpty() && sheet.isMine -> emptyMine?.invoke() ?: EmptyMine()
+            else -> TileGrid(sheet, onAction, pictures, imageSource, onMenu)
         }
     }
 }
@@ -215,13 +218,18 @@ private fun ImportRow(state: StickerImportState, onClick: () -> Unit) {
 @Composable
 private fun TileGrid(
     sheet: StickerSheetUi,
-    actions: StickerSheetActions,
+    onAction: (StickerSheetAction) -> Unit,
     pictures: HashMap<String, ImageBitmap?>,
-    thumbnail: suspend (path: String) -> ImageBitmap?,
+    imageSource: SceneImageSource,
     onMenu: (StickerTileUi, IntOffset) -> Unit,
 ) {
+    // A new tab starts at its top.
+    val grid = remember(sheet.selectedTabId) { LazyGridState() }
+    val isScrolling by remember(grid) { derivedStateOf { grid.isScrollInProgress } }
+    val moves = !MemixTheme.reduceMotion && !isScrolling
     LazyVerticalGrid(
         GridCells.Adaptive(MemixSize.gridTileMin),
+        state = grid,
         // The sheet already pads its content by `space-4` on each side, which is what makes three tiles fit at 360 dp.
         contentPadding = PaddingValues(bottom = MemixSpacing.space4),
         horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space2),
@@ -229,31 +237,32 @@ private fun TileGrid(
     ) {
         items(sheet.tiles, key = { it.key }, contentType = { "sticker" }) { tile ->
             val position = sheet.tiles.indexOf(tile) + 1
-            StickerTile(tile, position, sheet.tiles.size, pictures, thumbnail, copying = sheet.placingKey == tile.key, canDelete = sheet.isMine, onTap = { actions.onPick(tile) }, onDelete = { actions.onDelete(tile) }, onMenu = onMenu)
+            if (tile.path == null) LaunchedEffect(tile.key) { onAction(StickerSheetAction.TileShown(tile)) }
+            StickerTile(tile, position, sheet.tiles.size, pictures, imageSource, moves && tile.plays, copying = sheet.placingKey == tile.key, canDelete = sheet.isMine, onAction, onMenu)
         }
     }
 }
 
-// A `surface-raised` square, the first frame fitted inside with `space-2` padding; an animated one wears the play chip at the top-right. A file that can't be read is
-// the photo icon; a catalog sticker not on the phone is a plain tile with the retry icon (spec → States).
+// A `surface-raised` square, the picture fitted inside with `space-2` padding. A pack's moving sticker moves; one of the user's own, which may be a big file, shows its first
+// frame and wears the play chip at the top-right. A file that can't be read is the photo icon; a sticker not on the phone yet is a plain tile (spec → States).
 @Composable
 private fun StickerTile(
     tile: StickerTileUi,
     position: Int,
     count: Int,
     pictures: HashMap<String, ImageBitmap?>,
-    thumbnail: suspend (path: String) -> ImageBitmap?,
+    imageSource: SceneImageSource,
+    moves: Boolean,
     copying: Boolean,
     canDelete: Boolean,
-    onTap: () -> Unit,
-    onDelete: () -> Unit,
+    onAction: (StickerSheetAction) -> Unit,
     onMenu: (StickerTileUi, IntOffset) -> Unit,
 ) {
     val path = tile.path
     val alreadyDecoded = path != null && pictures.containsKey(path)
     val picture by produceState<Pair<Boolean, ImageBitmap?>>(alreadyDecoded to path?.let { pictures[it] }, path) {
         if (path == null) return@produceState
-        if (!pictures.containsKey(path)) pictures[path] = thumbnail(path)
+        if (!pictures.containsKey(path)) pictures[path] = imageSource.decode(path, TILE_PICTURE_PX, SceneImageUse.SCREEN)?.image
         value = true to pictures[path]
     }
     val interactionSource = remember { MutableInteractionSource() }
@@ -261,7 +270,7 @@ private fun StickerTile(
     val haptics = LocalHapticFeedback.current
     var origin by remember { mutableStateOf(Offset.Zero) }
     val name = stringResource(if (tile.animated) Res.string.a11y_sticker_tile_animated else Res.string.a11y_sticker_tile, position, count)
-    val deleteLabel = stringResource(Res.string.edit_delete)
+    val deleteLabel = stringResource(UiRes.string.edit_delete)
     Box(
         Modifier
             .fillMaxWidth()
@@ -269,7 +278,7 @@ private fun StickerTile(
             .clip(MemixShapes.radiusMd)
             .background(if (pressed || copying) MemixColors.hairline else MemixColors.surfaceRaised)
             .onGloballyPositioned { origin = it.positionInRoot() }
-            .pointerInput(tile.key, canDelete) {
+            .pointerInput(tile, canDelete) {
                 detectTapGestures(
                     onPress = { offset ->
                         val press = PressInteraction.Press(offset)
@@ -277,7 +286,7 @@ private fun StickerTile(
                         tryAwaitRelease()
                         interactionSource.emit(PressInteraction.Release(press))
                     },
-                    onTap = { onTap() },
+                    onTap = { onAction(StickerSheetAction.Pick(tile)) },
                     onLongPress = { offset ->
                         if (!canDelete) return@detectTapGestures
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -288,19 +297,41 @@ private fun StickerTile(
             .semantics(mergeDescendants = true) {
                 role = Role.Button
                 contentDescription = name
-                onClick { onTap(); true }
-                if (canDelete) customActions = listOf(CustomAccessibilityAction(deleteLabel) { onDelete(); true })
+                onClick { onAction(StickerSheetAction.Pick(tile)); true }
+                if (canDelete) customActions = listOf(CustomAccessibilityAction(deleteLabel) { onAction(StickerSheetAction.Delete(tile)); true })
             },
         contentAlignment = Alignment.Center,
     ) {
-        val (decoded, image) = picture
+        val (decoded, still) = picture
+        val image = (if (moves && path != null) movingPicture(path, imageSource) else null) ?: still
         when {
             image != null -> Image(BitmapPainter(image), null, Modifier.fillMaxSize().padding(MemixSpacing.space2), contentScale = ContentScale.Fit)
-            path == null -> Icon(MemixIcons.RotateRight, null, MemixColors.textMuted)
             decoded -> Icon(MemixIcons.Photo, null, MemixColors.textMuted)
         }
-        if (tile.animated) PlayChip(Modifier.align(Alignment.TopEnd).padding(MemixSpacing.space1))
+        if (tile.animated && !tile.plays) PlayChip(Modifier.align(Alignment.TopEnd).padding(MemixSpacing.space1))
     }
+}
+
+/** The frame the moving sticker [path] shows now, or null before the first one. It holds one decoder while it is on the screen. */
+@Composable
+private fun movingPicture(path: String, imageSource: SceneImageSource): ImageBitmap? {
+    var frame by remember(path) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(path) {
+        val animation = imageSource.openAnimation(path) ?: return@LaunchedEffect
+        try {
+            val start = TimeSource.Monotonic.markNow()
+            var shown = -1
+            while (isActive) {
+                val index = animation.timeline.frameAtLoopPosition(start.elapsedNow().inWholeMicroseconds)
+                if (index != shown) animation.frame(index, TILE_PICTURE_PX)?.let { frame = it.image }
+                shown = index
+                delay(TILE_LOOK_MS)
+            }
+        } finally {
+            animation.close()
+        }
+    }
+    return frame
 }
 
 // `badge-size` chip, `scrim` with the play icon in `text` (7.6:1 or more over any picture); decorative, the tile's spoken name says "Animated".
@@ -311,37 +342,18 @@ private fun PlayChip(modifier: Modifier) {
     }
 }
 
-// Six static squares while a pack's list is being read (spec → States: no spinner).
-@Composable
-private fun Placeholders() {
-    LazyVerticalGrid(
-        GridCells.Adaptive(MemixSize.gridTileMin),
-        contentPadding = PaddingValues(bottom = MemixSpacing.space4),
-        horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space2),
-        verticalArrangement = Arrangement.spacedBy(MemixSpacing.space2),
-    ) {
-        items(PLACEHOLDER_COUNT) { Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(MemixShapes.radiusMd).background(MemixColors.surfaceRaised)) }
-    }
-}
-
-@Composable
-private fun PackFailed(onRetry: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(vertical = MemixSpacing.space4), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space3), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(stringResource(Res.string.stickers_pack_failed_title), MemixTheme.type.title, textAlign = TextAlign.Center)
-        Text(stringResource(Res.string.stickers_pack_failed_body), MemixTheme.type.body, color = MemixColors.textSecondary, textAlign = TextAlign.Center)
-        Button(stringResource(Res.string.stickers_retry), onRetry, variant = ButtonVariant.Secondary)
-    }
-}
-
 // The video editor's empty My stickers: no blue action here (Add from your files is the row above, a Secondary one in the photo editor's variant).
 @Composable
-private fun EmptyMine(hasPacks: Boolean) {
+private fun EmptyMine() {
     Column(Modifier.fillMaxWidth().padding(vertical = MemixSpacing.space4), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space3), horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(MemixIcons.Sticker, null, MemixColors.textSecondary, size = MemixSize.iconLarge)
         Text(stringResource(Res.string.stickers_empty_title), MemixTheme.type.title, textAlign = TextAlign.Center)
-        val body = if (hasPacks) Res.string.stickers_empty_body_video else Res.string.stickers_empty_body_video_alone
-        Text(stringResource(body), MemixTheme.type.body, color = MemixColors.textSecondary, textAlign = TextAlign.Center)
+        Text(stringResource(Res.string.stickers_empty_body_video), MemixTheme.type.body, color = MemixColors.textSecondary, textAlign = TextAlign.Center)
     }
 }
 
-private const val PLACEHOLDER_COUNT = 6
+/** A tile's picture is read at about this long side, a little over the tile on a dense screen (spec P4-12 → Requests 3: about 128 px). */
+private const val TILE_PICTURE_PX = 128
+
+/** How often a moving tile looks at its clock: the bundled stickers change every 80 to 90 ms. */
+private const val TILE_LOOK_MS = 40L

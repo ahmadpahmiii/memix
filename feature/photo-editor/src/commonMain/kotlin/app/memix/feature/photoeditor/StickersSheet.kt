@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -32,9 +31,7 @@ import app.memix.core.designsystem.component.Button
 import app.memix.core.designsystem.component.ButtonVariant
 import app.memix.core.model.stickerpack.StickerPackLimits
 import app.memix.core.ui.scene.SceneImageSource
-import app.memix.core.ui.scene.SceneImageUse
-import app.memix.core.ui.stickers.StickerSheet
-import app.memix.core.ui.stickers.StickerSheetActions
+import app.memix.feature.stickers.StickerSheet
 import memix.feature.photo_editor.generated.resources.Res
 import memix.feature.photo_editor.generated.resources.packs_row_count
 import memix.feature.photo_editor.generated.resources.packs_row_make
@@ -48,31 +45,19 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The Stickers sheet over the photo editor (spec docs/ux/specs/P4-12-stickers-in-video.md, built on P2-14's): the one sheet of `:core:ui` the video editor uses, with its taps
- * turned into this editor's intents, its tiles drawn by the scene's decoder, and the two things only the photo editor has: the WhatsApp packs row (P2-09) and the empty
+ * The Stickers sheet over the photo editor (spec docs/ux/specs/P4-12-stickers-in-video.md, built on P2-14's): the one sheet of `:feature:stickers` the video editor uses, with the
+ * two things only the photo editor has: the WhatsApp packs row (P2-09) and the empty
  * state's one action (P2-14).
  */
 @Composable
 internal fun StickersSheet(state: PhotoEditorUiState, imageSource: SceneImageSource, onIntent: (PhotoEditorIntent) -> Unit) {
-    val actions = remember(onIntent) {
-        StickerSheetActions(
-            onSelectTab = { onIntent(PhotoEditorIntent.StickerTabSelected(it)) },
-            onPick = { onIntent(PhotoEditorIntent.StickerTilePicked(it)) },
-            onImport = { onIntent(PhotoEditorIntent.StickerImportTapped) },
-            onDelete = { onIntent(PhotoEditorIntent.StickerTileDeleted(it)) },
-            onUndoDelete = { onIntent(PhotoEditorIntent.StickerDeleteUndone) },
-            onRetry = { onIntent(PhotoEditorIntent.StickerPackRetry) },
-            onDismiss = { onIntent(PhotoEditorIntent.CloseStickers) },
-        )
-    }
-    val thumbnail: suspend (String) -> ImageBitmap? = remember(imageSource) { { path -> imageSource.decode(path, TILE_PICTURE_PX, SceneImageUse.SCREEN)?.image } }
     val hasImage = state.layers.any { it.kind == LayerKind.IMAGE }
     val packCount = state.stickerPacksRow
     val stickerCount = state.stickerSheet?.tiles?.size ?: 0
     StickerSheet(
         state.stickerSheet,
-        actions,
-        thumbnail,
+        onAction = { onIntent(PhotoEditorIntent.StickerSheet(it)) },
+        imageSource,
         // Shown whenever the store has a sticker; it opens the packs screen, or the builder when no pack exists (spec P2-09).
         aboveGrid = packCount?.let { count -> { PacksRow(stickerCount, count) { onIntent(PhotoEditorIntent.OpenStickerPacks) } } },
         emptyMine = { EmptyState(hasImage, onIntent) },
@@ -130,7 +115,5 @@ private fun EmptyState(hasImage: Boolean, onIntent: (PhotoEditorIntent) -> Unit)
     }
 }
 
-/** A tile's first frame is read at about this long side, a little over the tile on a dense screen. */
-private const val TILE_PICTURE_PX = 128
 private val EMPTY_ICON_SIZE = MemixSize.iconLarge
 private val PACKS_ROW_HEIGHT = MemixSize.navRowHeight

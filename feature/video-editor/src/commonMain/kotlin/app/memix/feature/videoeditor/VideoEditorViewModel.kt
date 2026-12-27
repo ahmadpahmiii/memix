@@ -42,6 +42,7 @@ import app.memix.core.domain.project.trimItem
 import app.memix.core.domain.project.trimRange
 import app.memix.core.domain.project.videoLengthUs
 import app.memix.core.domain.sticker.StickerSheetUseCases
+import app.memix.feature.stickers.StickerSheetAction
 import app.memix.core.domain.template.QuickFills
 import app.memix.core.domain.video.ExportJobState
 import app.memix.core.domain.video.ExportSettings
@@ -513,15 +514,7 @@ class VideoEditorViewModel(
             is VideoEditorIntent.OverlayOpacityChanged -> if (stickers.selectedSticker() != null) stickers.opacityChanged(intent.opacity) else overlays.opacityChanged(intent.opacity)
             VideoEditorIntent.OverlayOpacityReleased -> if (stickers.selectedSticker() != null) stickers.opacityReleased() else overlays.opacityReleased()
             VideoEditorIntent.StickersTool -> stickerSheet.open(replacing = null)
-            VideoEditorIntent.CloseStickers -> stickerSheet.close()
-            is VideoEditorIntent.StickerTabSelected -> stickerSheet.selectTab(intent.tabId)
-            is VideoEditorIntent.StickerTilePicked -> stickerSheet.pick(intent.tile)
-            VideoEditorIntent.StickerImportTapped -> stickerSheet.importTapped()
-            is VideoEditorIntent.StickerFilePicked -> stickerSheet.filePicked(intent.origin)
-            VideoEditorIntent.StickerPickerUnavailable -> stickerSheet.pickerUnavailable()
-            is VideoEditorIntent.StickerTileDeleted -> stickerSheet.delete(intent.tile)
-            VideoEditorIntent.StickerDeleteUndone -> stickerSheet.undoDelete()
-            VideoEditorIntent.StickerPackRetry -> stickerSheet.retryPack()
+            is VideoEditorIntent.StickerSheet -> stickerSheet.onAction(intent.action)
             is VideoEditorIntent.StickerTapped -> tapSticker(intent.itemId)
             is VideoEditorIntent.StickerGestureStarted -> stickers.startGesture(intent.itemId)
             is VideoEditorIntent.StickerGestureEnded -> stickers.endGesture(intent.itemId, intent.transform)
@@ -771,7 +764,7 @@ class VideoEditorViewModel(
             state.value.textEntry != null -> captions.commitEntry()
             state.value.fullPreview -> updateState { it.copy(fullPreview = false) }
             // A sheet closes first, then the sticker's bar (spec P4-12 → Entry and exit → Back order).
-            state.value.stickerSheet != null -> stickerSheet.close()
+            state.value.stickerSheet != null -> stickerSheet.onAction(StickerSheetAction.Dismiss)
             state.value.exportSheet != null -> exportSheet.close()
             state.value.clipCrop != null -> clipFrame.cropClosed()
             state.value.clipPosition != null -> clipFrame.closePosition()

@@ -1,0 +1,103 @@
+package app.memix.feature.stickers
+
+import androidx.compose.runtime.Immutable
+import app.memix.core.model.catalog.LocalizedText
+import app.memix.core.model.project.MediaOrigin
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+
+/** The id of the My stickers tab; a pack's tab is the pack's own id. */
+const val MY_STICKERS_TAB = "mine"
+
+/** One tab of the Stickers sheet: My stickers first (a null [title], which the sheet words itself), then the packs. */
+@Immutable
+data class StickerTabUi(val id: String, val title: LocalizedText?)
+
+/**
+ * One tile of the grid. [key] is stable (a store path, or pack id and sticker id) and names the tile in the callbacks; [path] is the file to draw, or null while a pack
+ * sticker isn't on the phone (a plain tile, spec P4-12 → States). [animated] puts "Animated" in its spoken name; with [plays] it moves on the tile, else it wears the play chip.
+ */
+@Immutable
+data class StickerTileUi(val key: String, val path: String?, val animated: Boolean, val plays: Boolean = false)
+
+/** What the import row says while a file is read (spec P4-12 → Add from your files → Wait). */
+enum class StickerImportState {
+    IDLE,
+
+    /** Pressed look only. */
+    WORKING,
+
+    /** Pressed look and the line "Adding…", for a file over 5 MB. */
+    WORKING_LONG,
+}
+
+/** The one toast the sheet shows at a time. */
+@Immutable
+sealed interface StickerSheetToast {
+    /** A sticker left My stickers; Undo brings it back until [serial] is replaced or the sheet closes. */
+    data class Deleted(val serial: Int) : StickerSheetToast
+
+    data object Offline : StickerSheetToast
+
+    data object AddFailed : StickerSheetToast
+
+    data object Unsupported : StickerSheetToast
+
+    data object TooBig : StickerSheetToast
+
+    data object TooLong : StickerSheetToast
+
+    data object Unreadable : StickerSheetToast
+
+    /** A file in the grid that can't be read: "touch and hold to delete it". */
+    data object FileMissing : StickerSheetToast
+}
+
+/**
+ * What the Stickers sheet shows (spec docs/ux/specs/P4-12-stickers-in-video.md → The Stickers sheet). The tab row is shown only when [tabs] has more than one entry.
+ * [loaded] false is the moment before the lists arrive (nothing is drawn, no spinner).
+ */
+@Immutable
+data class StickerSheetUi(
+    val tabs: ImmutableList<StickerTabUi> = persistentListOf(),
+    val selectedTabId: String = MY_STICKERS_TAB,
+    val tiles: ImmutableList<StickerTileUi> = persistentListOf(),
+    val loaded: Boolean = false,
+    /** A pack's credit line ("By <name>"), or null. */
+    val credit: String? = null,
+    /** The tile being landed (pressed look until it is on the video). */
+    val placingKey: String? = null,
+    val importState: StickerImportState = StickerImportState.IDLE,
+    val toast: StickerSheetToast? = null,
+) {
+    val isMine: Boolean get() = selectedTabId == MY_STICKERS_TAB
+}
+
+/** What the user does in the sheet; [StickerSheetController] answers each. */
+@Immutable
+sealed interface StickerSheetAction {
+    data class SelectTab(val tabId: String) : StickerSheetAction
+
+    /** A tile whose picture isn't on the phone yet came into view. */
+    data class TileShown(val tile: StickerTileUi) : StickerSheetAction
+
+    /** A tap on a tile: lands it in the project (or replaces the selected sticker with it). */
+    data class Pick(val tile: StickerTileUi) : StickerSheetAction
+
+    /** The Add from your files row. */
+    data object Import : StickerSheetAction
+
+    /** The system picker ended: the picked file, or null when nothing was picked. */
+    data class FilePicked(val origin: MediaOrigin?) : StickerSheetAction
+
+    /** The system picker couldn't open (no app to pick files). */
+    data object PickerUnavailable : StickerSheetAction
+
+    /** Delete from My stickers' long-press menu: the tile leaves at once; Undo brings it back for a few seconds. */
+    data class Delete(val tile: StickerTileUi) : StickerSheetAction
+
+    data object UndoDelete : StickerSheetAction
+
+    /** Close, scrim, drag down, system back or Escape: nothing changes. */
+    data object Dismiss : StickerSheetAction
+}

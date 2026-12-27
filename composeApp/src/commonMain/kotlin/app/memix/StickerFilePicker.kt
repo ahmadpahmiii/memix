@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import app.memix.feature.stickers.StickerSheetAction
 import app.memix.feature.photoeditor.PhotoEditorIntent
 import app.memix.feature.videoeditor.VideoEditorIntent
 import app.memix.platform.services.DocumentKind
@@ -17,9 +18,9 @@ import app.memix.platform.services.rememberDocumentPickerLauncher
 @Composable
 internal fun StickerFilePicker(request: Int, onIntent: (VideoEditorIntent) -> Unit) {
     val currentOnIntent by rememberUpdatedState(onIntent)
-    val picker = rememberDocumentPickerLauncher(DocumentKind.STICKER) { origin -> currentOnIntent(VideoEditorIntent.StickerFilePicked(origin)) }
+    val picker = rememberDocumentPickerLauncher(DocumentKind.STICKER) { origin -> currentOnIntent(VideoEditorIntent.StickerSheet(StickerSheetAction.FilePicked(origin))) }
     LaunchedEffect(request) {
-        if (request > 0 && !picker.launch()) currentOnIntent(VideoEditorIntent.StickerPickerUnavailable)
+        if (request > 0 && !picker.launch()) currentOnIntent(VideoEditorIntent.StickerSheet(StickerSheetAction.PickerUnavailable))
     }
 }
 
@@ -27,8 +28,8 @@ internal fun StickerFilePicker(request: Int, onIntent: (VideoEditorIntent) -> Un
 @Composable
 internal fun PhotoStickerFilePicker(request: Int, onIntent: (PhotoEditorIntent) -> Unit) {
     val currentOnIntent by rememberUpdatedState(onIntent)
-    val picker = rememberDocumentPickerLauncher(DocumentKind.STICKER) { origin -> currentOnIntent(PhotoEditorIntent.StickerFilePicked(origin)) }
+    val picker = rememberDocumentPickerLauncher(DocumentKind.STICKER) { origin -> currentOnIntent(PhotoEditorIntent.StickerSheet(StickerSheetAction.FilePicked(origin))) }
     LaunchedEffect(request) {
-        if (request > 0 && !picker.launch()) currentOnIntent(PhotoEditorIntent.StickerPickerUnavailable)
+        if (request > 0 && !picker.launch()) currentOnIntent(PhotoEditorIntent.StickerSheet(StickerSheetAction.PickerUnavailable))
     }
 }

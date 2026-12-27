@@ -83,8 +83,7 @@ import app.memix.core.domain.region.ObserveRegionUseCase
 import app.memix.core.domain.segmentation.RemoveBackgroundUseCase
 import app.memix.core.domain.segmentation.VideoCutOutUseCase
 import app.memix.core.domain.sticker.DeleteStickerUseCase
-import app.memix.core.domain.sticker.CatalogStickerSource
-import app.memix.core.domain.sticker.CatalogStickerSources
+import app.memix.core.domain.sticker.CatalogStickerFileUseCase
 import app.memix.core.domain.sticker.ImportStickerFileUseCase
 import app.memix.core.domain.sticker.ListCatalogStickerPacksUseCase
 import app.memix.core.domain.sticker.ListMyStickersUseCase
@@ -278,12 +277,11 @@ private val appModule = module {
     factoryOf(::ListStickersUseCase)
     factoryOf(::PlaceStickerUseCase)
     factoryOf(::DeleteStickerUseCase)
-    // Stickers in the video editor (P4-12a): My stickers with GIF and WebP, a picked file, and the catalog's packs (none in a release build until P4-15).
+    // The Stickers sheet of both editors (P4-12a, L-29): My stickers with GIF and WebP, a picked file, and the packs that come with the app.
     factoryOf(::ListMyStickersUseCase)
     factoryOf(::ImportStickerFileUseCase)
-    single { CatalogStickerSources() }
-    single<CatalogStickerSource> { get<CatalogStickerSources>() }
     factoryOf(::ListCatalogStickerPacksUseCase)
+    factoryOf(::CatalogStickerFileUseCase)
     factoryOf(::PlaceCatalogStickerUseCase)
     // WhatsApp sticker packs (P2-09).
     factoryOf(::ListStickerPacksUseCase)

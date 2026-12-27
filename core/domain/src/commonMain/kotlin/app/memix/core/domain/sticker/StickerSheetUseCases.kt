@@ -6,6 +6,7 @@ import app.memix.core.domain.Analytics
 class StickerSheetUseCases(
     val listMine: ListMyStickersUseCase,
     val listPacks: ListCatalogStickerPacksUseCase,
+    val catalogFile: CatalogStickerFileUseCase,
     val place: PlaceStickerUseCase,
     val placeCatalog: PlaceCatalogStickerUseCase,
     val importFile: ImportStickerFileUseCase,

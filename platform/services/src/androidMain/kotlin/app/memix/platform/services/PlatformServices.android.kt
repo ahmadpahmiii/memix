@@ -31,6 +31,7 @@ import app.memix.core.domain.share.Sharer
 import app.memix.core.domain.sound.MediaVolume
 import app.memix.core.domain.sound.NetworkStatus
 import app.memix.core.domain.sound.SoundLibrary
+import app.memix.core.domain.sticker.CatalogStickerSource
 import app.memix.core.domain.template.ReadyTemplates
 import app.memix.core.domain.stickerpack.WhatsAppStickers
 import app.memix.core.domain.video.AppExitReasons
@@ -68,6 +69,7 @@ actual val platformServicesModule = module {
     single<MediaInspector> { AndroidMediaInspector(androidContext(), Dispatchers.IO, get()) }
     single<SoundLibrary> { BundledSoundLibrary(get(), get(), Dispatchers.IO) }
     single<ReadyTemplates> { BundledTemplates(get(), get(), get(), get(), get(), Dispatchers.IO) }
+    single<CatalogStickerSource> { BundledStickers(get(), get(), Dispatchers.IO) }
     single<ExportForeground> { AndroidExportForeground(androidContext(), get()) }
     single<Sharer> { AndroidSharer(androidContext(), get(), Dispatchers.IO) }
     single<PictureClipboard> { AndroidPictureClipboard(androidContext()) }

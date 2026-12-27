@@ -16,6 +16,7 @@ import app.memix.core.domain.region.AppLanguageSwitch
 import app.memix.core.domain.share.Sharer
 import app.memix.core.domain.sound.NetworkStatus
 import app.memix.core.domain.sound.SoundLibrary
+import app.memix.core.domain.sticker.CatalogStickerSource
 import app.memix.core.domain.template.ReadyTemplates
 import app.memix.core.domain.stickerpack.WhatsAppStickers
 import app.memix.core.domain.video.AppExitReasons
@@ -46,6 +47,7 @@ actual val platformServicesModule = module {
     single<MediaInspector> { IosMediaInspector(Dispatchers.Default) }
     single<SoundLibrary> { BundledSoundLibrary(get(), get(), Dispatchers.Default) }
     single<ReadyTemplates> { BundledTemplates(get(), get(), get(), get(), get(), Dispatchers.Default) }
+    single<CatalogStickerSource> { BundledStickers(get(), get(), Dispatchers.Default) }
     single<ExportForeground> { IosExportForeground(get()) }
     single<Sharer> { IosSharer() }
     single<PictureClipboard> { IosPictureClipboard() }

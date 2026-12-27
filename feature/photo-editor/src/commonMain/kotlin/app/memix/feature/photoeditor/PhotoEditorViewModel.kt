@@ -168,7 +168,10 @@ import app.memix.core.ui.panels.steppedTerms
 import app.memix.core.ui.quick.QuickChipUi
 import app.memix.core.ui.quick.QuickFillIntent
 import app.memix.core.ui.quick.QuickFillUi
-import app.memix.core.ui.stickers.StickerSheetToast
+import app.memix.feature.stickers.StickerSheetController
+import app.memix.feature.stickers.StickerSheetHost
+import app.memix.feature.stickers.StickerSheetToast
+import app.memix.feature.stickers.StickerSheetUi
 import app.memix.core.ui.text.EntryWords
 import app.memix.core.ui.text.TextEntryUi
 import app.memix.feature.mediaimport.ImportIntent
@@ -271,15 +274,17 @@ class PhotoEditorViewModel(
     private val export = PhotoExportControl(viewModelScope, exportPhoto, exportFacts, removeWatermark, exportHost)
 
     // The Stickers sheet (spec P4-12): the shared sheet's lists, import and delete; landing is this editor's.
-    private val stickerSheet = StickerSheetControl(
+    private val stickerSheet = StickerSheetController(
         object : StickerSheetHost {
             override val scope = viewModelScope
+            override val editor = ProjectType.PHOTO
+            override var sheet: StickerSheetUi?
+                get() = state.value.stickerSheet
+                set(value) = updateState { it.copy(stickerSheet = value) }
 
-            override val uiState: PhotoEditorUiState get() = state.value
+            override fun openFilePicker() = updateState { it.copy(stickerPickRequest = it.stickerPickRequest + 1) }
 
-            override fun updateUiState(transform: (PhotoEditorUiState) -> PhotoEditorUiState) = updateState(transform)
-
-            override fun landSticker(media: MediaRef) = this@PhotoEditorViewModel.landSticker(media)
+            override fun land(media: MediaRef, source: String, packId: String?) = landSticker(media)
         },
         projectId,
         stickerUseCases,
@@ -369,15 +374,7 @@ class PhotoEditorViewModel(
             PhotoEditorIntent.OpenStickers -> openStickers()
             PhotoEditorIntent.OpenStickerPacks -> openStickerPacks()
             PhotoEditorIntent.StickerPacksOpened -> updateState { it.copy(openStickerPacks = false) }
-            PhotoEditorIntent.CloseStickers -> closeStickers()
-            is PhotoEditorIntent.StickerTabSelected -> stickerSheet.selectTab(intent.tabId)
-            is PhotoEditorIntent.StickerTilePicked -> stickerSheet.pick(intent.tile)
-            PhotoEditorIntent.StickerImportTapped -> stickerSheet.importTapped()
-            is PhotoEditorIntent.StickerFilePicked -> stickerSheet.filePicked(intent.origin)
-            PhotoEditorIntent.StickerPickerUnavailable -> stickerSheet.pickerUnavailable()
-            is PhotoEditorIntent.StickerTileDeleted -> stickerSheet.delete(intent.tile)
-            PhotoEditorIntent.StickerDeleteUndone -> stickerSheet.undoDelete()
-            PhotoEditorIntent.StickerPackRetry -> stickerSheet.retryPack()
+            is PhotoEditorIntent.StickerSheet -> stickerSheet.onAction(intent.action)
             PhotoEditorIntent.StickersEmptyAction -> stickersEmptyAction()
             PhotoEditorIntent.CutOutInertTapped -> explainInertCutOut()
             is PhotoEditorIntent.CutOutSaveSticker -> saveCutOutSticker(intent)
@@ -1294,7 +1291,14 @@ class PhotoEditorViewModel(
 
     // The Stickers sheet (spec docs/ux/specs/P2-14-sticker-picker.md, P4-12) -------------------------------------------------------
 
-    private fun openStickers() = stickerSheet.open { getStickerPacksRow()?.packCount }
+    private fun openStickers() {
+        if (state.value.stickerSheet != null) return
+        updateState { it.copy(panel = null, canvasPanel = null, stickerPacksRow = null) }
+        stickerSheet.open(afterLoad = {
+            val packs = getStickerPacksRow()?.packCount
+            updateState { it.copy(stickerPacksRow = packs) }
+        })
+    }
 
     // The WhatsApp packs row: the sheet closes and the app pushes the packs screen over the editor (spec P2-09 → Entry and exit).
     private fun openStickerPacks() {
@@ -1312,14 +1316,10 @@ class PhotoEditorViewModel(
             return showToast(PhotoToastMessage.Explain(PhotoExplanation.STICKER_ANIMATED_MAX))
         }
         val newId = Uuid.random().toString()
-        if (!commit(PhotoEdit.ADD_STICKER) { it.addStickerLayer(media, newId) }) return showStickerSheetToast(StickerSheetToast.AddFailed)
+        if (!commit(PhotoEdit.ADD_STICKER) { it.addStickerLayer(media, newId) }) return stickerSheet.showToast(StickerSheetToast.AddFailed)
         select(newId)
         closeStickers()
         showToast(PhotoToastMessage.StickerAdded, spokenOnly = true)
-    }
-
-    private fun showStickerSheetToast(toast: StickerSheetToast) {
-        updateState { current -> current.stickerSheet?.let { current.copy(stickerSheet = it.copy(toast = toast, placingKey = null)) } ?: current }
     }
 
     // The empty state's one button: Remove background when there is a photo to cut, otherwise Add photo (spec → Empty state).

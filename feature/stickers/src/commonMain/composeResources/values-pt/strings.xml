@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Stickers sheet of both editors (P4-12a, spec docs/ux/specs/P4-12-stickers-in-video.md -> Copy). GIF, WebP and PNG are file types: never translate. "Moving"/animated means the picture moves in a loop. -->
+    <string name="stickers_title">Figurinhas</string>
+    <string name="stickers_import_row">Adicionar dos arquivos</string>
+    <string name="stickers_import_hint">GIF, WebP ou PNG, até %1$d MB</string>
+    <string name="stickers_import_working">Adicionando…</string>
+    <string name="stickers_empty_title">Ainda sem figurinhas</string>
+    <string name="stickers_empty_body_video">Adicione um GIF ou imagem dos seus arquivos, ou escolha um pacote acima.</string>
+    <string name="stickers_pack_credit">Por %1$s</string>
+    <string name="stickers_offline">Você está offline. Conecte-se para usar esta figurinha.</string>
+    <string name="stickers_import_unsupported">Esse arquivo não é GIF, WebP nem PNG. Para uma foto, use Sobreposição.</string>
+    <string name="stickers_import_too_big">A animação é grande demais. Tente uma abaixo de %1$d MB e %2$d px.</string>
+    <string name="stickers_import_too_long">A animação é longa demais. O Memix aceita até %1$d segundos.</string>
+    <string name="stickers_import_unreadable">O Memix não consegue ler esse arquivo. Tente outro.</string>
+    <string name="stickers_deleted">Figurinha excluída</string>
+    <string name="stickers_undo">Desfazer</string>
+    <string name="stickers_deleted_a11y">Figurinha excluída. Memes que a usam não são afetados.</string>
+    <string name="stickers_file_missing">O arquivo desta figurinha sumiu. Toque e segure para excluí-la.</string>
+    <string name="stickers_add_failed">Não foi possível adicionar a figurinha. Libere espaço e tente de novo.</string>
+    <string name="a11y_sticker_tile">Figurinha %1$d de %2$d</string>
+    <string name="a11y_sticker_tile_animated">Figurinha animada %1$d de %2$d</string>
+    <string name="stickers_tab_mine">Minhas figurinhas</string>
+</resources>

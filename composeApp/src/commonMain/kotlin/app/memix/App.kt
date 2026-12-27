@@ -69,8 +69,6 @@ import app.memix.core.domain.video.ExportJobState
 import app.memix.core.domain.video.ExportVideoUseCase
 import app.memix.core.domain.video.RecoverUnfinishedExportUseCase
 import app.memix.debug.DebugComponentCatalog
-import app.memix.debug.StickerFixtureFiles
-import app.memix.core.domain.sticker.CatalogStickerSources
 import app.memix.debug.openDebugEditorProject
 import app.memix.engine.video.CaptionStandIn
 import app.memix.engine.video.VideoPreviewSurface
@@ -215,11 +213,6 @@ fun App(
     // The clipboard copies of earlier runs go at the start (spec P2-08 → Copy).
     val exportPhoto = koinInject<ExportPhotoUseCase>()
     LaunchedEffect(Unit) { exportPhoto.deleteOldCopies() }
-    // Debug builds show two fixture sticker packs in the Stickers sheet until the catalog brings real ones (P4-12a, P4-15); a release build has none.
-    if (isDebugBuild) {
-        val stickerSources = koinInject<CatalogStickerSources>()
-        LaunchedEffect(Unit) { StickerFixtureFiles.packs()?.let(stickerSources::install) }
-    }
     MemixTheme {
         val navController = rememberNavController()
         val logger = koinInject<Logger>()

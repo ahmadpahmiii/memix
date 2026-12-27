@@ -89,7 +89,7 @@ Memix is a meme maker for photos and videos, built around sound. The look is **n
 **Dials.** ENERGY 2 / RHYTHM 2 / MOTION 2.
 - ENERGY 2: the chrome recedes, and Anton carries the loud moments (Home hero, entry cards, empty-state headlines, sheet heroes) so the app still says hello like a meme tool.
 - RHYTHM 2: browse screens share one frame (title, controls, content) so tabs feel predictable; Home breaks it with the oversized hero and two unequal entry cards.
-- MOTION 2: everything that moves is a state change (press, toggle, tab, sheet, screen) or content landing (the bonk). Nothing loops or moves on its own.
+- MOTION 2: everything that moves is a state change (press, toggle, tab, sheet, screen) or content landing (the bonk). Nothing loops or moves on its own. **One exception (L-29):** the stickers of a pack move on their tiles in the Stickers sheet, because they are the content being chosen; they stand still while the list scrolls and with "remove animations" on.
 
 **Imagery.** The user's content is the imagery. Template thumbnails are 9:16 in `radius-lg` frames. No stock illustrations or mascots. One exception: the small pictures of the meme sounds (L-12), our own drawings and drawn words that say what a sound is; never on a `primary` background, because the playing badge on them is `primary`. A community sound (L-22) has one too: a photo or drawing its sender chose, or its name in the display face on one of four track colors (not the meme-sound blue), two lines at most in the upper half, clear of the badge.
 

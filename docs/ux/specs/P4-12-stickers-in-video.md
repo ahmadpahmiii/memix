@@ -1,5 +1,7 @@
 # Stickers in video: packs, animated GIF and WebP, your own files, and photo GIF export · P4-12
 
+> **Changed by L-29 (27 Dec 2026, `L-29-stickers-that-move.md`):** real packs ship inside the app, so the debug fixture packs are gone from the sheet; a pack's stickers move on their tiles; the sheet lives in `:feature:stickers`; nothing is downloaded, so the Offline and "couldn't load" states of a pack are not drawn.
+
 Tenth Phase 4 spec (written 18 Nov 2026). It reuses, and does not repeat:
 - `P2-14-sticker-picker.md`: the Stickers sheet, the grid, tiles, My stickers, the device-wide sticker store, delete with Undo, the "own copy in the project" rule, empty state. **The sheet is built once and lifted for the video editor**; this spec adds the tab row that P2-14 reserved ("built for packs", hidden with one source).
 - `P2-03-photo-text-and-stickers.md`: the sticker size rule (longer side 35% of the canvas's shorter side at scale 1, scale 10% to 500%), gestures, snapping. `P2-08-photo-export.md`: the Export sheet, the format group ("a third segment, GIF, with a frame-count estimate", note 3), Saving, the Exported screen.
@@ -107,7 +109,7 @@ P2-08's sheet gains **GIF** as a third segment when (and only when) a visible an
 P2-09 packs are static 512 × 512: **animated stickers are not offered in the builder** (not drawn; no disabled tiles). An animated pack is Later.
 
 ## Fixtures for packs (debug builds only; P4-15a)
-No catalog packs exist before P4-15b. Until then the debug build supplies **two original fixture packs** (drawn for Memix, `license_type: own`, every license field filled, shown in the sheet like real ones): **Fixture reactions** (8 static PNG on transparency: a thumbs-up, a skull, a heart, a star, a "?" mark, a crown, a tear, a flame, drawn as simple solid shapes) and **Fixture motion** (6 animated: 3 GIF and 3 animated WebP: a spinning star, a bouncing ball, a pulsing heart; one GIF with a frame delay of 0 to test the 100 ms rule, one with a loop count of 1 to test "always loops"; one animated WebP with a variable frame delay). They load through the P4-15a loader, never from the app's resources in a release build. The numbered debug sticker `sticker-loop-check` (12 frames, 100 ms each, the frame number burned in) is the sync reference (Measured).
+**Superseded by L-29.** No catalog packs exist before P4-15b. Until then the debug build supplies **two original fixture packs** (drawn for Memix, `license_type: own`, every license field filled, shown in the sheet like real ones): **Fixture reactions** (8 static PNG on transparency: a thumbs-up, a skull, a heart, a star, a "?" mark, a crown, a tear, a flame, drawn as simple solid shapes) and **Fixture motion** (6 animated: 3 GIF and 3 animated WebP: a spinning star, a bouncing ball, a pulsing heart; one GIF with a frame delay of 0 to test the 100 ms rule, one with a loop count of 1 to test "always loops"; one animated WebP with a variable frame delay). They load through the P4-15a loader, never from the app's resources in a release build. The numbered debug sticker `sticker-loop-check` (12 frames, 100 ms each, the frame number burned in) is the sync reference (Measured).
 
 ## States
 | State | What shows | Copy |
