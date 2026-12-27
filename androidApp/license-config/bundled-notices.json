@@ -19,6 +19,14 @@
       "file": "selfie_segmenter.tflite"
     },
     {
+      "id": "mediapipe-blaze-face-model",
+      "name": "MediaPipe BlazeFace model (short range)",
+      "version": "float16",
+      "license": "Apache-2.0",
+      "copyright": "The MediaPipe Authors (Google)",
+      "file": "blaze_face_short_range.tflite"
+    },
+    {
       "id": "noto-animated-emoji",
       "name": "Noto animated emoji, made smaller for Memix (googlefonts.github.io/noto-emoji-files)",
       "version": "2026-12-27",

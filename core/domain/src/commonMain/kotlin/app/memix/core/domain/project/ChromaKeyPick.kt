@@ -99,12 +99,17 @@ private fun mainPicturePoint(picture: PixelSize, canvas: PixelSize, stageX: Floa
     val radians = framing.rotationDegrees * DEGREES_TO_RADIANS
     val x = canvas.widthPx / 2f + (dx * cos(radians) + dy * sin(radians)) / framing.scale
     val y = canvas.heightPx / 2f + (-dx * sin(radians) + dy * cos(radians)) / framing.scale
-    val across = canvas.widthPx.toFloat() / picture.widthPx
-    val down = canvas.heightPx.toFloat() / picture.heightPx
-    val scale = if (fit == FrameFit.FILL || hasSameShape(picture, canvas)) max(across, down) else min(across, down)
+    val scale = mainPictureScale(picture, canvas, fit)
     val width = picture.widthPx * scale
     val height = picture.heightPx * scale
     return PicturePoint((x - (canvas.widthPx - width) / 2) / width, (y - (canvas.heightPx - height) / 2) / height)
+}
+
+/** Canvas pixels per picture pixel of a main clip at framing scale 1: Fill covers the canvas, Fit fits inside it. */
+internal fun mainPictureScale(picture: PixelSize, canvas: PixelSize, fit: FrameFit): Float {
+    val across = canvas.widthPx.toFloat() / picture.widthPx
+    val down = canvas.heightPx.toFloat() / picture.heightPx
+    return if (fit == FrameFit.FILL || hasSameShape(picture, canvas)) max(across, down) else min(across, down)
 }
 
 private const val QUARTER_TURNS = 4

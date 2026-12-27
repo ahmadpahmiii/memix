@@ -30,6 +30,7 @@ import app.memix.core.model.project.ChromaKey
 import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.CutOutCatalog
 import app.memix.core.model.project.EchoLength
+import app.memix.core.model.project.EffectSpot
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.ImageAdjust
 import app.memix.core.model.project.ImageEdit
@@ -183,6 +184,8 @@ data class VideoEditorUiState(
     val momentsSheet: MomentsSheetUi? = null,
     /** The Intensity panel of the selected effect item (P4-06), or null when it is closed. */
     val effectPanel: EffectPanelUi? = null,
+    /** The Pick a spot panel and its square (L-30), or null when it is closed. */
+    val spotPanel: SpotUi? = null,
     /** The Transition panel of the selected main clip's cut (P4-08), or null when it is closed. */
     val transitionPanel: TransitionPanelUi? = null,
     /** The Speed panel of the selected video clip (P4-09a), or null when it is closed. */
@@ -642,6 +645,7 @@ enum class FocusTarget {
     /** The Stickers tool of the main bar, and the sticker landed or replaced by the sheet (P4-12a). */
     STICKERS_TOOL,
     MOMENTS_TOOL,
+    SPOT_TOOL,
     SELECTED_STICKER,
 
     /** The clip bar's groups (L-14), focused when one closes. */
@@ -793,6 +797,11 @@ enum class Explanation {
     /** A meme moment landed without the parts the stacking rules refuse, or without its held frame (L-31). */
     MOMENT_PARTLY,
 
+    /** Pick a spot (L-30): a photo or a freeze frame has nothing to follow, the square is on something plain, and what was followed went out of sight. */
+    SPOT_STILL,
+    SPOT_PLAIN,
+    SPOT_LOST,
+
     /** Beat markers (P4-14): Previous and Next with none that way, Remove with nothing selected, the 500 limit. */
     BEAT_NONE_PREVIOUS,
     BEAT_NONE_NEXT,
@@ -890,6 +899,10 @@ sealed interface ToastMessage {
 
     /** Spoken only, after meme moment [momentId] landed at [atUs] (L-31). */
     data class MomentAdded(val momentId: String, val atUs: Long) : ToastMessage
+
+    /** Spoken only (L-30): the square moved to a face Memix found, and a sticker or caption follows its spot now. */
+    data object SpotOnFace : ToastMessage
+    data object SpotFollowed : ToastMessage
 
     /** Spoken only, after a text look was applied and its sheet closed (P4-11). */
     data object LookApplied : ToastMessage
@@ -1488,6 +1501,17 @@ sealed interface VideoEditorIntent {
     /** The Intensity slider moved: seen at once, nothing committed yet; and let go (or stepped): one step. */
     data class EffectIntensityChanged(val intensity: Float) : VideoEditorIntent
     data object EffectIntensityReleased : VideoEditorIntent
+
+    /** Pick a spot on a Motion effect, Follow on a sticker or caption (L-30); Done, Whole picture, and back, Escape or Cancel on its panel. */
+    data object SpotTool : VideoEditorIntent
+    data object SpotDone : VideoEditorIntent
+    data object SpotWholePicture : VideoEditorIntent
+    data object CloseSpot : VideoEditorIntent
+
+    /** The square was dropped at [spot], moved to the next face, or stepped by a button ([isHeld]: an arrow still down). Nothing is committed yet. */
+    data class SpotMoved(val spot: EffectSpot) : VideoEditorIntent
+    data object SpotNextFace : VideoEditorIntent
+    data class SpotStepped(val step: PositionStep, val repeats: Int, val isHeld: Boolean) : VideoEditorIntent
 
     /** Transition on the selected main clip's bar: the panel for the cut after it opens, or the tool says why it can't (P4-08). */
     data object TransitionTool : VideoEditorIntent

@@ -84,6 +84,7 @@ import app.memix.core.domain.region.OpenLanguageSettingsUseCase
 import app.memix.core.domain.region.ObserveRegionUseCase
 import app.memix.core.domain.segmentation.RemoveBackgroundUseCase
 import app.memix.core.domain.segmentation.VideoCutOutUseCase
+import app.memix.core.domain.spot.FindHeadsUseCase
 import app.memix.core.domain.sticker.DeleteStickerUseCase
 import app.memix.core.domain.sticker.CatalogStickerFileUseCase
 import app.memix.core.domain.sticker.ImportStickerFileUseCase
@@ -305,6 +306,7 @@ private val appModule = module {
     factoryOf(::LoadStarterSoundsUseCase)
     factoryOf(::PrepareSoundUseCase)
     factoryOf(::PrepareMomentUseCase)
+    factoryOf(::FindHeadsUseCase)
     factoryOf(::OpenSoundPlayerUseCase)
     factoryOf(::LogSoundEventsUseCase)
     // Once per app session, so a single (P3-03).
@@ -497,6 +499,7 @@ private val appModule = module {
             // Bound only in builds with hand checks (handCheckModule).
             debugEdit = getOrNull(),
             quickFills = get(),
+            findHeads = get(),
         )
     }
 }

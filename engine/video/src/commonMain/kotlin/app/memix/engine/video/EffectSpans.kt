@@ -3,6 +3,7 @@ package app.memix.engine.video
 import app.memix.core.domain.project.effectItemsInLaneOrder
 import app.memix.core.model.project.EffectCatalog
 import app.memix.core.model.project.EffectEnvelope
+import app.memix.core.model.project.EffectSpot
 import app.memix.core.model.project.Project
 
 /**
@@ -16,6 +17,7 @@ internal data class EffectSpan(
     val startUs: Long,
     val durationUs: Long,
     val intensity: Float,
+    val spot: EffectSpot? = null,
 )
 
 /**
@@ -24,7 +26,7 @@ internal data class EffectSpan(
  */
 internal fun effectSpansOf(project: Project): List<EffectSpan> = project.effectItemsInLaneOrder().mapNotNull { item ->
     val def = EffectCatalog.of(item.effectId)?.takeIf { it.isBuilt } ?: return@mapNotNull null
-    EffectSpan(item.id, def.id, def.envelope, item.startUs, item.durationUs, item.intensity)
+    EffectSpan(item.id, def.id, def.envelope, item.startUs, item.durationUs, item.intensity, item.spot)
 }
 
 /** The ids of effect items this build doesn't draw yet (P4-06b's), for the plan's "not rendered" log lines. */

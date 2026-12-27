@@ -103,4 +103,7 @@ internal val projectMigrations: List<ProjectMigration> = listOf(
 
     // 25 → 26 (L-19): ImageAdjust gained "grade" (tone, tint, vibrance, fade, color mix, curves, wheels), all off by default. Version-25 JSON reads as it is.
     ProjectMigration(fromVersion = 25) { json -> json },
+
+    // 26 → 27 (L-30): EffectItem gained the nullable "spot" (where a Motion effect happens; null is the whole picture). Version-26 JSON has none and reads as it is.
+    ProjectMigration(fromVersion = 26) { json -> json },
 )

@@ -685,4 +685,22 @@
     <string name="moment_funny">Que engraçado</string>
     <string name="edit_moment">Adicionar momento de meme</string>
     <string name="explain_moment_partly">Adicionado, mas faltam partes: já tem coisa demais acontecendo aqui.</string>
+
+    <!-- L-30: pick a spot, follow, zoom in and out -->
+    <string name="tool_spot">Escolher ponto</string>
+    <string name="tool_spot_click">escolher onde o efeito acontece</string>
+    <string name="tool_follow">Seguir</string>
+    <string name="tool_follow_click">mover junto com um rosto ou objeto</string>
+    <string name="spot_hint">Toque ou arraste o quadrado até um rosto ou objeto. O efeito acontece ali.</string>
+    <string name="spot_hint_follow">Coloque o quadrado em um rosto ou objeto. Isto vai se mover junto.</string>
+    <string name="spot_face_found">O Memix encontrou um rosto. Arraste o quadrado se quiser outro lugar.</string>
+    <string name="spot_next_face">Próximo rosto</string>
+    <string name="spot_whole">Imagem inteira</string>
+    <string name="spot_following">Seguindo pelo vídeo</string>
+    <string name="a11y_spot_followed">Agora se move junto</string>
+    <string name="explain_spot_still">Nada se move em uma imagem parada. Seguir funciona em vídeos.</string>
+    <string name="explain_spot_plain">Não há nada para seguir ali. Coloque o quadrado em um rosto ou objeto.</string>
+    <string name="explain_spot_lost">Saiu da imagem, então para de seguir ali.</string>
+    <string name="fx_name_zoom_pulse">Zoom vai e volta</string>
+    <string name="fx_desc_zoom_pulse">Aproxima e afasta várias vezes, rápido.</string>
 </resources>

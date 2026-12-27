@@ -685,4 +685,22 @@
     <string name="moment_funny">Lucu banget</string>
     <string name="edit_moment">Tambah momen meme</string>
     <string name="explain_moment_partly">Ditambahkan, tapi sebagian dilewati: di sini sudah terlalu ramai.</string>
+
+    <!-- L-30: pick a spot, follow, zoom in and out -->
+    <string name="tool_spot">Pilih titik</string>
+    <string name="tool_spot_click">pilih tempat efek terjadi</string>
+    <string name="tool_follow">Ikuti</string>
+    <string name="tool_follow_click">bergerak mengikuti wajah atau benda</string>
+    <string name="spot_hint">Ketuk atau geser kotak ke wajah atau benda. Efeknya terjadi di situ.</string>
+    <string name="spot_hint_follow">Taruh kotak di wajah atau benda. Ini akan bergerak mengikutinya.</string>
+    <string name="spot_face_found">Memix menemukan wajah. Geser kotaknya kalau kamu mau tempat lain.</string>
+    <string name="spot_next_face">Wajah berikutnya</string>
+    <string name="spot_whole">Seluruh gambar</string>
+    <string name="spot_following">Mengikutinya sepanjang video</string>
+    <string name="a11y_spot_followed">Sekarang ikut bergerak</string>
+    <string name="explain_spot_still">Tidak ada yang bergerak di gambar diam. Ikuti hanya untuk video.</string>
+    <string name="explain_spot_plain">Tidak ada yang bisa diikuti di situ. Taruh kotak di wajah atau benda.</string>
+    <string name="explain_spot_lost">Objeknya hilang dari gambar, jadi berhenti mengikuti di situ.</string>
+    <string name="fx_name_zoom_pulse">Zoom maju mundur</string>
+    <string name="fx_desc_zoom_pulse">Zoom maju mundur berulang-ulang dengan cepat.</string>
 </resources>

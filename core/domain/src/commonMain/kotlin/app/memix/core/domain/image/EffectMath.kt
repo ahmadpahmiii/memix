@@ -1,6 +1,7 @@
 package app.memix.core.domain.image
 
 import app.memix.core.model.project.EffectCatalog
+import app.memix.core.model.project.EffectSpot
 import app.memix.core.domain.image.EffectPixels.OPAQUE
 import app.memix.core.domain.image.EffectPixels.bilinear
 import app.memix.core.domain.image.EffectPixels.blue
@@ -33,11 +34,18 @@ import kotlin.math.sqrt
 object EffectMath {
     // Motion (shares of the shorter side, degrees, scale added at strength 1).
     const val ZOOM_PUNCH_SCALE = 0.5f
+    const val ZOOM_PULSE_SCALE = 0.4f
+    const val ZOOM_PULSE_HZ = 3f
     const val SLOW_PUSH_SCALE = 0.3f
     const val SHAKE_OFFSET = 0.025f
     const val SHAKE_ROTATION_DEGREES = 1.2f
     const val WOBBLE_ROTATION_DEGREES = 6f
     const val BOUNCE_OFFSET = 0.06f
+
+    // A picked spot (L-30): at full zoom its square is this share of the shorter side, within these zooms.
+    const val SPOT_FILLS = 0.6f
+    const val SPOT_ZOOM_MIN = 1.25f
+    const val SPOT_ZOOM_MAX = 3f
 
     // Light.
     const val FLASH_WHITE = 0.9f
@@ -92,16 +100,22 @@ object EffectMath {
      * Fills [pose] for a Motion effect at strength [strength], [tauSeconds] into the item, on a frame [width] x [height]; false for any other
      * effect. Effects that move the frame scale it up just enough that no canvas edge shows ("cover"), by this strength's biggest move, not
      * the current one, so the zoom doesn't pump as the frame shakes.
+     *
+     * With a [spot] (L-30) the effect happens there: a zoom closes in on the square until it fills [SPOT_FILLS] of the shorter side, and a shake, wobble or
+     * bounce moves that close-up. The picture still covers the whole frame, so a square near an edge ends as near the middle as the edge allows.
      */
-    fun motionPose(effectId: String, strength: Float, tauSeconds: Float, width: Int, height: Int, pose: MotionPose): Boolean {
+    fun motionPose(effectId: String, strength: Float, tauSeconds: Float, width: Int, height: Int, pose: MotionPose, spot: EffectSpot? = null): Boolean {
         val short = min(width, height).toFloat()
         pose.scale = 1f
         pose.rotationRadians = 0f
         pose.dx = 0f
         pose.dy = 0f
+        val closeUp = if (spot == null) 0f else spotZoom(spot.size) - 1f
+        var zoom = 1f + closeUp * strength
         when (effectId) {
-            "zoom_punch" -> pose.scale = 1f + ZOOM_PUNCH_SCALE * strength
-            "slow_push" -> pose.scale = 1f + SLOW_PUSH_SCALE * strength
+            "zoom_punch" -> if (spot == null) zoom = 1f + ZOOM_PUNCH_SCALE * strength
+            "zoom_pulse" -> zoom = 1f + (if (spot == null) ZOOM_PULSE_SCALE else closeUp) * strength * (0.5f - 0.5f * cos(TAU * ZOOM_PULSE_HZ * tauSeconds))
+            "slow_push" -> if (spot == null) zoom = 1f + SLOW_PUSH_SCALE * strength
             "shake" -> {
                 val amplitude = SHAKE_OFFSET * short * strength
                 pose.dx = amplitude * (sin(TAU * 13f * tauSeconds) + 0.5f * sin(TAU * 29f * tauSeconds)) / 1.5f
@@ -120,7 +134,24 @@ object EffectMath {
             }
             else -> return false
         }
+        if (spot != null) aim(pose, zoom, closeUp + 1f, (spot.centerX - 0.5f) * width, (spot.centerY - 0.5f) * height, width / 2f, height / 2f)
+        pose.scale *= zoom
         return true
+    }
+
+    /** The zoom at which a square [size] (a share of the shorter side) fills [SPOT_FILLS] of it. */
+    fun spotZoom(size: Float): Float = (SPOT_FILLS / size).coerceIn(SPOT_ZOOM_MIN, SPOT_ZOOM_MAX)
+
+    // Zooming about a point that stands still: the one that brings the spot ([spotX], [spotY] from the center) to the middle at [fullZoom], held inside the frame so no edge
+    // shows. The move is inside the pose's own turn and scale, so it goes through them.
+    private fun aim(pose: MotionPose, zoom: Float, fullZoom: Float, spotX: Float, spotY: Float, halfWidth: Float, halfHeight: Float) {
+        val reach = fullZoom / (fullZoom - 1f)
+        val moveX = (1f - zoom) * (reach * spotX).coerceIn(-halfWidth, halfWidth) * pose.scale
+        val moveY = (1f - zoom) * (reach * spotY).coerceIn(-halfHeight, halfHeight) * pose.scale
+        val cosine = cos(pose.rotationRadians)
+        val sine = sin(pose.rotationRadians)
+        pose.dx += cosine * moveX - sine * moveY
+        pose.dy += sine * moveX + cosine * moveY
     }
 
     // Shake's offsets are (sin + 0.5 sin) / 1.5: at most 1 either way.
@@ -224,13 +255,13 @@ object EffectMath {
      * ids this twin doesn't draw change nothing. [frameTimeUs] is the frame's presentation time, which the random effects hash (`EffectNoise`):
      * pass the frame's real time; the default, [tauUs], is what the sheet's tiles and the reference renders use (an item that starts at 0).
      */
-    fun apply(effectId: String, strength: Float, tauUs: Long, pixels: IntArray, width: Int, height: Int, frameTimeUs: Long = tauUs) {
+    fun apply(effectId: String, strength: Float, tauUs: Long, pixels: IntArray, width: Int, height: Int, frameTimeUs: Long = tauUs, spot: EffectSpot? = null) {
         if (strength <= 0f || width <= 0 || height <= 0 || !draws(effectId)) return
         val tau = tauUs / MICROS_PER_SECOND
         val pose = MotionPose()
         val matrix = FloatArray(MATRIX_FLOATS)
         when {
-            motionPose(effectId, strength, tau, width, height, pose) -> motion(pixels, width, height, pose)
+            motionPose(effectId, strength, tau, width, height, pose, spot) -> motion(pixels, width, height, pose)
             colorTransform(effectId, strength, tau, matrix) -> colorMix(pixels, matrix)
             effectId == "poster" -> poster(pixels, posterLevels(strength))
             effectId == "spotlight" -> spotlight(pixels, width, height, strength)
