@@ -1,6 +1,7 @@
 package app.memix.core.data
 
 import app.memix.core.data.catalog.SqlDelightSoundCatalogRepository
+import app.memix.core.data.community.KtorCommunitySounds
 import app.memix.core.data.credits.SqlDelightCreditsRepository
 import app.memix.core.data.credits.SupabaseCreditsRemote
 import app.memix.core.data.catalog.SqlDelightSoundCollectionsRepository
@@ -37,6 +38,7 @@ import app.memix.core.data.settings.SettingsVoiceoverPreferences
 import app.memix.core.domain.image.ImportedLooks
 import app.memix.core.domain.AppConfig
 import app.memix.core.domain.catalog.SoundCatalogRepository
+import app.memix.core.domain.community.CommunitySounds
 import app.memix.core.domain.credits.CreditsRepository
 import app.memix.core.domain.mysound.MySoundsRepository
 import app.memix.core.domain.ads.InterstitialHistory
@@ -151,6 +153,11 @@ val dataModule = module {
             ioDispatcher = Dispatchers.IO,
             logger = get(),
         )
+    }
+    // Sounds people share with everyone (L-22), sent to the owner's inbox.
+    single<CommunitySounds> {
+        val appConfig = get<AppConfig>()
+        KtorCommunitySounds(lazy { SupabaseConfig(appConfig.supabaseUrl, appConfig.supabasePublishableKey) }, logger = get())
     }
     single<SoundCollectionsRepository> {
         SqlDelightSoundCollectionsRepository(database = lazy { get<MemixDatabase>() }, clock = get(), ioDispatcher = Dispatchers.IO, logger = get())

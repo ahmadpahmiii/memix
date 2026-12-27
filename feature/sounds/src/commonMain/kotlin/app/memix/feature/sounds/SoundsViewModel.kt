@@ -14,6 +14,7 @@ import app.memix.core.domain.catalog.ObserveSoundFeedUseCase
 import app.memix.core.domain.catalog.RefreshSoundCategoriesUseCase
 import app.memix.core.domain.catalog.SearchSoundsUseCase
 import app.memix.core.domain.catalog.SoundSearchPage
+import app.memix.core.domain.community.COMMUNITY_CATEGORY_ID
 import app.memix.core.domain.mysound.MySound
 import app.memix.core.domain.mysound.RenameOutcome
 import app.memix.core.domain.mysound.matching
@@ -43,7 +44,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 /**
- * The Sounds screen (spec P3-02): five tabs, category chips, typo-tolerant search and previews. Lists come from the
+ * The Sounds screen (spec P3-02): its tabs, category chips, typo-tolerant search and previews. Lists come from the
  * phone's copy of the catalog and show at once; the network only refreshes them. Tab and chip survive a trip to
  * another bottom-nav item; the search text and a playing preview do not ([SoundsIntent.LeftScreen]).
  *
@@ -86,6 +87,7 @@ class SoundsViewModel(
     private val checkRemoved: CheckRemovedSoundsUseCase,
     reportTools: SoundReportTools,
     mineTools: MySoundTools,
+    shareTools: SoundShareTools,
     tabExit: SoundsTabExit,
     private val mode: SoundsMode,
     private val pickerMemory: SoundPickerMemory,
@@ -126,6 +128,17 @@ class SoundsViewModel(
         onSaveFailed = { showToast(SoundsToast.MY_SOUND_SAVE_FAILED) },
     )
     private var shownMineSounds: List<MySound>? = null
+
+    // The Share pane's form (L-22). A sound the server took closes the sheet and says what happens next.
+    private val share = SoundShareController(
+        scope = viewModelScope,
+        tools = shareTools,
+        onChanged = { form -> updateState { it.copy(share = form) } },
+        onSent = {
+            closeDetails()
+            showToast(SoundsToast.SHARE_SENT)
+        },
+    )
 
     /** Where the playing sound is; the screen reads it in draw code, 30 times a second at most. */
     val clock = PlaybackClock { preview.positionUs() }
@@ -233,7 +246,9 @@ class SoundsViewModel(
                 observeCategories().collect { categories ->
                     categoryNames = categories.associate { it.id to it.name }
                     val chips = categories.filter { it.id !in TAB_CATEGORY_IDS }.map { CategoryChipUi(it.id, it.name) }
-                    updateState { it.copy(categories = chips.toImmutableList()) }
+                    updateState { it.copy(categories = chips.toImmutableList(), hasCommunity = COMMUNITY_CATEGORY_ID in categoryNames) }
+                    // The owner switched Community off while someone was on it.
+                    if (!state.value.hasCommunity && state.value.tab == SoundsTab.COMMUNITY) selectTab(SoundsTab.TRENDING)
                 }
             }
             observeCollections()
@@ -359,6 +374,12 @@ class SoundsViewModel(
             SoundsIntent.OpenRename -> if (detailsMine() != null) updateState { it.copy(renameOpen = true, renameEmptyCount = 0) }
             SoundsIntent.CloseRename -> updateState { it.copy(renameOpen = false) }
             is SoundsIntent.SaveRename -> saveRename(intent.typed)
+            SoundsIntent.OpenShare -> if (detailsMine() != null) updateState { it.copy(shareOpen = true) }
+            SoundsIntent.CloseShare -> updateState { it.copy(shareOpen = false) }
+            is SoundsIntent.SharePictureChosen -> share.choose(intent.picture, intent.drawing)
+            is SoundsIntent.SharePhotoPicked -> if (state.value.shareOpen) share.photoPicked(intent.origin)
+            is SoundsIntent.ShareAgreed -> share.agree(intent.agreed)
+            is SoundsIntent.SendShare -> detailsMine()?.let { share.send(it, intent.name, intent.art, intent.language) }
             SoundsIntent.DeleteMine -> deleteMine()
             SoundsIntent.UndoDeleteMine -> mine.undoDelete()
         }
@@ -406,6 +427,7 @@ class SoundsViewModel(
         detailsSound = null
         detailsId = null
         clearReport()
+        clearShare()
         updateState { it.copy(details = null, focusReturn = null, renameOpen = false) }
         // Leaving the screen ends the visit: an un-hearted row is gone when the user comes back (spec P3-02 → Tab contents).
         favoritesOnScreen = latestFavorites
@@ -442,6 +464,7 @@ class SoundsViewModel(
             SoundsTab.TRENDING -> SoundFeed.Trending(regionCode, ui.categoryId)
             SoundsTab.LOCAL -> regionCode?.let { SoundFeed.Local(it, ui.categoryId) }
             SoundsTab.GLOBAL -> SoundFeed.Global(ui.categoryId)
+            SoundsTab.COMMUNITY -> SoundFeed.Global(COMMUNITY_CATEGORY_ID)
             SoundsTab.FAVORITES, SoundsTab.MINE -> null
         }
     }
@@ -707,6 +730,7 @@ class SoundsViewModel(
         ui.categoryId != null -> EmptyReason.CATEGORY
         ui.tab == SoundsTab.TRENDING -> EmptyReason.TRENDING
         ui.tab == SoundsTab.LOCAL -> EmptyReason.LOCAL
+        ui.tab == SoundsTab.COMMUNITY -> EmptyReason.COMMUNITY
         else -> EmptyReason.GLOBAL
     }
 
@@ -726,7 +750,9 @@ class SoundsViewModel(
 
     private fun CatalogSound.toRow() = SoundItemUi(id, title, soundLengthText(durationUs), credit, durationUs)
 
-    private fun LibrarySound.toRow() = SoundItemUi(id, title, soundLengthText(durationUs), creditLine, durationUs, pictureUrl = pictureUrl(this))
+    private fun LibrarySound.toRow() = SoundItemUi(id, title, soundLengthText(durationUs), creditLine, durationUs, pictureUrl = pictureUrl(this), fromCommunity = fromCommunity)
+
+    private val LibrarySound.fromCommunity: Boolean get() = categoryId == COMMUNITY_CATEGORY_ID
 
     private fun MySound.toRow() = SoundItemUi(id, LocalizedText(mapOf("en" to name)), soundLengthText(durationUs), credit = "", durationUs = durationUs, mine = source)
 
@@ -844,6 +870,7 @@ class SoundsViewModel(
         detailsId = null
         detailsSound = null
         clearReport()
+        clearShare()
         updateState { it.copy(details = null, renameOpen = false, focusReturn = RowFocusTarget(soundId, detailsFromRecent)) }
     }
 
@@ -885,8 +912,14 @@ class SoundsViewModel(
         }
     }
 
-    // The new sound is the first row: the toast says so, the list scrolls to the top and the row takes focus. It is neither played nor placed.
+    // Added from the Community tab: the person came to share it, so its Share pane opens (L-22).
+    // Otherwise the new sound is the first row: the toast says so, the list scrolls to the top and the row takes focus. It is neither played nor placed.
     private fun mineAdded(sound: MySound) {
+        if (mode == SoundsMode.LIBRARY && state.value.tab == SoundsTab.COMMUNITY) {
+            openMineDetails(sound)
+            updateState { it.copy(shareOpen = true) }
+            return
+        }
         showToast(SoundsToast.MY_SOUND_ADDED)
         updateState { it.copy(addedName = sound.name, addedCount = it.addedCount + 1, focusReturn = RowFocusTarget(sound.id, fromRecent = false)) }
     }
@@ -926,6 +959,12 @@ class SoundsViewModel(
         updateState { it.copy(reportOpen = false) }
     }
 
+    // As the report's form: one visit of the sheet.
+    private fun clearShare() {
+        share.reset()
+        updateState { it.copy(shareOpen = false) }
+    }
+
     // The server took the report. The Sounds tab's sheet closes; the picker goes back to the details, whose Report row now says
     // "Reported. Thank you." (closing the picker would throw away a sound the person was choosing to add).
     private fun reportSent() {
@@ -943,7 +982,7 @@ class SoundsViewModel(
             length = soundLengthText(durationUs),
             categoryName = categoryNames[categoryId],
             credit = credit?.takeIf { it.isNotBlank() },
-            licenseType = licenseType,
+            licenseType = if (fromCommunity) COMMUNITY_LICENSE else licenseType,
             sourceUrl = sourceUrl.takeIf { host != null },
             sourceHost = host,
             pictureUrl = pictureUrl(this),
@@ -972,6 +1011,7 @@ class SoundsViewModel(
             SoundsTab.TRENDING -> SoundTab.TRENDING
             SoundsTab.LOCAL -> SoundTab.LOCAL
             SoundsTab.GLOBAL -> SoundTab.GLOBAL
+            SoundsTab.COMMUNITY -> SoundTab.COMMUNITY
             SoundsTab.FAVORITES -> SoundTab.FAVORITES
             SoundsTab.MINE -> SoundTab.MY_SOUNDS
         }
@@ -1020,7 +1060,7 @@ class SoundsViewModel(
         /** The volume hint is short and gone before the sound ends (spec P3-02 → States). */
         const val VOLUME_TOAST_MILLIS = 2_000L
 
-        // Trending and Local are tabs here, so the catalog's categories of the same name are not chips (spec Q2).
-        val TAB_CATEGORY_IDS = setOf("sound_trending", "sound_local")
+        // Trending, Local and Community are tabs here, so the catalog's categories of the same name are not chips (spec Q2).
+        val TAB_CATEGORY_IDS = setOf("sound_trending", "sound_local", COMMUNITY_CATEGORY_ID)
     }
 }

@@ -25,6 +25,7 @@ Rules
   royalty-free and licensed are valid database values but need the owner's separate approval, so this script
   refuses them. Every row needs source_url, license_type, license_proof, title.en and a known sound category.
   The gate runs at prepare, at approve and again at load, so a row edited after approval is refused.
+- Community sounds (L-22): community_sounds.py fills the batch; only its rows may be 'licensed' and in sound_community.
 - Secrets come from the repo's .env file only (never the environment or arguments) and are never printed:
   FREESOUND_API_KEY (fetch) and SUPABASE_URL plus SUPABASE_SECRET_KEY (load, through upload_media.py).
   --dry-run needs no .env and sends nothing. Cloud sessions dry-run; the owner runs the live steps on the Mac.
@@ -66,6 +67,7 @@ EXTRA_LIST = None  # --extra-list FILE: a test-only refuse list, read only when 
 NORMALIZE = ROOT / "scripts/audio/normalize.sh"
 UPLOAD_PY = ROOT / "scripts/media/upload_media.py"
 SEED_CATEGORIES = ROOT / "supabase/migrations/20261007170716_seed_sound_categories.sql"
+COMMUNITY_CATEGORY = "sound_community"  # L-22: added by 20261227100000_community_sounds.sql; its rows come from community_sounds.py
 
 ACCEPTED_LICENSES = ("CC0", "CC-BY", "own")  # PRD, 11 Nov 2026
 NEEDS_OWNER_APPROVAL = ("royalty-free", "licensed")  # allowed by the table's check, not by this script
@@ -101,7 +103,7 @@ FREESOUND_LICENSES = {
 
 def sound_categories():
     """Category ids come from the seed migration, so the script cannot drift from the database."""
-    return set(re.findall(r"\('(sound_[a-z_]+)'", SEED_CATEGORIES.read_text(encoding="utf-8")))
+    return set(re.findall(r"\('(sound_[a-z_]+)'", SEED_CATEGORIES.read_text(encoding="utf-8"))) | {COMMUNITY_CATEGORY}
 
 
 def license_url_type(url):
@@ -189,13 +191,17 @@ def gate(row, batch_dir, categories):
     source_url = text("source_url")
     license_type = text("license_type")
     proof = text("license_proof")
-    if license_type is not None and license_type not in ACCEPTED_LICENSES:
+    # L-22 (owner, 27 Dec 2026): what a person sent in and said they may share is "licensed", and only such a row is.
+    community = row.get("category_id") == COMMUNITY_CATEGORY
+    if community != (source_url == f"community:{row.get('id')}" and license_type == "licensed"):
+        problems.append("a community sound comes from community_sounds.py: category sound_community, license_type licensed, source_url community:<id>")
+    elif license_type is not None and license_type not in ACCEPTED_LICENSES and not community:
         if license_type in NEEDS_OWNER_APPROVAL:
             problems.append(f"license_type '{license_type}' needs the owner's separate approval; "
                             f"this script accepts only {', '.join(ACCEPTED_LICENSES)} (PRD, 11 Nov 2026)")
         else:
             problems.append(f"license_type '{license_type}' is outside the accepted set {', '.join(ACCEPTED_LICENSES)}")
-    if source_url and license_type != "own" and not URL.match(source_url):
+    if source_url and license_type != "own" and not community and not URL.match(source_url):
         problems.append("source_url must be the http(s) page where the sound and its license are shown")
     if source_url and license_type == "own" and not (URL.match(source_url) or source_url.startswith("own:")):
         problems.append("source_url for an own sound is a page URL or 'own:<where it was recorded or recreated>'")
@@ -510,7 +516,8 @@ def processing_problems(p, waveform_only=False):
 # ---------------------------------------------------------------- review table
 
 def md(text):
-    return str(text if text is not None else "").replace("|", "\\|").replace("\n", " ")
+    # No links, pictures or tags: a community title is typed by a stranger, and a preview would load what it points at.
+    return re.sub(r"([\\|\[<])", r"\\\1", str(text if text is not None else "")).replace("\n", " ")
 
 
 def picture_note(row):

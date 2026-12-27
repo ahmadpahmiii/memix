@@ -1,7 +1,9 @@
 package app.memix.feature.sounds
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.ImageBitmap
 import app.memix.core.designsystem.component.SoundRowLook
+import app.memix.core.domain.community.SharedPicture
 import app.memix.core.domain.mysound.MySoundSource
 import app.memix.core.domain.sound.SoundReportReason
 import app.memix.core.model.catalog.LocalizedText
@@ -12,18 +14,20 @@ import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 
-/** The five tabs, in the order they are drawn (spec P3-02 → Layout). */
+/** The tabs, in the order they are drawn (spec P3-02 → Layout). Community (L-22) shows only while the catalog lists it ([SoundsUiState.tabs]). */
 enum class SoundsTab {
     TRENDING,
     LOCAL,
     GLOBAL,
+    COMMUNITY,
     FAVORITES,
     MINE,
     ;
 
-    /** Trending, Local and Global list the catalog, so they show the category chips and search the whole catalog. */
-    val listsCatalog: Boolean get() = this == TRENDING || this == LOCAL || this == GLOBAL
+    /** These list the catalog, so a search on them covers the whole catalog. */
+    val listsCatalog: Boolean get() = this != FAVORITES && this != MINE
 }
 
 /**
@@ -58,6 +62,8 @@ data class SoundItemUi(
     val mine: MySoundSource? = null,
     /** Where the catalog's picture of the sound is (L-12); null: a starter's bundled picture, or the plain play disc. */
     val pictureUrl: String? = null,
+    /** Shared by a user (L-22): the meta says "Community" instead of a credit. */
+    val fromCommunity: Boolean = false,
 )
 
 /** Where a sound's audio is (spec P3-03 → Facts, "On this phone"): in the app, downloaded, or not on the phone yet. */
@@ -84,7 +90,7 @@ data class SoundDetailsUi(
     val categoryName: LocalizedText?,
     /** Exactly as stored, or null: the pair is not drawn. */
     val credit: String?,
-    /** `CC0`, `CC-BY`, `royalty-free`, `own` or `licensed`; the sheet turns it into a sentence. */
+    /** `CC0`, `CC-BY`, `royalty-free`, `own` or `licensed`, or [COMMUNITY_LICENSE]; the sheet turns it into a sentence. */
     val licenseType: String,
     /** The page of the work, only when it is a web address; the host is what the link shows. */
     val sourceUrl: String?,
@@ -94,6 +100,9 @@ data class SoundDetailsUi(
     /** As in [SoundItemUi.pictureUrl]. */
     val pictureUrl: String? = null,
 )
+
+/** [SoundDetailsUi.licenseType] of a sound a user shared (L-22). */
+internal const val COMMUNITY_LICENSE = "community"
 
 /** Whether this row is a My sound. */
 val SoundItemUi.isMine: Boolean get() = mine != null
@@ -108,6 +117,9 @@ enum class RowPlayback { IDLE, PLAYING, PAUSED }
 
 @Immutable
 data class CategoryChipUi(val id: String, val name: LocalizedText)
+
+private val AllTabs = SoundsTab.entries.toImmutableList()
+private val TabsWithoutCommunity = (SoundsTab.entries - SoundsTab.COMMUNITY).toImmutableList()
 
 /** What fills the list under the tabs. */
 sealed interface SoundsContent {
@@ -141,6 +153,7 @@ enum class EmptyReason {
     /** No region is known (defensive: the Region sheet's first confirm sets one); the Local tab's header row opens the sheet. */
     LOCAL_UNKNOWN,
     GLOBAL,
+    COMMUNITY,
     CATEGORY,
     FAVORITES,
     MINE,
@@ -154,7 +167,7 @@ enum class ListFooter { NONE, LOADING_MORE, MORE_FAILED }
 /** The one status strip above the rows. Searching beats the offline notes, and the search note beats the plain one. */
 enum class SoundsNotice { OFFLINE, SEARCH_OFFLINE, SEARCHING }
 
-enum class SoundsToast { PLAY_FAILED, REFRESH_FAILED, VOLUME_LOW, SOURCE_FAILED, REPORT_SENT, MY_SOUND_ADDED, MY_SOUND_SAVE_FAILED }
+enum class SoundsToast { PLAY_FAILED, REFRESH_FAILED, VOLUME_LOW, SOURCE_FAILED, REPORT_SENT, SHARE_SENT, MY_SOUND_ADDED, MY_SOUND_SAVE_FAILED }
 
 @Immutable
 data class SoundsUiState(
@@ -162,6 +175,8 @@ data class SoundsUiState(
     val query: String = "",
     /** The catalog's categories in its order; the chip row is "All" plus these. */
     val categories: ImmutableList<CategoryChipUi> = persistentListOf(),
+    /** The catalog lists the Community category (L-22): its tab shows and a My sound can be shared. The owner's switch. */
+    val hasCommunity: Boolean = false,
     /** The selected chip, or null for "All". Reset when the tab changes. */
     val categoryId: String? = null,
     /** The region's name in the app's language, or null when no region is known. */
@@ -216,13 +231,19 @@ data class SoundsUiState(
     val renameOpen: Boolean = false,
     /** Save was tapped on an empty name: the field says so under itself. Counts the taps so a repeat moves focus again. */
     val renameEmptyCount: Int = 0,
+    /** The details sheet of a My sound shows the Share pane (L-22). */
+    val shareOpen: Boolean = false,
+    val share: SoundShareUi = SoundShareUi(),
     /** The name of the sound just added (empty when it had none), for the toast's spoken text. */
     val addedName: String = "",
     /** Counts each added sound: the list scrolls to the top and the new row takes focus. */
     val addedCount: Int = 0,
 ) {
-    /** The chips show on the catalog tabs while the search box is empty (spec P3-02 → Layout 4). */
-    val showsChips: Boolean get() = tab.listsCatalog && query.isEmpty() && categories.isNotEmpty()
+    /** The tabs to draw. */
+    val tabs: ImmutableList<SoundsTab> get() = if (hasCommunity || tab == SoundsTab.COMMUNITY) AllTabs else TabsWithoutCommunity
+
+    /** The chips show on the catalog tabs while the search box is empty (spec P3-02 → Layout 4); Community is one category itself. */
+    val showsChips: Boolean get() = tab.listsCatalog && tab != SoundsTab.COMMUNITY && query.isEmpty() && categories.isNotEmpty()
 
     /** The playing or paused sound, which is the one that shows a waveform. */
     val activeId: String? get() = playingId ?: pausedId
@@ -345,6 +366,22 @@ sealed interface SoundsIntent {
 
     /** Save in the Rename pane, with the name as typed. */
     data class SaveRename(val typed: String) : SoundsIntent
+
+    /** "Share with everyone" in a My sound's details: swaps the sheet's content for the Share pane (L-22). */
+    data object OpenShare : SoundsIntent
+
+    /** The Share pane's back arrow, system back or Escape: back to the details, the choices kept. */
+    data object CloseShare : SoundsIntent
+
+    /** [drawing] says which of Memix's drawings, when it is one. */
+    data class SharePictureChosen(val picture: SharedPicture, val drawing: Int) : SoundsIntent
+
+    /** The photo picker for the sound's picture returned; null when nothing was picked. */
+    data class SharePhotoPicked(val origin: MediaOrigin?) : SoundsIntent
+    data class ShareAgreed(val agreed: Boolean) : SoundsIntent
+
+    /** Send in the Share pane: the name as typed, the picture as it is shown, and the app's language. */
+    data class SendShare(val name: String, val art: ImageBitmap, val language: String) : SoundsIntent
 
     /** Delete in the details sheet: the row goes now and the toast offers Undo. */
     data object DeleteMine : SoundsIntent

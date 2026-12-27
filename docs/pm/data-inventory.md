@@ -10,7 +10,7 @@ For the PM's privacy policy and the Play Data safety form. Written 15 Dec 2026 f
 
 ## 1. Summary: the five facts the policy must state
 
-1. **Memix never uploads the user's videos, photos, voice recordings, sounds or projects.** Every network call is a download, a catalog read, an SDK call, or the one `reports` insert (section 3.2).
+1. **Memix never uploads the user's videos, photos, voice recordings, sounds or projects, except a sound the user shares with the community on purpose** (L-22, 27 Dec 2026: the sound, its name and a small picture). Every other network call is a download, a catalog read, an SDK call, or the one `reports` insert (section 3.2).
 2. **A sound report sends free text the user typed.** The `reports.reason` column holds `"<code>"` or `"<code>: <note>"`, with a note of up to 480 characters (`SoundReports.kt:9,24-26`). The row has no device or user identifier (`SupabaseSoundReportRemote.kt:43-47`).
 3. **Sound search text is sent to Supabase.** The typed query `q` goes to the `search_sounds` function together with the region tag (`SupabaseSoundCatalogRemote.kt:109-116`). It is not sent to analytics (`docs/qa/phase-5/analytics-audit.md:58`).
 4. **Crash reports and Remote Config run no matter what the user chooses.** Crashlytics has no off switch in the app and no manifest opt-out (`PlatformServices.android.kt:126`; no `firebase_crashlytics_collection_enabled` in the merged manifest). Remote Config is fetched at every start with no consent check (`App.kt:178-179`). Both use a Firebase installation ID (section 5).
@@ -190,6 +190,7 @@ Debug-only: LeakCanary (`androidApp/build.gradle.kts:291`), not in the release l
 | --- | --- | --- | --- |
 | Supabase catalog reads | down, plus filters | Region tag; sound search text; ids of favourites and recents | 2.5 |
 | Supabase `reports` insert | up | Sound id, reason code and the typed note | 2.5 |
+| Supabase Edge Function `submit-sound` (L-22, 27 Dec 2026) | up | The shared sound (`.m4a`, tags removed), its name, a 192 px PNG, the app's language, the version of the sharing statement | `KtorCommunitySounds.kt` |
 | Sound, template and waveform downloads | down | No | `KtorSoundFileSource.kt:33-48`, `SupabaseSoundCatalogRemote.kt:121-129` |
 | Coil poster fetch | down | No | `MemixImageLoader.kt:26` |
 | Media3 template preview | down | No | `Media3TemplatePreviewPlayer.kt:38` |
@@ -200,9 +201,9 @@ Debug-only: LeakCanary (`androidApp/build.gradle.kts:291`), not in the release l
 
 Searches for `HttpClient`, `prepareGet`, `.post(`, `openConnection`, `URL(` and `MediaItem.fromUri` across `core`, `engine`, `platform`, `feature`, `composeApp` find no other call. The two Ktor clients only use `prepareGet`.
 
-### 3.2 No user media is uploaded
+### 3.2 No user media is uploaded, except a shared sound
 
-The project, clips, photos, stickers, voiceovers, imported sounds, cut-out masks and exported files never appear in any request body. The only upload that holds anything the user typed is the report note. Segmentation (photo and video) runs on the phone (2.9). "No uploads of user media, no cloud rendering" is also a stated rule in `CLAUDE.md`.
+The project, clips, photos, stickers, voiceovers, imported sounds, cut-out masks and exported files never appear in any request body. Two uploads hold something of the user: the report note, and a **community sound** (L-22): `POST <supabase>/functions/v1/submit-sound` with the publishable key, sent only from the Share pane after its switch is on and Send is tapped. The server keeps name, SHA-256 of the file, language, statement version, date and a keyed hash of network address and day (cleared by the first submission after 24 hours) in `sound_submissions`, and the two files in the private bucket `community-inbox` until the owner decides; the app can read neither. Segmentation (photo and video) runs on the phone (2.9). "No uploads of user media, no cloud rendering", with this one exception, is also a stated rule in `CLAUDE.md`.
 
 ### 3.3 Leaving the phone by the user's own action (not a Memix upload)
 
@@ -379,7 +380,9 @@ Facts from code and manifests. "Not run" marks anything I could not execute.
 | Approximate location (country, from IP / region setting) | Firebase, AdMob, Supabase (IP) | Google; Supabase | Analytics, ads | Not separately gated (**SDK behaviour**) |
 | Other user-generated content (report note) | Memix to Supabase | Supabase (the developer's processor) | Content moderation | Optional; user types it |
 | Search history (sound search text) | Memix to Supabase | Supabase | App functionality | Not optional when searching online |
-| Photos, videos, audio | Not collected (stay on device) | n/a | n/a | n/a |
+| Audio: other audio, or a voice recording (a sound shared with the community, L-22) | Memix to Supabase | Everyone who uses Memix, once approved | App functionality | Optional; the user sends it |
+| Photos (the small square picture of a shared sound, when it is a photo) | Memix to Supabase | Everyone who uses Memix, once approved | App functionality | Optional |
+| Other photos, videos and audio | Not collected (stay on device) | n/a | n/a | n/a |
 
 ---
 

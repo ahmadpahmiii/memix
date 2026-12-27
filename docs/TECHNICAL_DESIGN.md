@@ -826,6 +826,13 @@ create table reports (
   status text not null default 'open' check (status in ('open','actioned','dismissed')), created_at timestamptz not null default now()
 );  -- P3-10: anon gets INSERT only; the grants of every API-role table are in 20261111120000_api_role_grants.sql
 
+create table sound_submissions (                     -- L-22: no policy and no grant for the app's roles; only the secret key uses it
+  id uuid primary key default gen_random_uuid(),
+  title text not null, audio_sha256 text not null unique, language text, terms_version int not null,
+  sender text not null,                              -- keyed hash of network address and day, cleared after a day
+  status text not null default 'pending' check (status in ('pending','approved','rejected')), created_at timestamptz not null default now()
+);  -- filled by add_sound_submission(...), service_role only; the files wait in the private bucket 'community-inbox'
+
 create index sounds_search_trgm on sounds using gin ((sound_search_text(title, tags)) gin_trgm_ops);  -- P3-01: values only
 create index sounds_tags on sounds using gin (tags);
 -- sound_search_text(title jsonb, tags text[]): the five titles' values and the tags as one text (immutable, standard SQL body)
@@ -853,6 +860,7 @@ create index sounds_tags on sounds using gin (tags);
 | Template categories | `categories?kind=eq.template&is_active=eq.true&order=sort` | 24 h |
 | Sticker packs | `sticker_packs`, `stickers?pack_id=eq.X` | 24 h |
 | Report | `POST reports?columns=item_kind,item_id,reason`, `Prefer: return=minimal`, body `item_kind`, `item_id`, `reason` (P3-10) | — |
+| Share a sound (L-22) | `POST /functions/v1/submit-sound`, header `apikey`, multipart `title`, `language`, `terms`, `sound` (audio/mp4), `picture` (image/png) | — |
 
 **Cost:** the Free plan covers development and launch. With files on R2, Supabase only serves small lists, so its 5 GB monthly egress lasts to about 1,500 to 3,000 DAU. After that, Pro is $25 a month with 250 GB of egress ([Supabase pricing](https://supabase.com/pricing)). Over-quota Free projects get restricted rather than billed ([billing FAQ](https://supabase.com/docs/guides/platform/billing-faq)), so usage needs a weekly check.
 
@@ -1006,6 +1014,19 @@ Region and language, confirmed once at first launch and changeable later. Screen
 - **Not built:** the EEA consent form ordering (P5), focus return to the opener (the Sheet component's job), a catalog-driven region list.
 - **Checked by:** a desktop JVM harness (53 checks) and desktop renders; see `docs/qa/phase-3/engineer-hand-checks.md` → P3-11.
 
+## Community sounds (L-22)
+
+Spec: `docs/ux/specs/L-22-community-sounds.md`. A user offers one of their My sounds; the owner approves it; from then on it is an ordinary row of `sounds` in the category `sound_community`, so feeds, search, cache, downloads, pictures and reports needed no new code.
+
+- **The app never writes to a table or a bucket.** It calls one Edge Function, `supabase/functions/submit-sound`, which checks everything again (sizes, `ftyp` and PNG signatures, title length, language, statement version), adds a row through `add_sound_submission` and puts two files into the private bucket `community-inbox`. If a file can't be stored, the row and the other file are removed, so the sound can be sent again.
+- **`verify_jwt = false`** (`supabase/config.toml`): the publishable key isn't a JWT, so the platform check can't be used; the function compares the `apikey` header with the project's publishable keys itself. That key is public, so this stops accidents, not attackers.
+- **Limits:** 1.5 MB a sound, 300 KB a picture, 20 sounds a day from one network address (a mobile network can put many phones behind one), 200 waiting in all (about 360 MB at most), none while the category is off. The count and the insert happen in one function under an advisory lock. The address is `cf-connecting-ip`, which Cloudflare sets; `x-forwarded-for`, whose start the caller can write, is only the fallback. Not seen on a real project yet: check once that the function gets that header. If many addresses fill the inbox, switch the category off and add an app check (Play Integrity).
+- **Same file twice:** `audio_sha256` is unique and stays after a refusal; the function answers "sent" and does nothing.
+- **App:** `CommunitySounds` (`:core:domain`, `community/`) with `ShareSoundUseCase` (limits the title to 60 code points, reads the file, sends, logs `sound_submit` on success) and `ReadSoundPictureUseCase` (copies a picked photo, makes a 192 px square, deletes the copy); `KtorCommunitySounds` (`:core:data`) is one multipart POST with a 60 s timeout, `IOException` is OFFLINE, 429 is LIMIT, the rest FAILED; it logs the status or the exception's class, never the title. `SoundShareController` and `SharePane` (`:feature:sounds`) hold the form.
+- **Where they show:** the Community tab is the feed `Global(sound_community)`. A feed with no category leaves community sounds out; search doesn't. The tab, the Add row and "Share with everyone" need the category to be active: `update public.categories set is_active = true where id = 'sound_community'`. Switching it off hides the tab, not sounds already in Favorites, drafts or search; a sound is taken down by its own `is_active`.
+- **Tags in the audio:** both importers write My sounds without metadata (Android: an `InAppMp4Muxer` whose entries are cleared; iOS: an empty `metadata` list on the export session plus `metadataItemFilterForSharing()`, which alone would keep a buyer's id), and `normalize.sh` drops it again. A sound imported before L-22 may still carry the title and artist tags of its source file; nothing shows them, and `normalize.sh` removes them before anyone else gets the file.
+- **Checked (27 Dec 2026):** the migration, the function and the script against a local Postgres 16 with the API roles and a small stand-in for storage; the app's own `KtorCommunitySounds` against that function (sent, the same file again, a 1.3 MB file, a file that is no sound, one too many, a wrong key, no server, no settings); then, after the review: category off, storage that refuses or breaks off, a faked address header, joiners and control characters in a name, a listed word, missing files, and a 1.4 MB file that holds 25 minutes. Not checked: a real Supabase project and a phone (owner steps, `docs/pm/STATUS.md`).
+
 ## CMS workflow
 
 Until phase 4, the Supabase dashboard is the CMS and a desktop script does the file work. A small admin web page (bulk upload, waveform generation, trending editor) comes in phase 4, hosted separately from the app.
@@ -1031,6 +1052,8 @@ Until phase 4, the Supabase dashboard is the CMS and a desktop script does the f
 
 **Waveform file (contract with P3-01 and P3-03):** `waveforms/<yyyy>/<mm>/<id>.json`, `{"v":1,"peaks":[...]}` with 64 numbers from 0 to 1 (three decimals): the largest absolute sample in each 1/64 of the sound (mono, 16 kHz), scaled so the loudest bucket is 1, so each sound shows its own shape rather than its loudness. `sounds.waveform_path` holds the key, or null (the app then draws the rail; the starters get theirs from the `waveform-only` batch). The app resamples the 64 values to the bars that fit (max in each bucket, P3-03 spec).
 - **Decoder rules (S5):** read the number of bars from `peaks.size`, never assume 64; ignore unknown fields; if `v` is not 1, or the file is missing or malformed, show the rail and never crash; the values are linear peak amplitude with no curve baked in (the app may apply one at decode time).
+
+**Community sounds (L-22)** go through the same batch: `scripts/media/community_sounds.py pull <dir>` downloads up to 50 waiting sounds and writes one row and one proof each (`license_type: licensed`, `source_url: community:<id>`, category `sound_community`); then `prepare`, `approve` and `load` as above; after `load.sql` ran, `community_sounds.py finish <dir>` sets their status, empties their files from the inbox and drops the refused rows and proofs from the batch, so nothing about a refused sound is committed; it stops when a row is still undecided, because `prepare` refuses some by itself (a word on the lists, a broken file). A community source is read for 30 seconds at most, so a small file can't unpack into hours of audio. `intake_sounds.py` accepts `licensed` for exactly these rows and no other.
 
 **Adding templates and sticker packs (P4-15a loader; P4-15b loads the real content, owner-gated)**
 

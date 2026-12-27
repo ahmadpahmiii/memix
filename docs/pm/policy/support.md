@@ -28,7 +28,15 @@ Ads keep Memix free. You see at most one ad after every few exports, never after
 On the Home screen, open About (the "more" button). "Privacy choices" reopens Google's consent form where it applies, and "Share usage statistics" turns usage statistics on or off. See the privacy policy: [PRIVACY POLICY URL].
 
 **Does Memix upload my videos or photos?**
-No. Editing and exporting happen on your phone. Memix never uploads your media, your projects or your voice recordings.
+No. Editing and exporting happen on your phone. Memix never uploads your projects, videos, photos or recordings. The only thing you can send us is a sound you choose to share with the community, with its name and picture.
+
+**How do I share a sound with other people?**
+Open Sounds, then Community, and tap "Add your sound". Pick an audio file of up to 30 seconds, give it a name and choose a picture, or keep the one Memix makes from the name. Confirm that you made it or may share it, then tap Send. We listen to every sound before others can see it, so it can take a few days, and we can't tell you if we say no.
+
+What you may share: a sound you made or are allowed to share. What we refuse: songs, clips from movies, TV or games, the voice of a private person or a child, sexual content, and anything that attacks people for who they are. By sending it you let everyone use it in their memes.
+
+**How do I take back a sound I shared?**
+Write to us with its name. We take it out of the library; copies people already downloaded stay with them.
 
 **Can I use Memix offline?**
 Yes. You can edit and export offline. Meme sounds and templates you have opened before stay available; new ones need a connection.

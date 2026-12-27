@@ -44,7 +44,7 @@
     <string name="sounds_empty_favorites_body">Toca el corazón de un sonido para guardarlo aquí.</string>
     <string name="sounds_browse_trending">Ver tendencias</string>
     <string name="sounds_empty_mine_title">Aún no importaste sonidos</string>
-    <string name="sounds_empty_mine_body">Los sonidos que importes de tus archivos o videos aparecen aquí. Se quedan en tu teléfono.</string>
+    <string name="sounds_empty_mine_body">Los sonidos que importes de tus archivos o videos aparecen aquí. Se quedan en tu teléfono, a menos que compartas uno.</string>
     <string name="sounds_search_none_title">Sin sonidos para "%1$s"</string>
     <string name="sounds_search_none_body">Revisa la ortografía o prueba una palabra más corta.</string>
     <string name="sounds_clear_search">Borrar búsqueda</string>
@@ -106,7 +106,7 @@
     <string name="mysounds_import_body">Elige un archivo de tu teléfono</string>
     <string name="mysounds_video_title">Usar el sonido de un video</string>
     <string name="mysounds_video_body">Saca el audio de un video</string>
-    <string name="mysounds_privacy_note">Tus sonidos se quedan en este teléfono y nunca se suben.</string>
+    <string name="mysounds_privacy_note">Tus sonidos se quedan en este teléfono, a menos que compartas uno.</string>
     <string name="mysounds_rights_note">Usa solo sonidos que tengas derecho a usar.</string>
     <string name="mysound_import_title">Agregando tu sonido</string>
     <string name="mysound_none_title">No se pudo agregar tu sonido</string>
@@ -149,4 +149,28 @@
     <string name="home_sounds_offline">Sin conexión. Los sonidos en tendencia aparecen al volver a estar en línea.</string>
     <string name="picker_zoom_toggle">+ Zoom</string>
     <string name="a11y_picker_zoom_toggle">Agregar un zoom de impacto con cada sonido</string>
+    <!-- L-22 Community sounds. Spec: docs/ux/specs/L-22-community-sounds.md. sound_share_agree and _body are the sharing statement (version 1): a change of meaning needs a new version. -->
+    <string name="sounds_tab_community">Comunidad</string>
+    <string name="sounds_empty_community_title">Aún no hay sonidos de la comunidad</string>
+    <string name="sounds_empty_community_body">Los sonidos que comparte la gente aparecen aquí después de que los revisamos.</string>
+    <string name="community_add_title">Agrega tu sonido</string>
+    <string name="community_add_body">Comparte un sonido con todos</string>
+    <string name="sound_license_community">Compartido por alguien que usa Memix. Puedes usarlo gratis en tus memes.</string>
+    <string name="mysound_share">Compartir con todos</string>
+    <string name="sound_share_title">Comparte tu sonido</string>
+    <string name="sound_share_picture">Imagen</string>
+    <string name="sound_share_picture_title_a11y">Hecha con el nombre</string>
+    <string name="sound_share_picture_pick_a11y">Elegir una foto</string>
+    <string name="sound_share_picture_photo_a11y">Tu foto</string>
+    <string name="sound_share_picture_drawing_a11y">Dibujo %1$d de %2$d</string>
+    <string name="sound_share_photo_failed">No se pudo abrir esa foto. Elige otra.</string>
+    <string name="sound_share_agree">Lo hice yo, o tengo permiso para compartirlo</string>
+    <string name="sound_share_agree_body">Esto también vale para la imagen. Cualquiera puede usar el sonido en sus memes. Nada de canciones, clips de películas, TV o videojuegos, ni la voz de otra persona sin su permiso.</string>
+    <string name="sound_share_needs_agree">Activa esto para enviar tu sonido.</string>
+    <string name="sound_share_note">Primero escuchamos cada sonido, y no todos se aceptan. Nadie ve quién lo envió.</string>
+    <string name="sound_share_send">Enviar</string>
+    <string name="sound_share_limit">Ahora no podemos recibir más sonidos. Inténtalo mañana.</string>
+    <string name="sound_share_failed">No se pudo enviar tu sonido. Inténtalo de nuevo.</string>
+    <string name="sound_share_too_long">Solo se pueden compartir sonidos de hasta %1$d segundos. Este dura %2$s. Comparte uno más corto.</string>
+    <string name="sound_share_sent">Enviado. Lo revisaremos antes de que otros puedan verlo.</string>
 </resources>

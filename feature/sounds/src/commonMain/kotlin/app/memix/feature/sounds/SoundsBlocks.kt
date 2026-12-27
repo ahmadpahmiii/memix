@@ -70,6 +70,7 @@ import memix.feature.sounds.generated.resources.mysound_a11y_added
 import memix.feature.sounds.generated.resources.mysound_added_toast
 import memix.feature.sounds.generated.resources.mysound_save_failed
 import memix.feature.sounds.generated.resources.sound_play_failed
+import memix.feature.sounds.generated.resources.sound_share_sent
 import memix.feature.sounds.generated.resources.sound_volume_low
 import memix.feature.sounds.generated.resources.sounds_browse_global
 import memix.feature.sounds.generated.resources.sounds_browse_trending
@@ -78,6 +79,8 @@ import memix.feature.sounds.generated.resources.sounds_clear_search
 import memix.feature.sounds.generated.resources.sounds_empty_body
 import memix.feature.sounds.generated.resources.sounds_empty_category_body
 import memix.feature.sounds.generated.resources.sounds_empty_category_title
+import memix.feature.sounds.generated.resources.sounds_empty_community_body
+import memix.feature.sounds.generated.resources.sounds_empty_community_title
 import memix.feature.sounds.generated.resources.sounds_empty_favorites_body
 import memix.feature.sounds.generated.resources.sounds_empty_favorites_title
 import memix.feature.sounds.generated.resources.sounds_empty_local_body
@@ -107,6 +110,7 @@ import memix.feature.sounds.generated.resources.sounds_search_none_title
 import memix.feature.sounds.generated.resources.sounds_search_offline_strip
 import memix.feature.sounds.generated.resources.sounds_searching
 import memix.feature.sounds.generated.resources.sounds_show_all
+import memix.feature.sounds.generated.resources.sounds_tab_community
 import memix.feature.sounds.generated.resources.sounds_try_again
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -164,6 +168,7 @@ internal fun soundsToastText(toast: SoundsToast): String = stringResource(
         SoundsToast.VOLUME_LOW -> Res.string.sound_volume_low
         SoundsToast.SOURCE_FAILED -> Res.string.sound_detail_source_failed
         SoundsToast.REPORT_SENT -> Res.string.sound_report_thanks
+        SoundsToast.SHARE_SENT -> Res.string.sound_share_sent
         SoundsToast.MY_SOUND_ADDED -> Res.string.mysound_added_toast
         SoundsToast.MY_SOUND_SAVE_FAILED -> Res.string.mysound_save_failed
     },
@@ -179,7 +184,7 @@ internal fun SoundsToastItem(toast: SoundsToast, addedName: String, modifier: Mo
 /** A row's meta line: "0:02 · CC0" normally, else what is going on with the file (spec P3-04 → Row states). */
 @Composable
 internal fun soundMetaText(row: SoundItemUi, look: SoundRowLook): String = when (look) {
-    SoundRowLook.NORMAL -> if (row.mine != null) mineMetaText(row.length, row.mine) else stringResource(UiRes.string.sound_meta, row.length, row.credit)
+    SoundRowLook.NORMAL -> if (row.mine != null) mineMetaText(row.length, row.mine) else stringResource(UiRes.string.sound_meta, row.length, if (row.fromCommunity) stringResource(Res.string.sounds_tab_community) else row.credit)
     SoundRowLook.DOWNLOADING -> stringResource(UiRes.string.sound_dl_downloading)
     SoundRowLook.FAILED -> stringResource(UiRes.string.sound_dl_failed)
     SoundRowLook.FAILED_STORAGE -> stringResource(UiRes.string.sound_dl_failed_storage)
@@ -372,6 +377,7 @@ internal fun EmptyBlock(reason: EmptyReason, query: String, regionName: String?,
             modifier,
         )
         EmptyReason.GLOBAL -> EmptyState(stringResource(Res.string.sounds_empty_title), stringResource(Res.string.sounds_empty_body), modifier)
+        EmptyReason.COMMUNITY -> EmptyState(stringResource(Res.string.sounds_empty_community_title), stringResource(Res.string.sounds_empty_community_body), modifier)
         EmptyReason.CATEGORY -> EmptyState(
             stringResource(Res.string.sounds_empty_category_title),
             stringResource(Res.string.sounds_empty_category_body),
@@ -409,9 +415,9 @@ private fun GoToButton(label: StringResource, onClick: () -> Unit) {
 private const val NAME_BAR_FRACTION = 0.6f
 private const val META_BAR_FRACTION = 0.35f
 
-/** One Confirm haptic when the thank-you toast for a report appears (spec P3-10 → Interactions). */
+/** One Confirm haptic when the thank-you toast for a report (spec P3-10 → Interactions) or a shared sound (L-22) appears. */
 @Composable
 internal fun ReportSentHaptic(toast: SoundsToast?) {
     val haptics = LocalHapticFeedback.current
-    LaunchedEffect(toast) { if (toast == SoundsToast.REPORT_SENT) haptics.performHapticFeedback(HapticFeedbackType.Confirm) }
+    LaunchedEffect(toast) { if (toast == SoundsToast.REPORT_SENT || toast == SoundsToast.SHARE_SENT) haptics.performHapticFeedback(HapticFeedbackType.Confirm) }
 }

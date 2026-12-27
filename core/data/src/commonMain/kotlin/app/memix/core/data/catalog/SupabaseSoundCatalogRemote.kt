@@ -4,6 +4,7 @@ import app.memix.core.data.supabase.CONNECT_TIMEOUT_MILLIS
 import app.memix.core.data.supabase.REQUEST_TIMEOUT_MILLIS
 import app.memix.core.data.supabase.SupabaseClientSource
 import app.memix.core.domain.Logger
+import app.memix.core.domain.community.COMMUNITY_CATEGORY_ID
 import app.memix.core.model.catalog.LibrarySound
 import app.memix.core.model.catalog.LocalizedText
 import app.memix.core.model.catalog.SoundCategory
@@ -71,7 +72,8 @@ internal class SupabaseSoundCatalogRemote(
                 filter {
                     eq("is_active", true)
                     overlaps("regions", listOf(regionTag))
-                    if (categoryId != null) eq("category_id", categoryId)
+                    // Community sounds have their own tab (L-22) and stay out of Global.
+                    if (categoryId != null) eq("category_id", categoryId) else neq("category_id", COMMUNITY_CATEGORY_ID)
                 }
                 order("created_at", Order.DESCENDING)
                 range(offset.toLong() until (offset + limit).toLong())

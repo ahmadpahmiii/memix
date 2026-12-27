@@ -4,7 +4,7 @@ import app.memix.core.model.text.takeGraphemes
 
 /**
  * A sound the user brought in (P3-07): an imported audio file or the audio of a gallery video, kept as an AAC `.m4a` in the
- * app's own storage. It lives only on this phone: no catalog row, no upload, no report.
+ * app's own storage. It lives only on this phone, unless the user shares it with everyone themselves (L-22, `ShareSoundUseCase`).
  */
 data class MySound(
     val id: String,

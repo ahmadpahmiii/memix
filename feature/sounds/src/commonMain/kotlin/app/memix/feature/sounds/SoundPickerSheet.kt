@@ -275,7 +275,7 @@ private fun ListPane(
     // At a large font the pinned search box would take too much of the sheet: it scrolls with the list instead (spec P3-05 → Height).
     val searchScrolls = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
     Column(Modifier.fullBleed(SHEET_SIDE_PADDING)) {
-        SearchAndTabs(state.tab, field, searchFocus, onSearchFocusChange, onIntent, background = MemixColors.surface, showSearch = !searchScrolls)
+        SearchAndTabs(state.tab, state.tabs, field, searchFocus, onSearchFocusChange, onIntent, background = MemixColors.surface, showSearch = !searchScrolls)
         LazyColumn(
             Modifier.weight(1f, fill = false).nestedScroll(scrollEffects),
             state = listState,
@@ -330,14 +330,14 @@ private fun DetailsPane(stateHolder: State<SoundsUiState>, clock: PlaybackClock,
  * Lets the content use the sheet's side padding too, so the list's rows, strips and tabs line up exactly as they do on
  * the Sounds tab, which has no such padding. The width grows by [inset] on each side and the content is placed that far left.
  */
-private fun Modifier.fullBleed(inset: Dp): Modifier = layout { measurable, constraints ->
+internal fun Modifier.fullBleed(inset: Dp): Modifier = layout { measurable, constraints ->
     val extraPx = inset.roundToPx() * 2
     val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + extraPx, maxWidth = constraints.maxWidth + extraPx))
     layout(constraints.maxWidth, placeable.height) { placeable.place(-extraPx / 2, 0) }
 }
 
 // The Sheet's own side padding (Sheet.kt: start and end `space-4`).
-private val SHEET_SIDE_PADDING = MemixSpacing.space4
+internal val SHEET_SIDE_PADDING = MemixSpacing.space4
 
 // The sheet's slide-out (`duration-sheet`) plus a frame, after which the visit is reset.
 private const val SHEET_EXIT_MILLIS = MemixMotion.durationSheet + 50L

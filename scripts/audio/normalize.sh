@@ -28,7 +28,7 @@ if [[ "$fin" != "0" || "$fout" != "0" ]]; then
   st="$(python3 -I -c "import sys; print(max(0.0, float(sys.argv[1]) - float(sys.argv[2])))" "$dur" "$fout")"
   fades="afade=t=in:st=0:d=${fin},afade=t=out:st=${st}:d=${fout}"
 fi
-ffmpeg -nostdin -v error -y "${cut[@]}" -i "$in" -vn -af "$fades" -ar 48000 -c:a pcm_f32le "$cutwav"
+ffmpeg -nostdin -v error -y "${cut[@]}" -i "$in" -map_metadata -1 -vn -af "$fades" -ar 48000 -c:a pcm_f32le "$cutwav"
 
 peak="$(ffmpeg -nostdin -hide_banner -i "$cutwav" -af "astats=measure_perchannel=none:measure_overall=Peak_level" -f null - 2>&1 \
   | awk -F': ' '/Peak level dB/{print $2; exit}')"

@@ -17,6 +17,8 @@ No board shows it. Components: Sheet (standard and blocking variants), ProgressB
 **Tap count:** My sounds tab, Import audio (1), a file in the system picker (2): the sound is in the list. In the editor: Meme sounds (1), My sounds tab (2), Import audio (3), a file (4), then Add (5). Importing is a setup step, not the fast path: afterwards, a My sound is 2 taps from the timeline like any other (P3-05).
 
 ## What "never uploaded" means (the rule behind every state)
+> **Changed 27 Dec 2026 (L-22, owner):** a sound leaves the phone only when the user shares it with the community (`L-22-community-sounds.md`). The note and the empty state now say "unless you share one". Everything below holds for every other sound.
+
 - The file is copied into the app's own storage and never read by any network code. It has **no catalog row, no upload, no Report** (nothing to report: it is the user's own file), and **no file name, path or length in analytics or Crashlytics** (the engineer logs the error class only).
 - A sound the user adds to a project is copied into that project like a gallery clip (P1-02 request 3), so **deleting it from My sounds never changes a draft** that used it, and deleting a draft never removes it from My sounds.
 - The My sounds folder is the user's own data on their phone. Whether Android's backup service may include it is the engineer's call (Requests); the app's claim is that **Memix** never uploads it.

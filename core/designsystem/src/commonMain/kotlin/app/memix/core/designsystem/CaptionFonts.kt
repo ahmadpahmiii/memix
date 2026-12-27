@@ -19,7 +19,7 @@ import org.jetbrains.compose.resources.Font
 
 /**
  * The family a FontTile writes caption font [fontId]'s name in. Classic in Hindi is Teko Bold, the face that draws
- * Classic's Devanagari; an unknown id gets Classic.
+ * Classic's Devanagari ("teko" asks for it in any language); an unknown id gets Classic.
  */
 @Composable
 fun captionFontFamily(fontId: String): FontFamily = when (fontId) {
@@ -27,6 +27,7 @@ fun captionFontFamily(fontId: String): FontFamily = when (fontId) {
     "baloo2" -> FontFamily(Font(Res.font.baloo2_extrabold, FontWeight.ExtraBold))
     "kalam" -> FontFamily(Font(Res.font.kalam_bold, FontWeight.Bold))
     "rozha" -> FontFamily(Font(Res.font.rozha_one_regular, FontWeight.Normal))
+    "teko" -> FontFamily(Font(Res.font.teko_bold, FontWeight.Bold))
     else -> if (usesHindiDisplayFace()) FontFamily(Font(Res.font.teko_bold, FontWeight.Bold)) else FontFamily(Font(Res.font.anton_regular, FontWeight.Normal))
 }
 

@@ -48,15 +48,17 @@ interface SoundReports {
  */
 fun limitReportNote(text: String): String = limitReportNoteLength(text.trim().filter { it != NUL }).trimEnd()
 
+/** [text] cut to [MAX_REPORT_NOTE_CHARACTERS] ([limitCharacters]). The field uses this while typing, so what the person sees is what is sent. */
+fun limitReportNoteLength(text: String): String = limitCharacters(text, MAX_REPORT_NOTE_CHARACTERS)
+
 /**
- * [text] cut to [MAX_REPORT_NOTE_CHARACTERS] user-perceived characters (spec) and also to that many Unicode code points,
- * never inside a cluster. The table's check counts code points, and one cluster (a family emoji) can be seven or more, so
- * the cluster limit alone could produce a reason the table refuses. The field uses this while typing, so what the person
- * sees is what is sent.
+ * [text] cut to [max] user-perceived characters (spec) and also to that many Unicode code points, never inside a cluster. The
+ * tables' checks count code points, and one cluster (a family emoji) can be seven or more, so the cluster limit alone could
+ * produce a text the table refuses.
  */
-fun limitReportNoteLength(text: String): String {
-    var limited = text.takeGraphemes(MAX_REPORT_NOTE_CHARACTERS)
-    while (limited.codePointTotal() > MAX_REPORT_NOTE_CHARACTERS) limited = limited.takeGraphemes(limited.graphemeCount() - 1)
+fun limitCharacters(text: String, max: Int): String {
+    var limited = text.takeGraphemes(max)
+    while (limited.codePointTotal() > max) limited = limited.takeGraphemes(limited.graphemeCount() - 1)
     return limited
 }
 

@@ -1,5 +1,6 @@
 package app.memix.core.domain
 
+import app.memix.core.domain.community.SharedPicture
 import app.memix.core.domain.mysound.MySoundFailure
 import app.memix.core.domain.mysound.MySoundSource
 import app.memix.core.domain.sticker.StickerImportFailure
@@ -143,6 +144,12 @@ sealed interface AnalyticsEvent {
     data class SoundReported(val soundId: String, val reason: SoundReportReason) : AnalyticsEvent {
         override val name = "sound_report"
         override val params = mapOf("sound_id" to soundId, "reason" to reason.code)
+    }
+
+    /** The server took a sound the user shared with everyone (L-22): what its picture is, never its name or anything from it. */
+    data class SoundSubmitted(val picture: SharedPicture) : AnalyticsEvent {
+        override val name = "sound_submit"
+        override val params = mapOf("picture" to picture.code)
     }
 
     /**
@@ -545,6 +552,9 @@ enum class SoundTab(val eventValue: String) {
     TRENDING("trending"),
     LOCAL("local"),
     GLOBAL("global"),
+
+    /** Sounds other people shared (L-22). */
+    COMMUNITY("community"),
     FAVORITES("favorites"),
     RECENT("recent"),
     MY_SOUNDS("my_sounds"),

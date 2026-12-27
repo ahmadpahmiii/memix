@@ -120,7 +120,9 @@ import app.memix.feature.stickerpack.StickerPackIntent
 import app.memix.feature.stickerpack.StickerPackScreen
 import app.memix.feature.stickerpack.StickerPackViewModel
 import app.memix.platform.services.DocumentKind
+import app.memix.platform.services.PickerMedia
 import app.memix.platform.services.rememberDocumentPickerLauncher
+import app.memix.platform.services.rememberMediaPickerLauncher
 import app.memix.platform.services.rememberWhatsAppPackLauncher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -465,6 +467,8 @@ private fun MainShell(
     val freeUpSpace = rememberFreeUpSpaceLauncher()
     // My sounds' two pickers (P3-07): the document picker for an audio file, the photo picker for one video.
     val mySoundPickers = rememberMySoundPickers { source, origin -> sounds.onIntent(SoundsIntent.MySoundPicked(source, origin)) }
+    // The picture of a sound the user shares (L-22).
+    val sharePhotoPicker = rememberMediaPickerLauncher(maxItems = 1, PickerMedia.IMAGES_ONLY) { picked -> sounds.onIntent(SoundsIntent.SharePhotoPicked(picked.firstOrNull())) }
     val soundsExit = koinInject<SoundsTabExit>()
     // The Sounds tab's Use (P3-15): a sound that is ready starts a new video meme, and the tab takes taps again once the system picker is gone.
     LaunchedEffect(sounds, videoMemeImport) { sounds.picks.collect { videoMemeImport.startWithSound(it) } }
@@ -593,7 +597,7 @@ private fun MainShell(
         DraftsSheetsOver(draftsState, drafts::onIntent, onFreeUpSpace = { requestedBytes ->
             if (!freeUpSpace.launch(requestedBytes)) drafts.onIntent(DraftsIntent.FreeUpSpaceUnavailable)
         })
-        SoundDetailsOver(soundsState, sounds.clock, sounds::onIntent)
+        SoundDetailsOver(soundsState, sounds.clock, sounds::onIntent, onPickPhoto = { sharePhotoPicker.launch() })
         SoundDetailsOver(homeSoundsState, homeSounds.clock, homeSounds::onIntent)
         RegionSheet(regionState, region::onIntent)
         // The sheet closes as the Credits screen slides in, so Back from it lands on Home (spec P5-07 → Entry and exit).
@@ -623,8 +627,8 @@ private fun AboutOver(state: State<AboutUiState>, onIntent: (AboutIntent) -> Uni
 
 // The Sounds state is read in this small scope, so a change to it redraws the sheet, not MainShell.
 @Composable
-private fun SoundDetailsOver(state: State<SoundsUiState>, clock: PlaybackClock, onIntent: (SoundsIntent) -> Unit) =
-    SoundDetailsSheet(state, clock, onIntent)
+private fun SoundDetailsOver(state: State<SoundsUiState>, clock: PlaybackClock, onIntent: (SoundsIntent) -> Unit, onPickPhoto: () -> Unit = {}) =
+    SoundDetailsSheet(state, clock, onIntent, onPickPhoto = onPickPhoto)
 
 @Composable
 private fun TabsNavHost(

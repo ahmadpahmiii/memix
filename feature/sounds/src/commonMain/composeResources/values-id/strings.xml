@@ -44,7 +44,7 @@
     <string name="sounds_empty_favorites_body">Ketuk hati pada suara untuk menyimpannya di sini.</string>
     <string name="sounds_browse_trending">Lihat tren</string>
     <string name="sounds_empty_mine_title">Belum ada suara impor</string>
-    <string name="sounds_empty_mine_body">Suara yang kamu impor dari file atau video muncul di sini. Tetap ada di ponselmu.</string>
+    <string name="sounds_empty_mine_body">Suara yang kamu impor dari file atau video muncul di sini. Tetap ada di ponselmu, kecuali kamu membagikannya.</string>
     <string name="sounds_search_none_title">Tak ada suara untuk "%1$s"</string>
     <string name="sounds_search_none_body">Periksa ejaan atau coba kata yang lebih pendek.</string>
     <string name="sounds_clear_search">Hapus pencarian</string>
@@ -105,7 +105,7 @@
     <string name="mysounds_import_body">Pilih file dari ponselmu</string>
     <string name="mysounds_video_title">Pakai suara dari video</string>
     <string name="mysounds_video_body">Ambil audio dari sebuah video</string>
-    <string name="mysounds_privacy_note">Suaramu tetap di ponsel ini dan tidak pernah diunggah.</string>
+    <string name="mysounds_privacy_note">Suaramu tetap di ponsel ini, kecuali kamu membagikannya.</string>
     <string name="mysounds_rights_note">Gunakan hanya suara yang kamu berhak pakai.</string>
     <string name="mysound_import_title">Menambahkan suaramu</string>
     <string name="mysound_none_title">Suara tidak bisa ditambahkan</string>
@@ -148,4 +148,28 @@
     <string name="home_sounds_offline">Kamu offline. Suara tren muncul saat kembali online.</string>
     <string name="picker_zoom_toggle">+ Zoom</string>
     <string name="a11y_picker_zoom_toggle">Tambah zoom kilat di setiap suara</string>
+    <!-- L-22 Community sounds. Spec: docs/ux/specs/L-22-community-sounds.md. sound_share_agree and _body are the sharing statement (version 1): a change of meaning needs a new version. -->
+    <string name="sounds_tab_community">Komunitas</string>
+    <string name="sounds_empty_community_title">Belum ada suara komunitas</string>
+    <string name="sounds_empty_community_body">Suara yang dibagikan orang muncul di sini setelah kami periksa.</string>
+    <string name="community_add_title">Tambahkan suara</string>
+    <string name="community_add_body">Bagikan suara ke semua orang</string>
+    <string name="sound_license_community">Dibagikan oleh pengguna Memix. Bebas dipakai di meme kamu.</string>
+    <string name="mysound_share">Bagikan ke semua orang</string>
+    <string name="sound_share_title">Bagikan suara ini</string>
+    <string name="sound_share_picture">Gambar</string>
+    <string name="sound_share_picture_title_a11y">Dibuat dari nama</string>
+    <string name="sound_share_picture_pick_a11y">Pilih foto</string>
+    <string name="sound_share_picture_photo_a11y">Fotomu</string>
+    <string name="sound_share_picture_drawing_a11y">Gambar %1$d dari %2$d</string>
+    <string name="sound_share_photo_failed">Foto itu tidak bisa dibuka. Pilih yang lain.</string>
+    <string name="sound_share_agree">Ini buatanku, atau aku boleh membagikannya</string>
+    <string name="sound_share_agree_body">Ini juga berlaku untuk gambarnya. Siapa pun boleh memakai suaranya di meme mereka. Jangan kirim lagu, potongan film, acara TV, atau game, atau rekaman suara orang lain tanpa izinnya.</string>
+    <string name="sound_share_needs_agree">Nyalakan ini untuk mengirim suaramu.</string>
+    <string name="sound_share_note">Kami mendengarkan setiap suara dulu, dan tidak semuanya diterima. Tidak ada yang tahu siapa pengirimnya.</string>
+    <string name="sound_share_send">Kirim</string>
+    <string name="sound_share_limit">Kami belum bisa menerima suara lagi. Coba lagi besok.</string>
+    <string name="sound_share_failed">Suaramu gagal dikirim. Coba lagi.</string>
+    <string name="sound_share_too_long">Hanya suara sampai %1$d detik yang bisa dibagikan. Yang ini %2$s. Bagikan yang lebih pendek.</string>
+    <string name="sound_share_sent">Terkirim. Kami periksa dulu sebelum orang lain bisa melihatnya.</string>
 </resources>
