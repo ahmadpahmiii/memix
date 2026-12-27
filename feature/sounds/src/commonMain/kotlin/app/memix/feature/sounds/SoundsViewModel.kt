@@ -94,6 +94,7 @@ class SoundsViewModel(
     private var regionCode: String? = null
     private var regionKnown = false
     private val logEvents = previewTools.logEvents
+    private val pictureUrl = previewTools.pictureUrl
 
     // The Sounds tab and Home start a new video meme with a sound (Use) and have their details sheet over the nav; the picker adds to the open one.
     private val startsNewMeme = mode != SoundsMode.PICKER
@@ -725,7 +726,7 @@ class SoundsViewModel(
 
     private fun CatalogSound.toRow() = SoundItemUi(id, title, soundLengthText(durationUs), credit, durationUs)
 
-    private fun LibrarySound.toRow() = SoundItemUi(id, title, soundLengthText(durationUs), creditLine, durationUs)
+    private fun LibrarySound.toRow() = SoundItemUi(id, title, soundLengthText(durationUs), creditLine, durationUs, pictureUrl = pictureUrl(this))
 
     private fun MySound.toRow() = SoundItemUi(id, LocalizedText(mapOf("en" to name)), soundLengthText(durationUs), credit = "", durationUs = durationUs, mine = source)
 
@@ -945,6 +946,7 @@ class SoundsViewModel(
             licenseType = licenseType,
             sourceUrl = sourceUrl.takeIf { host != null },
             sourceHost = host,
+            pictureUrl = pictureUrl(this),
         )
     }
 

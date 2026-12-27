@@ -231,7 +231,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.cardRows(
     onIntent: (TemplatesIntent) -> Unit,
 ) {
     items(rows.size, key = { index -> "${index}:${rows[index].joinToString(",") { it.id }}" }, contentType = { "cards" }) { index ->
-        CardRow(rows[index], photoSide, onIntent)
+        CardRow(rows[index], onIntent)
     }
     when (footer) {
         TemplatesFooter.NONE -> Unit
@@ -241,19 +241,20 @@ private fun androidx.compose.foundation.lazy.LazyListScope.cardRows(
 }
 
 @Composable
-private fun CardRow(cards: List<TemplateCardUi>, photoSide: Boolean, onIntent: (TemplatesIntent) -> Unit) {
+private fun CardRow(cards: List<TemplateCardUi>, onIntent: (TemplatesIntent) -> Unit) {
     // Equal-height cards in a row, so the surfaces line up when one name wraps to more lines.
     Row(
         Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = MemixSpacing.space4).padding(top = MemixSpacing.space3),
         horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space3),
     ) {
-        cards.forEach { card -> Card(card, photoSide, onIntent, Modifier.weight(1f).fillMaxHeight()) }
+        cards.forEach { card -> GridCard(card, onOpen = { onIntent(TemplatesIntent.OpenTemplate(card.id)) }, Modifier.weight(1f).fillMaxHeight()) }
         if (cards.size < COLUMNS) Spacer(Modifier.weight(1f))
     }
 }
 
+/** One template with its poster, badges and spoken name; Home's row (L-03) draws the same card. */
 @Composable
-private fun Card(card: TemplateCardUi, photoSide: Boolean, onIntent: (TemplatesIntent) -> Unit, modifier: Modifier) {
+internal fun GridCard(card: TemplateCardUi, onOpen: () -> Unit, modifier: Modifier, showType: Boolean = true) {
     val name = card.name.inLanguage(appLanguageCode())
     val typeLabel = templateKindLabel(card.kind)
     val durationUs = card.durationMs?.let { it * MICROS_PER_MILLI }
@@ -265,11 +266,12 @@ private fun Card(card: TemplateCardUi, photoSide: Boolean, onIntent: (TemplatesI
     TemplateCard(
         name = name,
         typeLabel = typeLabel,
-        onClick = { onIntent(TemplatesIntent.OpenTemplate(card.id)) },
+        onClick = onOpen,
         modifier = modifier,
-        posterRatio = if (photoSide) PHOTO_POSTER_RATIO else VIDEO_POSTER_RATIO,
+        posterRatio = card.posterRatio,
         durationLabel = durationUs?.let(::soundLengthText),
         description = description,
+        showType = showType,
         thumbnail = { PosterImage(card.posterUrl, Modifier.fillMaxSize()) },
     )
 }

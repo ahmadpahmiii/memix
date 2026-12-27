@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -103,6 +104,8 @@ enum class SoundRowLook {
  * [look] is the download and offline state (P3-04); the caller writes [meta] to match ("Downloading…", "Couldn't
  * download. Tap to try again."). A disabled look keeps the disc in the focus order and reads the meta as its state.
  * The Add block, when there is one, is replaced by an empty slot of the same size for the two looks that can't use it.
+ *
+ * [picture] shows what the sound is (L-12) in the disc's place: see [SoundPlayDisc].
  */
 @Composable
 fun SoundRow(
@@ -123,6 +126,7 @@ fun SoundRow(
     /** The sound is being made ready to land (P3-05): the Add block looks disabled and is disabled for screen readers too. */
     addInProgress: Boolean = false,
     usesInNewMeme: Boolean = false,
+    picture: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val playingBand = if (onSurface) MemixColors.surfaceRaised else MemixColors.surface
     Row(
@@ -135,7 +139,7 @@ fun SoundRow(
         horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SoundPlayDisc(name, isPlaying, onPlayToggle, look = look, disabledReason = meta)
+        SoundPlayDisc(name, isPlaying, onPlayToggle, look = look, disabledReason = meta, picture = picture)
         Column(
             Modifier
                 .weight(1f)
@@ -235,6 +239,9 @@ private fun Modifier.nameBlock(
  * The 40 dp play disc in a 48 dp target: `primary-subtle` with Play, or `primary` with Pause while [isPlaying]. Also the
  * details sheet's. The [look] swaps the icon: Cancel while downloading, Retry after a failure, a muted Play when the
  * sound can't play now; that last one is not clickable but stays in the focus order and reads [disabledReason].
+ *
+ * With a [picture] (L-12) the whole target is the sound's picture and the same icon sits on a `badge` disc in its corner, so the
+ * picture is what people tap to hear it. The picture is decoration for a screen reader: the sound's name says it already.
  */
 @Composable
 fun SoundPlayDisc(
@@ -244,6 +251,7 @@ fun SoundPlayDisc(
     modifier: Modifier = Modifier,
     look: SoundRowLook = SoundRowLook.NORMAL,
     disabledReason: String? = null,
+    picture: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val description = when {
         look == SoundRowLook.DOWNLOADING -> stringResource(Res.string.sound_a11y_cancel_download, name)
@@ -274,24 +282,40 @@ fun SoundPlayDisc(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            Modifier
-                .focusRing(interactionSource, MemixShapes.radiusFull)
-                .size(MemixSize.soundDiscSize)
-                .clip(MemixShapes.radiusFull)
-                .drawBehind { drawRect(disc.value) },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = when {
-                    !enabled -> MemixColors.textMuted
-                    showsPause -> MemixColors.onPrimary
-                    else -> MemixColors.primary
-                },
-                size = MemixSize.iconMedium,
-            )
+        val tint = when {
+            !enabled -> MemixColors.textMuted
+            showsPause -> MemixColors.onPrimary
+            else -> MemixColors.primary
+        }
+        if (picture == null) {
+            Box(
+                Modifier
+                    .focusRing(interactionSource, MemixShapes.radiusFull)
+                    .size(MemixSize.soundDiscSize)
+                    .clip(MemixShapes.radiusFull)
+                    .drawBehind { drawRect(disc.value) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, contentDescription = null, tint = tint, size = MemixSize.iconMedium)
+            }
+        } else {
+            Box(Modifier.fillMaxSize().focusRing(interactionSource, MemixShapes.radiusMd).clip(MemixShapes.radiusMd).background(MemixColors.surfaceRaised)) {
+                picture(Modifier.fillMaxSize())
+                if (!enabled) Box(Modifier.fillMaxSize().background(MemixColors.scrim))
+                // Opaque, not a scrim: the blue icon then reads the same on every picture.
+                val badge = pressedColor(interactionSource, if (showsPause) MemixColors.primary else MemixColors.surface, if (showsPause) MemixColors.primaryPressed else MemixColors.surfaceRaised)
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(MemixSpacing.space1)
+                        .size(MemixSize.badge)
+                        .clip(MemixShapes.radiusFull)
+                        .drawBehind { drawRect(badge.value) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(icon, contentDescription = null, tint = tint, size = MemixSize.iconSmall)
+                }
+            }
         }
     }
 }

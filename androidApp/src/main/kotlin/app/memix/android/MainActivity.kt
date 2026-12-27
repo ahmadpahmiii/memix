@@ -1,6 +1,7 @@
 package app.memix.android
 
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.graphics.Color
 import android.os.Bundle
@@ -8,8 +9,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import app.memix.App
+import app.memix.SharedMedia
 import app.memix.debug.AdCountersReset
 import app.memix.debug.WatermarkRewardHook
 import app.memix.debug.BgRemoveFailure
@@ -26,6 +31,9 @@ import app.memix.platform.services.LanguageOverride
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    // What another app shared (L-13), until the app has taken it.
+    private var sharedMedia by mutableStateOf<SharedMedia?>(null)
+
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(LanguageOverride.wrap(newBase))
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -107,6 +115,20 @@ class MainActivity : ComponentActivity() {
         if (handChecks && savedInstanceState == null && intent.getBooleanExtra("memix.adCountersReset", false)) lifecycleScope.launch { AdCountersReset().run() }
         // Debug and benchmark builds (P5-02): --es memix.watermarkReward grant|clear holds or drops the rewarded ad's reward without an ad.
         if (handChecks && savedInstanceState == null) intent.getStringExtra("memix.watermarkReward")?.let { WatermarkRewardHook().run(it) }
-        setContent { App(isDebugBuild, debugEditorProject = editorCheck, debugTemplates = templatesCheck) }
+        sharedMedia = if (savedInstanceState == null) intent.sharedMedia() else savedInstanceState.sharedMedia()
+        setContent {
+            App(isDebugBuild, debugEditorProject = editorCheck, debugTemplates = templatesCheck, sharedMedia = sharedMedia, onSharedMediaTaken = { sharedMedia = null })
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        sharedMedia?.let(outState::putSharedMedia)
+    }
+
+    // A share while Memix is already open.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.sharedMedia()?.let { sharedMedia = it }
     }
 }

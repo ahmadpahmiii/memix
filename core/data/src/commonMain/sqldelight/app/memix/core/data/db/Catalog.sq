@@ -21,7 +21,9 @@ CREATE TABLE sound (
     source_url TEXT NOT NULL,
     credit TEXT,
     -- Lower-cased titles in every language and the tags, for the offline contains-match.
-    search_text TEXT NOT NULL
+    search_text TEXT NOT NULL,
+    -- Storage key of the sound's picture (L-12), or null: the row then shows the plain play disc.
+    picture_path TEXT
 );
 
 -- The sounds of one list in order, 30 per page. feed_key names the list ("global:all", "trending:ID").
@@ -71,16 +73,16 @@ INSERT OR REPLACE INTO catalog_stamp(name, fetched_at_epoch_us) VALUES (:name, :
 
 insertSound:
 INSERT OR REPLACE INTO sound(
-    id, title_json, category_id, file_path, duration_ms, waveform_path, license_type, source_url, credit, search_text
+    id, title_json, category_id, file_path, duration_ms, waveform_path, license_type, source_url, credit, search_text, picture_path
 )
 VALUES (
-    :id, :titleJson, :categoryId, :filePath, :durationMs, :waveformPath, :licenseType, :sourceUrl, :credit, :searchText
+    :id, :titleJson, :categoryId, :filePath, :durationMs, :waveformPath, :licenseType, :sourceUrl, :credit, :searchText, :picturePath
 );
 
 -- The list in feed order. A sound that left the table is simply missing (the inner join), never a crash.
 selectFeedSounds:
 SELECT sound.id, sound.title_json, sound.category_id, sound.file_path, sound.duration_ms, sound.waveform_path,
-       sound.license_type, sound.source_url, sound.credit
+       sound.license_type, sound.source_url, sound.credit, sound.picture_path
 FROM sound_feed_entry
 JOIN sound ON sound.id = sound_feed_entry.sound_id
 WHERE sound_feed_entry.feed_key = :feedKey
@@ -108,12 +110,12 @@ VALUES (:feedKey, :pageIndex, :fetchedAtEpochUs, :isLast);
 -- Offline search among the saved sounds: contains-match on the lower-cased text. :pattern is built by the caller with %
 -- and an escaped query; :ids stays under SQLite's 999 variables because the caller sends them in chunks.
 selectSavedSoundsMatching:
-SELECT id, title_json, category_id, file_path, duration_ms, waveform_path, license_type, source_url, credit
+SELECT id, title_json, category_id, file_path, duration_ms, waveform_path, license_type, source_url, credit, picture_path
 FROM sound
 WHERE id IN :ids AND search_text LIKE :pattern ESCAPE '\';
 
 selectSoundsByIds:
-SELECT id, title_json, category_id, file_path, duration_ms, waveform_path, license_type, source_url, credit
+SELECT id, title_json, category_id, file_path, duration_ms, waveform_path, license_type, source_url, credit, picture_path
 FROM sound
 WHERE id IN :ids;
 

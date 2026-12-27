@@ -1,0 +1,4 @@
+-- Version 9 to 10 (L-12): the storage key of a sound's picture. Same definition as Catalog.sq. Null for the rows already on the phone
+-- until the next catalog refresh writes them again; drafts, favorites and downloads are untouched.
+
+ALTER TABLE sound ADD COLUMN picture_path TEXT;

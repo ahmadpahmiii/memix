@@ -654,4 +654,12 @@
         <item quantity="one">%1$d marca de ritmo agregada</item>
         <item quantity="other">%1$d marcas de ritmo agregadas</item>
     </plurals>
+    <string name="editor_full_screen">Pantalla completa</string>
+    <string name="editor_full_screen_exit">Salir de pantalla completa</string>
+    <string name="tool_group_frame">Encuadre</string>
+    <string name="tool_group_frame_click">Mostrar las herramientas de encuadre</string>
+    <string name="tool_group_speed_click">Mostrar las herramientas de velocidad</string>
+    <string name="tool_group_cut_out">Fondo y máscara</string>
+    <string name="tool_group_cut_out_click">Mostrar las herramientas de fondo y máscara</string>
+    <string name="tool_group_back">Volver a las herramientas del clip</string>
 </resources>

@@ -3,6 +3,7 @@ package app.memix.feature.sounds
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.SoundTab
 import app.memix.core.domain.catalog.LoadWaveformUseCase
+import app.memix.core.domain.catalog.SoundPictureUrlUseCase
 import app.memix.core.domain.mysound.MY_SOUND_EVENT_ID
 import app.memix.core.domain.mysound.PrepareMySoundUseCase
 import app.memix.core.domain.sound.DownloadFailure
@@ -33,6 +34,7 @@ class SoundPreviewTools(
     val logEvents: LogSoundEventsUseCase,
     val onPhone: SoundsOnPhone,
     val prepareMySound: PrepareMySoundUseCase,
+    val pictureUrl: SoundPictureUrlUseCase,
 )
 
 /** What a screen draws from its previews: who plays, who is paused, the downloads people can see, the peaks and the full-phone note. */

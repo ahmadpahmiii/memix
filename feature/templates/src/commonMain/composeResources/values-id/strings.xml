@@ -69,4 +69,7 @@
     <string name="a11y_slot_empty">Kosong</string>
     <string name="a11y_slot_filled">Terisi</string>
     <string name="a11y_template_caption_field">%1$s, %2$d dari %3$d karakter</string>
+    <string name="home_templates_title">Template tren</string>
+    <string name="home_templates_see_all">Lihat semua</string>
+    <string name="home_templates_see_all_a11y">Lihat semua template tren</string>
 </resources>

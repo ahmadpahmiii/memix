@@ -64,7 +64,7 @@ Apple's questionnaire (the 4+, 9+, 13+, 16+, 18+ scale; wording unverified, read
 | --- | --- | --- |
 | Cartoon or fantasy violence, realistic violence, weapons | None | Catalog rules; memes are not violent content (owner to confirm against the loaded content, P6-09 refuse lists) |
 | Sexual content or nudity | None | Intake refuses it (P6-09) |
-| Profanity or crude humor | **Infrequent or mild** | Same reading as Android's IARC answer; "None" only if intake refuses all swearing |
+| Profanity or crude humor | **Frequent or intense** once a swearing sound is in the catalog (owner, 27 Dec 2026: sounds may swear); **Infrequent or mild** until then | Same reading as Android's IARC answer (`play-forms.md`, F5) |
 | Alcohol, tobacco, drugs | None | |
 | Horror or fear themes | None | |
 | Gambling and contests | None | No purchases, no loot boxes |
@@ -75,7 +75,7 @@ Apple's questionnaire (the 4+, 9+, 13+, 16+, 18+ scale; wording unverified, read
 | Contains ads | **Yes** | Interstitial after an export, optional rewarded ad, no banners, none in editors or during export |
 | Made for Kids | **No** | Not designed for children; 13+ (PRD) |
 
-Expected result: a 9+ to 13+ category from crude humor; Apple computes the final one. Keep the Android F1 decision in step (ads max content rating Teen, 13+).
+Expected result: a 9+ to 13+ category from crude humor, higher with strong swearing in sounds (judgment); Apple computes the final one. Keep the Android F1 decision in step (ads max content rating Teen, 13+).
 
 ---
 

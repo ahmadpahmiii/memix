@@ -8,8 +8,10 @@
     <string name="create_title">Buat</string>
     <string name="create_video_title">Meme video</string>
     <string name="create_video_body">Pilih video dan foto</string>
+    <string name="create_video_body_shared">Tambah suara dan efek ke fotomu</string>
     <string name="create_photo_title">Meme foto</string>
     <string name="create_photo_body">Pilih foto dari galeri</string>
+    <string name="create_photo_body_shared">Tambah teks dan stiker ke fotomu</string>
     <string name="create_template">Mulai dari template</string>
     <string name="create_blank">Mulai dengan kanvas kosong</string>
 </resources>

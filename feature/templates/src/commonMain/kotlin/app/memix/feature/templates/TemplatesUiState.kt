@@ -1,7 +1,10 @@
 package app.memix.feature.templates
 
 import androidx.compose.runtime.Immutable
+import app.memix.core.designsystem.component.PHOTO_POSTER_RATIO
+import app.memix.core.designsystem.component.VIDEO_POSTER_RATIO
 import app.memix.core.model.catalog.LocalizedText
+import app.memix.core.model.template.Template
 import app.memix.core.model.template.TemplateKind
 import app.memix.core.model.template.TemplateSide
 import kotlinx.collections.immutable.ImmutableList
@@ -34,6 +37,16 @@ data class TemplateCardUi(
     /** The finished meme's length for the duration chip; null for a photo or when the catalog leaves it out. */
     val durationMs: Long?,
     val posterUrl: String?,
+)
+
+internal val TemplateCardUi.posterRatio: Float get() = if (kind.side == TemplateSide.PHOTO) PHOTO_POSTER_RATIO else VIDEO_POSTER_RATIO
+
+internal fun Template.toCard() = TemplateCardUi(
+    id = id,
+    name = title,
+    kind = kind,
+    durationMs = if (side == TemplateSide.VIDEO) spec.durationMs else null,
+    posterUrl = posterUrl,
 )
 
 /** What fills the area under the chips. */

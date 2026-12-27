@@ -654,4 +654,12 @@
         <item quantity="one">%1$d marca de batida adicionada</item>
         <item quantity="other">%1$d marcas de batida adicionadas</item>
     </plurals>
+    <string name="editor_full_screen">Tela cheia</string>
+    <string name="editor_full_screen_exit">Sair da tela cheia</string>
+    <string name="tool_group_frame">Enquadrar</string>
+    <string name="tool_group_frame_click">Mostrar as ferramentas de enquadramento</string>
+    <string name="tool_group_speed_click">Mostrar as ferramentas de velocidade</string>
+    <string name="tool_group_cut_out">Fundo e máscara</string>
+    <string name="tool_group_cut_out_click">Mostrar as ferramentas de fundo e máscara</string>
+    <string name="tool_group_back">Voltar às ferramentas do clipe</string>
 </resources>

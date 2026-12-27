@@ -8,6 +8,10 @@ These are the 10 CC0 meme sounds the owner approved on 8 Oct 2026 (`docs/content
 | `manifest.json` | One entry per sound: `id`, `file`, `title` (en/id/es/pt/hi), `durationMs`, `author`, license fields, `licenseProof`, both SHA-256s, `edits`, measured loudness |
 | `licenses/<slug>.md` | Text snapshot of each Freesound page (URL, title, author, license line as shown, file details, description, UTC read time, HTML hash). The owner chose this over a web.archive.org capture. |
 
+## Pictures (L-12)
+
+Each sound's picture in the app (`feature/sounds/src/commonMain/composeResources/drawable/sound_<slug, with _ for ->.xml`) is an original vector drawing made for Memix on 26 Dec 2026: `license_type` own, no outside source, no credit needed.
+
 ## Rules
 
 - **`id` is permanent.** It is `uuid5(NAMESPACE_URL, "https://freesound.org/s/<freesound id>/")` and becomes the `sounds.id` row when the catalog loads these sounds (P3-13), so projects that use a starter sound keep working.

@@ -258,6 +258,12 @@ class VideoEditorViewModel(
                 updateState { it.withSelection(null, null) }
             }
             VideoEditorIntent.Back -> goBack()
+            is VideoEditorIntent.OpenToolGroup -> {
+                updateState { it.copy(toolGroup = intent.group) }
+                returnFocusTo(intent.group.firstTool)
+            }
+            VideoEditorIntent.CloseToolGroup -> closeToolGroup()
+            VideoEditorIntent.ToggleFullPreview -> updateState { it.copy(fullPreview = !it.fullPreview) }
             VideoEditorIntent.EditTool -> selectClipUnderPlayhead()
             VideoEditorIntent.SplitSelected -> splitSelected()
             VideoEditorIntent.DeleteSelected -> deleteSelected()
@@ -747,6 +753,7 @@ class VideoEditorViewModel(
         when {
             // Back while typing keeps the words: it commits (spec P1-10 → Typing → commit).
             state.value.textEntry != null -> captions.commitEntry()
+            state.value.fullPreview -> updateState { it.copy(fullPreview = false) }
             // A sheet closes first, then the sticker's bar (spec P4-12 → Entry and exit → Back order).
             state.value.stickerSheet != null -> stickerSheet.close()
             state.value.exportSheet != null -> exportSheet.close()
@@ -772,9 +779,16 @@ class VideoEditorViewModel(
             state.value.reorder != null -> updateState { it.copy(reorder = null) }
             state.value.beatBarOpen -> beats.close()
             state.value.keyframeBar != null -> keyframes.close()
+            state.value.toolGroup != null -> closeToolGroup()
             state.value.selectedItemId != null -> updateState { it.withSelection(null, null) }
             else -> requestClose()
         }
+    }
+
+    private fun closeToolGroup() {
+        val group = state.value.toolGroup ?: return
+        updateState { it.copy(toolGroup = null) }
+        returnFocusTo(group.groupTool)
     }
 
     // The tap route to clip tools, also for clips too thin to hit (spec P1-06 → Main tool bar).
@@ -1347,16 +1361,34 @@ internal fun VideoEditorUiState.withSelection(itemId: String?, project: Project?
     // The caption's Animate panel and Looks sheet belong to it.
     val animateOpen = animatePanel?.takeIf { itemId != null && itemId == it.itemId }
     val looksOpen = looksSheet?.takeIf { itemId != null && itemId == it.itemId }
-    val track = itemId?.let(timeline::trackOf) ?: return copy(selectedItemId = null, clipTools = null, trimRanges = null, textPanel = null, overlayPanel = null, clipPosition = null, greenScreen = null, cutOutPanel = null, maskPanel = null, lookPanel = lookPanel?.takeIf { it.isAllClips }, effectPanel = null, transitionPanel = null, speedPanel = null, animatePanel = null, looksSheet = null, keyframeBar = null)
+    val track = itemId?.let(timeline::trackOf) ?: return copy(selectedItemId = null, clipTools = null, toolGroup = null, trimRanges = null, textPanel = null, overlayPanel = null, clipPosition = null, greenScreen = null, cutOutPanel = null, maskPanel = null, lookPanel = lookPanel?.takeIf { it.isAllClips }, effectPanel = null, transitionPanel = null, speedPanel = null, animatePanel = null, looksSheet = null, keyframeBar = null)
     val start = project?.trimRange(itemId, TrimEdge.START)
     val end = project?.trimRange(itemId, TrimEdge.END)
     val ranges = if (start != null && end != null) TrimRanges(start, end) else null
     val mediaKind = timeline.item(itemId)?.media?.kind
-    return copy(selectedItemId = itemId, clipTools = clipToolsFor(track.kind, mediaKind, frozen = timeline.item(itemId)?.frozen == true), trimRanges = ranges, textPanel = panel, overlayPanel = overlay, clipPosition = clipPositionOpen, greenScreen = green, cutOutPanel = cutOutOpen, maskPanel = maskOpen, lookPanel = lookOpen, effectPanel = effectOpen, transitionPanel = transitionOpen, speedPanel = speedOpen, animatePanel = animateOpen, looksSheet = looksOpen, keyframeBar = keyframes)
+    val tools = clipToolsFor(track.kind, mediaKind, frozen = timeline.item(itemId)?.frozen == true)
+    // An open tool group belongs to its item, too, and to what the item is: undo can turn a video clip back into a photo.
+    val group = toolGroup?.takeIf { itemId == selectedItemId && tools == clipTools }
+    return copy(selectedItemId = itemId, clipTools = tools, toolGroup = group, trimRanges = ranges, textPanel = panel, overlayPanel = overlay, clipPosition = clipPositionOpen, greenScreen = green, cutOutPanel = cutOutOpen, maskPanel = maskOpen, lookPanel = lookOpen, effectPanel = effectOpen, transitionPanel = transitionOpen, speedPanel = speedOpen, animatePanel = animateOpen, looksSheet = looksOpen, keyframeBar = keyframes)
 }
 
 /** The selected item when it is a main clip (the one the stage can move), else null. */
 private fun VideoEditorUiState.selectedMainClipId(): String? = selectedItemId?.takeIf { id -> mainClips.any { it.itemId == id } }
+
+/** The tool focus moves to when the group opens, and the group's own tool, where it goes back to. */
+private val ToolGroup.firstTool: FocusTarget
+    get() = when (this) {
+        ToolGroup.SPEED -> FocusTarget.SPEED_TOOL
+        ToolGroup.FRAME -> FocusTarget.CROP_TOOL
+        ToolGroup.CUT_OUT -> FocusTarget.GREEN_SCREEN_TOOL
+    }
+
+private val ToolGroup.groupTool: FocusTarget
+    get() = when (this) {
+        ToolGroup.SPEED -> FocusTarget.SPEED_GROUP
+        ToolGroup.FRAME -> FocusTarget.FRAME_GROUP
+        ToolGroup.CUT_OUT -> FocusTarget.CUT_OUT_GROUP
+    }
 
 private fun clipToolsFor(kind: TrackKind, mediaKind: MediaKind?, frozen: Boolean): ClipTools = when (kind) {
     TrackKind.MAIN_VIDEO -> when {

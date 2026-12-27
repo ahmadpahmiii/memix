@@ -378,6 +378,7 @@ internal fun LibrarySoundRow(
         detailsFocus = detailsFocus,
         look = look,
         addInProgress = adding,
+        picture = rememberSoundPicture(row.id, row.pictureUrl),
     )
 }
 

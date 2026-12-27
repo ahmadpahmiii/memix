@@ -1,5 +1,6 @@
 package app.memix.core.designsystem.component
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -19,7 +20,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,6 +38,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
@@ -85,6 +90,8 @@ class ToolBarItem(
      * [clickLabel] names what the tap does; the visual look is [tone] ([ToolTone.Active] when on), which the caller sets from the same state.
      */
     val switchOn: Boolean? = null,
+    /** What the [tone]'s active look says, spoken after the label, on a tool that isn't a switch ("Reversed" on the closed Speed group). */
+    val state: String? = null,
 )
 
 /** The clip mode's leading button, which closes the clip tools; icon only, so it has a spoken name. */
@@ -95,16 +102,20 @@ class ToolBarClose(val contentDescription: String, val onClick: () -> Unit)
  * The editors' bottom tool bar (`design/system/components/ToolBar/README.md`): a `surface` bar at least
  * `toolbar-height` tall under a `hairline`, with [tools] left-aligned in a row that scrolls sideways when they
  * overflow. With [close] it's in clip mode: a 48 dp back button and a divider lead the tools. When [scrollResetKey]
- * changes the row scrolls back to its first tool. [leading] is a custom first item of the scrolling row (the beat bar's Tap beat pad, P4-14).
+ * changes the row scrolls back to its first tool. A caller that swaps bars keeps the place in its own [scroll]. [leading] is a custom first item of the scrolling row (the beat bar's Tap beat pad, P4-14).
  *
  * Each tool is `tool-item-width` wide with its label in `caption`, never cut; at large font sizes a tool widens only
  * when a word can't break, and the bar grows taller instead of cutting labels.
  */
 @Composable
-fun ToolBar(tools: ImmutableList<ToolBarItem>, modifier: Modifier = Modifier, close: ToolBarClose? = null, scrollResetKey: Any = Unit, leading: (@Composable () -> Unit)? = null) {
-    val scroll = rememberScrollState()
+fun ToolBar(tools: ImmutableList<ToolBarItem>, modifier: Modifier = Modifier, close: ToolBarClose? = null, scrollResetKey: Any = Unit, leading: (@Composable () -> Unit)? = null, scroll: ScrollState = rememberScrollState()) {
     // A bar whose tools reorder under the user's finger starts again from its first tool (instant, no animation).
-    LaunchedEffect(scrollResetKey) { scroll.scrollTo(0) }
+    var shownKey by remember { mutableStateOf(scrollResetKey) }
+    LaunchedEffect(scrollResetKey) {
+        if (shownKey == scrollResetKey) return@LaunchedEffect
+        shownKey = scrollResetKey
+        scroll.scrollTo(0)
+    }
     Row(
         modifier
             .fillMaxWidth()
@@ -148,6 +159,7 @@ private fun ToolButton(tool: ToolBarItem) {
             .clearAndSetSemantics {
                 contentDescription = tool.label
                 role = if (tool.switchOn != null) Role.Switch else Role.Button
+                tool.state?.let { stateDescription = it }
                 tool.switchOn?.let { toggleableState = if (it) ToggleableState.On else ToggleableState.Off }
                 onClick(label = tool.clickLabel) { tool.onClick(); true }
             }

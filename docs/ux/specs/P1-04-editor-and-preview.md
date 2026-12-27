@@ -83,9 +83,9 @@ Board sample content and what replaces it:
 | --- | --- |
 | Left (`space-4` gutter) | Timecode: current time in `timecode` `text`, then " / " and the project length in `timecode` `text-muted` |
 | Center | Play/Pause: icon button, `MemixIcons.Play` / `MemixIcons.Pause` in `text`, 24 icon, 48 dp target, no fill |
-| Right (`space-2` gutter) | Undo, then Redo: icon buttons, new icons `undo` and `redo`, 48 dp targets each (P1-07) |
+| Right (`space-2` gutter) | Undo, then Redo: icon buttons, new icons `undo` and `redo`, 48 dp targets each (P1-07); then **Full screen** (L-15, `L-before-launch-improvements.md`), the three without gaps |
 
-- **Fit at 360 dp:** the left slot is (360 − 48) ÷ 2 = 156 wide. "00:03.20 / 00:08.00" is 19 Space Mono characters, about 137 dp, so it fits with the gutter. The right slot needs 2 × 48 + 8 = 104.
+- **Fit at 360 dp:** the left slot is (360 − 48) ÷ 2 = 156 wide. "00:03.20 / 00:08.00" is 19 Space Mono characters, about 137 dp, so it fits with the gutter. The right slot needs 3 × 48 + 8 = 152 (L-15).
 - **Large font or hour-long projects:** when the timecode doesn't fit on one line, the total wraps under the current time (two lines), and the row grows taller. The play button stays centered vertically and horizontally. Nothing is cut off.
   - On one line it is a single text with real spaces, "00:03.20 / 00:08.00" (19 characters, about 139 dp at 12 sp). A separate gap token adds width and can wrap English at 360 dp.
   - Wrapped, the total shows alone under the current time, **without the slash**. The `text` / `text-muted` colors already tell them apart, and a "/" left on its own line at 200% wastes a line of preview (review P1-04, polish 3).

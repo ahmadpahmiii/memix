@@ -657,4 +657,12 @@
         <item quantity="one">%1$d beat marker added</item>
         <item quantity="other">%1$d beat markers added</item>
     </plurals>
+    <string name="editor_full_screen">Full screen</string>
+    <string name="editor_full_screen_exit">Exit full screen</string>
+    <string name="tool_group_frame">Frame</string>
+    <string name="tool_group_frame_click">Show the framing tools</string>
+    <string name="tool_group_speed_click">Show the speed tools</string>
+    <string name="tool_group_cut_out">Cut out</string>
+    <string name="tool_group_cut_out_click">Show the cut-out tools</string>
+    <string name="tool_group_back">Back to clip tools</string>
 </resources>

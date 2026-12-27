@@ -73,4 +73,7 @@
     <string name="a11y_slot_empty">Empty</string>
     <string name="a11y_slot_filled">Filled</string>
     <string name="a11y_template_caption_field">%1$s, %2$d of %3$d characters</string>
+    <string name="home_templates_title">Trending templates</string>
+    <string name="home_templates_see_all">See all</string>
+    <string name="home_templates_see_all_a11y">See all trending templates</string>
 </resources>

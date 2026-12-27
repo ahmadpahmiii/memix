@@ -265,6 +265,7 @@ internal class SqlDelightSoundCatalogRepository(
             sourceUrl = sound.sourceUrl,
             credit = sound.credit,
             searchText = searchTextOf(remoteSound),
+            picturePath = sound.picturePath,
         )
     }
 

@@ -1,15 +1,16 @@
 # Memix intake refuse list: Indonesian. These lists exist ONLY to block content from entering the catalog (P6-09).
+# `swear:` marks a swear word: refused in templates and stickers, allowed in sounds (owner, 27 Dec 2026).
 # Conservative starter written by hand. Not listed: mild words (tolol, goblok, sialan) and "anjing" (it also means dog; the owner judges by ear).
 # --- strong profanity
 kontol
 memek
-ngentot
-entot
-jancok
-jancuk
-bangsat
-bajingan
-asu kon
+swear:ngentot
+swear:entot
+swear:jancok
+swear:jancuk
+swear:bangsat
+swear:bajingan
+swear:asu kon
 # --- slurs and insults
 pelacur
 banci

@@ -73,4 +73,7 @@
     <string name="a11y_slot_empty">Vazio</string>
     <string name="a11y_slot_filled">Preenchido</string>
     <string name="a11y_template_caption_field">%1$s, %2$d de %3$d caracteres</string>
+    <string name="home_templates_title">Modelos em alta</string>
+    <string name="home_templates_see_all">Ver todos</string>
+    <string name="home_templates_see_all_a11y">Ver todos os modelos em alta</string>
 </resources>

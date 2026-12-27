@@ -297,6 +297,8 @@ import memix.feature.video_editor.generated.resources.editor_empty_title
 import memix.core.ui.generated.resources.editor_export
 import memix.feature.video_editor.generated.resources.editor_missing_media
 import memix.feature.video_editor.generated.resources.editor_pause
+import memix.feature.video_editor.generated.resources.editor_full_screen
+import memix.feature.video_editor.generated.resources.editor_full_screen_exit
 import memix.feature.video_editor.generated.resources.editor_play
 import memix.feature.video_editor.generated.resources.editor_preview_a11y
 import memix.feature.video_editor.generated.resources.editor_preview_error_body
@@ -464,7 +466,7 @@ fun VideoEditorScreen(
     NavigationBackHandler(
         rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = !state.unsavedSheetOpen &&
-            (state.textEntry != null || state.reorder != null || state.selectedItemId != null || state.clipCrop != null || state.isSaveFailing),
+            (state.textEntry != null || state.fullPreview || state.reorder != null || state.selectedItemId != null || state.clipCrop != null || state.isSaveFailing),
         onBackCompleted = { onIntent(VideoEditorIntent.Back) },
     )
     // The sounds sheet, the import sheet and the Volume panel take back and Escape themselves while they're open.
@@ -515,10 +517,10 @@ fun VideoEditorScreen(
                 .coveredByModal(sheetOpen)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
         ) {
-            TopBar(state.canvas, state.canvasPanel, state.textEntry != null, focusTargets, onIntent)
+            if (!state.fullPreview) TopBar(state.canvas, state.canvasPanel, state.textEntry != null, focusTargets, onIntent)
             EditorLayout(
-                stage = { PreviewStage(state, onIntent, previewSurface, captionStandIn, stickerPictures, captionLayer, typingFrame, { entryField.text.toString() }, focusTargets, freeUpSpaceForSave) },
-                transport = { TransportRow(state, onIntent) },
+                stage = { PreviewStage(if (state.fullPreview) state.copy(selectedItemId = null) else state, onIntent, previewSurface, captionStandIn, stickerPictures, captionLayer, typingFrame, { entryField.text.toString() }, focusTargets, freeUpSpaceForSave) },
+                transport = { TransportRow(state, canEnterFullPreview = state.canPlay && !panelOpen, onIntent) },
                 timeline = {
                     Box(Modifier.coveredByModal(panelOpen), propagateMinConstraints = true) {
                         Timeline(
@@ -544,7 +546,7 @@ fun VideoEditorScreen(
                 },
                 tools = {
                     Box(Modifier.coveredByModal(panelOpen), propagateMinConstraints = true) {
-                        ToolBarRegion(state.clipTools, state.reorder, state.keyframeBar, state.beatBarOpen, state.preview, state.timeline.isEmpty, hasVideoClip(state), selectedIsMissing(state), selectedIsReversed(state), selectedIsFill(state), selectedIsAnimated(state), selectedIsCutOut(state), focusTargets, onIntent)
+                        ToolBarRegion(state.clipTools, state.toolGroup, state.reorder, state.keyframeBar, state.beatBarOpen, state.preview, state.timeline.isEmpty, hasVideoClip(state), selectedIsMissing(state), selectedIsReversed(state), selectedIsFill(state), selectedIsAnimated(state), selectedIsCutOut(state), focusTargets, onIntent)
                     }
                 },
                 panel = {
@@ -569,6 +571,7 @@ fun VideoEditorScreen(
                     CanvasPanel(state.canvasPanel, state.canvas, backgroundThumbnails, onIntent, Modifier.fillMaxSize())
                 },
                 entryBar = entry?.let { { TextEntryBar(it, entryField, onChanged = { text -> onIntent(VideoEditorIntent.TextEntryChanged(text)) }, onDone = { onIntent(VideoEditorIntent.TextEntryDone) }, onNext = { onIntent(VideoEditorIntent.TextEntryNext) }) } },
+                fullPreview = state.fullPreview,
                 timelineMinHeight = timelineMinHeight(),
                 // While typing, the layout ends at the keyboard: the entry bar rides on it.
                 modifier = Modifier.weight(1f).then(if (entry != null) Modifier.windowInsetsPadding(WindowInsets.ime) else Modifier),
@@ -763,6 +766,7 @@ private fun EditorLayout(
     tools: @Composable () -> Unit,
     panel: @Composable () -> Unit,
     entryBar: (@Composable () -> Unit)?,
+    fullPreview: Boolean,
     timelineMinHeight: Dp,
     modifier: Modifier = Modifier,
 ) {
@@ -782,6 +786,15 @@ private fun EditorLayout(
             }
         }
         val transportRow = transportParts.first().measure(loose)
+        // The full-screen preview (L-15): the stage takes the timeline's and the tool bar's space; they keep their state, not placed.
+        if (fullPreview) {
+            val stageHeight = (height - transportRow.height).coerceAtLeast(0)
+            val stageBox = stageParts.first().measure(Constraints.fixed(width, stageHeight))
+            return@Layout layout(width, height) {
+                stageBox.place(0, 0)
+                transportRow.place(0, stageHeight)
+            }
+        }
         val toolBar = toolParts.first().measure(loose)
         val sharedHeight = (height - transportRow.height - toolBar.height).coerceAtLeast(0)
         val timelineHeight = max((sharedHeight * TIMELINE_SHARE).roundToInt(), timelineMinHeight.roundToPx()).coerceAtMost(sharedHeight)
@@ -841,7 +854,7 @@ private fun PreviewStage(
         val frame = rememberCanvasFrame(canvas, constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), typing = state.textEntry != null, captionLayer, typingFrame)
         // With the Canvas panel open, a tap anywhere on the stage plays or pauses, even over a caption (spec P1-11).
         // With the Mask panel open, the stage's touches edit the mask, not the clip (spec P4-03b → The mask on the stage).
-        val gesturesOn = canvas != null && state.textEntry == null && state.stage == StageContent.VIDEO && state.canvasPanel == null && state.maskPanel == null
+        val gesturesOn = canvas != null && state.textEntry == null && state.stage == StageContent.VIDEO && state.canvasPanel == null && state.maskPanel == null && !state.fullPreview
         Box(
             Modifier
                 .matchParentSize()
@@ -880,7 +893,7 @@ private fun PreviewStage(
                 state.overlayFrames,
                 state.preview,
                 focusTargets.selectedOverlay,
-                interactive = state.canvasPanel == null && state.textEntry == null && state.maskPanel == null,
+                interactive = state.canvasPanel == null && state.textEntry == null && state.maskPanel == null && !state.fullPreview,
                 playheadUs = playheadUs,
                 onIntent = onIntent,
             )
@@ -895,7 +908,7 @@ private fun PreviewStage(
                 stickerPictures,
                 state.preview,
                 focusTargets.selectedSticker,
-                interactive = state.canvasPanel == null && state.textEntry == null && state.maskPanel == null,
+                interactive = state.canvasPanel == null && state.textEntry == null && state.maskPanel == null && !state.fullPreview,
                 playheadUs = playheadUs,
                 onIntent = onIntent,
             )
@@ -912,7 +925,7 @@ private fun PreviewStage(
                 state.captionMeasure,
                 captionStandIn,
                 focusTargets.selectedCaption,
-                interactive = state.canvasPanel == null,
+                interactive = state.canvasPanel == null && !state.fullPreview,
                 playheadUs = playheadUs,
                 onIntent = onIntent,
             )
@@ -1623,12 +1636,19 @@ private fun explanationResource(explanation: Explanation): StringResource =
     }
 
 @Composable
-private fun TransportRow(state: VideoEditorUiState, onIntent: (VideoEditorIntent) -> Unit) {
+private fun TransportRow(state: VideoEditorUiState, canEnterFullPreview: Boolean, onIntent: (VideoEditorIntent) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = MemixSize.touchTarget)
-            .drawBehind { drawBottomHairline() },
+            // In full screen this is the lowest row: the tool bar, which keeps clear of the navigation bar otherwise, isn't there.
+            .then(
+                if (state.fullPreview) {
+                    Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                } else {
+                    Modifier.drawBehind { drawBottomHairline() }
+                },
+            )
+            .heightIn(min = MemixSize.touchTarget),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val onDebugEdit = if (state.canMakeDebugEdit) ({ onIntent(VideoEditorIntent.DebugEdit) }) else null
@@ -1640,12 +1660,19 @@ private fun TransportRow(state: VideoEditorUiState, onIntent: (VideoEditorIntent
             { onIntent(VideoEditorIntent.PlayPause) },
             enabled = state.canPlay,
         )
-        Row(
-            Modifier.weight(1f).padding(end = MemixSpacing.space2),
-            horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space2, Alignment.End),
-        ) {
-            IconButton(MemixIcons.Undo, stringResource(UiRes.string.editor_undo), { onIntent(VideoEditorIntent.Undo) }, enabled = state.canUndo)
-            IconButton(MemixIcons.Redo, stringResource(UiRes.string.editor_redo), { onIntent(VideoEditorIntent.Redo) }, enabled = state.canRedo)
+        // No gaps: three touch targets are all that fits beside the play button at 360 dp.
+        Row(Modifier.weight(1f).padding(end = MemixSpacing.space2), horizontalArrangement = Arrangement.End) {
+            if (!state.fullPreview) {
+                IconButton(MemixIcons.Undo, stringResource(UiRes.string.editor_undo), { onIntent(VideoEditorIntent.Undo) }, enabled = state.canUndo)
+                IconButton(MemixIcons.Redo, stringResource(UiRes.string.editor_redo), { onIntent(VideoEditorIntent.Redo) }, enabled = state.canRedo)
+            }
+            // One button for both ways, so TalkBack's focus stays on it.
+            IconButton(
+                if (state.fullPreview) MemixIcons.FullScreenExit else MemixIcons.FullScreen,
+                stringResource(if (state.fullPreview) Res.string.editor_full_screen_exit else Res.string.editor_full_screen),
+                { onIntent(VideoEditorIntent.ToggleFullPreview) },
+                enabled = state.fullPreview || canEnterFullPreview,
+            )
         }
     }
 }

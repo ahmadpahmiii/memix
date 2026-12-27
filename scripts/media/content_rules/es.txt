@@ -1,20 +1,21 @@
 # Memix intake refuse list: Spanish. These lists exist ONLY to block content from entering the catalog (P6-09).
+# `swear:` marks a swear word: refused in templates and stickers, allowed in sounds (owner, 27 Dec 2026).
 # Conservative starter written by hand. Not listed: mild words (mierda, pendejo, idiota, estupido).
 # --- strong profanity
-puta
-putas
+swear:puta
+swear:putas
 puto
 putos
-re:chinga\w*
-hijo de verga
-coño
-joder
-jodete
+swear:re:chinga\w*
+swear:hijo de verga
+swear:coño
+swear:joder
+swear:jodete
 follar
-cabron
-hijueputa
-hijo de puta
-culero
+swear:cabron
+swear:hijueputa
+swear:hijo de puta
+swear:culero
 # --- slurs
 maricon
 maricones

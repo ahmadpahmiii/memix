@@ -114,6 +114,9 @@ object MemixSize {
     /** The side of another app's own launcher icon on a share tile (P5-05); `app-icon-size` in design/tokens.json. */
     val appIconSize = 32.dp
 
+    /** The poster height of the cards in Home's Trending templates row (L-03); `home-poster-height` in design/tokens.json. */
+    val homePosterHeight = 192.dp
+
     /** The square icon chip over a picture (the type badge on a draft's thumbnail, P1-14); `badge-size` in design/tokens.json. */
     val badge = 20.dp
 

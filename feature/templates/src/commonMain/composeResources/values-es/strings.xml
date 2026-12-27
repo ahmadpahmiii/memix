@@ -73,4 +73,7 @@
     <string name="a11y_slot_empty">Vacío</string>
     <string name="a11y_slot_filled">Lleno</string>
     <string name="a11y_template_caption_field">%1$s, %2$d de %3$d caracteres</string>
+    <string name="home_templates_title">Plantillas en tendencia</string>
+    <string name="home_templates_see_all">Ver todas</string>
+    <string name="home_templates_see_all_a11y">Ver todas las plantillas en tendencia</string>
 </resources>

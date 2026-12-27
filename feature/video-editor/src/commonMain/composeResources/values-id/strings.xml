@@ -654,4 +654,12 @@
         <item quantity="one">%1$d penanda beat ditambahkan</item>
         <item quantity="other">%1$d penanda beat ditambahkan</item>
     </plurals>
+    <string name="editor_full_screen">Layar penuh</string>
+    <string name="editor_full_screen_exit">Keluar dari layar penuh</string>
+    <string name="tool_group_frame">Atur bingkai</string>
+    <string name="tool_group_frame_click">Tampilkan alat bingkai</string>
+    <string name="tool_group_speed_click">Tampilkan alat kecepatan</string>
+    <string name="tool_group_cut_out">Latar &amp; masker</string>
+    <string name="tool_group_cut_out_click">Tampilkan alat latar dan masker</string>
+    <string name="tool_group_back">Kembali ke alat klip</string>
 </resources>

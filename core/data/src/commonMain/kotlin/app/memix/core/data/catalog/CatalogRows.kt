@@ -26,6 +26,7 @@ internal fun toLibrarySound(
     licenseType: String,
     sourceUrl: String,
     credit: String?,
+    picturePath: String?,
 ): LibrarySound = LibrarySound(
     id = id,
     title = localizedTextOf(titleJson),
@@ -36,6 +37,7 @@ internal fun toLibrarySound(
     licenseType = licenseType,
     sourceUrl = sourceUrl,
     credit = credit,
+    picturePath = picturePath,
 )
 
 /** Lower-cased titles in every language and the tags, which the offline search looks through. */

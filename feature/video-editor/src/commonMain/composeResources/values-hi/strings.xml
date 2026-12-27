@@ -654,4 +654,12 @@
         <item quantity="one">%1$d बीट मार्कर जुड़ा</item>
         <item quantity="other">%1$d बीट मार्कर जुड़े</item>
     </plurals>
+    <string name="editor_full_screen">फ़ुल स्क्रीन</string>
+    <string name="editor_full_screen_exit">फ़ुल स्क्रीन से बाहर निकलें</string>
+    <string name="tool_group_frame">फ़्रेम</string>
+    <string name="tool_group_frame_click">फ़्रेम के टूल दिखाएं</string>
+    <string name="tool_group_speed_click">स्पीड के टूल दिखाएं</string>
+    <string name="tool_group_cut_out">कटआउट</string>
+    <string name="tool_group_cut_out_click">कटआउट के टूल दिखाएं</string>
+    <string name="tool_group_back">क्लिप टूल पर वापस जाएं</string>
 </resources>

@@ -30,27 +30,36 @@ import app.memix.core.designsystem.pressedColor
 import memix.composeapp.generated.resources.Res
 import memix.composeapp.generated.resources.create_blank
 import memix.composeapp.generated.resources.create_photo_body
+import memix.composeapp.generated.resources.create_photo_body_shared
 import memix.composeapp.generated.resources.create_photo_title
 import memix.composeapp.generated.resources.create_template
 import memix.composeapp.generated.resources.create_title
 import memix.composeapp.generated.resources.create_video_body
+import memix.composeapp.generated.resources.create_video_body_shared
 import memix.composeapp.generated.resources.create_video_title
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Draws no scrim of its own: the app root's shared scrim stays up when a pick hands over to the import sheet. */
+/**
+ * Draws no scrim of its own: the app root's shared scrim stays up when a pick hands over to the import sheet. [hasSharedPhoto]: another app
+ * shared a photo (L-13), so the sheet only asks which meme to make with it.
+ */
 @Composable
 internal fun CreateSheet(
     visible: Boolean,
     onDismiss: () -> Unit,
+    hasSharedPhoto: Boolean,
     onVideoMeme: () -> Unit,
     onPhotoMeme: () -> Unit,
     onBlankCanvas: () -> Unit,
     onTemplates: () -> Unit,
 ) {
     Sheet(visible, onDismiss, stringResource(Res.string.create_title), heroTitle = true, drawScrim = false) {
-        EditorRow(stringResource(Res.string.create_video_title), stringResource(Res.string.create_video_body), MemixIcons.Video, emphasized = true, onVideoMeme)
-        EditorRow(stringResource(Res.string.create_photo_title), stringResource(Res.string.create_photo_body), MemixIcons.Photo, emphasized = false, onPhotoMeme)
+        val videoBody = if (hasSharedPhoto) Res.string.create_video_body_shared else Res.string.create_video_body
+        val photoBody = if (hasSharedPhoto) Res.string.create_photo_body_shared else Res.string.create_photo_body
+        EditorRow(stringResource(Res.string.create_video_title), stringResource(videoBody), MemixIcons.Video, emphasized = true, onVideoMeme)
+        EditorRow(stringResource(Res.string.create_photo_title), stringResource(photoBody), MemixIcons.Photo, emphasized = false, onPhotoMeme)
+        if (hasSharedPhoto) return@Sheet
         // Under Photo meme because it opens the photo editor; the `create` icon, so it doesn't repeat Photo meme's (spec P2-03 → The Blank start).
         if (BLANK_ROW_VISIBLE) TemplateRow(stringResource(Res.string.create_blank), MemixIcons.Create, onBlankCanvas)
         TemplateRow(stringResource(Res.string.create_template), MemixIcons.Templates, onTemplates)

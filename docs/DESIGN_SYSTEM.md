@@ -91,7 +91,7 @@ Memix is a meme maker for photos and videos, built around sound. The look is **n
 - RHYTHM 2: browse screens share one frame (title, controls, content) so tabs feel predictable; Home breaks it with the oversized hero and two unequal entry cards.
 - MOTION 2: everything that moves is a state change (press, toggle, tab, sheet, screen) or content landing (the bonk). Nothing loops or moves on its own.
 
-**Imagery.** The user's content is the imagery. Template thumbnails are 9:16 in `radius-lg` frames. No stock illustrations or mascots.
+**Imagery.** The user's content is the imagery. Template thumbnails are 9:16 in `radius-lg` frames. No stock illustrations or mascots. One exception: the small pictures of the meme sounds (L-12), our own drawings and drawn words that say what a sound is; never on a `primary` background, because the playing badge on them is `primary`.
 
 ## Iconography
 
@@ -133,6 +133,7 @@ Memix draws its own icons (owner's decision, 7 Oct 2026; the proposed Lucide set
   - `ratio_custom`: a stroked 20 × 16px rectangle (1px corners) with a solid 8 × 8px square (1px corners) over its bottom-right corner, flush with the outer edge: a resize handle.
   - The ratio tiles' rectangles are drawn from the ratio (solid, 1px corners, long side 20px), not icon files (`RatioShape`).
 - Drafts (P1-14, as built, for the design review): `more`: three solid 3px dots (circles) in a row at x = 5, 12 and 19 on the center line, 4px apart (all core, like play). The row's More options button tints it `text-secondary` (IconButton's `tint`).
+- Editor preview (L-15): `full_screen`: four 6px corner strokes at the edges of a 20px square (no core, like `close`: a solid center reads as "focus"); `full_screen_exit`: the same four corners turned inward.
 - Export (P1-12, as built, approved in the P1-12 review; spec `docs/ux/specs/P1-12-export.md`):
   - `share`: Android's familiar three-node share glyph in the grammar: a solid 6px dot at the left middle (the core, the thing being shared) joined by two strokes to two stroked 6px rings at the top right and bottom right. Used at 20 dp in the Share button. P5-05's More tile reuses it.
   - `check`: one stroked check mark (short leg down-right, long leg up-right), no core, like `close`. For the export status pill (at `icon-small`), and P5-02's "No watermark on this export" (at `icon-medium`, 20 dp).
@@ -447,7 +448,8 @@ Fixed sizes used across screens (dp on Android).
 | `edge-handle-length`, `edge-handle-thickness` | `MemixSize.edgeHandleLength`, `MemixSize.edgeHandleThickness` | `20px`, `6px` | A selected censor's four edge handles (P2-05): a `selection` bar with a 1px `on-primary` edge in the middle of each edge; each target is `touch-target`. |
 | `swatch-size` | `MemixSize.swatchSize` | `32px` | A color swatch (caption text and outline; later brush colors), drawn inside a `touch-target` square. Selected: a `stroke-selection` white ring 2px outside it (17.2:1 on surface). |
 | `list-thumb-size` | `MemixSize.listThumbSize` | `56px` | Square thumbnail at the start of a list row (a draft's first frame, P1-14), `radius-sm`, with the type badge (`badge-size`: `scrim`, `icon-small` in `text`) in its corner, shown only over a picture. The row is at least this plus `space-2` above and below. |
-| `badge-size` | `MemixSize.badge` | `20px` | Side of a square icon badge over the user's picture (the type badge on a draft's thumbnail, P1-14): a `scrim` chip in `radius-sm` with an `icon-small` icon centered (2px around it), `space-1` from the picture's corner. Not for text badges. |
+| `badge-size` | `MemixSize.badge` | `20px` | Side of a square icon badge over the user's picture (the type badge on a draft's thumbnail, P1-14): a `scrim` chip in `radius-sm` with an `icon-small` icon centered (2px around it), `space-1` from the picture's corner. Not for text badges. Also the round play badge on a sound's picture (L-12). |
+| `home-poster-height` | `MemixSize.homePosterHeight` | `192px` | Poster height of the cards in Home's Trending templates row (L-03): 108px wide for a 9:16 video template, 154px for a 4:5 photo template. Grows with the font size, up to 1.6 times. |
 | `play-disc-size` | `MemixSize.playDiscSize` | `56px` | The big play button centered on a video that isn't playing (the Exported screen, P1-12): a `radius-full` disc in `primary` with a 24px `play` icon in `on-primary` (7.9:1). It only draws; the tap belongs to the whole video, so its target is far above `touch-target`. Not for icon controls: those are IconButtons. |
 | `icon-medium` | `MemixSize.iconMedium` | `20px` | Icons inside a 36 to 40px control or field where 24px crowds it: the search field's magnifier, the glyph in a sound's play disc and Use block (P3-02); also the leading status glyph beside a body-strong card-row title (the check in P5-02 Done). Same drawings, scaled; never a standalone control. |
 | `icon-large` | `MemixSize.iconLarge` | `32px` | A decorative icon that leads a block instead of a control: an empty state's icon and the icon on the Create sheet's two editor rows. The same drawings as the 24px set, scaled; never for a standalone control. |

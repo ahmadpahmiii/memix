@@ -10,7 +10,6 @@ import app.memix.core.domain.template.ObserveTemplateCategoriesUseCase
 import app.memix.core.domain.template.ObserveTemplateFeedUseCase
 import app.memix.core.domain.template.RefreshTemplateCategoriesUseCase
 import app.memix.core.model.Region
-import app.memix.core.model.template.Template
 import app.memix.core.model.template.TemplateCategory
 import app.memix.core.model.template.TemplateFeed
 import app.memix.core.model.template.TemplateFeedContent
@@ -292,14 +291,6 @@ class TemplatesViewModel(
         val allKnown = everything.endReached
         categories.filter { it.isFor(side) && (!allKnown || it.id in present) }.forEach { add(TemplateChip.Category(it.id, it.name)) }
     }
-
-    private fun Template.toCard() = TemplateCardUi(
-        id = id,
-        name = title,
-        kind = kind,
-        durationMs = if (side == TemplateSide.VIDEO) spec.durationMs else null,
-        posterUrl = posterUrl,
-    )
 
     private companion object {
         /** Placeholders show only when a first answer takes longer than this (spec P4-05 → States). */
