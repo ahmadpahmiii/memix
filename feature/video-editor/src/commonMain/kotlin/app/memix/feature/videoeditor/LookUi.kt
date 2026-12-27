@@ -21,6 +21,8 @@ data class LookUi(
     val filter: FilterRef? = null,
     val mixed: Boolean = false,
     val frame: LookFrame? = null,
+    /** [adjust] as the project has it: what a slider's release is compared with, so only the tool that moved is written to each clip. */
+    val savedAdjust: ImageAdjust = adjust,
 ) {
     /** True when the panel acts on every main clip. */
     val isAllClips: Boolean get() = itemId == null

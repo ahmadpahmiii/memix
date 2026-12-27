@@ -13,7 +13,7 @@ import kotlin.math.sqrt
 /**
  * The image tools' color pipeline (spec docs/ux/specs/P2-04-image-tools.md → How it draws), the one definition every output
  * shares: the editor, the render hook and the export run these same rules on the picture after its geometry. Fixed order:
- * brightness, contrast, saturation, warmth, then the filter at its intensity, then deep-fry, then sharpen, then vignette.
+ * brightness, contrast, saturation, warmth, then the color grade ([ColorGradeMath]), then the filter at its intensity, then deep-fry, then sharpen, then vignette.
  * Colors are sRGB gamma space on 8-bit values, clamped after each step. Pure Kotlin on ARGB [IntArray]s, so it runs on any
  * platform and in the desktop harness; the constants are fixed rules saved with every draft's look ([ImagePipelineRules]).
  */
@@ -50,6 +50,7 @@ object ImagePipeline {
         private val fry: Float,
         private val shortSide: Float,
     ) {
+        private val gradeTable = ColorGradeMath.tableOf(adjust.grade)
         private val rgb = FloatArray(3)
         private val lutOut = FloatArray(3)
         private val grainCell = ImagePipelineRules.GRAIN_CELL_OF_SHORT_SIDE * shortSide
@@ -59,6 +60,10 @@ object ImagePipeline {
             rgb[1] = ((argb shr 8) and 0xFF) / 255f
             rgb[2] = (argb and 0xFF) / 255f
             adjustments()
+            if (gradeTable != null) {
+                gradeTable.sample(rgb[0], rgb[1], rgb[2], lutOut)
+                lutOut.copyInto(rgb)
+            }
             if (filter != null && lut != null) {
                 lut.sample(rgb[0], rgb[1], rgb[2], lutOut)
                 val t = filter.intensity.coerceIn(0f, 1f)

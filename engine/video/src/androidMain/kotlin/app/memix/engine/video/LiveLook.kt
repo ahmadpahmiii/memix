@@ -1,6 +1,7 @@
 package app.memix.engine.video
 
 import app.memix.core.model.project.ClipLook
+import app.memix.core.model.project.ColorGrade
 
 /** The two shader passes of a clip's look (P4-07): per-pixel color (adjustments, filter) and the neighbourhood pass (sharpen, vignette). */
 internal enum class LookPass { COLOR, DETAIL }
@@ -9,7 +10,7 @@ internal enum class LookPass { COLOR, DETAIL }
 internal fun ClipLook.passes(): Set<LookPass> {
     if (isNeutral) return emptySet()
     val filterShown = (filter?.intensity ?: 0f) > 0f
-    val color = adjust.brightness != 0f || adjust.contrast != 0f || adjust.saturation != 0f || adjust.warmth != 0f || filterShown
+    val color = adjust.brightness != 0f || adjust.contrast != 0f || adjust.saturation != 0f || adjust.warmth != 0f || adjust.grade != ColorGrade() || filterShown
     val detail = adjust.sharpen != 0f || adjust.vignette != 0f
     return buildSet {
         if (color) add(LookPass.COLOR)

@@ -6,6 +6,7 @@ import app.memix.core.domain.sticker.StickerImportFailure
 import app.memix.core.domain.photo.PhotoExportAction
 import app.memix.core.domain.sound.SoundReportReason
 import app.memix.core.model.AppLanguage
+import app.memix.core.model.project.ImportedLook
 import app.memix.core.model.project.PhotoExportFormat
 import app.memix.core.model.project.ProjectType
 import app.memix.core.model.template.TemplateKind
@@ -56,7 +57,8 @@ sealed interface AnalyticsEvent {
             put("tool", requireNotNull(tool.eventValue))
             if (font != null) put("font", font)
             if (value != null) put("value", value)
-            if (filter != null) put("filter", filter)
+            // An imported look is only "imported": its id is made on this phone.
+            if (filter != null) put("filter", if (filter.startsWith(ImportedLook.ID_PREFIX)) "imported" else filter)
             if (packId != null) put("pack_id", packId)
             if (count != null) put("count", count.toString())
         }
@@ -304,6 +306,22 @@ enum class EditorTool(val eventValue: String?) {
     ADJUST_WARMTH("adjust_warmth"),
     ADJUST_SHARPEN("adjust_sharpen"),
     ADJUST_VIGNETTE("adjust_vignette"),
+
+    /** L-19 to L-21: the color tools both editors gained; [ADJUST_AUTO] is one tap on Auto, whatever it changed. */
+    ADJUST_HIGHLIGHTS("adjust_highlights"),
+    ADJUST_SHADOWS("adjust_shadows"),
+    ADJUST_WHITES("adjust_whites"),
+    ADJUST_BLACKS("adjust_blacks"),
+    ADJUST_VIBRANCE("adjust_vibrance"),
+    ADJUST_TINT("adjust_tint"),
+    ADJUST_FADE("adjust_fade"),
+    ADJUST_AUTO("adjust_auto"),
+    COLOR_MIX("color_mix"),
+    COLOR_CURVE("color_curve"),
+    COLOR_WHEELS("color_wheels"),
+
+    /** Names every color tool's undo step ("Adjust"); the events logged are the tools that changed (no event of its own). */
+    ADJUST(null),
     FILTER("filter"),
 
     /** Filter on every main clip at once (P4-07): names that undo step ("Filter, all clips"); the event logged is [FILTER] (no event of its own). */

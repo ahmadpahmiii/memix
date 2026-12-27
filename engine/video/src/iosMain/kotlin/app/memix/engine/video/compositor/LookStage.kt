@@ -1,9 +1,11 @@
 package app.memix.engine.video.compositor
 
+import app.memix.core.domain.image.ColorGradeMath
 import app.memix.core.domain.image.ImagePipelineRules
 import app.memix.core.domain.image.Lut
 import app.memix.core.domain.image.VideoLookMath
 import app.memix.core.model.project.ClipLook
+import app.memix.core.model.project.ColorGrade
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -38,6 +40,9 @@ internal class LookStage(private val luts: LutLibrary, private val once: OnceLog
     private val cubeScratch by lazy { FloatArray(Lut.SIZE * Lut.SIZE * Lut.SIZE * CHANNELS) }
     private var tick = 0L
 
+    // The last few color grades' cubes, least recently used first: the clips of one frame share this stage, so one place would be made again on every frame.
+    private val gradeCubes = LinkedHashMap<ColorGrade, NSData>()
+
     // One kernel per picture size and variant (the blur's taps depend on the size); a refused kernel is kept as null so it isn't parsed again every frame.
     private val detailKernels = LinkedHashMap<Long, DetailKernel>()
     private var lastDetailLook: ClipLook? = null
@@ -48,6 +53,7 @@ internal class LookStage(private val luts: LutLibrary, private val once: OnceLog
     fun apply(picture: CIImage, look: ClipLook, widthPx: Int, heightPx: Int): CIImage {
         var drawn = picture
         if (adjusts(look)) drawn = adjusted(drawn, look)
+        gradeDataOf(look)?.let { drawn = drawn.throughCube(it) }
         if ((look.filter?.intensity ?: 0f) > 0f) drawn = withFilter(drawn, look)
         if (look.adjust.sharpen > 0f || look.adjust.vignette > 0f) drawn = detail(drawn, look, widthPx, heightPx)
         return drawn
@@ -58,6 +64,7 @@ internal class LookStage(private val luts: LutLibrary, private val once: OnceLog
         detailKernels.clear()
         lastColourLook = null
         lastDetailLook = null
+        gradeCubes.clear()
     }
 
     private fun adjusts(look: ClipLook): Boolean {
@@ -99,10 +106,19 @@ internal class LookStage(private val luts: LutLibrary, private val once: OnceLog
             return picture
         }
         val data = cubeFor(filter.id, table, intensity)
-        return picture.imageByApplyingFilter(
-            "CIColorCube",
-            mapOf<Any?, Any?>("inputCubeDimension" to Lut.SIZE, "inputCubeData" to data),
-        )
+        return picture.throughCube(data)
+    }
+
+    private fun CIImage.throughCube(data: NSData): CIImage =
+        imageByApplyingFilter("CIColorCube", mapOf<Any?, Any?>("inputCubeDimension" to Lut.SIZE, "inputCubeData" to data))
+
+    // The color grade's cube (L-19); null when it changes nothing.
+    private fun gradeDataOf(look: ClipLook): NSData? {
+        val grade = look.adjust.grade
+        val data = gradeCubes.remove(grade) ?: ColorGradeMath.tableOf(grade)?.let { cubeData(it, intensity = 1f) } ?: return null
+        gradeCubes[grade] = data
+        if (gradeCubes.size > MAX_CUBES) gradeCubes.remove(gradeCubes.keys.first())
+        return data
     }
 
     private fun cubeFor(id: String, table: Lut, intensity: Float): NSData {

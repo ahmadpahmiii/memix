@@ -61,7 +61,7 @@ internal class ExportSheetControl(private val host: EditorHost, private val expo
             capabilities = export.capabilities(canvasOf(project))
             val shown = capabilities.nearestAtOrBelow(last)
             val lowered = shown != null && shown != last && capabilities != ExportCapabilities.Unknown
-            host.updateUiState { it.copy(exportSheet = it.exportSheet?.copy(custom = last != ExportSheetFactsUseCase.DEFAULT_CHOICE)) }
+            host.updateUiState { it.copy(exportSheet = it.exportSheet?.copy(custom = shown != capabilities.nearestAtOrBelow(ExportSheetFactsUseCase.DEFAULT_CHOICE))) }
             show(shown ?: last, loweredTo = if (lowered) shown else null, nothingPossible = shown == null)
         }
     }

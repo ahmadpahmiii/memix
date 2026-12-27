@@ -62,7 +62,7 @@
     <string name="export_fail_system_ios">Ekspor terhenti. Draftmu aman. Coba lagi.</string>
     <string name="export_open_settings">Buka pengaturan</string>
     <!-- High-quality tip (L-18). The switch names follow each app; check them in the app before launch. -->
-    <string name="quality_tip_title">Posting dengan kualitas penuh</string>
+    <string name="quality_tip_title">Posting dengan kualitas tinggi</string>
     <string name="quality_tip_instagram">Di Instagram, buka Pengaturan, lalu Kualitas media, dan aktifkan “Unggah dengan kualitas tertinggi”. Cukup sekali saja.</string>
     <string name="quality_tip_tiktok">Di layar posting TikTok, buka Opsi lainnya dan aktifkan “Izinkan unggahan berkualitas tinggi”.</string>
     <string name="quality_tip_open">Buka %1$s</string>

@@ -45,6 +45,8 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -76,6 +78,8 @@ import app.memix.core.designsystem.Text
  * [headerActions] sit between the title and Done and wrap under the title when the row doesn't fit (the Layers panel's
  * Move buttons); with [scrolls] false the content scrolls itself (a lazy list) instead of the panel.
  *
+ * [scope] is a quiet second line under the title that says what the panel changes ("All clips"); [spokenTitle] then says both to a screen reader.
+ *
  * [pinned] stays under the title while the content scrolls (the Audio effects panel's tabs, P3-09). Title row plus [pinned] take
  * at most `pinned-bar-max-fraction` of the panel: at a large font, where they would take more, [pinned] scrolls with the content
  * and only the title row stays.
@@ -91,6 +95,8 @@ fun ToolPanel(
     headerActions: (@Composable () -> Unit)? = null,
     scrolls: Boolean = true,
     pinned: (@Composable () -> Unit)? = null,
+    scope: String? = null,
+    spokenTitle: String = title,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reduceMotion = MemixTheme.reduceMotion
@@ -118,7 +124,7 @@ fun ToolPanel(
                 .pointerInput(Unit) {}
                 .background(MemixColors.surface)
                 .drawBehind { drawRect(MemixColors.hairline, Offset.Zero, Size(size.width, MemixStroke.strokeHairline.toPx())) }
-                .semantics { paneTitle = title }
+                .semantics { paneTitle = spokenTitle }
                 // Its region reaches the screen's bottom edge; the content stays above the navigation bar.
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
                 .onPreviewKeyEvent { event ->
@@ -143,7 +149,10 @@ fun ToolPanel(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(title, MemixTheme.type.title, titleModifier)
+                        if (scope == null) Text(title, MemixTheme.type.title, titleModifier) else Column(titleModifier.clearAndSetSemantics { heading(); contentDescription = spokenTitle }) {
+                            Text(title, MemixTheme.type.title)
+                            Text(scope, MemixTheme.type.caption, color = MemixColors.textSecondary)
+                        }
                         // The actions and Done wrap among themselves, right-aligned, when a long label (Spanish at 200%) leaves them too little room.
                         FlowRow(horizontalArrangement = Arrangement.End, itemVerticalAlignment = Alignment.CenterVertically) {
                             headerActions()

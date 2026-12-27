@@ -5,10 +5,11 @@ import androidx.compose.runtime.Stable
 import app.memix.core.domain.EditorTool
 import app.memix.core.domain.text.CaptionBlockSize
 import app.memix.core.domain.text.MeasureCaptionUseCase
+import app.memix.core.model.project.ImportedLook
+import app.memix.core.model.project.ImageAdjust
 import app.memix.core.model.ads.WatermarkAdState
 import app.memix.core.model.project.ArgbColor
 import app.memix.core.model.project.BoxSize
-import app.memix.core.domain.project.AdjustPart
 import app.memix.core.domain.project.EditPhotoTab
 import app.memix.core.model.project.CutOut
 import app.memix.core.model.project.ImageEdit
@@ -87,6 +88,8 @@ data class PhotoEditorUiState(
     val stickerSheet: StickerSheetUi? = null,
     /** Counts taps on Add from your files: the app opens the system file picker each time it changes (P4-12). */
     val stickerPickRequest: Int = 0,
+    /** The looks the user brought in (L-21), first on the Filters strip. */
+    val importedLooks: ImmutableList<ImportedLook> = persistentListOf(),
     /** How many WhatsApp packs exist, or null where packs can't be made (the sheet's packs row is not shown) or until it is read (P2-09). */
     val stickerPacksRow: Int? = null,
     /** Draw mode (spec P2-05): the Draw bar replaces the tool bar and a one-finger drag draws. Null when the mode is off. */
@@ -416,14 +419,9 @@ enum class PhotoEdit(val tool: EditorTool) {
     REMOVE_BG(EditorTool.REMOVE_BG),
     CLEAR_CUTOUT(EditorTool.CLEAR_CUTOUT),
     ADD_STICKER(EditorTool.ADD_STICKER),
-    // The Edit photo panel (P2-04b): each tap or release is one step; the six adjustments are all "Adjust".
+    // The Edit photo panel (P2-04b): each tap or release is one step; the color tools are all "Adjust".
     FILTER(EditorTool.FILTER),
-    ADJUST_BRIGHTNESS(EditorTool.ADJUST_BRIGHTNESS),
-    ADJUST_CONTRAST(EditorTool.ADJUST_CONTRAST),
-    ADJUST_SATURATION(EditorTool.ADJUST_SATURATION),
-    ADJUST_WARMTH(EditorTool.ADJUST_WARMTH),
-    ADJUST_SHARPEN(EditorTool.ADJUST_SHARPEN),
-    ADJUST_VIGNETTE(EditorTool.ADJUST_VIGNETTE),
+    ADJUST(EditorTool.ADJUST),
     DEEP_FRY(EditorTool.DEEP_FRY),
     EDIT_RESET(EditorTool.EDIT_PHOTO_RESET),
     TRANSFORM_TEXT(EditorTool.TRANSFORM_TEXT),
@@ -488,6 +486,7 @@ enum class PhotoExplanation {
     EXPORT_NO_SPACE,
     MAKE_VIDEO_FAILED,
     MAKE_VIDEO_NO_SPACE,
+    LOOK_NOT_READ,
 }
 
 /** A toast on the stage; a new [id] restarts its timer. [isSpokenOnly] when the save banner holds the slot. */
@@ -705,8 +704,14 @@ sealed interface PhotoEditorIntent {
     /** The Intensity slider's release, 0 to 1. */
     data class SetFilterIntensity(val intensity: Float) : PhotoEditorIntent
 
-    /** An Adjust slider's release. */
-    data class SetAdjust(val part: AdjustPart, val value: Float) : PhotoEditorIntent
+    /** A color tool's release, or Auto ([isAuto], L-19): the layer's whole new [adjust]. */
+    data class SetAdjust(val adjust: ImageAdjust, val isAuto: Boolean = false) : PhotoEditorIntent
+
+    /** The file picked for Add a look (L-21), or null when nothing was picked. */
+    data class LookFilePicked(val origin: MediaOrigin?) : PhotoEditorIntent
+
+    /** Remove this look: off the strip and off the layer; the drafts that use it keep it. */
+    data class LookRemoved(val id: String) : PhotoEditorIntent
 
     /** The Deep-fry slider's release, 0 to 1. */
     data class SetDeepFry(val amount: Float) : PhotoEditorIntent

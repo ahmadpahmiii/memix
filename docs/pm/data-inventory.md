@@ -232,7 +232,7 @@ Source: the merged release manifest (see top). Lines are `M:<line>`. Memix remov
 | `com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE` (M:91) | Firebase Analytics | Reads the Play install referrer | none |
 | `app.memix.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (M:97, signature) | AndroidX | Internal | none |
 
-**Not in the manifest:** `READ_MEDIA_*`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `CAMERA`, location, contacts, phone state, `QUERY_ALL_PACKAGES`. Photos and videos come from the system photo picker (Play services backport on Android 10, `ModuleDependencies` M:118-129), or `ACTION_OPEN_DOCUMENT` where it is missing, so the user's choice is the grant (`MediaPickerLauncher.android.kt:23,38-53`, `StickerFilePickerLauncher.android.kt:13`). Imported sounds use the document picker the same way. `minSdk 29`, `targetSdk 36` (M:8-9).
+**Not in the manifest:** `READ_MEDIA_*`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `CAMERA`, location, contacts, phone state, `QUERY_ALL_PACKAGES`. Photos and videos come from the system photo picker (Play services backport on Android 10, `ModuleDependencies` M:118-129), or `ACTION_OPEN_DOCUMENT` where it is missing, so the user's choice is the grant (`MediaPickerLauncher.android.kt:23,38-53`, `DocumentPickerLauncher.android.kt`). Imported sounds and color looks use the document picker the same way. `minSdk 29`, `targetSdk 36` (M:8-9).
 
 **Package visibility (`<queries>`, M:32-83):** the six share-target packages above, plus the SEND intents for `video/*` and `image/*`.
 
@@ -282,6 +282,7 @@ All of it lives in the app's private storage unless marked otherwise.
 | `ads.interstitialLastShownAtExport`, `export.finishedCount` | Ad counters: finished exports and the count at the last interstitial | `SettingsInterstitialHistory.kt:21`, `SettingsExportPreferences.kt:70` |
 | `export.lastResolution`, `export.lastFrameRate`, `export.notificationPermissionAsked`, `export.secondsPerMegapixelSecond.*`, `export.unfinished.projectId`, `export.unfinished.percent` | Last export choice, learned speed, unfinished export | `SettingsExportPreferences.kt:64-69` |
 | `photoExport.lastFormat/lastQuality/lastShortSide`, `photoExport.mbPerMegapixel.*` | Last photo export choice | `SettingsPhotoExportPreferences.kt:40-43` |
+| `looks.imported` | The names of the color looks the user brought in (`.cube` files; the tables are in `files/looks/`, 108 KB each, backed up) | `SettingsImportedLooks.kt` |
 | `videoMeme.noteShown`, `voiceover.microphoneDenied` | One-time note and microphone-denied flags | `SettingsVideoMemeNotePreferences.kt:19`, `SettingsVoiceoverPreferences.kt:19` |
 
 **The watermark reward is memory only.** One rewarded ad earns one watermark-free export; it is never saved in a draft or in settings and is lost when the process dies (`WatermarkReward.kt:7-9`).

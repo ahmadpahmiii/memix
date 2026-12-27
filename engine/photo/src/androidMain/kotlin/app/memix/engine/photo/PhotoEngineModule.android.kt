@@ -12,7 +12,7 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
 actual val photoEngineModule = module {
-    single<ImageToolRenderer> { AndroidImageToolRenderer(Dispatchers.Default, logger = get()) }
+    single<ImageToolRenderer> { AndroidImageToolRenderer(Dispatchers.Default, files = get(), logger = get()) }
     single<SceneImageSource> { AndroidSceneImageSource(androidContext().filesDir, Dispatchers.IO, logger = get()) }
     // One scene renderer for the export and the debug render hook, so the file equals the hook's PNG (P2-08).
     single {

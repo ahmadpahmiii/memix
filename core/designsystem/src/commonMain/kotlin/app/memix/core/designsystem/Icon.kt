@@ -33,6 +33,7 @@ import memix.core.designsystem.generated.resources.ic_cutout
 import memix.core.designsystem.generated.resources.ic_sticker
 import memix.core.designsystem.generated.resources.ic_crop
 import memix.core.designsystem.generated.resources.ic_draw
+import memix.core.designsystem.generated.resources.ic_compare
 import memix.core.designsystem.generated.resources.ic_create
 import memix.core.designsystem.generated.resources.ic_delete
 import memix.core.designsystem.generated.resources.ic_detach_audio
@@ -116,6 +117,7 @@ object MemixIcons {
     val Beats = Res.drawable.ic_beats
     val GreenScreen = Res.drawable.ic_green_screen
     val Mask = Res.drawable.ic_mask
+    val Compare = Res.drawable.ic_compare
     val Eyedropper = Res.drawable.ic_eyedropper
     val Easing = Res.drawable.ic_easing
     val Blur = Res.drawable.ic_blur

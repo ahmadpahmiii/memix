@@ -119,6 +119,8 @@ import app.memix.feature.photoeditor.PhotoEditorViewModel
 import app.memix.feature.stickerpack.StickerPackIntent
 import app.memix.feature.stickerpack.StickerPackScreen
 import app.memix.feature.stickerpack.StickerPackViewModel
+import app.memix.platform.services.DocumentKind
+import app.memix.platform.services.rememberDocumentPickerLauncher
 import app.memix.platform.services.rememberWhatsAppPackLauncher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -762,6 +764,7 @@ private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, st
     KeepScreenOnWhileWorking(state.isPlaying)
     EditorMediaPickers(state.mediaPicker, viewModel::onIntent)
     StickerFilePicker(state.stickerPickRequest, viewModel::onIntent)
+    val lookPicker = rememberDocumentPickerLauncher(DocumentKind.LOOK) { viewModel.onIntent(VideoEditorIntent.LookFilePicked(it)) }
     val currentOnClose by rememberUpdatedState(onClose)
     val currentOnCouldntOpen by rememberUpdatedState(onCouldntOpen)
     LaunchedEffect(state.isClosing) {
@@ -796,6 +799,7 @@ private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, st
         imageTools = imageTools,
         captions = sceneCaptions,
         microphone = microphone,
+        onAddLook = { lookPicker.launch() },
         soundPicker = { visible, title, onDismiss, onPick, onUnplayable, zoomOn, onToggleZoom ->
             EditorSoundPicker(soundPicker, visible, title, mySoundPickers, onDismiss, onPick, onUnplayable, zoomOn, onToggleZoom) {
                 if (!freeUpSpace.launch(SOUND_SPACE_REQUEST_BYTES)) soundPicker.onIntent(SoundsIntent.FreeUpSpaceUnavailable)
@@ -885,6 +889,7 @@ private fun PhotoEditorDestination(
     LockPortraitOnPhones()
     PhotoEditorPicker(state.pickRequest, viewModel::onIntent)
     PhotoStickerFilePicker(state.stickerPickRequest, viewModel::onIntent)
+    val lookPicker = rememberDocumentPickerLauncher(DocumentKind.LOOK) { viewModel.onIntent(PhotoEditorIntent.LookFilePicked(it)) }
     val currentOnClose by rememberUpdatedState(onClose)
     val currentOnCouldntOpen by rememberUpdatedState(onCouldntOpen)
     LaunchedEffect(state.isClosing) {
@@ -927,6 +932,7 @@ private fun PhotoEditorDestination(
         imageSource = imageSource,
         imageTools = imageTools,
         captions = captions,
+        onAddLook = { lookPicker.launch() },
         // When no storage screen opens, the editor hides the button (spec P1-04 → Saving).
         onFreeUpSpace = { requestedBytes ->
             if (!freeUpSpace.launch(requestedBytes)) viewModel.onIntent(PhotoEditorIntent.FreeUpSpaceUnavailable)

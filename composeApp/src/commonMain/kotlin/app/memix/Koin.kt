@@ -5,6 +5,7 @@ import app.memix.core.data.template.DebugTemplateFixtures
 import app.memix.core.data.template.TemplateAssetRules
 import app.memix.core.data.template.TemplateFixtures
 import app.memix.core.designsystem.readCaptionFontFile
+import app.memix.core.domain.image.ManageLooksUseCase
 import app.memix.core.domain.RefreshAppConfigUseCase
 import app.memix.core.domain.catalog.CheckRemovedSoundsUseCase
 import app.memix.core.domain.ads.ExportInterstitial
@@ -367,6 +368,7 @@ private val appModule = module {
     factoryOf(::ListShareOptionsUseCase)
     factoryOf(::ShareToTargetUseCase)
     factoryOf(::ShowQualityTipUseCase)
+    factory { ManageLooksUseCase(get(), get(), Dispatchers.Default) }
     factoryOf(::SaveToGalleryUseCase)
     factoryOf(::EditorExport)
     // Video background removal (P4-13): the use case and the analytics, handed to the editor together.
@@ -425,6 +427,7 @@ private val appModule = module {
             removeBackground = get(),
             analytics = get(),
             saveSticker = get(),
+            manageLooks = get(),
             stickerUseCases = get(),
             getStickerPacksRow = get(),
             exportPhoto = get(),
@@ -440,6 +443,7 @@ private val appModule = module {
             startEditSession = get(),
             startPreview = get(),
             startThumbnails = get(),
+            manageLooks = get(),
             readWaveform = get(),
             readFreezePicture = get(),
             readClipFrame = get(),

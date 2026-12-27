@@ -120,6 +120,7 @@ import memix.feature.photo_editor.generated.resources.edit_add_sticker
 import memix.feature.photo_editor.generated.resources.a11y_sticker_added
 import memix.core.ui.generated.resources.edit_deep_fry
 import memix.core.ui.generated.resources.edit_filter
+import memix.core.ui.generated.resources.look_not_read
 import memix.core.ui.generated.resources.edit_photo_reset
 import memix.feature.photo_editor.generated.resources.tool_edit_photo
 import memix.core.ui.generated.resources.tool_crop
@@ -237,6 +238,7 @@ fun PhotoEditorScreen(
     imageTools: ImageToolRenderer,
     captions: SceneCaptions,
     onFreeUpSpace: (requestedBytes: Long) -> Unit,
+    onAddLook: () -> Unit,
     modifier: Modifier = Modifier,
     /** The Edit photo panel's tab when it opens: Filters, always, outside the render harness (spec P2-04: the open tab isn't kept). */
     editPhotoTab: EditPhotoTab = EditPhotoTab.FILTERS,
@@ -309,7 +311,7 @@ fun PhotoEditorScreen(
             }
         }
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { if (it.height > 0) panelHeightPx = it.height }) {
-            PhotoPanels(state, live, thumbnails, filterThumbnails, panelMaxHeight, onIntent, editPhotoTab = editPhotoTab)
+            PhotoPanels(state, live, thumbnails, filterThumbnails, panelMaxHeight, onAddLook, onIntent, editPhotoTab = editPhotoTab)
             LayersPanel(state, live, thumbnails, bitmaps, panelMaxHeight, onIntent)
         }
         state.photoImport?.let { importUi ->
@@ -721,9 +723,7 @@ private fun editName(edit: PhotoEdit): String = stringResource(
         PhotoEdit.ADD_STICKER -> Res.string.edit_add_sticker
         PhotoEdit.CLEAR_CUTOUT -> Res.string.edit_remove_cutout
         PhotoEdit.FILTER -> UiRes.string.edit_filter
-        PhotoEdit.ADJUST_BRIGHTNESS, PhotoEdit.ADJUST_CONTRAST, PhotoEdit.ADJUST_SATURATION, PhotoEdit.ADJUST_WARMTH,
-        PhotoEdit.ADJUST_SHARPEN, PhotoEdit.ADJUST_VIGNETTE,
-        -> UiRes.string.edit_adjust
+        PhotoEdit.ADJUST -> UiRes.string.edit_adjust
         PhotoEdit.DEEP_FRY -> UiRes.string.edit_deep_fry
         PhotoEdit.EDIT_RESET -> UiRes.string.edit_photo_reset
         PhotoEdit.FORMAT_PLAIN, PhotoEdit.FORMAT_CLASSIC, PhotoEdit.FORMAT_CAPTION_BAR, PhotoEdit.FORMAT_PANELS,
@@ -771,6 +771,7 @@ private fun explanationText(explanation: PhotoExplanation): String = stringResou
         PhotoExplanation.EXPORT_NO_SPACE -> Res.string.explain_photo_export_no_space
         PhotoExplanation.MAKE_VIDEO_FAILED -> Res.string.make_video_fail
         PhotoExplanation.MAKE_VIDEO_NO_SPACE -> Res.string.make_video_fail_space
+        PhotoExplanation.LOOK_NOT_READ -> UiRes.string.look_not_read
     },
 )
 

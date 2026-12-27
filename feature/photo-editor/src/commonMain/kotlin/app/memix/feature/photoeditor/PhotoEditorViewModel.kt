@@ -1,6 +1,7 @@
 package app.memix.feature.photoeditor
 
 import androidx.lifecycle.viewModelScope
+import app.memix.core.domain.image.ManageLooksUseCase
 import app.memix.core.domain.AppError
 import app.memix.core.domain.EditorTool
 import app.memix.core.model.project.FilterRef
@@ -14,13 +15,11 @@ import app.memix.core.model.project.CensorCatalog
 import app.memix.core.model.project.CensorMode
 import app.memix.core.model.project.CensorShape
 import app.memix.core.domain.project.addStroke
-import app.memix.core.domain.project.with
 import app.memix.core.model.project.DrawCatalog
 import app.memix.core.model.project.StrokeMode
 import app.memix.core.domain.project.resetTab
 import app.memix.core.domain.project.changedColorTools
 import app.memix.core.domain.project.EditPhotoTab
-import app.memix.core.domain.project.AdjustPart
 import app.memix.core.domain.project.changedGeometryTools
 import app.memix.core.domain.project.imageEditOf
 import app.memix.core.domain.project.setImageEdit
@@ -191,6 +190,7 @@ class PhotoEditorViewModel(
     private val removeBackground: RemoveBackgroundUseCase,
     private val analytics: Analytics,
     private val saveSticker: SaveStickerUseCase,
+    private val manageLooks: ManageLooksUseCase,
     stickerUseCases: StickerSheetUseCases,
     private val getStickerPacksRow: GetStickerPacksRowUseCase,
     exportPhoto: ExportPhotoUseCase,
@@ -281,6 +281,7 @@ class PhotoEditorViewModel(
     )
 
     init {
+        viewModelScope.launch { manageLooks.observe().collect { saved -> updateState { it.copy(importedLooks = saved.toImmutableList()) } } }
         export.follow()
         addCloseable(AutoCloseable { export.release() })
         updateState { it.copy(photoImport = ProjectImportUi(pick.state), captionMeasure = PhotoCaptionMeasure(measureCaption)) }
@@ -329,7 +330,9 @@ class PhotoEditorViewModel(
             is PhotoEditorIntent.OpenEditPhoto -> openEditPhoto(intent.layerId)
             is PhotoEditorIntent.SetFilter -> restyleImage(PhotoEdit.FILTER, filter = intent.id ?: NO_FILTER) { it.copy(filter = intent.id?.let { id -> FilterRef(id) }) }
             is PhotoEditorIntent.SetFilterIntensity -> restyleImage(PhotoEdit.FILTER, filter = null) { edit -> edit.filter?.let { edit.copy(filter = it.copy(intensity = intent.intensity.coerceIn(0f, 1f))) } ?: edit }
-            is PhotoEditorIntent.SetAdjust -> restyleImage(intent.part.photoEdit()) { it.copy(adjust = it.adjust.with(intent.part, intent.value)) }
+            is PhotoEditorIntent.SetAdjust -> restyleImage(PhotoEdit.ADJUST, isAuto = intent.isAuto) { it.copy(adjust = intent.adjust) }
+            is PhotoEditorIntent.LookFilePicked -> importLook(intent.origin)
+            is PhotoEditorIntent.LookRemoved -> removeLook(intent.id)
             is PhotoEditorIntent.SetDeepFry -> restyleImage(PhotoEdit.DEEP_FRY) { it.copy(deepFry = intent.amount.coerceIn(0f, 1f)) }
             is PhotoEditorIntent.ResetEditTab -> resetEditTab(intent.tab)
             PhotoEditorIntent.CropClosed -> updateState { it.copy(cropLayerId = null) }
@@ -1224,24 +1227,30 @@ class PhotoEditorViewModel(
         updateState { it.copy(panel = PhotoPanel.EDIT_PHOTO, canvasPanel = null) }
     }
 
-    private fun AdjustPart.photoEdit(): PhotoEdit = when (this) {
-        AdjustPart.BRIGHTNESS -> PhotoEdit.ADJUST_BRIGHTNESS
-        AdjustPart.CONTRAST -> PhotoEdit.ADJUST_CONTRAST
-        AdjustPart.SATURATION -> PhotoEdit.ADJUST_SATURATION
-        AdjustPart.WARMTH -> PhotoEdit.ADJUST_WARMTH
-        AdjustPart.SHARPEN -> PhotoEdit.ADJUST_SHARPEN
-        AdjustPart.VIGNETTE -> PhotoEdit.ADJUST_VIGNETTE
-    }
-
     // A filter tap, a slider release, a Deep-fry release: one step on the selected image layer, or nothing when it changed nothing.
-    private fun restyleImage(edit: PhotoEdit, filter: String? = null, change: (ImageEdit) -> ImageEdit) {
+    private fun restyleImage(edit: PhotoEdit, filter: String? = null, isAuto: Boolean = false, change: (ImageEdit) -> ImageEdit) {
         val layer = state.value.selectedLayer?.takeIf { it.kind == LayerKind.IMAGE } ?: return
         if (layer.locked) return explain(PhotoExplanation.LAYER_LOCKED)
         val before = currentProject()?.imageEditOf(layer.id) ?: ImageEdit.NONE
         val after = change(before)
         if (after == before) return
         val logged = filterParam(before, after, filter)
-        editLayer(edit, filter = logged) { it.setImageEdit(layer.id, after) }
+        val tools = if (isAuto) listOf(EditorTool.ADJUST_AUTO) else changedColorTools(before, after)
+        editLayer(edit, filter = logged, loggedAs = tools) { it.setImageEdit(layer.id, after) }
+    }
+
+    // Add a look (L-21): the picked `.cube` file goes on the strip and on the layer at once; a file that isn't one is explained.
+    private fun importLook(origin: MediaOrigin?) {
+        if (origin == null) return
+        viewModelScope.launch {
+            val look = manageLooks.import(origin) ?: return@launch explain(PhotoExplanation.LOOK_NOT_READ)
+            onIntent(PhotoEditorIntent.SetFilter(look.id))
+        }
+    }
+
+    private fun removeLook(id: String) {
+        onIntent(PhotoEditorIntent.SetFilter(null))
+        viewModelScope.launch { manageLooks.remove(id) }
     }
 
     // `filter` carries the filter id (`none` when removed); an intensity release names the filter that stays.

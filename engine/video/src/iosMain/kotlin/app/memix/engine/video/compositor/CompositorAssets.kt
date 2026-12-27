@@ -1,6 +1,7 @@
 package app.memix.engine.video.compositor
 
 import app.memix.core.domain.Logger
+import app.memix.core.domain.media.MediaFiles
 import app.memix.core.domain.text.CaptionFontSource
 import app.memix.core.model.project.ClipLook
 import app.memix.engine.video.CompositionPlan
@@ -11,9 +12,9 @@ import app.memix.engine.video.VisualClip
  * What the compositor reads that needs a suspending read to get: the caption fonts, the filters' tables, and where the cut of a removed background comes from. One
  * per app (the Koin graph makes it), shared by every preview and export; loaded before a composition is built ([prepare]), so no frame waits for a file.
  */
-internal class CompositorAssets(fonts: CaptionFontSource, logger: Logger, val cutOuts: CutOutMaskSource = NoCutOutMasks) {
+internal class CompositorAssets(fonts: CaptionFontSource, files: MediaFiles, logger: Logger, val cutOuts: CutOutMaskSource = NoCutOutMasks) {
     val typefaces = CaptionTypefaces(fonts, logger)
-    val luts = LutLibrary(logger)
+    val luts = LutLibrary(files, logger)
 
     /** Loads what [plan]'s frames draw with: the caption fonts when it has captions, the tables of the filters its clips use. Off the main thread. */
     suspend fun prepare(plan: CompositionPlan) {

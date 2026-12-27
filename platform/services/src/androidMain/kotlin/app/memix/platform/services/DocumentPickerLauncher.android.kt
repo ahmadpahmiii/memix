@@ -11,10 +11,10 @@ import app.memix.core.model.project.MediaOrigin
 
 /*
  * ACTION_OPEN_DOCUMENT needs no permission: the user's choice is the grant, and it lasts while the app runs, which is as long as
- * the import needs it (the file is copied into the app's own folder at once). Nothing is asked to be kept.
+ * the import needs it (the file is copied or converted into the app's own folder at once). Nothing is asked to be kept.
  */
 @Composable
-actual fun rememberStickerFilePickerLauncher(onPicked: (MediaOrigin?) -> Unit): StickerFilePickerLauncher {
+actual fun rememberDocumentPickerLauncher(kind: DocumentKind, onPicked: (MediaOrigin?) -> Unit): DocumentPickerLauncher {
     // Saved with the activity, so a tap while the picker is still opening is ignored even across a rotation.
     val awaitingResult = rememberSaveable { mutableStateOf(false) }
     // The launcher re-registers whenever the contract instance changes, so it must stay the same object.
@@ -24,11 +24,11 @@ actual fun rememberStickerFilePickerLauncher(onPicked: (MediaOrigin?) -> Unit): 
         onPicked(uri?.let { MediaOrigin.GalleryUri(it.toString()) })
     }
     return remember(activityLauncher) {
-        object : StickerFilePickerLauncher {
+        object : DocumentPickerLauncher {
             override fun launch(): Boolean {
                 if (awaitingResult.value) return true
                 return try {
-                    activityLauncher.launch(STICKER_TYPES)
+                    activityLauncher.launch(kind.mimeTypes)
                     awaitingResult.value = true
                     true
                 } catch (e: ActivityNotFoundException) {
@@ -39,4 +39,9 @@ actual fun rememberStickerFilePickerLauncher(onPicked: (MediaOrigin?) -> Unit): 
     }
 }
 
-private val STICKER_TYPES = arrayOf("image/gif", "image/webp", "image/png")
+private val DocumentKind.mimeTypes: Array<String>
+    get() = when (this) {
+        DocumentKind.AUDIO -> arrayOf("audio/*")
+        DocumentKind.STICKER -> arrayOf("image/gif", "image/webp", "image/png")
+        DocumentKind.LOOK -> arrayOf("*/*")
+    }

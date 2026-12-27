@@ -220,8 +220,8 @@ internal class FrameRenderer(
         val onOwnPicture = key != null || !look.isNeutral || cutOut != null
         // A clip with a cut, a key or a look is worked on its own picture, after the crop and turns and before Fit or Fill (Android's order); one without goes
         // from the file's picture to the frame in one step.
-        // An export (no live edits) enlarges a small clip sharply (L-18), as Android does; one with a cut, a key or a mask keeps the plain stretch.
-        val enlarges = live == null && min(placed.scaleX, placed.scaleY) >= ENLARGING_FROM && key == null && cutOut == null && clip.mask == null
+        // An export (no live edits) enlarges a small clip sharply (L-18), as Android does; one that moves, or has a cut, a key or a mask, keeps the plain stretch.
+        val enlarges = live == null && min(placed.scaleX, placed.scaleY) >= ENLARGING_FROM && key == null && cutOut == null && clip.mask == null && !clip.isFramed
         val placedPicture = if (onOwnPicture || enlarges) {
             val own = ownPicture(clip, source, size, upright, standing, shaped, key, look, offsetUs)
             if (enlarges) own.enlargedInto(placed) else own.transformed(placed.map, shaped.height)

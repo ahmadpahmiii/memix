@@ -69,9 +69,9 @@ object VideoLookMath {
 
     /**
      * Pass 1 for one pixel: [argb] with the look's adjustments and filter, 8 bits again. [lut] is the filter's table (null leaves a filter
-     * out). The shader's fragment function, line by line.
+     * out), [gradeTable] the color grade's ([ColorGradeMath.tableOf]). The shader's fragment function, line by line.
      */
-    fun pointwise(argb: Int, look: ClipLook, lut: Lut?, scratch: FloatArray = FloatArray(PIXEL_SCRATCH)): Int {
+    fun pointwise(argb: Int, look: ClipLook, lut: Lut?, gradeTable: Lut?, scratch: FloatArray = FloatArray(PIXEL_SCRATCH)): Int {
         val adjust = look.adjust
         var r = ((argb shr 16) and 0xFF) / 255f
         var g = ((argb shr 8) and 0xFF) / 255f
@@ -99,6 +99,12 @@ object VideoLookMath {
             r = clamp(r * (1f + ImagePipelineRules.WARMTH_SPAN * adjust.warmth))
             b = clamp(b * (1f - ImagePipelineRules.WARMTH_SPAN * adjust.warmth))
         }
+        if (gradeTable != null) {
+            gradeTable.sample(r, g, b, scratch)
+            r = scratch[0]
+            g = scratch[1]
+            b = scratch[2]
+        }
         val filter = look.filter
         if (filter != null && lut != null && filter.intensity > 0f) {
             lut.sample(r, g, b, scratch)
@@ -117,7 +123,8 @@ object VideoLookMath {
     fun process(pixels: IntArray, width: Int, height: Int, look: ClipLook, lut: Lut?) {
         if (look.isNeutral || width <= 0 || height <= 0) return
         val scratch = FloatArray(PIXEL_SCRATCH)
-        for (i in pixels.indices) pixels[i] = pointwise(pixels[i], look, lut, scratch)
+        val gradeTable = ColorGradeMath.tableOf(look.adjust.grade)
+        for (i in pixels.indices) pixels[i] = pointwise(pixels[i], look, lut, gradeTable, scratch)
         val sharpenAmount = look.adjust.sharpen * ImagePipelineRules.SHARPEN_AMOUNT
         val vignette = look.adjust.vignette
         if (sharpenAmount <= 0f && vignette <= 0f) return

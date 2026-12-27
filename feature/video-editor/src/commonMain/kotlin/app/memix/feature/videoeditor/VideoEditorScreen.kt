@@ -246,6 +246,7 @@ import memix.core.ui.generated.resources.edit_add_text
 import memix.core.ui.generated.resources.edit_adjust
 import memix.core.ui.generated.resources.edit_canvas_background
 import memix.core.ui.generated.resources.edit_filter
+import memix.core.ui.generated.resources.look_not_read
 import memix.core.ui.generated.resources.edit_photo_reset
 import memix.feature.video_editor.generated.resources.edit_canvas_fill
 import memix.feature.video_editor.generated.resources.a11y_crop_applied
@@ -458,6 +459,7 @@ fun VideoEditorScreen(
     soundPicker: SoundPickerSlot,
     microphone: MicrophoneHooks,
     onFreeUpSpace: (requestedBytes: Long) -> Unit,
+    onAddLook: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // System back closes the editor through the app's own navigation, which saves on the way out. The editor takes
@@ -561,7 +563,7 @@ fun VideoEditorScreen(
                     GreenScreenPanel(state.greenScreen, onIntent, Modifier.fillMaxSize())
                     CutOutPanel(state.cutOutPanel, onIntent, Modifier.fillMaxSize())
                     MaskPanel(state.maskPanel, onIntent, Modifier.fillMaxSize())
-                    LookPanel(state.lookPanel, lookTiles, onIntent, Modifier.fillMaxSize())
+                    LookPanel(state.lookPanel, state.importedLooks, lookTiles, onAddLook, onIntent, Modifier.fillMaxSize())
                     EffectPanel(state.effectPanel, onIntent, Modifier.fillMaxSize())
                     TransitionPanel(state.transitionPanel, transitionTiles, onIntent, Modifier.fillMaxSize())
                     SpeedPanel(state.speedPanel, onIntent, Modifier.fillMaxSize())
@@ -1340,7 +1342,7 @@ private fun ToastTimer(toast: EditorToast, onTimedOut: (id: Long) -> Unit) {
             -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.RatioStepped, ToastMessage.ExportStopped, ToastMessage.BackgroundImageSet, ToastMessage.BackgroundImageRemoved -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.TransitionSettled -> TRANSITION_TOAST_MILLIS
-            is ToastMessage.ExportFrameRateLowered, is ToastMessage.ExportResolutionLowered, is ToastMessage.ExportCantDo,
+            ToastMessage.LookNotRead, is ToastMessage.ExportFrameRateLowered, is ToastMessage.ExportResolutionLowered, is ToastMessage.ExportCantDo,
             is ToastMessage.ExportShapeCantDo,
             -> EXPLANATION_TOAST_MILLIS
             // An unexpected move, so it stays as long as an explanation.
@@ -1427,6 +1429,7 @@ private fun toastText(message: ToastMessage): String = when (message) {
     ToastMessage.SoundMovedLane -> stringResource(Res.string.fx_moved_lane_toast)
     ToastMessage.SpeedMovedLane -> stringResource(Res.string.speed_moved_lane_toast)
     ToastMessage.NothingToReset -> stringResource(Res.string.fx_nothing_to_reset)
+    ToastMessage.LookNotRead -> stringResource(UiRes.string.look_not_read)
     ToastMessage.CropApplied -> stringResource(Res.string.a11y_crop_applied)
     ToastMessage.AudioEffectsReset -> stringResource(Res.string.a11y_audio_effects_reset)
     is ToastMessage.BackgroundMissing -> stringResource(UiRes.string.canvas_image_missing_toast, message.ratioLabel)
@@ -1503,7 +1506,7 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.MASK, VideoEdit.MASK_ADJUST -> Res.string.tool_mask
         VideoEdit.FILTER -> UiRes.string.edit_filter
         VideoEdit.FILTER_ALL -> Res.string.edit_filter_all
-        VideoEdit.ADJUST_BRIGHTNESS, VideoEdit.ADJUST_CONTRAST, VideoEdit.ADJUST_SATURATION, VideoEdit.ADJUST_WARMTH, VideoEdit.ADJUST_SHARPEN, VideoEdit.ADJUST_VIGNETTE -> UiRes.string.edit_adjust
+        VideoEdit.ADJUST -> UiRes.string.edit_adjust
         VideoEdit.RESET_LOOK -> UiRes.string.edit_photo_reset
         VideoEdit.MASK_POSITION -> Res.string.edit_mask_position
         VideoEdit.EFFECT_ADD -> Res.string.edit_effect_add

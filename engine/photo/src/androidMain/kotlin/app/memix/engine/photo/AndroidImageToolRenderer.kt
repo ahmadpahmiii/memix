@@ -7,6 +7,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import app.memix.core.domain.Logger
 import app.memix.core.domain.image.ImagePipeline
 import app.memix.core.domain.image.Lut
+import app.memix.core.domain.image.importedLookPath
+import app.memix.core.domain.media.MediaFiles
 import app.memix.core.model.project.ImageEdit
 import app.memix.core.ui.scene.ImageToolRenderer
 import java.util.concurrent.ConcurrentHashMap
@@ -24,6 +26,8 @@ import memix.core.ui.generated.resources.Res
  */
 internal class AndroidImageToolRenderer(
     private val cpuDispatcher: CoroutineDispatcher,
+    /** The app files, for the looks the user imported (L-21). */
+    private val files: MediaFiles,
     private val logger: Logger,
 ) : ImageToolRenderer {
     private val luts = ConcurrentHashMap<String, Lut>()
@@ -76,7 +80,7 @@ internal class AndroidImageToolRenderer(
     private suspend fun lutOf(filterId: String): Lut? {
         luts[filterId]?.let { return it }
         return try {
-            Lut(Res.readBytes("files/filters/$filterId.lut")).also { luts[filterId] = it }
+            Lut(importedLookPath(filterId)?.let { files.read(it) } ?: Res.readBytes("files/filters/$filterId.lut")).also { luts[filterId] = it }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

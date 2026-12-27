@@ -1,5 +1,7 @@
 # Image tools: crop, rotate, flip, straighten, adjustments, 20 filters, deep-fry · P2-04
 
+**Changed 27 Dec 2026 by `L-19-color.md`:** the Adjust tab is one slider with a row of tools, and there are three more tabs (Color mix, Curve, Wheels).
+
 Fifth spec for the photo editor. It reuses, and does not repeat:
 - `P2-01-photo-editor-shell.md`: the stage, layers and their gestures, the selected-layer bar, the Layers panel and rows, lock and hide, `drawPhotoScene` and the render hook, the "size at scale 1" rule.
 - `P2-02-meme-formats.md`: the picture area and "as placed" (a crop changes a picture's shape, below); Panels' cells (not touched here).

@@ -5,7 +5,7 @@ package app.memix.core.domain.image
  * format in core/ui/lut-tools/README.md): [bytes] holds R, G, B per lattice point, red varying fastest, then green, then blue.
  * Sampled trilinearly, so a color between lattice points mixes its 8 neighbours. Pure and thread-safe.
  */
-class Lut(private val bytes: ByteArray) {
+class Lut(internal val bytes: ByteArray) {
     init {
         require(bytes.size == SIZE * SIZE * SIZE * CHANNELS) { "A filter LUT is ${SIZE * SIZE * SIZE * CHANNELS} bytes, not ${bytes.size}" }
     }
