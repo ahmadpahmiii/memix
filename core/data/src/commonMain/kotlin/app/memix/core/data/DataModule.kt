@@ -1,6 +1,7 @@
 package app.memix.core.data
 
 import app.memix.core.data.catalog.SqlDelightSoundCatalogRepository
+import app.memix.core.data.community.KtorCommunitySounds
 import app.memix.core.data.credits.SqlDelightCreditsRepository
 import app.memix.core.data.credits.SupabaseCreditsRemote
 import app.memix.core.data.catalog.SqlDelightSoundCollectionsRepository
@@ -16,6 +17,7 @@ import app.memix.core.data.mysound.SqlDelightMySounds
 import app.memix.core.data.report.SqlDelightSoundReports
 import app.memix.core.data.report.SupabaseSoundReportRemote
 import app.memix.core.data.settings.SettingsExportPreferences
+import app.memix.core.data.settings.SettingsImportedLooks
 import app.memix.core.data.settings.SettingsInterstitialHistory
 import app.memix.core.data.sound.FileSoundDownloads
 import app.memix.core.data.template.FileTemplateAssets
@@ -28,12 +30,15 @@ import app.memix.core.data.template.TemplateFixtures
 import app.memix.core.data.sound.KtorSoundFileSource
 import app.memix.core.data.stickerpack.FileStickerPackRepository
 import app.memix.core.data.settings.SettingsPhotoExportPreferences
+import app.memix.core.data.settings.SettingsQualityTipPreferences
 import app.memix.core.data.settings.SettingsRegionPreferences
 import app.memix.core.data.settings.SettingsUsageStatistics
 import app.memix.core.data.settings.SettingsVideoMemeNotePreferences
 import app.memix.core.data.settings.SettingsVoiceoverPreferences
+import app.memix.core.domain.image.ImportedLooks
 import app.memix.core.domain.AppConfig
 import app.memix.core.domain.catalog.SoundCatalogRepository
+import app.memix.core.domain.community.CommunitySounds
 import app.memix.core.domain.credits.CreditsRepository
 import app.memix.core.domain.mysound.MySoundsRepository
 import app.memix.core.domain.ads.InterstitialHistory
@@ -49,6 +54,7 @@ import app.memix.core.domain.sound.SoundReports
 import app.memix.core.domain.stickerpack.StickerPackRepository
 import app.memix.core.domain.template.TemplateAssets
 import app.memix.core.domain.template.TemplateRepository
+import app.memix.core.domain.share.QualityTipPreferences
 import app.memix.core.domain.video.ExportPreferences
 import app.memix.core.model.project.Project
 import kotlinx.coroutines.Dispatchers
@@ -65,6 +71,8 @@ const val MEMIX_DATABASE_FILE = "memix.db"
  */
 val dataModule = module {
     single<ExportPreferences> { SettingsExportPreferences(get(), Dispatchers.IO) }
+    single<QualityTipPreferences> { SettingsQualityTipPreferences(get(), Dispatchers.IO) }
+    single<ImportedLooks> { SettingsImportedLooks(get(), Dispatchers.IO) }
     single<InterstitialHistory> { SettingsInterstitialHistory(get(), Dispatchers.IO) }
     single<PhotoExportPreferences> { SettingsPhotoExportPreferences(get(), Dispatchers.IO) }
     single<VideoMemeNotePreferences> { SettingsVideoMemeNotePreferences(get(), Dispatchers.IO) }
@@ -145,6 +153,11 @@ val dataModule = module {
             ioDispatcher = Dispatchers.IO,
             logger = get(),
         )
+    }
+    // Sounds people share with everyone (L-22), sent to the owner's inbox.
+    single<CommunitySounds> {
+        val appConfig = get<AppConfig>()
+        KtorCommunitySounds(lazy { SupabaseConfig(appConfig.supabaseUrl, appConfig.supabasePublishableKey) }, logger = get())
     }
     single<SoundCollectionsRepository> {
         SqlDelightSoundCollectionsRepository(database = lazy { get<MemixDatabase>() }, clock = get(), ioDispatcher = Dispatchers.IO, logger = get())

@@ -61,4 +61,9 @@
     <string name="export_leave_ok_ios">Mantenha o Memix aberto durante a exportação. Se você sair, ela pausa até você voltar.</string>
     <string name="export_fail_system_ios">A exportação foi interrompida. Seu rascunho está seguro. Tente de novo.</string>
     <string name="export_open_settings">Abrir Ajustes</string>
+    <!-- High-quality tip (L-18). The switch names follow each app; check them in the app before launch. -->
+    <string name="quality_tip_title">Poste em alta qualidade</string>
+    <string name="quality_tip_instagram">No Instagram, abra Configurações, depois Qualidade de mídia, e ative “Carregar na qualidade mais alta”. Você só faz isso uma vez.</string>
+    <string name="quality_tip_tiktok">Na tela de postar do TikTok, abra Mais opções e ative “Permitir uploads em alta qualidade”.</string>
+    <string name="quality_tip_open">Abrir %1$s</string>
 </resources>

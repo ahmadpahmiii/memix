@@ -10,6 +10,7 @@ import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import app.memix.core.domain.Logger
 import app.memix.core.domain.Outcome
+import app.memix.core.domain.media.MediaFiles
 import app.memix.core.domain.sound.SoundPlayer
 import app.memix.core.domain.video.AudioPeaks
 import app.memix.core.domain.video.EXPORT_AUDIO_BITRATE_BPS
@@ -50,6 +51,8 @@ internal class Media3VideoEngine(
     private val ioDispatcher: CoroutineDispatcher,
     /** Draws the captions of every preview and export. */
     private val captionRenderer: AndroidCaptionRenderer,
+    /** The app files, for the looks the user imported (L-21). */
+    files: MediaFiles,
     /** Builds with hand checks: previews log where each sound is heard ([SoundOnsetLog]). */
     private val measureSoundOnsets: Boolean = false,
 ) : VideoEngine {
@@ -59,7 +62,7 @@ internal class Media3VideoEngine(
     private val reversedClips = ReversedClips(ReversedCopies(File(context.cacheDir, "reversed"), ioDispatcher, ReverseCopyMaker(context, transformerExport, logger), logger), heldFrameFiles)
     private val peaksReader = AudioPeaksReader(context.filesDir, context.cacheDir, ioDispatcher, logger)
     private val decoderBudget = VideoDecoderBudget(logger)
-    private val lutTables = LutTables(logger)
+    private val lutTables = LutTables(files, logger)
     private val capabilityScanner = ExportCapabilityScanner(ioDispatcher, GalleryVideoFile.WRITES_STRAIGHT_TO_GALLERY)
 
     override fun createPreview(project: Project): PreviewSession =

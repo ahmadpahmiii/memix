@@ -40,6 +40,9 @@ private val starterPictures = mapOf(
     "220984ab-11b6-59d9-b6f6-b08e81161df1" to Res.drawable.sound_drum_roll,
 )
 
+/** The same drawings as choices for a sound the user shares (L-22). */
+internal val starterDrawings = starterPictures.values.toList()
+
 /**
  * What shows a sound's picture in its play button (L-12), or null for the plain play disc: a starter's bundled drawing, else the
  * catalog's picture at [url]. A picture that can't be loaded (offline and never seen) falls back to the disc.

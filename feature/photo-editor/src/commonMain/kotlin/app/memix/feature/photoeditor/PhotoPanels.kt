@@ -53,7 +53,7 @@ import org.jetbrains.compose.resources.stringResource
  * once as one undo step; the slider's in-between values go to [live] and are committed on release.
  */
 @Composable
-internal fun PhotoPanels(state: PhotoEditorUiState, live: PhotoLive, thumbnails: SceneThumbnails, filterThumbnails: FilterThumbnails, maxHeight: Dp, onIntent: (PhotoEditorIntent) -> Unit, modifier: Modifier = Modifier, editPhotoTab: EditPhotoTab = EditPhotoTab.FILTERS) {
+internal fun PhotoPanels(state: PhotoEditorUiState, live: PhotoLive, thumbnails: SceneThumbnails, filterThumbnails: FilterThumbnails, maxHeight: Dp, onAddLook: () -> Unit, onIntent: (PhotoEditorIntent) -> Unit, modifier: Modifier = Modifier, editPhotoTab: EditPhotoTab = EditPhotoTab.FILTERS) {
     val done = stringResource(UiRes.string.panel_done)
     val close = { onIntent(PhotoEditorIntent.ClosePanel) }
     val layer = state.selectedLayer
@@ -98,7 +98,7 @@ internal fun PhotoPanels(state: PhotoEditorUiState, live: PhotoLive, thumbnails:
         rowsBefore = { if (bubble != null) BubbleShapeRow(bubble.shape) { onIntent(PhotoEditorIntent.SetBubbleShape(it)) } },
         rowsAfter = { if (bubble != null) BubbleFillRow(bubble.fill) { onIntent(PhotoEditorIntent.SetBubbleFill(it)) } },
     )
-    EditPhotoPanel(state, live, filterThumbnails, maxHeight, onIntent, modifier, editPhotoTab)
+    EditPhotoPanel(state, live, filterThumbnails, maxHeight, onAddLook, onIntent, modifier, editPhotoTab)
     CensorPanel(state, live, maxHeight, onIntent, modifier)
     FormatsPanel(state, maxHeight, onIntent, modifier)
     LayoutPanel(state, maxHeight, onIntent, modifier)

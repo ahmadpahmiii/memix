@@ -308,10 +308,11 @@
     <string name="a11y_mask_height">Tinggi, %1$d persen</string>
     <string name="a11y_mask_rotation">Rotasi, %1$d derajat</string>
     <!-- Filters and adjustments on video clips (P4-07). The 20 filter names, adjustments and tabs are shared with the photo editor in :core:ui. -->
-    <string name="tool_filters">Filter</string>
+    <string name="tool_filters">Warna</string>
     <string name="tool_filters_click_all">Ubah tampilan videomu</string>
     <string name="tool_filters_click_clip">Ubah tampilan klip ini</string>
-    <string name="filters_title_all">Filter, semua klip</string>
+    <string name="filters_title_all">Warna, semua klip</string>
+    <string name="filters_scope_all">Semua klip</string>
     <string name="filters_mixed_hint">Tampilan klip berbeda-beda. Perubahan berlaku untuk semua.</string>
     <string name="a11y_state_filtered">Filter: %1$s</string>
     <string name="a11y_state_adjusted">Disesuaikan</string>
@@ -662,4 +663,12 @@
     <string name="tool_group_cut_out">Latar &amp; masker</string>
     <string name="tool_group_cut_out_click">Tampilkan alat latar dan masker</string>
     <string name="tool_group_back">Kembali ke alat klip</string>
+    <!-- Best for posting (L-18). Instagram, TikTok and fps are never translated. -->
+    <string name="export_quality">Kualitas</string>
+    <string name="export_best">Terbaik untuk posting</string>
+    <string name="export_custom">Kustom</string>
+    <string name="export_best_line">%1$s · %2$s. Dibuat agar tetap tajam di Instagram dan TikTok.</string>
+    <string name="export_advice_grain">Efek bintik dan noise jadi buram di Instagram dan TikTok. Kurangi efeknya agar lebih tajam.</string>
+    <string name="export_advice_small">Ada klip yang kecil, jadi bisa terlihat buram. Pakai file aslinya kalau ada.</string>
+    <string name="export_advice_fps">Instagram dan TikTok sering terlihat lebih tajam di 30 fps.</string>
 </resources>

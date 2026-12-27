@@ -18,7 +18,7 @@ translated with P5-06b before the production rollout.
 This policy explains what information Memix uses, what leaves your phone, and the choices you have. In short:
 
 - **You don't need an account.** Memix has no sign-in, and we never ask for your name, email or phone number.
-- **Your videos, photos and recordings stay on your phone.** Memix edits and exports everything on your device. We never upload your media, your projects or your voice recordings.
+- **Your videos, photos and recordings stay on your phone.** Memix edits and exports everything on your device. We never upload your projects, videos, photos or recordings. The one exception is your choice: if you share a sound with the community, we receive that sound, its name and its picture (section 2.1).
 - **We show ads and measure how the app is used.** We use Google services for ads, usage statistics, crash reports and app settings. Where the law requires it, we ask for your consent first.
 
 ## 1. What stays on your phone
@@ -48,6 +48,7 @@ Memix uses a catalog database (run for us by Supabase, our service provider) for
 - **Browsing the catalog.** To show the right lists, the app sends the region you confirmed (a country code, or "global") and the list you are looking at. To show your favourites and recent sounds, it sends the catalog ids of those sounds.
 - **Searching for sounds.** When you search the sound library online, the words you type and your region are sent to our catalog database to run the search. They are not sent anywhere else, and they are not part of our usage statistics.
 - **Reporting a sound.** If you report a sound, we receive the sound's catalog id, the reason you picked, and the note you typed, if any (up to 480 characters). The report carries no device id, no user id and no other identifier. Please don't include personal details in the note; the app reminds you of this. You can't read or delete a report from the app after sending it; we keep it only as long as we need it to review the sound [RETENTION, e.g. "and delete it within 12 months"].
+- **Sharing a sound with the community.** Only if you tap "Share with everyone" on one of your own sounds, confirm that you may share it, and tap Send, we receive that sound, the name you gave it, the picture you see in the form (made from the name, a small square cut from a photo you picked, or one of our drawings), the app's language and the date. The app removes the tags in the sound file, such as title, artist, place and date. We receive no name, no account and no id of you or your phone. To stop misuse, we keep a scrambled form of your network address that only counts how many sounds came from one place that day; it is cleared after that day, when the next sound arrives. A person on our team listens to the sound. If we approve it, everyone who uses Memix can hear it, download it and use it in their memes, and nobody sees who sent it. If we don't, we delete the sound and the picture and keep only its name and a fingerprint of the file, so the same file isn't sent again. Don't share a sound or a picture with personal details, or with the voice or face of someone who didn't agree.
 
 Like any web server, the catalog service sees the network (IP) address of each request (unverified: how long the provider keeps request logs depends on its settings; [check the Supabase plan's log retention]).
 
@@ -100,12 +101,13 @@ A change takes effect immediately for new information; it doesn't recall what wa
 [TO CONFIRM IN THE LEGAL CHECK, owner decision 2]
 - Usage statistics and personalized ads: your consent, which you can withdraw at any time (section 3).
 - Crash reports and app settings: our legitimate interest in keeping the app working and secure.
-- Catalog browsing, sound search and reports: to provide the feature you asked for.
+- Catalog browsing, sound search, reports and sharing a sound: to provide the feature you asked for.
 
 ## 5. How long information is kept
 
 - On your phone: until you delete it (section 6) or uninstall the app.
 - Sound reports: [RETENTION].
+- Sounds you shared: until we decide on them, and after that as long as they are in the library. For a sound we refused we keep its name and the fingerprint of the file.
 - Usage statistics: kept by Firebase for [THE RETENTION SET IN THE FIREBASE CONSOLE, e.g. 2 or 14 months] (unverified).
 - Crash reports: kept by Crashlytics for [THE PERIOD IN GOOGLE'S DISCLOSURE] (unverified).
 - Ad data: kept by Google under its own policies.
@@ -118,6 +120,7 @@ A change takes effect immediately for new information; it doesn't recall what wa
 - **Your device backup:** manage it in your Google account settings.
 - **Usage statistics and crash reports already sent:** Memix doesn't link them to you by name or account, so we can't find "your" data to delete it. Turning usage statistics off stops new events. If you have a question, write to us (section 9).
 - **Sound reports:** they carry no identifier, so we can't find one person's reports. If you wrote personal details in a note by mistake, write to us with the date and the sound, and we will try to find and delete it.
+- **A sound you shared:** write to us with its name and we will take it out of the library. Copies that people already downloaded or used in a meme stay with them.
 
 ## 7. Children
 

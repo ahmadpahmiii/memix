@@ -1,5 +1,7 @@
 # Video filters and adjustments · P4-07 (addendum to P2-04)
 
+**Changed 27 Dec 2026 by `L-19-color.md`:** the tool is called Color, the Adjust tab is one slider with a row of tools, and there are three more tabs.
+
 **Read `P2-04-image-tools.md` first. This file is only what differs for video.** Everything not mentioned here is P2-04's, unchanged: the 20 filter **ids, names, recipes and LUT data** (33³, trilinear, `photo.imageTools`), the six adjustments with their ranges, defaults and formulas, the strip's tiles and ring, the Intensity slider, the Adjust sliders and their snaps, steps of 10 for keyboard and TalkBack, one undo step per tile tap or slider release, Reset per tab, the copy keys and budgets (`filter_<id>`, `adjust_*`, `filters_intensity`, `filters_none`, `edit_photo_reset`, the tab labels), the five-language drafts, the contrast figures, and the "filter" analytics parameter. Also reused: P4-16's clip geometry (`MediaClip.edit: ImageEdit?`, which this ticket gives the color fields), P4-04's pipeline order and P4-01b's panel rules.
 
 ## Job

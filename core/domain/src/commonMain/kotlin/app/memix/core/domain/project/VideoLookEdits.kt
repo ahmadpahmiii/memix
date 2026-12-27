@@ -2,7 +2,6 @@ package app.memix.core.domain.project
 
 import app.memix.core.domain.EditorTool
 import app.memix.core.model.project.ClipLook
-import app.memix.core.model.project.ImageAdjust
 import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.TrackKind
@@ -52,24 +51,21 @@ fun Project.updateMainLooks(change: (ClipLook) -> ClipLook): Project {
 /** The look a main clip added now takes: the one every main clip shares, none when they differ or there are none (spec → The tool and its scope). */
 fun Project.lookForNewMainClip(): ClipLook = sharedMainLook() ?: ClipLook.NONE
 
-/** [this] look with [tab]'s part put back to normal: no filter, or all six adjustments 0. Deep-fry is a photo tool and changes nothing here. */
+/** [this] look with [tab]'s part put back to normal: no filter, or the tab's color tools 0. Deep-fry is a photo tool and changes nothing here. */
 fun ClipLook.resetTab(tab: EditPhotoTab): ClipLook = when (tab) {
     EditPhotoTab.FILTERS -> copy(filter = null)
-    EditPhotoTab.ADJUST -> copy(adjust = ImageAdjust())
-    EditPhotoTab.DEEP_FRY -> this
+    else -> copy(adjust = adjust.resetTab(tab))
 }
 
 /**
  * The `tool_use` events for a step that took the project from [before] to [after]: `filter` once if any clip's filter changed, and each
- * `adjust_*` that changed on any clip (spec → Analytics: the photo editor's ids, no scope parameter). Empty when no look changed.
+ * color tool that changed on any clip (spec → Analytics: the photo editor's ids, no scope parameter). Empty when no look changed.
  */
 fun changedLookTools(before: Project, after: Project): List<EditorTool> {
     val pairs = before.looksById().mapNotNull { (id, old) -> after.looksById()[id]?.let { old to it } }
     return buildList {
         if (pairs.any { (old, new) -> old.filter != new.filter }) add(EditorTool.FILTER)
-        for (part in AdjustPart.entries) {
-            if (pairs.any { (old, new) -> old.adjust.valueOf(part) != new.adjust.valueOf(part) }) add(part.tool)
-        }
+        addAll(pairs.flatMap { (old, new) -> changedAdjustTools(old.adjust, new.adjust) }.distinct())
     }
 }
 

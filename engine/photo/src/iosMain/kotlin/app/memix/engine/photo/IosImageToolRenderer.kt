@@ -12,6 +12,8 @@ import org.jetbrains.skia.Bitmap
 import app.memix.core.domain.Logger
 import app.memix.core.domain.image.ImagePipeline
 import app.memix.core.domain.image.Lut
+import app.memix.core.domain.image.importedLookPath
+import app.memix.core.domain.media.MediaFiles
 import app.memix.core.model.project.ImageEdit
 import app.memix.core.ui.scene.ImageToolRenderer
 import kotlin.coroutines.cancellation.CancellationException
@@ -35,7 +37,7 @@ import org.jetbrains.skia.ImageInfo
  * saved sticker as a PNG that keeps its alpha.
  */
 @OptIn(ExperimentalForeignApi::class)
-internal class IosImageToolRenderer(private val cpuDispatcher: CoroutineDispatcher, private val logger: Logger) : ImageToolRenderer {
+internal class IosImageToolRenderer(private val cpuDispatcher: CoroutineDispatcher, private val files: MediaFiles, private val logger: Logger) : ImageToolRenderer {
     private val luts = HashMap<String, Lut>()
     private val lutsLock = Mutex()
 
@@ -91,7 +93,7 @@ internal class IosImageToolRenderer(private val cpuDispatcher: CoroutineDispatch
     private suspend fun lutOf(filterId: String): Lut? {
         lutsLock.withLock { luts[filterId] }?.let { return it }
         return try {
-            Lut(Res.readBytes("files/filters/$filterId.lut")).also { lut -> lutsLock.withLock { luts[filterId] = lut } }
+            Lut(importedLookPath(filterId)?.let { files.read(it) } ?: Res.readBytes("files/filters/$filterId.lut")).also { lut -> lutsLock.withLock { luts[filterId] = lut } }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

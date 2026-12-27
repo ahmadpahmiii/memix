@@ -50,6 +50,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import app.memix.core.designsystem.MemixColors
+import app.memix.core.designsystem.MemixIcons
 import app.memix.core.designsystem.MemixMotion
 import app.memix.core.designsystem.MemixSize
 import app.memix.core.designsystem.MemixSpacing
@@ -60,10 +61,14 @@ import app.memix.core.designsystem.component.SoundProgress
 import app.memix.core.designsystem.component.SoundRow
 import app.memix.core.designsystem.component.SoundRowLook
 import app.memix.core.designsystem.component.Tabs
+import app.memix.core.domain.mysound.MySoundSource
 import app.memix.core.ui.ScreenTitle
 import app.memix.core.ui.appLanguageCode
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.drop
 import memix.feature.sounds.generated.resources.Res
+import memix.feature.sounds.generated.resources.community_add_body
+import memix.feature.sounds.generated.resources.community_add_title
 import memix.feature.sounds.generated.resources.sounds_empty_favorites_body
 import memix.feature.sounds.generated.resources.sounds_results_a11y
 import memix.feature.sounds.generated.resources.sounds_search_hint
@@ -72,6 +77,7 @@ import memix.feature.sounds.generated.resources.sounds_search_hint_mine
 import memix.feature.sounds.generated.resources.sounds_section_favorites
 import memix.feature.sounds.generated.resources.sounds_section_recent
 import memix.feature.sounds.generated.resources.sounds_starter_heading
+import memix.feature.sounds.generated.resources.sounds_tab_community
 import memix.feature.sounds.generated.resources.sounds_tab_favorites
 import memix.feature.sounds.generated.resources.sounds_tab_global
 import memix.feature.sounds.generated.resources.sounds_tab_local
@@ -187,7 +193,7 @@ private fun SoundsList(
     LazyColumn(modifier, state = listState, contentPadding = PaddingValues(bottom = MemixSpacing.space4)) {
         item(key = "title", contentType = "title") { ScreenTitle(stringResource(Res.string.sounds_title)) }
         stickyHeader(key = "search-and-tabs", contentType = "search-and-tabs") {
-            SearchAndTabs(state.tab, field, searchFocus, onSearchFocusChange, onIntent)
+            SearchAndTabs(state.tab, state.tabs, field, searchFocus, onSearchFocusChange, onIntent)
         }
         soundsBody(state, language, searchFocus, allChipFocus, fade, position, onIntent, onOpenRegion = onOpenRegion, pickers = pickers)
     }
@@ -240,6 +246,14 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.soundsBody(
     // My sounds: the two actions come first, scrolling with the list, empty or not; a search hides them (spec P3-07 → Layout).
     if (state.tab == SoundsTab.MINE && state.query.isEmpty()) {
         mySoundsHeader(hasSounds = state.content is SoundsContent.Rows, pickers = pickers, onIntent = onIntent)
+    }
+    // Community starts with the way in (L-22); the editor's picker only lists.
+    if (state.tab == SoundsTab.COMMUNITY && state.query.isEmpty() && !picker) {
+        item(key = "community-add", contentType = "mine-action") {
+            MySoundAction(MemixIcons.Plus, Res.string.community_add_title, Res.string.community_add_body, Modifier.padding(vertical = MemixSpacing.space2)) {
+                if (!pickers.openFile()) onIntent(SoundsIntent.MySoundPickerUnavailable(MySoundSource.FILE))
+            }
+        }
     }
     if (state.tab == SoundsTab.LOCAL && state.query.isEmpty()) {
         item(key = "region", contentType = "region") { RegionHeader(state.regionName, onOpenRegion, fade) }
@@ -410,10 +424,11 @@ internal fun SearchField(tab: SoundsTab, field: TextFieldState, searchFocus: Foc
     )
 }
 
-/** The pinned pair under the title: the search box, then the five tabs. [background] is the container's color; [showSearch] false leaves the search box to the list (the picker at large font). */
+/** The pinned pair under the title: the search box, then the [tabs]. [background] is the container's color; [showSearch] false leaves the search box to the list (the picker at large font). */
 @Composable
 internal fun SearchAndTabs(
     tab: SoundsTab,
+    tabs: ImmutableList<SoundsTab>,
     field: TextFieldState,
     searchFocus: FocusRequester,
     onSearchFocusChange: (Boolean) -> Unit,
@@ -421,19 +436,24 @@ internal fun SearchAndTabs(
     background: Color = MemixColors.canvas,
     showSearch: Boolean = true,
 ) {
-    val labels = listOf(
-        stringResource(Res.string.sounds_tab_trending),
-        stringResource(Res.string.sounds_tab_local),
-        stringResource(Res.string.sounds_tab_global),
-        stringResource(Res.string.sounds_tab_favorites),
-        stringResource(Res.string.sounds_tab_mine),
-    )
+    val labels = tabs.map {
+        stringResource(
+            when (it) {
+                SoundsTab.TRENDING -> Res.string.sounds_tab_trending
+                SoundsTab.LOCAL -> Res.string.sounds_tab_local
+                SoundsTab.GLOBAL -> Res.string.sounds_tab_global
+                SoundsTab.COMMUNITY -> Res.string.sounds_tab_community
+                SoundsTab.FAVORITES -> Res.string.sounds_tab_favorites
+                SoundsTab.MINE -> Res.string.sounds_tab_mine
+            },
+        )
+    }
     Column(Modifier.fillMaxWidth().background(background)) {
         if (showSearch) SearchField(tab, field, searchFocus, onSearchFocusChange)
         Tabs(
             labels,
-            selectedIndex = tab.ordinal,
-            onSelect = { onIntent(SoundsIntent.SelectTab(SoundsTab.entries[it])) },
+            selectedIndex = tabs.indexOf(tab),
+            onSelect = { onIntent(SoundsIntent.SelectTab(tabs[it])) },
             contentPadding = MemixSpacing.space4,
         )
     }

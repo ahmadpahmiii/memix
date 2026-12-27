@@ -5,6 +5,7 @@ import app.memix.core.data.template.DebugTemplateFixtures
 import app.memix.core.data.template.TemplateAssetRules
 import app.memix.core.data.template.TemplateFixtures
 import app.memix.core.designsystem.readCaptionFontFile
+import app.memix.core.domain.image.ManageLooksUseCase
 import app.memix.core.domain.RefreshAppConfigUseCase
 import app.memix.core.domain.catalog.CheckRemovedSoundsUseCase
 import app.memix.core.domain.ads.ExportInterstitial
@@ -89,6 +90,7 @@ import app.memix.core.domain.stickerpack.PrepareStickerPackUseCase
 import app.memix.core.domain.share.ListShareOptionsUseCase
 import app.memix.core.domain.share.SaveToGalleryUseCase
 import app.memix.core.domain.share.ShareToTargetUseCase
+import app.memix.core.domain.share.ShowQualityTipUseCase
 import app.memix.core.domain.sound.GetSavedSoundIdsUseCase
 import app.memix.core.domain.sound.LoadStarterSoundsUseCase
 import app.memix.core.domain.sound.LogSoundEventsUseCase
@@ -110,6 +112,8 @@ import app.memix.core.domain.sound.SoundsOnPhone
 import app.memix.core.domain.sound.PrepareSoundUseCase
 import app.memix.core.domain.sound.RecordRecentSoundUseCase
 import app.memix.core.domain.sound.ObserveReportedSoundIdsUseCase
+import app.memix.core.domain.community.ReadSoundPictureUseCase
+import app.memix.core.domain.community.ShareSoundUseCase
 import app.memix.core.domain.sound.ReportSoundUseCase
 import app.memix.core.domain.sound.ToggleFavoriteSoundUseCase
 import app.memix.core.domain.text.CaptionFontSource
@@ -163,9 +167,11 @@ import app.memix.feature.home.AboutViewModel
 import app.memix.feature.home.HomeViewModel
 import app.memix.feature.onboarding.RegionSheetViewModel
 import app.memix.feature.sounds.SoundPickerMemory
+import app.memix.core.ui.scene.ImageToolRenderer
 import app.memix.feature.sounds.MySoundTools
 import app.memix.feature.sounds.SoundPreviewTools
 import app.memix.feature.sounds.SoundReportTools
+import app.memix.feature.sounds.SoundShareTools
 import app.memix.feature.sounds.SoundsMode
 import app.memix.feature.sounds.SoundsTabExit
 import app.memix.feature.sounds.SoundsViewModel
@@ -348,6 +354,10 @@ private val appModule = module {
     // Deletes unfinished conversions and the files of sounds deleted just before the app stopped; imports wait for it.
     single(createdAtStart = true) { LeftoverMySoundsCleaner(get(), get(), get(), get(appScope)) }
     factoryOf(::MySoundTools)
+    // Sharing a My sound with everyone (L-22).
+    factoryOf(::ShareSoundUseCase)
+    factoryOf(::ReadSoundPictureUseCase)
+    factory { SoundShareTools(get(), get(), encodePng = get<ImageToolRenderer>()::encodePng) }
     // The library sound a Use is carrying to the next new video meme (P3-15); the import ViewModel owns one.
     factoryOf(::PendingMemeSound)
     // The caption fonts live with the interface fonts in the design system; the engine's renderer reads them (P1-10).
@@ -365,6 +375,8 @@ private val appModule = module {
     factoryOf(::OpenResultPlayerUseCase)
     factoryOf(::ListShareOptionsUseCase)
     factoryOf(::ShareToTargetUseCase)
+    factoryOf(::ShowQualityTipUseCase)
+    factory { ManageLooksUseCase(get(), get(), Dispatchers.Default) }
     factoryOf(::SaveToGalleryUseCase)
     factoryOf(::EditorExport)
     // Video background removal (P4-13): the use case and the analytics, handed to the editor together.
@@ -423,6 +435,7 @@ private val appModule = module {
             removeBackground = get(),
             analytics = get(),
             saveSticker = get(),
+            manageLooks = get(),
             stickerUseCases = get(),
             getStickerPacksRow = get(),
             exportPhoto = get(),
@@ -438,6 +451,7 @@ private val appModule = module {
             startEditSession = get(),
             startPreview = get(),
             startThumbnails = get(),
+            manageLooks = get(),
             readWaveform = get(),
             readFreezePicture = get(),
             readClipFrame = get(),
@@ -511,6 +525,7 @@ private fun org.koin.core.scope.Scope.soundsViewModel(mode: SoundsMode) = Sounds
     checkRemoved = get(),
     reportTools = get(),
     mineTools = get(),
+    shareTools = get(),
     tabExit = get(),
     mode = mode,
     pickerMemory = get(),

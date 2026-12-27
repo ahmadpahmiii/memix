@@ -6,7 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import app.memix.feature.photoeditor.PhotoEditorIntent
 import app.memix.feature.videoeditor.VideoEditorIntent
-import app.memix.platform.services.rememberStickerFilePickerLauncher
+import app.memix.platform.services.DocumentKind
+import app.memix.platform.services.rememberDocumentPickerLauncher
 
 /**
  * The video editor's file picker for Add from your files (P4-12a): opens the system document picker each time [request] changes to a new number, and tells the editor
@@ -16,7 +17,7 @@ import app.memix.platform.services.rememberStickerFilePickerLauncher
 @Composable
 internal fun StickerFilePicker(request: Int, onIntent: (VideoEditorIntent) -> Unit) {
     val currentOnIntent by rememberUpdatedState(onIntent)
-    val picker = rememberStickerFilePickerLauncher { origin -> currentOnIntent(VideoEditorIntent.StickerFilePicked(origin)) }
+    val picker = rememberDocumentPickerLauncher(DocumentKind.STICKER) { origin -> currentOnIntent(VideoEditorIntent.StickerFilePicked(origin)) }
     LaunchedEffect(request) {
         if (request > 0 && !picker.launch()) currentOnIntent(VideoEditorIntent.StickerPickerUnavailable)
     }
@@ -26,7 +27,7 @@ internal fun StickerFilePicker(request: Int, onIntent: (VideoEditorIntent) -> Un
 @Composable
 internal fun PhotoStickerFilePicker(request: Int, onIntent: (PhotoEditorIntent) -> Unit) {
     val currentOnIntent by rememberUpdatedState(onIntent)
-    val picker = rememberStickerFilePickerLauncher { origin -> currentOnIntent(PhotoEditorIntent.StickerFilePicked(origin)) }
+    val picker = rememberDocumentPickerLauncher(DocumentKind.STICKER) { origin -> currentOnIntent(PhotoEditorIntent.StickerFilePicked(origin)) }
     LaunchedEffect(request) {
         if (request > 0 && !picker.launch()) currentOnIntent(PhotoEditorIntent.StickerPickerUnavailable)
     }

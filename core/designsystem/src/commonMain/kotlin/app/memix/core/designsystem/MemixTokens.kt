@@ -96,6 +96,9 @@ object MemixSize {
     val edgeHandleThickness = 6.dp
     val filterTileSize = 72.dp
 
+    /** The color wheel of the color panel (L-21). */
+    val wheelSize = 128.dp
+
     /** A color swatch's circle, drawn in a [touchTarget] square. */
     val swatchSize = 32.dp
 

@@ -17,18 +17,20 @@
 set -euo pipefail
 in="$1"; out="$2"; ss="${3:-0}"; dur="${4:-}"; fin="${5:-0}"; fout="${6:-0}"; cap="${7:--1.5}"
 cut=(-ss "$ss"); [[ -n "$dur" ]] && cut+=(-t "$dur")
+# The file decides its own format otherwise, and a playlist dressed up as a sound makes ffmpeg open what it names.
+open=(-protocol_whitelist file); [[ "$in" =~ \.(m4a|mp4|mov)$ ]] && open+=(-f mov)
 base="${out%.*}"; cutwav="$base.cut.wav"; trimmed="$base.trim.wav"
 
 fades="anull"
 if [[ "$fin" != "0" || "$fout" != "0" ]]; then
   if [[ -z "$dur" ]]; then
-    total="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$in")"
+    total="$(ffprobe -v error "${open[@]}" -show_entries format=duration -of csv=p=0 "$in")"
     dur="$(python3 -I -c "import sys; print(float(sys.argv[1]) - float(sys.argv[2]))" "$total" "$ss")"
   fi
   st="$(python3 -I -c "import sys; print(max(0.0, float(sys.argv[1]) - float(sys.argv[2])))" "$dur" "$fout")"
   fades="afade=t=in:st=0:d=${fin},afade=t=out:st=${st}:d=${fout}"
 fi
-ffmpeg -nostdin -v error -y "${cut[@]}" -i "$in" -vn -af "$fades" -ar 48000 -c:a pcm_f32le "$cutwav"
+ffmpeg -nostdin -v error -y "${open[@]}" "${cut[@]}" -i "$in" -map_metadata -1 -vn -af "$fades" -ar 48000 -c:a pcm_f32le "$cutwav"
 
 peak="$(ffmpeg -nostdin -hide_banner -i "$cutwav" -af "astats=measure_perchannel=none:measure_overall=Peak_level" -f null - 2>&1 \
   | awk -F': ' '/Peak level dB/{print $2; exit}')"

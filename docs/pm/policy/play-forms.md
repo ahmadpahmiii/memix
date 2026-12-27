@@ -33,14 +33,16 @@ PM draft, 16 Dec 2026, for the owner to enter in Play Console (P6-05b). Sources:
 | Financial info | No | No | | | | | No purchases |
 | Health and fitness | No | No | | | | | |
 | Messages (emails, SMS, other in-app messages) | No | No | | | | | Judgment: a sound report is not a message to another user; declared as user-generated content below |
-| **Photos and videos** | **No** | **No** | | | | | Edited, exported and segmented on the phone (§3.2, §2.9); exports go to the user's gallery by the user's action, not to us |
-| **Audio: voice or sound recordings, music, other audio** | **No** | **No** | | | | | Voiceovers and imported sounds stay on the phone (§3.2) |
+| **Photos and videos: Photos** | **Yes** (L-22) | No (judgment: the user shows it to others by their own action) | Catalog database: the small square picture of a sound the user shares with the community, only when they picked a photo | App functionality | **Yes** | No | Policy §2.1 "Sharing a sound" |
+| Photos and videos: Videos | **No** | **No** | | | | | Edited, exported and segmented on the phone (§3.2, §2.9); exports go to the user's gallery by the user's action, not to us |
+| **Audio: voice or sound recordings, other audio** | **Yes** (L-22) | No (judgment, as above) | Catalog database: a sound the user shares with the community | App functionality | **Yes** | No | Policy §2.1. Every other voiceover and imported sound stays on the phone (§3.2) |
+| Audio: music | No | No | | | | | The sharing statement refuses songs |
 | Files and docs | No | No | | | | | |
 | Calendar, Contacts | No | No | | | | | |
 | **App activity: App interactions** | **Yes** | **Yes** (unverified, AdMob) | Firebase Analytics (events §2.1.2); AdMob ad interactions (unverified) | Analytics; Advertising or marketing (AdMob) | **No** (judgment: analytics can be turned off, but ad-interaction data can't be outside the consent regions, and Play takes one answer per type) | No | Policy §2.2, §3 |
 | **App activity: In-app search history** | **Yes** | No | Catalog database (Supabase, our service provider) | App functionality | **Yes** (judgment: sent only when the user chooses to search online) | No (the provider's request logs may keep it; unverified) | Policy §2.1 "Searching for sounds"; not in analytics |
 | App activity: Installed apps | No | No | | | | | The share row checks six named apps on the phone and sends nothing (§3.3) |
-| **App activity: Other user-generated content** | **Yes** | No | Catalog database (the sound report note, up to 480 characters) | App functionality (judgment: content review of the catalog; Play has no "moderation" purpose) | **Yes** (the note is optional, and reporting is optional) | No | Policy §2.1 "Reporting a sound". No identifier in the row (§2.5) |
+| **App activity: Other user-generated content** | **Yes** | No | Catalog database (the sound report note, up to 480 characters; the name of a shared sound, up to 60) | App functionality (judgment: content review of the catalog; Play has no "moderation" purpose) | **Yes** (the note is optional, and reporting is optional) | No | Policy §2.1 "Reporting a sound". No identifier in the row (§2.5) |
 | App activity: Other actions | No | No | | | | | Covered by App interactions |
 | Web browsing history | No | No | | | | | No browser |
 | **App info and performance: Crash logs** | **Yes** | No (unverified: Google as service provider) | Firebase Crashlytics | App functionality; Analytics | **No** (crash reports always on, policy §2.2) | No | Runs before the consent answer in the EEA (owner flag F2) |
@@ -51,7 +53,7 @@ PM draft, 16 Dec 2026, for the owner to enter in Play Console (P6-05b). Sources:
 ### 1.3 What the store label will roughly say (check against Play's preview)
 
 - **Data shared with third parties:** approximate location, app interactions, device or other IDs (all through Google's ad SDK; unverified).
-- **Data collected:** approximate location, app activity (app interactions, in-app search history, other user-generated content), app info and performance (crash logs, diagnostics), device or other IDs.
+- **Data collected:** approximate location, photos and audio (only a sound the user shares), app activity (app interactions, in-app search history, other user-generated content), app info and performance (crash logs, diagnostics), device or other IDs.
 - **Security practices:** data is encrypted in transit; you can't request that data be deleted.
 
 ---
@@ -69,7 +71,7 @@ Category: **Entertainment** (judgment; the other close fit is "Photo and video" 
 | Controlled substances (drugs, alcohol, tobacco) | No (owner to confirm against the content) | |
 | Gambling, simulated gambling | No | No gambling, no loot boxes, no purchases |
 | Fear, horror | No | |
-| User-generated content shared with other users **in the app** | **No** | Users make content but there is no feed, profile or upload; sharing happens through other apps via Android's share sheet (owner flag F6) |
+| User-generated content shared with other users **in the app** | **Yes** once Community is switched on (L-22) | Users can offer a sound with a name and a picture; the owner approves each one before anyone sees it. No profiles, comments or messages. Owner flag F9 |
 | Users can interact or communicate with each other | **No** | No chat, comments or profiles; a sound report goes only to the team |
 | Shares the user's location with other users | No | |
 | Digital purchases | No | Ads only |
@@ -146,8 +148,15 @@ Expected result: with strong swearing answered "Yes", probably a mature rating i
 - *Before that sound goes live:* read both pages, redo this questionnaire and Apple's, and keep swearing out of the store listing and screenshots.
 - *Easy way back:* a bleeped version of the sound, or `is_active = false` on its row; no app update is needed.
 
-**F6. Sharing is outside the app.** Users can share memes they made, but only through other apps (Android's share sheet, WhatsApp sticker packs). IARC's "users share content" question is answered No on that reading; confirm when filling the form.
+**F6. Sharing is outside the app.** Users can share memes they made, but only through other apps (Android's share sheet, WhatsApp sticker packs). IARC's "users share content" question was answered No on that reading. *Replaced 27 Dec 2026 by F9.*
 
 **F7. Foreground service types. Resolved 16 Dec (P6-02a):** the export service keeps both types: `mediaProcessing` on Android 15 and newer, `dataSync` on Android 10 to 14, where `mediaProcessing` doesn't exist. Declare both in Play's foreground-service form with the wording in the manifest comment and TECHNICAL_DESIGN; Play may ask for a short video of the export notification (unverified).
 
 **F8. Not covered by this sheet:** the `com.google.android.play:hsdp` shim that arrives with the ads SDK (§2.10, purpose unknown) and the Android AdServices permissions (Topics, attribution); both are Google's and should be covered by Google's AdMob disclosure (unverified).
+
+**F9. Community sounds make Memix an app with user-generated content (L-22, owner, 27 Dec 2026).** The answers above are written for the feature switched on.
+- *What Play asks of such an app* (User Generated Content policy, support.google.com/googleplay/android-developer/answer/9876937, read through a search summary on 27 Dec 2026, not the page itself: read it before switching on): users accept rules before they send something, the rules can be read in the app or on the website, the developer moderates, and the app has a way to report content and a way to block users.
+- *What Memix has:* the sharing statement with a switch before every send, approval of every sound before it shows, Report on every sound with a 72-hour target, and one switch that hides the whole tab. The rules are on the support page ("How do I share a sound with other people?").
+- *The open risk: there is no Block button.* Senders are anonymous, can't contact anyone, and nothing of theirs shows without approval, so there is nobody a user could block. A reviewer may still ask for one. If that happens, the smallest answer is "Hide this sound" next to Report; until then the tab can be switched off.
+- *What is left for the owner:* add the sharing statement to the legal check (decision 2); submit the content-rating and Data safety forms again **before** `sound_community` is switched on; listen to every sound.
+- *Easy way back:* leave the category off. The app then shows no trace of the feature and the old answers are true again.

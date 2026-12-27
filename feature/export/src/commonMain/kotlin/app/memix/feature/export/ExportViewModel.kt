@@ -10,6 +10,7 @@ import app.memix.core.domain.share.ListShareOptionsUseCase
 import app.memix.core.domain.share.SaveToGalleryUseCase
 import app.memix.core.domain.share.ShareTarget
 import app.memix.core.domain.share.ShareToTargetUseCase
+import app.memix.core.domain.share.ShowQualityTipUseCase
 import app.memix.core.domain.share.SharedFile
 import app.memix.core.domain.video.ExportCapabilities
 import app.memix.core.domain.video.ExportChoice
@@ -48,6 +49,7 @@ class ExportViewModel(
     private val notificationPermission: ExportNotificationPermissionUseCase,
     listShareOptions: ListShareOptionsUseCase,
     shareToTarget: ShareToTargetUseCase,
+    showQualityTip: ShowQualityTipUseCase,
     private val saveToGallery: SaveToGalleryUseCase,
     private val startThumbnails: StartThumbnailsUseCase,
     private val openResultPlayer: OpenResultPlayerUseCase,
@@ -58,7 +60,7 @@ class ExportViewModel(
     private var frameLoadedFor: String? = null
     private var resultPlayer: ResultPlayer? = null
     private var resultLocation: String? = null
-    private val shareRow = ShareRowController(viewModelScope, listShareOptions, shareToTarget) { change -> updateState { it.copy(share = change(it.share)) } }
+    private val shareRow = ShareRowController(viewModelScope, listShareOptions, shareToTarget, showQualityTip) { change -> updateState { it.copy(share = change(it.share)) } }
 
     init {
         addCloseable(AutoCloseable { resultPlayer?.close() })
@@ -78,6 +80,7 @@ class ExportViewModel(
             ExportIntent.Done -> leave(ExportExit.HOME)
             ExportIntent.MakeAnother -> leave(ExportExit.MAKE_ANOTHER)
             is ExportIntent.ShareTo -> shareResult(intent.target, intent.chooserTitle)
+            ExportIntent.CloseQualityTip -> shareRow.closeQualityTip()
             ExportIntent.RefreshShareTargets -> refreshAfterResume()
             ExportIntent.ToggleResultPlayback -> resultPlayer?.togglePlayback()
             ExportIntent.LeftScreen -> resultPlayer?.pause()
@@ -351,6 +354,9 @@ sealed interface ExportIntent {
 
     /** A tile of the share row: opens [target] with the file; More opens the share sheet titled [chooserTitle]. */
     data class ShareTo(val target: ShareTarget, val chooserTitle: String) : ExportIntent
+
+    /** The high-quality tip (L-18) was closed without opening the app. */
+    data object CloseQualityTip : ExportIntent
 
     /** The Exported screen resumed: ask the phone again which share targets are installed. */
     data object RefreshShareTargets : ExportIntent

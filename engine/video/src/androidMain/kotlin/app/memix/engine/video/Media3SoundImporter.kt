@@ -17,6 +17,7 @@ import androidx.media3.transformer.AudioEncoderSettings
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.ExportException
+import androidx.media3.transformer.InAppMp4Muxer
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import app.memix.core.domain.Logger
@@ -117,6 +118,8 @@ internal class Media3SoundImporter(
             .setAudioMimeType(MimeTypes.AUDIO_AAC)
             // No data leaves the phone: the platform's media diagnostics service would see the file's metadata.
             .setUsePlatformDiagnostics(false)
+            // What the source says about itself (place, title, artist) isn't copied: the person may share the sound (L-22).
+            .setMuxerFactory(InAppMp4Muxer.Factory { entries -> entries.clear() })
             .setEncoderFactory(DefaultEncoderFactory.Builder(context).setRequestedAudioEncoderSettings(audioEncoder).build())
             .addListener(object : Transformer.Listener {
                 override fun onCompleted(composition: androidx.media3.transformer.Composition, exportResult: androidx.media3.transformer.ExportResult) {

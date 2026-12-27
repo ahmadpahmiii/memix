@@ -68,6 +68,7 @@ import memix.feature.sounds.generated.resources.sound_detail_offline_note
 import memix.feature.sounds.generated.resources.mysound_rename_back_a11y
 import memix.feature.sounds.generated.resources.mysound_rename_title
 import memix.feature.sounds.generated.resources.sound_detail_report
+import memix.feature.sounds.generated.resources.sound_license_community
 import memix.feature.sounds.generated.resources.sound_report_back_a11y
 import memix.feature.sounds.generated.resources.sound_detail_use
 import memix.feature.sounds.generated.resources.sound_detail_not_saved_now
@@ -86,6 +87,7 @@ import memix.feature.sounds.generated.resources.sound_license_cc_by
 import memix.feature.sounds.generated.resources.sound_license_licensed
 import memix.feature.sounds.generated.resources.sound_license_own
 import memix.feature.sounds.generated.resources.sound_license_royalty_free
+import memix.feature.sounds.generated.resources.sound_share_title
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -96,10 +98,17 @@ import org.jetbrains.compose.resources.stringResource
  *
  * The Report pane (P3-10) swaps in for the body of this sheet over 200 ms, with a back arrow in the title row; [DetailsBody]
  * is the part it replaces. "Use in a video meme" (P3-15) is the sheet's one blue action, under the body, and the Report row
- * sits under it.
+ * sits under it. A My sound's Share pane (L-22) swaps in the same way.
  */
 @Composable
-fun SoundDetailsSheet(state: State<SoundsUiState>, clock: PlaybackClock, onIntent: (SoundsIntent) -> Unit, modifier: Modifier = Modifier) {
+fun SoundDetailsSheet(
+    state: State<SoundsUiState>,
+    clock: PlaybackClock,
+    onIntent: (SoundsIntent) -> Unit,
+    modifier: Modifier = Modifier,
+    /** Opens the photo picker for a shared sound's picture (L-22); its result comes back as [SoundsIntent.SharePhotoPicked]. */
+    onPickPhoto: () -> Unit = {},
+) {
     // Each input is derived, so the sheet recomposes only when one of them changes, not on every keystroke in the search.
     val current by remember(state) { derivedStateOf { state.value.details } }
     val open = current != null
@@ -116,6 +125,9 @@ fun SoundDetailsSheet(state: State<SoundsUiState>, clock: PlaybackClock, onInten
     val reportOpenNow by remember(state) { derivedStateOf { state.value.reportOpen } }
     val renameOpenNow by remember(state) { derivedStateOf { state.value.renameOpen } }
     val renameEmptyCount by remember(state) { derivedStateOf { state.value.renameEmptyCount } }
+    val shareOpenNow by remember(state) { derivedStateOf { state.value.shareOpen } }
+    val shareNow by remember(state) { derivedStateOf { state.value.share } }
+    val canShare by remember(state) { derivedStateOf { state.value.hasCommunity } }
     val formNow by remember(state) { derivedStateOf { state.value.report } }
     val reported by remember(state, soundId) { derivedStateOf { soundId != null && soundId in state.value.reportedIds } }
     val activeId by remember(state) { derivedStateOf { state.value.activeId } }
@@ -126,24 +138,29 @@ fun SoundDetailsSheet(state: State<SoundsUiState>, clock: PlaybackClock, onInten
         if (open) {
             lastShown.reportOpen = reportOpenNow
             lastShown.renameOpen = renameOpenNow
+            lastShown.shareOpen = shareOpenNow
+            lastShown.share = shareNow
             lastShown.form = formNow
         }
     }
     val reportOpen = if (open) reportOpenNow else lastShown.reportOpen
     val renameOpen = if (open) renameOpenNow else lastShown.renameOpen
+    val shareOpen = if (open) shareOpenNow else lastShown.shareOpen
     val pane = when {
         reportOpen -> DetailsPane.REPORT
+        shareOpen -> DetailsPane.SHARE
         renameOpen -> DetailsPane.RENAME
         else -> DetailsPane.DETAILS
     }
     val form = if (open) formNow else lastShown.form
+    val share = if (open) shareNow else lastShown.share
     val language = appLanguageCode()
     val name = details?.nameIn(language).orEmpty()
     // The sheet ticks only while it is up; the list behind it runs its own.
     val position = rememberPlaybackPosition(clock, activeId.takeIf { open }, isPlaying = open && isPlaying)
     val haptics = LocalHapticFeedback.current
     val titleFocus = remember { FocusRequester() }
-    ReportTitleFocus(reportOpen, titleFocus)
+    ReportTitleFocus(reportOpen || shareOpen, titleFocus)
     Box(modifier.fillMaxSize()) {
         Sheet(
             visible = open,
@@ -151,6 +168,7 @@ fun SoundDetailsSheet(state: State<SoundsUiState>, clock: PlaybackClock, onInten
             title = when (pane) {
                 DetailsPane.REPORT -> stringResource(Res.string.sound_detail_report)
                 DetailsPane.RENAME -> stringResource(Res.string.mysound_rename_title)
+                DetailsPane.SHARE -> stringResource(Res.string.sound_share_title)
                 DetailsPane.DETAILS -> name
             },
             titleMaxLines = TITLE_MAX_LINES,
@@ -161,6 +179,7 @@ fun SoundDetailsSheet(state: State<SoundsUiState>, clock: PlaybackClock, onInten
                     when (pane) {
                         DetailsPane.REPORT -> SoundsIntent.CloseReport
                         DetailsPane.RENAME -> SoundsIntent.CloseRename
+                        DetailsPane.SHARE -> SoundsIntent.CloseShare
                         DetailsPane.DETAILS -> SoundsIntent.CloseDetails
                     },
                 )
@@ -171,6 +190,9 @@ fun SoundDetailsSheet(state: State<SoundsUiState>, clock: PlaybackClock, onInten
                 }
                 DetailsPane.RENAME -> {
                     { IconButton(MemixIcons.ArrowBack, stringResource(Res.string.mysound_rename_back_a11y), { onIntent(SoundsIntent.CloseRename) }) }
+                }
+                DetailsPane.SHARE -> {
+                    { IconButton(MemixIcons.ArrowBack, stringResource(Res.string.sound_report_back_a11y), { onIntent(SoundsIntent.CloseShare) }) }
                 }
                 DetailsPane.DETAILS -> null
             },
@@ -199,10 +221,13 @@ fun SoundDetailsSheet(state: State<SoundsUiState>, clock: PlaybackClock, onInten
                         when (shown) {
                             DetailsPane.REPORT -> ReportPane(name, form, onIntent)
                             DetailsPane.RENAME -> RenamePane(name, renameEmptyCount) { typed -> onIntent(SoundsIntent.SaveRename(typed)) }
+                            DetailsPane.SHARE -> SharePane(details, share, onPickPhoto, onIntent) {
+                                PlayerRow(details, name, playback, peaks, look, downloadProgress, position, onIntent)
+                            }
                             DetailsPane.DETAILS -> {
                                 DetailsBody(details, name, playback, peaks, look, downloadProgress, onPhone, position, language, onIntent, reportEntry)
                                 UseInMemeButton(look, onIntent)
-                                if (details.mine != null) MineActions(onIntent) else if (!reportScrollsWithContent()) reportEntry()
+                                if (details.mine != null) MineActions(canShare, onIntent) else if (!reportScrollsWithContent()) reportEntry()
                             }
                         }
                     }
@@ -221,12 +246,14 @@ private class LastShown {
     var reportOpen = false
     var renameOpen = false
     var form = SoundReportUi()
+    var shareOpen = false
+    var share = SoundShareUi()
 }
 
 internal const val TITLE_MAX_LINES = 2
 
-/** What the details sheet's body shows: the sound's facts, the Report pane (P3-10) or the Rename pane of a My sound (P3-07). */
-private enum class DetailsPane { DETAILS, REPORT, RENAME }
+/** What the details sheet's body shows: the sound's facts, the Report pane (P3-10), or the Rename (P3-07) or Share pane (L-22) of a My sound. */
+private enum class DetailsPane { DETAILS, REPORT, RENAME, SHARE }
 
 @Composable
 internal fun ColumnScope.DetailsBody(
@@ -242,6 +269,39 @@ internal fun ColumnScope.DetailsBody(
     onIntent: (SoundsIntent) -> Unit,
     /** The Report row (P3-10). At a large font it ends the scrolling facts here; otherwise the caller puts it under the Primary. */
     reportEntry: @Composable () -> Unit,
+) {
+    PlayerRow(details, name, playback, peaks, look, downloadProgress, position, onIntent)
+    Column(
+        Modifier.weight(1f, fill = false).padding(top = MemixSpacing.space2).verticalScroll(rememberScrollState()).padding(bottom = MemixSpacing.space4),
+        verticalArrangement = Arrangement.spacedBy(MemixSpacing.space3),
+    ) {
+        if (details.mine != null) {
+            // No category, license, source or Report: the user's own file (spec P3-07).
+            Fact(Res.string.sound_detail_credit) { Text(mineOrigin(details.mine), MemixTheme.type.body) }
+            return@Column
+        }
+        details.categoryName?.let { Fact(Res.string.sound_detail_category) { Text(it.inLanguage(language), MemixTheme.type.body) } }
+        details.credit?.let { Fact(Res.string.sound_detail_credit) { Text(it, MemixTheme.type.body) } }
+        Fact(Res.string.sound_detail_license) { Text(licenseText(details.licenseType), MemixTheme.type.body) }
+        if (details.sourceUrl != null && details.sourceHost != null) {
+            SourceFact(details.sourceUrl, details.sourceHost) { onIntent(SoundsIntent.SourceOpenFailed) }
+        }
+        Fact(Res.string.sound_detail_device) { OnPhone(onPhone, look) }
+        if (reportScrollsWithContent()) reportEntry()
+    }
+}
+
+/** Play, the waveform or the rail, and the time; under it, words when a download, a failure or no connection is in the way. */
+@Composable
+private fun ColumnScope.PlayerRow(
+    details: SoundDetailsUi,
+    name: String,
+    playback: RowPlayback,
+    peaks: List<Float>?,
+    look: SoundRowLook,
+    downloadProgress: Float?,
+    position: State<Long>,
+    onIntent: (SoundsIntent) -> Unit,
 ) {
     val isActive = playback != RowPlayback.IDLE
     val played = remember(isActive, position, details.durationUs) {
@@ -271,24 +331,6 @@ internal fun ColumnScope.DetailsBody(
             color = statusColor,
         )
         timeBelow -> ElapsedTime(position, isActive, details.length, Modifier.align(Alignment.End))
-    }
-    Column(
-        Modifier.weight(1f, fill = false).padding(top = MemixSpacing.space2).verticalScroll(rememberScrollState()).padding(bottom = MemixSpacing.space4),
-        verticalArrangement = Arrangement.spacedBy(MemixSpacing.space3),
-    ) {
-        if (details.mine != null) {
-            // No category, license, source or Report: the user's own file (spec P3-07).
-            Fact(Res.string.sound_detail_credit) { Text(mineOrigin(details.mine), MemixTheme.type.body) }
-            return@Column
-        }
-        details.categoryName?.let { Fact(Res.string.sound_detail_category) { Text(it.inLanguage(language), MemixTheme.type.body) } }
-        details.credit?.let { Fact(Res.string.sound_detail_credit) { Text(it, MemixTheme.type.body) } }
-        Fact(Res.string.sound_detail_license) { Text(licenseText(details.licenseType), MemixTheme.type.body) }
-        if (details.sourceUrl != null && details.sourceHost != null) {
-            SourceFact(details.sourceUrl, details.sourceHost) { onIntent(SoundsIntent.SourceOpenFailed) }
-        }
-        Fact(Res.string.sound_detail_device) { OnPhone(onPhone, look) }
-        if (reportScrollsWithContent()) reportEntry()
     }
 }
 
@@ -398,6 +440,7 @@ private fun licenseText(licenseType: String): String {
         "royalty-free" -> Res.string.sound_license_royalty_free
         "own" -> Res.string.sound_license_own
         "licensed" -> Res.string.sound_license_licensed
+        COMMUNITY_LICENSE -> Res.string.sound_license_community
         else -> return licenseType
     }
     return stringResource(sentence)

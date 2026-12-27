@@ -9,14 +9,15 @@ import kotlin.math.roundToLong
 
 /**
  * The video bitrate an export asks for, bits per second, before the encoder clamps it: YouTube's recommended SDR
- * upload rates; 24 fps uses the 30 fps rate.
+ * upload rates, with 1080p doubled so it survives the second compression of Instagram and TikTok (L-18) and 2K kept above it;
+ * 24 fps uses the 30 fps rate.
  */
 fun requestedVideoBitrateBps(resolution: ExportResolution, frameRate: Int): Int {
     val (standard, high) = when (resolution) {
         ExportResolution.P480 -> 2_500_000 to 4_000_000
         ExportResolution.P720 -> 5_000_000 to 7_500_000
-        ExportResolution.P1080 -> 8_000_000 to 12_000_000
-        ExportResolution.P2K -> 16_000_000 to 24_000_000
+        ExportResolution.P1080 -> 16_000_000 to 24_000_000
+        ExportResolution.P2K -> 24_000_000 to 36_000_000
         ExportResolution.P4K -> 40_000_000 to 60_000_000
     }
     return if (frameRate > STANDARD_MAX_FPS) high else standard

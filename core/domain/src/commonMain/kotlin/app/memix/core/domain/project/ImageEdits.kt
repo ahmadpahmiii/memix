@@ -1,12 +1,17 @@
 package app.memix.core.domain.project
 
 import app.memix.core.domain.EditorTool
+import app.memix.core.model.project.AdjustPart
+import app.memix.core.model.project.ColorWheels
 import app.memix.core.model.project.CropRect
 import app.memix.core.model.project.ImageAdjust
 import app.memix.core.model.project.ImageEdit
+import app.memix.core.model.project.ToneCurves
 import app.memix.core.model.project.flippedAcross
 import app.memix.core.model.project.flippedDown
 import app.memix.core.model.project.turnedRight
+import app.memix.core.model.project.valueOf
+import app.memix.core.model.project.with
 import kotlin.math.abs
 import app.memix.core.model.project.ImageLayer
 import app.memix.core.model.project.PixelSize
@@ -74,50 +79,57 @@ private fun CropRect.isCloseTo(other: CropRect) =
 private const val QUARTER_TURNS = 4
 private const val TOLERANCE = 1e-3f
 
-/** The Edit photo panel's tabs (spec P2-04 → The Edit photo panel); Reset acts on the open one. */
-enum class EditPhotoTab { FILTERS, ADJUST, DEEP_FRY }
+/** The color panel's tabs in both editors (spec L-19); Reset acts on the open one. Deep-fry is the photo editor's only. */
+enum class EditPhotoTab { FILTERS, ADJUST, COLOR_MIX, CURVE, WHEELS, DEEP_FRY }
 
-/** The six adjustments: the event each logs and the range of its fraction. Brightness, contrast, saturation and warmth run -1 to 1, sharpen and vignette 0 to 1. */
-enum class AdjustPart(val tool: EditorTool, val range: ClosedFloatingPointRange<Float>) {
-    BRIGHTNESS(EditorTool.ADJUST_BRIGHTNESS, -1f..1f),
-    CONTRAST(EditorTool.ADJUST_CONTRAST, -1f..1f),
-    SATURATION(EditorTool.ADJUST_SATURATION, -1f..1f),
-    WARMTH(EditorTool.ADJUST_WARMTH, -1f..1f),
-    SHARPEN(EditorTool.ADJUST_SHARPEN, 0f..1f),
-    VIGNETTE(EditorTool.ADJUST_VIGNETTE, 0f..1f),
-}
-
-fun ImageAdjust.valueOf(part: AdjustPart): Float = when (part) {
-    AdjustPart.BRIGHTNESS -> brightness
-    AdjustPart.CONTRAST -> contrast
-    AdjustPart.SATURATION -> saturation
-    AdjustPart.WARMTH -> warmth
-    AdjustPart.SHARPEN -> sharpen
-    AdjustPart.VIGNETTE -> vignette
-}
-
-fun ImageAdjust.with(part: AdjustPart, value: Float): ImageAdjust {
-    val v = value.coerceIn(part.range)
-    return when (part) {
-        AdjustPart.BRIGHTNESS -> copy(brightness = v)
-        AdjustPart.CONTRAST -> copy(contrast = v)
-        AdjustPart.SATURATION -> copy(saturation = v)
-        AdjustPart.WARMTH -> copy(warmth = v)
-        AdjustPart.SHARPEN -> copy(sharpen = v)
-        AdjustPart.VIGNETTE -> copy(vignette = v)
+/** The event a change of [this] logs. */
+val AdjustPart.tool: EditorTool
+    get() = when (this) {
+        AdjustPart.BRIGHTNESS -> EditorTool.ADJUST_BRIGHTNESS
+        AdjustPart.CONTRAST -> EditorTool.ADJUST_CONTRAST
+        AdjustPart.HIGHLIGHTS -> EditorTool.ADJUST_HIGHLIGHTS
+        AdjustPart.SHADOWS -> EditorTool.ADJUST_SHADOWS
+        AdjustPart.WHITES -> EditorTool.ADJUST_WHITES
+        AdjustPart.BLACKS -> EditorTool.ADJUST_BLACKS
+        AdjustPart.SATURATION -> EditorTool.ADJUST_SATURATION
+        AdjustPart.VIBRANCE -> EditorTool.ADJUST_VIBRANCE
+        AdjustPart.WARMTH -> EditorTool.ADJUST_WARMTH
+        AdjustPart.TINT -> EditorTool.ADJUST_TINT
+        AdjustPart.FADE -> EditorTool.ADJUST_FADE
+        AdjustPart.SHARPEN -> EditorTool.ADJUST_SHARPEN
+        AdjustPart.VIGNETTE -> EditorTool.ADJUST_VIGNETTE
     }
+
+/** The tools whose values differ between [before] and [after], as the events they log. */
+fun changedAdjustTools(before: ImageAdjust, after: ImageAdjust): List<EditorTool> = buildList {
+    for (part in AdjustPart.entries) if (before.valueOf(part) != after.valueOf(part)) add(part.tool)
+    if (before.grade.mix != after.grade.mix) add(EditorTool.COLOR_MIX)
+    if (before.grade.curves != after.grade.curves) add(EditorTool.COLOR_CURVE)
+    if (before.grade.wheels != after.grade.wheels) add(EditorTool.COLOR_WHEELS)
 }
 
-/** [this] edit with [tab]'s part put back to normal: no filter, all six adjustments 0, or no deep-fry. */
+/** [this] with [tab]'s tools at 0; tabs that hold none change nothing. */
+fun ImageAdjust.resetTab(tab: EditPhotoTab): ImageAdjust = when (tab) {
+    EditPhotoTab.ADJUST -> AdjustPart.entries.fold(this) { adjust, part -> adjust.with(part, 0f) }
+    EditPhotoTab.COLOR_MIX -> copy(grade = grade.copy(mix = emptyList()))
+    EditPhotoTab.CURVE -> copy(grade = grade.copy(curves = ToneCurves()))
+    EditPhotoTab.WHEELS -> copy(grade = grade.copy(wheels = ColorWheels()))
+    EditPhotoTab.FILTERS, EditPhotoTab.DEEP_FRY -> this
+}
+
+/** [this] edit with [tab]'s part put back to normal: no filter, its color tools 0, or no deep-fry. */
 fun ImageEdit.resetTab(tab: EditPhotoTab): ImageEdit = when (tab) {
     EditPhotoTab.FILTERS -> copy(filter = null)
-    EditPhotoTab.ADJUST -> copy(adjust = ImageAdjust())
     EditPhotoTab.DEEP_FRY -> copy(deepFry = 0f)
+    else -> copy(adjust = adjust.resetTab(tab))
 }
+
+/** The tabs with something set on them, by index: they carry a dot, so a change on a tab nobody looks at isn't forgotten. */
+fun ImageEdit.changedTabs(): Set<Int> = EditPhotoTab.entries.filter { resetTab(it) != this }.map { it.ordinal }.toSet()
 
 /** The events a tab's Reset logs: one for each part it changed (`filter` with the filter `none`, the `adjust_*` ids, `deep_fry`). */
 fun changedColorTools(before: ImageEdit, after: ImageEdit): List<EditorTool> = buildList {
     if (before.filter != after.filter) add(EditorTool.FILTER)
-    for (part in AdjustPart.entries) if (before.adjust.valueOf(part) != after.adjust.valueOf(part)) add(part.tool)
+    addAll(changedAdjustTools(before.adjust, after.adjust))
     if (before.deepFry != after.deepFry) add(EditorTool.DEEP_FRY)
 }

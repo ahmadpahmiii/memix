@@ -100,4 +100,7 @@ internal val projectMigrations: List<ProjectMigration> = listOf(
     // 24 → 25 (P4-14): Project gained "beatMarkersUs" (a sorted list of times, empty by default). Version-24 JSON has none, which decodes as no markers: a draft saved
     // before looks and snaps as saved. The step only moves the version on; the bump keeps an older build from opening a draft whose markers it would drop on the next save.
     ProjectMigration(fromVersion = 24) { json -> json },
+
+    // 25 → 26 (L-19): ImageAdjust gained "grade" (tone, tint, vibrance, fade, color mix, curves, wheels), all off by default. Version-25 JSON reads as it is.
+    ProjectMigration(fromVersion = 25) { json -> json },
 )

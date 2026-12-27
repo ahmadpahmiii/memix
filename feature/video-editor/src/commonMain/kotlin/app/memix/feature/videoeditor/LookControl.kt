@@ -1,7 +1,8 @@
 package app.memix.feature.videoeditor
 
 import app.memix.core.domain.Outcome
-import app.memix.core.domain.project.AdjustPart
+import app.memix.core.domain.image.ManageLooksUseCase
+import app.memix.core.domain.image.withAuto
 import app.memix.core.domain.project.EditPhotoTab
 import app.memix.core.domain.project.changedLookTools
 import app.memix.core.domain.project.clipLookOf
@@ -13,17 +14,18 @@ import app.memix.core.domain.project.sharedMainLook
 import app.memix.core.domain.project.sourceTimeOf
 import app.memix.core.domain.project.updateClipLook
 import app.memix.core.domain.project.updateMainLooks
-import app.memix.core.domain.project.valueOf
-import app.memix.core.domain.project.with
 import app.memix.core.domain.video.StartThumbnailsUseCase
 import app.memix.core.domain.video.ThumbnailReader
 import app.memix.core.domain.EditorTool
 import app.memix.core.model.project.ClipLook
 import app.memix.core.model.project.FilterRef
+import app.memix.core.model.project.ImageAdjust
 import app.memix.core.model.project.ImageEdit
 import app.memix.core.model.project.MediaClip
+import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
+import app.memix.core.model.project.withChanges
 import app.memix.core.ui.scene.SceneBitmap
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -33,8 +35,8 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.decodeToImageBitmap
 
 /**
- * The Filters panel (spec docs/ux/specs/P4-07-video-filters-addendum.md): from the main bar it acts on every main clip, from a clip's own
- * bar on that clip. A tile tap, an Intensity or Adjust release and Reset are one undo step each; the sliders move the picture live
+ * The Color panel (specs docs/ux/specs/P4-07-video-filters-addendum.md and L-19-color.md): from the main bar it acts on every main clip, from a clip's own
+ * bar on that clip. A tile tap, a slider or color tool release, Auto and Reset are one undo step each; the sliders move the picture live
  * ([app.memix.core.domain.video.PreviewSession.previewLook]) and change the project on release. With main clips whose looks differ (the
  * mixed state) a change writes that one setting to every clip and the rest stays per clip.
  *
@@ -43,11 +45,15 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
  */
 internal class LookControl(
     private val host: EditorHost,
+    private val manageLooks: ManageLooksUseCase,
     private val startThumbnails: StartThumbnailsUseCase,
     private val decodeDispatcher: CoroutineDispatcher,
 ) : AutoCloseable {
     private var reader: ThumbnailReader? = null
     private var frameLoad: Job? = null
+
+    // The clips whose look was moved in the preview only (a drag, or compare), put back when the panel goes.
+    private val movedClips = mutableSetOf<String>()
 
     /** The main bar's Filters: every main clip, the playhead where it is. */
     fun openForAllClips() {
@@ -101,20 +107,44 @@ internal class LookControl(
         commit(panel, if (panel.isAllClips) VideoEdit.FILTER_ALL else VideoEdit.FILTER, filter = null) { it.copy(filter = it.filter?.copy(intensity = intensity)) }
     }
 
-    /** An Adjust slider moved: the picture follows, nothing is committed yet. */
-    fun adjustChanged(part: AdjustPart, value: Float) {
+    /** A color tool moved: the picture follows, nothing is committed yet. */
+    fun adjustChanged(adjust: ImageAdjust) {
         val panel = host.uiState.lookPanel ?: return
-        val adjust = panel.adjust.with(part, value)
-        moveLive(panel) { it.copy(adjust = it.adjust.with(part, value)) }
+        moveLive(panel) { it.copy(adjust = it.adjust.withChanges(panel.savedAdjust, adjust)) }
         host.updateUiState { it.copy(lookPanel = panel.copy(adjust = adjust)) }
     }
 
-    /** An Adjust slider was let go (or stepped): one step named for it, none if it is where it began. */
-    fun adjustReleased(part: AdjustPart) {
+    /** A color tool was let go (or stepped): one "Adjust" step with what it changed, none if it is where it began. */
+    fun adjustReleased() {
         val panel = host.uiState.lookPanel ?: return
-        val value = panel.adjust.valueOf(part)
-        val edit = VideoEdit.of(part.tool) ?: return
-        commit(panel, edit) { it.copy(adjust = it.adjust.with(part, value)) }
+        commit(panel, VideoEdit.ADJUST) { it.copy(adjust = it.adjust.withChanges(panel.savedAdjust, panel.adjust)) }
+    }
+
+    /** Auto: every tone and color tool it sets, the same on every clip of the panel, as one step and one event. */
+    fun autoAdjusted(adjust: ImageAdjust) {
+        val panel = host.uiState.lookPanel ?: return
+        moveLive(panel) { it.copy(adjust = it.adjust.withAuto(adjust)) }
+        commit(panel, VideoEdit.ADJUST, loggedAs = listOf(EditorTool.ADJUST_AUTO)) { it.copy(adjust = it.adjust.withAuto(adjust)) }
+    }
+
+    /** Held: the panel's clips are shown without their look; let go: as they are. */
+    fun compare(before: Boolean) {
+        val panel = host.uiState.lookPanel ?: return
+        moveLive(panel) { if (before) ClipLook.NONE else it }
+    }
+
+    /** The picked `.cube` file becomes a look on the strip and is put on at once; a file that isn't one is explained. */
+    fun importLook(origin: MediaOrigin?) {
+        if (origin == null) return
+        host.scope.launch {
+            val look = manageLooks.import(origin) ?: return@launch host.showToast(ToastMessage.LookNotRead)
+            pickFilter(look.id)
+        }
+    }
+
+    fun removeLook(id: String) {
+        pickFilter(null)
+        host.scope.launch { manageLooks.remove(id) }
     }
 
     /** Reset in the header: the open tab's part goes back to normal for the panel's clips, as one step. */
@@ -133,13 +163,14 @@ internal class LookControl(
         val itemId = shown.itemId
         if (itemId == null) {
             if (project.mainLookClips().isEmpty()) return null
-            return shown.copy(adjust = shownLook(project, null, host.currentPositionUs()).adjust, filter = shownFilter(project), mixed = project.mainLooksMixed())
+            val adjust = shownLook(project, null, host.currentPositionUs()).adjust
+            return shown.copy(adjust = adjust, savedAdjust = adjust, filter = shownFilter(project), mixed = project.mainLooksMixed())
         }
         val look = project.clipLookOf(itemId) ?: return null
-        return shown.copy(adjust = look.adjust, filter = look.filter, mixed = false)
+        return shown.copy(adjust = look.adjust, savedAdjust = look.adjust, filter = look.filter, mixed = false)
     }
 
-    override fun close() = release()
+    override fun close() = closeReader()
 
     private fun show(project: Project, itemId: String?) {
         val adjust = shownLook(project, itemId, host.currentPositionUs()).adjust
@@ -168,15 +199,16 @@ internal class LookControl(
     private fun moveLive(panel: LookUi, change: (ClipLook) -> ClipLook) {
         val project = host.currentProject() ?: return
         val clips = panel.itemId?.let { id -> listOfNotNull(project.keyableClip(id)) } ?: project.mainLookClips()
+        movedClips += clips.map { it.id }
         for (clip in clips) host.preview?.previewLook(clip.id, change(project.clipLookOf(clip.id) ?: ClipLook.NONE))
     }
 
-    private fun commit(panel: LookUi, edit: VideoEdit, filter: String? = null, change: (ClipLook) -> ClipLook) {
+    private fun commit(panel: LookUi, edit: VideoEdit, filter: String? = null, loggedAs: List<EditorTool>? = null, change: (ClipLook) -> ClipLook) {
         val project = host.currentProject() ?: return
         val tools = changedLookTools(project, scopedUpdate(panel, project, change))
         if (tools.isEmpty()) return
         // The live preview already shows the final look; the step puts it in the project.
-        host.commit(edit, pausesPlayback = false, filter = filter, loggedAs = tools) { scopedUpdate(panel, it, change) }
+        host.commit(edit, pausesPlayback = false, filter = filter, loggedAs = loggedAs ?: tools) { scopedUpdate(panel, it, change) }
     }
 
     // One frame of the clip under the playhead (the clip itself from a clip bar), asked for once: the strip is not refreshed as the playhead moves.
@@ -213,8 +245,18 @@ internal class LookControl(
         }
     }
 
-    /** Lets go of the tiles' frame reader; called whenever the panel is gone, by whatever route (Done, an undo of the opening step, a selection change). */
+    /**
+     * The panel is gone, by whatever route (Done, an undo of the opening step, a selection change): the preview shows the saved looks again
+     * (a drag that never ended, or a compare a screen reader left on), and the tiles' frame reader is let go.
+     */
     fun release() {
+        val project = host.currentProject()
+        for (id in movedClips) project?.clipLookOf(id)?.let { host.preview?.previewLook(id, it) }
+        movedClips.clear()
+        closeReader()
+    }
+
+    private fun closeReader() {
         frameLoad?.cancel()
         reader?.close()
         reader = null

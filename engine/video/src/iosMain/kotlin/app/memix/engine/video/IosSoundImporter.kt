@@ -24,11 +24,14 @@ import platform.AVFoundation.AVAssetExportSessionStatusCompleted
 import platform.AVFoundation.AVFileTypeAppleM4A
 import platform.AVFoundation.AVMediaTypeAudio
 import platform.AVFoundation.AVMediaTypeVideo
+import platform.AVFoundation.AVMetadataItemFilter
 import platform.AVFoundation.AVURLAsset
 import platform.AVFoundation.AVURLAssetPreferPreciseDurationAndTimingKey
 import platform.AVFoundation.duration
 import platform.AVFoundation.hasProtectedContent
 import platform.AVFoundation.isPlayable
+import platform.AVFoundation.setMetadata
+import platform.AVFoundation.setMetadataItemFilter
 import platform.AVFoundation.status
 import platform.AVFoundation.tracksWithMediaType
 import platform.Foundation.NSFileManager
@@ -83,6 +86,10 @@ internal class IosSoundImporter(private val logger: Logger) : SoundImporter {
         val session = AVAssetExportSession(asset, AVAssetExportPresetAppleM4A) ?: return MySoundFailure.UNSUPPORTED
         session.setOutputURL(output)
         session.setOutputFileType(AVFileTypeAppleM4A)
+        // Nothing about the source goes into the file (its title, the place it was made, who bought it): they may share the sound (L-22).
+        // An empty list writes no tags; the filter alone would keep a buyer's id.
+        session.setMetadata(emptyList<Any>())
+        session.setMetadataItemFilter(AVMetadataItemFilter.metadataItemFilterForSharing())
         try {
             coroutineScope {
                 val reports = launch {

@@ -57,8 +57,8 @@ data class CropRect(val left: Float = 0f, val top: Float = 0f, val right: Float 
 }
 
 /**
- * The six adjustments, each a fraction: brightness, contrast, saturation and warmth from -1 to 1, sharpen and vignette from
- * 0 to 1. Zero is "off" for all six.
+ * The adjustments, each a fraction: brightness, contrast, saturation and warmth from -1 to 1, sharpen and vignette from
+ * 0 to 1. Zero is "off" for all ([AdjustPart] lists every one-slider tool, [grade]'s too).
  */
 @Serializable
 data class ImageAdjust(
@@ -68,6 +68,8 @@ data class ImageAdjust(
     val warmth: Float = 0f,
     val sharpen: Float = 0f,
     val vignette: Float = 0f,
+    /** The tools that act by color alone (schema 26): they run after [warmth] and before the filter. */
+    val grade: ColorGrade = ColorGrade(),
 )
 
 /** One of [ImageToolCatalog.filters] at [intensity] (0 to 1). */

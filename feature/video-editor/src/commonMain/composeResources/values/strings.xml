@@ -311,10 +311,11 @@
     <string name="a11y_mask_height">Height, %1$d percent</string>
     <string name="a11y_mask_rotation">Rotation, %1$d degrees</string>
     <!-- Filters and adjustments on video clips (P4-07). The 20 filter names, adjustments and tabs are shared with the photo editor in :core:ui. -->
-    <string name="tool_filters">Filters</string>
+    <string name="tool_filters">Color</string>
     <string name="tool_filters_click_all">Change the look of your video</string>
     <string name="tool_filters_click_clip">Change the look of this clip</string>
-    <string name="filters_title_all">Filters, all clips</string>
+    <string name="filters_title_all">Color, all clips</string>
+    <string name="filters_scope_all">All clips</string>
     <string name="filters_mixed_hint">Clips have different looks. A change applies to all.</string>
     <string name="a11y_state_filtered">Filter: %1$s</string>
     <string name="a11y_state_adjusted">Adjusted</string>
@@ -665,4 +666,12 @@
     <string name="tool_group_cut_out">Cut out</string>
     <string name="tool_group_cut_out_click">Show the cut-out tools</string>
     <string name="tool_group_back">Back to clip tools</string>
+    <!-- Best for posting (L-18). Instagram, TikTok and fps are never translated. -->
+    <string name="export_quality">Quality</string>
+    <string name="export_best">Best for posting</string>
+    <string name="export_custom">Custom</string>
+    <string name="export_best_line">%1$s · %2$s. Made to stay sharp on Instagram and TikTok.</string>
+    <string name="export_advice_grain">Grain and noise turn blurry on Instagram and TikTok. Lower the effect for a sharper post.</string>
+    <string name="export_advice_small">A clip is small, so it may look blurry. Use the original file if you have it.</string>
+    <string name="export_advice_fps">Instagram and TikTok often look sharper at 30 fps.</string>
 </resources>

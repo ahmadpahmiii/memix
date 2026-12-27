@@ -5,7 +5,7 @@ description: Add meme sounds, templates or sticker packs to the Memix catalog wi
 
 # Content intake
 
-Only content with a recorded license enters the catalog. **Sound intake accepts three sources only** (owner, 11 Nov 2026; PRD → Content and licensing policy): CC0 or public domain, CC-BY with an in-app credit, and our own or recreated sounds. A license that bars standalone redistribution (Pixabay's content license, "free to use in videos", NC, SA, ND) does not qualify, because the app redistributes each sound as a file. Royalty-free-for-apps licenses and packs licensed in writing need the owner's separate approval before a sound of that kind is loaded; the script refuses them. Rejected: clips ripped from songs, films, TV, games; YouTube downloads; unknown licenses. When unsure, reject and say why. (Not legal advice; the PRD recommends an IP-lawyer review before launch.)
+Only content with a recorded license enters the catalog. **Sound intake accepts three sources only** (owner, 11 Nov 2026; PRD → Content and licensing policy): CC0 or public domain, CC-BY with an in-app credit, and our own or recreated sounds. A license that bars standalone redistribution (Pixabay's content license, "free to use in videos", NC, SA, ND) does not qualify, because the app redistributes each sound as a file. The fourth kind is a **community sound** (owner, 27 Dec 2026, L-22), see below. Royalty-free-for-apps licenses and packs licensed in writing need the owner's separate approval before a sound of that kind is loaded; the script refuses them. Rejected: clips ripped from songs, films, TV, games; YouTube downloads; unknown licenses. When unsure, reject and say why. (Not legal advice; the PRD recommends an IP-lawyer review before launch.)
 
 ## Per batch of about 50 sounds (`scripts/media/intake_sounds.py`, P3-12a; the owner runs the live steps, P3-12b)
 
@@ -21,6 +21,14 @@ Run `python3 scripts/media/intake_sounds.py <command> content/intake/<batch>`. T
 **Picture (optional, L-12):** give a row `"picture": {"text": "BRUH"}` (the script draws the word) or `{"file": "source/x.png", "license_type": "own", "source_url": "own:drawn for Memix", "license_proof": "content/intake/<batch>/proofs/x.md"}` (`own` or `CC0` only) before `prepare`. The app shows it on the sound's play button; its badge covers the bottom right corner. Never a character, film still, celebrity or existing meme image. Without a picture the app shows the plain play button. `load.sql` needs migration `20261226100000_sounds_picture.sql`.
 
 A changed file for a loaded sound gets `"revision": 1` on its row (new id, new key). The 10 starter sounds are already live; `intake_sounds.py starters <dir>` makes a waveform-only batch for them (waveform files plus `update … set waveform_path` SQL), so no row keeps a null waveform. Batches must live inside the repo (`content/intake/<name>`); `license_proof` is an https URL or a file under `content/`.
+
+## Community sounds (L-22; owner's Mac, about once a week while Community is on)
+
+1. `python3 scripts/media/community_sounds.py pull content/intake/community-<yyyy-mm-dd>`: downloads the waiting sounds (at most 50) into a new batch, with a proof file each (the sharing statement its sender agreed to).
+2. `intake_sounds.py prepare <batch>`, then **listen to every sound and look at every picture**. Refuse with `approve <batch> --reject <id>,<id>` (the first 8 letters are enough) anything that is or contains a song, a film, show, game or cartoon clip or character, a private person's or a child's voice, sexual content or slurs (swearing is fine). When in doubt, refuse. Approve the rest (`--content-ok` says you listened), `load`, run `load.sql`.
+3. `community_sounds.py finish <batch>`: marks them, deletes the files from the inbox and removes refused rows from the batch. Then commit the batch, never before: until then it holds the names people sent, and the repo is public.
+
+These rows are the only ones that may be `license_type: licensed`; the script checks that. To hide the whole feature: `update public.categories set is_active = false where id = 'sound_community'`.
 
 ## Templates and sticker packs (`scripts/media/intake_catalog.py`, P4-15a; the real load is P4-15b, owner-gated)
 

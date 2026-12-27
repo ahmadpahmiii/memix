@@ -13,7 +13,7 @@ import org.koin.dsl.module
 // in Kotlin/Native, and every call here is a short decode, an encode or a file write.
 actual val photoEngineModule = module {
     single<SceneImageSource> { IosSceneImageSource(Dispatchers.Default, logger = get()) }
-    single<ImageToolRenderer> { IosImageToolRenderer(Dispatchers.Default, logger = get()) }
+    single<ImageToolRenderer> { IosImageToolRenderer(Dispatchers.Default, files = get(), logger = get()) }
     // One scene renderer for the export, the baker and the debug hooks, so the file equals what the editor drew.
     single { PhotoSceneRenderer(get(), get(), get(), get(), isFilePresent = { path -> ImageFiles.exists(path) }, drawDispatcher = Dispatchers.Default) }
     // The Photos save goes through the Sharer, the one door to PHPhotoLibrary (add-only), the same one the video export uses.

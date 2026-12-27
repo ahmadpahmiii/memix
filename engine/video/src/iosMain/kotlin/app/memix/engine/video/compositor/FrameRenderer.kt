@@ -26,6 +26,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
+import platform.CoreGraphics.CGAffineTransformMakeTranslation
 import platform.CoreGraphics.CGRect
 import platform.CoreGraphics.CGRectMake
 import platform.AVFoundation.AVAsynchronousVideoCompositionRequest
@@ -219,9 +220,11 @@ internal class FrameRenderer(
         val onOwnPicture = key != null || !look.isNeutral || cutOut != null
         // A clip with a cut, a key or a look is worked on its own picture, after the crop and turns and before Fit or Fill (Android's order); one without goes
         // from the file's picture to the frame in one step.
-        val placedPicture = if (onOwnPicture) {
+        // An export (no live edits) enlarges a small clip sharply (L-18), as Android does; one that moves, or has a cut, a key or a mask, keeps the plain stretch.
+        val enlarges = live == null && min(placed.scaleX, placed.scaleY) >= ENLARGING_FROM && key == null && cutOut == null && clip.mask == null && !clip.isFramed
+        val placedPicture = if (onOwnPicture || enlarges) {
             val own = ownPicture(clip, source, size, upright, standing, shaped, key, look, offsetUs)
-            own.transformed(placed.map, shaped.height)
+            if (enlarges) own.enlargedInto(placed) else own.transformed(placed.map, shaped.height)
         } else {
             source.transformed(toFrame, size.height.toDouble())
         }
@@ -414,6 +417,12 @@ internal class FrameRenderer(
     // [toFrame] (top-left to top-left) applied to a Core Image picture [sourceHeight] tall, into a frame [targetHeight] tall.
     private fun CIImage.transformed(toFrame: Affine, sourceHeight: Double, targetHeight: Double = frameHeight): CIImage = placedBy(toFrame, sourceHeight, targetHeight)
 
+    // A picture that starts at (0, 0), enlarged with Lanczos to where it lies in the frame. Clamped first, so its edge pixels don't fade; the caller crops it.
+    private fun CIImage.enlargedInto(placed: FrameGeometry.Placed): CIImage =
+        imageByClampingToExtent()
+            .imageByApplyingFilter("CILanczosScaleTransform", mapOf<Any?, Any?>("inputScale" to placed.scaleY, "inputAspectRatio" to placed.scaleX / placed.scaleY))
+            .imageByApplyingTransform(CGAffineTransformMakeTranslation(placed.x, frameHeight - placed.y - placed.height))
+
     private fun withOpacity(image: CIImage, opacity: Float): CIImage {
         if (opacity >= 1f) return image
         val alpha = CIVector.vectorWithX(0.0, 0.0, 0.0, opacity.toDouble())
@@ -436,3 +445,6 @@ internal class FrameRenderer(
         const val BYTES_PER_PIXEL = 4L
     }
 }
+
+/** Below this the plain stretch looks the same (Android's number). */
+private const val ENLARGING_FROM = 1.1

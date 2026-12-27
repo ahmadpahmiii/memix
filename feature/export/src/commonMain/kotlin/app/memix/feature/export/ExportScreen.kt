@@ -162,7 +162,7 @@ fun ExportScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .coveredByModal(state.stopSheetOpen)
+                .coveredByModal(state.stopSheetOpen || state.share.qualityTip != null)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(MemixSpacing.space4),
         ) {
@@ -184,6 +184,8 @@ fun ExportScreen(
             }
         }
         StopSheet(state.stopSheetOpen, onIntent)
+        val chooserTitle = stringResource(Res.string.export_share_sheet_title)
+        QualityTipSheet(state.share.qualityTip, onOpen = { onIntent(ExportIntent.ShareTo(it, chooserTitle)) }, onClose = { onIntent(ExportIntent.CloseQualityTip) })
         ShareToast(state.share.notice, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(MemixSpacing.space4))
     }
 }

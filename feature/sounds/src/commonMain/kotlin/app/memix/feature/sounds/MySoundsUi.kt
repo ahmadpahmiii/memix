@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
@@ -111,6 +112,7 @@ import memix.feature.sounds.generated.resources.mysound_rename_label
 import memix.feature.sounds.generated.resources.mysound_rename_save
 import memix.feature.sounds.generated.resources.mysound_row_a11y
 import memix.feature.sounds.generated.resources.mysound_row_a11y_no_name
+import memix.feature.sounds.generated.resources.mysound_share
 import memix.feature.sounds.generated.resources.mysound_storage_body
 import memix.feature.sounds.generated.resources.mysound_undo
 import memix.feature.sounds.generated.resources.mysounds_import_body
@@ -142,7 +144,7 @@ class MySoundPickers(val openFile: () -> Boolean, val openVideo: () -> Boolean) 
 /** The two actions at the top of the My sounds list, then the note when the list has sounds (spec P3-07 → Layout 1 and 2). */
 internal fun androidx.compose.foundation.lazy.LazyListScope.mySoundsHeader(hasSounds: Boolean, pickers: MySoundPickers, onIntent: (SoundsIntent) -> Unit) {
     item(key = "mine-import", contentType = "mine-action") {
-        MySoundAction(MemixIcons.Folder, Res.string.mysounds_import_title, Res.string.mysounds_import_body) {
+        MySoundAction(MemixIcons.Folder, Res.string.mysounds_import_title, Res.string.mysounds_import_body, Modifier.padding(top = MemixSpacing.space2)) {
             if (!pickers.openFile()) onIntent(SoundsIntent.MySoundPickerUnavailable(MySoundSource.FILE))
         }
     }
@@ -157,7 +159,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.mySoundsHeader(hasSo
 
 /** One navigation row: Secondary weight, no chevron (it opens a picker, it does not go deeper). */
 @Composable
-private fun MySoundAction(icon: org.jetbrains.compose.resources.DrawableResource, title: StringResource, body: StringResource, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun MySoundAction(icon: org.jetbrains.compose.resources.DrawableResource, title: StringResource, body: StringResource, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val titleText = stringResource(title)
     val bodyText = stringResource(body)
     val spoken = stringResource(Res.string.mysound_nav_a11y, titleText, bodyText)
@@ -315,7 +317,8 @@ private fun NotEnoughSpaceContent(state: MyImportUi.NotEnoughSpace, onFreeUpSpac
 
 /** Rename and Delete under the Primary, where Report sits for a library sound (spec P3-07 → The details sheet). */
 @Composable
-internal fun MineActions(onIntent: (SoundsIntent) -> Unit, modifier: Modifier = Modifier) {
+internal fun MineActions(canShare: Boolean, onIntent: (SoundsIntent) -> Unit, modifier: Modifier = Modifier) {
+    if (canShare) Button(stringResource(Res.string.mysound_share), { onIntent(SoundsIntent.OpenShare) }, Modifier.fillMaxWidth(), leadingIcon = MemixIcons.Share)
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space2)) {
         MineActionButton(MemixIcons.EditText, Res.string.mysound_rename, MemixColors.textSecondary, MemixColors.text, Modifier.weight(1f)) { onIntent(SoundsIntent.OpenRename) }
         // `danger` is 5.2:1 on `surface` and is never used on `surface-raised` (spec P3-07 → Accessibility).
@@ -391,8 +394,9 @@ internal fun RenamePane(name: String, emptyCount: Int, onSave: (String) -> Unit)
     }
 }
 
+/** [onDone] null: the keyboard's Done key hides the keyboard, as it does by itself. */
 @Composable
-private fun NameField(field: TextFieldState, focus: FocusRequester, onDone: () -> Unit) {
+internal fun NameField(field: TextFieldState, focus: FocusRequester, onDone: (() -> Unit)?, limit: InputTransformation = NameLimit, enabled: Boolean = true) {
     val label = stringResource(Res.string.mysound_rename_label)
     BasicTextField(
         state = field,
@@ -403,11 +407,12 @@ private fun NameField(field: TextFieldState, focus: FocusRequester, onDone: () -
             .background(MemixColors.surfaceRaised)
             .focusRequester(focus)
             .semantics { contentDescription = label },
-        inputTransformation = NameLimit,
-        textStyle = MemixTheme.type.body.copy(color = MemixColors.text),
+        enabled = enabled,
+        inputTransformation = limit,
+        textStyle = MemixTheme.type.body.copy(color = if (enabled) MemixColors.text else MemixColors.textSecondary),
         cursorBrush = SolidColor(MemixColors.text),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-        onKeyboardAction = { onDone() },
+        onKeyboardAction = onDone?.let { done -> KeyboardActionHandler { done() } },
         lineLimits = TextFieldLineLimits.SingleLine,
         decorator = { innerField -> Box(Modifier.padding(MemixSpacing.space3), contentAlignment = Alignment.CenterStart) { innerField() } },
     )

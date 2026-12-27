@@ -7,8 +7,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import app.memix.core.domain.mysound.MySoundSource
 import app.memix.core.model.project.MediaOrigin
 import app.memix.feature.sounds.MySoundPickers
+import app.memix.platform.services.DocumentKind
 import app.memix.platform.services.PickerMedia
-import app.memix.platform.services.rememberAudioFilePickerLauncher
+import app.memix.platform.services.rememberDocumentPickerLauncher
 import app.memix.platform.services.rememberMediaPickerLauncher
 
 /**
@@ -20,7 +21,7 @@ import app.memix.platform.services.rememberMediaPickerLauncher
 @Composable
 internal fun rememberMySoundPickers(onPicked: (MySoundSource, MediaOrigin?) -> Unit): MySoundPickers {
     val currentOnPicked by rememberUpdatedState(onPicked)
-    val filePicker = rememberAudioFilePickerLauncher { origin -> currentOnPicked(MySoundSource.FILE, origin) }
+    val filePicker = rememberDocumentPickerLauncher(DocumentKind.AUDIO) { origin -> currentOnPicked(MySoundSource.FILE, origin) }
     val videoPicker = rememberMediaPickerLauncher(maxItems = 1, PickerMedia.VIDEOS_ONLY) { picked -> currentOnPicked(MySoundSource.VIDEO, picked.firstOrNull()) }
     return remember(filePicker, videoPicker) { MySoundPickers(openFile = filePicker::launch, openVideo = videoPicker::launch) }
 }

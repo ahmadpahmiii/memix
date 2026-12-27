@@ -44,7 +44,7 @@
     <string name="sounds_empty_favorites_body">Tap the heart on a sound to keep it here.</string>
     <string name="sounds_browse_trending">Browse trending</string>
     <string name="sounds_empty_mine_title">No imported sounds yet</string>
-    <string name="sounds_empty_mine_body">Sounds you import from your files or videos show up here. They stay on your phone.</string>
+    <string name="sounds_empty_mine_body">Sounds you import from your files or videos show up here. They stay on your phone unless you share one.</string>
     <string name="sounds_search_none_title">No sounds for "%1$s"</string>
     <string name="sounds_search_none_body">Check the spelling or try a shorter word.</string>
     <string name="sounds_clear_search">Clear search</string>
@@ -106,7 +106,7 @@
     <string name="mysounds_import_body">Pick a file from your phone</string>
     <string name="mysounds_video_title">Use a video's sound</string>
     <string name="mysounds_video_body">Take the audio from a video</string>
-    <string name="mysounds_privacy_note">Your sounds stay on this phone and are never uploaded.</string>
+    <string name="mysounds_privacy_note">Your sounds stay on this phone unless you share one.</string>
     <string name="mysounds_rights_note">Only use sounds you have the right to use.</string>
     <string name="mysound_import_title">Adding your sound</string>
     <string name="mysound_none_title">Couldn't add your sound</string>
@@ -149,4 +149,28 @@
     <string name="home_sounds_offline">You're offline. Trending sounds show up when you're back online.</string>
     <string name="picker_zoom_toggle">+ Zoom</string>
     <string name="a11y_picker_zoom_toggle">Add a zoom punch with each sound</string>
+    <!-- L-22 Community sounds. Spec: docs/ux/specs/L-22-community-sounds.md. sound_share_agree and _body are the sharing statement (version 1): a change of meaning needs a new version. -->
+    <string name="sounds_tab_community">Community</string>
+    <string name="sounds_empty_community_title">No community sounds yet</string>
+    <string name="sounds_empty_community_body">Sounds people share show up here once we've checked them.</string>
+    <string name="community_add_title">Add your sound</string>
+    <string name="community_add_body">Share a sound with everyone</string>
+    <string name="sound_license_community">Shared by someone who uses Memix. Free to use in your memes.</string>
+    <string name="mysound_share">Share with everyone</string>
+    <string name="sound_share_title">Share your sound</string>
+    <string name="sound_share_picture">Picture</string>
+    <string name="sound_share_picture_title_a11y">Made from the name</string>
+    <string name="sound_share_picture_pick_a11y">Pick a photo</string>
+    <string name="sound_share_picture_photo_a11y">Your photo</string>
+    <string name="sound_share_picture_drawing_a11y">Drawing %1$d of %2$d</string>
+    <string name="sound_share_photo_failed">Couldn't open that photo. Pick another one.</string>
+    <string name="sound_share_agree">I made it, or I'm allowed to share it</string>
+    <string name="sound_share_agree_body">This goes for the picture too. Anyone may use the sound in their memes. No songs, no clips from movies, TV or games, and no one else's voice without their OK.</string>
+    <string name="sound_share_needs_agree">Switch this on to send your sound.</string>
+    <string name="sound_share_note">We listen to every sound first, and not every sound gets in. Nobody sees who sent it.</string>
+    <string name="sound_share_send">Send</string>
+    <string name="sound_share_limit">We can't take more sounds right now. Try again tomorrow.</string>
+    <string name="sound_share_failed">Couldn't send your sound. Try again.</string>
+    <string name="sound_share_too_long">Only sounds up to %1$d seconds can be shared. This one is %2$s. Share a shorter one.</string>
+    <string name="sound_share_sent">Sent. We'll check it before others can see it.</string>
 </resources>

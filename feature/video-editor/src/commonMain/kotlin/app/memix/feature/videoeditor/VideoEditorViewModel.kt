@@ -2,6 +2,7 @@ package app.memix.feature.videoeditor
 
 import androidx.lifecycle.viewModelScope
 import app.memix.core.designsystem.MemixMotion
+import app.memix.core.domain.image.ManageLooksUseCase
 import app.memix.core.domain.AppError
 import app.memix.core.domain.sticker.StickerSheetUseCases
 import app.memix.core.domain.Outcome
@@ -117,6 +118,7 @@ class VideoEditorViewModel(
     private val startEditSession: StartEditSessionUseCase,
     private val startPreview: StartPreviewUseCase,
     private val startThumbnails: StartThumbnailsUseCase,
+    manageLooks: ManageLooksUseCase,
     private val readWaveform: ReadWaveformUseCase,
     readFreezePicture: ReadFreezePictureUseCase,
     readClipFrame: ReadClipFrameUseCase,
@@ -176,7 +178,7 @@ class VideoEditorViewModel(
     private val greenScreen = GreenScreenControl(host, startThumbnails, decodeDispatcher)
     private val cutOut = CutOutControl(host, cutOutUseCases)
     private val masks = MaskControl(host)
-    private val looks = LookControl(host, startThumbnails, decodeDispatcher)
+    private val looks = LookControl(host, manageLooks, startThumbnails, decodeDispatcher)
     private val effects = EffectControl(host, startThumbnails, decodeDispatcher)
     private val transitions = TransitionControl(host, startThumbnails, decodeDispatcher)
     private val speed = SpeedControl(host)
@@ -207,6 +209,7 @@ class VideoEditorViewModel(
         viewModelScope.launch { state.map { it.cutOutPanel == null }.distinctUntilChanged().collect { gone -> if (gone) preview?.showOnlyClip(null) } }
         // The selected main clip is built movable, so its first drag on the stage is drawn live (P4-16).
         viewModelScope.launch { state.map { it.selectedMainClipId() }.distinctUntilChanged().collect { preview?.armClipFraming(it) } }
+        viewModelScope.launch { manageLooks.observe().collect { saved -> updateState { it.copy(importedLooks = saved.toImmutableList()) } } }
         viewModelScope.launch { loadStarterSounds() }
         viewModelScope.launch { export.export.state.collect(::showExportEnded) }
         viewModelScope.launch { export.watermark.state.collect { row -> updateState { it.copy(watermarkAd = row) } } }
@@ -478,8 +481,12 @@ class VideoEditorViewModel(
             is VideoEditorIntent.LookFilterPicked -> looks.pickFilter(intent.id)
             is VideoEditorIntent.LookIntensityChanged -> looks.intensityChanged(intent.intensity)
             VideoEditorIntent.LookIntensityReleased -> looks.intensityReleased()
-            is VideoEditorIntent.LookAdjustChanged -> looks.adjustChanged(intent.part, intent.value)
-            is VideoEditorIntent.LookAdjustReleased -> looks.adjustReleased(intent.part)
+            is VideoEditorIntent.LookAdjustChanged -> looks.adjustChanged(intent.adjust)
+            VideoEditorIntent.LookAdjustReleased -> looks.adjustReleased()
+            is VideoEditorIntent.LookAuto -> looks.autoAdjusted(intent.adjust)
+            is VideoEditorIntent.LookCompare -> looks.compare(intent.before)
+            is VideoEditorIntent.LookFilePicked -> looks.importLook(intent.origin)
+            is VideoEditorIntent.LookRemoved -> looks.removeLook(intent.id)
             VideoEditorIntent.LookReset -> looks.reset()
             VideoEditorIntent.MaskTool -> masks.open()
             VideoEditorIntent.CloseMask -> masks.close()
@@ -532,6 +539,7 @@ class VideoEditorViewModel(
                 exportSheet.open()
             }
             VideoEditorIntent.CloseExportSheet -> exportSheet.close()
+            is VideoEditorIntent.ExportPresetTapped -> exportSheet.tapPreset(intent.custom)
             is VideoEditorIntent.ExportResolutionTapped -> exportSheet.tapResolution(intent.index)
             is VideoEditorIntent.ExportFrameRateTapped -> exportSheet.tapFrameRate(intent.index)
             VideoEditorIntent.ExportVideo -> exportSheet.exportVideo()

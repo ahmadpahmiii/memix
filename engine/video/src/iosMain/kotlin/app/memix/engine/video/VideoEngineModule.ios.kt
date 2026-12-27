@@ -31,7 +31,7 @@ actual val videoEngineModule = module {
     // The mark's font comes from the caption fonts the composition root reads from the design system's resources (CaptionFontSource).
     single { IosWatermark(get(), get()) }
     // The caption fonts, the filters' tables and the cut-out source the compositor reads (P7-04a1b, P7-07a: the masks `:engine:segmentation` writes, in memory).
-    single { CompositorAssets(get(), get(), IosCutOutMasks(get())) }
+    single { CompositorAssets(get(), get(), get(), IosCutOutMasks(get())) }
     single { IosExporter(get(), get(), get(), get(), get(), get()) }
     single<VideoEngine> { IosVideoEngine(get(), get(), get(), IosPeaksReader(get()), get()) }
     single<CaptionMeasurer> { CoreTextCaptionMeasurer(get<CompositorAssets>().typefaces) }

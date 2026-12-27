@@ -308,10 +308,11 @@
     <string name="a11y_mask_height">Altura, %1$d por cento</string>
     <string name="a11y_mask_rotation">Rotação, %1$d graus</string>
     <!-- Filters and adjustments on video clips (P4-07). The 20 filter names, adjustments and tabs are shared with the photo editor in :core:ui. -->
-    <string name="tool_filters">Filtros</string>
+    <string name="tool_filters">Cor</string>
     <string name="tool_filters_click_all">Mude o visual do seu vídeo</string>
     <string name="tool_filters_click_clip">Mude o visual deste clipe</string>
-    <string name="filters_title_all">Filtros, todos os clipes</string>
+    <string name="filters_title_all">Cor, todos os clipes</string>
+    <string name="filters_scope_all">Todos os clipes</string>
     <string name="filters_mixed_hint">Os clipes têm visuais diferentes. A mudança vale para todos.</string>
     <string name="a11y_state_filtered">Filtro: %1$s</string>
     <string name="a11y_state_adjusted">Ajustado</string>
@@ -662,4 +663,12 @@
     <string name="tool_group_cut_out">Fundo e máscara</string>
     <string name="tool_group_cut_out_click">Mostrar as ferramentas de fundo e máscara</string>
     <string name="tool_group_back">Voltar às ferramentas do clipe</string>
+    <!-- Best for posting (L-18). Instagram, TikTok and fps are never translated. -->
+    <string name="export_quality">Qualidade</string>
+    <string name="export_best">Ideal para postar</string>
+    <string name="export_custom">Personalizado</string>
+    <string name="export_best_line">%1$s · %2$s. Feito para continuar nítido no Instagram e no TikTok.</string>
+    <string name="export_advice_grain">Granulado e ruído ficam borrados no Instagram e no TikTok. Diminua o efeito para postar com mais nitidez.</string>
+    <string name="export_advice_small">Um clipe é pequeno e pode ficar borrado. Use o arquivo original se tiver.</string>
+    <string name="export_advice_fps">Instagram e TikTok costumam ficar mais nítidos a 30 fps.</string>
 </resources>

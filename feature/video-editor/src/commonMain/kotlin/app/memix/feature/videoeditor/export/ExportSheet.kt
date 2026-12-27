@@ -26,6 +26,7 @@ import app.memix.core.designsystem.component.SegmentedChoice
 import app.memix.core.designsystem.component.Sheet
 import app.memix.core.domain.video.EXPORT_FRAME_RATES
 import app.memix.core.domain.video.ExportResolution
+import app.memix.core.domain.video.PostingAdvice
 import app.memix.core.model.ads.WatermarkAdState
 import app.memix.core.ui.SizeRounding
 import app.memix.core.ui.export.ExportNotice
@@ -38,6 +39,12 @@ import app.memix.feature.videoeditor.ExportSheetUi
 import app.memix.feature.videoeditor.VideoEditorIntent
 import memix.feature.video_editor.generated.resources.Res
 import memix.core.ui.generated.resources.Res as UiRes
+import memix.feature.video_editor.generated.resources.export_advice_fps
+import memix.feature.video_editor.generated.resources.export_advice_grain
+import memix.feature.video_editor.generated.resources.export_advice_small
+import memix.feature.video_editor.generated.resources.export_best
+import memix.feature.video_editor.generated.resources.export_best_line
+import memix.feature.video_editor.generated.resources.export_custom
 import memix.feature.video_editor.generated.resources.export_estimate
 import memix.feature.video_editor.generated.resources.export_facts_a11y
 import memix.feature.video_editor.generated.resources.export_facts_format
@@ -47,6 +54,7 @@ import memix.feature.video_editor.generated.resources.export_frame_rate
 import memix.feature.video_editor.generated.resources.export_lowered_notice
 import memix.feature.video_editor.generated.resources.export_missing_media
 import memix.feature.video_editor.generated.resources.export_no_space
+import memix.feature.video_editor.generated.resources.export_quality
 import memix.feature.video_editor.generated.resources.export_resolution
 import memix.feature.video_editor.generated.resources.export_cutout_note
 import memix.feature.video_editor.generated.resources.export_start
@@ -90,6 +98,7 @@ internal fun ExportSheet(
                 FactsLine(shown)
                 // A removed background costs time (spec P4-13 → Export): one quiet line, as the facts line's neighbor.
                 if (hasCutOut) Text(stringResource(Res.string.export_cutout_note), MemixTheme.type.label, color = MemixColors.textSecondary, modifier = Modifier.padding(top = MemixSpacing.space2))
+                shown.advice?.let { Text(stringResource(it.text()), MemixTheme.type.label, color = MemixColors.textSecondary, modifier = Modifier.padding(top = MemixSpacing.space2)) }
                 Notices(shown, missingMedia, onFreeUpSpace)
             }
         }
@@ -104,6 +113,18 @@ internal fun ExportSheet(
 
 @Composable
 private fun Settings(sheet: ExportSheetUi, onIntent: (VideoEditorIntent) -> Unit) {
+    val quality = stringResource(Res.string.export_quality)
+    SegmentedChoice(
+        listOf(Segment(stringResource(Res.string.export_best)), Segment(stringResource(Res.string.export_custom))),
+        if (sheet.custom) 1 else 0,
+        { onIntent(VideoEditorIntent.ExportPresetTapped(custom = it == 1)) },
+        quality,
+        Modifier.fillMaxWidth(),
+    )
+    if (!sheet.custom) {
+        val line = stringResource(Res.string.export_best_line, sheet.choice.resolution.label, stringResource(Res.string.export_fps, sheet.choice.frameRate))
+        return Text(line, MemixTheme.type.body, color = MemixColors.textSecondary)
+    }
     val resolutionHeading = stringResource(Res.string.export_resolution)
     ExportSheetHeading(resolutionHeading)
     SegmentedChoice(
@@ -122,6 +143,12 @@ private fun Settings(sheet: ExportSheetUi, onIntent: (VideoEditorIntent) -> Unit
         frameRateHeading,
         Modifier.fillMaxWidth(),
     )
+}
+
+private fun PostingAdvice.text() = when (this) {
+    PostingAdvice.GRAIN -> Res.string.export_advice_grain
+    PostingAdvice.SMALL_CLIP -> Res.string.export_advice_small
+    PostingAdvice.HIGH_FRAME_RATE -> Res.string.export_advice_fps
 }
 
 // "MP4 · H.264 · AAC" and "Up to 18 MB · about 20 s", side by side, wrapping to two lines when they don't fit. One node.

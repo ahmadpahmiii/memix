@@ -15,6 +15,7 @@ actual val videoEngineModule = module {
     single<VideoEngine> {
         Media3VideoEngine(
             androidContext(),
+            files = get(),
             logger = get(),
             ioDispatcher = Dispatchers.IO,
             captionRenderer = get(),

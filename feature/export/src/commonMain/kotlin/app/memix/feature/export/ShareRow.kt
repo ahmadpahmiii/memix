@@ -17,8 +17,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,12 +48,19 @@ import app.memix.core.designsystem.MemixSize
 import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.Text
+import app.memix.core.designsystem.component.Button
+import app.memix.core.designsystem.component.ButtonVariant
+import app.memix.core.designsystem.component.Sheet
 import app.memix.core.designsystem.focusRing
 import app.memix.core.designsystem.pressedColor
 import app.memix.core.domain.share.ShareTarget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import memix.feature.export.generated.resources.Res
+import memix.feature.export.generated.resources.quality_tip_instagram
+import memix.feature.export.generated.resources.quality_tip_open
+import memix.feature.export.generated.resources.quality_tip_tiktok
+import memix.feature.export.generated.resources.quality_tip_title
 import memix.feature.export.generated.resources.share_failed
 import memix.feature.export.generated.resources.share_gallery
 import memix.feature.export.generated.resources.share_gallery_a11y
@@ -95,6 +104,20 @@ internal fun ShareRow(row: ShareRowUi, onShare: (ShareTarget) -> Unit, modifier:
                 key(tile.target) { ShareTile(tile, index, fadesIn = tile.target !in firstTargets, onClick = { onShare(tile.target) }) }
             }
         }
+    }
+}
+
+/** Says where [tip]'s own high-quality upload switch is, once ever, before that app opens (L-18). Null keeps it closed. */
+@Composable
+internal fun QualityTipSheet(tip: ShareTarget?, onOpen: (ShareTarget) -> Unit, onClose: () -> Unit) {
+    // The last content stays while the sheet slides away.
+    var shown by remember { mutableStateOf(tip) }
+    if (tip != null) shown = tip
+    Sheet(tip != null, onDismiss = onClose, title = stringResource(Res.string.quality_tip_title)) {
+        val target = shown ?: return@Sheet
+        val body = if (target == ShareTarget.TIKTOK) Res.string.quality_tip_tiktok else Res.string.quality_tip_instagram
+        Text(stringResource(body), MemixTheme.type.body, color = MemixColors.textSecondary)
+        Button(stringResource(Res.string.quality_tip_open, targetName(target)), { onOpen(target) }, Modifier.fillMaxWidth(), ButtonVariant.Primary)
     }
 }
 

@@ -3,9 +3,12 @@ package app.memix.core.ui.look
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -21,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
@@ -28,25 +32,26 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import app.memix.core.designsystem.Icon
 import app.memix.core.designsystem.MemixColors
+import app.memix.core.designsystem.MemixIcons
 import app.memix.core.designsystem.MemixShapes
 import app.memix.core.designsystem.MemixSize
 import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixStroke
 import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.Text
+import app.memix.core.designsystem.component.Button
+import app.memix.core.designsystem.component.ButtonVariant
 import app.memix.core.designsystem.component.Slider
+import app.memix.core.designsystem.focusRing
+import app.memix.core.designsystem.pressedColor
 import app.memix.core.model.project.FilterRef
-import app.memix.core.model.project.ImageAdjust
 import app.memix.core.model.project.ImageToolCatalog
+import app.memix.core.model.project.ImportedLook
 import kotlin.math.roundToInt
+import app.memix.core.ui.panels.bleedPastPanelPadding
 import memix.core.ui.generated.resources.Res
-import memix.core.ui.generated.resources.adjust_brightness
-import memix.core.ui.generated.resources.adjust_contrast
-import memix.core.ui.generated.resources.adjust_saturation
-import memix.core.ui.generated.resources.adjust_sharpen
-import memix.core.ui.generated.resources.adjust_vignette
-import memix.core.ui.generated.resources.adjust_warmth
 import memix.core.ui.generated.resources.filter_aqua
 import memix.core.ui.generated.resources.filter_bleach
 import memix.core.ui.generated.resources.filter_chrome
@@ -69,30 +74,35 @@ import memix.core.ui.generated.resources.filter_vivid
 import memix.core.ui.generated.resources.filter_warm
 import memix.core.ui.generated.resources.filters_intensity
 import memix.core.ui.generated.resources.filters_none
+import memix.core.ui.generated.resources.look_add
+import memix.core.ui.generated.resources.look_remove
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
- * The two tabs of the look panel both editors host (spec docs/ux/specs/P2-04-image-tools.md → The Edit photo panel; P4-07 lifts it): the
- * Filters strip with its Intensity slider, and the six Adjust sliders. The caller owns the tabs row, Reset, the title and where a value
- * lives (the photo editor's layer, the video editor's clip or clips); these take values and report changes. A slider drag is reported
- * live ([onIntensityChange], [onChange]) and let go once ([onIntensityEnd], [onEnd]); a tile is reported once ([onPick]).
+ * The Filters tab of the color panel both editors host (spec docs/ux/specs/P2-04-image-tools.md → The Edit photo panel; P4-07 lifts it); the
+ * other tabs are in ColorTools.kt. The caller owns the tabs row, Reset, the title and where a value lives (the photo editor's layer, the
+ * video editor's clip or clips). A slider drag is reported live ([onIntensityChange]) and let go once ([onIntensityEnd]); a tile once ([onPick]).
  */
 
 /**
- * The Filters tab: None and the 20 filters as tiles of the user's picture ([tiles]), then Intensity while a filter is on. With [mixed]
- * (video clips with different looks) no tile is selected and there is no Intensity row.
+ * The Filters tab: None, the user's own looks ([imported], L-21) and the 20 filters as tiles of the user's picture ([tiles]), with Add a LUT
+ * at the end, then Intensity while a filter is on. With [mixed] (video clips with different looks) no tile is selected and there is no
+ * Intensity row. An own look that is on can be taken off the strip ([onRemove]).
  */
 @Composable
 fun FiltersStrip(
     filter: FilterRef?,
     mixed: Boolean,
+    imported: List<ImportedLook>,
     tiles: FilterThumbnails,
     onPick: (String?) -> Unit,
+    onAdd: () -> Unit,
+    onRemove: (String) -> Unit,
     onIntensityChange: (Float) -> Unit,
     onIntensityEnd: () -> Unit,
 ) {
-    val ids = remember { listOf<String?>(null) + ImageToolCatalog.filters.map { it.id } }
+    val ids = remember(imported) { stripIds(imported) }
     val names = filterNames()
     val none = stringResource(Res.string.filters_none)
     val listState = rememberLazyListState()
@@ -100,14 +110,20 @@ fun FiltersStrip(
     val selectedIndex = ids.indexOf(selectedId).coerceAtLeast(0)
     // The selected tile scrolls into view when the panel opens (and after an undo brings another one back).
     LaunchedEffect(selectedIndex) { listState.animateScrollToItem(selectedIndex) }
-    LazyRow(Modifier.fillMaxWidth().selectableGroup(), state = listState, horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space2)) {
+    LazyRow(
+        Modifier.fillMaxWidth().bleedPastPanelPadding().selectableGroup(),
+        state = listState,
+        contentPadding = PaddingValues(horizontal = MemixSpacing.space4),
+        horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space2),
+    ) {
         items(ids, key = { it ?: "none" }) { id ->
-            val name = if (id == null) none else stringResource(names.getValue(id))
+            val name = names[id]?.let { stringResource(it) } ?: imported.firstOrNull { it.id == id }?.name ?: none
             val index = ids.indexOf(id) + 1
             // In the mixed state nothing is selected, not even None: every tile is a choice that applies to all.
             val selected = !mixed && selectedId == id
             FilterTile(name, tiles.tileOf(id), selected, position = "$index / ${ids.size}") { onPick(id) }
         }
+        item(key = "add") { AddTile(onAdd) }
     }
     if (filter != null && !mixed) {
         Slider(
@@ -121,51 +137,27 @@ fun FiltersStrip(
             snapValue = 1f,
             snapDistance = SNAP_DISTANCE,
         )
+        if (imported.any { it.id == filter.id }) Button(stringResource(Res.string.look_remove), { onRemove(filter.id) }, variant = ButtonVariant.Quiet)
     }
 }
 
-/**
- * The Adjust tab's six rows in their order, with the label and range of each. `:core:ui` can't see the domain's `AdjustPart` (the
- * same six, same order, same names), so a caller maps one to the other by name.
- */
-enum class AdjustRow(val label: StringResource, val range: ClosedFloatingPointRange<Float>) {
-    BRIGHTNESS(Res.string.adjust_brightness, -1f..1f),
-    CONTRAST(Res.string.adjust_contrast, -1f..1f),
-    SATURATION(Res.string.adjust_saturation, -1f..1f),
-    WARMTH(Res.string.adjust_warmth, -1f..1f),
-    SHARPEN(Res.string.adjust_sharpen, 0f..1f),
-    VIGNETTE(Res.string.adjust_vignette, 0f..1f),
-    ;
+/** The strip's looks in order: none, the user's own, the built-in ones. */
+internal fun stripIds(imported: List<ImportedLook>): List<String?> = listOf<String?>(null) + imported.map { it.id } + ImageToolCatalog.filters.map { it.id }
 
-    /** This row's value in [adjust]. */
-    fun valueIn(adjust: ImageAdjust): Float = when (this) {
-        BRIGHTNESS -> adjust.brightness
-        CONTRAST -> adjust.contrast
-        SATURATION -> adjust.saturation
-        WARMTH -> adjust.warmth
-        SHARPEN -> adjust.sharpen
-        VIGNETTE -> adjust.vignette
-    }
-}
-
-/** The Adjust tab: the six sliders, each live while it drags and let go once with the row that moved. */
 @Composable
-fun AdjustRows(adjust: ImageAdjust, onChange: (AdjustRow, Float) -> Unit, onEnd: (AdjustRow) -> Unit) {
-    for (part in AdjustRow.entries) {
-        val value = part.valueIn(adjust)
-        Slider(
-            label = stringResource(part.label),
-            value = value,
-            onValueChange = { onChange(part, it) },
-            valueText = signedText(value, bipolar = part.range.start < 0f),
-            valueRange = part.range,
-            defaultValue = 0f,
-            step = SLIDER_STEP,
-            onValueChangeFinished = { onEnd(part) },
-            snapValue = 0f,
-            snapDistance = SNAP_DISTANCE,
-            origin = if (part.range.start < 0f) 0f else null,
-        )
+private fun AddTile(onClick: () -> Unit) {
+    val name = stringResource(Res.string.look_add)
+    val interactionSource = remember { MutableInteractionSource() }
+    val container = pressedColor(interactionSource, MemixColors.surfaceRaised, MemixColors.hairline)
+    Column(
+        Modifier.width(MemixSize.filterTileSize).focusRing(interactionSource, MemixShapes.radiusMd).clickable(interactionSource, indication = null, role = Role.Button, onClick = onClick),
+        verticalArrangement = Arrangement.spacedBy(MemixSpacing.space1),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(MemixSize.filterTileSize).clip(MemixShapes.radiusMd).drawBehind { drawRect(container.value) }, contentAlignment = Alignment.Center) {
+            Icon(MemixIcons.Plus, contentDescription = null, tint = MemixColors.text)
+        }
+        Text(name, MemixTheme.type.label, Modifier.fillMaxWidth(), color = MemixColors.text, textAlign = TextAlign.Center)
     }
 }
 
@@ -189,8 +181,8 @@ private fun FilterTile(name: String, tile: ImageBitmap?, selected: Boolean, posi
         ) {
             if (tile != null) Image(BitmapPainter(tile), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
-        // Centered under the picture, one line or several, the same in the Filters and Transition strips (design review P4-08).
-        Text(name, MemixTheme.type.label, Modifier.fillMaxWidth(), color = MemixColors.text, textAlign = TextAlign.Center)
+        // Centered under the picture, one line or several, the same in the Filters and Transition strips (design review P4-08). An own look's file name can be long.
+        Text(name, MemixTheme.type.label, Modifier.fillMaxWidth(), color = MemixColors.text, textAlign = TextAlign.Center, maxLines = 3)
     }
 }
 
@@ -220,6 +212,6 @@ fun filterNames(): Map<String, StringResource> = remember {
 }
 
 // The slider step for keyboard and TalkBack: 10% (spec P2-04).
-private const val SLIDER_STEP = 0.1f
-private const val SNAP_DISTANCE = 0.03f
+internal const val SLIDER_STEP = 0.1f
+internal const val SNAP_DISTANCE = 0.03f
 private const val PERCENT = 100f

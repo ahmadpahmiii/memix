@@ -270,11 +270,11 @@ private val NoteLimit = InputTransformation {
 
 /** A polite status message in `text` on `surface` (spec P3-10 → States); the words carry the meaning, not a color. */
 @Composable
-private fun StatusLine(message: StringResource) {
+internal fun StatusLine(message: StringResource, modifier: Modifier = Modifier) {
     Text(
         stringResource(message),
         MemixTheme.type.body,
-        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
 
@@ -340,7 +340,7 @@ internal fun ReportFocusReturn(reportOpen: Boolean, reported: Boolean, reportRow
     }
 }
 
-/** On entering the Report pane, focus goes to the sheet's title, which is the pane title (spec P3-10 → Accessibility). */
+/** On entering the Report pane (or the Share pane, L-22), focus goes to the sheet's title, which is the pane title (spec P3-10 → Accessibility). */
 @Composable
 internal fun ReportTitleFocus(reportOpen: Boolean, title: FocusRequester) {
     LaunchedEffect(reportOpen) { if (reportOpen) runCatching { title.requestFocus() } }

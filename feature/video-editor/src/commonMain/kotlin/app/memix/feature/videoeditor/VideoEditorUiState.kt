@@ -8,6 +8,8 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
 import app.memix.core.domain.project.BrushUnits
 import app.memix.core.domain.project.LaneTarget
+import app.memix.core.model.project.ImportedLook
+import app.memix.core.model.project.ImageAdjust
 import app.memix.core.model.project.CutOutCatalog
 import app.memix.core.model.project.VideoCutOut
 import kotlinx.collections.immutable.ImmutableMap
@@ -16,13 +18,13 @@ import app.memix.core.domain.project.MediaPlace
 import app.memix.core.domain.project.TrimEdge
 import app.memix.core.domain.video.ExportChoice
 import app.memix.core.domain.video.ExportEstimate
+import app.memix.core.domain.video.PostingAdvice
 import app.memix.core.domain.video.PreviewSession
 import app.memix.core.domain.video.VideoCodec
 import app.memix.core.domain.voiceover.VoiceRoute
 import app.memix.core.domain.sound.PickedSound
 import app.memix.core.model.ads.WatermarkAdState
 import app.memix.core.model.catalog.LocalizedText
-import app.memix.core.domain.project.AdjustPart
 import app.memix.core.domain.project.EditPhotoTab
 import app.memix.core.domain.project.MaskStep
 import app.memix.core.model.project.SpeedPreset
@@ -169,6 +171,8 @@ data class VideoEditorUiState(
     val maskPanel: MaskUi? = null,
     /** The Filters panel (P4-07), from the main bar (every main clip) or a clip's bar (that clip), or null when it is closed. */
     val lookPanel: LookUi? = null,
+    /** The looks the user brought in (L-21), first on the Filters strip. */
+    val importedLooks: ImmutableList<ImportedLook> = persistentListOf(),
     /** The Effects sheet (P4-06), from the main bar (add) or an effect item's bar (replace), or null when it is closed. */
     val effectsSheet: EffectsSheetUi? = null,
     /** The Intensity panel of the selected effect item (P4-06), or null when it is closed. */
@@ -281,6 +285,10 @@ data class ExportSheetUi(
     /** The total the export needs free: what Free up space asks the storage screen for (never [spaceShortBytes]). */
     val spaceNeededBytes: Long = 0L,
     val nothingPossible: Boolean = false,
+    /** Custom is picked: Resolution and Frame rate show. Off is "Best for posting" (L-18), which is [ExportSheetFactsUseCase.DEFAULT_CHOICE]. */
+    val custom: Boolean = false,
+    /** What will look bad once an app compresses the post, or null. */
+    val advice: PostingAdvice? = null,
 )
 
 /**
@@ -920,6 +928,9 @@ sealed interface ToastMessage {
 
     /** Reset with no effect set (P3-09). */
     data object NothingToReset : ToastMessage
+
+    /** The picked file isn't a 3D .cube look (L-21). */
+    data object LookNotRead : ToastMessage
 
     /** Spoken after the Crop screen's Done (P4-16): "Crop applied". */
     data object CropApplied : ToastMessage
@@ -1577,9 +1588,21 @@ sealed interface VideoEditorIntent {
     data class LookIntensityChanged(val intensity: Float) : VideoEditorIntent
     data object LookIntensityReleased : VideoEditorIntent
 
-    /** An Adjust slider moved or was let go: seen at once, then one step on release. */
-    data class LookAdjustChanged(val part: AdjustPart, val value: Float) : VideoEditorIntent
-    data class LookAdjustReleased(val part: AdjustPart) : VideoEditorIntent
+    /** A color tool moved ([adjust] is the whole new state) or was let go: seen at once, then one step on release. */
+    data class LookAdjustChanged(val adjust: ImageAdjust) : VideoEditorIntent
+    data object LookAdjustReleased : VideoEditorIntent
+
+    /** Auto (L-19), worked out from the panel's picture: one step. */
+    data class LookAuto(val adjust: ImageAdjust) : VideoEditorIntent
+
+    /** The compare button is held ([before] true: the clips without their look) or let go. */
+    data class LookCompare(val before: Boolean) : VideoEditorIntent
+
+    /** The file picked for Add a look (L-21), or null when nothing was picked. */
+    data class LookFilePicked(val origin: MediaOrigin?) : VideoEditorIntent
+
+    /** Remove this look: off the strip and off the panel's clips; the drafts that use it keep it. */
+    data class LookRemoved(val id: String) : VideoEditorIntent
 
     /** Reset in the Filters panel's header: the open tab's part goes back to normal, one step. */
     data object LookReset : VideoEditorIntent
@@ -1693,6 +1716,9 @@ sealed interface VideoEditorIntent {
 
     /** The Export sheet's close, scrim, drag, back or Escape. */
     data object CloseExportSheet : VideoEditorIntent
+
+    /** "Best for posting" ([custom] false) or "Custom" at the top of the Export sheet (L-18). */
+    data class ExportPresetTapped(val custom: Boolean) : VideoEditorIntent
 
     /** A resolution segment, by its index in ExportResolution order. */
     data class ExportResolutionTapped(val index: Int) : VideoEditorIntent
