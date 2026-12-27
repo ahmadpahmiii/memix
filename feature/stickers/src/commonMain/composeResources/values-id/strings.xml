@@ -60,4 +60,8 @@
     <string name="stickers_share_limit">Kami belum bisa menerima stiker lagi. Coba lagi besok.</string>
     <string name="stickers_share_failed">Stikermu gagal dikirim. Coba lagi.</string>
     <string name="stickers_share_sent">Terkirim. Kami periksa dulu sebelum orang lain bisa melihatnya.</string>
+    <string name="stickers_tab_gifs">GIF</string>
+    <string name="stickers_gifs_search_hint">Cari di KLIPY</string>
+    <string name="stickers_gifs_note">Didukung oleh KLIPY. Tekan lama GIF untuk melaporkannya.</string>
+    <string name="stickers_gifs_report_thanks">Terima kasih. KLIPY akan meninjau GIF ini.</string>
 </resources>

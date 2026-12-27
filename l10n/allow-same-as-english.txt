@@ -140,6 +140,7 @@ pt Fade in
 pt Fade out
 pt Fades
 pt Flash
+pt GIFs
 pt Glitch
 pt Global
 pt Layout

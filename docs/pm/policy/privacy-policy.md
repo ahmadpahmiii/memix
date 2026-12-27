@@ -52,7 +52,8 @@ Memix uses a catalog database (run for us by Supabase, our service provider) for
 - **Sharing a meme as a template.** Only if you tap "Share as a template" on one of your memes, confirm that you may share it, and tap Send, we receive the name you gave it, the words on it with their place and look, the app's language and the date. For a photo we also receive the picture, drawn new so that it carries no place, camera or date information. For a video we receive no part of your video and none of your own sounds: only how long the clips are, which sounds of our library and which effects you used. We receive no name, no account and no id of you or your phone; the network address is handled as described for sounds. A person on our team looks at the template. If we approve it, everyone who uses Memix can use it in their memes, and nobody sees who sent it. If we don't, we delete the pictures and keep only its name and words and a fingerprint, so the same one isn't sent again. Don't share a picture with personal details, or of someone who didn't agree.
 - **Sharing a sticker.** Only if you pick one of your own stickers to share, confirm that you may share it, and tap Send, we receive that picture or animation, the name you gave it, the app's language and the date. Before it is sent, the app removes everything from the file that isn't the picture itself, such as place, camera, date and comments. We receive no name, no account and no id of you or your phone; the network address is handled as described for sounds. A person on our team looks at the sticker. If we approve it, everyone who uses Memix can use it in their memes, and nobody sees who sent it. If we don't, we delete it and keep only its name and a fingerprint of the file, so the same one isn't sent again. Don't share a picture with personal details, or of someone who didn't agree.
 - **Searching the community's stickers.** The words you type are sent to our catalog database to run the search, and nowhere else.
-- **Reporting a template or a sticker.** We receive its catalog id and the reason you picked.
+- **Searching GIFs.** This one goes to another company, KLIPY: see section 2.3.
+- **Reporting a template or a sticker.** We receive its catalog id and the reason you picked. A report about a GIF goes to KLIPY.
 
 Like any web server, the catalog service sees the network (IP) address of each request (unverified: how long the provider keeps request logs depends on its settings; [check the Supabase plan's log retention]).
 
@@ -83,6 +84,10 @@ Memix uses these Google services. Each receives information directly from your p
 
 **Photo background removal (ML Kit).** The picture is processed on your phone and is not sent to Google. The first time you use it, Google Play services downloads the model. ML Kit may send Google technical performance and usage metrics about the feature (unverified: per Google's ML Kit disclosure). Removing the background of people in a video uses a model built into the app and works entirely on your phone.
 
+### 2.3 GIF search (KLIPY)
+
+If the Stickers sheet has a GIFs tab, its stickers come from the service KLIPY (https://klipy.com). While you use that tab, your phone asks KLIPY directly and sends the words you type, the app's language and your phone's country setting. When you add a GIF to a meme, KLIPY learns which one it was and the words you found it with; when you report one, it learns which one and why. Like any web server it also sees your network (IP) address. We send no name and no id of you or your phone, and never your photos, videos or memes. KLIPY's own privacy policy applies to what it receives [LINK TO KLIPY'S PRIVACY POLICY]. If you don't open the GIFs tab, nothing is sent to KLIPY.
+
 ## 3. Your choices
 
 **In the EEA, the UK and Switzerland.** Before Memix shows ads or collects usage statistics, Google's consent form asks for your choice. Usage statistics are turned on only if you allow the purposes they need (storing information on your device, measuring content performance, and improving services). If you decline, Memix still works, and the ads you see are limited and not personalized (unverified: limited-ads behaviour per Google). Crash reports and app settings (section 2.2) run before and regardless of your answer.
@@ -105,7 +110,7 @@ A change takes effect immediately for new information; it doesn't recall what wa
 [TO CONFIRM IN THE LEGAL CHECK, owner decision 2]
 - Usage statistics and personalized ads: your consent, which you can withdraw at any time (section 3).
 - Crash reports and app settings: our legitimate interest in keeping the app working and secure.
-- Catalog browsing, sound search, reports and sharing a sound, a template or a sticker: to provide the feature you asked for.
+- Catalog browsing, sound search, GIF search, reports and sharing a sound, a template or a sticker: to provide the feature you asked for.
 
 ## 5. How long information is kept
 

@@ -60,4 +60,8 @@
     <string name="stickers_share_limit">Não podemos receber mais figurinhas agora. Tente de novo amanhã.</string>
     <string name="stickers_share_failed">Não foi possível enviar sua figurinha. Tente de novo.</string>
     <string name="stickers_share_sent">Enviada. Vamos verificar antes que outras pessoas possam ver.</string>
+    <string name="stickers_tab_gifs">GIFs</string>
+    <string name="stickers_gifs_search_hint">Pesquisar no KLIPY</string>
+    <string name="stickers_gifs_note">Com tecnologia do KLIPY. Toque e segure um GIF para denunciar.</string>
+    <string name="stickers_gifs_report_thanks">Obrigado. O KLIPY vai analisar este GIF.</string>
 </resources>

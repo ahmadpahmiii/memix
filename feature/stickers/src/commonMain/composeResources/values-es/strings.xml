@@ -60,4 +60,8 @@
     <string name="stickers_share_limit">Ahora no podemos recibir más stickers. Inténtalo mañana.</string>
     <string name="stickers_share_failed">No se pudo enviar tu sticker. Inténtalo de nuevo.</string>
     <string name="stickers_share_sent">Enviado. Lo revisaremos antes de que otros puedan verlo.</string>
+    <string name="stickers_tab_gifs">GIF</string>
+    <string name="stickers_gifs_search_hint">Buscar en KLIPY</string>
+    <string name="stickers_gifs_note">Con tecnología de KLIPY. Mantén presionado un GIF para reportarlo.</string>
+    <string name="stickers_gifs_report_thanks">Gracias. KLIPY revisará este GIF.</string>
 </resources>

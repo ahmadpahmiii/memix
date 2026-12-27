@@ -98,6 +98,9 @@ import memix.feature.stickers.generated.resources.stickers_deleted_a11y
 import memix.feature.stickers.generated.resources.stickers_empty_body_video
 import memix.feature.stickers.generated.resources.stickers_empty_title
 import memix.feature.stickers.generated.resources.stickers_file_missing
+import memix.feature.stickers.generated.resources.stickers_gifs_note
+import memix.feature.stickers.generated.resources.stickers_gifs_report_thanks
+import memix.feature.stickers.generated.resources.stickers_gifs_search_hint
 import memix.feature.stickers.generated.resources.stickers_import_hint
 import memix.feature.stickers.generated.resources.stickers_import_row
 import memix.feature.stickers.generated.resources.stickers_import_too_big
@@ -131,6 +134,7 @@ import memix.feature.stickers.generated.resources.stickers_share_title
 import memix.feature.stickers.generated.resources.stickers_shelf_failed
 import memix.feature.stickers.generated.resources.stickers_shelf_offline
 import memix.feature.stickers.generated.resources.stickers_tab_community
+import memix.feature.stickers.generated.resources.stickers_tab_gifs
 import memix.feature.stickers.generated.resources.stickers_tab_mine
 import memix.feature.stickers.generated.resources.stickers_title
 import memix.feature.stickers.generated.resources.stickers_undo
@@ -140,8 +144,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The Stickers sheet (spec docs/ux/specs/P4-12-stickers-in-video.md → The Stickers sheet; P2-14 is its base): My stickers with the Add from your files row, and one tab for
- * each pack, whose moving stickers move (L-29), and for each online shelf (L-33). A tap on a tile lands it; a long press offers Share and Delete with Undo in My stickers, and
- * the report of a community one. The share form takes the place of the lists. Lives at the root of the editor screen, so its Menu and toast are placed in window coordinates. [imageSource] decodes the tiles off the main thread; pictures are held only while the
+ * each pack, whose moving stickers move (L-29), and for each online shelf (L-33, L-34). A tap on a tile lands it; a long press offers Share and Delete with Undo in My stickers, and
+ * the report of an online one. The share form takes the place of the lists. Lives at the root of the editor screen, so its Menu and toast are placed in window coordinates. [imageSource] decodes the tiles off the main thread; pictures are held only while the
  * sheet is open.
  */
 @Composable
@@ -188,7 +192,7 @@ fun StickerSheet(
 // Not a data class: each long press opens its menu from the start.
 private class PressedTile(val tile: StickerTileUi, val at: IntOffset)
 
-// Long press on a tile: what can be done with one of the user's own, or the report of a community one, whose reasons take the menu's place.
+// Long press on a tile: what can be done with one of the user's own, or the report of an online one, whose reasons take the menu's place.
 @Composable
 private fun TileMenu(pressed: PressedTile, expanded: Boolean, sheet: StickerSheetUi?, onAction: (StickerSheetAction) -> Unit, onDismiss: () -> Unit) {
     var asksReason by remember(pressed) { mutableStateOf(false) }
@@ -241,7 +245,7 @@ private fun SheetToast(toast: StickerSheetToast, onAction: (StickerSheetAction) 
         StickerSheetToast.Unreadable -> Toast(stringResource(Res.string.stickers_import_unreadable), width)
         StickerSheetToast.FileMissing -> Toast(stringResource(Res.string.stickers_file_missing), width)
         StickerSheetToast.Shared -> Toast(stringResource(Res.string.stickers_share_sent), width)
-        StickerSheetToast.Reported -> Toast(stringResource(Res.string.stickers_report_thanks), width)
+        is StickerSheetToast.Reported -> Toast(stringResource(if (toast.byService) Res.string.stickers_gifs_report_thanks else Res.string.stickers_report_thanks), width)
         StickerSheetToast.ReportOffline -> Toast(stringResource(Res.string.stickers_report_offline), width)
         StickerSheetToast.ReportFailed -> Toast(stringResource(Res.string.stickers_report_failed), width)
     }
@@ -265,6 +269,7 @@ private fun StickerSheetContent(
             val language = appLanguageCode()
             val titles = sheet.tabs.map { tab ->
                 when (tab.shelf) {
+                    StickerShelfKind.GIFS -> stringResource(Res.string.stickers_tab_gifs)
                     StickerShelfKind.COMMUNITY -> stringResource(Res.string.stickers_tab_community)
                     null -> tab.title?.inLanguage(language) ?: stringResource(Res.string.stickers_tab_mine)
                 }
@@ -273,13 +278,16 @@ private fun StickerSheetContent(
         }
         val shelf = sheet.shelf
         if (shelf != null) {
-            SearchField(shelf.query, stringResource(Res.string.stickers_search_hint), stringResource(Res.string.stickers_search_clear_a11y), { onAction(StickerSheetAction.Search(it)) }, sidePadding = 0.dp)
+            val hint = if (shelf.kind == StickerShelfKind.GIFS) Res.string.stickers_gifs_search_hint else Res.string.stickers_search_hint
+            SearchField(shelf.query, stringResource(hint), stringResource(Res.string.stickers_search_clear_a11y), { onAction(StickerSheetAction.Search(it)) }, sidePadding = 0.dp)
         }
         if (sheet.isMine) {
             FileRow(MemixIcons.Folder, stringResource(Res.string.stickers_import_row), stringResource(Res.string.stickers_import_hint, StickerAnimationCatalog.MAX_FILE_MB), sheet.importState) { onAction(StickerSheetAction.Import) }
         } else if (shelf?.kind == StickerShelfKind.COMMUNITY) {
             FileRow(MemixIcons.Share, stringResource(Res.string.stickers_share_row), stringResource(Res.string.stickers_share_row_hint), sheet.importState) { onAction(StickerSheetAction.ShareFromFiles) }
             if (sheet.tiles.isNotEmpty()) Text(stringResource(Res.string.stickers_report_hint), MemixTheme.type.label, color = MemixColors.textSecondary)
+        } else if (shelf?.kind == StickerShelfKind.GIFS) {
+            Text(stringResource(Res.string.stickers_gifs_note), MemixTheme.type.label, color = MemixColors.textSecondary)
         }
         if (sheet.isMine && sheet.loaded && sheet.tiles.isNotEmpty()) aboveGrid?.invoke()
         sheet.credit?.let { Text(stringResource(Res.string.stickers_pack_credit, it), MemixTheme.type.label, color = MemixColors.textSecondary) }
@@ -304,7 +312,11 @@ private fun ShelfMessage(shelf: StickerShelfUi, onRetry: () -> Unit) {
             StickerShelfStatus.LOADING -> stringResource(Res.string.stickers_searching)
             StickerShelfStatus.OFFLINE -> stringResource(Res.string.stickers_shelf_offline)
             StickerShelfStatus.FAILED -> stringResource(Res.string.stickers_shelf_failed)
-            StickerShelfStatus.READY -> if (shelf.query.isBlank()) stringResource(Res.string.stickers_community_empty) else stringResource(Res.string.stickers_search_none, shelf.query.trim())
+            StickerShelfStatus.READY -> when {
+                shelf.query.isNotBlank() -> stringResource(Res.string.stickers_search_none, shelf.query.trim())
+                shelf.kind == StickerShelfKind.COMMUNITY -> stringResource(Res.string.stickers_community_empty)
+                else -> stringResource(Res.string.stickers_shelf_failed)
+            }
         }
         Text(message, MemixTheme.type.body, color = MemixColors.textSecondary, textAlign = TextAlign.Center)
         if (shelf.status == StickerShelfStatus.OFFLINE || shelf.status == StickerShelfStatus.FAILED) Button(stringResource(Res.string.stickers_retry), onRetry)
@@ -371,7 +383,7 @@ private fun tileActions(sheet: StickerSheetUi, tile: StickerTileUi, onAction: (S
         if (sheet.canShare && tile.path != null) add(CustomAccessibilityAction(stringResource(Res.string.stickers_share)) { onAction(StickerSheetAction.OpenShare(tile)); true })
         add(CustomAccessibilityAction(stringResource(UiRes.string.edit_delete)) { onAction(StickerSheetAction.Delete(tile)); true })
     }
-    sheet.shelf?.kind == StickerShelfKind.COMMUNITY -> SoundReportReason.entries.map { reason ->
+    sheet.shelf != null -> SoundReportReason.entries.map { reason ->
         CustomAccessibilityAction(stringResource(Res.string.a11y_stickers_report, stringResource(reason.label))) { onAction(StickerSheetAction.Report(tile, reason)); true }
     }
     else -> emptyList()

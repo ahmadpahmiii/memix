@@ -233,7 +233,10 @@ class StickerSheetController(private val host: StickerSheetHost, private val pro
     private suspend fun placeFromShelf(tile: StickerTileUi) {
         val shelf = browser() ?: return
         val sticker = shelf.stickerOf(tile.key) ?: return showToast(StickerSheetToast.AddFailed)
-        landOrSay(use.shelves.place(projectId, shelf.kind, sticker), source = shelf.kind.code)
+        val query = shelf.ui.query
+        val placed = use.shelves.place(projectId, shelf.kind, sticker)
+        if (placed is CatalogStickerPlacement.Placed) host.scope.launch { use.shelves.used(shelf.kind, sticker, query) }
+        landOrSay(placed, source = shelf.kind.code)
     }
 
     private fun landOrSay(placed: CatalogStickerPlacement, source: String, packId: String? = null) = when (placed) {
@@ -246,10 +249,12 @@ class StickerSheetController(private val host: StickerSheetHost, private val pro
         val shelf = browser() ?: return
         val sticker = shelf.stickerOf(tile.key) ?: return
         host.scope.launch {
-            when (val outcome = use.report(sticker.id, reason)) {
+            when (val outcome = use.shelves.report(shelf.kind, sticker, reason)) {
                 is Outcome.Success -> {
-                    shelf.remove(sticker)
-                    showToast(StickerSheetToast.Reported)
+                    // KLIPY's rules: its results stay as it gave them.
+                    val byService = shelf.kind == StickerShelfKind.GIFS
+                    if (!byService) shelf.remove(sticker)
+                    showToast(StickerSheetToast.Reported(byService))
                 }
                 is Outcome.Failure -> showToast(if (outcome.error is AppError.Offline) StickerSheetToast.ReportOffline else StickerSheetToast.ReportFailed)
             }

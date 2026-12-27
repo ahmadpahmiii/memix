@@ -5,7 +5,12 @@ import app.memix.core.data.catalog.CatalogUnreachableException
 import app.memix.core.data.supabase.SupabaseClientSource
 import app.memix.core.domain.AppConfig
 import app.memix.core.domain.Logger
+import app.memix.core.domain.Outcome
 import app.memix.core.domain.media.mediaUrl
+import app.memix.core.domain.sound.ReportedKind
+import app.memix.core.domain.sound.SoundReport
+import app.memix.core.domain.sound.SoundReportReason
+import app.memix.core.domain.sound.SoundReports
 import app.memix.core.domain.sticker.ShelfPage
 import app.memix.core.domain.sticker.ShelfSticker
 import app.memix.core.domain.sticker.StickerShelf
@@ -31,6 +36,7 @@ internal class CommunityStickerShelf(
     private val source: SupabaseClientSource,
     private val appConfig: AppConfig,
     private val settings: Settings,
+    private val reports: SoundReports,
     private val logger: Logger,
     private val ioDispatcher: CoroutineDispatcher,
 ) : StickerShelf {
@@ -67,6 +73,9 @@ internal class CommunityStickerShelf(
             Answer.Failed -> ShelfPage.Failed
         }
     }
+
+    override suspend fun report(sticker: ShelfSticker, reason: SoundReportReason): Outcome<Unit> =
+        reports.submit(SoundReport(ReportedKind.STICKER, sticker.id, reason, note = ""))
 
     private fun sticker(row: Row): ShelfSticker? {
         val preview = mediaUrl(appConfig.mediaBaseUrl, row.previewPath) ?: return null

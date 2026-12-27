@@ -1,5 +1,9 @@
 package app.memix.core.domain.sticker
 
+import app.memix.core.domain.Analytics
+import app.memix.core.domain.AnalyticsEvent
+import app.memix.core.domain.Outcome
+import app.memix.core.domain.sound.SoundReportReason
 import app.memix.core.domain.sound.SoundReports
 import app.memix.core.model.project.MediaOrigin
 import kotlinx.coroutines.flow.Flow
@@ -9,6 +13,9 @@ import kotlinx.coroutines.flow.flowOf
 
 /** A list of stickers on the internet, one tab of the Stickers sheet; [code] is `add_sticker.value`. */
 enum class StickerShelfKind(val code: String) {
+    /** The moving stickers of the GIF service KLIPY (L-34). */
+    GIFS("gifs"),
+
     /** What users shared and the owner approved (L-33). */
     COMMUNITY("community"),
 }
@@ -33,6 +40,12 @@ interface StickerShelf {
 
     /** The stickers that match [query], best first; an empty one lists what is there. [page] counts from 0. */
     suspend fun page(query: String, page: Int): ShelfPage
+
+    /** Tells whoever runs the shelf what is wrong with [sticker]. */
+    suspend fun report(sticker: ShelfSticker, reason: SoundReportReason): Outcome<Unit>
+
+    /** [sticker], found with [query], landed in a meme: some shelves count that. Best effort, it never fails. */
+    suspend fun used(sticker: ShelfSticker, query: String) = Unit
 }
 
 /** The files of shelf stickers, kept on the phone only while the app runs. Implemented in :core:data. */
@@ -46,6 +59,7 @@ class BrowseStickerShelvesUseCase(
     private val downloads: StickerDownloads,
     private val place: PlaceStickerUseCase,
     private val reports: SoundReports,
+    private val analytics: Analytics,
 ) {
     /** The shelves that are switched on. */
     fun observeOpen(): Flow<List<StickerShelfKind>> =
@@ -53,7 +67,7 @@ class BrowseStickerShelvesUseCase(
 
     /** One page, without what this phone has reported. */
     suspend fun page(kind: StickerShelfKind, query: String, page: Int): ShelfPage {
-        val found = shelves.first { it.kind == kind }.page(query.trim(), page)
+        val found = shelfOf(kind).page(query.trim(), page)
         if (found !is ShelfPage.Loaded || kind != StickerShelfKind.COMMUNITY) return found
         val reported = reports.observeReportedIds().first()
         return found.copy(stickers = found.stickers.filterNot { it.id in reported })
@@ -65,4 +79,14 @@ class BrowseStickerShelvesUseCase(
     /** Lands a shelf sticker: its file is fetched and copied into the project. */
     suspend fun place(projectId: String, kind: StickerShelfKind, sticker: ShelfSticker): CatalogStickerPlacement =
         place.placeFile(projectId, downloads.fileOf(sticker.fileUrl), MediaOrigin.CatalogItem("${kind.code}-sticker/${sticker.id}"))
+
+    suspend fun used(kind: StickerShelfKind, sticker: ShelfSticker, query: String) = shelfOf(kind).used(sticker, query.trim())
+
+    suspend fun report(kind: StickerShelfKind, sticker: ShelfSticker, reason: SoundReportReason): Outcome<Unit> {
+        val outcome = shelfOf(kind).report(sticker, reason)
+        if (outcome is Outcome.Success) analytics.log(AnalyticsEvent.StickerReported(kind, sticker.id, reason))
+        return outcome
+    }
+
+    private fun shelfOf(kind: StickerShelfKind) = shelves.first { it.kind == kind }
 }

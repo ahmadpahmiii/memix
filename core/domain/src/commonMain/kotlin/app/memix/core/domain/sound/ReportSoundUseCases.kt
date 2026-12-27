@@ -34,12 +34,3 @@ class ReportTemplateUseCase(private val reports: SoundReports, private val analy
     /** Whether this phone has reported [templateId] before. */
     fun observeReported(templateId: String): Flow<Boolean> = reports.observeReportedIds().map { templateId in it }
 }
-
-/** Reports a community sticker (L-33): the reason only, counted as `sticker_report` once the server has taken it. The Community tab leaves it out from then on. */
-class ReportStickerUseCase(private val reports: SoundReports, private val analytics: Analytics) {
-    suspend operator fun invoke(stickerId: String, reason: SoundReportReason): Outcome<Unit> {
-        val outcome = reports.submit(SoundReport(ReportedKind.STICKER, stickerId, reason, note = ""))
-        if (outcome is Outcome.Success) analytics.log(AnalyticsEvent.StickerReported(stickerId, reason))
-        return outcome
-    }
-}

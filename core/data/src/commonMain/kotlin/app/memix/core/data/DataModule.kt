@@ -31,6 +31,7 @@ import app.memix.core.data.template.TemplateFixtures
 import app.memix.core.data.sound.KtorSoundFileSource
 import app.memix.core.data.sticker.CommunityStickerShelf
 import app.memix.core.data.sticker.FileStickerDownloads
+import app.memix.core.data.sticker.KlipyStickerShelf
 import app.memix.core.data.stickerpack.FileStickerPackRepository
 import app.memix.core.data.settings.SettingsPhotoExportPreferences
 import app.memix.core.data.settings.SettingsQualityTipPreferences
@@ -169,11 +170,11 @@ val dataModule = module {
         val appConfig = get<AppConfig>()
         KtorCommunityInbox(lazy { SupabaseConfig(appConfig.supabaseUrl, appConfig.supabasePublishableKey) }, logger = get())
     } binds arrayOf(CommunitySounds::class, CommunityTemplates::class, CommunityStickers::class)
-    // The online tabs of the Stickers sheet (L-33), in their order, and the files they show.
+    // The online tabs of the Stickers sheet (L-33, L-34), in their order, and the files they show.
     single<StickerDownloads> { FileStickerDownloads(KtorSoundFileSource(), get(), get(), Dispatchers.IO) }
     single {
-        val shelves = listOf(CommunityStickerShelf(get(), get(), get(), get(), Dispatchers.IO))
-        BrowseStickerShelvesUseCase(shelves, get(), get(), get())
+        val shelves = listOf(KlipyStickerShelf(get(), get(), get(), get(), Dispatchers.IO), CommunityStickerShelf(get(), get(), get(), get(), get(), Dispatchers.IO))
+        BrowseStickerShelvesUseCase(shelves, get(), get(), get(), get())
     }
     single<SoundCollectionsRepository> {
         SqlDelightSoundCollectionsRepository(database = lazy { get<MemixDatabase>() }, clock = get(), ioDispatcher = Dispatchers.IO, logger = get())

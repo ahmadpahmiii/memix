@@ -26,6 +26,12 @@ interface AppConfig {
      */
     val privacyPolicyUrl: String
 
+    /**
+     * The key of the GIF service KLIPY (L-34): the Remote Config value `gif_search_key`; empty until the owner has the service's written permission, and the
+     * Stickers sheet then has no GIFs tab. It reaches every phone, so it is not a secret (docs/CREDENTIALS.md).
+     */
+    val gifSearchKey: String
+
     /** "1.0.0 (123)": the build's version name and code, for the About sheet. */
     val versionLabel: String
 

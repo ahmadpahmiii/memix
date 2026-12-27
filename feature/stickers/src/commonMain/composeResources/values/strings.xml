@@ -61,4 +61,9 @@
     <string name="stickers_share_limit">We can't take more stickers right now. Try again tomorrow.</string>
     <string name="stickers_share_failed">Couldn't send your sticker. Try again.</string>
     <string name="stickers_share_sent">Sent. We'll check it before others can see it.</string>
+    <!-- GIF search (L-34). KLIPY is the service's name; its rules ask for it in the search field. -->
+    <string name="stickers_tab_gifs">GIFs</string>
+    <string name="stickers_gifs_search_hint">Search KLIPY</string>
+    <string name="stickers_gifs_note">Powered by KLIPY. Touch and hold a GIF to report it.</string>
+    <string name="stickers_gifs_report_thanks">Thanks. KLIPY will review this GIF.</string>
 </resources>

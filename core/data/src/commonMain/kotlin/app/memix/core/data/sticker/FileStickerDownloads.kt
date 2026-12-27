@@ -9,6 +9,7 @@ import app.memix.core.domain.media.MediaFiles
 import app.memix.core.domain.sticker.CatalogStickerFile
 import app.memix.core.domain.sticker.StickerDownloads
 import app.memix.core.domain.sticker.StickerFileFacts
+import app.memix.core.domain.sticker.refusal
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
@@ -19,7 +20,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Fetches the files of online stickers into `sticker-downloads/`, each once while the app runs; what the last run left there is deleted first. Only a file that really
- * is a GIF, WebP or PNG is kept, named by what it is.
+ * is a GIF, WebP or PNG the editors can play is kept, named by what it is.
  *
  * shortcut: a preview is fetched again after a restart; keep the files of the community shelf between runs if the server's traffic ever costs money.
  */
@@ -55,8 +56,8 @@ internal class FileStickerDownloads(
     }
 
     private suspend fun keep(url: String, bytes: ByteArray): CatalogStickerFile {
-        val format = StickerFileFacts.read(bytes)?.format ?: return CatalogStickerFile.Failed
-        val path = "$FOLDER/${Uuid.random()}.${format.extension}"
+        val facts = StickerFileFacts.read(bytes)?.takeIf { it.refusal() == null } ?: return CatalogStickerFile.Failed
+        val path = "$FOLDER/${Uuid.random()}.${facts.format.extension}"
         if (mediaFiles.write(bytes, path) != CopyResult.COPIED) return CatalogStickerFile.Failed
         mutex.withLock { ready[url] = path }
         return CatalogStickerFile.Ready(path)

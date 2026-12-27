@@ -26,7 +26,7 @@ data class StickerTileUi(val key: String, val path: String?, val animated: Boole
 /** What an online tab is doing. The tiles found before stay while it searches again. */
 enum class StickerShelfStatus { LOADING, READY, OFFLINE, FAILED }
 
-/** The search of an online tab (L-33). */
+/** The search of an online tab (L-33, L-34). */
 @Immutable
 data class StickerShelfUi(val kind: StickerShelfKind, val query: String = "", val status: StickerShelfStatus = StickerShelfStatus.LOADING)
 
@@ -82,7 +82,8 @@ sealed interface StickerSheetToast {
     /** A sticker went to the owner's inbox (L-33). */
     data object Shared : StickerSheetToast
 
-    data object Reported : StickerSheetToast
+    /** [byService]: KLIPY looks at it, not the owner (L-34). */
+    data class Reported(val byService: Boolean) : StickerSheetToast
 
     data object ReportOffline : StickerSheetToast
 
@@ -149,7 +150,7 @@ sealed interface StickerSheetAction {
     /** Try again in an online tab. */
     data object Retry : StickerSheetAction
 
-    /** A reason picked in the long-press menu of a community sticker. */
+    /** A reason picked in the long-press menu of an online sticker. */
     data class Report(val tile: StickerTileUi, val reason: SoundReportReason) : StickerSheetAction
 
     /** "Share yours" in the Community tab: picks a file, keeps it in My stickers and opens the share form with it. */

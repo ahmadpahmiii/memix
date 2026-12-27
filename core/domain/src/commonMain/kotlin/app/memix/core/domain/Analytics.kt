@@ -4,6 +4,7 @@ import app.memix.core.domain.community.SharedPicture
 import app.memix.core.domain.mysound.MySoundFailure
 import app.memix.core.domain.mysound.MySoundSource
 import app.memix.core.domain.sticker.StickerImportFailure
+import app.memix.core.domain.sticker.StickerShelfKind
 import app.memix.core.domain.photo.PhotoExportAction
 import app.memix.core.domain.sound.SoundReportReason
 import app.memix.core.model.AppLanguage
@@ -176,10 +177,10 @@ sealed interface AnalyticsEvent {
         override val params = mapOf("format" to format)
     }
 
-    /** A report of a community sticker reached the server (L-33). */
-    data class StickerReported(val stickerId: String, val reason: SoundReportReason) : AnalyticsEvent {
+    /** A report of a community sticker reached the server (L-33), or one of a GIF reached KLIPY (L-34). */
+    data class StickerReported(val shelf: StickerShelfKind, val stickerId: String, val reason: SoundReportReason) : AnalyticsEvent {
         override val name = "sticker_report"
-        override val params = mapOf("sticker_id" to stickerId, "reason" to reason.code)
+        override val params = mapOf("shelf" to shelf.code, "sticker_id" to stickerId, "reason" to reason.code)
     }
 
     /** A report of a template reached the server (L-27). */

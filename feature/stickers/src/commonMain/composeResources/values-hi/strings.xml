@@ -60,4 +60,8 @@
     <string name="stickers_share_limit">अभी हम और स्टिकर नहीं ले सकते। कल फिर कोशिश करें।</string>
     <string name="stickers_share_failed">आपका स्टिकर नहीं भेजा जा सका। फिर कोशिश करें।</string>
     <string name="stickers_share_sent">भेज दिया। दूसरों को दिखाने से पहले हम इसकी जांच करेंगे।</string>
+    <string name="stickers_tab_gifs">GIF</string>
+    <string name="stickers_gifs_search_hint">KLIPY पर खोजें</string>
+    <string name="stickers_gifs_note">KLIPY की ओर से। रिपोर्ट करने के लिए GIF को दबाकर रखें।</string>
+    <string name="stickers_gifs_report_thanks">धन्यवाद। KLIPY इस GIF की समीक्षा करेगा।</string>
 </resources>

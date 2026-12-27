@@ -72,3 +72,39 @@ Look at every sticker, a moving one to its end. Refuse a famous character, a sce
 5. A GIF over 3 MB: the form says so.
 6. Scroll the tab fast: no hitch, and the phone doesn't get warm.
 7. TalkBack reads names, the switch and the messages, and offers the four reasons.
+
+## L-34 · Stickers from the internet (KLIPY)
+
+**Job:** "I want that one GIF of the confused cat", as in Instagram stories.
+
+**Done when:** typing "confused" shows moving stickers of the service, and one tap puts one in the project.
+
+**Hidden until the owner has the service's key and its written OK** for stickers inside exported videos (`docs/runbooks/gif-search.md`). Without a key the sheet is exactly as before.
+
+### Why KLIPY
+Google closed Tenor, which most apps used, on 30 June 2026, and GIPHY charges for a released app; KLIPY gives moving **stickers without a background**, a strict content filter, and costs nothing. It is one class (`KlipyStickerShelf`), so another service can take its place.
+
+### The GIFs tab
+- It stands after **My stickers**, before Community.
+- From top to bottom: the search field with **Search KLIPY** (the service asks for its name there), "Powered by KLIPY. Touch and hold a GIF to report it.", the stickers. With nothing typed: what is popular now. More load at the end of the list.
+- The words are looked up in the app's language and for the phone's country; the strictest filter is always on.
+- The results stay as the service gives them: its order, nothing taken out, nothing of ours between them (its rules). That is why a reported GIF stays in the list, unlike a community sticker.
+- A tap lands it like any other; the draft then works offline.
+- Searching, nothing found, offline and failure: as in the Community tab.
+
+### Reporting one
+The same menu and the same four reasons; the report goes to KLIPY, which checks its own content. "Thanks. KLIPY will review this GIF."
+
+### What leaves the phone
+To KLIPY, and only while the tab is open: the words typed, the app's language and the country, which GIF was used and with which words, a report. No id of the person or the phone. KLIPY sees the network address, as every server does.
+
+### Analytics
+`add_sticker` with value `gifs`; `sticker_report {shelf, sticker_id, reason}`. Never the words typed.
+
+### Phone checks (after the steps in the runbook)
+1. Without `gif_search_key` there is no GIFs tab.
+2. With it: "bingung" in Indonesian, "confused" in English, "confundido" in Spanish all find something that fits.
+3. Land one in a video and in a photo; close the app, go offline, open the draft: it is there and moves; export it and look at its edges.
+4. Scroll fast through 100 of them: no hitch, no heat.
+5. Airplane mode: the tab says offline, and Try again works after connecting.
+6. Try ten rude words: nothing sexual or hateful shows. If something does, block the word in KLIPY's panel.

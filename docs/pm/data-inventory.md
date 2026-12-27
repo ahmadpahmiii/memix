@@ -60,7 +60,7 @@ Versions: `gradle/libs.versions.toml` (Firebase BoM 34.19.0, play-services-ads 2
 | `sound_search`, `template_search` (L-28) | `results`, `offline` (not the text) |
 | `template_web_search` (L-28) | `results` (not the text) |
 | `template_submit`, `template_report` (L-27) | `editor`; `template_id`, `reason` |
-| `sticker_submit`, `sticker_report` (L-33) | `format`; `sticker_id`, `reason` |
+| `sticker_submit`, `sticker_report` (L-33, L-34) | `format`; `shelf`, `sticker_id`, `reason` |
 | `sound_import` | `source`, `success`, `reason` on failure |
 | `sound_report` | `sound_id`, `reason` (the code only, never the note, `Analytics.kt:141-145`) |
 | `tool_use` | `editor`, `tool`, and where it applies `font`, `value`, `filter`, `pack_id`, `count` |
@@ -87,7 +87,7 @@ Versions: `gradle/libs.versions.toml` (Firebase BoM 34.19.0, play-services-ads 2
 ### 2.3 Firebase Remote Config
 
 - Fetched and activated once per app start, with no consent check and not tied to the switch (`App.kt:178-179`, `RefreshAppConfigUseCase.kt:3-10`, `PlatformServices.android.kt:164-173`).
-- Keys read: `media_base_url`, `privacy_policy_url`, `interstitial_enabled`, `interstitial_every_n_exports` (`PlatformServices.android.kt:154-161,232-235`). Defaults are set in code; the build values come from manifest meta-data (M:148-180).
+- Keys read: `media_base_url`, `privacy_policy_url`, `interstitial_enabled`, `interstitial_every_n_exports`, `gif_search_key` (L-34) (`FirebaseAppConfig` in `PlatformServices.android.kt`). Defaults are set in code; the build values come from manifest meta-data (M:148-180).
 - Sends nothing the app chose. The SDK uses the Firebase installation ID to fetch (**SDK behaviour**, see section 5).
 
 ### 2.4 AdMob (Google Mobile Ads 25.5.0) and UMP (User Messaging Platform 4.0.0)
@@ -198,6 +198,9 @@ Debug-only: LeakCanary (`androidApp/build.gradle.kts:291`), not in the release l
 | Supabase Edge Function `submit-template` (L-27, 27 Dec 2026) | up | The recipe (times, words, their look, ids of library sounds and effects), a 540 px picture of the card, for a photo the picture without its words, the name, the app's language, the version of the sharing statement | `KtorCommunityInbox.kt` |
 | Supabase Edge Function `submit-sticker` (L-33, 27 Dec 2026) | up | The shared sticker (a still one drawn anew, a moving one without its metadata; at most 3 MB), its name, the app's language, the version of the sharing statement | `KtorCommunityInbox.kt` |
 | Supabase `rpc/community_stickers` (L-33) | up and down | The words typed in the Community tab's search; back come names and file addresses | `CommunityStickerShelf.kt` |
+| KLIPY `stickers/search`, `stickers/trending` (L-34; only with a key set and the GIFs tab open) | up and down | The words typed, the app's language, the country; back come names and file addresses | `KlipyStickerShelf.kt` |
+| KLIPY `stickers/share/<name>`, `stickers/report/<name>` (L-34) | up | Which GIF was used, with the words it was found with; which one was reported and why | `KlipyStickerShelf.kt` |
+| Sticker file downloads (Community and KLIPY tabs) | down | No | `FileStickerDownloads.kt` |
 | Sound, template and waveform downloads | down | No | `KtorSoundFileSource.kt:33-48`, `SupabaseSoundCatalogRemote.kt:121-129` |
 | Coil poster fetch | down | No | `MemixImageLoader.kt:26` |
 | Media3 template preview | down | No | `Media3TemplatePreviewPlayer.kt:38` |
@@ -206,7 +209,7 @@ Debug-only: LeakCanary (`androidApp/build.gradle.kts:291`), not in the release l
 | UMP, AdMob | both (SDK) | Ad and consent data | 2.4 |
 | Google Play services model download | down | No | `SubjectModelInstaller.kt:26-62` |
 
-Searches for `HttpClient`, `prepareGet`, `.post(`, `openConnection`, `URL(` and `MediaItem.fromUri` across `core`, `engine`, `platform`, `feature`, `composeApp` find no other call. The two Ktor clients only use `prepareGet`.
+Searches for `HttpClient`, `prepareGet`, `.post(`, `openConnection`, `URL(` and `MediaItem.fromUri` across `core`, `engine`, `platform`, `feature`, `composeApp` find no other call. Four Ktor clients: two only download, `KtorCommunityInbox` and `KlipyStickerShelf` also send what this table says.
 
 ### 3.2 No user media is uploaded, except a shared sound or template
 
@@ -387,6 +390,7 @@ Facts from code and manifests. "Not run" marks anything I could not execute.
 | Approximate location (country, from IP / region setting) | Firebase, AdMob, Supabase (IP) | Google; Supabase | Analytics, ads | Not separately gated (**SDK behaviour**) |
 | Other user-generated content (report note) | Memix to Supabase | Supabase (the developer's processor) | Content moderation | Optional; user types it |
 | Search history (sound, template and sticker search text) | Memix to Supabase | Supabase | App functionality | Not optional when searching online |
+| Search history (GIF search text, L-34, only while the tab is switched on) | Memix to KLIPY | KLIPY, under its own policy | App functionality | Not optional when searching GIFs |
 | Audio: other audio, or a voice recording (a sound shared with the community, L-22) | Memix to Supabase | Everyone who uses Memix, once approved | App functionality | Optional; the user sends it |
 | Photos (the small square picture of a shared sound, when it is a photo; the picture of a shared photo template, L-27; a shared sticker, L-33) | Memix to Supabase | Everyone who uses Memix, once approved | App functionality | Optional |
 | Other photos, videos and audio | Not collected (stay on device) | n/a | n/a | n/a |
