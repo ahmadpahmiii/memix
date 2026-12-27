@@ -33,7 +33,7 @@ These rows are the only ones that may be `license_type: licensed`; the script ch
 ## Community templates (L-27; owner's Mac, about once a week while they are on)
 
 1. `python3 scripts/media/community_templates.py pull content/intake/community-templates-<yyyy-mm-dd>`: downloads the waiting templates (at most 50) into a new batch, with a proof file each. Needs ffmpeg.
-2. `intake_catalog.py check <batch>`, then **look at every picture and read every word**. Refuse a famous character, a scene from a film, show or game, a person who didn't agree or a child, sexual content, slurs, or a claim about a real person. When in doubt, refuse. `approve <batch> --ids <id>,<id>`, `load <batch>`, run `load.sql`.
+2. `intake_catalog.py check <batch>`, then **open every picture and read every word it lists**: the sender made the card, so it can hide what the template brings (a photo template has two pictures, and they must show the same meme). Refuse a famous character, a scene from a film, show or game, a person who didn't agree or a child, sexual content, slurs, or a claim about a real person. When in doubt, refuse. `approve <batch> --ids <id>,<id>` (`--reject <id>` stays, also with `--all`), `load <batch>`, run `load.sql`.
 3. `community_templates.py finish <batch> --refuse-rest`: marks them, empties the inbox and removes the refused ones from the batch. Then commit the batch, never before. The pictures (`files/community-*`) are git-ignored on purpose.
 
 To hide them: `update public.categories set is_active = false where id in ('template_photo_community', 'template_video_community')`.

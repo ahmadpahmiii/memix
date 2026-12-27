@@ -101,7 +101,7 @@
     <string name="templates_share_title">टेम्पलेट के रूप में शेयर करें</string>
     <string name="templates_share_making">आपका टेम्पलेट बन रहा है…</string>
     <string name="templates_share_picture_a11y">आपका टेम्पलेट</string>
-    <string name="templates_share_body_photo">दूसरों को यह तस्वीर मिलेगी और वे इस पर अपने शब्द लिखेंगे।</string>
+    <string name="templates_share_body_photo">दूसरों को यह तस्वीर आपके शब्दों के बिना मिलेगी, इसलिए शब्दों के नीचे की चीज़ें भी दिखेंगी। वे अपने शब्द लिखेंगे।</string>
     <string name="templates_share_body_video">दूसरों को टाइमिंग, शब्द, मीम साउंड और इफ़ेक्ट मिलेंगे, और वे अपने क्लिप डालेंगे। आपके क्लिप और आपके अपने साउंड आपके फ़ोन में ही रहेंगे।</string>
     <string name="templates_share_name">नाम</string>
     <string name="templates_share_needs_name">अपने टेम्पलेट को कोई नाम दें।</string>

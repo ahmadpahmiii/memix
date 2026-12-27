@@ -56,7 +56,7 @@ A finished meme becomes a template for everyone. This is how the app gets many t
 - **What others get**
   - **Photo:** the picture without its words, as one new JPEG (1080 px on the short side, smaller only when the file is too big), and the words as fields with the same place, size, turn and look. Stickers, drawings and see-through words are part of the picture.
   - **Video:** only the recipe: how long each of the first eight clips is, the words with their times and look, the library meme sounds, the effects. **No frame and no sound of the user's own leaves the phone**: own sounds, voiceovers, pictures over the clip and transitions are left out. The card shows one of our characters in place of the clips.
-- **The screen:** the card exactly as it will look, one line that says what others get, a name (at most 60 characters), the statement's switch, what happens next, and **Send**. Send says what is missing and goes there. Offline, limit and failure keep the form. Sent and "No words to change" are full screens with Done.
+- **The screen:** the card exactly as it will look, what others get in one or two lines (for a photo also that they see what is under the words), a name (at most 60 characters), the statement's switch, what happens next, and **Send**. Send says what is missing and goes there. Offline, limit and failure keep the form. Sent and "No words to change" are full screens with Done.
 - **Then:** nobody sees it before the owner looked at it and approved it. It then shows in Templates like any other, under **Community**, with the line "Shared by someone who uses Memix". It has no preview video: the card is all there is.
 - **Report:** every catalog template has **Report this template** at the end of its screen; one tap on a reason sends it. After that the row says "Reported. Thank you."
 - **A meme sound of the library** in such a template is downloaded when the template opens, at most 15 seconds; without a connection the template opens without it.
@@ -71,7 +71,7 @@ A finished meme becomes a template for everyone. This is how the app gets many t
 Photo: the card picture, the picture without words, the words, the name, the app's language. Video: the card picture (our character, their words), the recipe, the name, the app's language. No id of the person or the phone. The server sees the network address and keeps a scrambled form of it for a day (20 templates a day from one place, 100 waiting).
 
 ### Approval (owner)
-Look at the picture and read the words. Refuse a famous character, a scene from a film, show or game, someone who didn't agree or a child, sexual content, slurs, and anything that says something about a real person. Strong swearing is refused by the script (templates keep the P6-09 rule). Steps: `content-intake` skill → Community templates.
+Open both pictures (the card is the sender's and can hide what the template brings) and read the words. Refuse a famous character, a scene from a film, show or game, someone who didn't agree or a child, sexual content, slurs, and anything that says something about a real person. Strong swearing is refused by the script (templates keep the P6-09 rule). Steps: `content-intake` skill → Community templates.
 
 ### Analytics
 `template_submit {editor}` when the server took it; `template_report {template_id, reason}`. Never the name, the words or the picture.

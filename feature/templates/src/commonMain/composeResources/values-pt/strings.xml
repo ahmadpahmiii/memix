@@ -101,7 +101,7 @@
     <string name="templates_share_title">Compartilhar como modelo</string>
     <string name="templates_share_making">Criando seu modelo…</string>
     <string name="templates_share_picture_a11y">Seu modelo</string>
-    <string name="templates_share_body_photo">Outras pessoas recebem esta imagem e escrevem o próprio texto.</string>
+    <string name="templates_share_body_photo">Outras pessoas recebem esta imagem sem o seu texto, então também veem o que está embaixo dele. Elas escrevem o próprio.</string>
     <string name="templates_share_body_video">Outras pessoas recebem os tempos, os textos, os sons de meme e os efeitos, e colocam os próprios clipes. Seus clipes e seus sons ficam no seu celular.</string>
     <string name="templates_share_name">Nome</string>
     <string name="templates_share_needs_name">Dê um nome ao seu modelo.</string>

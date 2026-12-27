@@ -2,10 +2,11 @@
 """Community templates (L-27): brings what people sent into a normal intake folder, and closes them afterwards.
 
     community_templates.py pull   content/intake/<name>     download the waiting templates (at most 50) into the folder
-    intake_catalog.py      check / approve / load <same folder>    as for any batch: look at each poster, decide, upload
+    intake_catalog.py      check / approve / load <same folder>    as for any batch: look at each picture, read the words, decide, upload
     community_templates.py finish content/intake/<name>     after load.sql ran: mark them done, delete them from the inbox, drop the refused ones
 
-Look at every poster and read its words before `approve`. Refuse (do not approve) anything that shows:
+The sender made the poster, so it can hide what the template brings. Before `approve`, open every picture in files/ (a photo template has two: they must
+show the same meme) and read the words `check` lists. Refuse (approve --reject <id8>, or do not approve) anything that shows:
 a character, logo or picture from a film, show, game or cartoon; a photo of a private person or a child; sexual content, slurs, strong swearing or
 hate; or one of our own templates with nothing new. The person confirmed they made it or may share it; proofs/community-<id>.json records that.
 It does not make a picture theirs.
@@ -121,12 +122,12 @@ def pull(folder):
             (intake.ROOT / files["proof"]).write_text(json.dumps({"statement": "docs/ux/specs/L-23-fast-memes.md (L-27)", **proof}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             item_file.write_text(json.dumps(item_of(sent, files), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             added += 1
-    print(f"{added} new templates in {folder}. Next: intake_catalog.py check {folder}, look at each poster in files/, then approve and load. "
+    print(f"{added} new templates in {folder}. Next: intake_catalog.py check {folder}, open every picture in files/ and read the words, then approve and load. "
           "Commit only after finish: until then the folder still holds what you refuse.")
 
 
 def finish(folder, refuse_rest):
-    approved = {key for key in catalog.read_approvals(folder) if key != "_allow"}
+    approved = {key for key in catalog.read_approvals(folder) if not key.startswith("_")}
     good, bad = [], []
     for path in sorted((folder / "items").glob("community-*.json")):
         sid = path.stem.removeprefix("community-")
@@ -143,6 +144,8 @@ def finish(folder, refuse_rest):
     for sid, _ in bad:
         for file in folder.glob(f"*/community-{sid}*"):
             file.unlink()
+    if bad:  # review.md still names what was refused, and the folder is committed next
+        catalog.cmd_check(argparse.Namespace(folder=folder, dry_run=False))
     print(f"{len(good)} approved, {len(bad)} refused; all deleted from the inbox.")
 
 

@@ -809,6 +809,14 @@ def table(results, approvals, folder, manifest):
     return lines
 
 
+def to_look_at(item):
+    """What a template brings besides its poster, which doesn't have to match it: its files and its words."""
+    preset = item.get("preset") if isinstance(item.get("preset"), dict) else {}
+    slots = [s for s in preset.get("captionSlots") or [] if isinstance(s, dict)]
+    return [("also open", path) for path in item.get("assets") or []] + [
+        ("words", " / ".join(dict.fromkeys(str(t) for t in slot["sample"].values()))) for slot in slots if isinstance(slot.get("sample"), dict)]
+
+
 def checklist(results, approvals):
     """One line per item for the owner: the script cannot judge pictures or video (P6-09)."""
     lines = ["", "## Content rule checklist (owner, by eye)", "",
@@ -820,6 +828,7 @@ def checklist(results, approvals):
         done = approvals.get(item["id"], {}).get("content_rule_checked") is True
         line = content_rules.checklist_line(f"{short(item)} {md(title_of(item))}", "poster, preview or stickers")
         lines.append(line.replace("[ ]", "[x]") if done else line)
+        lines += [f"  - {what}: {md(value)}" for what, value in to_look_at(item)]
     return lines
 
 
@@ -883,7 +892,8 @@ def cmd_approve(args):
         manifest, results = evaluate_with(args.folder, approvals)
     by_id = {item["id"]: (problems, files) for item, problems, _, files, _ in results}
     items = [r[0] for r in results if r[0].get("type") != "manifest"]
-    chosen = items if args.all else pick(items, sounds.ids_arg(args.ids))
+    rejected = set(approvals.get("_rejected", []))  # a refusal stays until approve --ids takes it back
+    chosen = [i for i in items if i["id"] not in rejected] if args.all else pick(items, sounds.ids_arg(args.ids))
     skipped = 0
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     for item in chosen:
@@ -893,11 +903,15 @@ def cmd_approve(args):
             print(f"NOT approved {short(item)} {title_of(item)}: {'; '.join(problems)}")
             continue
         approvals[item["id"]] = {"by": args.by, "at": now, "hash": canonical_hash(clean(item), files, manifest), "content_rule_checked": True}
+        rejected.discard(item["id"])
         print(f"approved {short(item)} {title_of(item)}")
     for item in pick(items, sounds.ids_arg(args.reject)):
         approvals.pop(item["id"], None)
         approvals.get("_allow", {}).pop(item["id"], None)  # its allowances go with it
+        rejected.add(item["id"])
         print(f"rejected {short(item)} {title_of(item)}")
+    if rejected or "_rejected" in approvals:
+        approvals["_rejected"] = sorted(rejected)
     if approvals or approvals_path(args.folder).exists():
         approvals_path(args.folder).write_text(json.dumps(approvals, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return 1 if skipped else 0

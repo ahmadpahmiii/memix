@@ -29,6 +29,7 @@ create index sounds_search_trgm on public.sounds
 -- "bruhh" finds "bruh": `q <% text` is word_similarity(q, text) >= pg_trgm.word_similarity_threshold, an operator the
 -- gin index above can answer (calling word_similarity(...) >= 0.4 as a function cannot use it). The threshold is the
 -- function's own setting, 0.4 as before, so it applies to this call only and never to the caller's session.
+-- Only the first 100 characters count: without a limit one very long text keeps the database busy for seconds.
 create or replace function public.search_sounds(q text, region text default 'global', lim int default 30, off int default 0)
 returns setof public.sounds
 language sql stable security invoker
@@ -38,7 +39,7 @@ set pg_trgm.word_similarity_threshold = '0.4' as $$
   from public.sounds s
   where s.is_active
     and s.regions && array[region, 'global']
-    and q operator(extensions.<%) public.sound_search_text(s.title, s.tags)
-  order by extensions.word_similarity(q, public.sound_search_text(s.title, s.tags)) desc, s.created_at desc
+    and left(q, 100) operator(extensions.<%) public.sound_search_text(s.title, s.tags)
+  order by extensions.word_similarity(left(q, 100), public.sound_search_text(s.title, s.tags)) desc, s.created_at desc
   limit least(greatest(lim, 1), 100) offset greatest(off, 0);
 $$;

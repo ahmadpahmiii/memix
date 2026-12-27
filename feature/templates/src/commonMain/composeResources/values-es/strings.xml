@@ -101,7 +101,7 @@
     <string name="templates_share_title">Compartir como plantilla</string>
     <string name="templates_share_making">Creando tu plantilla…</string>
     <string name="templates_share_picture_a11y">Tu plantilla</string>
-    <string name="templates_share_body_photo">Los demás reciben esta imagen y escriben su propio texto.</string>
+    <string name="templates_share_body_photo">Los demás reciben esta imagen sin tu texto, así que también ven lo que hay debajo. Escriben el suyo.</string>
     <string name="templates_share_body_video">Los demás reciben los tiempos, los textos, los sonidos de meme y los efectos, y ponen sus propios clips. Tus clips y tus sonidos se quedan en tu teléfono.</string>
     <string name="templates_share_name">Nombre</string>
     <string name="templates_share_needs_name">Ponle un nombre a tu plantilla.</string>
