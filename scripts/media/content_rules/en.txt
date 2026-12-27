@@ -1,11 +1,12 @@
 # Memix intake refuse list: English. These lists exist ONLY to block content from entering the catalog (P6-09).
 # One term or pattern per line; `re:` starts a regular expression on folded text; `#` starts a comment.
+# `swear:` marks a swear word: refused in templates and stickers, allowed in sounds (owner, 27 Dec 2026).
 # Written by hand as a conservative starter (no third-party list is copied). Scope: slurs, strong profanity, sexual terms.
 # Not listed on purpose: mild crude humor (fart, poop, butt, ass, shit, damn). Extend with the owner's approval.
 # Keep ambiguous words (kike, dyke, cock) whole-word only; names and objects are --allow candidates.
 # --- strong profanity (patterns: plurals, suffixes)
-re:\w*fu+c+k\w*
-re:motherfuck\w*
+swear:re:\w*fu+c+k\w*
+swear:re:motherfuck\w*
 re:cunts?
 re:wank\w*
 re:whores?

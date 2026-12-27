@@ -1,20 +1,21 @@
 # Memix intake refuse list: Hindi (Devanagari matched as-is; a few romanized forms are matched case-insensitively).
 # These lists exist ONLY to block content from entering the catalog (P6-09). Conservative starter written by hand.
+# `swear:` marks a swear word: refused in templates and stickers, allowed in sounds (owner, 27 Dec 2026).
 # --- strong profanity (Devanagari)
-मादरचोद
-बहनचोद
-भोसड़ीके
+swear:मादरचोद
+swear:बहनचोद
+swear:भोसड़ीके
 भोसड़ी
 भोसडी
-भोसडीके
-चूतिया
-चुतिया
+swear:भोसडीके
+swear:चूतिया
+swear:चुतिया
 लौड़ा
 लंड
-गांडू
-गांड
-गाँड
-हरामजादा
+swear:गांडू
+swear:गांड
+swear:गाँड
+swear:हरामजादा
 # --- slurs and sexual (Devanagari)
 रंडी
 रण्डी
@@ -24,11 +25,11 @@
 नंगा
 चोदना
 # --- romanized (written in Latin letters)
-madarchod
-behenchod
-bhosdike
+swear:madarchod
+swear:behenchod
+swear:bhosdike
 bhosdi
-chutiya
-gandu
+swear:chutiya
+swear:gandu
 randi
 chudai

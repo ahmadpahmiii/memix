@@ -1,11 +1,12 @@
 """Content rule for catalog intake (P6-09, Play content-rating flag F5): refuse sexual content, slurs and strong profanity; mild crude humor is allowed.
+Sounds may swear (owner, 27 Dec 2026): intake_sounds.py sets SWEARING_OK, which skips the `swear:` terms; slurs and sexual terms stay refused.
 
 Shared by intake_sounds.py and intake_catalog.py. It scans the *text* metadata of an item against one refuse list per app
 language (scripts/media/content_rules/<lang>.txt, one term or pattern per line). It cannot judge audio, video or pictures: the
 owner confirms those by eye and ear (the review.md checklist, `approve --content-ok`).
 
 List format: `#` starts a comment; a blank line is skipped; `re:<pattern>` is a regular expression on the folded text (letters
-a-z and digits only, lower case); anything else is a literal word or phrase. Matching is on whole words, case-insensitive and
+a-z and digits only, lower case); `swear:` before a term marks a swear word; anything else is a literal word or phrase. Matching is on whole words, case-insensitive and
 accent-insensitive (NFKD fold) for Latin text; a term written in Devanagari is matched as-is (NFC). Hits show the term masked
 ("f***") and the field they were found in.
 
@@ -19,6 +20,7 @@ import unicodedata
 from pathlib import Path
 
 RULES_DIR = Path(__file__).resolve().parent / "content_rules"
+SWEARING_OK = False
 LANGS = ("en", "id", "es", "pt", "hi")
 CHECKLIST = "no sexual content, slurs or strong profanity in the {what}; mild crude humor is OK"
 
@@ -85,6 +87,10 @@ def load_list(path):
     entries = []
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         line = line.strip()
+        if line.startswith("swear:"):
+            if SWEARING_OK:
+                continue
+            line = line[len("swear:"):].strip()
         if line and not line.startswith("#"):
             try:
                 entry = _compile(line)

@@ -16,9 +16,9 @@ A batch is one folder (content/intake/<name>/, about 50 sounds) holding batch.js
 out/ (the m4a and waveform files) and load.sql. Only batch.json, proofs/, review.md and load.sql are committed.
 
 Rules
-- Content rule (P6-09, Play content-rating flag F5; scripts/media/content_rules.py): the gate refuses sexual terms, slurs and strong
-  profanity in the title (every language), tags, credit and source_url, from one list per language in scripts/media/content_rules/;
-  mild crude humor is allowed. A hit shows the masked term and the field. The script cannot hear the audio: review.md has a checklist
+- Content rule (P6-09, Play content-rating flag F5; scripts/media/content_rules.py): the gate refuses sexual terms and slurs
+  in the title (every language), tags, credit and source_url, from one list per language in scripts/media/content_rules/;
+  swearing (owner, 27 Dec 2026) and crude humor are allowed. A hit shows the masked term and the field. The script cannot hear the audio: review.md has a checklist
   line per sound and `approve` needs `--content-ok` (the owner listened); `load` refuses a row without it (except waveform-only starters).
   A false positive is the owner's call: `approve --allow <id8>:<lang>:<masked> --reason "..."`, recorded on the row (contentAllow).
 - Licence gate (PRD, Content and licensing policy; owner, 11 Nov 2026). Accepted: CC0, CC-BY (with credit) and own.
@@ -32,7 +32,7 @@ Rules
   uuid5(source_url) (the same rule as the starter sounds), so a row cannot be loaded twice. A changed file needs a
   new "revision" on its row.
 - Picture (optional, L-12): "picture" on a row shows what the sound is, in the app's sound lists. Either a drawn word,
-  {"text": "BRUH"} (at most 2 words of 6 characters; mask a strong swear word yourself, "F**K"), or a square-cropped file,
+  {"text": "BRUH"} (at most 2 words of 6 characters; "F**K" keeps a strong word milder on screen), or a square-cropped file,
   {"file": "source/x.png", "license_type": "own" or "CC0", "source_url": "...", "license_proof": "..."}: a picture has its own license.
   Characters from films, TV, games and cartoons, and memes made from their stills, belong to someone else: never use them.
   It is uploaded as sounds/<yyyy>/<mm>/<id>.jpg (192 x 192); the app's play badge covers its bottom right corner.
@@ -60,6 +60,8 @@ ROOT = Path(__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location("content_rules", Path(__file__).resolve().parent / "content_rules.py")
 content_rules = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(content_rules)  # P6-09: the refuse lists
+content_rules.SWEARING_OK = True
+content_rules.CHECKLIST = "no sexual content or slurs in the {what}; swearing and crude humor are OK"
 EXTRA_LIST = None  # --extra-list FILE: a test-only refuse list, read only when passed
 NORMALIZE = ROOT / "scripts/audio/normalize.sh"
 UPLOAD_PY = ROOT / "scripts/media/upload_media.py"
@@ -535,7 +537,7 @@ def write_review(batch_dir, batch, refused):
                      f"{md(r['license_proof'])} | {md(r.get('credit'))} | {p['durationMs'] / 1000:.2f} s | "
                      f"{p['lufs']:.1f} LUFS, {p['truePeakDbtp']:.1f} dBTP{flag} | {picture_note(r)} | {r.get('status', 'pending')} |")
     lines += ["", "## Content rule checklist (owner, by ear)", "",
-              "Sexual content, slurs and strong profanity are refused; mild crude humor is OK. The script scanned the text only. Listen to each file in "
+              "Sexual content and slurs are refused; swearing and crude humor are OK. The script scanned the text only. Listen to each file in "
               "`out/`, then approve with `--content-ok`.", ""]
     for r in rows:
         line = content_rules.checklist_line(f"{short(r)} {md(r['title']['en'])}", "sound")
@@ -967,7 +969,7 @@ def main():
     p.add_argument("--ids")
     p.add_argument("--reject")
     p.add_argument("--by", default="owner")
-    p.add_argument("--content-ok", action="store_true", help="the owner listened: no sexual content, slurs or strong profanity (mild crude humor is OK)")
+    p.add_argument("--content-ok", action="store_true", help="the owner listened: no sexual content or slurs (swearing and crude humor are OK)")
     p.add_argument("--allow", help="<id8>:<lang>:<masked term>[,...]: a refused term that is a false positive (needs --reason)")
     p.add_argument("--reason")
     p = add("load", cmd_load)

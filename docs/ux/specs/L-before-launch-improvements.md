@@ -13,7 +13,7 @@ Owner, 26 Dec 2026 ("use your recommendation for all three and start building", 
 - **Play badge:** a `badge-size` disc at the bottom right, `space-1` from the edges: `surface` with a `primary` icon; `primary` with an `on-primary` icon while playing. It shows the same icons as the disc did (play, pause, cancel a download, try again). The whole square is the button, with the same spoken name as before; the picture itself is not read out.
 - **Not playable** (not saved and offline, or no longer available): `scrim` over the picture, the badge icon in `text-muted`.
 - **No picture, or it can't be loaded:** the play disc, as before. My sounds have none.
-- **What may be a picture:** our own drawing, CC0, or a **drawn word** ("BRUH") from the intake script. **Never** a character, still or photo that belongs to someone else (SpongeBob, film scenes, famous people): the same rule as for the sounds. A strong swear word in a word picture is masked by hand ("F**K"); the intake refuses it unmasked.
+- **What may be a picture:** our own drawing, CC0, or a **drawn word** ("BRUH") from the intake script. **Never** a character, still or photo that belongs to someone else (SpongeBob, film scenes, famous people): the same rule as for the sounds. A strong swear word in a word picture is best masked by hand ("F**K"); since 27 Dec 2026 (owner) the intake accepts it unmasked too, for sounds only.
 - **Keep the bottom right corner free** of anything that matters: the badge covers it. **No `primary` background:** the playing badge is `primary`.
 - The 10 starter sounds have their own drawings in the app (`feature/sounds` drawables `sound_*`), so they need no upload.
 

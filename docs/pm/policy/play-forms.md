@@ -65,7 +65,7 @@ Category: **Entertainment** (judgment; the other close fit is "Photo and video" 
 | Violence | No | Catalog rules; templates and stickers are meme formats, not violent content (owner to confirm against P4-15b and P3-12b content) |
 | Sexuality, nudity | No | Same; the intake must refuse such items (owner flag F5) |
 | Language: crude humor | **Yes, mild** | Meme sounds and templates are comedy and can include crude jokes |
-| Language: profanity | **Owner flag F5**: "No" only if the intake refuses swearing; otherwise "Yes, mild" | The catalog intake has no written profanity rule yet |
+| Language: profanity | **Yes, strong** (owner, 27 Dec 2026: sounds may swear; F5). "No" is true only while no swearing sound is in the catalog | Templates and stickers still refuse strong profanity |
 | Controlled substances (drugs, alcohol, tobacco) | No (owner to confirm against the content) | |
 | Gambling, simulated gambling | No | No gambling, no loot boxes, no purchases |
 | Fear, horror | No | |
@@ -76,7 +76,7 @@ Category: **Entertainment** (judgment; the other close fit is "Photo and video" 
 | Unrestricted internet or web browser | No | Links in Credits open the system browser; no in-app browser |
 | Contains ads | (asked in the ads declaration, section 4) | |
 
-Expected result: a low teen-type rating in most regions (for example ESRB Teen or PEGI 12) because of crude humor; final ratings come from IARC.
+Expected result: with strong swearing answered "Yes", probably a mature rating in many regions (for example PEGI 16 or ESRB Mature 17+; judgment, not verified); without it, a low teen-type rating (ESRB Teen, PEGI 12). Final ratings come from IARC.
 
 ---
 
@@ -84,7 +84,7 @@ Expected result: a low teen-type rating in most regions (for example ESRB Teen o
 
 | Question | Answer | Notes |
 | --- | --- | --- |
-| Target age groups | **13 to 15, 16 to 17, 18 and over** (PRD: 13+) | Owner flag F1 asks whether to keep 13 to 15 |
+| Target age groups | **13 to 15, 16 to 17, 18 and over** (PRD: 13+) | Owner flags F1 and F5: decide again whether to keep 13 to 15 now that sounds may swear |
 | Under 13 groups | Not selected | |
 | Could the app unintentionally appeal to children? | **No** (judgment) | Meme humor for teens and adults; no cartoon mascots aimed at young children; the store listing (P6-03) must not use child-directed art |
 | Is the store listing appealing to children | No | P6-03 checks the graphic and screenshots |
@@ -140,6 +140,11 @@ Expected result: a low teen-type rating in most regions (for example ESRB Teen o
 **F4. Approximate location declared as collected and shared** (conservative; unverified for Google's side). The policy now says so (section 2.2 "Approximate location", added 16 Dec; the site must be rebuilt from the policy file). Confirm or remove after reading Google's disclosures.
 
 **F5. Content rules behind the rating (applied 17 Dec: ticket P6-09).** There is no written rule in the intake about profanity, sexual content, drugs or violence in sounds, templates and stickers. The IARC answers above assume none beyond mild crude humor. Recommend one line in the content-intake rules (refuse sexual content, slurs and strong profanity; allow mild crude humor) before P4-15b and P3-12b load real content; otherwise answer profanity "Yes, mild".
+
+*Update 27 Dec 2026 (owner, decision 1B): sounds may contain strong swearing; slurs and sexual content stay refused everywhere, and templates and stickers keep the full rule.*
+- *Risk the owner should weigh before the first swearing sound goes live:* Play's Sexual Content and Profanity policy (support.google.com/googleplay/android-developer/answer/9878810, read through a search summary on 27 Dec 2026, not the page itself) says apps may not contain or promote profanity, and lists lewd or profane content "in the store listing or in-app" among common violations. So a swearing sound can get the app rejected or removed, not only rated higher. AdMob also restricts ads on content with a lot of profane language (support.google.com/admob/answer/10437795).
+- *Before that sound goes live:* read both pages, redo this questionnaire and Apple's, and keep swearing out of the store listing and screenshots.
+- *Easy way back:* a bleeped version of the sound, or `is_active = false` on its row; no app update is needed.
 
 **F6. Sharing is outside the app.** Users can share memes they made, but only through other apps (Android's share sheet, WhatsApp sticker packs). IARC's "users share content" question is answered No on that reading; confirm when filling the form.
 
