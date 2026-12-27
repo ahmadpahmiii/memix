@@ -53,6 +53,9 @@ def row_of(sent, proof):
     }
 
 
+PNG_192 = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000c0000000c0")
+
+
 def pull(folder):
     for sub in ("source", "proofs"):
         (folder / sub).mkdir(parents=True, exist_ok=True)
@@ -69,8 +72,9 @@ def pull(folder):
         if not intake.UUID.match(sid):  # it becomes a file name
             sys.exit(f"Unexpected id {sid!r}")
         sound, picture = (api(f"/storage/v1/object/community-inbox/{sid}/{name}", missing_ok=True) for name in ("sound.m4a", "picture.png"))
-        if sound is None or picture is None:
-            print(f"skipped {sid}: its files are not there (yet). If it is still skipped tomorrow, delete its row in sound_submissions.")
+        # The server checks this too; a file that is no sound must never reach ffmpeg.
+        if not (sound and sound[:2] == b"\0\0" and sound[4:8] == b"ftyp" and picture and picture.startswith(PNG_192)):
+            print(f"skipped {sid}: its files are not there (yet), or are not a sound and a picture. If it is still skipped tomorrow, delete its row in sound_submissions.")
             continue
         (folder / "source" / f"{sid}.m4a").write_bytes(sound)
         (folder / "source" / f"{sid}.png").write_bytes(picture)
@@ -79,7 +83,7 @@ def pull(folder):
         proof.write_text(json.dumps({"statement": "docs/ux/specs/L-22-community-sounds.md", **sent}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         batch["rows"].append(row_of(sent, str(proof.relative_to(intake.ROOT))))
     intake.save_batch(folder, batch)
-    print(f"{added} new sounds in {folder}. Next: intake_sounds.py prepare {folder}, listen to each, then approve and load.")
+    print(f"{added} new sounds in {folder}. Next: intake_sounds.py prepare {folder}, listen to each, then approve and load. Commit only after finish: until then the folder still holds what you refuse.")
 
 
 def finish(folder):

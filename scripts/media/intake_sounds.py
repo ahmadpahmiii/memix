@@ -386,7 +386,8 @@ def short(row):
 # ---------------------------------------------------------------- audio
 
 def probe_ms(path):
-    out = run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)]).stdout.strip()
+    as_named = ["-f", "mov"] if path.suffix in (".m4a", ".mp4", ".mov") else []  # see scripts/audio/normalize.sh
+    out = run(["ffprobe", "-v", "error", "-protocol_whitelist", "file", *as_named, "-show_entries", "format=duration", "-of", "csv=p=0", str(path)]).stdout.strip()
     return round(float(out) * 1000)
 
 
@@ -423,7 +424,7 @@ def draw_picture(row, batch_dir):
         return {}
     out = batch_dir / "out" / f"{row['id']}.jpg"
     if "file" in picture:
-        source = ["-i", str(batch_dir / picture["file"])]
+        source = ["-protocol_whitelist", "file", "-i", str(batch_dir / picture["file"])]
         look = f"scale={PICTURE_PX}:{PICTURE_PX}:force_original_aspect_ratio=increase,crop={PICTURE_PX}:{PICTURE_PX}"
     else:
         text = picture["text"].upper()
@@ -643,7 +644,8 @@ def cmd_prepare(args):
                 print(f"    - {p}")
             continue
         row["processed"] = record
-        row["status"] = "pending"
+        if row.get("status") != "rejected":  # a refusal stays until approve --ids takes it back
+            row["status"] = "pending"
         row.pop("approvedHash", None)
         done += 1
         print(f"ok      {short(row)} {title}: {record['durationMs']} ms, {record['lufs']:.1f} LUFS, "
@@ -682,7 +684,7 @@ def cmd_approve(args):
     batch = load_batch(args.batch_dir)
     categories = sound_categories()
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    targets = [r for r in batch["rows"] if r.get("processed") and r.get("status") != "loaded"] if args.all else pick(batch, ids_arg(args.ids))
+    targets = [r for r in batch["rows"] if r.get("processed") and r.get("status") not in ("loaded", "rejected")] if args.all else pick(batch, ids_arg(args.ids))
     skipped = 0
     for spec in (args.allow or "").split(","):
         if not spec.strip():

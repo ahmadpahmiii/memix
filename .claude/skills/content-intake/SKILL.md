@@ -26,7 +26,7 @@ A changed file for a loaded sound gets `"revision": 1` on its row (new id, new k
 
 1. `python3 scripts/media/community_sounds.py pull content/intake/community-<yyyy-mm-dd>`: downloads the waiting sounds (at most 50) into a new batch, with a proof file each (the sharing statement its sender agreed to).
 2. `intake_sounds.py prepare <batch>`, then **listen to every sound and look at every picture**. Refuse with `approve <batch> --reject <id>,<id>` (the first 8 letters are enough) anything that is or contains a song, a film, show, game or cartoon clip or character, a private person's or a child's voice, sexual content or slurs (swearing is fine). When in doubt, refuse. Approve the rest (`--content-ok` says you listened), `load`, run `load.sql`.
-3. `community_sounds.py finish <batch>`: marks them, deletes the files from the inbox and removes refused rows from the batch. Then commit the batch.
+3. `community_sounds.py finish <batch>`: marks them, deletes the files from the inbox and removes refused rows from the batch. Then commit the batch, never before: until then it holds the names people sent, and the repo is public.
 
 These rows are the only ones that may be `license_type: licensed`; the script checks that. To hide the whole feature: `update public.categories set is_active = false where id = 'sound_community'`.
 

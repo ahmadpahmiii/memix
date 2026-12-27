@@ -8,7 +8,8 @@ const TERMS_VERSION = 1;
 const MAX_BODY = 1_900_000;
 const MAX_SOUND = 1_500_000; // 30 seconds is about 480 KB at 128 kbps, 1.2 MB at 320 kbps
 const MAX_PICTURE = 300_000;
-const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+// How the app's picture starts: a PNG of 192 x 192. A few bytes can claim a huge picture, so the size counts too.
+const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 192, 0, 0, 0, 192];
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const key: string = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")!)["default"];
@@ -36,7 +37,9 @@ Deno.serve(async (request: Request) => {
   const sound = await bytes(form, "sound");
   const picture = await bytes(form, "picture");
   const fits = [...title].length >= 1 && [...title].length <= 60 && /^[a-z]{2}$/.test(language) && text(form, "terms") === String(TERMS_VERSION) &&
-    sound !== null && sound.length > 100 && sound.length <= MAX_SOUND && String.fromCharCode(...sound.subarray(4, 8)) === "ftyp" &&
+    sound !== null && sound.length > 100 && sound.length <= MAX_SOUND &&
+    // The two zeros matter: a text file can have "ftyp" in the same place, and ffmpeg would open the addresses in it.
+    sound[0] === 0 && sound[1] === 0 && String.fromCharCode(...sound.subarray(4, 8)) === "ftyp" &&
     picture !== null && picture.length <= MAX_PICTURE && PNG.every((byte, i) => picture[i] === byte);
   if (!fits) return answer(400, "refused");
 
@@ -103,9 +106,11 @@ async function bytes(form: FormData, name: string): Promise<Uint8Array | null> {
 async function senderToday(request: Request): Promise<string> {
   // Cloudflare, in front of every Supabase project, sets the first header itself; the start of the second one is whatever the caller wrote.
   const address = request.headers.get("cf-connecting-ip") ?? (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
+  // One home has a whole block of IPv6 addresses: only the first half, the network, counts.
+  const place = address.includes(":") ? address.split("::")[0].split(":").slice(0, 4).join(":").replace(/(:0)+$/, "") : address;
   const secret = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const day = new Date().toISOString().slice(0, 10);
-  return hex(await crypto.subtle.sign("HMAC", secret, new TextEncoder().encode(`${day} ${address}`)));
+  return hex(await crypto.subtle.sign("HMAC", secret, new TextEncoder().encode(`${day} ${place}`)));
 }
 
 function hex(buffer: ArrayBuffer): string {
