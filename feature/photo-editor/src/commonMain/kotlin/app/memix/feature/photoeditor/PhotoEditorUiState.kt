@@ -33,6 +33,8 @@ import app.memix.core.domain.project.bodyOn
 import app.memix.core.model.project.Canvas
 import app.memix.core.model.project.CaptionStyle
 import app.memix.core.model.project.stickerSizeAtScaleOne
+import app.memix.core.ui.quick.QuickFillIntent
+import app.memix.core.ui.quick.QuickFillUi
 import app.memix.core.ui.text.TextEntryUi
 import app.memix.core.model.project.CanvasRatio
 import app.memix.core.model.project.CaptionBarFormat
@@ -108,6 +110,8 @@ data class PhotoEditorUiState(
     val emptySlots: ImmutableList<FormatSlot> = persistentListOf(),
     /** "Start with a look" (L-23): the photo in each format, while nothing was made with it yet and the row wasn't closed; empty otherwise. */
     val looks: ImmutableList<LookUi> = persistentListOf(),
+    /** What to change first, for a meme made from a template or from another one (L-25); null for any other draft, or once closed. */
+    val quickFill: QuickFillUi? = null,
     /** Caption bar or Demotivational with a photo that doesn't fill the picture area's width: the Formats panel says why (spec → Formats panel). */
     val formatHintRoom: Boolean = false,
     val canUndo: Boolean = false,
@@ -176,10 +180,12 @@ data class PhotoEditorUiState(
      * Whether the Make it a video meme row shows under the stage (spec P2-10 → Layout): in the default and layer-selected states, and
      * never while a panel, the keyboard, Draw mode, the Crop or cut-out screen or the Stickers sheet takes the room.
      */
-    val showsMakeVideoRow: Boolean get() = stageRowFits && looks.isEmpty()
+    val showsMakeVideoRow: Boolean get() = stageRowFits && looks.isEmpty() && quickFill == null
 
     /** Whether "Start with a look" shows there instead (L-23). */
-    val showsLooksRow: Boolean get() = stageRowFits && looks.isNotEmpty()
+    val showsLooksRow: Boolean get() = stageRowFits && looks.isNotEmpty() && quickFill == null
+
+    val showsQuickFill: Boolean get() = stageRowFits && quickFill != null
 
     private val stageRowFits: Boolean
         get() = scene != null && panel == null && textEntry == null && draw == null && cropLayerId == null && cutOut == null && stickerSheet == null
@@ -198,6 +204,9 @@ sealed interface PhotoPickRequest {
 
     /** One photo for cell [index] of a Panels format (P2-02): an empty cell's pick tile, or Replace. */
     data class Cell(val index: Int) : PhotoPickRequest
+
+    /** One photo in the place of the picture [itemId] (L-25). */
+    data class Swap(val itemId: String) : PhotoPickRequest
 }
 
 /** Draw mode is on. [newLayerId] is the id the first stroke gives a new drawing layer when no drawing layer is selected. */
@@ -410,6 +419,7 @@ enum class PhotoEdit(val tool: EditorTool) {
     CANVAS_RATIO(EditorTool.CANVAS_RATIO),
     CANVAS_BACKGROUND(EditorTool.CANVAS_BACKGROUND),
     ADD_PHOTO(EditorTool.ADD_PHOTO),
+    REPLACE_PHOTO(EditorTool.REPLACE_PHOTO),
 
     // Text layers use P1-10's ids, so text analytics join across editors (spec P2-03 → Analytics). A gesture on a text is
     // `transform_text`, a Position-panel step `position_text`.
@@ -681,6 +691,9 @@ sealed interface PhotoEditorIntent {
 
     /** Next (or Skip) while typing in a format with another empty text place: these words are kept and that place is typed. */
     data object TextEntryNext : PhotoEditorIntent
+
+    /** A tap in the row of what to change first (L-25). */
+    data class Quick(val intent: QuickFillIntent) : PhotoEditorIntent
 
     data object AddText : PhotoEditorIntent
 

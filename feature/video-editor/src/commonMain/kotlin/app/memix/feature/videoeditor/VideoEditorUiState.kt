@@ -7,49 +7,49 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
 import app.memix.core.domain.project.BrushUnits
+import app.memix.core.domain.project.EditPhotoTab
 import app.memix.core.domain.project.LaneTarget
-import app.memix.core.model.project.ImportedLook
-import app.memix.core.model.project.ImageAdjust
-import app.memix.core.model.project.CutOutCatalog
-import app.memix.core.model.project.VideoCutOut
-import kotlinx.collections.immutable.ImmutableMap
-import kotlinx.collections.immutable.persistentMapOf
+import app.memix.core.domain.project.MaskStep
 import app.memix.core.domain.project.MediaPlace
 import app.memix.core.domain.project.TrimEdge
+import app.memix.core.domain.sound.PickedSound
 import app.memix.core.domain.video.ExportChoice
 import app.memix.core.domain.video.ExportEstimate
 import app.memix.core.domain.video.PostingAdvice
 import app.memix.core.domain.video.PreviewSession
 import app.memix.core.domain.video.VideoCodec
 import app.memix.core.domain.voiceover.VoiceRoute
-import app.memix.core.domain.sound.PickedSound
 import app.memix.core.model.ads.WatermarkAdState
 import app.memix.core.model.catalog.LocalizedText
-import app.memix.core.domain.project.EditPhotoTab
-import app.memix.core.domain.project.MaskStep
-import app.memix.core.model.project.SpeedPreset
-import app.memix.core.model.project.ChromaKey
-import app.memix.core.model.project.ClipMask
-import app.memix.core.model.project.MaskShape
 import app.memix.core.model.project.AudioEffects
 import app.memix.core.model.project.AudioEffectsCatalog
 import app.memix.core.model.project.CanvasRatio
 import app.memix.core.model.project.CaptionBox
 import app.memix.core.model.project.CaptionShadow
+import app.memix.core.model.project.ChromaKey
+import app.memix.core.model.project.ClipMask
+import app.memix.core.model.project.CutOutCatalog
 import app.memix.core.model.project.EchoLength
 import app.memix.core.model.project.FrameFit
+import app.memix.core.model.project.ImageAdjust
 import app.memix.core.model.project.ImageEdit
+import app.memix.core.model.project.ImportedLook
+import app.memix.core.model.project.MaskShape
 import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.RatioTerms
+import app.memix.core.model.project.SpeedPreset
 import app.memix.core.model.project.Transform
+import app.memix.core.model.project.VideoCutOut
 import app.memix.core.model.project.VoicePreset
-import app.memix.core.ui.text.TextEntryUi
 import app.memix.core.ui.editor.SaveProblem
+import app.memix.core.ui.panels.BackgroundUi
 import app.memix.core.ui.panels.PositionStep
 import app.memix.core.ui.panels.RatioStep
-import app.memix.core.ui.panels.BackgroundUi
+import app.memix.core.ui.quick.QuickFillIntent
+import app.memix.core.ui.quick.QuickFillUi
 import app.memix.core.ui.stickers.StickerSheetUi
 import app.memix.core.ui.stickers.StickerTileUi
+import app.memix.core.ui.text.TextEntryUi
 import app.memix.feature.mediaimport.ImportIntent
 import app.memix.feature.mediaimport.ImportUiState
 import app.memix.feature.mediaimport.ImportWording
@@ -59,8 +59,10 @@ import app.memix.feature.videoeditor.timeline.TimelineUi
 import app.memix.feature.videoeditor.timeline.TimelineWaveforms
 import app.memix.feature.videoeditor.timeline.TrimRanges
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.flow.StateFlow
 
@@ -140,6 +142,8 @@ data class VideoEditorUiState(
     val captionMeasure: EditorCaptionMeasure? = null,
     /** Typing a caption over the keyboard (spec P1-10 → Typing); null otherwise. */
     val textEntry: TextEntryUi? = null,
+    /** What to change first, for a meme made from a template or from another one (L-25); null for any other draft, or once closed. */
+    val quickFill: QuickFillUi? = null,
     /** The Style or Position panel of the selected caption, or null when neither is open. */
     val textPanel: TextPanel? = null,
     /**
@@ -1306,6 +1310,9 @@ sealed interface VideoEditorIntent {
 
     /** Next or Skip on the top line of Top & bottom: the bottom line comes next. */
     data object TextEntryNext : VideoEditorIntent
+
+    /** A tap in the row of what to change first (L-25). */
+    data class Quick(val intent: QuickFillIntent) : VideoEditorIntent
 
     /** Edit text on the selected caption, or a tap on it on the preview: typing its words starts. */
     data object EditTextSelected : VideoEditorIntent

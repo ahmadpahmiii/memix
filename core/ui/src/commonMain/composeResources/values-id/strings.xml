@@ -312,4 +312,11 @@
         <item>Temen yang selalu</item>
         <item>Emak:</item>
     </string-array>
+    <!-- What to change first in a meme made from a template (L-25) -->
+    <string name="quick_your_photo">Fotomu</string>
+    <string name="quick_back">Kembali ke semua perubahan</string>
+    <string name="quick_close">Sembunyikan yang bisa diubah</string>
+    <string name="a11y_quick_words">Ubah kata-kata: %1$s</string>
+    <string name="a11y_quick_picture">Ubah gambar %1$d dari %2$d</string>
+    <string name="a11y_quick_cast">Karakter %1$d dari %2$d</string>
 </resources>

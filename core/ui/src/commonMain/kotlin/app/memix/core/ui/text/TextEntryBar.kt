@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import app.memix.core.designsystem.MemixColors
 import app.memix.core.designsystem.MemixMotion
@@ -96,12 +97,12 @@ fun TextEntryBar(entry: TextEntryUi, field: TextFieldState, onChanged: (String) 
     }
     CommitWhenKeyboardGoes { currentOnDone() }
     val quick = entry.quick
-    val label = when (quick?.step) {
+    val label = entry.sample ?: when (quick?.step) {
         QuickCaptionStep.TOP -> stringResource(Res.string.quick_caption_top_hint)
         QuickCaptionStep.BOTTOM -> stringResource(Res.string.quick_caption_bottom_hint)
         null -> stringResource(entry.slotLabel ?: Res.string.text_entry_label)
     }
-    val named = quick != null || entry.slotLabel != null
+    val named = quick != null || entry.slotLabel != null || entry.sample != null
     val count = field.text.toString().graphemeCount()
     Column(
         modifier
@@ -132,7 +133,7 @@ fun TextEntryBar(entry: TextEntryUi, field: TextFieldState, onChanged: (String) 
                 lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = MAX_FIELD_LINES),
                 decorator = { innerField ->
                     Box(Modifier.padding(MemixSpacing.space3), contentAlignment = Alignment.CenterStart) {
-                        if (field.text.isEmpty()) Text(if (named) label else stringResource(Res.string.text_entry_hint), MemixTheme.type.body, color = MemixColors.textMuted)
+                        if (field.text.isEmpty()) Text(if (named) label else stringResource(Res.string.text_entry_hint), MemixTheme.type.body, color = MemixColors.textMuted, maxLines = MAX_FIELD_LINES, overflow = TextOverflow.Ellipsis)
                         innerField()
                     }
                 },

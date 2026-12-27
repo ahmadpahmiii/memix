@@ -1,0 +1,2694 @@
+{
+ "categories": [
+  {
+   "id": "template_photo_reaction",
+   "name": {
+    "en": "Reactions",
+    "id": "Reaksi",
+    "es": "Reacciones",
+    "pt": "Reações",
+    "hi": "रिएक्शन"
+   }
+  },
+  {
+   "id": "template_photo_choice",
+   "name": {
+    "en": "Choices",
+    "id": "Pilihan",
+    "es": "Decisiones",
+    "pt": "Escolhas",
+    "hi": "चॉइस"
+   }
+  },
+  {
+   "id": "template_photo_compare",
+   "name": {
+    "en": "Compare",
+    "id": "Bandingkan",
+    "es": "Comparar",
+    "pt": "Comparar",
+    "hi": "तुलना"
+   }
+  },
+  {
+   "id": "template_photo_idea",
+   "name": {
+    "en": "Ideas",
+    "id": "Ide",
+    "es": "Ideas",
+    "pt": "Ideias",
+    "hi": "आइडिया"
+   }
+  },
+  {
+   "id": "template_video_hit",
+   "name": {
+    "en": "Surprise",
+    "id": "Kejutan",
+    "es": "Sorpresa",
+    "pt": "Surpresa",
+    "hi": "सरप्राइज़"
+   }
+  },
+  {
+   "id": "template_video_story",
+   "name": {
+    "en": "Stories",
+    "id": "Cerita",
+    "es": "Historias",
+    "pt": "Histórias",
+    "hi": "कहानी"
+   }
+  }
+ ],
+ "photos": [
+  {
+   "id": "7b4ad95d-0dd1-5efd-81c1-df1ecacb441a",
+   "title": {
+    "en": "This, not that",
+    "id": "Bukan itu, tapi ini",
+    "es": "Esto no, esto sí",
+    "pt": "Isso não, isso sim",
+    "hi": "ये नहीं, वो"
+   },
+   "category": "template_photo_choice",
+   "find": "drake hotline bling prefer refuse no yes",
+   "width": 1080,
+   "height": 1080,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "cat-no.webp",
+     "box": {
+      "x": 0.2472,
+      "y": 0.2472,
+      "width": 0.4944,
+      "height": 0.4944
+     }
+    },
+    {
+     "file": "cat-yes.webp",
+     "box": {
+      "x": 0.2472,
+      "y": 0.7528,
+      "width": 0.4944,
+      "height": 0.4944
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "no",
+     "box": {
+      "x": 0.7454,
+      "y": 0.2472,
+      "width": 0.4537,
+      "height": 0.4204
+     },
+     "sample": {
+      "en": "Starting the homework at 7 pm",
+      "id": "Ngerjain PR jam 7 malam",
+      "es": "Empezar la tarea a las 7",
+      "pt": "Começar o dever às 19h",
+      "hi": "होमवर्क शाम 7 बजे शुरू करना"
+     },
+     "style": "bar"
+    },
+    {
+     "id": "yes",
+     "box": {
+      "x": 0.7454,
+      "y": 0.7528,
+      "width": 0.4537,
+      "height": 0.4204
+     },
+     "sample": {
+      "en": "Starting it at 11:58 pm",
+      "id": "Ngerjain PR jam 23.58",
+      "es": "Empezarla a las 11:58",
+      "pt": "Começar às 23h58",
+      "hi": "होमवर्क रात 11:58 पर शुरू करना"
+     },
+     "style": "bar"
+    }
+   ]
+  },
+  {
+   "id": "90889235-4858-5310-82e7-0a26ce412714",
+   "title": {
+    "en": "Two buttons",
+    "id": "Dua tombol",
+    "es": "Dos botones",
+    "pt": "Dois botões",
+    "hi": "दो बटन"
+   },
+   "category": "template_photo_choice",
+   "find": "two buttons sweating daily struggle hard choice red button",
+   "width": 1080,
+   "height": 1296,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "two-buttons.webp",
+     "box": {
+      "x": 0.5,
+      "y": 0.5,
+      "width": 1,
+      "height": 1
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "left",
+     "box": {
+      "x": 0.275,
+      "y": 0.1375,
+      "width": 0.33,
+      "height": 0.1283
+     },
+     "sample": {
+      "en": "Sleep early",
+      "id": "Tidur cepat",
+      "es": "Dormir temprano",
+      "pt": "Dormir cedo",
+      "hi": "जल्दी सोना"
+     },
+     "style": "bar",
+     "turn": -4
+    },
+    {
+     "id": "right",
+     "box": {
+      "x": 0.73,
+      "y": 0.1292,
+      "width": 0.33,
+      "height": 0.1283
+     },
+     "sample": {
+      "en": "One more episode",
+      "id": "Satu episode lagi",
+      "es": "Un capítulo más",
+      "pt": "Só mais um episódio",
+      "hi": "बस एक एपिसोड और"
+     },
+     "style": "bar",
+     "turn": 4
+    },
+    {
+     "id": "me",
+     "box": {
+      "x": 0.5,
+      "y": 0.9375,
+      "width": 0.5,
+      "height": 0.0917
+     },
+     "sample": {
+      "en": "Me at midnight",
+      "id": "Aku tengah malam",
+      "es": "Yo a medianoche",
+      "pt": "Eu à meia-noite",
+      "hi": "आधी रात को मैं"
+     }
+    }
+   ]
+  },
+  {
+   "id": "a1ed04a1-1279-56df-8b4a-b82e54f2a24a",
+   "title": {
+    "en": "Looking back",
+    "id": "Menoleh",
+    "es": "Mirando atrás",
+    "pt": "Olhando para trás",
+    "hi": "पीछे मुड़कर"
+   },
+   "category": "template_photo_choice",
+   "find": "distracted boyfriend jealous girlfriend looking back",
+   "width": 1440,
+   "height": 1080,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "distracted.webp",
+     "box": {
+      "x": 0.5,
+      "y": 0.5,
+      "width": 1,
+      "height": 1
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "new",
+     "box": {
+      "x": 0.1708,
+      "y": 0.8389,
+      "width": 0.3083,
+      "height": 0.1444
+     },
+     "sample": {
+      "en": "A new hobby",
+      "id": "Hobi baru",
+      "es": "Un hobby nuevo",
+      "pt": "Um hobby novo",
+      "hi": "नया शौक"
+     }
+    },
+    {
+     "id": "me",
+     "box": {
+      "x": 0.5042,
+      "y": 0.8611,
+      "width": 0.275,
+      "height": 0.1222
+     },
+     "sample": {
+      "en": "Me",
+      "id": "Aku",
+      "es": "Yo",
+      "pt": "Eu",
+      "hi": "मैं"
+     }
+    },
+    {
+     "id": "old",
+     "box": {
+      "x": 0.8292,
+      "y": 0.85,
+      "width": 0.3083,
+      "height": 0.1667
+     },
+     "sample": {
+      "en": "Old hobbies",
+      "id": "Hobi lama",
+      "es": "Hobbies viejos",
+      "pt": "Hobbies antigos",
+      "hi": "पुराने शौक"
+     }
+    }
+   ]
+  },
+  {
+   "id": "c73e522d-3a75-5860-8e76-3a0102492758",
+   "title": {
+    "en": "Last-second turn",
+    "id": "Belok mendadak",
+    "es": "Giro de último segundo",
+    "pt": "Virada de última hora",
+    "hi": "आख़िरी पल का मोड़"
+   },
+   "category": "template_photo_choice",
+   "find": "left exit 12 off ramp car highway swerve",
+   "width": 1080,
+   "height": 1296,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "exit.webp",
+     "box": {
+      "x": 0.5,
+      "y": 0.5,
+      "width": 1,
+      "height": 1
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "straight",
+     "box": {
+      "x": 0.27,
+      "y": 0.1833,
+      "width": 0.36,
+      "height": 0.25
+     },
+     "sample": {
+      "en": "Going straight home",
+      "id": "Langsung pulang",
+      "es": "Ir directo a casa",
+      "pt": "Ir direto para casa",
+      "hi": "सीधे घर जाना"
+     },
+     "style": "plain"
+    },
+    {
+     "id": "turn",
+     "box": {
+      "x": 0.73,
+      "y": 0.1833,
+      "width": 0.36,
+      "height": 0.25
+     },
+     "sample": {
+      "en": "\"Just looking\" at the sale",
+      "id": "\"Cuma lihat-lihat\" diskon",
+      "es": "\"Solo mirar\" las ofertas",
+      "pt": "\"Só dar uma olhada\" nas ofertas",
+      "hi": "सेल में \"बस देखना\""
+     },
+     "style": "plain"
+    },
+    {
+     "id": "me",
+     "box": {
+      "x": 0.71,
+      "y": 0.9042,
+      "width": 0.3,
+      "height": 0.0917
+     },
+     "sample": {
+      "en": "Me",
+      "id": "Aku",
+      "es": "Yo",
+      "pt": "Eu",
+      "hi": "मैं"
+     }
+    }
+   ]
+  },
+  {
+   "id": "f474f4fd-0698-5458-8447-6e19e45a4b32",
+   "title": {
+    "en": "Or take 25 cards",
+    "id": "Atau ambil 25 kartu",
+    "es": "O toma 25 cartas",
+    "pt": "Ou compre 25 cartas",
+    "hi": "या 25 पत्ते उठाओ"
+   },
+   "category": "template_photo_choice",
+   "find": "uno draw 25 cards or",
+   "width": 1620,
+   "height": 1080,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "cards.webp",
+     "box": {
+      "x": 0.5,
+      "y": 0.5,
+      "width": 1,
+      "height": 1
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "card",
+     "box": {
+      "x": 0.2458,
+      "y": 0.3938,
+      "width": 0.2833,
+      "height": 0.4125
+     },
+     "sample": {
+      "en": "Say sorry first or take 25",
+      "id": "Minta maaf duluan atau ambil 25",
+      "es": "Pide perdón primero o toma 25",
+      "pt": "Peça desculpa primeiro ou compre 25",
+      "hi": "पहले सॉरी बोलो या 25 उठाओ"
+     },
+     "style": "bar",
+     "turn": -4
+    },
+    {
+     "id": "me",
+     "box": {
+      "x": 0.725,
+      "y": 0.925,
+      "width": 0.25,
+      "height": 0.125
+     },
+     "sample": {
+      "en": "Me",
+      "id": "Aku",
+      "es": "Yo",
+      "pt": "Eu",
+      "hi": "मैं"
+     }
+    }
+   ]
+  },
+  {
+   "id": "773c2ae1-1ce5-5f9e-82ad-8b49d2eec5b4",
+   "title": {
+    "en": "Good deal",
+    "id": "Tawaran bagus",
+    "es": "Buen trato",
+    "pt": "Bom negócio",
+    "hi": "बढ़िया डील"
+   },
+   "category": "template_photo_choice",
+   "find": "trade offer i receive you receive deal",
+   "width": 1080,
+   "height": 1200,
+   "color": "#7A2F35",
+   "pictures": [
+    {
+     "file": "cat-side.webp",
+     "box": {
+      "x": 0.5,
+      "y": 0.6375,
+      "width": 1,
+      "height": 0.725
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "title",
+     "box": {
+      "x": 0.5,
+      "y": 0.0625,
+      "width": 0.9259,
+      "height": 0.0917
+     },
+     "sample": {
+      "en": "Good deal",
+      "id": "Tawaran bagus",
+      "es": "Buen trato",
+      "pt": "Bom negócio",
+      "hi": "बढ़िया डील"
+     },
+     "style": "plain"
+    },
+    {
+     "id": "mine",
+     "box": {
+      "x": 0.2593,
+      "y": 0.1875,
+      "width": 0.463,
+      "height": 0.1417
+     },
+     "sample": {
+      "en": "I get: your fries",
+      "id": "Aku dapat: kentangmu",
+      "es": "Yo recibo: tus papas",
+      "pt": "Eu recebo: sua batata frita",
+      "hi": "मुझे मिले: तुम्हारे फ्राइज़"
+     },
+     "style": "plain"
+    },
+    {
+     "id": "yours",
+     "box": {
+      "x": 0.7407,
+      "y": 0.1875,
+      "width": 0.463,
+      "height": 0.1417
+     },
+     "sample": {
+      "en": "You get: a thank you",
+      "id": "Kamu dapat: makasih",
+      "es": "Tú recibes: un gracias",
+      "pt": "Você recebe: um obrigado",
+      "hi": "तुम्हें मिले: एक थैंक यू"
+     },
+     "style": "plain"
+    }
+   ]
+  },
+  {
+   "id": "f7e610c2-7a0a-5327-86be-9581b62348fb",
+   "title": {
+    "en": "Mocking voice",
+    "id": "Nada mengejek",
+    "es": "Tono de burla",
+    "pt": "Tom de deboche",
+    "hi": "मज़ाक उड़ाना"
+   },
+   "category": "template_photo_reaction",
+   "find": "spongebob sponge bob mocking sarcasm mimic",
+   "width": 1080,
+   "height": 1080,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "hen-mock.webp",
+     "box": {
+      "x": 0.5,
+      "y": 0.5,
+      "width": 1,
+      "height": 1
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "top",
+     "box": {
+      "x": 0.5,
+      "y": 0.1287,
+      "width": 0.9259,
+      "height": 0.213
+     },
+     "sample": {
+      "en": "Mom: No snacks before dinner",
+      "id": "Emak: Jangan ngemil sebelum makan",
+      "es": "Mamá: Nada de dulces antes de cenar",
+      "pt": "Mãe: Nada de doce antes do jantar",
+      "hi": "मम्मी: खाने से पहले कुछ नहीं"
+     }
+    },
+    {
+     "id": "bottom",
+     "box": {
+      "x": 0.5,
+      "y": 0.8713,
+      "width": 0.9259,
+      "height": 0.213
+     },
+     "sample": {
+      "en": "no snacks before dinner",
+      "id": "jangan ngemil sebelum makan",
+      "es": "nada de dulces antes de cenar",
+      "pt": "nada de doce antes do jantar",
+      "hi": "खाने से पहले कुछ नहीं"
+     },
+     "mixedCase": true
+    }
+   ]
+  },
+  {
+   "id": "5eec7475-b3f5-5943-8b89-12acf6fce9f8",
+   "title": {
+    "en": "Shocked",
+    "id": "Kaget",
+    "es": "En shock",
+    "pt": "Em choque",
+    "hi": "हैरान"
+   },
+   "category": "template_photo_reaction",
+   "find": "surprised patrick star spongebob pikachu shocked wow",
+   "width": 1080,
+   "height": 1080,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "cat-shock.webp",
+     "box": {
+      "x": 0.5,
+      "y": 0.5,
+      "width": 1,
+      "height": 1
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "top",
+     "box": {
+      "x": 0.5,
+      "y": 0.1287,
+      "width": 0.9259,
+      "height": 0.213
+     },
+     "sample": {
+      "en": "When the camera opens in selfie mode",
+      "id": "Pas kamera kebuka mode selfie",
+      "es": "Cuando la cámara se abre en modo selfie",
+      "pt": "Quando a câmera abre no modo selfie",
+      "hi": "जब कैमरा सेल्फ़ी मोड में खुल जाए"
+     }
+    }
+   ]
+  },
+  {
+   "id": "c3a5507e-84a9-5d05-858d-320fb2f710a2",
+   "title": {
+    "en": "Time to go",
+    "id": "Waktunya pergi",
+    "es": "Hora de irme",
+    "pt": "Hora de ir",
+    "hi": "अब चलते हैं"
+   },
+   "category": "template_photo_reaction",
+   "find": "spongebob imma head out aight leaving patrick go home",
+   "width": 1080,
+   "height": 1300,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "leaving.webp",
+     "box": {
+      "x": 0.5,
+      "y": 0.5846,
+      "width": 1,
+      "height": 0.8308
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "top",
+     "box": {
+      "x": 0.5,
+      "y": 0.0846,
+      "width": 0.9259,
+      "height": 0.1385
+     },
+     "sample": {
+      "en": "\"Who wants to help me move?\"",
+      "id": "\"Siapa mau bantuin pindahan?\"",
+      "es": "\"¿Quién me ayuda con la mudanza?\"",
+      "pt": "\"Quem me ajuda na mudança?\"",
+      "hi": "\"घर शिफ्ट करने में कौन मदद करेगा?\""
+     },
+     "style": "bar"
+    },
+    {
+     "id": "bottom",
+     "box": {
+      "x": 0.5,
+      "y": 0.9269,
+      "width": 0.9259,
+      "height": 0.1154
+     },
+     "sample": {
+      "en": "OK, time to go",
+      "id": "Oke, aku pamit",
+      "es": "Bueno, ya me voy",
+      "pt": "Bom, já vou indo",
+      "hi": "ठीक है, मैं चला"
+     }
+    }
+   ]
+  },
+  {
+   "id": "d09725d5-3c45-54ae-832e-cf15dd4066ef",
+   "title": {
+    "en": "Side-eye",
+    "id": "Lirikan",
+    "es": "Mirada de reojo",
+    "pt": "Olhar de lado",
+    "hi": "तिरछी नज़र"
+   },
+   "category": "template_photo_reaction",
+   "find": "side eye monkey puppet awkward look suspicious patrick evil",
+   "width": 1080,
+   "height": 1300,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "cat-side.webp",
+     "box": {
+      "x": 0.5,
+      "y": 0.6,
+      "width": 1,
+      "height": 0.8
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "top",
+     "box": {
+      "x": 0.5,
+      "y": 0.1,
+      "width": 0.9259,
+      "height": 0.1692
+     },
+     "sample": {
+      "en": "When the teacher says \"work in pairs\"",
+      "id": "Pas guru bilang \"cari pasangan\"",
+      "es": "Cuando el profe dice \"en parejas\"",
+      "pt": "Quando o professor diz \"em duplas\"",
+      "hi": "जब टीचर बोले \"जोड़ी बनाओ\""
+     },
+     "style": "bar"
+    }
+   ]
+  },
+  {
+   "id": "2c22bf01-5e08-59f6-8465-c2f2544a84b2",
+   "title": {
+    "en": "I'm fine",
+    "id": "Aku baik-baik saja",
+    "es": "Estoy bien",
+    "pt": "Estou bem",
+    "hi": "मैं ठीक हूँ"
+   },
+   "category": "template_photo_reaction",
+   "find": "crying cat thumbs up sad okay fine hide the pain harold",
+   "width": 1080,
+   "height": 1080,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "cat-cry.webp",
+     "box": {
+      "x": 0.5,
+      "y": 0.5,
+      "width": 1,
+      "height": 1
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "top",
+     "box": {
+      "x": 0.5,
+      "y": 0.1287,
+      "width": 0.9259,
+      "height": 0.213
+     },
+     "sample": {
+      "en": "\"How was the exam?\"",
+      "id": "\"Gimana ujiannya?\"",
+      "es": "\"¿Cómo te fue en el examen?\"",
+      "pt": "\"Como foi a prova?\"",
+      "hi": "\"एग्ज़ाम कैसा गया?\""
+     }
+    },
+    {
+     "id": "bottom",
+     "box": {
+      "x": 0.5,
+      "y": 0.8713,
+      "width": 0.9259,
+      "height": 0.213
+     },
+     "sample": {
+      "en": "Great",
+      "id": "Lancar",
+      "es": "Súper",
+      "pt": "Ótima",
+      "hi": "बढ़िया"
+     }
+    }
+   ]
+  },
+  {
+   "id": "8e195fc6-a9d9-59fa-8cfe-fec348b347a4",
+   "title": {
+    "en": "Small win",
+    "id": "Menang kecil",
+    "es": "Pequeña victoria",
+    "pt": "Pequena vitória",
+    "hi": "छोटी जीत"
+   },
+   "category": "template_photo_reaction",
+   "find": "success kid win yes happy nailed it",
+   "width": 1080,
+   "height": 1080,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "cat-yes.webp",
+     "box": {
+      "x": 0.5,
+      "y": 0.5,
+      "width": 1,
+      "height": 1
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "top",
+     "box": {
+      "x": 0.5,
+      "y": 0.1287,
+      "width": 0.9259,
+      "height": 0.213
+     },
+     "sample": {
+      "en": "Studied one page",
+      "id": "Belajar satu halaman",
+      "es": "Estudié una página",
+      "pt": "Estudei uma página",
+      "hi": "एक पेज पढ़ा"
+     }
+    },
+    {
+     "id": "bottom",
+     "box": {
+      "x": 0.5,
+      "y": 0.8713,
+      "width": 0.9259,
+      "height": 0.213
+     },
+     "sample": {
+      "en": "It was in the exam",
+      "id": "Keluar di ujian",
+      "es": "Salió en el examen",
+      "pt": "Caiu na prova",
+      "hi": "वही एग्ज़ाम में आया"
+     }
+    }
+   ]
+  },
+  {
+   "id": "a70a2e41-bc94-5a0f-84bc-8fbe346919cb",
+   "title": {
+    "en": "Unbothered",
+    "id": "Santai aja",
+    "es": "Sin estrés",
+    "pt": "Sem estresse",
+    "hi": "कोई टेंशन नहीं"
+   },
+   "category": "template_photo_reaction",
+   "find": "capybara calm unbothered relax chill whatever kermit tea",
+   "width": 1080,
+   "height": 1300,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "capy-chill.webp",
+     "box": {
+      "x": 0.5,
+      "y": 0.6,
+      "width": 1,
+      "height": 0.8
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "top",
+     "box": {
+      "x": 0.5,
+      "y": 0.1,
+      "width": 0.9259,
+      "height": 0.1692
+     },
+     "sample": {
+      "en": "47 unread messages. Me:",
+      "id": "47 pesan belum dibaca. Aku:",
+      "es": "47 mensajes sin leer. Yo:",
+      "pt": "47 mensagens não lidas. Eu:",
+      "hi": "47 अनरीड मैसेज। मैं:"
+     },
+     "style": "bar"
+    }
+   ]
+  },
+  {
+   "id": "ec1b0d0b-4fe8-5c33-8000-06717c5ed60d",
+   "title": {
+    "en": "Nobody:",
+    "id": "Nggak ada yang nanya:",
+    "es": "Nadie:",
+    "pt": "Ninguém:",
+    "hi": "कोई नहीं:"
+   },
+   "category": "template_photo_reaction",
+   "find": "nobody no one absolutely me",
+   "width": 1080,
+   "height": 1360,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "frog-happy.webp",
+     "box": {
+      "x": 0.5,
+      "y": 0.6176,
+      "width": 1,
+      "height": 0.7647
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "nobody",
+     "box": {
+      "x": 0.5,
+      "y": 0.0515,
+      "width": 0.9259,
+      "height": 0.0735
+     },
+     "sample": {
+      "en": "Nobody:",
+      "id": "Nggak ada yang nanya:",
+      "es": "Nadie:",
+      "pt": "Ninguém:",
+      "hi": "कोई नहीं:"
+     },
+     "style": "bar"
+    },
+    {
+     "id": "me",
+     "box": {
+      "x": 0.5,
+      "y": 0.1581,
+      "width": 0.9259,
+      "height": 0.125
+     },
+     "sample": {
+      "en": "Me at 3 am with a new recipe:",
+      "id": "Aku jam 3 pagi dengan resep baru:",
+      "es": "Yo a las 3 am con una receta nueva:",
+      "pt": "Eu às 3 da manhã com uma receita nova:",
+      "hi": "रात 3 बजे नई रेसिपी के साथ मैं:"
+     },
+     "style": "bar"
+    }
+   ]
+  },
+  {
+   "id": "b036450b-79f1-5def-836d-506842b91bb7",
+   "title": {
+    "en": "Still waiting",
+    "id": "Masih nunggu",
+    "es": "Sigo esperando",
+    "pt": "Ainda esperando",
+    "hi": "अब भी इंतज़ार"
+   },
+   "category": "template_photo_reaction",
+   "find": "waiting skeleton still waiting forever spongebob",
+   "width": 1080,
+   "height": 1080,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "waiting.webp",
+     "box": {
+      "x": 0.5,
+      "y": 0.5,
+      "width": 1,
+      "height": 1
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "top",
+     "box": {
+      "x": 0.55,
+      "y": 0.08,
+      "width": 0.84,
+      "height": 0.12
+     },
+     "sample": {
+      "en": "\"I'm five minutes away\"",
+      "id": "\"Lima menit lagi sampai\"",
+      "es": "\"Llego en cinco minutos\"",
+      "pt": "\"Chego em cinco minutos\"",
+      "hi": "\"बस पाँच मिनट में पहुँचा\""
+     }
+    },
+    {
+     "id": "bottom",
+     "box": {
+      "x": 0.5,
+      "y": 0.915,
+      "width": 0.92,
+      "height": 0.13
+     },
+     "sample": {
+      "en": "Me, one hour later",
+      "id": "Aku, sejam kemudian",
+      "es": "Yo, una hora después",
+      "pt": "Eu, uma hora depois",
+      "hi": "एक घंटे बाद मैं"
+     }
+    }
+   ]
+  },
+  {
+   "id": "9f0ccae6-8cd7-568f-8aa0-823cad1e4384",
+   "title": {
+    "en": "Under control",
+    "id": "Semua terkendali",
+    "es": "Todo bajo control",
+    "pt": "Tudo sob controle",
+    "hi": "सब कंट्रोल में है"
+   },
+   "category": "template_photo_reaction",
+   "find": "this is fine dog fire everything ok calm sharks",
+   "width": 1188,
+   "height": 1080,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "all-good.webp",
+     "box": {
+      "x": 0.5,
+      "y": 0.5,
+      "width": 1,
+      "height": 1
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "top",
+     "box": {
+      "x": 0.3909,
+      "y": 0.17,
+      "width": 0.6909,
+      "height": 0.26
+     },
+     "sample": {
+      "en": "Three deadlines tomorrow",
+      "id": "Besok ada tiga deadline",
+      "es": "Tres entregas mañana",
+      "pt": "Três entregas amanhã",
+      "hi": "कल तीन डेडलाइन हैं"
+     }
+    },
+    {
+     "id": "bottom",
+     "box": {
+      "x": 0.5,
+      "y": 0.92,
+      "width": 0.8909,
+      "height": 0.12
+     },
+     "sample": {
+      "en": "Everything is under control",
+      "id": "Semua terkendali",
+      "es": "Todo está bajo control",
+      "pt": "Está tudo sob controle",
+      "hi": "सब कुछ कंट्रोल में है"
+     }
+    }
+   ]
+  },
+  {
+   "id": "60808f20-5532-5a06-88e3-2e817a772330",
+   "title": {
+    "en": "Yelling and calm",
+    "id": "Marah vs santai",
+    "es": "Gritos y calma",
+    "pt": "Gritos e calma",
+    "hi": "गुस्सा और शांति"
+   },
+   "category": "template_photo_compare",
+   "find": "woman yelling at cat angry woman smudge argue",
+   "width": 1506,
+   "height": 1080,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "dog-yell.webp",
+     "box": {
+      "x": 0.2475,
+      "y": 0.6337,
+      "width": 0.495,
+      "height": 0.7326
+     }
+    },
+    {
+     "file": "cat-calm.webp",
+     "box": {
+      "x": 0.7525,
+      "y": 0.6337,
+      "width": 0.495,
+      "height": 0.7326
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "left",
+     "box": {
+      "x": 0.2475,
+      "y": 0.1337,
+      "width": 0.4617,
+      "height": 0.2326
+     },
+     "sample": {
+      "en": "\"You said you were on your way!\"",
+      "id": "\"Katanya udah di jalan!\"",
+      "es": "\"¡Dijiste que venías en camino!\"",
+      "pt": "\"Você disse que estava a caminho!\"",
+      "hi": "\"तुमने कहा था रास्ते में हो!\""
+     },
+     "style": "bar"
+    },
+    {
+     "id": "right",
+     "box": {
+      "x": 0.7525,
+      "y": 0.1337,
+      "width": 0.4617,
+      "height": 0.2326
+     },
+     "sample": {
+      "en": "On my way to bed",
+      "id": "Di jalan ke kasur",
+      "es": "En camino a la cama",
+      "pt": "A caminho da cama",
+      "hi": "बिस्तर के रास्ते में"
+     },
+     "style": "bar"
+    }
+   ]
+  },
+  {
+   "id": "8eab297d-d5c7-5044-892e-1d1dbf5889d1",
+   "title": {
+    "en": "Strong and weak",
+    "id": "Kuat vs lemah",
+    "es": "Fuerte y débil",
+    "pt": "Forte e fraco",
+    "hi": "ताकतवर और कमज़ोर"
+   },
+   "category": "template_photo_compare",
+   "find": "swole doge cheems buff strong weak then now",
+   "width": 1506,
+   "height": 1080,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "hen-strong.webp",
+     "box": {
+      "x": 0.2475,
+      "y": 0.6337,
+      "width": 0.495,
+      "height": 0.7326
+     }
+    },
+    {
+     "file": "chick-weak.webp",
+     "box": {
+      "x": 0.7525,
+      "y": 0.6337,
+      "width": 0.495,
+      "height": 0.7326
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "left",
+     "box": {
+      "x": 0.2475,
+      "y": 0.1337,
+      "width": 0.4617,
+      "height": 0.2326
+     },
+     "sample": {
+      "en": "My plans on Sunday",
+      "id": "Rencanaku hari Minggu",
+      "es": "Mis planes del domingo",
+      "pt": "Meus planos no domingo",
+      "hi": "संडे को मेरे प्लान"
+     },
+     "style": "bar"
+    },
+    {
+     "id": "right",
+     "box": {
+      "x": 0.7525,
+      "y": 0.1337,
+      "width": 0.4617,
+      "height": 0.2326
+     },
+     "sample": {
+      "en": "Me on Monday",
+      "id": "Aku hari Senin",
+      "es": "Yo el lunes",
+      "pt": "Eu na segunda",
+      "hi": "मंडे को मैं"
+     },
+     "style": "bar"
+    }
+   ]
+  },
+  {
+   "id": "6625dc6e-d722-5b75-8b01-bae5d86313fb",
+   "title": {
+    "en": "Expectation, reality",
+    "id": "Ekspektasi, realita",
+    "es": "Expectativa, realidad",
+    "pt": "Expectativa, realidade",
+    "hi": "उम्मीद और हक़ीक़त"
+   },
+   "category": "template_photo_compare",
+   "find": "expectation reality ordered got",
+   "width": 1506,
+   "height": 1080,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "dog-happy.webp",
+     "box": {
+      "x": 0.2475,
+      "y": 0.6337,
+      "width": 0.495,
+      "height": 0.7326
+     }
+    },
+    {
+     "file": "duck-panic.webp",
+     "box": {
+      "x": 0.7525,
+      "y": 0.6337,
+      "width": 0.495,
+      "height": 0.7326
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "left",
+     "box": {
+      "x": 0.2475,
+      "y": 0.1337,
+      "width": 0.4617,
+      "height": 0.2326
+     },
+     "sample": {
+      "en": "Expectation",
+      "id": "Ekspektasi",
+      "es": "Expectativa",
+      "pt": "Expectativa",
+      "hi": "उम्मीद"
+     },
+     "style": "bar"
+    },
+    {
+     "id": "right",
+     "box": {
+      "x": 0.7525,
+      "y": 0.1337,
+      "width": 0.4617,
+      "height": 0.2326
+     },
+     "sample": {
+      "en": "Reality",
+      "id": "Realita",
+      "es": "Realidad",
+      "pt": "Realidade",
+      "hi": "हक़ीक़त"
+     },
+     "style": "bar"
+    }
+   ]
+  },
+  {
+   "id": "87cda92e-ee02-54e4-8723-d0fcf015253c",
+   "title": {
+    "en": "Started, going",
+    "id": "Dulu, sekarang",
+    "es": "Al principio, ahora",
+    "pt": "Começo, agora",
+    "hi": "शुरुआत और अब"
+   },
+   "category": "template_photo_compare",
+   "find": "how it started how its going before after",
+   "width": 1506,
+   "height": 1080,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "duck-ok.webp",
+     "box": {
+      "x": 0.2475,
+      "y": 0.6337,
+      "width": 0.495,
+      "height": 0.7326
+     }
+    },
+    {
+     "file": "cat-cry.webp",
+     "box": {
+      "x": 0.7525,
+      "y": 0.6337,
+      "width": 0.495,
+      "height": 0.7326
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "left",
+     "box": {
+      "x": 0.2475,
+      "y": 0.1337,
+      "width": 0.4617,
+      "height": 0.2326
+     },
+     "sample": {
+      "en": "How it started",
+      "id": "Awalnya",
+      "es": "Cómo empezó",
+      "pt": "Como começou",
+      "hi": "शुरुआत ऐसी थी"
+     },
+     "style": "bar"
+    },
+    {
+     "id": "right",
+     "box": {
+      "x": 0.7525,
+      "y": 0.1337,
+      "width": 0.4617,
+      "height": 0.2326
+     },
+     "sample": {
+      "en": "How it's going",
+      "id": "Sekarang",
+      "es": "Cómo va",
+      "pt": "Como está indo",
+      "hi": "अब ऐसा है"
+     },
+     "style": "bar"
+    }
+   ]
+  },
+  {
+   "id": "9e0099dc-eff4-57be-83d0-8ac0bdf62841",
+   "title": {
+    "en": "Me, also me",
+    "id": "Aku, aku juga",
+    "es": "Yo, también yo",
+    "pt": "Eu, também eu",
+    "hi": "मैं, और मैं भी"
+   },
+   "category": "template_photo_compare",
+   "find": "me also me evil kermit inner me",
+   "width": 1506,
+   "height": 1080,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "duck-ok.webp",
+     "box": {
+      "x": 0.2475,
+      "y": 0.6337,
+      "width": 0.495,
+      "height": 0.7326
+     }
+    },
+    {
+     "file": "cat-side.webp",
+     "box": {
+      "x": 0.7525,
+      "y": 0.6337,
+      "width": 0.495,
+      "height": 0.7326
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "left",
+     "box": {
+      "x": 0.2475,
+      "y": 0.1337,
+      "width": 0.4617,
+      "height": 0.2326
+     },
+     "sample": {
+      "en": "Me: I will save money",
+      "id": "Aku: mau nabung",
+      "es": "Yo: voy a ahorrar",
+      "pt": "Eu: vou economizar",
+      "hi": "मैं: अब पैसे बचाऊँगा"
+     },
+     "style": "bar"
+    },
+    {
+     "id": "right",
+     "box": {
+      "x": 0.7525,
+      "y": 0.1337,
+      "width": 0.4617,
+      "height": 0.2326
+     },
+     "sample": {
+      "en": "Also me: free shipping!",
+      "id": "Aku juga: gratis ongkir!",
+      "es": "También yo: ¡envío gratis!",
+      "pt": "Também eu: frete grátis!",
+      "hi": "मैं भी: फ़्री डिलीवरी!"
+     },
+     "style": "bar"
+    }
+   ]
+  },
+  {
+   "id": "4469a824-03b3-5be7-8738-56511f7b2e84",
+   "title": {
+    "en": "Growing brain",
+    "id": "Otak makin besar",
+    "es": "Cerebro en expansión",
+    "pt": "Cérebro expandindo",
+    "hi": "बढ़ता दिमाग"
+   },
+   "category": "template_photo_compare",
+   "find": "expanding brain galaxy brain big brain levels",
+   "width": 1080,
+   "height": 1512,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "brain.webp",
+     "box": {
+      "x": 0.5,
+      "y": 0.5,
+      "width": 1,
+      "height": 1
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "step1",
+     "box": {
+      "x": 0.25,
+      "y": 0.125,
+      "width": 0.44,
+      "height": 0.2071
+     },
+     "sample": {
+      "en": "Writing it down",
+      "id": "Dicatat",
+      "es": "Anotarlo",
+      "pt": "Anotar",
+      "hi": "लिख लेना"
+     },
+     "style": "bar"
+    },
+    {
+     "id": "step2",
+     "box": {
+      "x": 0.25,
+      "y": 0.375,
+      "width": 0.44,
+      "height": 0.2071
+     },
+     "sample": {
+      "en": "Setting an alarm",
+      "id": "Pasang alarm",
+      "es": "Poner una alarma",
+      "pt": "Pôr um alarme",
+      "hi": "अलार्म लगाना"
+     },
+     "style": "bar"
+    },
+    {
+     "id": "step3",
+     "box": {
+      "x": 0.25,
+      "y": 0.625,
+      "width": 0.44,
+      "height": 0.2071
+     },
+     "sample": {
+      "en": "Setting nine alarms",
+      "id": "Pasang sembilan alarm",
+      "es": "Poner nueve alarmas",
+      "pt": "Pôr nove alarmes",
+      "hi": "नौ अलार्म लगाना"
+     },
+     "style": "bar"
+    },
+    {
+     "id": "step4",
+     "box": {
+      "x": 0.25,
+      "y": 0.875,
+      "width": 0.44,
+      "height": 0.2071
+     },
+     "sample": {
+      "en": "Forgetting and staying calm",
+      "id": "Lupa tapi tetap tenang",
+      "es": "Olvidarlo y seguir en paz",
+      "pt": "Esquecer e ficar em paz",
+      "hi": "भूलकर भी शांत रहना"
+     },
+     "style": "bar"
+    }
+   ]
+  },
+  {
+   "id": "f4d35f4f-ba84-5573-841f-96ed9100083d",
+   "title": {
+    "en": "Top 3",
+    "id": "Tiga teratas",
+    "es": "Top 3",
+    "pt": "Top 3",
+    "hi": "टॉप 3"
+   },
+   "category": "template_photo_compare",
+   "find": "ranking tier top 3 best worst podium",
+   "width": 1440,
+   "height": 1080,
+   "color": "#2F4A6D",
+   "pictures": [
+    {
+     "file": "hen-strong.webp",
+     "box": {
+      "x": 0.1708,
+      "y": 0.5,
+      "width": 0.3167,
+      "height": 0.5778
+     }
+    },
+    {
+     "file": "dog-happy.webp",
+     "box": {
+      "x": 0.5,
+      "y": 0.5,
+      "width": 0.3167,
+      "height": 0.5778
+     }
+    },
+    {
+     "file": "chick-weak.webp",
+     "box": {
+      "x": 0.8292,
+      "y": 0.5,
+      "width": 0.3167,
+      "height": 0.5778
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "title",
+     "box": {
+      "x": 0.5,
+      "y": 0.1056,
+      "width": 0.9333,
+      "height": 0.1667
+     },
+     "sample": {
+      "en": "Me during the week",
+      "id": "Aku dalam seminggu",
+      "es": "Yo durante la semana",
+      "pt": "Eu durante a semana",
+      "hi": "हफ़्ते भर मैं"
+     },
+     "style": "plain"
+    },
+    {
+     "id": "one",
+     "box": {
+      "x": 0.1708,
+      "y": 0.8889,
+      "width": 0.3167,
+      "height": 0.1667
+     },
+     "sample": {
+      "en": "Friday",
+      "id": "Jumat",
+      "es": "Viernes",
+      "pt": "Sexta",
+      "hi": "फ़्राइडे"
+     },
+     "style": "plain"
+    },
+    {
+     "id": "two",
+     "box": {
+      "x": 0.5,
+      "y": 0.8889,
+      "width": 0.3167,
+      "height": 0.1667
+     },
+     "sample": {
+      "en": "Wednesday",
+      "id": "Rabu",
+      "es": "Miércoles",
+      "pt": "Quarta",
+      "hi": "वेडनेसडे"
+     },
+     "style": "plain"
+    },
+    {
+     "id": "three",
+     "box": {
+      "x": 0.8292,
+      "y": 0.8889,
+      "width": 0.3167,
+      "height": 0.1667
+     },
+     "sample": {
+      "en": "Monday",
+      "id": "Senin",
+      "es": "Lunes",
+      "pt": "Segunda",
+      "hi": "मंडे"
+     },
+     "style": "plain"
+    }
+   ]
+  },
+  {
+   "id": "27e250ce-2098-5e92-84fd-c15c4235f00b",
+   "title": {
+    "en": "Prove me wrong",
+    "id": "Coba bantah",
+    "es": "Demuéstrame que no",
+    "pt": "Prove que estou errado",
+    "hi": "ग़लत साबित करो"
+   },
+   "category": "template_photo_idea",
+   "find": "change my mind sign table opinion",
+   "width": 1188,
+   "height": 1080,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "sign.webp",
+     "box": {
+      "x": 0.5,
+      "y": 0.5,
+      "width": 1,
+      "height": 1
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "sign",
+     "box": {
+      "x": 0.5182,
+      "y": 0.79,
+      "width": 0.5455,
+      "height": 0.27
+     },
+     "sample": {
+      "en": "Cold pizza is the best breakfast. Prove me wrong.",
+      "id": "Pizza dingin itu sarapan terbaik. Coba bantah.",
+      "es": "La pizza fría es el mejor desayuno. Demuéstrame que no.",
+      "pt": "Pizza fria é o melhor café da manhã. Prove que não.",
+      "hi": "ठंडा पिज़्ज़ा सबसे अच्छा नाश्ता है। ग़लत साबित करो।"
+     },
+     "style": "bar"
+    }
+   ]
+  },
+  {
+   "id": "25d5489a-d7cb-5259-8f01-ef46b93754ad",
+   "title": {
+    "en": "It was you",
+    "id": "Kamu pelakunya",
+    "es": "Fuiste tú",
+    "pt": "Foi você",
+    "hi": "तुमने किया"
+   },
+   "category": "template_photo_idea",
+   "find": "spiderman spider-man spider man pointing at each other same twins",
+   "width": 1440,
+   "height": 1080,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "twins.webp",
+     "box": {
+      "x": 0.5,
+      "y": 0.5,
+      "width": 1,
+      "height": 1
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "top",
+     "box": {
+      "x": 0.5,
+      "y": 0.1333,
+      "width": 0.9333,
+      "height": 0.2222
+     },
+     "sample": {
+      "en": "\"Who ate the last slice?\"",
+      "id": "\"Siapa yang makan potongan terakhir?\"",
+      "es": "\"¿Quién se comió la última rebanada?\"",
+      "pt": "\"Quem comeu o último pedaço?\"",
+      "hi": "\"आख़िरी स्लाइस किसने खाई?\""
+     }
+    },
+    {
+     "id": "left",
+     "box": {
+      "x": 0.2333,
+      "y": 0.8944,
+      "width": 0.4,
+      "height": 0.1444
+     },
+     "sample": {
+      "en": "My brother",
+      "id": "Adikku",
+      "es": "Mi hermano",
+      "pt": "Meu irmão",
+      "hi": "मेरा भाई"
+     }
+    },
+    {
+     "id": "right",
+     "box": {
+      "x": 0.775,
+      "y": 0.8944,
+      "width": 0.4,
+      "height": 0.1444
+     },
+     "sample": {
+      "en": "Me",
+      "id": "Aku",
+      "es": "Yo",
+      "pt": "Eu",
+      "hi": "मैं"
+     }
+    }
+   ]
+  },
+  {
+   "id": "845d1121-5dac-5330-8161-6eab8c6e5f64",
+   "title": {
+    "en": "Is this…?",
+    "id": "Apakah ini…?",
+    "es": "¿Esto es…?",
+    "pt": "Isso é…?",
+    "hi": "क्या ये…?"
+   },
+   "category": "template_photo_idea",
+   "find": "is this a pigeon butterfly anime",
+   "width": 1188,
+   "height": 1080,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "is-this.webp",
+     "box": {
+      "x": 0.5,
+      "y": 0.5,
+      "width": 1,
+      "height": 1
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "thing",
+     "box": {
+      "x": 0.8045,
+      "y": 0.12,
+      "width": 0.3364,
+      "height": 0.12
+     },
+     "sample": {
+      "en": "One day off",
+      "id": "Libur sehari",
+      "es": "Un día libre",
+      "pt": "Um dia de folga",
+      "hi": "एक दिन की छुट्टी"
+     }
+    },
+    {
+     "id": "me",
+     "box": {
+      "x": 0.4091,
+      "y": 0.745,
+      "width": 0.3273,
+      "height": 0.11
+     },
+     "sample": {
+      "en": "Me",
+      "id": "Aku",
+      "es": "Yo",
+      "pt": "Eu",
+      "hi": "मैं"
+     }
+    },
+    {
+     "id": "bottom",
+     "box": {
+      "x": 0.5,
+      "y": 0.92,
+      "width": 0.9273,
+      "height": 0.12
+     },
+     "sample": {
+      "en": "Is this a vacation?",
+      "id": "Apakah ini liburan?",
+      "es": "¿Esto son vacaciones?",
+      "pt": "Isso são férias?",
+      "hi": "क्या यही वेकेशन है?"
+     }
+    }
+   ]
+  },
+  {
+   "id": "f7f0932f-bcad-5128-8bd9-65338b170924",
+   "title": {
+    "en": "Always was",
+    "id": "Dari dulu",
+    "es": "Siempre lo fue",
+    "pt": "Sempre foi",
+    "hi": "हमेशा से था"
+   },
+   "category": "template_photo_idea",
+   "find": "always has been astronaut ohio earth wait its all",
+   "width": 1620,
+   "height": 1080,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "space.webp",
+     "box": {
+      "x": 0.5,
+      "y": 0.5,
+      "width": 1,
+      "height": 1
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "dog",
+     "box": {
+      "x": 0.3917,
+      "y": 0.1813,
+      "width": 0.4,
+      "height": 0.2125
+     },
+     "sample": {
+      "en": "Wait, adults have no idea either?",
+      "id": "Lho, orang dewasa juga bingung?",
+      "es": "¿Los adultos tampoco saben nada?",
+      "pt": "Peraí, os adultos também não sabem?",
+      "hi": "रुको, बड़ों को भी नहीं पता?"
+     }
+    },
+    {
+     "id": "cat",
+     "box": {
+      "x": 0.8042,
+      "y": 0.1563,
+      "width": 0.3417,
+      "height": 0.1625
+     },
+     "sample": {
+      "en": "Never did",
+      "id": "Dari dulu begitu",
+      "es": "Nunca supieron",
+      "pt": "Nunca souberam",
+      "hi": "कभी नहीं था"
+     }
+    }
+   ]
+  },
+  {
+   "id": "47d25360-c808-5be6-8a56-eeb56e3777aa",
+   "title": {
+    "en": "Big profit",
+    "id": "Untung besar",
+    "es": "Gran negocio",
+    "pt": "Lucro alto",
+    "hi": "बड़ा मुनाफ़ा"
+   },
+   "category": "template_photo_idea",
+   "find": "stonks stocks meme man business money smart",
+   "width": 1320,
+   "height": 1080,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "profit.webp",
+     "box": {
+      "x": 0.5,
+      "y": 0.5,
+      "width": 1,
+      "height": 1
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "top",
+     "box": {
+      "x": 0.3909,
+      "y": 0.1389,
+      "width": 0.7091,
+      "height": 0.2111
+     },
+     "sample": {
+      "en": "Bought three things I don't need at 50% off",
+      "id": "Beli tiga barang nggak perlu diskon 50%",
+      "es": "Compré tres cosas que no necesito al 50%",
+      "pt": "Comprei três coisas inúteis com 50% off",
+      "hi": "50% छूट पर तीन बेकार चीज़ें खरीदीं"
+     }
+    },
+    {
+     "id": "bottom",
+     "box": {
+      "x": 0.7409,
+      "y": 0.8889,
+      "width": 0.4636,
+      "height": 0.1556
+     },
+     "sample": {
+      "en": "I saved money",
+      "id": "Aku hemat",
+      "es": "Ahorré dinero",
+      "pt": "Economizei",
+      "hi": "पैसे बचा लिए"
+     }
+    }
+   ]
+  },
+  {
+   "id": "30731c97-ba2f-5639-84b1-9d897ff1d896",
+   "title": {
+    "en": "Starter pack",
+    "id": "Paket pemula",
+    "es": "Kit de inicio",
+    "pt": "Kit iniciante",
+    "hi": "स्टार्टर पैक"
+   },
+   "category": "template_photo_idea",
+   "find": "starter pack kit types of people",
+   "width": 1080,
+   "height": 1260,
+   "color": "#FFFFFF",
+   "pictures": [
+    {
+     "file": "duck-ok.webp",
+     "box": {
+      "x": 0.2593,
+      "y": 0.3571,
+      "width": 0.463,
+      "height": 0.3968
+     }
+    },
+    {
+     "file": "capy-sip.webp",
+     "box": {
+      "x": 0.7407,
+      "y": 0.3571,
+      "width": 0.463,
+      "height": 0.3968
+     }
+    },
+    {
+     "file": "cat-side.webp",
+     "box": {
+      "x": 0.2593,
+      "y": 0.7778,
+      "width": 0.463,
+      "height": 0.3968
+     }
+    },
+    {
+     "file": "frog-happy.webp",
+     "box": {
+      "x": 0.7407,
+      "y": 0.7778,
+      "width": 0.463,
+      "height": 0.3968
+     }
+    }
+   ],
+   "words": [
+    {
+     "id": "title",
+     "box": {
+      "x": 0.5,
+      "y": 0.0794,
+      "width": 0.9444,
+      "height": 0.127
+     },
+     "sample": {
+      "en": "The \"leaving in five minutes\" starter pack",
+      "id": "Paket pemula \"lima menit lagi berangkat\"",
+      "es": "Kit de inicio \"salgo en cinco minutos\"",
+      "pt": "Kit iniciante \"saio em cinco minutos\"",
+      "hi": "\"पाँच मिनट में निकलता हूँ\" स्टार्टर पैक"
+     },
+     "style": "bar"
+    }
+   ]
+  }
+ ],
+ "videos": [
+  {
+   "id": "7386bcc4-abb3-5d40-8afc-2111efeccc3f",
+   "title": {
+    "en": "Wait for it",
+    "id": "Tunggu dulu",
+    "es": "Espera…",
+    "pt": "Espera só",
+    "hi": "ज़रा रुको"
+   },
+   "category": "template_video_hit",
+   "find": "wait for it surprise drum roll suspense",
+   "clips": [
+    {
+     "file": "cat-side.webp",
+     "ms": 3000
+    },
+    {
+     "file": "cat-shock.webp",
+     "ms": 3000
+    }
+   ],
+   "words": [
+    {
+     "id": "before",
+     "box": {
+      "x": 0.5,
+      "y": 0.1328,
+      "width": 0.9259,
+      "height": 0.1615
+     },
+     "sample": {
+      "en": "Wait for it…",
+      "id": "Tunggu dulu…",
+      "es": "Espera…",
+      "pt": "Espera só…",
+      "hi": "ज़रा रुको…"
+     },
+     "atMs": 0,
+     "ms": 3000
+    }
+   ],
+   "sounds": [
+    {
+     "id": "220984ab-11b6-59d9-b6f6-b08e81161df1",
+     "atMs": 0
+    },
+    {
+     "id": "5f573504-7617-55fd-ae51-e878602ff727",
+     "atMs": 3000
+    }
+   ],
+   "effects": [
+    {
+     "id": "zoom_punch",
+     "atMs": 3000
+    }
+   ]
+  },
+  {
+   "id": "136a69ba-c5da-5372-82ea-5186c412a821",
+   "title": {
+    "en": "Yep, that's me",
+    "id": "Ya, itu aku",
+    "es": "Sí, ese soy yo",
+    "pt": "Sim, esse sou eu",
+    "hi": "हाँ, वो मैं हूँ"
+   },
+   "category": "template_video_story",
+   "find": "yep thats me record scratch freeze frame how i got here",
+   "clips": [
+    {
+     "file": "frog-happy.webp",
+     "ms": 2500
+    },
+    {
+     "file": "duck-panic.webp",
+     "ms": 4000
+    }
+   ],
+   "words": [
+    {
+     "id": "me",
+     "box": {
+      "x": 0.5,
+      "y": 0.1328,
+      "width": 0.9259,
+      "height": 0.1615
+     },
+     "sample": {
+      "en": "Yep, that's me. Let me explain how I got here.",
+      "id": "Ya, itu aku. Begini ceritanya.",
+      "es": "Sí, ese soy yo. Déjame explicar cómo llegué aquí.",
+      "pt": "Sim, esse sou eu. Deixa eu explicar.",
+      "hi": "हाँ, वो मैं हूँ। बताता हूँ यहाँ कैसे पहुँचा।"
+     },
+     "atMs": 2700,
+     "ms": 3800
+    }
+   ],
+   "sounds": [
+    {
+     "id": "c639dab2-ac87-5e0d-8dc7-29ffe2ab038d",
+     "atMs": 2500
+    }
+   ],
+   "effects": [
+    {
+     "id": "zoom_punch",
+     "atMs": 2500
+    }
+   ]
+  },
+  {
+   "id": "39f39209-594d-5e2c-8471-6075929d1724",
+   "title": {
+    "en": "Epic fail",
+    "id": "Gagal total",
+    "es": "Fallo épico",
+    "pt": "Fracasso épico",
+    "hi": "एपिक फ़ेल"
+   },
+   "category": "template_video_hit",
+   "find": "fail fall epic fail falling",
+   "clips": [
+    {
+     "file": "hen-strong.webp",
+     "ms": 2500
+    },
+    {
+     "file": "chick-weak.webp",
+     "ms": 4000
+    }
+   ],
+   "words": [
+    {
+     "id": "before",
+     "box": {
+      "x": 0.5,
+      "y": 0.1328,
+      "width": 0.9259,
+      "height": 0.1615
+     },
+     "sample": {
+      "en": "Me: I can do this",
+      "id": "Aku: gampang ini",
+      "es": "Yo: yo puedo",
+      "pt": "Eu: eu consigo",
+      "hi": "मैं: ये तो आसान है"
+     },
+     "atMs": 0,
+     "ms": 2500
+    },
+    {
+     "id": "after",
+     "box": {
+      "x": 0.5,
+      "y": 0.1328,
+      "width": 0.9259,
+      "height": 0.1615
+     },
+     "sample": {
+      "en": "Also me",
+      "id": "Aku juga",
+      "es": "También yo",
+      "pt": "Também eu",
+      "hi": "और फिर मैं"
+     },
+     "atMs": 2700,
+     "ms": 3800
+    }
+   ],
+   "sounds": [
+    {
+     "id": "af141ed9-45db-5cd9-ac73-b0fbe738917d",
+     "atMs": 1000
+    },
+    {
+     "id": "5f573504-7617-55fd-ae51-e878602ff727",
+     "atMs": 2500
+    },
+    {
+     "id": "f23a5025-7b39-5b34-9a0c-40eac1a1a9e8",
+     "atMs": 3200
+    }
+   ],
+   "effects": [
+    {
+     "id": "shake",
+     "atMs": 2500
+    }
+   ]
+  },
+  {
+   "id": "ff2e7de9-5e3a-5400-8f24-9caecf8c5f3c",
+   "title": {
+    "en": "Awkward silence",
+    "id": "Hening",
+    "es": "Silencio incómodo",
+    "pt": "Silêncio constrangedor",
+    "hi": "सन्नाटा"
+   },
+   "category": "template_video_story",
+   "find": "awkward silence crickets joke nobody laughs",
+   "clips": [
+    {
+     "file": "cat-calm.webp",
+     "ms": 5000
+    }
+   ],
+   "words": [
+    {
+     "id": "top",
+     "box": {
+      "x": 0.5,
+      "y": 0.1328,
+      "width": 0.9259,
+      "height": 0.1615
+     },
+     "sample": {
+      "en": "When nobody laughs at your joke",
+      "id": "Pas nggak ada yang ketawa sama leluconmu",
+      "es": "Cuando nadie se ríe de tu chiste",
+      "pt": "Quando ninguém ri da sua piada",
+      "hi": "जब आपके जोक पर कोई न हँसे"
+     },
+     "atMs": 0,
+     "ms": 5000
+    }
+   ],
+   "sounds": [
+    {
+     "id": "7afc46a0-5fd7-5eea-8360-4ee9f2be629d",
+     "atMs": 1500
+    }
+   ],
+   "effects": []
+  },
+  {
+   "id": "b7d3d8ae-d8bf-595e-8487-0d43ab6ee37d",
+   "title": {
+    "en": "Wrong answer",
+    "id": "Jawaban salah",
+    "es": "Respuesta incorrecta",
+    "pt": "Resposta errada",
+    "hi": "ग़लत जवाब"
+   },
+   "category": "template_video_hit",
+   "find": "wrong answer quiz buzzer question",
+   "clips": [
+    {
+     "file": "duck-ok.webp",
+     "ms": 3000
+    },
+    {
+     "file": "dog-yell.webp",
+     "ms": 2500
+    }
+   ],
+   "words": [
+    {
+     "id": "ask",
+     "box": {
+      "x": 0.5,
+      "y": 0.1328,
+      "width": 0.9259,
+      "height": 0.1615
+     },
+     "sample": {
+      "en": "\"Do you remember my birthday?\"",
+      "id": "\"Ingat ulang tahunku?\"",
+      "es": "\"¿Te acuerdas de mi cumpleaños?\"",
+      "pt": "\"Lembra do meu aniversário?\"",
+      "hi": "\"मेरा बर्थडे याद है?\""
+     },
+     "atMs": 0,
+     "ms": 3000
+    },
+    {
+     "id": "answer",
+     "box": {
+      "x": 0.5,
+      "y": 0.1328,
+      "width": 0.9259,
+      "height": 0.1615
+     },
+     "sample": {
+      "en": "\"Of course… Tuesday?\"",
+      "id": "\"Ingat dong… Selasa?\"",
+      "es": "\"Claro… ¿el martes?\"",
+      "pt": "\"Claro… terça?\"",
+      "hi": "\"हाँ… ट्यूज़डे?\""
+     },
+     "atMs": 3000,
+     "ms": 2500
+    }
+   ],
+   "sounds": [
+    {
+     "id": "b03bbcfb-075a-56aa-b83b-4075feefd73e",
+     "atMs": 3000
+    }
+   ],
+   "effects": [
+    {
+     "id": "shake",
+     "atMs": 3000
+    }
+   ]
+  },
+  {
+   "id": "197e5022-3074-5b4b-8597-5f8cc3907c19",
+   "title": {
+    "en": "POV",
+    "id": "POV",
+    "es": "POV",
+    "pt": "POV",
+    "hi": "POV"
+   },
+   "category": "template_video_story",
+   "find": "pov point of view",
+   "clips": [
+    {
+     "file": "capy-sip.webp",
+     "ms": 5000
+    }
+   ],
+   "words": [
+    {
+     "id": "top",
+     "box": {
+      "x": 0.5,
+      "y": 0.1328,
+      "width": 0.9259,
+      "height": 0.1615
+     },
+     "sample": {
+      "en": "POV: you said \"just one episode\"",
+      "id": "POV: katanya \"satu episode aja\"",
+      "es": "POV: dijiste \"solo un capítulo\"",
+      "pt": "POV: você disse \"só um episódio\"",
+      "hi": "POV: आपने कहा \"बस एक एपिसोड\""
+     },
+     "atMs": 0,
+     "ms": 5000
+    }
+   ],
+   "sounds": [
+    {
+     "id": "0fa01b92-fb35-5afa-b1fd-c7c35f8e10cc",
+     "atMs": 0
+    }
+   ],
+   "effects": []
+  },
+  {
+   "id": "f58680aa-98f4-51e9-8f12-da3d270cc8b9",
+   "title": {
+    "en": "Expectation, reality",
+    "id": "Ekspektasi, realita",
+    "es": "Expectativa, realidad",
+    "pt": "Expectativa, realidade",
+    "hi": "उम्मीद और हक़ीक़त"
+   },
+   "category": "template_video_story",
+   "find": "expectation reality ordered got",
+   "clips": [
+    {
+     "file": "dog-happy.webp",
+     "ms": 3000
+    },
+    {
+     "file": "cat-cry.webp",
+     "ms": 4500
+    }
+   ],
+   "words": [
+    {
+     "id": "expect",
+     "box": {
+      "x": 0.5,
+      "y": 0.1328,
+      "width": 0.9259,
+      "height": 0.1615
+     },
+     "sample": {
+      "en": "Expectation",
+      "id": "Ekspektasi",
+      "es": "Expectativa",
+      "pt": "Expectativa",
+      "hi": "उम्मीद"
+     },
+     "atMs": 0,
+     "ms": 3000
+    },
+    {
+     "id": "real",
+     "box": {
+      "x": 0.5,
+      "y": 0.1328,
+      "width": 0.9259,
+      "height": 0.1615
+     },
+     "sample": {
+      "en": "Reality",
+      "id": "Realita",
+      "es": "Realidad",
+      "pt": "Realidade",
+      "hi": "हक़ीक़त"
+     },
+     "atMs": 3000,
+     "ms": 4500
+    }
+   ],
+   "sounds": [
+    {
+     "id": "c639dab2-ac87-5e0d-8dc7-29ffe2ab038d",
+     "atMs": 3000
+    },
+    {
+     "id": "f23a5025-7b39-5b34-9a0c-40eac1a1a9e8",
+     "atMs": 4000
+    }
+   ],
+   "effects": [
+    {
+     "id": "zoom_punch",
+     "atMs": 3000
+    }
+   ]
+  },
+  {
+   "id": "bafdc59f-bd33-5ca9-814b-56d335b000d8",
+   "title": {
+    "en": "Top 3",
+    "id": "Tiga teratas",
+    "es": "Top 3",
+    "pt": "Top 3",
+    "hi": "टॉप 3"
+   },
+   "category": "template_video_story",
+   "find": "ranking top 3 countdown list",
+   "clips": [
+    {
+     "file": "chick-weak.webp",
+     "ms": 2500
+    },
+    {
+     "file": "dog-happy.webp",
+     "ms": 2500
+    },
+    {
+     "file": "hen-strong.webp",
+     "ms": 3000
+    }
+   ],
+   "words": [
+    {
+     "id": "three",
+     "box": {
+      "x": 0.5,
+      "y": 0.1328,
+      "width": 0.9259,
+      "height": 0.1615
+     },
+     "sample": {
+      "en": "Number 3: Monday",
+      "id": "Nomor 3: Senin",
+      "es": "Número 3: lunes",
+      "pt": "Número 3: segunda",
+      "hi": "नंबर 3: मंडे"
+     },
+     "atMs": 0,
+     "ms": 2500
+    },
+    {
+     "id": "two",
+     "box": {
+      "x": 0.5,
+      "y": 0.1328,
+      "width": 0.9259,
+      "height": 0.1615
+     },
+     "sample": {
+      "en": "Number 2: Wednesday",
+      "id": "Nomor 2: Rabu",
+      "es": "Número 2: miércoles",
+      "pt": "Número 2: quarta",
+      "hi": "नंबर 2: वेडनेसडे"
+     },
+     "atMs": 2500,
+     "ms": 2500
+    },
+    {
+     "id": "one",
+     "box": {
+      "x": 0.5,
+      "y": 0.1328,
+      "width": 0.9259,
+      "height": 0.1615
+     },
+     "sample": {
+      "en": "Number 1: Friday",
+      "id": "Nomor 1: Jumat",
+      "es": "Número 1: viernes",
+      "pt": "Número 1: sexta",
+      "hi": "नंबर 1: फ़्राइडे"
+     },
+     "atMs": 5000,
+     "ms": 3000
+    }
+   ],
+   "sounds": [
+    {
+     "id": "0fa01b92-fb35-5afa-b1fd-c7c35f8e10cc",
+     "atMs": 0
+    },
+    {
+     "id": "0fa01b92-fb35-5afa-b1fd-c7c35f8e10cc",
+     "atMs": 2500
+    },
+    {
+     "id": "5f573504-7617-55fd-ae51-e878602ff727",
+     "atMs": 5000
+    }
+   ],
+   "effects": [
+    {
+     "id": "zoom_punch",
+     "atMs": 5000
+    }
+   ]
+  }
+ ],
+ "cast": [
+  "cat-no.webp",
+  "cat-yes.webp",
+  "cat-shock.webp",
+  "cat-cry.webp",
+  "cat-side.webp",
+  "cat-calm.webp",
+  "dog-yell.webp",
+  "duck-ok.webp",
+  "duck-panic.webp",
+  "capy-chill.webp",
+  "capy-sip.webp",
+  "frog-happy.webp",
+  "hen-mock.webp",
+  "hen-strong.webp",
+  "chick-weak.webp",
+  "dog-happy.webp"
+ ],
+ "sizes": {
+  "cat-no.webp": {
+   "width": 1080,
+   "height": 1080
+  },
+  "cat-yes.webp": {
+   "width": 1080,
+   "height": 1080
+  },
+  "two-buttons.webp": {
+   "width": 1080,
+   "height": 1296
+  },
+  "distracted.webp": {
+   "width": 1440,
+   "height": 1080
+  },
+  "exit.webp": {
+   "width": 1080,
+   "height": 1296
+  },
+  "cards.webp": {
+   "width": 1620,
+   "height": 1080
+  },
+  "cat-side.webp": {
+   "width": 1080,
+   "height": 1080
+  },
+  "hen-mock.webp": {
+   "width": 1080,
+   "height": 1080
+  },
+  "cat-shock.webp": {
+   "width": 1080,
+   "height": 1080
+  },
+  "leaving.webp": {
+   "width": 1080,
+   "height": 1080
+  },
+  "cat-cry.webp": {
+   "width": 1080,
+   "height": 1080
+  },
+  "capy-chill.webp": {
+   "width": 1080,
+   "height": 1080
+  },
+  "frog-happy.webp": {
+   "width": 1080,
+   "height": 1080
+  },
+  "waiting.webp": {
+   "width": 1080,
+   "height": 1080
+  },
+  "all-good.webp": {
+   "width": 1188,
+   "height": 1080
+  },
+  "dog-yell.webp": {
+   "width": 1080,
+   "height": 1080
+  },
+  "cat-calm.webp": {
+   "width": 1080,
+   "height": 1080
+  },
+  "hen-strong.webp": {
+   "width": 1080,
+   "height": 1080
+  },
+  "chick-weak.webp": {
+   "width": 1080,
+   "height": 1080
+  },
+  "dog-happy.webp": {
+   "width": 1080,
+   "height": 1080
+  },
+  "duck-panic.webp": {
+   "width": 1080,
+   "height": 1080
+  },
+  "duck-ok.webp": {
+   "width": 1080,
+   "height": 1080
+  },
+  "brain.webp": {
+   "width": 1080,
+   "height": 1512
+  },
+  "sign.webp": {
+   "width": 1188,
+   "height": 1080
+  },
+  "twins.webp": {
+   "width": 1440,
+   "height": 1080
+  },
+  "is-this.webp": {
+   "width": 1188,
+   "height": 1080
+  },
+  "space.webp": {
+   "width": 1620,
+   "height": 1080
+  },
+  "profit.webp": {
+   "width": 1320,
+   "height": 1080
+  },
+  "capy-sip.webp": {
+   "width": 1080,
+   "height": 1080
+  }
+ }
+}

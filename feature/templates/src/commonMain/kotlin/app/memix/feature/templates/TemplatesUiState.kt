@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import app.memix.core.designsystem.component.PHOTO_POSTER_RATIO
 import app.memix.core.designsystem.component.VIDEO_POSTER_RATIO
 import app.memix.core.model.catalog.LocalizedText
+import app.memix.core.model.project.ProjectType
 import app.memix.core.model.template.Template
 import app.memix.core.model.template.TemplateKind
 import app.memix.core.model.template.TemplateSide
@@ -37,6 +38,8 @@ data class TemplateCardUi(
     /** The finished meme's length for the duration chip; null for a photo or when the catalog leaves it out. */
     val durationMs: Long?,
     val posterUrl: String?,
+    /** Its picture is drawn on the phone ([app.memix.core.domain.template.ReadyTemplatePosters]). */
+    val isReady: Boolean = false,
 )
 
 internal val TemplateCardUi.posterRatio: Float get() = if (kind.side == TemplateSide.PHOTO) PHOTO_POSTER_RATIO else VIDEO_POSTER_RATIO
@@ -47,6 +50,7 @@ internal fun Template.toCard() = TemplateCardUi(
     kind = kind,
     durationMs = if (side == TemplateSide.VIDEO) spec.durationMs else null,
     posterUrl = posterUrl,
+    isReady = isReady,
 )
 
 /** What fills the area under the chips. */
@@ -82,7 +86,8 @@ data class TemplatesUiState(
 sealed interface TemplatesIntent {
     data class SelectSide(val side: TemplateSide) : TemplatesIntent
     data class SelectChip(val chip: TemplateChip) : TemplatesIntent
-    data class OpenTemplate(val id: String) : TemplatesIntent
+    /** [languageCode]: the language a ready template's sample words open in. */
+    data class OpenTemplate(val id: String, val languageCode: String) : TemplatesIntent
 
     /** The grid's last row is two rows away. */
     data object LoadMore : TemplatesIntent
@@ -96,4 +101,10 @@ sealed interface TemplatesIntent {
 /** Things the screen does once, outside its state. */
 sealed interface TemplatesEvent {
     data class OpenTemplate(val id: String) : TemplatesEvent
+
+    /** A ready template became a new draft: its editor opens (L-25). */
+    data class OpenEditor(val projectId: String, val type: ProjectType) : TemplatesEvent
+
+    /** The new draft couldn't be made or saved. */
+    data object CouldntOpen : TemplatesEvent
 }

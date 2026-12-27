@@ -66,6 +66,10 @@ data class Template(
     val previewUrl: String? = null,
     /** The addresses of [assetPaths], in the same order; null where no base URL is configured. */
     val assetUrls: List<String?> = emptyList(),
+    /** Words people look for it by, famous meme names included; never shown (L-28). */
+    val searchWords: String = "",
+    /** Part of the app itself (L-25): it opens in the editor at once, and its card is drawn from [TemplateSpec.scene]. */
+    val isReady: Boolean = false,
 ) {
     val side: TemplateSide get() = kind.side
 

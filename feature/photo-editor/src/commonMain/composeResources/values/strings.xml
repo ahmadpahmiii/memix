@@ -48,6 +48,7 @@
     <string name="tool_add_photo">Add photo</string>
     <string name="a11y_layer_added">Photo added in front</string>
     <string name="edit_add_photo">Add photo</string>
+    <string name="edit_replace_photo">Replace photo</string>
     <!-- Text and stickers (P2-03). Budgets and translator notes: docs/ux/specs/P2-03-photo-text-and-stickers.md -> Copy. "Text", "Add photo" and "Undo" in the empty-canvas card are the names of buttons on the same screen. -->
     <string name="layer_name_sticker">Sticker</string>
     <string name="a11y_layer_text_added">Text added</string>

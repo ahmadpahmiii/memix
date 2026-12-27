@@ -1,154 +1,161 @@
 package app.memix.feature.photoeditor
 
 import androidx.lifecycle.viewModelScope
-import app.memix.core.domain.image.ManageLooksUseCase
+import app.memix.core.designsystem.MemixMotion
+import app.memix.core.domain.Analytics
+import app.memix.core.domain.AnalyticsEvent
 import app.memix.core.domain.AppError
 import app.memix.core.domain.EditorTool
-import app.memix.core.model.project.FilterRef
-import app.memix.core.domain.project.StrokeResult
-import app.memix.core.domain.project.addCensorLayer
-import app.memix.core.domain.project.setCensorMode
-import app.memix.core.domain.project.setCensorShape
-import app.memix.core.domain.project.setCensorSize
-import app.memix.core.domain.project.setCensorStrength
-import app.memix.core.model.project.CensorCatalog
-import app.memix.core.model.project.CensorMode
-import app.memix.core.model.project.CensorShape
-import app.memix.core.domain.project.addStroke
-import app.memix.core.model.project.DrawCatalog
-import app.memix.core.model.project.StrokeMode
-import app.memix.core.domain.project.resetTab
-import app.memix.core.domain.project.changedColorTools
-import app.memix.core.domain.project.EditPhotoTab
-import app.memix.core.domain.project.changedGeometryTools
-import app.memix.core.domain.project.imageEditOf
-import app.memix.core.domain.project.setImageEdit
-import app.memix.core.model.project.ImageEdit
-import app.memix.core.model.project.shownSize
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.ProjectSource
+import app.memix.core.domain.ads.RemoveWatermarkUseCase
 import app.memix.core.domain.drafts.UpdateDraftThumbnailUseCase
+import app.memix.core.domain.image.ManageLooksUseCase
 import app.memix.core.domain.media.ImportMediaUseCase
+import app.memix.core.domain.photo.ExportPhotoUseCase
+import app.memix.core.domain.photo.MakeVideoMemeUseCase
+import app.memix.core.domain.photo.PhotoExportSheetFactsUseCase
+import app.memix.core.domain.photo.animatedStickerLayers
+import app.memix.core.domain.photo.movesTooManyStickers
+import app.memix.core.domain.project.BubbleLook
 import app.memix.core.domain.project.CanvasRatioChange
 import app.memix.core.domain.project.CaptionBlockMeasure
-import app.memix.core.domain.project.TEXT_SIZE_LADDER
-import app.memix.core.domain.project.addTextLayer
-import app.memix.core.domain.project.BubbleLook
-import app.memix.core.domain.project.addBubbleLayer
-import app.memix.core.domain.project.bubbleLandingCenterY
-import app.memix.core.domain.project.editBubbleText
-import app.memix.core.domain.project.resetBubbleTail
-import app.memix.core.domain.project.setBubbleFill
-import app.memix.core.domain.project.setBubbleShape
-import app.memix.core.domain.project.setBubbleStyle
-import app.memix.core.domain.project.setBubbleTail
-import app.memix.core.domain.project.editTextLayer
-import app.memix.core.domain.project.family
-import app.memix.core.domain.project.makePanelsEven
-import app.memix.core.domain.project.removeCellPhoto
-import app.memix.core.domain.project.setCellPhoto
-import app.memix.core.domain.project.setCellView
-import app.memix.core.domain.project.setPanelsDivider
-import app.memix.core.domain.project.setPanelsLayout
-import app.memix.core.domain.project.nextTextSlot
-import app.memix.core.domain.project.setPhotoFormat
-import app.memix.core.domain.project.photoTextLandingCenterY
-import app.memix.core.domain.project.setTextLayerStyle
 import app.memix.core.domain.project.CreatePhotoProjectUseCase
+import app.memix.core.domain.project.EditPhotoTab
 import app.memix.core.domain.project.LayerEdit
 import app.memix.core.domain.project.LayerRefusal
 import app.memix.core.domain.project.OpenPhotoDraftUseCase
 import app.memix.core.domain.project.ProjectEditSession
 import app.memix.core.domain.project.ProjectEditState
 import app.memix.core.domain.project.StartEditSessionUseCase
-import app.memix.core.domain.text.MeasureCaptionUseCase
-import app.memix.core.domain.text.PrepareCaptionsUseCase
-import app.memix.core.domain.Analytics
-import app.memix.core.domain.ads.RemoveWatermarkUseCase
-import app.memix.core.domain.photo.ExportPhotoUseCase
-import app.memix.core.domain.photo.MakeVideoMemeUseCase
-import app.memix.core.domain.photo.PhotoExportSheetFactsUseCase
-import app.memix.core.domain.AnalyticsEvent
-import app.memix.core.domain.project.cutOutOf
-import app.memix.core.domain.project.setCutOut
-import app.memix.core.domain.segmentation.CutoutProgress as CutOutProgress
-import app.memix.core.domain.segmentation.CutoutResult as CutOutResult
-import app.memix.core.domain.segmentation.RemoveBackgroundUseCase
-import app.memix.core.domain.photo.animatedStickerLayers
-import app.memix.core.domain.photo.movesTooManyStickers
-import app.memix.core.domain.project.addStickerLayer
-import app.memix.core.model.project.StickerAnimationCatalog
-import app.memix.core.domain.sticker.SaveStickerUseCase
-import app.memix.core.domain.sticker.StickerSheetUseCases
-import app.memix.core.ui.stickers.StickerSheetToast
-import app.memix.core.domain.stickerpack.GetStickerPacksRowUseCase
-import app.memix.core.domain.sticker.StickerSave
-import app.memix.core.domain.segmentation.SegmentationFailure
-import app.memix.core.model.project.CutOut
-import app.memix.core.model.project.ProjectType
-import app.memix.core.model.project.Stroke
+import app.memix.core.domain.project.StrokeResult
+import app.memix.core.domain.project.TEXT_SIZE_LADDER
+import app.memix.core.domain.project.addBubbleLayer
+import app.memix.core.domain.project.addCensorLayer
 import app.memix.core.domain.project.addImageLayer
+import app.memix.core.domain.project.addStickerLayer
+import app.memix.core.domain.project.addStroke
+import app.memix.core.domain.project.addTextLayer
+import app.memix.core.domain.project.backgroundImage
+import app.memix.core.domain.project.bubbleLandingCenterY
+import app.memix.core.domain.project.changedColorTools
+import app.memix.core.domain.project.changedGeometryTools
+import app.memix.core.domain.project.cutOutOf
 import app.memix.core.domain.project.deleteLayer
 import app.memix.core.domain.project.duplicateLayer
+import app.memix.core.domain.project.editBubbleText
+import app.memix.core.domain.project.editTextLayer
+import app.memix.core.domain.project.family
+import app.memix.core.domain.project.imageEditOf
 import app.memix.core.domain.project.isEmptyDraft
 import app.memix.core.domain.project.layer
 import app.memix.core.domain.project.layers
+import app.memix.core.domain.project.makePanelsEven
 import app.memix.core.domain.project.moveLayerDown
 import app.memix.core.domain.project.moveLayerUp
-import app.memix.core.domain.project.backgroundImage
-import app.memix.core.domain.project.removeBackgroundImage
-import app.memix.core.domain.project.setBackgroundImage
-import app.memix.core.domain.project.reorderLayer
+import app.memix.core.domain.project.nextTextSlot
 import app.memix.core.domain.project.photoBackgroundShows
+import app.memix.core.domain.project.photoTextLandingCenterY
+import app.memix.core.domain.project.removeBackgroundImage
+import app.memix.core.domain.project.removeCellPhoto
+import app.memix.core.domain.project.reorderLayer
+import app.memix.core.domain.project.resetBubbleTail
+import app.memix.core.domain.project.resetTab
+import app.memix.core.domain.project.setBackgroundImage
+import app.memix.core.domain.project.setBubbleFill
+import app.memix.core.domain.project.setBubbleShape
+import app.memix.core.domain.project.setBubbleStyle
+import app.memix.core.domain.project.setBubbleTail
 import app.memix.core.domain.project.setCanvasBackground
+import app.memix.core.domain.project.setCellPhoto
+import app.memix.core.domain.project.setCellView
+import app.memix.core.domain.project.setCensorMode
+import app.memix.core.domain.project.setCensorShape
+import app.memix.core.domain.project.setCensorSize
+import app.memix.core.domain.project.setCensorStrength
+import app.memix.core.domain.project.setCutOut
+import app.memix.core.domain.project.setImageEdit
 import app.memix.core.domain.project.setLayerHidden
 import app.memix.core.domain.project.setLayerLocked
 import app.memix.core.domain.project.setLayerOpacity
 import app.memix.core.domain.project.setLayerTransform
+import app.memix.core.domain.project.setPanelsDivider
+import app.memix.core.domain.project.setPanelsLayout
 import app.memix.core.domain.project.setPhotoCanvasRatio
+import app.memix.core.domain.project.setPhotoFormat
+import app.memix.core.domain.project.setTextLayerStyle
+import app.memix.core.domain.segmentation.CutoutProgress as CutOutProgress
+import app.memix.core.domain.segmentation.CutoutResult as CutOutResult
+import app.memix.core.domain.segmentation.RemoveBackgroundUseCase
+import app.memix.core.domain.segmentation.SegmentationFailure
+import app.memix.core.domain.sticker.SaveStickerUseCase
+import app.memix.core.domain.sticker.StickerSave
+import app.memix.core.domain.sticker.StickerSheetUseCases
+import app.memix.core.domain.stickerpack.GetStickerPacksRowUseCase
+import app.memix.core.domain.template.QuickFill
+import app.memix.core.domain.template.QuickFills
+import app.memix.core.domain.template.QuickSlot
+import app.memix.core.domain.template.fillWords
+import app.memix.core.domain.template.pictureOf
+import app.memix.core.domain.template.swapPicture
+import app.memix.core.domain.template.withWords
+import app.memix.core.domain.template.wordsOf
+import app.memix.core.domain.text.MeasureCaptionUseCase
+import app.memix.core.domain.text.PrepareCaptionsUseCase
 import app.memix.core.model.project.ArgbColor
+import app.memix.core.model.project.BoxSize
+import app.memix.core.model.project.BubbleLayer
+import app.memix.core.model.project.BubblePoint
 import app.memix.core.model.project.CanvasBackground
 import app.memix.core.model.project.CanvasCatalog
 import app.memix.core.model.project.CanvasRatio
 import app.memix.core.model.project.CaptionCatalog
-import app.memix.core.model.project.CaptionStyle
-import app.memix.core.model.project.BoxSize
-import app.memix.core.model.project.BubbleLayer
-import app.memix.core.model.project.BubblePoint
 import app.memix.core.model.project.CaptionLook
+import app.memix.core.model.project.CaptionStyle
+import app.memix.core.model.project.CensorCatalog
+import app.memix.core.model.project.CensorMode
+import app.memix.core.model.project.CensorShape
+import app.memix.core.model.project.CutOut
+import app.memix.core.model.project.DrawCatalog
+import app.memix.core.model.project.FilterRef
 import app.memix.core.model.project.FormatSlot
-import app.memix.core.model.project.PanelFamily
-import app.memix.core.model.project.PanelLayouts
-import app.memix.core.model.project.PanelsFormat
-import app.memix.core.model.project.clampedToCover
-import app.memix.core.model.project.dividerPositions
-import app.memix.core.model.project.geometry
-import app.memix.core.model.project.pictureRect
-import app.memix.core.model.project.spec
-import app.memix.core.model.project.withDivider
-import app.memix.core.model.project.PhotoFormatCatalog
-import app.memix.core.model.project.SlotKind
-import app.memix.core.model.project.bubbleBodySize
-import app.memix.core.model.project.clampedTail
+import app.memix.core.model.project.ImageEdit
 import app.memix.core.model.project.ImageLayer
-import app.memix.core.model.project.emptySlots
-import app.memix.core.model.project.isFilledBy
-import app.memix.core.model.project.slots
-import app.memix.core.model.project.mainPhoto
-import app.memix.core.model.project.pictureArea
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.MediaRef
+import app.memix.core.model.project.PanelFamily
+import app.memix.core.model.project.PanelLayouts
+import app.memix.core.model.project.PanelsFormat
 import app.memix.core.model.project.PhotoCatalog
+import app.memix.core.model.project.PhotoFormatCatalog
 import app.memix.core.model.project.Project
+import app.memix.core.model.project.ProjectType
 import app.memix.core.model.project.RatioTerms
 import app.memix.core.model.project.SizeLadder
+import app.memix.core.model.project.SlotKind
+import app.memix.core.model.project.StickerAnimationCatalog
+import app.memix.core.model.project.Stroke
+import app.memix.core.model.project.StrokeMode
+import app.memix.core.model.project.TextLayer
 import app.memix.core.model.project.Transform
+import app.memix.core.model.project.bubbleBodySize
+import app.memix.core.model.project.clampedTail
+import app.memix.core.model.project.clampedToCover
+import app.memix.core.model.project.dividerPositions
+import app.memix.core.model.project.emptySlots
+import app.memix.core.model.project.geometry
+import app.memix.core.model.project.isFilledBy
+import app.memix.core.model.project.mainPhoto
+import app.memix.core.model.project.pictureArea
+import app.memix.core.model.project.pictureRect
+import app.memix.core.model.project.shownSize
 import app.memix.core.model.project.size
-import app.memix.core.designsystem.MemixMotion
+import app.memix.core.model.project.slots
+import app.memix.core.model.project.spec
+import app.memix.core.model.project.withDivider
 import app.memix.core.ui.MemixViewModel
 import app.memix.core.ui.editor.SaveProblem
-import app.memix.core.ui.text.TextEntryUi
 import app.memix.core.ui.panels.CanvasLimit
 import app.memix.core.ui.panels.PositionLimit
 import app.memix.core.ui.panels.PositionStep
@@ -158,6 +165,12 @@ import app.memix.core.ui.panels.customTermsAfterChange
 import app.memix.core.ui.panels.limit
 import app.memix.core.ui.panels.steppedBy
 import app.memix.core.ui.panels.steppedTerms
+import app.memix.core.ui.quick.QuickChipUi
+import app.memix.core.ui.quick.QuickFillIntent
+import app.memix.core.ui.quick.QuickFillUi
+import app.memix.core.ui.stickers.StickerSheetToast
+import app.memix.core.ui.text.EntryWords
+import app.memix.core.ui.text.TextEntryUi
 import app.memix.feature.mediaimport.ImportIntent
 import app.memix.feature.mediaimport.ImportUiState
 import app.memix.feature.mediaimport.LandingResult
@@ -202,6 +215,7 @@ class PhotoEditorViewModel(
     exportFacts: PhotoExportSheetFactsUseCase,
     removeWatermark: RemoveWatermarkUseCase,
     makeVideoMeme: MakeVideoMemeUseCase,
+    private val quickFills: QuickFills,
 ) : MemixViewModel<PhotoEditorUiState, PhotoEditorIntent>(PhotoEditorUiState()) {
     // A picked photo's copy, its sheet and its landing (spec P2-12); P2-13 adds Add photo to the same pick.
     private val pick = ProjectPickImport(importMedia, viewModelScope, projectId, PickLanding())
@@ -235,6 +249,10 @@ class PhotoEditorViewModel(
     // The format's text place being typed, so Next knows where to go on (L-23); null for any other typing.
     private var entrySlot: FormatSlot? = null
     private var looksClosed = false
+    // What to change first (L-25): the list, the place being typed, and what was typed in each place, to go on from there on a second tap.
+    private var quickFill: QuickFill? = null
+    private var quickTyping: QuickSlot.Words? = null
+    private val quickTyped = HashMap<String, String>()
     private var entryText = ""
     private var lastStyle: CaptionStyle = CaptionCatalog.defaultStyle
 
@@ -405,7 +423,8 @@ class PhotoEditorViewModel(
                 looksClosed = true
                 updateState { it.copy(looks = persistentListOf()) }
             }
-            PhotoEditorIntent.TextEntryNext -> typeNextSlot()
+            PhotoEditorIntent.TextEntryNext -> if (quickTyping != null) typeNextWords() else typeNextSlot()
+            is PhotoEditorIntent.Quick -> onQuick(intent.intent)
             is PhotoEditorIntent.SetFormat -> setFormat(intent.choice)
             is PhotoEditorIntent.TapSlot -> if (intent.slot.kind == SlotKind.BUBBLE) startNewBubble(intent.slot) else startNewText(intent.slot)
             PhotoEditorIntent.AddBubble -> startNewBubble()
@@ -473,6 +492,10 @@ class PhotoEditorViewModel(
         addCloseable(AutoCloseable { currentProject()?.takeUnless { it.isEmptyDraft() }?.let { updateDraftThumbnail(it) } })
         editSession = session
         draftOpened.complete(Unit)
+        quickFill = quickFills.take(projectId)
+        showEditState(session.state.value)
+        // Only the words change in most memes, so typing them is the first thing that happens.
+        quickFill?.takeIf { it.typesAtOnce }?.slots?.firstNotNullOfOrNull { it as? QuickSlot.Words }?.let(::typeWords)
         viewModelScope.launch { session.state.collect(::showEditState) }
     }
 
@@ -500,6 +523,7 @@ class PhotoEditorViewModel(
                 format = project.photo?.format,
                 emptySlots = project.photo?.format.emptySlots(canvasSize, project.layers()).toImmutableList(),
                 looks = if (state.scene?.canvas == project.canvas && state.scene.layers == project.layers() && state.scene.format == project.photo?.format) state.looks else looksOf(project),
+                quickFill = quickFillOf(project, state.quickFill?.choosingFor),
                 formatHintRoom = photoLeavesRoom(project),
                 backgroundShows = project.photoBackgroundShows(),
                 backgroundMissing = project.backgroundImage()?.cachedCopyPath?.let { it == missingBackgroundPath } == true,
@@ -795,6 +819,80 @@ class PhotoEditorViewModel(
         startNewText(next)
     }
 
+    // What to change first (spec L-23 → L-25) -----------------------------------------------------------------------
+
+    private fun onQuick(intent: QuickFillIntent) {
+        val fill = quickFill ?: return
+        val choosing = state.value.quickFill?.choosingFor
+        when (intent) {
+            is QuickFillIntent.Words -> fill.slots.firstNotNullOfOrNull { slot -> (slot as? QuickSlot.Words)?.takeIf { it.itemId == intent.itemId } }?.let(::typeWords)
+            is QuickFillIntent.Picture -> if (fill.cast.isEmpty()) requestPick(PhotoPickRequest.Swap(intent.itemId)) else showChoicesFor(intent.itemId)
+            QuickFillIntent.OwnPhoto -> choosing?.let { requestPick(PhotoPickRequest.Swap(it)) }
+            is QuickFillIntent.Cast -> if (choosing != null) fill.cast.getOrNull(intent.index)?.let { swap(choosing, it) }
+            QuickFillIntent.BackToChips -> showChoicesFor(null)
+            QuickFillIntent.Close -> {
+                quickFill = null
+                updateState { it.copy(quickFill = null) }
+            }
+        }
+    }
+
+    private fun showChoicesFor(itemId: String?) = updateState { it.copy(quickFill = it.quickFill?.copy(choosingFor = itemId)) }
+
+    private fun swap(itemId: String, photo: MediaRef): Boolean = commit(PhotoEdit.REPLACE_PHOTO) { it.swapPicture(itemId, photo) }
+
+    private fun quickFillOf(project: Project, choosingFor: String?): QuickFillUi? {
+        val fill = quickFill ?: return null
+        val chips = fill.slots.mapNotNull { slot ->
+            when (slot) {
+                is QuickSlot.Words -> project.wordsOf(slot.itemId)?.let { QuickChipUi(slot.itemId, words = it) }
+                is QuickSlot.Picture -> project.pictureOf(slot.itemId)?.let { QuickChipUi(slot.itemId, picturePath = it.cachedCopyPath) }
+            }
+        }
+        if (chips.isEmpty()) return null
+        return QuickFillUi(chips.toImmutableList(), fill.cast.mapNotNull { it.cachedCopyPath }.toImmutableList(), choosingFor?.takeIf { id -> chips.any { it.itemId == id } })
+    }
+
+    /** Typing new words for [slot]: the field starts empty, or with what was typed there before, and the words on the picture stay until the first letter. */
+    private fun typeWords(slot: QuickSlot.Words) {
+        val project = currentProject() ?: return
+        if (state.value.textEntry != null) return
+        val layer = project.layers().firstOrNull { it.id == slot.itemId } ?: return
+        val style = (layer as? TextLayer)?.style ?: (layer as? BubbleLayer)?.style ?: return
+        val words = project.wordsOf(slot.itemId) ?: return
+        entryText = quickTyped[slot.itemId].orEmpty()
+        quickTyping = slot
+        select(null)
+        val fit = { typed: String ->
+            val filled = if (typed.isBlank()) layer else layer.withWords(slot, typed, project.canvas.size(), captionMeasure)
+            EntryWords(if (typed.isBlank()) words else (filled as? TextLayer)?.text ?: typed, filled.transform)
+        }
+        updateState {
+            it.copy(
+                textEntry = TextEntryUi(nextEntrySerial++, layer.id, entryText, style, layer.transform, hasNext = wordsAfter(slot) != null, sample = words.replace('\n', ' '), fit = fit),
+                panel = null, canvasPanel = null,
+            )
+        }
+    }
+
+    private fun wordsAfter(slot: QuickSlot.Words): QuickSlot.Words? {
+        val project = currentProject() ?: return null
+        return quickFill?.slots.orEmpty().filterIsInstance<QuickSlot.Words>().dropWhile { it.itemId != slot.itemId }.drop(1).firstOrNull { project.wordsOf(it.itemId) != null }
+    }
+
+    private fun typeNextWords() {
+        val next = quickTyping?.let(::wordsAfter)
+        commitEntry()
+        next?.let(::typeWords)
+    }
+
+    // Left blank, the words on the picture stay.
+    private fun fillQuickWords(slot: QuickSlot.Words, typed: String) {
+        if (typed.isBlank()) return
+        quickTyped[slot.itemId] = typed
+        commit(PhotoEdit.EDIT_TEXT) { it.fillWords(slot, typed, captionMeasure) }
+    }
+
     /** A tile of "Start with a look": its format, then straight to the words (a bubble's, a text's) or to the second photo of Panels. */
     private fun startLook(choice: FormatChoice) {
         setFormat(choice)
@@ -840,7 +938,10 @@ class PhotoEditorViewModel(
         updateState { it.copy(textEntry = null, bubbleEntry = null) }
         val text = entryText
         val layerId = entry.itemId
+        val quick = quickTyping
+        quickTyping = null
         when {
+            quick != null -> fillQuickWords(quick, text)
             layerId != null -> commitTextEdit(layerId, text)
             bubble != null -> addNewBubble(text, entry, bubble)
             else -> addNewText(text, entry.style, entry.transform)
@@ -1441,6 +1542,10 @@ class PhotoEditorViewModel(
                 PhotoPickRequest.Background -> landBackground(added.firstOrNull { it.kind == MediaKind.IMAGE })
                 PhotoPickRequest.AddLayer -> landLayer(added.firstOrNull { it.kind == MediaKind.IMAGE })
                 is PhotoPickRequest.Cell -> landCell(request.index, added.firstOrNull { it.kind == MediaKind.IMAGE })
+                is PhotoPickRequest.Swap -> {
+                    val photo = added.firstOrNull { it.kind == MediaKind.IMAGE }
+                    if (photo != null && swap(request.itemId, photo)) LandingResult.Landed else LandingResult.Declined
+                }
             }
         }
 
@@ -1473,7 +1578,7 @@ class PhotoEditorViewModel(
                 val spoken = when (request) {
                     PhotoPickRequest.Background -> PhotoToastMessage.BackgroundImageSet
                     PhotoPickRequest.AddLayer -> PhotoToastMessage.LayerAdded
-                    is PhotoPickRequest.Cell -> null
+                    is PhotoPickRequest.Cell, is PhotoPickRequest.Swap -> null
                 }
                 if (spoken != null) showToast(spoken, spokenOnly = true)
             }

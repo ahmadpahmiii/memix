@@ -48,6 +48,7 @@
     <string name="tool_add_photo">फ़ोटो जोड़ें</string>
     <string name="a11y_layer_added">फ़ोटो सबसे ऊपर जोड़ी गई</string>
     <string name="edit_add_photo">फ़ोटो जोड़ें</string>
+    <string name="edit_replace_photo">फ़ोटो बदलें</string>
     <!-- Text and stickers (P2-03). Budgets and translator notes: docs/ux/specs/P2-03-photo-text-and-stickers.md -> Copy. "Text", "Add photo" and "Undo" in the empty-canvas card are the names of buttons on the same screen. -->
     <string name="layer_name_sticker">स्टिकर</string>
     <string name="a11y_layer_text_added">टेक्स्ट जोड़ा गया</string>

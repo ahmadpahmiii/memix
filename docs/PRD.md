@@ -150,6 +150,8 @@ Templates give users a finished meme structure to fill. **v1 launches with 40 vi
 
 The flow is: pick a template, fill its slots, preview, then open the result in the matching editor with everything still editable. Each template is a set of media files plus a JSON preset (slots, timings, sound cues, effects, text styles). Users can also import their own green screen videos and key them in the Video editor. The licensing policy below applies to every template asset.
 
+**Ready templates (L-25, 27 Dec 2026):** 29 photo and 8 video templates with our own characters ship inside the app, work offline and open straight in the editor with a sample joke in place; one row of chips changes the words or the pictures. They use the idea of a famous meme, never its picture or character.
+
 ## Export and sharing
 
 Exports have **no length limit**: video is encoded straight to the output file, so length is limited only by free storage and time.

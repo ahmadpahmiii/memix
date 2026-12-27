@@ -286,6 +286,8 @@ fun App(
                         onOpenCatalog = { navController.navigate(CatalogRoute) },
                         openTemplatesTab = debugTemplates == DEBUG_TEMPLATES_LIST,
                         onOpenTemplate = { templateId -> navController.navigate(TemplateRoute(templateId)) },
+                        onOpenNewDraft = { projectId, type -> navController.navigate(editorRouteOf(projectId, type)) },
+                        onCouldntOpenTemplate = { editorCouldntOpenCount++ },
                         onOpenCredits = { navController.navigate(CreditsRoute) },
                         onOpenDraft = { draftId, type ->
                             // Start of the PRD's "open an editor" time; the engine logs "Preview opened" under the same tag.
@@ -319,11 +321,7 @@ fun App(
                         onClose = { navController.popBackStack() },
                         // The editor replaces the template screen, so Back from the editor goes to the list (spec P4-05 → Open in editor).
                         onOpenEditor = { projectId, type ->
-                            val destination: Any = when (type) {
-                                ProjectType.VIDEO -> VideoEditorRoute(projectId, fromTemplate = true)
-                                ProjectType.PHOTO -> PhotoEditorRoute(projectId)
-                            }
-                            navController.navigate(destination) { popUpTo<TemplateRoute> { inclusive = true } }
+                            navController.navigate(editorRouteOf(projectId, type)) { popUpTo<TemplateRoute> { inclusive = true } }
                         },
                     )
                 }
@@ -432,6 +430,8 @@ private fun MainShell(
     onOpenCatalog: () -> Unit,
     openTemplatesTab: Boolean,
     onOpenTemplate: (templateId: String) -> Unit,
+    onOpenNewDraft: (projectId: String, type: ProjectType) -> Unit,
+    onCouldntOpenTemplate: () -> Unit,
     onOpenCredits: () -> Unit,
     onOpenDraft: (draftId: String, type: ProjectType) -> Unit,
     editorCouldntOpenCount: Long,
@@ -547,6 +547,8 @@ private fun MainShell(
                     onOpenDraft = onOpenDraft,
                     onOpenCatalog = if (isDebugBuild) onOpenCatalog else null,
                     onOpenTemplate = onOpenTemplate,
+                    onOpenNewDraft = onOpenNewDraft,
+                    onCouldntOpenTemplate = onCouldntOpenTemplate,
                     modifier = Modifier.fillMaxSize(),
                 )
                 // Above the bottom nav (spec P1-14 → States: Deleted).
@@ -652,6 +654,8 @@ private fun TabsNavHost(
     onOpenDraft: (draftId: String, type: ProjectType) -> Unit,
     onOpenCatalog: (() -> Unit)?,
     onOpenTemplate: (templateId: String) -> Unit,
+    onOpenNewDraft: (projectId: String, type: ProjectType) -> Unit,
+    onCouldntOpenTemplate: () -> Unit,
     modifier: Modifier,
 ) {
     NavHost(
@@ -676,7 +680,8 @@ private fun TabsNavHost(
                 trendingTemplates = {
                     val viewModel = koinViewModel<HomeTemplatesViewModel>()
                     val templates by viewModel.state.collectAsStateWithLifecycle()
-                    TrendingTemplatesSection(templates, viewModel::onIntent, onOpenTemplate, onSeeAll = { navController.navigateToTab(TemplatesRoute) })
+                    LaunchedEffect(viewModel) { viewModel.events.collect { it.open(onOpenTemplate, onOpenNewDraft, onCouldntOpenTemplate) } }
+                    TrendingTemplatesSection(templates, viewModel::onIntent, viewModel.posters, onSeeAll = { navController.navigateToTab(TemplatesRoute) })
                 },
                 trendingSounds = { TrendingSoundsSection(homeSounds, homeSoundsClock, onSeeAllSounds, onHomeSoundsIntent) },
                 onOpenCatalog = onOpenCatalog,
@@ -685,10 +690,8 @@ private fun TabsNavHost(
         composable<TemplatesRoute> {
             val viewModel = koinViewModel<TemplatesViewModel>()
             val state by viewModel.state.collectAsStateWithLifecycle()
-            LaunchedEffect(viewModel) {
-                viewModel.events.collect { event -> if (event is TemplatesEvent.OpenTemplate) onOpenTemplate(event.id) }
-            }
-            TemplatesScreen(state, viewModel::onIntent)
+            LaunchedEffect(viewModel) { viewModel.events.collect { it.open(onOpenTemplate, onOpenNewDraft, onCouldntOpenTemplate) } }
+            TemplatesScreen(state, viewModel.posters, viewModel::onIntent)
         }
         composable<SoundsRoute> {
             SoundsScreen(state = sounds.value, onIntent = onSoundsIntent, clock = soundsClock, onFreeUpSpace = onFreeUpSpace, onOpenRegion = onOpenRegion, pickers = mySoundPickers)
@@ -697,6 +700,18 @@ private fun TabsNavHost(
             DraftsScreen(drafts.value, onDraftsIntent, onMakeMeme = onOpenCreate, onOpenDraft = onOpenDraft)
         }
     }
+}
+
+/** The editor of a draft that was just made from a template. */
+private fun editorRouteOf(projectId: String, type: ProjectType): Any = when (type) {
+    ProjectType.VIDEO -> VideoEditorRoute(projectId, fromTemplate = true)
+    ProjectType.PHOTO -> PhotoEditorRoute(projectId)
+}
+
+private fun TemplatesEvent.open(onTemplate: (String) -> Unit, onEditor: (String, ProjectType) -> Unit, onFailed: () -> Unit) = when (this) {
+    is TemplatesEvent.OpenTemplate -> onTemplate(id)
+    is TemplatesEvent.OpenEditor -> onEditor(projectId, type)
+    TemplatesEvent.CouldntOpen -> onFailed()
 }
 
 /** One catalog credits list (P5-07). */

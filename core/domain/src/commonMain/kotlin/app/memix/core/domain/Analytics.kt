@@ -264,6 +264,7 @@ enum class EditorTool(val eventValue: String?) {
     /** One pick added from the editor, however many items went in (P1-16). */
     ADD_MEDIA("add_media"),
     REPLACE_CLIP("replace_clip"),
+    REPLACE_PHOTO("replace_photo"),
 
     /** P3-08: once per voiceover take that lands in the project (PM, 11 Nov 2026); a discarded or empty take sends nothing. */
     VOICEOVER("voiceover"),

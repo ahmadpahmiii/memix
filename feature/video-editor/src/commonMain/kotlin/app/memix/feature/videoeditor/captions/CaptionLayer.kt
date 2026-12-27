@@ -125,13 +125,14 @@ private fun BoxScope.TypingStandIn(
     frame: CanvasFrameRect,
     standInSlot: CaptionStandInSlot,
 ) {
-    val text = entryText()
+    val shown = entry.shown(entryText())
+    val text = shown.text
     val block = remember(text, entry.style, canvas) { measure.blockOf(text, entry.style, canvas.widthPx, canvas.heightPx) }
     // Step 2 of Top & bottom: the top line stays on the stage while the bottom one is typed.
     val top = entry.quick?.topText.orEmpty()
     FrameSized(frame) {
         if (top.isNotEmpty()) standInSlot(top, entry.style, { TopLineTransform }, canvas.widthPx, canvas.heightPx, Modifier.fillMaxSize())
-        if (text.isNotEmpty()) standInSlot(text, entry.style, { entry.transform }, canvas.widthPx, canvas.heightPx, Modifier.fillMaxSize())
+        if (text.isNotEmpty()) standInSlot(text, entry.style, { shown.transform }, canvas.widthPx, canvas.heightPx, Modifier.fillMaxSize())
     }
     val targetPx = with(LocalDensity.current) { MemixSize.touchTarget.toPx() }
     val outsetPx = with(LocalDensity.current) { MemixSpacing.space1.toPx() }
@@ -139,7 +140,7 @@ private fun BoxScope.TypingStandIn(
     val hairlinePx = with(LocalDensity.current) { MemixStroke.strokeHairline.toPx() }
     Spacer(
         Modifier.matchParentSize().drawBehind {
-            val box = LayerBox.of(block.widthPx, block.heightPx, entry.transform, frame, canvas.widthPx)
+            val box = LayerBox.of(block.widthPx, block.heightPx, shown.transform, frame, canvas.widthPx)
             // Empty: a touch-target square, so the landing spot shows before the first letter.
             val shown = if (text.isEmpty()) box.copy(halfWidth = targetPx / 2 - outsetPx, halfHeight = targetPx / 2 - outsetPx) else box
             drawTwoToneFrame(shown, outsetPx, selectionPx, hairlinePx)

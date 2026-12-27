@@ -8,8 +8,11 @@ import app.memix.core.domain.template.LoadTemplateFeedPageUseCase
 import app.memix.core.domain.template.LogTemplateOpenUseCase
 import app.memix.core.domain.template.ObserveTemplateCategoriesUseCase
 import app.memix.core.domain.template.ObserveTemplateFeedUseCase
+import app.memix.core.domain.template.OpenReadyTemplateUseCase
+import app.memix.core.domain.template.ReadyTemplatePosters
 import app.memix.core.domain.template.RefreshTemplateCategoriesUseCase
 import app.memix.core.model.Region
+import app.memix.core.model.template.Template
 import app.memix.core.model.template.TemplateCategory
 import app.memix.core.model.template.TemplateFeed
 import app.memix.core.model.template.TemplateFeedContent
@@ -36,6 +39,8 @@ class TemplatesViewModel(
     private val loadFeedPage: LoadTemplateFeedPageUseCase,
     private val observeRegion: ObserveRegionUseCase,
     private val logTemplateOpen: LogTemplateOpenUseCase,
+    private val openReady: OpenReadyTemplateUseCase,
+    val posters: ReadyTemplatePosters,
 ) : MemixViewModel<TemplatesUiState, TemplatesIntent>(TemplatesUiState()) {
     private val mutableEvents = Channel<TemplatesEvent>(Channel.BUFFERED)
     val events: Flow<TemplatesEvent> = mutableEvents.receiveAsFlow()
@@ -68,6 +73,7 @@ class TemplatesViewModel(
     private var feedJob: Job? = null
     private var moreJob: Job? = null
     private var lastResultCount: Int? = null
+    private var opening: Job? = null
 
     init {
         viewModelScope.launch { observeRegion().collect(::regionChanged) }
@@ -77,7 +83,7 @@ class TemplatesViewModel(
         when (intent) {
             is TemplatesIntent.SelectSide -> selectSide(intent.side)
             is TemplatesIntent.SelectChip -> selectChip(intent.chip)
-            is TemplatesIntent.OpenTemplate -> openTemplate(intent.id)
+            is TemplatesIntent.OpenTemplate -> openTemplate(intent.id, intent.languageCode)
             TemplatesIntent.LoadMore -> loadMore(afterFailure = false)
             TemplatesIntent.RetryMore -> loadMore(afterFailure = true)
             TemplatesIntent.Retry -> showSide(force = true)
@@ -240,10 +246,12 @@ class TemplatesViewModel(
         }
     }
 
-    private fun openTemplate(id: String) {
+    private fun openTemplate(id: String, languageCode: String) {
+        // A second tap while the draft is being made would make two.
+        if (opening?.isActive == true) return
         val template = shownContent().templates.firstOrNull { it.id == id } ?: return
         logTemplateOpen(template.id, template.kind)
-        mutableEvents.trySend(TemplatesEvent.OpenTemplate(id))
+        opening = viewModelScope.launch { mutableEvents.send(openReady.eventFor(template, languageCode)) }
     }
 
     // ---- State ----
@@ -296,4 +304,11 @@ class TemplatesViewModel(
         /** Placeholders show only when a first answer takes longer than this (spec P4-05 → States). */
         const val PLACEHOLDER_DELAY_MILLIS = 300L
     }
+}
+
+/** Where a tapped template goes: a ready one straight to its editor as a new draft, any other to its own screen. */
+internal suspend fun OpenReadyTemplateUseCase.eventFor(template: Template, languageCode: String): TemplatesEvent {
+    if (!template.isReady) return TemplatesEvent.OpenTemplate(template.id)
+    val opened = (this(template, languageCode) as? Outcome.Success)?.value ?: return TemplatesEvent.CouldntOpen
+    return TemplatesEvent.OpenEditor(opened.projectId, opened.type)
 }

@@ -1,6 +1,7 @@
 package app.memix.core.model.template
 
 import app.memix.core.model.catalog.LocalizedText
+import app.memix.core.model.project.Project
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -34,6 +35,12 @@ data class TemplateSpec(
      * layout (`cols-2`, `grid-4`, ...), where every photo slot becomes a cell. Null: plain. Read only by the photo kinds.
      */
     val photoFormat: String? = null,
+    /**
+     * The whole meme, for a template that is one (L-25): opening it copies this and lets the user change what the slots name. A slot's id is then
+     * the id of the layer, clip or caption it changes, and a picture's path is one of the template's asset paths or a file of the app itself.
+     * It wins over every other field but the slots. Null: the template is built from the fields above.
+     */
+    val scene: Project? = null,
 ) {
     val durationUs: Long? get() = durationMs?.let { it * MICROS_PER_MILLI }
 
@@ -79,6 +86,10 @@ data class CaptionSlotSpec(
     val durationMs: Long? = null,
     /** The template's text style id (a caption style of the editor); null: the editor's default. */
     val styleId: String? = null,
+    /** The place the words must fit, around their center: new words take the size and the line breaks that fill it best. Null: they keep their size. */
+    val box: SlotBox? = null,
+    /** The words are shown in mIxEd CaSe, the way of mocking someone. */
+    val mixedCase: Boolean = false,
 ) {
     fun labelFor(languageCode: String): String = LocalizedText(label).inLanguage(languageCode)
 
@@ -88,6 +99,10 @@ data class CaptionSlotSpec(
         const val DEFAULT_MAX_LENGTH = TemplateCatalog.CAPTION_MAX_CHARACTERS
     }
 }
+
+/** A width and height as fractions of the frame's. */
+@Serializable
+data class SlotBox(val width: Float, val height: Float)
 
 @Serializable
 data class SoundCueSpec(

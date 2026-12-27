@@ -119,6 +119,7 @@ object MemixSize {
 
     /** The poster height of the cards in Home's Trending templates row (L-03); `home-poster-height` in design/tokens.json. */
     val homePosterHeight = 192.dp
+    val quickWordsMaxWidth = 176.dp
 
     /** The square icon chip over a picture (the type badge on a draft's thumbnail, P1-14); `badge-size` in design/tokens.json. */
     val badge = 20.dp

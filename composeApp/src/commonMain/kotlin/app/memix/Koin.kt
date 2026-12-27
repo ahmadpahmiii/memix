@@ -36,6 +36,10 @@ import app.memix.core.domain.template.LoadTemplateFeedPageUseCase
 import app.memix.core.domain.template.ObserveTemplateCategoriesUseCase
 import app.memix.core.domain.template.ObserveTemplateFeedUseCase
 import app.memix.core.domain.template.LogTemplateOpenUseCase
+import app.memix.core.domain.template.MakeAnotherUseCase
+import app.memix.core.domain.template.OpenReadyTemplateUseCase
+import app.memix.core.domain.template.QuickFills
+import app.memix.core.domain.template.ReadyTemplatePosters
 import app.memix.core.domain.template.ObserveTemplateUseCase
 import app.memix.core.domain.template.OpenTemplateInEditorUseCase
 import app.memix.core.domain.template.OpenTemplatePreviewUseCase
@@ -312,6 +316,11 @@ private val appModule = module {
     factoryOf(::ReadSlotThumbnailUseCase)
     factoryOf(::OpenTemplateInEditorUseCase)
     factoryOf(::LogTemplateOpenUseCase)
+    // Ready templates and "Make another like this" (L-25, L-26): what to change first waits here for the editor.
+    singleOf(::QuickFills)
+    singleOf(::ReadyTemplatePosters)
+    factoryOf(::OpenReadyTemplateUseCase)
+    factoryOf(::MakeAnotherUseCase)
     factoryOf(::ObserveSoundFeedUseCase)
     factoryOf(::LoadSoundFeedPageUseCase)
     factoryOf(::SearchSoundsUseCase)
@@ -442,6 +451,7 @@ private val appModule = module {
             exportFacts = get(),
             removeWatermark = get(),
             makeVideoMeme = get(),
+            quickFills = get(),
         )
     }
     viewModel { params ->
@@ -467,6 +477,7 @@ private val appModule = module {
             decodeDispatcher = Dispatchers.Default,
             // Bound only in builds with hand checks (handCheckModule).
             debugEdit = getOrNull(),
+            quickFills = get(),
         )
     }
 }

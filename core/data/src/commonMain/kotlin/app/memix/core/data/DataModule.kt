@@ -23,6 +23,7 @@ import app.memix.core.data.sound.FileSoundDownloads
 import app.memix.core.data.template.FileTemplateAssets
 import app.memix.core.data.template.TemplateAssetRules
 import app.memix.core.data.template.FixtureTemplateCatalogRemote
+import app.memix.core.data.template.ReadyFirstTemplateRepository
 import app.memix.core.data.template.SqlDelightTemplateRepository
 import app.memix.core.data.template.SupabaseTemplateCatalogRemote
 import app.memix.core.data.template.TemplateCatalogRemote
@@ -118,7 +119,7 @@ val dataModule = module {
     single<TemplateRepository> {
         val live: TemplateCatalogRemote = SupabaseTemplateCatalogRemote(get(), logger = get())
         val fixtures = getOrNull<TemplateFixtures>()
-        SqlDelightTemplateRepository(
+        val catalog = SqlDelightTemplateRepository(
             database = lazy { get<MemixDatabase>() },
             remote = if (fixtures == null) live else FixtureTemplateCatalogRemote(live, fixtures),
             appConfig = get(),
@@ -127,6 +128,8 @@ val dataModule = module {
             logger = get(),
             fixtures = fixtures,
         )
+        // The app's own templates (L-25) come first in every list.
+        ReadyFirstTemplateRepository(catalog, get())
     }
     // The files a template builds its project from, downloaded on the Template screen (P4-05b) and trimmed to 500 MB (L-10); fixtures are already on the phone.
     single<TemplateAssets> {

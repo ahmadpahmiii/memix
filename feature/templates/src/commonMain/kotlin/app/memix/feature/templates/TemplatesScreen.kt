@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import app.memix.core.domain.template.ReadyTemplatePosters
 import app.memix.core.designsystem.Icon
 import app.memix.core.designsystem.MemixColors
 import app.memix.core.designsystem.MemixIcons
@@ -102,7 +103,7 @@ private const val BASE_HEADER_ITEMS = 2
  * the posters are two to a row. One lazy list of rows, so the pinned header is a real sticky header and only the rows on screen exist.
  */
 @Composable
-fun TemplatesScreen(state: TemplatesUiState, onIntent: (TemplatesIntent) -> Unit, modifier: Modifier = Modifier) {
+fun TemplatesScreen(state: TemplatesUiState, posters: ReadyTemplatePosters, onIntent: (TemplatesIntent) -> Unit, modifier: Modifier = Modifier) {
     val listState = rememberLazyListState()
     val rows = remember(state.cards) { state.cards.chunked(COLUMNS) }
     GridPaging(listState, rows.size, BASE_HEADER_ITEMS + if (state.offlineLine) 1 else 0, state.body, onLoadMore = { onIntent(TemplatesIntent.LoadMore) })
@@ -121,7 +122,7 @@ fun TemplatesScreen(state: TemplatesUiState, onIntent: (TemplatesIntent) -> Unit
         when (state.body) {
             TemplatesBody.WAITING -> Unit
             TemplatesBody.PLACEHOLDERS -> placeholderRows(photoSide)
-            TemplatesBody.CARDS -> cardRows(rows, photoSide, state.footer, onIntent)
+            TemplatesBody.CARDS -> cardRows(rows, posters, photoSide, state.footer, onIntent)
             TemplatesBody.EMPTY_CATALOG -> item(key = "empty", contentType = "state") { EmptyCatalog() }
             TemplatesBody.EMPTY_CATEGORY -> item(key = "empty-category", contentType = "line") { QuietLine(Res.string.templates_category_empty) }
             TemplatesBody.OFFLINE -> item(key = "offline-state", contentType = "state") {
@@ -226,12 +227,13 @@ private fun QuietLine(text: org.jetbrains.compose.resources.StringResource) {
 
 private fun androidx.compose.foundation.lazy.LazyListScope.cardRows(
     rows: List<List<TemplateCardUi>>,
+    posters: ReadyTemplatePosters,
     photoSide: Boolean,
     footer: TemplatesFooter,
     onIntent: (TemplatesIntent) -> Unit,
 ) {
     items(rows.size, key = { index -> "${index}:${rows[index].joinToString(",") { it.id }}" }, contentType = { "cards" }) { index ->
-        CardRow(rows[index], onIntent)
+        CardRow(rows[index], posters, onIntent)
     }
     when (footer) {
         TemplatesFooter.NONE -> Unit
@@ -241,21 +243,22 @@ private fun androidx.compose.foundation.lazy.LazyListScope.cardRows(
 }
 
 @Composable
-private fun CardRow(cards: List<TemplateCardUi>, onIntent: (TemplatesIntent) -> Unit) {
+private fun CardRow(cards: List<TemplateCardUi>, posters: ReadyTemplatePosters, onIntent: (TemplatesIntent) -> Unit) {
     // Equal-height cards in a row, so the surfaces line up when one name wraps to more lines.
     Row(
         Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = MemixSpacing.space4).padding(top = MemixSpacing.space3),
         horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space3),
     ) {
-        cards.forEach { card -> GridCard(card, onOpen = { onIntent(TemplatesIntent.OpenTemplate(card.id)) }, Modifier.weight(1f).fillMaxHeight()) }
+        cards.forEach { card -> GridCard(card, posters, onOpen = { language -> onIntent(TemplatesIntent.OpenTemplate(card.id, language)) }, Modifier.weight(1f).fillMaxHeight()) }
         if (cards.size < COLUMNS) Spacer(Modifier.weight(1f))
     }
 }
 
 /** One template with its poster, badges and spoken name; Home's row (L-03) draws the same card. */
 @Composable
-internal fun GridCard(card: TemplateCardUi, onOpen: () -> Unit, modifier: Modifier, showType: Boolean = true) {
-    val name = card.name.inLanguage(appLanguageCode())
+internal fun GridCard(card: TemplateCardUi, posters: ReadyTemplatePosters, onOpen: (languageCode: String) -> Unit, modifier: Modifier, showType: Boolean = true) {
+    val language = appLanguageCode()
+    val name = card.name.inLanguage(language)
     val typeLabel = templateKindLabel(card.kind)
     val durationUs = card.durationMs?.let { it * MICROS_PER_MILLI }
     val description = if (durationUs == null) {
@@ -266,13 +269,13 @@ internal fun GridCard(card: TemplateCardUi, onOpen: () -> Unit, modifier: Modifi
     TemplateCard(
         name = name,
         typeLabel = typeLabel,
-        onClick = onOpen,
+        onClick = { onOpen(language) },
         modifier = modifier,
         posterRatio = card.posterRatio,
         durationLabel = durationUs?.let(::soundLengthText),
         description = description,
         showType = showType,
-        thumbnail = { PosterImage(card.posterUrl, Modifier.fillMaxSize()) },
+        thumbnail = { if (card.isReady) DrawnPoster(card.id, language, posters, Modifier.fillMaxSize()) else PosterImage(card.posterUrl, Modifier.fillMaxSize()) },
     )
 }
 

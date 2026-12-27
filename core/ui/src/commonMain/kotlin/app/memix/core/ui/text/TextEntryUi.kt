@@ -25,7 +25,16 @@ data class TextEntryUi(
     val hasNext: Boolean = quick?.step == QuickCaptionStep.TOP,
     /** The caption starters show while the field is empty: for a new text, and only the first of several (L-23). */
     val offersStarters: Boolean = itemId == null && quick?.step != QuickCaptionStep.BOTTOM,
-)
+    /** The words that are there now, which the empty field shows and which stay when nothing is typed (L-25). */
+    val sample: String? = null,
+    /** How typed words show on the canvas when they don't simply take the place of the old ones: their line breaks and size (L-25). */
+    val fit: ((typed: String) -> EntryWords)? = null,
+) {
+    /** What the canvas shows while the field holds [typed]. */
+    fun shown(typed: String): EntryWords = fit?.invoke(typed) ?: EntryWords(typed, transform)
+}
+
+class EntryWords(val text: String, val transform: Transform)
 
 /** The two typing steps of Top & bottom (spec P4-14 → Top and bottom text). */
 enum class QuickCaptionStep { TOP, BOTTOM }

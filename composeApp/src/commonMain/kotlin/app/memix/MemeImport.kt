@@ -259,6 +259,7 @@ private val PhotoPickRequestSaver = Saver<PhotoPickRequest?, List<Any>>(
             PhotoPickRequest.Background -> listOf(KIND_BACKGROUND)
             PhotoPickRequest.AddLayer -> listOf(KIND_ADD_LAYER)
             is PhotoPickRequest.Cell -> listOf(KIND_CELL, request.index)
+            is PhotoPickRequest.Swap -> listOf(KIND_SWAP, request.itemId)
         }
     },
     restore = { saved ->
@@ -266,6 +267,7 @@ private val PhotoPickRequestSaver = Saver<PhotoPickRequest?, List<Any>>(
             KIND_BACKGROUND -> PhotoPickRequest.Background
             KIND_ADD_LAYER -> PhotoPickRequest.AddLayer
             KIND_CELL -> (saved.getOrNull(1) as? Int)?.let { PhotoPickRequest.Cell(it) }
+            KIND_SWAP -> (saved.getOrNull(1) as? String)?.let { PhotoPickRequest.Swap(it) }
             else -> null
         }
     },
@@ -273,4 +275,5 @@ private val PhotoPickRequestSaver = Saver<PhotoPickRequest?, List<Any>>(
 
 private const val KIND_BACKGROUND = "background"
 private const val KIND_ADD_LAYER = "add_layer"
+private const val KIND_SWAP = "swap"
 private const val KIND_CELL = "cell"

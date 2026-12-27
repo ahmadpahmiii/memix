@@ -316,4 +316,11 @@
         <item>That one friend who</item>
         <item>My mom:</item>
     </string-array>
+    <!-- What to change first in a meme made from a template (L-25) -->
+    <string name="quick_your_photo">Your photo</string>
+    <string name="quick_back">Back to all changes</string>
+    <string name="quick_close">Hide what to change</string>
+    <string name="a11y_quick_words">Change the words: %1$s</string>
+    <string name="a11y_quick_picture">Change picture %1$d of %2$d</string>
+    <string name="a11y_quick_cast">Character %1$d of %2$d</string>
 </resources>
