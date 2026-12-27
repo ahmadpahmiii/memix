@@ -5,6 +5,7 @@ import app.memix.core.domain.sound.LoadStarterSoundsUseCase
 import app.memix.core.domain.sound.LogSoundEventsUseCase
 import app.memix.core.domain.sound.PlaceSoundInProjectUseCase
 import app.memix.core.domain.sound.RecordRecentSoundUseCase
+import app.memix.core.domain.video.ReadWaveformUseCase
 
 /**
  * The meme sound use cases the video editor needs (P1-08, P3-05), handed over together so its constructor stays readable.
@@ -16,4 +17,5 @@ class EditorSounds(
     val placeInProject: PlaceSoundInProjectUseCase,
     val logEvents: LogSoundEventsUseCase,
     val recordRecent: RecordRecentSoundUseCase,
+    val readWaveform: ReadWaveformUseCase,
 )

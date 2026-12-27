@@ -41,15 +41,25 @@ const val OVERHANG_NOTICE_US = 500_000L
 /** How much of a sound that starts at [startUs] and is [lengthUs] long is past the end of the video, which is never heard. */
 fun unheardTailUs(startUs: Long, lengthUs: Long, videoLengthUs: Long): Long = (startUs + lengthUs - videoLengthUs).coerceAtLeast(0L)
 
+/** A first loud moment later than this is a song's intro, not the rise before a hit: such a sound starts at the playhead (L-24). */
+const val HIT_LATEST_US = 5_000_000L
+
+/** Sounds longer than this are music: they start at the playhead, and nobody waits for them to be measured (L-24). */
+const val HIT_SOUND_MAX_US = 30_000_000L
+
 /**
  * Lands [sound] at the playhead [atUs] (see [startAtPlayhead]) as a new clip [clipId]: the whole file at 100%, on the
  * first meme-sound lane that's free for its whole length, else on a new lane [newTrackId] under the last one. Needs
  * the sound's measured length; without one, nothing changes.
+ *
+ * With [hitUs], where the sound hits in its file, that moment is what lands at the playhead: the sound starts that much earlier, and
+ * what would start before 0:00 is trimmed off its front (spec docs/ux/specs/L-23-fast-memes.md → L-24). The end-of-video rule wins over it.
  */
-fun Project.addSound(sound: MediaRef, clipId: String, atUs: Long, newTrackId: String): Project {
+fun Project.addSound(sound: MediaRef, clipId: String, atUs: Long, newTrackId: String, hitUs: Long = 0L): Project {
     val lengthUs = sound.durationUs?.takeIf { it > 0 } ?: return this
-    val startUs = startAtPlayhead(atUs, lengthUs, videoLengthUs())
-    val clip = AudioClip(id = clipId, startUs = startUs, source = sound, trimInUs = 0, trimOutUs = lengthUs)
+    val leadUs = hitUs.takeIf { it in 0 until lengthUs && atUs < videoLengthUs() - END_TOLERANCE_US } ?: 0L
+    val startUs = startAtPlayhead(atUs, lengthUs, videoLengthUs()) - leadUs
+    val clip = AudioClip(id = clipId, startUs = startUs.coerceAtLeast(0L), source = sound, trimInUs = (-startUs).coerceAtLeast(0L), trimOutUs = lengthUs)
     return withItemOnFreeLane(clip, TrackKind.MEME_SOUND, tracks().filter { it.kind == TrackKind.MEME_SOUND }, newTrackId)
 }
 

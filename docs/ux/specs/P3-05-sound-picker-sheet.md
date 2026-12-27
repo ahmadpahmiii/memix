@@ -67,6 +67,8 @@ P3-03's sheet content (title with the sound's name and heart, player row with th
 The landing rules are P1-06 → Meme sounds → Landing and are not changed: at the playhead, on the first meme-sound lane free for the whole length (else a new lane), the whole sound at 100%, the bonk, one Confirm haptic, the new sound selected so its tools are ready, TalkBack "{name} added at {time}", one undo step "Add sound". This spec adds what the P1-08 sheet never had to say.
 
 ### Where it lands (the playhead and the end of the video)
+**Changed by L-24** (`L-23-fast-memes.md`): "at the playhead" below means the sound's first loud moment, not the start of its file.
+
 Let `end` be the video's length and `length` the sound's.
 | Case | Start | What the user sees |
 | --- | --- | --- |
