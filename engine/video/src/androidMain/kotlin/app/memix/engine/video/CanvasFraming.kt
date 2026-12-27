@@ -9,6 +9,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.Crop
 import androidx.media3.effect.GaussianBlurWithFrameOverlaid
+import androidx.media3.effect.LanczosResample
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.ScaleAndRotateTransformation
@@ -19,6 +20,7 @@ import app.memix.core.model.project.hasSameShape
 import app.memix.core.model.project.CanvasCatalog
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.PixelSize
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -57,12 +59,27 @@ internal class CanvasFraming(
     private val move: ClipFramingEffect? = null,
     /** The clip's removed background (P4-13): the very first pass, on the file's own picture before the turns and crop; like a key it leaves transparent pixels, so the background goes behind the whole frame. */
     private val cutOut: CutOutEffect? = null,
+    /** An export: a small clip is enlarged sharply (L-18), which costs more than a preview frame has time for. */
+    private val sharpEnlarging: Boolean = false,
 ) {
     // The turns, mirrors and crop come first, before the key (spec P4-16 → How it draws); the picture's size the rest works on is the one after them.
     fun effects(): List<Effect> {
         val geometry = listOfNotNull(cutOut) + geometryEffects(clip.geometry)
         if (liveKey != null || liveMask != null || move != null || cutOut != null) return geometry + layeredEffects(liveKey, liveMask)
-        return geometry + look + framingEffects()
+        return geometry + look + listOfNotNull(enlarging()) + framingEffects()
+    }
+
+    // Lanczos in place of the plain stretch of Presentation, which then has nothing left to enlarge: measured 5 (720p) to 10 (480p) VMAF points better
+    // after a social app's compression (docs/ux/research/2026-12-27-upload-quality-and-color.md). A keyed, masked or moved clip keeps the plain stretch.
+    private fun enlarging(): Effect? {
+        val picture = clip.pixelSize?.takeIf { sharpEnlarging && it.widthPx > 0 && it.heightPx > 0 } ?: return null
+        val across = frame.widthPx.toFloat() / picture.widthPx
+        val down = frame.heightPx.toFloat() / picture.heightPx
+        val scale = if (clip.fit == FrameFit.FILL) max(across, down) else min(across, down)
+        val width = (picture.widthPx * scale).roundToInt()
+        val height = (picture.heightPx * scale).roundToInt()
+        if (scale < ENLARGING_FROM || max(width, height) > ENLARGED_MAX_PX) return null
+        return LanczosResample.scaleToFit(width, height)
     }
 
     private fun framingEffects(): List<Effect> {
@@ -183,4 +200,10 @@ internal fun geometryEffects(geometry: ClipGeometry): List<Effect> = buildList {
 }
 
 private const val QUARTER_TURNS = 4
+
+/** Below this the plain stretch looks the same. */
+private const val ENLARGING_FROM = 1.1f
+
+/** Every phone's largest texture is at least this: a very long picture that Fill would enlarge past it is stretched plainly. */
+private const val ENLARGED_MAX_PX = 4096
 private const val QUARTER_DEGREES = 90f

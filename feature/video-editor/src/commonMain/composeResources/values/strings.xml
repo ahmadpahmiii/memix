@@ -665,4 +665,12 @@
     <string name="tool_group_cut_out">Cut out</string>
     <string name="tool_group_cut_out_click">Show the cut-out tools</string>
     <string name="tool_group_back">Back to clip tools</string>
+    <!-- Best for posting (L-18). Instagram, TikTok and fps are never translated. -->
+    <string name="export_quality">Quality</string>
+    <string name="export_best">Best for posting</string>
+    <string name="export_custom">Custom</string>
+    <string name="export_best_line">%1$s · %2$s. Made to stay sharp on Instagram and TikTok.</string>
+    <string name="export_advice_grain">Grain and noise turn blurry on Instagram and TikTok. Lower the effect for a sharper post.</string>
+    <string name="export_advice_small">A clip is small, so it may look blurry. Use the original file if you have it.</string>
+    <string name="export_advice_fps">Instagram and TikTok often look sharper at 30 fps.</string>
 </resources>

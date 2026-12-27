@@ -63,6 +63,8 @@ A tile shows only when the target is installed **and** can take this file's type
 | First run | Same as above; nothing is remembered about the user's preferred target | none |
 
 ## Interactions
+> **L-18 (27 Dec 2026):** the first tap ever on Instagram, and on TikTok with a video, shows a tip about that app's own high-quality switch first (`L-18-best-for-posting.md`).
+
 - **Tap a tile:** at once; no confirmation, no haptic, no sound. The press fill is `hairline` for 120 ms.
 - **Long-press:** nothing (no hidden path).
 - **No default or "last used" memory:** the order is the PRD's and fixed, so muscle memory works (Assumption; if the test shows people always use one app, a "last used first" order is a later proposal).

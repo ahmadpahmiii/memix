@@ -16,6 +16,7 @@ import app.memix.core.domain.project.MediaPlace
 import app.memix.core.domain.project.TrimEdge
 import app.memix.core.domain.video.ExportChoice
 import app.memix.core.domain.video.ExportEstimate
+import app.memix.core.domain.video.PostingAdvice
 import app.memix.core.domain.video.PreviewSession
 import app.memix.core.domain.video.VideoCodec
 import app.memix.core.domain.voiceover.VoiceRoute
@@ -281,6 +282,10 @@ data class ExportSheetUi(
     /** The total the export needs free: what Free up space asks the storage screen for (never [spaceShortBytes]). */
     val spaceNeededBytes: Long = 0L,
     val nothingPossible: Boolean = false,
+    /** Custom is picked: Resolution and Frame rate show. Off is "Best for posting" (L-18), which is [ExportSheetFactsUseCase.DEFAULT_CHOICE]. */
+    val custom: Boolean = false,
+    /** What will look bad once an app compresses the post, or null. */
+    val advice: PostingAdvice? = null,
 )
 
 /**
@@ -1693,6 +1698,9 @@ sealed interface VideoEditorIntent {
 
     /** The Export sheet's close, scrim, drag, back or Escape. */
     data object CloseExportSheet : VideoEditorIntent
+
+    /** "Best for posting" ([custom] false) or "Custom" at the top of the Export sheet (L-18). */
+    data class ExportPresetTapped(val custom: Boolean) : VideoEditorIntent
 
     /** A resolution segment, by its index in ExportResolution order. */
     data class ExportResolutionTapped(val index: Int) : VideoEditorIntent

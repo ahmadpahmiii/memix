@@ -662,4 +662,12 @@
     <string name="tool_group_cut_out">Latar &amp; masker</string>
     <string name="tool_group_cut_out_click">Tampilkan alat latar dan masker</string>
     <string name="tool_group_back">Kembali ke alat klip</string>
+    <!-- Best for posting (L-18). Instagram, TikTok and fps are never translated. -->
+    <string name="export_quality">Kualitas</string>
+    <string name="export_best">Terbaik untuk posting</string>
+    <string name="export_custom">Kustom</string>
+    <string name="export_best_line">%1$s · %2$s. Dibuat agar tetap tajam di Instagram dan TikTok.</string>
+    <string name="export_advice_grain">Efek bintik dan noise jadi buram di Instagram dan TikTok. Kurangi efeknya agar lebih tajam.</string>
+    <string name="export_advice_small">Ada klip yang kecil, jadi bisa terlihat buram. Pakai file aslinya kalau ada.</string>
+    <string name="export_advice_fps">Instagram dan TikTok sering terlihat lebih tajam di 30 fps.</string>
 </resources>

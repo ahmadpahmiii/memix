@@ -27,7 +27,9 @@ enum class ShareTarget(val analyticsValue: String, val takesPictures: Boolean = 
 }
 
 /** The saved file to share: the gallery item's content URI as [location] and its [mimeType] (`video/mp4`, `image/jpeg`, ...). */
-data class SharedFile(val location: String, val mimeType: String)
+data class SharedFile(val location: String, val mimeType: String) {
+    val isPicture: Boolean get() = mimeType.startsWith(PICTURE_MIME_PREFIX)
+}
 
 /** A tile of the share row. [iconPng] is the target app's own launcher icon read from the phone, null for Gallery, More and an unreadable icon. */
 class ShareOption(val target: ShareTarget, val iconPng: ByteArray? = null)
@@ -38,9 +40,8 @@ class ShareOption(val target: ShareTarget, val iconPng: ByteArray? = null)
  * [galleryTile] is the phone's own gallery tile ([ShareTarget.GALLERY] or, on iOS, [ShareTarget.PHOTOS]), or null when there is none (iOS, Photos refused: More stays).
  */
 fun shareRowOf(file: SharedFile, installed: List<ShareOption>, galleryTile: ShareTarget? = ShareTarget.GALLERY): List<ShareOption> {
-    val isPicture = file.mimeType.startsWith(PICTURE_MIME_PREFIX)
     val apps = installed
-        .filter { it.target.isApp && (it.target.takesPictures || !isPicture) }
+        .filter { it.target.isApp && (it.target.takesPictures || !file.isPicture) }
         .distinctBy { it.target }
     val always = listOfNotNull(galleryTile, ShareTarget.MORE).map { ShareOption(it) }
     return (apps + always).sortedBy { it.target.ordinal }

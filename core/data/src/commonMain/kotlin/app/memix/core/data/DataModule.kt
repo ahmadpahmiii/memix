@@ -28,6 +28,7 @@ import app.memix.core.data.template.TemplateFixtures
 import app.memix.core.data.sound.KtorSoundFileSource
 import app.memix.core.data.stickerpack.FileStickerPackRepository
 import app.memix.core.data.settings.SettingsPhotoExportPreferences
+import app.memix.core.data.settings.SettingsQualityTipPreferences
 import app.memix.core.data.settings.SettingsRegionPreferences
 import app.memix.core.data.settings.SettingsUsageStatistics
 import app.memix.core.data.settings.SettingsVideoMemeNotePreferences
@@ -49,6 +50,7 @@ import app.memix.core.domain.sound.SoundReports
 import app.memix.core.domain.stickerpack.StickerPackRepository
 import app.memix.core.domain.template.TemplateAssets
 import app.memix.core.domain.template.TemplateRepository
+import app.memix.core.domain.share.QualityTipPreferences
 import app.memix.core.domain.video.ExportPreferences
 import app.memix.core.model.project.Project
 import kotlinx.coroutines.Dispatchers
@@ -65,6 +67,7 @@ const val MEMIX_DATABASE_FILE = "memix.db"
  */
 val dataModule = module {
     single<ExportPreferences> { SettingsExportPreferences(get(), Dispatchers.IO) }
+    single<QualityTipPreferences> { SettingsQualityTipPreferences(get(), Dispatchers.IO) }
     single<InterstitialHistory> { SettingsInterstitialHistory(get(), Dispatchers.IO) }
     single<PhotoExportPreferences> { SettingsPhotoExportPreferences(get(), Dispatchers.IO) }
     single<VideoMemeNotePreferences> { SettingsVideoMemeNotePreferences(get(), Dispatchers.IO) }

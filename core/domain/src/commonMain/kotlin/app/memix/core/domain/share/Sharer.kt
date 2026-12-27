@@ -54,6 +54,26 @@ class ListShareOptionsUseCase(private val sharer: Sharer) {
         shareRowOf(file, sharer.installedTargets(file.mimeType, iconSizePx), sharer.galleryTile())
 }
 
+/** Remembers which apps' high-quality switch the user has been told about (L-18). Main-safe. */
+interface QualityTipPreferences {
+    suspend fun tipShown(target: ShareTarget): Boolean
+
+    suspend fun markTipShown(target: ShareTarget)
+}
+
+/**
+ * Whether to say, before [ShareTarget] opens, where that app's own high-quality upload switch is: Instagram for video and pictures, TikTok for
+ * video, each once ever. Asking counts as telling.
+ */
+class ShowQualityTipUseCase(private val preferences: QualityTipPreferences) {
+    suspend operator fun invoke(target: ShareTarget, file: SharedFile): Boolean {
+        val hasSwitch = target == ShareTarget.INSTAGRAM || (target == ShareTarget.TIKTOK && !file.isPicture)
+        if (!hasSwitch || preferences.tipShown(target)) return false
+        preferences.markTipShown(target)
+        return true
+    }
+}
+
 /** A tap on a tile: opens the target and, only when it opened, counts `share_target` with the target's value. */
 class ShareToTargetUseCase(private val sharer: Sharer, private val analytics: Analytics) {
     suspend operator fun invoke(target: ShareTarget, file: SharedFile, chooserTitle: String): ShareOpenResult {

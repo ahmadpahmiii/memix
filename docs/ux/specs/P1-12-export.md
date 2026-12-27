@@ -99,6 +99,8 @@ How the sheet shows it. Options keep their normal look (SegmentedChoice: never d
 - **Not ready yet:** the capability check runs once per app start, off the main thread, warmed when the editor opens (request 1). If the sheet opens before it finishes, the options act as possible; the lowered notice and toasts apply as soon as it's ready. If Export video is tapped first, the export waits for the check at 0% on the Exporting screen.
 
 ### Upscaling
+> **L-18 (27 Dec 2026):** still allowed, but a clip stretched more than 1.6 times gets one quiet line of advice, and the export enlarges with Lanczos. The sheet now opens on "Best for posting", and 1080p and 2K have higher bitrates: `L-18-best-for-posting.md` wins over this page.
+
 Clips smaller than the chosen resolution are allowed without a warning: some platforms rank higher resolutions better, and captions are drawn sharp at any size (P1-10).
 
 ### Estimate

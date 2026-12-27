@@ -61,4 +61,9 @@
     <string name="export_leave_ok_ios">एक्सपोर्ट के दौरान Memix खुला रखें। बाहर जाने पर वह रुक जाता है और लौटने पर फिर चलता है।</string>
     <string name="export_fail_system_ios">एक्सपोर्ट बीच में रुक गया। आपका ड्राफ़्ट सुरक्षित है। फिर कोशिश करें।</string>
     <string name="export_open_settings">सेटिंग खोलें</string>
+    <!-- High-quality tip (L-18). The switch names follow each app; check them in the app before launch. -->
+    <string name="quality_tip_title">पूरी क्वालिटी में पोस्ट करें</string>
+    <string name="quality_tip_instagram">Instagram में सेटिंग, फिर मीडिया क्वालिटी खोलें और “सबसे अच्छी क्वालिटी में अपलोड करें” चालू करें। यह बस एक बार करना है।</string>
+    <string name="quality_tip_tiktok">TikTok की पोस्ट स्क्रीन पर ज़्यादा विकल्प खोलें और “हाई-क्वालिटी अपलोड की अनुमति दें” चालू करें।</string>
+    <string name="quality_tip_open">%1$s खोलें</string>
 </resources>

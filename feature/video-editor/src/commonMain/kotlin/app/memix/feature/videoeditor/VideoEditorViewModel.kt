@@ -532,6 +532,7 @@ class VideoEditorViewModel(
                 exportSheet.open()
             }
             VideoEditorIntent.CloseExportSheet -> exportSheet.close()
+            is VideoEditorIntent.ExportPresetTapped -> exportSheet.tapPreset(intent.custom)
             is VideoEditorIntent.ExportResolutionTapped -> exportSheet.tapResolution(intent.index)
             is VideoEditorIntent.ExportFrameRateTapped -> exportSheet.tapFrameRate(intent.index)
             VideoEditorIntent.ExportVideo -> exportSheet.exportVideo()

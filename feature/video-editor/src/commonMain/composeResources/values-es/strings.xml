@@ -662,4 +662,12 @@
     <string name="tool_group_cut_out">Fondo y máscara</string>
     <string name="tool_group_cut_out_click">Mostrar las herramientas de fondo y máscara</string>
     <string name="tool_group_back">Volver a las herramientas del clip</string>
+    <!-- Best for posting (L-18). Instagram, TikTok and fps are never translated. -->
+    <string name="export_quality">Calidad</string>
+    <string name="export_best">Ideal para publicar</string>
+    <string name="export_custom">Personalizado</string>
+    <string name="export_best_line">%1$s · %2$s. Pensado para verse nítido en Instagram y TikTok.</string>
+    <string name="export_advice_grain">El grano y el ruido se ven borrosos en Instagram y TikTok. Baja el efecto para que se vea más nítido.</string>
+    <string name="export_advice_small">Un clip es pequeño y puede verse borroso. Usa el archivo original si lo tienes.</string>
+    <string name="export_advice_fps">Instagram y TikTok suelen verse más nítidos a 30 fps.</string>
 </resources>

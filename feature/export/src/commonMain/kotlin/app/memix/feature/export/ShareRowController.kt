@@ -6,6 +6,7 @@ import app.memix.core.domain.share.ShareTarget
 import app.memix.core.domain.share.ShareOpenResult
 import app.memix.core.domain.share.ShareToTargetUseCase
 import app.memix.core.domain.share.SharedFile
+import app.memix.core.domain.share.ShowQualityTipUseCase
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
@@ -15,7 +16,12 @@ import kotlinx.coroutines.launch
 
 /** The share row of an Exported screen (spec P5-05): the [tiles] to draw, in order (empty until the first check answers), and the [notice] to show. */
 @Immutable
-data class ShareRowUi(val tiles: List<ShareTileUi> = emptyList(), val notice: ShareNotice? = null)
+data class ShareRowUi(
+    val tiles: List<ShareTileUi> = emptyList(),
+    val notice: ShareNotice? = null,
+    /** The app whose own high-quality switch is explained before it opens (L-18); null keeps the sheet closed. */
+    val qualityTip: ShareTarget? = null,
+)
 
 /** One tile: the [target] and its app's own launcher icon as PNG bytes (null: draw the fallback glyph). Compared by identity, so a new check redraws it. */
 @Immutable
@@ -45,10 +51,12 @@ internal class ShareRowController(
     private val scope: CoroutineScope,
     private val listOptions: ListShareOptionsUseCase,
     private val shareToTarget: ShareToTargetUseCase,
+    private val showQualityTip: ShowQualityTipUseCase,
     private val update: ((ShareRowUi) -> ShareRowUi) -> Unit,
 ) {
     private var refreshJob: Job? = null
     private var noticeJob: Job? = null
+    private var explained: ShareTarget? = null
     private var lastTap = TimeSource.Monotonic.markNow() - TAP_LOCKOUT
 
     /**
@@ -70,11 +78,16 @@ internal class ShareRowController(
         }
     }
 
-    /** A tap on a tile. Taps within [TAP_LOCKOUT] of the last one are ignored, so one tap can't open the target twice. */
+    /** A tap on a tile, or on the tip's button. Taps on a tile within [TAP_LOCKOUT] of the last one are ignored, so one tap can't open the target twice. */
     fun open(target: ShareTarget, file: SharedFile, chooserTitle: String) {
-        if (lastTap.elapsedNow() < TAP_LOCKOUT) return
+        if (explained != target && lastTap.elapsedNow() < TAP_LOCKOUT) return
         lastTap = TimeSource.Monotonic.markNow()
         scope.launch {
+            if (showQualityTip(target, file)) {
+                explained = target
+                return@launch update { it.copy(qualityTip = target) }
+            }
+            closeQualityTip()
             when (shareToTarget(target, file, chooserTitle)) {
                 ShareOpenResult.OPENED -> Unit
                 ShareOpenResult.FAILED -> showFailure(target)
@@ -85,6 +98,12 @@ internal class ShareRowController(
                 }
             }
         }
+    }
+
+    /** The tip was closed without opening the app. */
+    fun closeQualityTip() {
+        explained = null
+        update { it.copy(qualityTip = null) }
     }
 
     // An app that won't open leaves the row until the next check passes; Gallery stays (its toast says where the file is). More has no

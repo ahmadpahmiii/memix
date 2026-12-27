@@ -9,6 +9,7 @@ import app.memix.core.domain.photo.PhotoExportState
 import app.memix.core.domain.share.ListShareOptionsUseCase
 import app.memix.core.domain.share.ShareTarget
 import app.memix.core.domain.share.ShareToTargetUseCase
+import app.memix.core.domain.share.ShowQualityTipUseCase
 import app.memix.core.domain.share.SaveToGalleryUseCase
 import app.memix.core.domain.share.SharedFile
 import app.memix.core.domain.video.SavedTo
@@ -26,11 +27,12 @@ class PhotoExportedViewModel(
     private val export: ExportPhotoUseCase,
     listShareOptions: ListShareOptionsUseCase,
     shareToTarget: ShareToTargetUseCase,
+    showQualityTip: ShowQualityTipUseCase,
     private val showInterstitial: ShowInterstitialAfterExportUseCase,
     private val prepareInterstitial: PrepareInterstitialUseCase,
     private val saveToGallery: SaveToGalleryUseCase,
 ) : MemixViewModel<PhotoExportedUiState, PhotoExportedIntent>(PhotoExportedUiState()) {
-    private val shareRow = ShareRowController(viewModelScope, listShareOptions, shareToTarget) { change -> updateState { it.copy(share = change(it.share)) } }
+    private val shareRow = ShareRowController(viewModelScope, listShareOptions, shareToTarget, showQualityTip) { change -> updateState { it.copy(share = change(it.share)) } }
 
     init {
         viewModelScope.launch { export.state.collect(::show) }
@@ -43,6 +45,7 @@ class PhotoExportedViewModel(
             PhotoExportedIntent.Done -> leave(ExportExit.HOME)
             PhotoExportedIntent.MakeAnother -> leave(ExportExit.MAKE_ANOTHER)
             is PhotoExportedIntent.ShareTo -> shareResult(intent.target, intent.chooserTitle)
+            PhotoExportedIntent.CloseQualityTip -> shareRow.closeQualityTip()
             PhotoExportedIntent.RefreshShareTargets -> refreshAfterResume()
             PhotoExportedIntent.TryAgain -> trySavingAgain()
         }
@@ -176,6 +179,9 @@ sealed interface PhotoExportedIntent {
 
     /** A tile of the share row: opens [target] with the picture; More opens the share sheet titled [chooserTitle]. */
     data class ShareTo(val target: ShareTarget, val chooserTitle: String) : PhotoExportedIntent
+
+    /** The high-quality tip (L-18) was closed without opening the app. */
+    data object CloseQualityTip : PhotoExportedIntent
 
     /** Try again (iOS, the save to Photos failed): saves the kept file again. */
     data object TryAgain : PhotoExportedIntent

@@ -14,6 +14,7 @@ import app.memix.core.domain.video.GetExportCapabilitiesUseCase
 import app.memix.core.domain.video.VideoCodec
 import app.memix.core.domain.video.estimateExport
 import app.memix.core.domain.video.exportSpaceNeededBytes
+import app.memix.core.domain.video.postingAdvice
 import app.memix.core.domain.video.tapFrameRate
 import app.memix.core.domain.video.tapResolution
 import app.memix.core.model.project.PixelSize
@@ -60,6 +61,7 @@ internal class ExportSheetControl(private val host: EditorHost, private val expo
             capabilities = export.capabilities(canvasOf(project))
             val shown = capabilities.nearestAtOrBelow(last)
             val lowered = shown != null && shown != last && capabilities != ExportCapabilities.Unknown
+            host.updateUiState { it.copy(exportSheet = it.exportSheet?.copy(custom = last != ExportSheetFactsUseCase.DEFAULT_CHOICE)) }
             show(shown ?: last, loweredTo = if (lowered) shown else null, nothingPossible = shown == null)
         }
     }
@@ -83,6 +85,15 @@ internal class ExportSheetControl(private val host: EditorHost, private val expo
     fun recheckSpace() {
         val sheet = host.uiState.exportSheet ?: return
         host.scope.launch { show(sheet.choice, sheet.loweredTo, sheet.nothingPossible) }
+    }
+
+    /** Best for posting goes back to its own setting; Custom keeps the one shown and opens the choices. */
+    fun tapPreset(custom: Boolean) {
+        val sheet = host.uiState.exportSheet ?: return
+        host.updateUiState { it.copy(exportSheet = sheet.copy(custom = custom)) }
+        if (custom) return
+        val best = ExportSheetFactsUseCase.DEFAULT_CHOICE
+        host.scope.launch { show(capabilities.nearestAtOrBelow(best) ?: best, loweredTo = null, nothingPossible = sheet.nothingPossible) }
     }
 
     fun tapResolution(index: Int) {
@@ -149,6 +160,8 @@ internal class ExportSheetControl(private val host: EditorHost, private val expo
                     spaceShortBytes = shortBytes,
                     spaceNeededBytes = needed ?: 0L,
                     nothingPossible = nothingPossible,
+                    custom = state.exportSheet.custom,
+                    advice = postingAdvice(project, choice),
                 ),
             )
         }

@@ -37,6 +37,7 @@ import app.memix.core.designsystem.MemixShapes
 import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.component.Button
 import app.memix.core.designsystem.component.ButtonVariant
+import app.memix.core.designsystem.component.coveredByModal
 import app.memix.core.designsystem.component.IconButton
 import app.memix.core.ui.scene.AnimatedPicture
 import app.memix.core.ui.scene.SavedPictureSource
@@ -112,7 +113,7 @@ fun PhotoExportedScreen(
     BoxWithConstraints(modifier.fillMaxSize().background(MemixColors.canvas)) {
         val screenHeight = maxHeight
         BoxWithConstraints(
-            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(MemixSpacing.space4),
+            Modifier.fillMaxSize().coveredByModal(state.share.qualityTip != null).windowInsetsPadding(WindowInsets.safeDrawing).padding(MemixSpacing.space4),
         ) {
             val picture = state.picture ?: return@BoxWithConstraints
             // Decoded as soon as the file is known, so it is ready when an interstitial closes; nothing below is composed (announced, focused) before that.
@@ -145,6 +146,8 @@ fun PhotoExportedScreen(
             }
             }
         }
+        val chooserTitle = stringResource(Res.string.export_share_sheet_title)
+        QualityTipSheet(state.share.qualityTip, onOpen = { onIntent(PhotoExportedIntent.ShareTo(it, chooserTitle)) }, onClose = { onIntent(PhotoExportedIntent.CloseQualityTip) })
         ShareToast(state.share.notice, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(MemixSpacing.space4))
     }
 }
