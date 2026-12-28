@@ -725,4 +725,19 @@
     <string name="moment_replay">Replay</string>
     <string name="explain_replay_no_video">O replay precisa de um vídeo. Mova o cursor até um primeiro.</string>
     <string name="explain_replay_too_early">Mova o cursor para logo depois do momento e toque em Replay.</string>
+
+    <string name="tool_talk">Falar</string>
+    <string name="tool_talk_click">colocar uma boca que fala um som</string>
+    <string name="tool_talk_click_mouth">escolher o que esta boca fala</string>
+    <string name="edit_talk">Fazer falar</string>
+    <string name="talk_says">Ela fala</string>
+    <string name="talk_mouths">Boca</string>
+    <string name="talk_hint">Arraste a boca para onde quiser. Ela abre e fecha com o som.</string>
+    <string name="mouth_smile">Sorriso</string>
+    <string name="mouth_lips">Lábios</string>
+    <string name="mouth_teeth">Dentes</string>
+    <string name="mouth_fangs">Presas</string>
+    <string name="mouth_muzzle">Focinho</string>
+    <string name="mouth_beak">Bico</string>
+    <string name="explain_talk_quiet">Esse som é baixo demais para mexer a boca. Tente outro.</string>
 </resources>

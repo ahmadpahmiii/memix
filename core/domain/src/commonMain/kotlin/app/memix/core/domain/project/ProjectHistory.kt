@@ -46,6 +46,8 @@ internal class ProjectHistory private constructor(
      */
     fun amend(next: Project): ProjectHistory {
         if (next == current || !canUndo) return this
+        // Amended back to what was there before: a step that does nothing goes (L-38, a recording that was called off).
+        if (next == undoSteps.last().project) return ProjectHistory(undoSteps.last(), undoSteps.dropLast(1), redoSteps = emptyList())
         return ProjectHistory(Version(next, now.tool), undoSteps, redoSteps = emptyList())
     }
 

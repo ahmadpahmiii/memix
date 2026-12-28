@@ -193,6 +193,7 @@ class VideoEditorViewModel(
     private val reverse = ReverseControl(host)
     private val freeze = FreezeControl(host, readFreezePicture)
     private val moments = MomentControl(host, sounds.prepareMoment, stickerUseCases.catalogFile, readFreezePicture, soundTools)
+    private val talk = TalkControl(host, projectId, stickerUseCases, sounds.readWaveform, stickers, spots, soundTools, voiceoverControl)
     private val clipFrame = ClipFrameControl(host, readClipFrame, decodeDispatcher)
     private val captionBlocks = CaptionBlockMeasure { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
     private val canvasPanel = CanvasPanelControl(host, captionBlocks)
@@ -424,6 +425,11 @@ class VideoEditorViewModel(
             VideoEditorIntent.AddOverlayTool -> requestPick(MediaPickRequest.Overlay(currentPositionUs()))
             VideoEditorIntent.ReactTool -> requestPick(MediaPickRequest.Reaction(currentPositionUs()))
             is VideoEditorIntent.ReactLayoutPicked -> overlays.layout(intent.layout, intent.isWhole)
+            VideoEditorIntent.TalkTool -> talk.start()
+            is VideoEditorIntent.TalkMouthPicked -> talk.pickMouth(intent.mouthId)
+            VideoEditorIntent.TalkRecord -> talk.record()
+            VideoEditorIntent.TalkSounds -> talk.openSounds()
+            is VideoEditorIntent.TalkSoundPicked -> talk.pickSound(intent.soundId)
             is VideoEditorIntent.OverlayTapped -> tapOverlay(intent.itemId)
             is VideoEditorIntent.OverlayGestureStarted -> overlays.startGesture(intent.itemId)
             is VideoEditorIntent.OverlayGestureEnded -> overlays.endGesture(intent.itemId, intent.transform)
@@ -525,7 +531,11 @@ class VideoEditorViewModel(
             is VideoEditorIntent.MaskGestureMoved -> masks.gestureMoved(intent.mask)
             is VideoEditorIntent.MaskGestureEnded -> masks.gestureEnded(intent.mask)
             // One Position, Opacity and Done for overlays and stickers: the selection says whose.
-            is VideoEditorIntent.OpenOverlayPanel -> if (stickers.selectedSticker() != null) stickers.openPanel(intent.panel) else overlays.openPanel(intent.panel)
+            is VideoEditorIntent.OpenOverlayPanel -> when {
+                intent.panel == OverlayPanel.TALK -> talk.openPanel()
+                stickers.selectedSticker() != null -> stickers.openPanel(intent.panel)
+                else -> overlays.openPanel(intent.panel)
+            }
             VideoEditorIntent.CloseOverlayPanel -> if (stickers.selectedSticker() != null) stickers.closePanel() else overlays.closePanel()
             is VideoEditorIntent.OverlayOpacityChanged -> if (stickers.selectedSticker() != null) stickers.opacityChanged(intent.opacity) else overlays.opacityChanged(intent.opacity)
             VideoEditorIntent.OverlayOpacityReleased -> if (stickers.selectedSticker() != null) stickers.opacityReleased() else overlays.opacityReleased()
@@ -614,7 +624,7 @@ class VideoEditorViewModel(
                 volumePanel = it.volumePanel?.takeIf { panel -> timeline.item(panel.itemId) != null },
                 overlays = overlayUis,
                 stickers = project.stickerUis(),
-                overlayPanel = overlays.syncedWith(it.overlayPanel?.takeIf { panel -> timeline.item(panel.itemId) != null }, project),
+                overlayPanel = talk.syncedWith(overlays.syncedWith(it.overlayPanel?.takeIf { panel -> timeline.item(panel.itemId) != null }, project), project),
                 mainClips = project.mainClipUis(),
                 // Both close with their clip (an undo of its add, a delete); the Position panel follows its keyframes.
                 clipCrop = it.clipCrop?.takeIf { crop -> project.pictureClip(crop.itemId) != null },

@@ -461,11 +461,27 @@ enum class CutOutView { CHECKERBOARD, IN_VIDEO }
 enum class GreenScreenHint { PICK, PICK_MISS, NOTHING }
 
 /**
- * The Position, Opacity, Layer order or Layout [panel] of overlay [itemId]; [opacity] follows the slider while it moves (1 = fully drawn); [keyed]: the overlay has keyframes, so the
+ * The Position, Opacity, Layer order, Layout or Talk [panel] of overlay [itemId]; [opacity] follows the slider while it moves (1 = fully drawn); [keyed]: the overlay has keyframes, so the
  * panel says so and its ranges widen (P4-02b). [layout] is where it sits next to the video now, null when that is none of them; [isWhole]: its halves show whole pictures (L-36).
  */
 @Immutable
-data class OverlayPanelUi(val panel: OverlayPanel, val itemId: String, val opacity: Float, val keyed: Boolean = false, val layout: ReactLayout? = null, val isWhole: Boolean = false)
+data class OverlayPanelUi(
+    val panel: OverlayPanel,
+    val itemId: String,
+    val opacity: Float,
+    val keyed: Boolean = false,
+    val layout: ReactLayout? = null,
+    val isWhole: Boolean = false,
+    val talk: TalkUi? = null,
+)
+
+/** What the Talk panel shows (L-38): the [mouths], the one the sticker is, the timeline's sounds it can say and the one it says; null [soundId]: it opens and shuts by itself. */
+@Immutable
+data class TalkUi(val mouths: ImmutableList<MouthTileUi>, val mouthId: String?, val soundIds: ImmutableList<String>, val soundId: String?)
+
+/** One mouth; its picture is null until the file is there. */
+@Immutable
+data class MouthTileUi(val id: String, val picturePath: String?)
 
 /**
  * The Audio effects panel of sound [itemId] (spec P3-09): the open [tab] (kept for the visit), and the [effects] as the sliders
@@ -653,6 +669,7 @@ enum class FocusTarget {
     STICKERS_TOOL,
     MOMENTS_TOOL,
     REACT_TOOL,
+    TALK_TOOL,
     LAYOUT_TOOL,
     SPOT_TOOL,
     SELECTED_STICKER,
@@ -812,6 +829,9 @@ enum class Explanation {
     /** Replay on a photo or a held frame, and before anything has played (L-37). */
     REPLAY_NO_VIDEO,
     REPLAY_TOO_EARLY,
+
+    /** The sound a mouth should say is silence, or can't be read (L-38). */
+    TALK_QUIET,
 
     /** Pick a spot (L-30): a photo or a freeze frame has nothing to follow, the square is on something plain, and what was followed went out of sight. */
     SPOT_STILL,
@@ -1404,6 +1424,13 @@ sealed interface VideoEditorIntent {
     /** React on the main bar, and a tile or the switch of its Layout panel (L-36). */
     data object ReactTool : VideoEditorIntent
     data class ReactLayoutPicked(val layout: ReactLayout, val isWhole: Boolean) : VideoEditorIntent
+
+    /** Make it talk (L-38): the main bar's tool, then its panel: a mouth, what it says (a recording, a meme sound, a sound of the timeline). */
+    data object TalkTool : VideoEditorIntent
+    data class TalkMouthPicked(val mouthId: String) : VideoEditorIntent
+    data object TalkRecord : VideoEditorIntent
+    data object TalkSounds : VideoEditorIntent
+    data class TalkSoundPicked(val soundId: String) : VideoEditorIntent
 
     /** A tap on overlay [itemId] on the preview: selects it; on the selected overlay, plays or pauses. */
     data class OverlayTapped(val itemId: String) : VideoEditorIntent

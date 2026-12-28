@@ -679,7 +679,7 @@ Spec `docs/ux/specs/P4-12-stickers-in-video.md` (video part). Checks: `docs/qa/p
 
 ## Stickers that move, inside the app (L-29)
 Spec `docs/ux/specs/L-29-stickers-that-move.md`; how the files are made and their license: `content/moving-stickers/README.md`.
-- **Files.** 71 animated WebP and `manifest.json` in `:platform:services` `composeResources/files/moving-stickers/` (5.7 MB). `BundledStickers` is the one `CatalogStickerSource`: `packs()` reads the manifest, `fileOf` writes a sticker to `moving-stickers/<id>.webp` in the files directory the first time a tile asks for it, because the decoders and the project copy need a file. The build's emoji entry is checked nowhere: whoever adds a sticker by someone else adds it to `androidApp/license-config/bundled-notices.json` too.
+- **Files.** 77 animated WebP and `manifest.json` in `:platform:services` `composeResources/files/moving-stickers/` (5.9 MB). `BundledStickers` is the one `CatalogStickerSource`: `packs()` reads the manifest, `fileOf` writes a sticker to `moving-stickers/<id>.webp` in the files directory the first time a tile asks for it, because the decoders and the project copy need a file. The build's emoji entry is checked nowhere: whoever adds a sticker by someone else adds it to `androidApp/license-config/bundled-notices.json` too.
 - **Tiles.** `StickerTileUi.plays` marks a pack's sticker: `movingPicture` opens it with `SceneImageSource.openAnimation` and asks for the frame of the moment, at 128 px, only while the tile is on the screen, the list is still and reduce motion is off. One decoder a tile (15 at most on a 360 dp phone); the user's own files don't move there, since one can be 15 MB.
 - **In a project** nothing is new: the file is copied into the project's folder and is a `StickerItem` or `StickerLayer` with `MediaRef.animation`, as in P4-12.
 
@@ -1088,6 +1088,13 @@ Spec: `docs/ux/specs/L-23-fast-memes.md` → L-27. Built like community sounds: 
 ## Replay (L-37)
 
 `Project.addReplay` (`ReplayEdits.kt`, numbers in `ReplayCatalog`): splits the main clip at the playhead, puts a copy of its last 2 s after it with `setClipSpeed` at half the clip's speed, and lays a Slow push over it. Ordinary items, so no schema change and nothing new in the engines. A transition into the next clip goes to whichever piece leads into it. `MomentControl.replay` runs it from the Meme moments sheet; nothing is prepared or read first.
+
+## Make it talk (L-38)
+
+- **Model (schema 27 to 28, identity migration).** `StickerItem.mouth: MouthTrack?` is the id of the sound and its shape: one digit 0 to 4 for each 1/15 s, measured once. `trimInUs` is then how far into the sound the sticker starts, and it doesn't loop, so trim, split and duplicate keep every picture in its place. Saving the shape means preview, export and iOS draw the same mouth and nobody reads the sound while drawing; it also means a sound changed later is not followed until it is picked again.
+- **Rendering.** Pictures 0 to 4 of every mouth file go from shut to wide open. `StickerClip.frameAt` asks the track first and the loop otherwise; Android's `StickerOverlay` and iOS's `FrameRenderer` each use it in one line.
+- **Listening.** `Project.mouthOpening` (`TalkEdits.kt`) reads the waveform the timeline already has (`ReadWaveformUseCase`), through the clip's trim, speed and direction. A step under a tenth of the loudest is shut; the rest is stretched between the quietest and the loudest of the 0.4 s around it. On three recorded sentences: 8 to 10 changes a second, shut 20 to 30% of the time.
+- **One undo step.** `VoiceoverControl.open` and `EditorSoundTools.openSheet` can be asked by another tool; `TalkControl` folds the mouth (and the photo's new length) into the step that landed the sound with `amendLastStep`. `ProjectHistory.amend` drops a step that ends up changing nothing, for a recording that was called off.
 
 ## React (L-36)
 

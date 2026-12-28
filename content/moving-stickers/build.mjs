@@ -6,7 +6,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { characters, confused, hands, marks } from './stickers.mjs'
+import { characters, confused, hands, marks, mouths } from './stickers.mjs'
 import { credit, emoji, packs } from './packs.mjs'
 
 const { chromium } = createRequire('/')('playwright')
@@ -15,7 +15,7 @@ const out = join(here, '../../platform/services/src/commonMain/composeResources/
 const work = mkdtempSync(join(tmpdir(), 'moving-stickers-'))
 const STEP_MS = 80 // one picture; drawn cartoons move in steps like this
 const SIDE = 384 // the longer side: sharp up to about a third of a 1080 px video
-const own = { ...characters, ...confused, ...hands, ...marks }
+const own = { ...characters, ...confused, ...hands, ...marks, ...mouths }
 const LANGUAGES = ['en', 'id', 'es', 'pt', 'hi']
 
 const jobs = []

@@ -728,4 +728,20 @@
     <string name="moment_replay">Replay</string>
     <string name="explain_replay_no_video">Replay needs a video. Move the playhead onto one first.</string>
     <string name="explain_replay_too_early">Move the playhead to just after the moment, then tap Replay.</string>
+
+    <!-- L-38: make it talk -->
+    <string name="tool_talk">Talk</string>
+    <string name="tool_talk_click">put a mouth on it that says a sound</string>
+    <string name="tool_talk_click_mouth">choose what this mouth says</string>
+    <string name="edit_talk">Make it talk</string>
+    <string name="talk_says">It says</string>
+    <string name="talk_mouths">Mouth</string>
+    <string name="talk_hint">Drag the mouth to where you want it. It opens and shuts with the sound.</string>
+    <string name="mouth_smile">Smile</string>
+    <string name="mouth_lips">Lips</string>
+    <string name="mouth_teeth">Teeth</string>
+    <string name="mouth_fangs">Fangs</string>
+    <string name="mouth_muzzle">Muzzle</string>
+    <string name="mouth_beak">Beak</string>
+    <string name="explain_talk_quiet">That sound is too quiet to move the mouth. Try another one.</string>
 </resources>

@@ -108,14 +108,7 @@ internal class OverlayControl(private val host: EditorHost) {
         cancelHeldArrow()
         val panel = host.uiState.overlayPanel ?: return
         host.updateUiState { it.copy(overlayPanel = null) }
-        host.returnFocusTo(
-            when (panel.panel) {
-                OverlayPanel.OPACITY -> FocusTarget.OPACITY_TOOL
-                OverlayPanel.POSITION -> FocusTarget.POSITION_TOOL
-                OverlayPanel.ORDER -> FocusTarget.LAYER_ORDER_TOOL
-                OverlayPanel.LAYOUT -> FocusTarget.LAYOUT_TOOL
-            },
-        )
+        host.returnFocusTo(panel.panel.opener)
     }
 
     /** The opacity slider moved to [opacity]: the preview shows it at once; nothing is committed yet. */

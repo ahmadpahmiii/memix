@@ -11,6 +11,7 @@ import app.memix.core.domain.voiceover.VoiceTake
 import app.memix.core.domain.voiceover.addVoiceover
 import app.memix.core.domain.voiceover.canRecordAt
 import app.memix.core.domain.voiceover.toMediaRef
+import app.memix.core.model.project.Project
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.CoroutineStart
@@ -20,6 +21,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+
+/**
+ * A recording another tool asked for (L-38): the take joins the undo step that made [step], or gets its own when that is null, and [done] hears the take's id as soon as it
+ * landed, or null when the panel closed without one.
+ */
+internal class VoiceRequest(val step: Project?, val done: (takeId: String?) -> Unit)
 
 /**
  * The Voiceover panel (spec docs/ux/specs/P3-08-voiceover.md): Record counts 3, 2, 1, opens the microphone, plays the video
@@ -45,6 +52,7 @@ internal class VoiceoverControl(
     private var recording: Recording? = null
     private var lastTakeId: String? = null
     private var interruptedWhileAway = false
+    private var request: VoiceRequest? = null
 
     // Cancel does nothing for the first moments of the countdown: a double tap on Record would land on it (spec review, P3-08).
     private var cancelArmed = false
@@ -55,8 +63,9 @@ internal class VoiceoverControl(
     /** The countdown or a take is running. */
     val isBusy: Boolean get() = host.uiState.voiceover?.phase.let { it != null && it != VoicePhase.READY }
 
-    fun open() {
+    fun open(request: VoiceRequest? = null) {
         if (host.preview == null) return
+        this.request = request
         host.preview?.pause()
         lastTakeId = null
         host.updateUiState { it.copy(voiceover = VoiceoverPanelUi(VoicePhase.READY, voiceover.route(), VoiceoverLive())) }
@@ -134,6 +143,8 @@ internal class VoiceoverControl(
     fun stopForClose(afterwards: () -> Unit): Boolean {
         if (recording == null) {
             cancelCountdown()
+            // The tool that asked takes back the room it made, so the draft isn't saved with it.
+            answer(null)
             return false
         }
         end(StopCause.USER, afterwards)
@@ -317,9 +328,12 @@ internal class VoiceoverControl(
         val clocks = current.samples.toList().ifEmpty { listOf(ClockSample(current.startPlayheadUs, recorded.timing.firstFrameNanos)) }
         val placement = voiceover.placeTake(recorded, clocks, current.startPlayheadUs)
         // The edit changes nothing only when what is left of the take, trimmed to the picture and the video's end, is under 0.5 s.
-        val landed = host.commit(VideoEdit.VOICEOVER, pausesPlayback = false) { it.addVoiceover(media, takeId, placement, endUs, host.newId()) }
+        val add = { project: Project -> project.addVoiceover(media, takeId, placement, endUs, host.newId()) }
+        val landed = request?.step?.let { host.amendLastStep(it, add) } == true || host.commit(VideoEdit.VOICEOVER, pausesPlayback = false, change = add)
         if (!landed) return discard(recorded, Explanation.VOICEOVER_TOO_SHORT)
         lastTakeId = takeId
+        // Before anything that leaves the editor: the answer may shorten a photo again.
+        if (request != null) current.afterwards.add(0) { answer(takeId) }
         val lengthUs = (minOf(endUs, current.videoLengthUs) - placement.startUs).coerceAtMost(recorded.durationUs - placement.trimInUs)
         // The Confirm haptic is the "it landed" signal; the panel covers the clip, so no bonk is seen.
         host.updateUiState { it.copy(landed = host.newLanding(persistentSetOf(takeId), isSound = true)) }
@@ -350,7 +364,15 @@ internal class VoiceoverControl(
         if (host.uiState.voiceover?.microphoneDenied != denied) update { it.copy(microphoneDenied = denied) }
     }
 
+    private fun answer(takeId: String?) {
+        val asked = request ?: return
+        request = null
+        host.updateUiState { it.copy(voiceover = null) }
+        asked.done(takeId)
+    }
+
     private fun closePanel() {
+        if (request != null) return answer(null)
         host.updateUiState { it.copy(voiceover = null) }
         lastTakeId?.let(host::select)
         host.returnFocusTo(FocusTarget.VOICEOVER_TOOL)

@@ -725,4 +725,19 @@
     <string name="moment_replay">Putar ulang</string>
     <string name="explain_replay_no_video">Putar ulang butuh video. Pindahkan playhead ke video dulu.</string>
     <string name="explain_replay_too_early">Pindahkan playhead ke tepat setelah momennya, lalu ketuk Putar ulang.</string>
+
+    <string name="tool_talk">Bicara</string>
+    <string name="tool_talk_click">pasang mulut yang mengucapkan suara</string>
+    <string name="tool_talk_click_mouth">pilih yang diucapkan mulut ini</string>
+    <string name="edit_talk">Buat bicara</string>
+    <string name="talk_says">Ucapannya</string>
+    <string name="talk_mouths">Mulut</string>
+    <string name="talk_hint">Geser mulutnya ke tempat yang kamu mau. Mulut membuka dan menutup mengikuti suara.</string>
+    <string name="mouth_smile">Senyum</string>
+    <string name="mouth_lips">Bibir</string>
+    <string name="mouth_teeth">Gigi</string>
+    <string name="mouth_fangs">Taring</string>
+    <string name="mouth_muzzle">Moncong</string>
+    <string name="mouth_beak">Paruh</string>
+    <string name="explain_talk_quiet">Suara itu terlalu pelan untuk menggerakkan mulut. Coba yang lain.</string>
 </resources>

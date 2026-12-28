@@ -1,6 +1,7 @@
 package app.memix.core.domain.project
 
 import app.memix.core.model.project.MediaRef
+import app.memix.core.model.project.MouthCatalog
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.StickerAnimationCatalog
 import app.memix.core.model.project.StickerItem
@@ -55,7 +56,9 @@ private fun Project.stickerLandingSlot(atUs: Long): Pair<Float, Float> {
 /** Sticker [itemId] as another picture: the same place, length, look and opacity, starting at frame 0 at the item's start (spec → Animated stickers play in sync, Replace). */
 fun Project.replaceStickerItem(itemId: String, media: MediaRef): Project {
     val item = stickerItem(itemId) ?: return this
-    return replaceSticker(item.copy(source = media, trimInUs = 0L))
+    // Another mouth goes on saying the same (L-38).
+    if (item.mouth != null && MouthCatalog.idOf(media) != null) return replaceSticker(item.copy(source = media))
+    return replaceSticker(item.copy(source = media, trimInUs = 0L, mouth = null))
 }
 
 /** Sticker [itemId]'s place, size and turn, kept inside the limits ([clampedForSticker]). On an item with keyframes use [setLookAt] instead: this sets the fixed look, which a keyed item doesn't use. */

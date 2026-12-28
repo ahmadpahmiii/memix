@@ -725,4 +725,19 @@
     <string name="moment_replay">रीप्ले</string>
     <string name="explain_replay_no_video">रीप्ले के लिए वीडियो चाहिए। पहले प्लेहेड को किसी वीडियो पर ले जाएं।</string>
     <string name="explain_replay_too_early">प्लेहेड को उस पल के ठीक बाद ले जाएं, फिर रीप्ले पर टैप करें।</string>
+
+    <string name="tool_talk">बुलवाएँ</string>
+    <string name="tool_talk_click">आवाज़ बोलने वाला मुंह लगाएँ</string>
+    <string name="tool_talk_click_mouth">यह मुंह क्या बोले, चुनें</string>
+    <string name="edit_talk">बुलवाएँ</string>
+    <string name="talk_says">यह बोलेगा</string>
+    <string name="talk_mouths">मुंह</string>
+    <string name="talk_hint">मुंह को खींचकर जहाँ चाहें वहाँ रखें। यह आवाज़ के साथ खुलता और बंद होता है।</string>
+    <string name="mouth_smile">मुस्कान</string>
+    <string name="mouth_lips">होंठ</string>
+    <string name="mouth_teeth">दाँत</string>
+    <string name="mouth_fangs">नुकीले दाँत</string>
+    <string name="mouth_muzzle">थूथन</string>
+    <string name="mouth_beak">चोंच</string>
+    <string name="explain_talk_quiet">यह आवाज़ इतनी धीमी है कि मुंह नहीं हिलेगा। कोई और आज़माएँ।</string>
 </resources>

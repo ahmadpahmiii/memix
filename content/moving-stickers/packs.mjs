@@ -1,5 +1,5 @@
 // The tabs of the Stickers sheet that come with the app (L-29), in the order they show.
-import { characters, confused } from './stickers.mjs'
+import { characters, confused, mouths } from './stickers.mjs'
 
 /** Google's animated Noto emoji, by our name: https://googlefonts.github.io/noto-emoji-animation/ (CC BY 4.0, proof in LICENSE.md). */
 export const emoji = {
@@ -14,6 +14,7 @@ const named = (start) => Object.keys(emoji).filter((name) => name.startsWith(sta
 export const packs = [
   { id: 'memix-characters', title: { en: 'Characters', id: 'Karakter', es: 'Personajes', pt: 'Personagens', hi: 'कैरेक्टर' }, stickers: Object.keys(characters) },
   { id: 'memix-faces', title: { en: 'Faces', id: 'Wajah', es: 'Caras', pt: 'Rostos', hi: 'चेहरे' }, stickers: [...named('face-'), 'skull', 'tears', 'sunglasses', 'laser-eyes', 'sweat', 'clown-nose'] },
+  { id: 'memix-mouths', title: { en: 'Mouths', id: 'Mulut', es: 'Bocas', pt: 'Bocas', hi: 'मुंह' }, stickers: Object.keys(mouths) },
   { id: 'memix-confused', title: { en: 'Confused', id: 'Bingung', es: 'Confusión', pt: 'Confusão', hi: 'कन्फ्यूज़' }, stickers: ['questions', ...Object.keys(confused), 'question', 'puzzled', 'dizzy-face', 'suspicious', 'monocle'] },
   { id: 'memix-hands', title: { en: 'Hands', id: 'Tangan', es: 'Manos', pt: 'Mãos', hi: 'हाथ' }, stickers: ['hand-pet', 'hand-slap', ...named('hand-')] },
   { id: 'memix-marks', title: { en: 'Marks', id: 'Tanda', es: 'Marcas', pt: 'Marcas', hi: 'निशान' }, stickers: ['boom', 'arrow', 'circle', 'speed-lines', 'exclamation', 'fire', 'hundred', 'eyes', 'siren', 'popcorn', 'party', 'poop'] },

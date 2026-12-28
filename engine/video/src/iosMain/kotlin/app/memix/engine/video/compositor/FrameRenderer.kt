@@ -403,7 +403,7 @@ internal class FrameRenderer(
         val look: ItemLook = live?.opacity?.takeIf { it.itemId == sticker.itemId }?.let { sticker.lookAt(timeUs).copy(opacity = it.opacity) } ?: sticker.lookAt(timeUs)
         if (look.opacity <= 0f) return null
         val picture = stickers.pictureFor(sticker, timeUs) ?: return null
-        val stickerFrame = picture.frame(picture.indexAt(timeUs, sticker.startUs, sticker.trimInUs)) ?: return null
+        val stickerFrame = picture.frame(sticker.frameAt(timeUs) { picture.indexAt(timeUs, sticker.startUs, sticker.trimInUs) }) ?: return null
         val box = stickerSizeAtScaleOne(sticker.source.pixelSize, canvas)
         val map = FrameGeometry.sticker(
             stickerFrame.widthPx.toDouble(), stickerFrame.heightPx.toDouble(), box.width * toFrame, box.height * toFrame,

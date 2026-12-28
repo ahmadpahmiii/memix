@@ -725,4 +725,19 @@
     <string name="moment_replay">Repetición</string>
     <string name="explain_replay_no_video">La repetición necesita un video. Mueve el cabezal a uno primero.</string>
     <string name="explain_replay_too_early">Mueve el cabezal justo después del momento y toca Repetición.</string>
+
+    <string name="tool_talk">Hablar</string>
+    <string name="tool_talk_click">poner una boca que dice un sonido</string>
+    <string name="tool_talk_click_mouth">elegir qué dice esta boca</string>
+    <string name="edit_talk">Hacer que hable</string>
+    <string name="talk_says">Dice</string>
+    <string name="talk_mouths">Boca</string>
+    <string name="talk_hint">Arrastra la boca adonde quieras. Se abre y se cierra con el sonido.</string>
+    <string name="mouth_smile">Sonrisa</string>
+    <string name="mouth_lips">Labios</string>
+    <string name="mouth_teeth">Dientes</string>
+    <string name="mouth_fangs">Colmillos</string>
+    <string name="mouth_muzzle">Hocico</string>
+    <string name="mouth_beak">Pico</string>
+    <string name="explain_talk_quiet">Ese sonido es demasiado bajo para mover la boca. Prueba con otro.</string>
 </resources>

@@ -78,6 +78,7 @@ import memix.core.designsystem.generated.resources.ic_plus
 import memix.core.designsystem.generated.resources.ic_position
 import memix.core.designsystem.generated.resources.ic_ratio_custom
 import memix.core.designsystem.generated.resources.ic_react
+import memix.core.designsystem.generated.resources.ic_talk
 import memix.core.designsystem.generated.resources.ic_redo
 import memix.core.designsystem.generated.resources.ic_reorder
 import memix.core.designsystem.generated.resources.ic_replace
@@ -108,6 +109,7 @@ object MemixIcons {
     val Effects = Res.drawable.ic_effects
     val Moments = Res.drawable.ic_moments
     val React = Res.drawable.ic_react
+    val Talk = Res.drawable.ic_talk
     val Spot = Res.drawable.ic_spot
     val Transition = Res.drawable.ic_transition
     val Speed = Res.drawable.ic_speed
