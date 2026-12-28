@@ -1085,6 +1085,14 @@ Spec: `docs/ux/specs/L-23-fast-memes.md` → L-27. Built like community sounds: 
 - **Following.** `SpotControl` reads the clip's pictures through the timeline's `ThumbnailReader` (320 px, ten a second, wider steps past 30 s) and hands them to `SpotTracker`: a center-weighted 16 x 16 comparison at several places and sizes that slowly learns the new look, with the nearest found head leading when the square started on one. `followSpot` smooths the path, keeps at most 50 keyframes (Ramer-Douglas-Peucker) and holds the item's own offset, scaled with the thing. Measured on three public face videos: within a quarter of a head in 86% of the pictures without the face finder, 92% with it; about 7 ms a picture on a desktop, the reading not included.
 - **Not checked:** a phone or an iPhone, so neither the speed of the reading there nor either face finder inside the app (the model itself was run on test pictures with MediaPipe's Python package).
 
+## React (L-36)
+
+Spec: `docs/ux/specs/L-36-react.md`. A reaction is an ordinary overlay clip; a `ReactLayout` (`:core:model`) is only a name for a set of places and is never saved, so there is no schema change and both engines need nothing new.
+
+- `ReactEdits.kt` (`:core:domain`): `addReaction` lands the overlay at the start of the main clip under the playhead; `setReactLayout` cuts the main clip where the reaction begins and ends (once: a second layout finds the cuts made), gives the reaction its crop, mask, scale and center, and the main clips under it a place in the other half. The reaction's crop has exactly its half's shape; the main clip is only scaled and moved, and what runs over the middle is under the reaction. Scale is limited to 500%, so a picture four times as wide as tall in a side half leaves black at its ends.
+- `reactLayoutOf` reads a layout back by trying the ten and comparing, so Undo, a drag and an old draft need no extra state.
+- Keyframes that only carry the volume follow the new place; clips that move with keyframes are left alone.
+
 ## The picture search (L-35)
 
 Spec: `docs/ux/specs/L-35-browse-memes.md`.

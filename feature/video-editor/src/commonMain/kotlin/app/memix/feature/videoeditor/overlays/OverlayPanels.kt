@@ -34,10 +34,11 @@ import memix.feature.video_editor.generated.resources.layer_order_back
 import memix.feature.video_editor.generated.resources.layer_order_forward
 import memix.feature.video_editor.generated.resources.layer_order_hint
 import memix.feature.video_editor.generated.resources.tool_layer_order
+import memix.feature.video_editor.generated.resources.tool_layout
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The selected overlay's Opacity, Position and Layer order panels (spec P4-01b), each a ToolPanel over the timeline and tool bar,
+ * The selected overlay's Opacity, Position, Layer order (spec P4-01b) and Layout (L-36) panels, each a ToolPanel over the timeline and tool bar,
  * shown when [panel] says so. [transform] is the overlay's place now, with a held arrow's or a commit's stand-in applied.
  */
 @Composable
@@ -76,6 +77,9 @@ internal fun OverlayPanels(panel: OverlayPanelUi?, transformAt: (playheadUs: Lon
     }
     ToolPanel(shown == OverlayPanel.ORDER, stringResource(Res.string.tool_layer_order), done, close, modifier) {
         LayerOrderContent(onIntent)
+    }
+    ToolPanel(shown == OverlayPanel.LAYOUT, stringResource(Res.string.tool_layout), done, close, modifier) {
+        ReactLayoutContent(panel?.layout, panel?.isWhole == true, onIntent)
     }
 }
 

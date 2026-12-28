@@ -85,7 +85,7 @@ data class OverlayUi(
 data class OverlayStandInUi(val itemId: String, val transform: Transform, val opacity: Float)
 
 /** The selected overlay's panel over the timeline and tool bar. */
-enum class OverlayPanel { OPACITY, POSITION, ORDER }
+enum class OverlayPanel { OPACITY, POSITION, ORDER, LAYOUT }
 
 /** Every overlay of [this] project, back to front (track order, then start), for [canvas]; clips with no known picture size draw nothing and are left out. */
 internal fun Project.overlayUis(): ImmutableList<OverlayUi> {

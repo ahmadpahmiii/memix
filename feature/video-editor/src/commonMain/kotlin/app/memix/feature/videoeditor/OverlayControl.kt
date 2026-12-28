@@ -6,9 +6,14 @@ import app.memix.core.domain.project.reorderOverlay
 import app.memix.core.domain.project.setOverlayOpacity
 import app.memix.core.domain.project.setOverlayTransform
 import app.memix.core.domain.project.clampedForOverlay
+import app.memix.core.domain.project.isReactLayoutKeyed
+import app.memix.core.domain.project.reactLayoutOf
+import app.memix.core.domain.project.setReactLayout
 import app.memix.core.model.project.KeyframeCatalog
 import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.OverlayCatalog
+import app.memix.core.model.project.Project
+import app.memix.core.model.project.ReactLayout
 import app.memix.core.model.project.SizeLadder
 import app.memix.core.model.project.Transform
 import app.memix.core.ui.panels.PositionLimit
@@ -23,7 +28,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * The overlays (spec P4-01b): picking the one on the stage, its gestures, its Position, Opacity and Layer order panels. Each
+ * The overlays (spec P4-01b): picking the one on the stage, its gestures, its Position, Opacity, Layer order and Layout panels. Each
  * committed change is one undo step. While a finger or a held arrow moves an overlay the preview hides it and the editor's
  * stand-in ([OverlayStandInUi], drawn from [OverlayFrames]) follows, so it never shows twice; the project changes on release only.
  * The opacity slider is heard and seen live by the preview itself ([app.memix.core.domain.video.PreviewSession.previewOpacity]).
@@ -68,12 +73,28 @@ internal class OverlayControl(private val host: EditorHost) {
 
     fun openPanel(panel: OverlayPanel) {
         val overlay = selectedOverlay() ?: return
+        val project = host.currentProject() ?: return
+        if (panel == OverlayPanel.LAYOUT && project.isReactLayoutKeyed(overlay.id)) return host.showToast(ToastMessage.Explain(Explanation.REACT_KEYED))
         // Opacity keeps playing, so the blend is seen (spec → Opacity panel); the others wait for a still frame.
         // A keyed item's panel shows its values under the playhead, so the playhead waits too.
         val keyed = host.routesThroughKeyframes(overlay.id)
         if (panel != OverlayPanel.OPACITY || keyed) host.preview?.pause()
         showAtPlayhead(overlay)
-        host.updateUiState { it.copy(overlayPanel = OverlayPanelUi(panel, overlay.id, opacityNow(overlay), keyed)) }
+        val opened = syncedWith(OverlayPanelUi(panel, overlay.id, opacityNow(overlay), keyed), project)
+        host.updateUiState { it.copy(overlayPanel = opened) }
+    }
+
+    /** [panel] after an edit, an undo or a redo made [project]: its layout is the one [project] has. */
+    fun syncedWith(panel: OverlayPanelUi?, project: Project): OverlayPanelUi? {
+        if (panel?.panel != OverlayPanel.LAYOUT) return panel
+        val placed = project.reactLayoutOf(panel.itemId)
+        return panel.copy(layout = placed?.first, isWhole = placed?.second ?: panel.isWhole)
+    }
+
+    /** A layout's tile, or the switch for whole pictures ([isWhole]): one "Change layout" step, seen at once (L-36). */
+    fun layout(layout: ReactLayout, isWhole: Boolean) {
+        val panel = host.uiState.overlayPanel ?: return
+        host.commit(VideoEdit.REACT_LAYOUT, value = layout.id) { it.setReactLayout(panel.itemId, layout, isWhole, host::newId) }
     }
 
     /** A held arrow that never got its release (panel closed, selection changed): the overlay shows where it was. */
@@ -92,6 +113,7 @@ internal class OverlayControl(private val host: EditorHost) {
                 OverlayPanel.OPACITY -> FocusTarget.OPACITY_TOOL
                 OverlayPanel.POSITION -> FocusTarget.POSITION_TOOL
                 OverlayPanel.ORDER -> FocusTarget.LAYER_ORDER_TOOL
+                OverlayPanel.LAYOUT -> FocusTarget.LAYOUT_TOOL
             },
         )
     }

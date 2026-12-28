@@ -422,6 +422,8 @@ class VideoEditorViewModel(
             is VideoEditorIntent.ClipGestureMoved -> clipFrame.gestureMoved(intent.itemId, intent.transform)
             is VideoEditorIntent.ClipGestureEnded -> clipFrame.endGesture(intent.itemId, intent.transform)
             VideoEditorIntent.AddOverlayTool -> requestPick(MediaPickRequest.Overlay(currentPositionUs()))
+            VideoEditorIntent.ReactTool -> requestPick(MediaPickRequest.Reaction(currentPositionUs()))
+            is VideoEditorIntent.ReactLayoutPicked -> overlays.layout(intent.layout, intent.isWhole)
             is VideoEditorIntent.OverlayTapped -> tapOverlay(intent.itemId)
             is VideoEditorIntent.OverlayGestureStarted -> overlays.startGesture(intent.itemId)
             is VideoEditorIntent.OverlayGestureEnded -> overlays.endGesture(intent.itemId, intent.transform)
@@ -612,7 +614,7 @@ class VideoEditorViewModel(
                 volumePanel = it.volumePanel?.takeIf { panel -> timeline.item(panel.itemId) != null },
                 overlays = overlayUis,
                 stickers = project.stickerUis(),
-                overlayPanel = it.overlayPanel?.takeIf { panel -> timeline.item(panel.itemId) != null },
+                overlayPanel = overlays.syncedWith(it.overlayPanel?.takeIf { panel -> timeline.item(panel.itemId) != null }, project),
                 mainClips = project.mainClipUis(),
                 // Both close with their clip (an undo of its add, a delete); the Position panel follows its keyframes.
                 clipCrop = it.clipCrop?.takeIf { crop -> project.pictureClip(crop.itemId) != null },
@@ -959,7 +961,7 @@ class VideoEditorViewModel(
     private fun requestPick(request: MediaPickRequest) {
         if (state.value.isImporting || editSession == null) return
         preview?.pause()
-        if (request is MediaPickRequest.Overlay) overlayLanded = false
+        overlayLanded = false
         updateState { it.copy(isImporting = true, mediaPicker = request, importWording = importWordingOf(request)) }
     }
 
@@ -995,7 +997,7 @@ class VideoEditorViewModel(
                 is MediaLanding.Added -> showAddedMedia(landing.clipIds)
                 is MediaLanding.Replaced -> showReplacedClip(landing)
                 MediaLanding.Background -> showToast(ToastMessage.BackgroundImageSet, spokenOnly = true)
-                is MediaLanding.Overlay -> showOverlayLanding(landing.itemId)
+                is MediaLanding.Overlay -> showOverlayLanding(landing.itemId, landing.isReaction)
             }
         }
     }
@@ -1009,13 +1011,13 @@ class VideoEditorViewModel(
         showToast(ToastMessage.MediaAdded(clipIds.size), spokenOnly = true)
     }
 
-    // The overlay is selected, bonks on its lane, and the bar switches to its tools (spec P4-01b → What lands → Feedback).
-    private fun showOverlayLanding(itemId: String) {
+    // The overlay is selected, bonks on its lane, and the bar switches to its tools (spec P4-01b → What lands → Feedback); a reaction's Layout panel opens over them (L-36).
+    private fun showOverlayLanding(itemId: String, isReaction: Boolean) {
         if (state.value.timeline.item(itemId) == null) return
         val landed = newLanding(persistentSetOf(itemId))
         updateState { it.withSelection(itemId, currentProject()).copy(landed = landed) }
         showToast(ToastMessage.OverlayAdded, spokenOnly = true)
-        returnFocusTo(FocusTarget.POSITION_TOOL)
+        if (isReaction) overlays.openPanel(OverlayPanel.LAYOUT) else returnFocusTo(FocusTarget.POSITION_TOOL)
     }
 
     // The clip stays selected and the playhead stays put.
@@ -1042,6 +1044,7 @@ class VideoEditorViewModel(
         val opener = when (request) {
             // After a landing the bar switched to the overlay's tools (showOverlayLanding sends focus to Position).
             is MediaPickRequest.Overlay -> FocusTarget.OVERLAY_TOOL.takeUnless { overlayLanded }
+            is MediaPickRequest.Reaction -> FocusTarget.REACT_TOOL.takeUnless { overlayLanded }
             // The Canvas panel is still open under the pick: nothing to move focus back to until the shared helper lands (P2-12 known limit).
             MediaPickRequest.Background -> null
             is MediaPickRequest.Replace -> FocusTarget.REPLACE_TOOL

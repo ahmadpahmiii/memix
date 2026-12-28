@@ -4,6 +4,7 @@ import app.memix.core.domain.media.ImportMediaUseCase
 import app.memix.core.domain.project.MediaPlace
 import app.memix.core.domain.project.ReplaceFit
 import app.memix.core.domain.project.addOverlay
+import app.memix.core.domain.project.addReaction
 import app.memix.core.domain.project.insertMedia
 import app.memix.core.domain.project.mainClip
 import app.memix.core.domain.project.replaceClipMedia
@@ -29,6 +30,7 @@ import kotlinx.coroutines.CoroutineScope
  *   takes nothing.
  * - **Background:** the first picture becomes the canvas background, one "Background" step.
  * - **Overlay:** the pick becomes an overlay at the playhead of the tool's tap, one "Add overlay" step.
+ * - **Reaction:** the pick answers the main clip at that playhead, each in its half of the canvas, one "Add reaction" step (L-36).
  *
  * What landed is shown once the import sheet is done ([Editor.showLanding]); when the pick is over, whatever the
  * outcome, [Editor.onPickEnded] runs. Lives in the editor's [scope]; main thread only.
@@ -55,7 +57,7 @@ internal class EditorMediaImport(
         /** The pick that [request] started is over, whatever happened. */
         fun onPickEnded(request: MediaPickRequest)
 
-        /** A pick for an overlay put one in the project. */
+        /** A pick for an overlay or a reaction put one in the project. */
         fun overlayLanded()
     }
 
@@ -88,6 +90,7 @@ internal class EditorMediaImport(
                 is MediaPickRequest.Replace -> replaceClip(project, request.itemId, added.first())
                 MediaPickRequest.Background -> setBackground(added.first())
                 is MediaPickRequest.Overlay -> addOverlay(request.atUs, added.first())
+                is MediaPickRequest.Reaction -> addReaction(request.atUs, added.first())
             }
         }
 
@@ -136,6 +139,15 @@ internal class EditorMediaImport(
         return LandingResult.Landed
     }
 
+    private fun addReaction(atUs: Long, media: MediaRef): LandingResult {
+        val clipId = Uuid.random().toString()
+        val kind = if (media.kind == MediaKind.VIDEO) "video" else "photo"
+        if (!editor.commit(VideoEdit.ADD_REACTION, value = kind) { it.addReaction(media, atUs, clipId, newId = { Uuid.random().toString() }) }) return LandingResult.Declined
+        landed = MediaLanding.Overlay(clipId, isReaction = true)
+        editor.overlayLanded()
+        return LandingResult.Landed
+    }
+
     // The picker only offers images; a file that isn't one is declined. The Canvas panel is still open under the pick.
     private fun setBackground(media: MediaRef): LandingResult {
         if (media.kind != MediaKind.IMAGE) return LandingResult.Declined
@@ -159,6 +171,6 @@ internal sealed interface MediaLanding {
     /** The canvas background is a picture now (P2-12). */
     data object Background : MediaLanding
 
-    /** A new overlay [itemId] (P4-01b). */
-    data class Overlay(val itemId: String) : MediaLanding
+    /** A new overlay [itemId] (P4-01b); [isReaction]: it answers the video, so its Layout panel opens (L-36). */
+    data class Overlay(val itemId: String, val isReaction: Boolean = false) : MediaLanding
 }

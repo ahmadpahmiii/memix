@@ -706,4 +706,21 @@
     <string name="explain_spot_lost">It went out of sight, so the following stops there.</string>
     <string name="fx_name_zoom_pulse">Zoom in and out</string>
     <string name="fx_desc_zoom_pulse">Zooms in and out, over and over, fast.</string>
+
+    <!-- L-36: react and remake -->
+    <string name="tool_react">React</string>
+    <string name="tool_react_click">add a reaction or your own version next to the video</string>
+    <string name="tool_layout">Layout</string>
+    <string name="tool_layout_click">choose where this sits next to the video</string>
+    <string name="react_top">On top</string>
+    <string name="react_bottom">Below</string>
+    <string name="react_left">Left</string>
+    <string name="react_right">Right</string>
+    <string name="react_corner">Corner</string>
+    <string name="react_circle">Circle</string>
+    <string name="react_whole">Show whole pictures</string>
+    <string name="react_hint">Pick a place, or drag it anywhere on the video.</string>
+    <string name="edit_add_reaction">Add reaction</string>
+    <string name="edit_react_layout">Change layout</string>
+    <string name="explain_react_keyed">Clear this layer's keyframes first to use a layout.</string>
 </resources>

@@ -703,4 +703,21 @@
     <string name="explain_spot_lost">वह तस्वीर से बाहर चला गया, इसलिए साथ चलना वहीं रुक जाता है।</string>
     <string name="fx_name_zoom_pulse">ज़ूम अंदर-बाहर</string>
     <string name="fx_desc_zoom_pulse">बार-बार तेज़ी से अंदर और बाहर ज़ूम करता है।</string>
+
+    <!-- L-36: react and remake -->
+    <string name="tool_react">रिएक्ट</string>
+    <string name="tool_react_click">वीडियो के साथ अपना रिएक्शन या अपना वर्शन जोड़ें</string>
+    <string name="tool_layout">लेआउट</string>
+    <string name="tool_layout_click">चुनें कि यह वीडियो के साथ कहाँ रहे</string>
+    <string name="react_top">ऊपर</string>
+    <string name="react_bottom">नीचे</string>
+    <string name="react_left">बाएँ</string>
+    <string name="react_right">दाएँ</string>
+    <string name="react_corner">कोने में</string>
+    <string name="react_circle">गोल</string>
+    <string name="react_whole">पूरी तस्वीर दिखाएँ</string>
+    <string name="react_hint">जगह चुनें, या इसे वीडियो पर कहीं भी खींचें।</string>
+    <string name="edit_add_reaction">रिएक्शन जोड़ें</string>
+    <string name="edit_react_layout">लेआउट बदलें</string>
+    <string name="explain_react_keyed">लेआउट के लिए पहले इस लेयर के कीफ़्रेम हटाएं।</string>
 </resources>

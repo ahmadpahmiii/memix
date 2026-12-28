@@ -301,6 +301,8 @@ import memix.feature.video_editor.generated.resources.edit_move
 import memix.feature.video_editor.generated.resources.edit_move_text
 import memix.feature.video_editor.generated.resources.edit_mute_original
 import memix.feature.video_editor.generated.resources.edit_overlay_order
+import memix.feature.video_editor.generated.resources.edit_add_reaction
+import memix.feature.video_editor.generated.resources.edit_react_layout
 import memix.feature.video_editor.generated.resources.edit_position_sticker
 import memix.feature.video_editor.generated.resources.edit_quick_caption
 import memix.feature.video_editor.generated.resources.edit_remove_bg_video
@@ -362,6 +364,7 @@ import memix.feature.video_editor.generated.resources.explain_export_no_shape
 import memix.feature.video_editor.generated.resources.explain_export_no_space
 import memix.feature.video_editor.generated.resources.explain_export_shape
 import memix.feature.video_editor.generated.resources.explain_fit_keyed
+import memix.feature.video_editor.generated.resources.explain_react_keyed
 import memix.feature.video_editor.generated.resources.explain_freeze_failed
 import memix.feature.video_editor.generated.resources.explain_freeze_outside
 import memix.feature.video_editor.generated.resources.explain_keyframe_max
@@ -1526,6 +1529,8 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.TRANSFORM_OVERLAY, VideoEdit.POSITION_OVERLAY -> UiRes.string.edit_transform_layer
         VideoEdit.OVERLAY_OPACITY -> UiRes.string.edit_layer_opacity
         VideoEdit.OVERLAY_ORDER -> Res.string.edit_overlay_order
+        VideoEdit.ADD_REACTION -> Res.string.edit_add_reaction
+        VideoEdit.REACT_LAYOUT -> Res.string.edit_react_layout
         VideoEdit.ADD_STICKER -> Res.string.edit_add_sticker
         VideoEdit.REPLACE_STICKER -> Res.string.edit_replace_sticker
         VideoEdit.POSITION_STICKER -> Res.string.edit_position_sticker
@@ -1633,6 +1638,7 @@ private fun explanationResource(explanation: Explanation): StringResource =
         Explanation.CLIP_EDGE -> Res.string.explain_clip_edge
         Explanation.CLIP_FIT_SAME -> Res.string.explain_clip_fit_same
         Explanation.CLIP_FIT_KEYED -> Res.string.explain_fit_keyed
+        Explanation.REACT_KEYED -> Res.string.explain_react_keyed
         Explanation.CROP_FRAME_FAILED -> Res.string.explain_crop_frame_failed
         Explanation.EFFECT_MAX -> Res.string.explain_effect_max
         Explanation.ZOOM_SKIPPED -> Res.string.explain_zoom_skipped

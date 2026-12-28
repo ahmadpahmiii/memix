@@ -703,4 +703,21 @@
     <string name="explain_spot_lost">Objeknya hilang dari gambar, jadi berhenti mengikuti di situ.</string>
     <string name="fx_name_zoom_pulse">Zoom maju mundur</string>
     <string name="fx_desc_zoom_pulse">Zoom maju mundur berulang-ulang dengan cepat.</string>
+
+    <!-- L-36: react and remake -->
+    <string name="tool_react">Reaksi</string>
+    <string name="tool_react_click">tambah reaksi atau versimu sendiri di samping video</string>
+    <string name="tool_layout">Tata letak</string>
+    <string name="tool_layout_click">pilih posisi ini di samping video</string>
+    <string name="react_top">Di atas</string>
+    <string name="react_bottom">Di bawah</string>
+    <string name="react_left">Kiri</string>
+    <string name="react_right">Kanan</string>
+    <string name="react_corner">Pojok</string>
+    <string name="react_circle">Lingkaran</string>
+    <string name="react_whole">Tampilkan gambar utuh</string>
+    <string name="react_hint">Pilih posisi, atau geser ke mana saja di video.</string>
+    <string name="edit_add_reaction">Tambah reaksi</string>
+    <string name="edit_react_layout">Ubah tata letak</string>
+    <string name="explain_react_keyed">Hapus keyframe lapisan ini dulu untuk memakai tata letak.</string>
 </resources>

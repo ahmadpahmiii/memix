@@ -703,4 +703,21 @@
     <string name="explain_spot_lost">Salió de la imagen, así que deja de seguirlo ahí.</string>
     <string name="fx_name_zoom_pulse">Acercar y alejar</string>
     <string name="fx_desc_zoom_pulse">Acerca y aleja una y otra vez, rápido.</string>
+
+    <!-- L-36: react and remake -->
+    <string name="tool_react">Reaccionar</string>
+    <string name="tool_react_click">agregar una reacción o tu propia versión junto al video</string>
+    <string name="tool_layout">Diseño</string>
+    <string name="tool_layout_click">elegir dónde va junto al video</string>
+    <string name="react_top">Arriba</string>
+    <string name="react_bottom">Abajo</string>
+    <string name="react_left">Izquierda</string>
+    <string name="react_right">Derecha</string>
+    <string name="react_corner">Esquina</string>
+    <string name="react_circle">Círculo</string>
+    <string name="react_whole">Mostrar imágenes completas</string>
+    <string name="react_hint">Elige un lugar o arrástralo a donde quieras en el video.</string>
+    <string name="edit_add_reaction">Agregar reacción</string>
+    <string name="edit_react_layout">Cambiar diseño</string>
+    <string name="explain_react_keyed">Borra los fotogramas clave de esta capa para usar un diseño.</string>
 </resources>

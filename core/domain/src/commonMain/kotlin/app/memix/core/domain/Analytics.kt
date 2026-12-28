@@ -435,6 +435,9 @@ enum class EditorTool(val eventValue: String?) {
     SOUND_ZOOM("sound_zoom"),
     /** L-31: a meme moment landed; `value` is its id (a fixed catalog id). Its parts log nothing of their own. */
     MOMENT("moment"),
+    /** L-36: a reaction landed next to the video (`value` = `video` or `photo`), and a layout was picked for it or for any overlay (`value` = the layout's id). */
+    ADD_REACTION("add_reaction"),
+    REACT_LAYOUT("react_layout"),
     /**
      * L-30: a Motion effect was given a spot, or the whole picture back, and a sticker or caption was made to follow one. `value` says where the square was: `face` (as Memix
      * proposed it), `square` (put there by hand) or, for an effect, `whole`.

@@ -703,4 +703,21 @@
     <string name="explain_spot_lost">Saiu da imagem, então para de seguir ali.</string>
     <string name="fx_name_zoom_pulse">Zoom vai e volta</string>
     <string name="fx_desc_zoom_pulse">Aproxima e afasta várias vezes, rápido.</string>
+
+    <!-- L-36: react and remake -->
+    <string name="tool_react">Reagir</string>
+    <string name="tool_react_click">adicionar uma reação ou sua própria versão ao lado do vídeo</string>
+    <string name="tool_layout">Layout</string>
+    <string name="tool_layout_click">escolher onde isto fica ao lado do vídeo</string>
+    <string name="react_top">Em cima</string>
+    <string name="react_bottom">Embaixo</string>
+    <string name="react_left">Esquerda</string>
+    <string name="react_right">Direita</string>
+    <string name="react_corner">Canto</string>
+    <string name="react_circle">Círculo</string>
+    <string name="react_whole">Mostrar imagens inteiras</string>
+    <string name="react_hint">Escolha um lugar ou arraste para qualquer ponto do vídeo.</string>
+    <string name="edit_add_reaction">Adicionar reação</string>
+    <string name="edit_react_layout">Mudar layout</string>
+    <string name="explain_react_keyed">Limpe os quadros-chave desta camada para usar um layout.</string>
 </resources>

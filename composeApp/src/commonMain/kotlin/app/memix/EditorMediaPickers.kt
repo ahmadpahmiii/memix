@@ -42,7 +42,7 @@ internal fun EditorMediaPickers(request: MediaPickRequest?, onIntent: (VideoEdit
             is MediaPickRequest.Add -> addPicker
             is MediaPickRequest.Replace -> replacePicker
             MediaPickRequest.Background -> backgroundPicker
-            is MediaPickRequest.Overlay -> replacePicker
+            is MediaPickRequest.Overlay, is MediaPickRequest.Reaction -> replacePicker
         }
         if (picker.launch()) {
             currentOnIntent(VideoEditorIntent.PickerOpened)
@@ -60,6 +60,7 @@ private val MediaPickRequestSaver = Saver<MediaPickRequest?, List<Any>>(
             null -> emptyList()
             MediaPickRequest.Background -> listOf(KIND_BACKGROUND)
             is MediaPickRequest.Overlay -> listOf(KIND_OVERLAY, request.atUs)
+            is MediaPickRequest.Reaction -> listOf(KIND_REACTION, request.atUs)
             is MediaPickRequest.Replace -> listOf(KIND_REPLACE, request.itemId)
             is MediaPickRequest.Add -> when (val place = request.place) {
                 is MediaPlace.AfterClipAt -> listOf(KIND_AFTER_CLIP, place.atUs)
@@ -74,6 +75,7 @@ private val MediaPickRequestSaver = Saver<MediaPickRequest?, List<Any>>(
             KIND_END -> MediaPickRequest.Add(MediaPlace.End)
             KIND_BACKGROUND -> MediaPickRequest.Background
             KIND_OVERLAY -> MediaPickRequest.Overlay(saved[1] as Long)
+            KIND_REACTION -> MediaPickRequest.Reaction(saved[1] as Long)
             else -> null
         }
     },
@@ -84,3 +86,4 @@ private const val KIND_AFTER_CLIP = "after"
 private const val KIND_END = "end"
 private const val KIND_BACKGROUND = "background"
 private const val KIND_OVERLAY = "overlay"
+private const val KIND_REACTION = "reaction"
