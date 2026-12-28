@@ -87,6 +87,8 @@ def starter_items():
     manifest = json.loads((ROOT / "content/starter-sounds/manifest.json").read_text(encoding="utf-8"))
     items = []
     for s in manifest["sounds"]:
+        if not s.get("inCatalog", True):
+            continue
         path = ROOT / "content/starter-sounds" / s["file"]
         if hashlib.sha256(path.read_bytes()).hexdigest() != s["sha256Output"]:
             sys.exit(f"{path.name} does not match sha256Output in manifest.json; refusing to upload a stale file.")

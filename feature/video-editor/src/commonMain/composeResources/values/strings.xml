@@ -744,4 +744,22 @@
     <string name="mouth_muzzle">Muzzle</string>
     <string name="mouth_beak">Beak</string>
     <string name="explain_talk_quiet">That sound is too quiet to move the mouth. Try another one.</string>
+
+    <!-- L-39: chat story -->
+    <string name="tool_chat">Chat</string>
+    <string name="tool_chat_click">type a chat that pops up message by message</string>
+    <string name="edit_chat">Chat story</string>
+    <string name="chat_title">Chat story</string>
+    <string name="chat_hint">One field is one message. Enter starts the next one, or paste a whole chat.</string>
+    <string name="chat_theirs">They say</string>
+    <string name="chat_mine">You say</string>
+    <string name="chat_add">Add a message</string>
+    <string name="chat_swap">Move message %1$d to the other side</string>
+    <string name="chat_pops">Pop sound with every message</string>
+    <string name="chat_make">Add chat</string>
+    <string name="chat_update">Update chat</string>
+    <string name="a11y_chat_message">Message %1$d, %2$s</string>
+    <string name="a11y_chat_added">Chat with %1$d messages added at %2$s</string>
+    <string name="explain_chat_hurried">The video is short, so the messages go by fast.</string>
+    <string name="explain_chat_no_room">The video is too short for this chat. Add a longer clip or fewer messages.</string>
 </resources>

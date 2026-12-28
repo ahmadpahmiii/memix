@@ -437,6 +437,8 @@ enum class EditorTool(val eventValue: String?) {
     MOMENT("moment"),
     /** L-38: a mouth says a sound; the value is `voice`, `sound`, `video` or `none`. */
     TALK("talk"),
+    /** L-39: a chat story landed or was made again; `value` is how many messages it has, never their words. */
+    CHAT("chat"),
     /** L-37: the last two seconds play again. */
     REPLAY("replay"),
     /** L-36: a reaction landed next to the video (`value` = `video` or `photo`), and a layout was picked for it or for any overlay (`value` = the layout's id). */
@@ -631,6 +633,9 @@ enum class ProjectSource(val eventValue: String) {
 
     /** A picture the user chose on the picture search's page (L-35). Never its address. */
     WEB("web"),
+
+    /** A chat story without a video under it (L-39). */
+    CHAT("chat"),
 }
 
 private val ProjectType.eventValue: String

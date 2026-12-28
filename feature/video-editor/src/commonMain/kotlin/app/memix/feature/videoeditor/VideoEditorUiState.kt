@@ -183,6 +183,8 @@ data class VideoEditorUiState(
     val effectsSheet: EffectsSheetUi? = null,
     /** The Moments sheet (L-31), or null when it is closed. */
     val momentsSheet: MomentsSheetUi? = null,
+    /** The Chat story sheet (L-39), or null when it is closed. */
+    val chatSheet: ChatSheetUi? = null,
     /** The Intensity panel of the selected effect item (P4-06), or null when it is closed. */
     val effectPanel: EffectPanelUi? = null,
     /** The Pick a spot panel and its square (L-30), or null when it is closed. */
@@ -670,6 +672,7 @@ enum class FocusTarget {
     MOMENTS_TOOL,
     REACT_TOOL,
     TALK_TOOL,
+    CHAT_TOOL,
     LAYOUT_TOOL,
     SPOT_TOOL,
     SELECTED_STICKER,
@@ -833,6 +836,10 @@ enum class Explanation {
     /** The sound a mouth should say is silence, or can't be read (L-38). */
     TALK_QUIET,
 
+    /** A chat story in a video too short to read it in, and in one too short for it at all (L-39). */
+    CHAT_HURRIED,
+    CHAT_NO_ROOM,
+
     /** Pick a spot (L-30): a photo or a freeze frame has nothing to follow, the square is on something plain, and what was followed went out of sight. */
     SPOT_STILL,
     SPOT_PLAIN,
@@ -935,6 +942,9 @@ sealed interface ToastMessage {
 
     /** Spoken only, after meme moment [momentId] landed at [atUs] (L-31). */
     data class MomentAdded(val momentId: String, val atUs: Long) : ToastMessage
+
+    /** Spoken only: a chat story of [count] messages landed at [atUs] (L-39). */
+    data class ChatAdded(val count: Int, val atUs: Long) : ToastMessage
 
     /** Spoken only (L-30): the square moved to a face Memix found, and a sticker or caption follows its spot now. */
     data object SpotOnFace : ToastMessage
@@ -1427,6 +1437,17 @@ sealed interface VideoEditorIntent {
 
     /** Make it talk (L-38): the main bar's tool, then its panel: a mouth, what it says (a recording, a meme sound, a sound of the timeline). */
     data object TalkTool : VideoEditorIntent
+
+    /** The Chat tool (L-39), and Create → Chat story once its new draft is on screen. */
+    data object ChatTool : VideoEditorIntent
+    data object CloseChatSheet : VideoEditorIntent
+
+    /** The words of message [id] as they are now; more than one line is that many messages (Enter, or a pasted chat). */
+    data class ChatTyped(val id: Long, val lines: List<String>) : VideoEditorIntent
+    data object ChatMessageAdded : VideoEditorIntent
+    data class ChatSideSwapped(val id: Long) : VideoEditorIntent
+    data class ChatPopsChanged(val on: Boolean) : VideoEditorIntent
+    data object MakeChat : VideoEditorIntent
     data class TalkMouthPicked(val mouthId: String) : VideoEditorIntent
     data object TalkRecord : VideoEditorIntent
     data object TalkSounds : VideoEditorIntent

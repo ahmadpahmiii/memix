@@ -13,5 +13,6 @@
     <string name="create_photo_body">Pilih foto dari galeri</string>
     <string name="create_photo_body_shared">Tambah teks dan stiker ke fotomu</string>
     <string name="create_template">Mulai dari template</string>
+    <string name="create_chat">Buat cerita chat</string>
     <string name="create_blank">Mulai dengan kanvas kosong</string>
 </resources>

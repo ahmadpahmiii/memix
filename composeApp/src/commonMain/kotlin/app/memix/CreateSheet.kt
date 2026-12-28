@@ -29,6 +29,7 @@ import app.memix.core.designsystem.focusRing
 import app.memix.core.designsystem.pressedColor
 import memix.composeapp.generated.resources.Res
 import memix.composeapp.generated.resources.create_blank
+import memix.composeapp.generated.resources.create_chat
 import memix.composeapp.generated.resources.create_photo_body
 import memix.composeapp.generated.resources.create_photo_body_shared
 import memix.composeapp.generated.resources.create_photo_title
@@ -52,6 +53,7 @@ internal fun CreateSheet(
     onVideoMeme: () -> Unit,
     onPhotoMeme: () -> Unit,
     onBlankCanvas: () -> Unit,
+    onChatStory: () -> Unit,
     onTemplates: () -> Unit,
 ) {
     Sheet(visible, onDismiss, stringResource(Res.string.create_title), heroTitle = true, drawScrim = false) {
@@ -62,6 +64,7 @@ internal fun CreateSheet(
         if (hasSharedPhoto) return@Sheet
         // Under Photo meme because it opens the photo editor; the `create` icon, so it doesn't repeat Photo meme's (spec P2-03 → The Blank start).
         if (BLANK_ROW_VISIBLE) TemplateRow(stringResource(Res.string.create_blank), MemixIcons.Create, onBlankCanvas)
+        TemplateRow(stringResource(Res.string.create_chat), MemixIcons.Bubble, onChatStory)
         TemplateRow(stringResource(Res.string.create_template), MemixIcons.Templates, onTemplates)
     }
 }

@@ -740,4 +740,22 @@
     <string name="mouth_muzzle">Hocico</string>
     <string name="mouth_beak">Pico</string>
     <string name="explain_talk_quiet">Ese sonido es demasiado bajo para mover la boca. Prueba con otro.</string>
+
+    <!-- L-39: chat story -->
+    <string name="tool_chat">Conversación</string>
+    <string name="tool_chat_click">escribir un chat que aparece mensaje a mensaje</string>
+    <string name="edit_chat">Historia en chat</string>
+    <string name="chat_title">Historia en chat</string>
+    <string name="chat_hint">Cada campo es un mensaje. Pulsa Intro para el siguiente o pega un chat entero.</string>
+    <string name="chat_theirs">Dice la otra persona</string>
+    <string name="chat_mine">Dices tú</string>
+    <string name="chat_add">Añadir un mensaje</string>
+    <string name="chat_swap">Mover el mensaje %1$d al otro lado</string>
+    <string name="chat_pops">Sonido plop en cada mensaje</string>
+    <string name="chat_make">Añadir chat</string>
+    <string name="chat_update">Actualizar chat</string>
+    <string name="a11y_chat_message">Mensaje %1$d, %2$s</string>
+    <string name="a11y_chat_added">Chat con %1$d mensajes añadido en %2$s</string>
+    <string name="explain_chat_hurried">El vídeo es corto, así que los mensajes pasan rápido.</string>
+    <string name="explain_chat_no_room">El vídeo es demasiado corto para este chat. Añade un clip más largo o usa menos mensajes.</string>
 </resources>

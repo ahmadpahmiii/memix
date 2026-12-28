@@ -62,7 +62,7 @@ internal class BundledTemplates(
     private val logger: Logger,
     private val ioDispatcher: CoroutineDispatcher,
 ) : ReadyTemplates {
-    private class Loaded(val templates: List<Template>, val categories: List<TemplateCategory>, val cast: List<MediaRef>)
+    private class Loaded(val templates: List<Template>, val categories: List<TemplateCategory>, val cast: List<MediaRef>, val chatBackdrop: MediaRef?)
 
     private val mutex = Mutex()
     private var loaded: Loaded? = null
@@ -73,6 +73,8 @@ internal class BundledTemplates(
 
     override suspend fun cast(): List<MediaRef> = load().cast
 
+    override suspend fun chatBackdrop(): MediaRef? = load().chatBackdrop
+
     private suspend fun load(): Loaded = mutex.withLock {
         loaded ?: withContext(ioDispatcher) {
             try {
@@ -82,7 +84,7 @@ internal class BundledTemplates(
             } catch (e: Exception) {
                 // Damaged or missing files, or a full phone: the tab then shows the catalog's templates only, and the next visit tries again.
                 logger.error(TAG, "The ready templates can't be read", e)
-                Loaded(emptyList(), emptyList(), emptyList())
+                Loaded(emptyList(), emptyList(), emptyList(), chatBackdrop = null)
             }
         }
     }
@@ -94,7 +96,7 @@ internal class BundledTemplates(
         }
         val picture = { file: String -> MediaRef(MediaOrigin.CatalogItem("$ORIGIN$file"), MediaKind.IMAGE, pathOf(file), pixelSize = manifest.sizes[file]?.let { PixelSize(it.width, it.height) }) }
         val categories = manifest.categories.mapIndexed { index, category -> TemplateCategory(category.id, LocalizedText(category.name), sort = index) }
-        return Loaded(manifest.photos.map { photo(it, picture) } + manifest.videos.map { video(it, picture) }, categories, manifest.cast.map(picture))
+        return Loaded(manifest.photos.map { photo(it, picture) } + manifest.videos.map { video(it, picture) }, categories, manifest.cast.map(picture), picture(manifest.chat))
     }
 
     private fun photo(entry: PhotoEntry, picture: (String) -> MediaRef): Template {
@@ -194,6 +196,7 @@ internal class BundledTemplates(
         val photos: List<PhotoEntry>,
         val videos: List<VideoEntry>,
         val cast: List<String>,
+        val chat: String,
         val sizes: Map<String, Size>,
     )
 

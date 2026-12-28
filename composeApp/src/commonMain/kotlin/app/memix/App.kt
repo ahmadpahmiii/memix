@@ -23,6 +23,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,6 +52,8 @@ import app.memix.core.designsystem.component.NavDestination
 import app.memix.core.designsystem.component.FadingToast
 import app.memix.core.designsystem.component.Scrim
 import app.memix.core.designsystem.component.coveredByModal
+import app.memix.core.domain.Outcome
+import app.memix.core.domain.chat.StartChatStoryUseCase
 import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.ProjectType
 import app.memix.core.ui.scene.SceneCaptions
@@ -176,6 +179,7 @@ import app.memix.platform.services.SwipeBackLock
 import app.memix.platform.services.rememberMicrophoneAccess
 import app.memix.platform.services.rememberNotificationPermissionRequest
 import app.memix.platform.services.rememberOpenAppSettings
+import kotlinx.coroutines.launch
 import memix.composeapp.generated.resources.Res
 import memix.composeapp.generated.resources.nav_create
 import memix.composeapp.generated.resources.nav_drafts
@@ -286,6 +290,7 @@ fun App(
                         videoMemeImport = videoMemeImport,
                         photoMemeImport = photoMemeImport,
                         onOpenBlankCanvas = { navController.navigate(PhotoEditorRoute(Uuid.random().toString(), blank = true)) },
+                        onOpenChatStory = { projectId -> navController.navigate(VideoEditorRoute(projectId, asChat = true)) { launchSingleTop = true } },
                         onOpenCatalog = { navController.navigate(CatalogRoute) },
                         openTemplatesTab = debugTemplates == DEBUG_TEMPLATES_LIST,
                         onOpenTemplate = { templateId -> navController.navigate(TemplateRoute(templateId)) },
@@ -313,6 +318,7 @@ fun App(
                         route.madeFromPhoto,
                         route.startingSound,
                         route.fromTemplate,
+                        route.asChat,
                         closeFor = waitingShare,
                         onClose = { navController.popBackStack() },
                         onCouldntOpen = { editorCouldntOpenCount++ },
@@ -445,6 +451,7 @@ private fun MainShell(
     videoMemeImport: MemeImport,
     photoMemeImport: MemeImport,
     onOpenBlankCanvas: () -> Unit,
+    onOpenChatStory: (projectId: String) -> Unit,
     onOpenCatalog: () -> Unit,
     openTemplatesTab: Boolean,
     onOpenTemplate: (templateId: String) -> Unit,
@@ -484,6 +491,9 @@ private fun MainShell(
     val about = koinViewModel<AboutViewModel>()
     val aboutState = about.state.collectAsStateWithLifecycle()
     val aboutUp by remember { derivedStateOf { aboutState.value.visible } }
+    // Create → Chat story (L-39) makes its draft first; it takes a blink, and the editor slides in over the tabs.
+    val startChatStory = koinInject<StartChatStoryUseCase>()
+    val scope = rememberCoroutineScope()
     val freeUpSpace = rememberFreeUpSpaceLauncher()
     // My sounds' two pickers (P3-07): the document picker for an audio file, the photo picker for one video.
     val mySoundPickers = rememberMySoundPickers { source, origin -> sounds.onIntent(SoundsIntent.MySoundPicked(source, origin)) }
@@ -610,6 +620,15 @@ private fun MainShell(
             onBlankCanvas = {
                 onCreateSheetOpenChange(false)
                 onOpenBlankCanvas()
+            },
+            onChatStory = {
+                onCreateSheetOpenChange(false)
+                scope.launch {
+                    when (val started = startChatStory()) {
+                        is Outcome.Success -> onOpenChatStory(started.value)
+                        is Outcome.Failure -> onCouldntOpenTemplate()
+                    }
+                }
             },
             onTemplates = {
                 onCreateSheetOpenChange(false)
@@ -832,7 +851,7 @@ private fun ShareTemplateDestination(projectId: String, onClose: () -> Unit) {
  * and Replace (P1-16) plugged in.
  */
 @Composable
-private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, startingSound: StartingSound, fromTemplate: Boolean, closeFor: SharedMedia?, onClose: () -> Unit, onCouldntOpen: () -> Unit, onOpenExport: () -> Unit) {
+private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, startingSound: StartingSound, fromTemplate: Boolean, asChat: Boolean, closeFor: SharedMedia?, onClose: () -> Unit, onCouldntOpen: () -> Unit, onOpenExport: () -> Unit) {
     val viewModel = koinViewModel<VideoEditorViewModel> { parametersOf(projectId) }
     // The engine's caption renderer, which its stand-in draws with (P1-10).
     val captionMeasurer = koinInject<CaptionMeasurer>()
@@ -868,6 +887,7 @@ private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, st
     CloseForShare(closeFor) { viewModel.onIntent(VideoEditorIntent.Close) }
     if (madeFromPhoto) AfterEditorArrival(state.stage != StageContent.OPENING) { viewModel.onIntent(VideoEditorIntent.ArrivedFromPhoto) }
     if (fromTemplate) AfterEditorArrival(state.stage != StageContent.OPENING) { viewModel.onIntent(VideoEditorIntent.ArrivedFromTemplate) }
+    if (asChat) AfterEditorArrival(state.stage != StageContent.OPENING) { viewModel.onIntent(VideoEditorIntent.ChatTool) }
     // At most one of these three runs: a draft made from a photo and one made by a Use are different arrivals, and each is once per editor.
     when (startingSound) {
         StartingSound.NONE -> Unit

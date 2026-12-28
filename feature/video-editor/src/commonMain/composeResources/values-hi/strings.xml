@@ -740,4 +740,22 @@
     <string name="mouth_muzzle">थूथन</string>
     <string name="mouth_beak">चोंच</string>
     <string name="explain_talk_quiet">यह आवाज़ इतनी धीमी है कि मुंह नहीं हिलेगा। कोई और आज़माएँ।</string>
+
+    <!-- L-39: chat story -->
+    <string name="tool_chat">चैट</string>
+    <string name="tool_chat_click">ऐसी चैट लिखें जो एक-एक मैसेज करके दिखे</string>
+    <string name="edit_chat">चैट कहानी</string>
+    <string name="chat_title">चैट कहानी</string>
+    <string name="chat_hint">एक फ़ील्ड में एक मैसेज। अगले के लिए Enter दबाएँ, या पूरी चैट पेस्ट करें।</string>
+    <string name="chat_theirs">वे कहते हैं</string>
+    <string name="chat_mine">आप कहते हैं</string>
+    <string name="chat_add">मैसेज जोड़ें</string>
+    <string name="chat_swap">मैसेज %1$d को दूसरी तरफ़ ले जाएँ</string>
+    <string name="chat_pops">हर मैसेज के साथ पॉप की आवाज़</string>
+    <string name="chat_make">चैट जोड़ें</string>
+    <string name="chat_update">चैट बदलें</string>
+    <string name="a11y_chat_message">मैसेज %1$d, %2$s</string>
+    <string name="a11y_chat_added">%1$d मैसेज वाली चैट %2$s पर जोड़ी गई</string>
+    <string name="explain_chat_hurried">वीडियो छोटा है, इसलिए मैसेज जल्दी-जल्दी निकलते हैं।</string>
+    <string name="explain_chat_no_room">इस चैट के लिए वीडियो बहुत छोटा है। लंबी क्लिप जोड़ें या मैसेज कम करें।</string>
 </resources>

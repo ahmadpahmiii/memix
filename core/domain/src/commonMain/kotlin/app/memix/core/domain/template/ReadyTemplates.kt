@@ -45,6 +45,9 @@ interface ReadyTemplates {
 
     /** Our characters, for changing a picture without a photo of your own. */
     suspend fun cast(): List<MediaRef>
+
+    /** The picture behind a chat story that has no video (L-39). Null when the app's files can't be read. */
+    suspend fun chatBackdrop(): MediaRef?
 }
 
 /** This template's meme with its sample words in [languageCode]: what its card shows, and what opens in the editor. Null when it isn't a whole meme. */

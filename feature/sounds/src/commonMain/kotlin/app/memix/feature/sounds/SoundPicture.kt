@@ -19,6 +19,7 @@ import memix.feature.sounds.generated.resources.sound_boing
 import memix.feature.sounds.generated.resources.sound_cartoon_fall
 import memix.feature.sounds.generated.resources.sound_deep_boom
 import memix.feature.sounds.generated.resources.sound_drum_roll
+import memix.feature.sounds.generated.resources.sound_pop
 import memix.feature.sounds.generated.resources.sound_record_scratch
 import memix.feature.sounds.generated.resources.sound_sad_trombone
 import memix.feature.sounds.generated.resources.sound_sitcom_laugh
@@ -38,6 +39,7 @@ private val starterPictures = mapOf(
     "b03bbcfb-075a-56aa-b83b-4075feefd73e" to Res.drawable.sound_wrong_buzzer,
     "af141ed9-45db-5cd9-ac73-b0fbe738917d" to Res.drawable.sound_cartoon_fall,
     "220984ab-11b6-59d9-b6f6-b08e81161df1" to Res.drawable.sound_drum_roll,
+    "09f6fe7a-c6cb-5f1f-8104-c4f2f2804329" to Res.drawable.sound_pop,
 )
 
 /** The same drawings as choices for a sound the user shares (L-22). */

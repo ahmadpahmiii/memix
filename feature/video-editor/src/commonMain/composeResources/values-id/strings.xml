@@ -740,4 +740,22 @@
     <string name="mouth_muzzle">Moncong</string>
     <string name="mouth_beak">Paruh</string>
     <string name="explain_talk_quiet">Suara itu terlalu pelan untuk menggerakkan mulut. Coba yang lain.</string>
+
+    <!-- L-39: chat story -->
+    <string name="tool_chat">Obrolan</string>
+    <string name="tool_chat_click">ketik obrolan yang muncul satu per satu</string>
+    <string name="edit_chat">Cerita chat</string>
+    <string name="chat_title">Cerita chat</string>
+    <string name="chat_hint">Satu kolom untuk satu pesan. Enter untuk pesan berikutnya, atau tempel seluruh obrolan.</string>
+    <string name="chat_theirs">Kata mereka</string>
+    <string name="chat_mine">Kata kamu</string>
+    <string name="chat_add">Tambah pesan</string>
+    <string name="chat_swap">Pindahkan pesan %1$d ke sisi lain</string>
+    <string name="chat_pops">Suara plop di setiap pesan</string>
+    <string name="chat_make">Tambahkan chat</string>
+    <string name="chat_update">Perbarui chat</string>
+    <string name="a11y_chat_message">Pesan %1$d, %2$s</string>
+    <string name="a11y_chat_added">Chat berisi %1$d pesan ditambahkan di %2$s</string>
+    <string name="explain_chat_hurried">Videonya pendek, jadi pesannya lewat dengan cepat.</string>
+    <string name="explain_chat_no_room">Videonya terlalu pendek untuk chat ini. Tambahkan klip yang lebih panjang atau kurangi pesannya.</string>
 </resources>
