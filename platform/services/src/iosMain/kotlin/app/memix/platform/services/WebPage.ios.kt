@@ -25,6 +25,7 @@ import platform.WebKit.WKNavigation
 import platform.WebKit.WKNavigationAction
 import platform.WebKit.WKNavigationActionPolicy
 import platform.WebKit.WKNavigationDelegateProtocol
+import platform.WebKit.WKNavigationTypeBackForward
 import platform.WebKit.WKPermissionDecision
 import platform.WebKit.WKSecurityOrigin
 import platform.WebKit.WKUIDelegateProtocol
@@ -98,7 +99,8 @@ private class PageDelegate(private val rules: PictureSearchPage, private val onE
             // A frame inside the page may show what it likes, but not start another app.
             FRAME_SCHEMES.any { url.startsWith(it) }
         } else {
-            goTo(url, webView, newWindow = frame == null)
+            // A step back is corrected where it arrives: a corrected copy opened from here would be a new page, and Back would never get past it.
+            decidePolicyForNavigationAction.navigationType == WKNavigationTypeBackForward || goTo(url, webView, newWindow = frame == null)
         }
         decisionHandler(if (allowed) WKNavigationActionPolicy.WKNavigationActionPolicyAllow else WKNavigationActionPolicy.WKNavigationActionPolicyCancel)
     }
