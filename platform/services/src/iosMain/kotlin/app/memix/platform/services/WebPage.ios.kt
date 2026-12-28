@@ -91,6 +91,8 @@ private fun WKWebView.open(address: String) {
     NSURL.URLWithString(address)?.let { loadRequest(NSURLRequest.requestWithURL(it)) }
 }
 
+private val FRAME_SCHEMES = listOf("https:", "http:", "about:", "data:", "blob:")
+
 private class PageDelegate(private val rules: PictureSearchPage, private val onEvent: (WebPageEvent) -> Unit) : NSObject(), WKNavigationDelegateProtocol, WKUIDelegateProtocol {
     override fun webView(webView: WKWebView, decidePolicyForNavigationAction: WKNavigationAction, decisionHandler: (WKNavigationActionPolicy) -> Unit) {
         val url = decidePolicyForNavigationAction.request.URL?.absoluteString.orEmpty()
@@ -149,9 +151,5 @@ private class PageDelegate(private val rules: PictureSearchPage, private val onE
     // A tap that was sent elsewhere, or that came before the page was there, also ends here; nothing went wrong then.
     private fun failed(error: NSError) {
         if (error.domain == NSURLErrorDomain && error.code != NSURLErrorCancelled) onEvent(WebPageEvent.Failed)
-    }
-
-    private companion object {
-        val FRAME_SCHEMES = listOf("https:", "http:", "about:", "data:", "blob:")
     }
 }
