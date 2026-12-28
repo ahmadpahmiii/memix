@@ -92,8 +92,6 @@ data class TemplatesUiState(
     val scrollResets: Int = 0,
     /** How many templates the chip's first page holds, spoken once when a chip or side changes; null until it is known. */
     val resultCount: Int? = null,
-    /** No browser took the address of the picture search. */
-    val linkFailed: Boolean = false,
 ) {
     /** The grid shows what the search found, not a list of the catalog. */
     val searching: Boolean get() = query.trim().length >= MIN_SEARCH_LENGTH
@@ -104,9 +102,8 @@ sealed interface TemplatesIntent {
     data class SelectChip(val chip: TemplateChip) : TemplatesIntent
     data class QueryChanged(val query: String) : TemplatesIntent
 
-    /** "Find on Google": pictures for the words that are typed (L-28). */
+    /** The picture search, for the words that are typed (L-28, L-35). */
     data object FindOnline : TemplatesIntent
-    data object LinkFailed : TemplatesIntent
     /** [languageCode]: the language a ready template's sample words open in. */
     data class OpenTemplate(val id: String, val languageCode: String) : TemplatesIntent
 
@@ -126,8 +123,8 @@ sealed interface TemplatesEvent {
     /** A ready template became a new draft: its editor opens (L-25). */
     data class OpenEditor(val projectId: String, val type: ProjectType) : TemplatesEvent
 
-    /** Opens in the browser. */
-    data class OpenAddress(val url: String) : TemplatesEvent
+    /** The picture search opens for [words], never empty (L-35). */
+    data class Browse(val words: String) : TemplatesEvent
 
     /** The new draft couldn't be made or saved. */
     data object CouldntOpen : TemplatesEvent

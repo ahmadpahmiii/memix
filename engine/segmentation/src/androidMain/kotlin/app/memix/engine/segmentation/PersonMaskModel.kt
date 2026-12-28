@@ -8,21 +8,19 @@ import com.google.mediapipe.framework.image.ByteBufferExtractor
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.imagesegmenter.ImageSegmenter
-import java.io.IOException
-import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
  * The MediaPipe Image Segmenter in VIDEO mode with the selfie segmenter model (P4-13; Apache-2.0, 249,537 bytes, 256 x 256 float16, one "selfie" label). Video
  * mode carries a little state from frame to frame, so one instance cuts one clip, frames in time order; [close] frees the native graph. Not thread safe.
  *
- * The model file is a Java resource of this module ([MODEL_RESOURCE]) read into a direct buffer, so there is nothing to download.
+ * The model file is a Java resource of this module ([MODEL_RESOURCE]), so there is nothing to download.
  */
 internal class PersonMaskModel(context: Context) : AutoCloseable {
     private val segmenter: ImageSegmenter = ImageSegmenter.createFromOptions(
         context,
         ImageSegmenter.ImageSegmenterOptions.builder()
-            .setBaseOptions(BaseOptions.builder().setModelAssetBuffer(modelBuffer()).build())
+            .setBaseOptions(BaseOptions.builder().setModelAssetBuffer(bundledModel(MODEL_RESOURCE)).build())
             .setRunningMode(RunningMode.VIDEO)
             .setOutputConfidenceMasks(true)
             .setOutputCategoryMask(false)
@@ -66,12 +64,5 @@ internal class PersonMaskModel(context: Context) : AutoCloseable {
         const val MODEL_RESOURCE = "memix/selfie_segmenter.tflite"
         const val MAX_LEVEL = 255
         const val ROUND = 0.5f
-
-        // Direct, as MediaPipe requires; read once per model instance (250 KB).
-        fun modelBuffer(): ByteBuffer {
-            val stream = PersonMaskModel::class.java.classLoader?.getResourceAsStream(MODEL_RESOURCE) ?: throw IOException("model resource $MODEL_RESOURCE is missing")
-            val bytes = stream.use { it.readBytes() }
-            return ByteBuffer.allocateDirect(bytes.size).put(bytes).also { it.rewind() }
-        }
     }
 }

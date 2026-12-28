@@ -671,4 +671,36 @@
     <string name="export_advice_grain">El grano y el ruido se ven borrosos en Instagram y TikTok. Baja el efecto para que se vea más nítido.</string>
     <string name="export_advice_small">Un clip es pequeño y puede verse borroso. Usa el archivo original si lo tienes.</string>
     <string name="export_advice_fps">Instagram y TikTok suelen verse más nítidos a 30 fps.</string>
+    <string name="tool_moments">Momentos</string>
+    <string name="tool_moments_click">Agregar un chiste completo en el cabezal</string>
+    <string name="moments_title">Momentos de meme</string>
+    <string name="moments_hint">Un toque agrega el efecto, el sonido y el sticker. Deshacer lo quita todo.</string>
+    <string name="moment_boom">Bum</string>
+    <string name="moment_wait_what">Espera, ¿qué?</string>
+    <string name="moment_so_sad">Qué triste</string>
+    <string name="moment_too_cool">Demasiado cool</string>
+    <string name="moment_awkward">Qué incómodo</string>
+    <string name="moment_wrong">Incorrecto</string>
+    <string name="moment_fail">Qué fracaso</string>
+    <string name="moment_funny">Qué risa</string>
+    <string name="edit_moment">Agregar momento de meme</string>
+    <string name="explain_moment_partly">Agregado, pero faltan partes: aquí ya pasan demasiadas cosas.</string>
+
+    <!-- L-30: pick a spot, follow, zoom in and out -->
+    <string name="tool_spot">Elegir punto</string>
+    <string name="tool_spot_click">elegir dónde ocurre el efecto</string>
+    <string name="tool_follow">Seguir</string>
+    <string name="tool_follow_click">moverse con una cara o un objeto</string>
+    <string name="spot_hint">Toca o arrastra el cuadro hasta una cara o un objeto. El efecto ocurre ahí.</string>
+    <string name="spot_hint_follow">Pon el cuadro sobre una cara o un objeto. Esto se moverá con él.</string>
+    <string name="spot_face_found">Memix encontró una cara. Arrastra el cuadro si quieres otro lugar.</string>
+    <string name="spot_next_face">Siguiente cara</string>
+    <string name="spot_whole">Toda la imagen</string>
+    <string name="spot_following">Siguiéndolo por el video</string>
+    <string name="a11y_spot_followed">Ahora se mueve con él</string>
+    <string name="explain_spot_still">Nada se mueve en una imagen fija. Seguir funciona con videos.</string>
+    <string name="explain_spot_plain">Ahí no hay nada que seguir. Pon el cuadro sobre una cara o un objeto.</string>
+    <string name="explain_spot_lost">Salió de la imagen, así que deja de seguirlo ahí.</string>
+    <string name="fx_name_zoom_pulse">Acercar y alejar</string>
+    <string name="fx_desc_zoom_pulse">Acerca y aleja una y otra vez, rápido.</string>
 </resources>

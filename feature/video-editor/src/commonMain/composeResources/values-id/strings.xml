@@ -671,4 +671,36 @@
     <string name="export_advice_grain">Efek bintik dan noise jadi buram di Instagram dan TikTok. Kurangi efeknya agar lebih tajam.</string>
     <string name="export_advice_small">Ada klip yang kecil, jadi bisa terlihat buram. Pakai file aslinya kalau ada.</string>
     <string name="export_advice_fps">Instagram dan TikTok sering terlihat lebih tajam di 30 fps.</string>
+    <string name="tool_moments">Momen</string>
+    <string name="tool_moments_click">Tambah lelucon utuh di playhead</string>
+    <string name="moments_title">Momen meme</string>
+    <string name="moments_hint">Sekali ketuk menambah efek, suara, dan stiker. Urungkan menghapus semuanya.</string>
+    <string name="moment_boom">Duar</string>
+    <string name="moment_wait_what">Hah, apa?</string>
+    <string name="moment_so_sad">Sedih banget</string>
+    <string name="moment_too_cool">Keren banget</string>
+    <string name="moment_awkward">Krik krik</string>
+    <string name="moment_wrong">Salah</string>
+    <string name="moment_fail">Gagal total</string>
+    <string name="moment_funny">Lucu banget</string>
+    <string name="edit_moment">Tambah momen meme</string>
+    <string name="explain_moment_partly">Ditambahkan, tapi sebagian dilewati: di sini sudah terlalu ramai.</string>
+
+    <!-- L-30: pick a spot, follow, zoom in and out -->
+    <string name="tool_spot">Pilih titik</string>
+    <string name="tool_spot_click">pilih tempat efek terjadi</string>
+    <string name="tool_follow">Ikuti</string>
+    <string name="tool_follow_click">bergerak mengikuti wajah atau benda</string>
+    <string name="spot_hint">Ketuk atau geser kotak ke wajah atau benda. Efeknya terjadi di situ.</string>
+    <string name="spot_hint_follow">Taruh kotak di wajah atau benda. Ini akan bergerak mengikutinya.</string>
+    <string name="spot_face_found">Memix menemukan wajah. Geser kotaknya kalau kamu mau tempat lain.</string>
+    <string name="spot_next_face">Wajah berikutnya</string>
+    <string name="spot_whole">Seluruh gambar</string>
+    <string name="spot_following">Mengikutinya sepanjang video</string>
+    <string name="a11y_spot_followed">Sekarang ikut bergerak</string>
+    <string name="explain_spot_still">Tidak ada yang bergerak di gambar diam. Ikuti hanya untuk video.</string>
+    <string name="explain_spot_plain">Tidak ada yang bisa diikuti di situ. Taruh kotak di wajah atau benda.</string>
+    <string name="explain_spot_lost">Objeknya hilang dari gambar, jadi berhenti mengikuti di situ.</string>
+    <string name="fx_name_zoom_pulse">Zoom maju mundur</string>
+    <string name="fx_desc_zoom_pulse">Zoom maju mundur berulang-ulang dengan cepat.</string>
 </resources>

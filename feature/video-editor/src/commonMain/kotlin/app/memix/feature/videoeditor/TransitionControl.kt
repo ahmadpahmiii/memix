@@ -21,12 +21,8 @@ import app.memix.core.model.project.Project
 import app.memix.core.model.project.TransitionCatalog
 import app.memix.core.ui.scene.SceneBitmap
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.decodeToImageBitmap
@@ -136,22 +132,7 @@ internal class TransitionControl(
         val fromUs = (cutUs - durationUs / 2 - TransitionCatalog.PLAY_LEAD_US).coerceAtLeast(0L)
         val toUs = (cutUs + durationUs / 2 + TransitionCatalog.PLAY_TRAIL_US).coerceAtMost(maxOf(lengthUs, cutUs))
         cutPlay?.cancel()
-        cutPlay = host.scope.launch {
-            // The preview builds the new composition first (spec P4-08 → States, "Preview catching up"); the cut plays on it.
-            // The rebuild starts a moment after the commit: wait for it to show (a replay has none), then for it to end.
-            val waiting = TimeSource.Monotonic.markNow()
-            while (isActive && !session.playback.value.isCatchingUp && waiting.elapsedNow() < REBUILD_START_LIMIT) delay(POLL)
-            while (isActive && session.playback.value.isCatchingUp && waiting.elapsedNow() < REBUILD_LIMIT) delay(POLL)
-            session.seekTo(fromUs)
-            session.play()
-            val started = TimeSource.Monotonic.markNow()
-            while (isActive && session.positionUs.value < toUs && started.elapsedNow() < PLAY_LIMIT) {
-                delay(POLL)
-                // Playback takes a moment to start; after that, not playing means the user stopped it.
-                if (started.elapsedNow() > GRACE && !session.playback.value.isPlaying) return@launch
-            }
-            session.pause()
-        }
+        cutPlay = host.scope.launch { session.playOnce(fromUs, toUs) }
     }
 
     // One frame of each clip at the cut, asked for once.
@@ -198,10 +179,5 @@ internal class TransitionControl(
         /** The tiles are 72 dp wide; a frame this big gives a sharp tile at 3x and is small enough to hold. */
         const val FRAME_LONG_SIDE_PX = 384
         const val FRAME_US = 33_333L
-        val PLAY_LIMIT = 6_000.milliseconds
-        val REBUILD_START_LIMIT = 400.milliseconds
-        val REBUILD_LIMIT = 3_000.milliseconds
-        val GRACE = 300.milliseconds
-        val POLL = 16.milliseconds
     }
 }

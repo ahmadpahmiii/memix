@@ -20,7 +20,7 @@ enum class EffectEnvelope {
 
 /**
  * One effect of the catalog: the id saved in every project, where the sheet lists it, its envelope, and what a new item starts with.
- * [isBuilt] is false for an effect no engine draws yet and the sheet doesn't list; all 30 are built since P4-06b, the flag stays for ids added later.
+ * [isBuilt] is false for an effect no engine draws yet and the sheet doesn't list; all are built since P4-06b, the flag stays for ids added later.
  */
 data class EffectDef(
     val id: String,
@@ -34,7 +34,7 @@ data class EffectDef(
 )
 
 /**
- * The 30 video effects (P4-06; spec docs/ux/specs/P4-06-video-effects.md → The list, design/tokens.json → effects). Never read through
+ * The 31 video effects (P4-06, "Zoom in and out" since L-30; spec docs/ux/specs/P4-06-video-effects.md → The list, design/tokens.json → effects). Never read through
  * MemixTheme. Ids are saved forever: never rename or reuse one. The numbers a look is made of live next to the code that draws it
  * (`EffectMath` and the shaders, which every build of one effect must match); the reference renders in docs/qa/references/P4-06-effects/ pin them.
  */
@@ -65,9 +65,10 @@ object EffectCatalog {
     private fun def(id: String, tab: EffectTab, envelope: EffectEnvelope, lengthMs: Long, intensity: Float, isBuilt: Boolean, refMs: Long = 0) =
         EffectDef(id, tab, envelope, lengthMs * 1_000, intensity, isBuilt, refMs * 1_000)
 
-    /** All 30, tab by tab in sheet order. */
+    /** All 31, tab by tab in sheet order. */
     val all: List<EffectDef> = listOf(
         def("zoom_punch", EffectTab.MOTION, EffectEnvelope.PUNCH, 600, 0.7f, true, refMs = 80),
+        def("zoom_pulse", EffectTab.MOTION, EffectEnvelope.STEADY, 1500, 0.7f, true, refMs = 500),
         def("slow_push", EffectTab.MOTION, EffectEnvelope.RAMP, 3000, 0.6f, true, refMs = 3000),
         def("shake", EffectTab.MOTION, EffectEnvelope.STEADY, 1000, 0.6f, true, refMs = 120),
         def("wobble", EffectTab.MOTION, EffectEnvelope.STEADY, 2000, 0.6f, true, refMs = 208),
@@ -106,6 +107,9 @@ object EffectCatalog {
 
     /** True when [id] is an effect this build draws: items of other ids are kept in the project and skipped. */
     fun isBuilt(id: String): Boolean = byId[id]?.isBuilt == true
+
+    /** True when effect [id] can happen at a picked spot ([EffectItem.spot]): the ones that move the camera. */
+    fun takesSpot(id: String): Boolean = byId[id]?.tab == EffectTab.MOTION
 
     /** The effects the sheet lists under [tab]: the built ones. */
     fun builtIn(tab: EffectTab): List<EffectDef> = all.filter { it.tab == tab && it.isBuilt }

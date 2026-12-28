@@ -58,12 +58,7 @@ class ImportStickerFileUseCase(
         if ((mediaFiles.sizeOf(path) ?: 0L) > StickerAnimationCatalog.MAX_FILE_BYTES) return refusedAfterCopy(path, format, StickerImportFailure.TOO_BIG)
         val bytes = mediaFiles.read(path) ?: return refusedAfterCopy(path, format, StickerImportFailure.UNREADABLE)
         val facts = StickerFileFacts.read(bytes) ?: return refusedAfterCopy(path, format, StickerImportFailure.UNREADABLE)
-        val failure = when {
-            maxOf(facts.size.widthPx, facts.size.heightPx) > (if (facts.isAnimated) StickerAnimationCatalog.MAX_ANIMATED_LONG_SIDE_PX else StickerAnimationCatalog.MAX_LONG_SIDE_PX) -> StickerImportFailure.TOO_BIG
-            facts.frameDelaysUs.size > StickerAnimationCatalog.MAX_FRAMES -> StickerImportFailure.TOO_LONG
-            (facts.timeline()?.loopUs ?: 0L) > StickerAnimationCatalog.MAX_LOOP_US -> StickerImportFailure.TOO_LONG
-            else -> null
-        }
+        val failure = facts.refusal()
         if (failure != null) return refusedAfterCopy(path, format, failure)
         // The name carries the file's real type, not the picker's label: a WebP handed over as image/png is a .webp.
         val storedPath = if (facts.format == format) path else renamedByType(path, facts.format) ?: return refusedAfterCopy(path, format, StickerImportFailure.STORAGE)
@@ -98,3 +93,11 @@ sealed interface StickerImport {
 }
 
 private class TooBigWhileCopying : CancellationException("The file is over the size limit")
+
+/** Why a file with these facts is more than the editors can play, or null when it is fine. */
+fun StickerFileFacts.refusal(): StickerImportFailure? = when {
+    maxOf(size.widthPx, size.heightPx) > (if (isAnimated) StickerAnimationCatalog.MAX_ANIMATED_LONG_SIDE_PX else StickerAnimationCatalog.MAX_LONG_SIDE_PX) -> StickerImportFailure.TOO_BIG
+    frameDelaysUs.size > StickerAnimationCatalog.MAX_FRAMES -> StickerImportFailure.TOO_LONG
+    (timeline()?.loopUs ?: 0L) > StickerAnimationCatalog.MAX_LOOP_US -> StickerImportFailure.TOO_LONG
+    else -> null
+}

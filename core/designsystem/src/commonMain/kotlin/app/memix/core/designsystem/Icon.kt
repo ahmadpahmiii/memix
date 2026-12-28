@@ -30,6 +30,7 @@ import memix.core.designsystem.generated.resources.ic_chevron_right
 import memix.core.designsystem.generated.resources.ic_close
 import memix.core.designsystem.generated.resources.ic_censor
 import memix.core.designsystem.generated.resources.ic_cutout
+import memix.core.designsystem.generated.resources.ic_moments
 import memix.core.designsystem.generated.resources.ic_sticker
 import memix.core.designsystem.generated.resources.ic_crop
 import memix.core.designsystem.generated.resources.ic_draw
@@ -86,6 +87,7 @@ import memix.core.designsystem.generated.resources.ic_search
 import memix.core.designsystem.generated.resources.ic_share
 import memix.core.designsystem.generated.resources.ic_sounds
 import memix.core.designsystem.generated.resources.ic_split
+import memix.core.designsystem.generated.resources.ic_spot
 import memix.core.designsystem.generated.resources.ic_stop
 import memix.core.designsystem.generated.resources.ic_style
 import memix.core.designsystem.generated.resources.ic_templates
@@ -103,6 +105,8 @@ object MemixIcons {
     val Animate = Res.drawable.ic_animate
     val Looks = Res.drawable.ic_looks
     val Effects = Res.drawable.ic_effects
+    val Moments = Res.drawable.ic_moments
+    val Spot = Res.drawable.ic_spot
     val Transition = Res.drawable.ic_transition
     val Speed = Res.drawable.ic_speed
     val Reverse = Res.drawable.ic_reverse

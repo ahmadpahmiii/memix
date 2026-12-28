@@ -400,7 +400,7 @@
     <string name="edit_effect_add">Add effect</string>
     <string name="edit_effect_move">Move effect</string>
     <string name="edit_effect_delete">Delete effect</string>
-    <string name="explain_effect_flash">Flashes can\'t come faster than three a second. Move one first.</string>
+    <string name="explain_effect_flash">Flashes can't come faster than three a second. Move one first.</string>
     <string name="tool_transition">Transition</string>
     <string name="tool_transition_click">Change how this clip leads into the next</string>
     <string name="transition_none">None</string>
@@ -599,7 +599,7 @@
     <string name="cutout_view_note">Showing this clip only</string>
     <string name="cutout_video_privacy">Works on people. Runs on your phone; your video is never uploaded.</string>
     <string name="cutout_video_main_hint">The background is gone. Put a video behind it, or pick a color in Canvas.</string>
-    <string name="cutout_video_none_title">We couldn\'t find a person in this clip</string>
+    <string name="cutout_video_none_title">We couldn't find a person in this clip</string>
     <string name="cutout_video_none_body">Background removal in video works on people. Photos can cut out pets and objects.</string>
     <string name="cutout_video_memory_title">This clip is too big to cut out right now</string>
     <string name="cutout_video_memory_body">Close other apps, or trim the clip.</string>
@@ -648,7 +648,7 @@
     <string name="explain_beat_none_prev">No beat marker before this.</string>
     <string name="explain_beat_none_next">No beat marker after this.</string>
     <string name="explain_beat_remove_none">Select a marker first, or move the playhead onto one.</string>
-    <string name="explain_beat_max">That\'s the most beat markers (%1$d). Remove some first.</string>
+    <string name="explain_beat_max">That's the most beat markers (%1$d). Remove some first.</string>
     <string name="a11y_beat_add_here">Add beat marker here</string>
     <string name="edit_beat_markers">Beat markers</string>
     <string name="edit_beat_remove">Remove beat marker</string>
@@ -674,4 +674,36 @@
     <string name="export_advice_grain">Grain and noise turn blurry on Instagram and TikTok. Lower the effect for a sharper post.</string>
     <string name="export_advice_small">A clip is small, so it may look blurry. Use the original file if you have it.</string>
     <string name="export_advice_fps">Instagram and TikTok often look sharper at 30 fps.</string>
+    <string name="tool_moments">Moments</string>
+    <string name="tool_moments_click">Add a whole joke at the playhead</string>
+    <string name="moments_title">Meme moments</string>
+    <string name="moments_hint">One tap adds the effect, the sound and the sticker. Undo takes it all away.</string>
+    <string name="moment_boom">Boom</string>
+    <string name="moment_wait_what">Wait, what?</string>
+    <string name="moment_so_sad">So sad</string>
+    <string name="moment_too_cool">Too cool</string>
+    <string name="moment_awkward">Awkward</string>
+    <string name="moment_wrong">Wrong</string>
+    <string name="moment_fail">Fail</string>
+    <string name="moment_funny">That's funny</string>
+    <string name="edit_moment">Add meme moment</string>
+    <string name="explain_moment_partly">Added, but some parts are left out: too much is already happening here.</string>
+
+    <!-- L-30: pick a spot, follow, zoom in and out -->
+    <string name="tool_spot">Pick a spot</string>
+    <string name="tool_spot_click">pick where the effect happens</string>
+    <string name="tool_follow">Follow</string>
+    <string name="tool_follow_click">move along with a face or an object</string>
+    <string name="spot_hint">Tap or drag the square onto a face or an object. The effect happens there.</string>
+    <string name="spot_hint_follow">Put the square on a face or an object. This moves along with it.</string>
+    <string name="spot_face_found">Memix found a face. Drag the square if you want another place.</string>
+    <string name="spot_next_face">Next face</string>
+    <string name="spot_whole">Whole picture</string>
+    <string name="spot_following">Following it through the video</string>
+    <string name="a11y_spot_followed">It moves along now</string>
+    <string name="explain_spot_still">Nothing moves in a still picture. Follow works on a video.</string>
+    <string name="explain_spot_plain">There is nothing to hold on to there. Put the square on a face or an object.</string>
+    <string name="explain_spot_lost">It went out of sight, so the following stops there.</string>
+    <string name="fx_name_zoom_pulse">Zoom in and out</string>
+    <string name="fx_desc_zoom_pulse">Zooms in and out, over and over, fast.</string>
 </resources>

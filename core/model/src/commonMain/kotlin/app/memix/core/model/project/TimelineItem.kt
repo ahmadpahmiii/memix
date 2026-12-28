@@ -202,4 +202,16 @@ data class EffectItem(
     override val durationUs: Long,
     val effectId: String,
     val intensity: Float,
+    /** Where a Motion effect happens (L-30): it closes in on this square of the frame; null is the whole picture. The other effects ignore it. */
+    val spot: EffectSpot? = null,
 ) : TimelineItem
+
+/** A square on the canvas: its center as shares of the canvas's width and height, and its side as a share of the canvas's shorter side. It doesn't turn. */
+@Serializable
+data class EffectSpot(val centerX: Float = 0.5f, val centerY: Float = 0.5f, val size: Float = DEFAULT_SIZE) {
+    companion object {
+        /** About a head in a selfie. */
+        const val DEFAULT_SIZE = 0.4f
+        val SIZE_RANGE: ClosedFloatingPointRange<Float> = 0.1f..1f
+    }
+}

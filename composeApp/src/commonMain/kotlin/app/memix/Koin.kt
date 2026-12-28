@@ -7,6 +7,7 @@ import app.memix.core.data.template.TemplateFixtures
 import app.memix.core.designsystem.readCaptionFontFile
 import app.memix.core.domain.community.MakeTemplateUseCase
 import app.memix.core.domain.community.ObserveTemplateSharingUseCase
+import app.memix.core.domain.community.ShareStickerUseCase
 import app.memix.core.domain.community.ShareTemplateUseCase
 import app.memix.core.domain.image.ManageLooksUseCase
 import app.memix.core.domain.RefreshAppConfigUseCase
@@ -35,11 +36,13 @@ import app.memix.core.domain.catalog.ObserveRemovedSoundIdsUseCase
 import app.memix.core.domain.catalog.ObserveSoundCategoriesUseCase
 import app.memix.core.domain.catalog.ObserveSoundFeedUseCase
 import app.memix.core.domain.catalog.RefreshSoundCategoriesUseCase
+import app.memix.core.domain.moment.PrepareMomentUseCase
 import app.memix.core.domain.sound.ReportTemplateUseCase
 import app.memix.core.domain.template.LoadTemplateFeedPageUseCase
 import app.memix.core.domain.template.ObserveTemplateCategoriesUseCase
 import app.memix.core.domain.template.ObserveTemplateFeedUseCase
-import app.memix.core.domain.template.FindPictureOnlineUseCase
+import app.memix.core.domain.template.LogTemplateWebSearchUseCase
+import app.memix.core.domain.template.UseWebPictureUseCase
 import app.memix.core.domain.template.LogTemplateOpenUseCase
 import app.memix.core.domain.template.SearchTemplatesUseCase
 import app.memix.core.domain.template.MakeAnotherUseCase
@@ -82,9 +85,9 @@ import app.memix.core.domain.region.OpenLanguageSettingsUseCase
 import app.memix.core.domain.region.ObserveRegionUseCase
 import app.memix.core.domain.segmentation.RemoveBackgroundUseCase
 import app.memix.core.domain.segmentation.VideoCutOutUseCase
+import app.memix.core.domain.spot.FindHeadsUseCase
 import app.memix.core.domain.sticker.DeleteStickerUseCase
-import app.memix.core.domain.sticker.CatalogStickerSource
-import app.memix.core.domain.sticker.CatalogStickerSources
+import app.memix.core.domain.sticker.CatalogStickerFileUseCase
 import app.memix.core.domain.sticker.ImportStickerFileUseCase
 import app.memix.core.domain.sticker.ListCatalogStickerPacksUseCase
 import app.memix.core.domain.sticker.ListMyStickersUseCase
@@ -136,6 +139,7 @@ import app.memix.core.domain.voiceover.PlaceVoiceTakeUseCase
 import app.memix.core.domain.voiceover.StartVoiceTakeUseCase
 import app.memix.core.domain.voiceover.VoiceRouteUseCase
 import app.memix.core.domain.voiceover.VoiceoverTuning
+import app.memix.feature.templates.BrowseViewModel
 import app.memix.feature.templates.ShareTemplateViewModel
 import app.memix.feature.videoeditor.EditorVoiceover
 import app.memix.core.domain.video.ExportSheetFactsUseCase
@@ -278,13 +282,14 @@ private val appModule = module {
     factoryOf(::ListStickersUseCase)
     factoryOf(::PlaceStickerUseCase)
     factoryOf(::DeleteStickerUseCase)
-    // Stickers in the video editor (P4-12a): My stickers with GIF and WebP, a picked file, and the catalog's packs (none in a release build until P4-15).
+    // The Stickers sheet of both editors (P4-12a, L-29): My stickers with GIF and WebP, a picked file, and the packs that come with the app.
     factoryOf(::ListMyStickersUseCase)
     factoryOf(::ImportStickerFileUseCase)
-    single { CatalogStickerSources() }
-    single<CatalogStickerSource> { get<CatalogStickerSources>() }
     factoryOf(::ListCatalogStickerPacksUseCase)
+    factoryOf(::CatalogStickerFileUseCase)
     factoryOf(::PlaceCatalogStickerUseCase)
+    // Community stickers (L-33); the shelves themselves are bound in dataModule.
+    factoryOf(::ShareStickerUseCase)
     // WhatsApp sticker packs (P2-09).
     factoryOf(::ListStickerPacksUseCase)
     factoryOf(::GetStickerPacksRowUseCase)
@@ -302,6 +307,8 @@ private val appModule = module {
     factoryOf(::ReadDraftThumbnailUseCase)
     factoryOf(::LoadStarterSoundsUseCase)
     factoryOf(::PrepareSoundUseCase)
+    factoryOf(::PrepareMomentUseCase)
+    factoryOf(::FindHeadsUseCase)
     factoryOf(::OpenSoundPlayerUseCase)
     factoryOf(::LogSoundEventsUseCase)
     // Once per app session, so a single (P3-03).
@@ -324,7 +331,8 @@ private val appModule = module {
     factoryOf(::OpenTemplateInEditorUseCase)
     factoryOf(::LogTemplateOpenUseCase)
     factoryOf(::SearchTemplatesUseCase)
-    factoryOf(::FindPictureOnlineUseCase)
+    factoryOf(::LogTemplateWebSearchUseCase)
+    factoryOf(::UseWebPictureUseCase)
     // Ready templates and "Make another like this" (L-25, L-26): what to change first waits here for the editor.
     singleOf(::QuickFills)
     singleOf(::ReadyTemplatePosters)
@@ -416,6 +424,7 @@ private val appModule = module {
     viewModelOf(::AboutViewModel)
     viewModelOf(::TemplatesViewModel)
     viewModelOf(::HomeTemplatesViewModel)
+    viewModelOf(::BrowseViewModel)
     viewModel { (templateId: String) ->
         TemplateViewModel(
             templateId = templateId,
@@ -494,6 +503,7 @@ private val appModule = module {
             // Bound only in builds with hand checks (handCheckModule).
             debugEdit = getOrNull(),
             quickFills = get(),
+            findHeads = get(),
         )
     }
 }

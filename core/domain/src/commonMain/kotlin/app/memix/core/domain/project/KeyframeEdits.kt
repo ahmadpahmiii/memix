@@ -174,7 +174,7 @@ private val NEUTRAL = ItemLook()
 
 private fun Track.isOverlay(): Boolean = kind == TrackKind.OVERLAY
 
-private fun Project.withKeyframesOf(track: Track, item: TimelineItem, keyframes: List<Keyframe>): Project {
+internal fun Project.withKeyframesOf(track: Track, item: TimelineItem, keyframes: List<Keyframe>): Project {
     val updated = item.withKeyframes(keyframes)
     return replaceTrack(track.copy(items = track.items.map { if (it.id == item.id) updated else it }))
 }

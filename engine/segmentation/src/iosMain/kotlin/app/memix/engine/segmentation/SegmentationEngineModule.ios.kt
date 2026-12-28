@@ -1,6 +1,7 @@
 package app.memix.engine.segmentation
 
 import app.memix.core.domain.segmentation.Segmenter
+import app.memix.core.domain.spot.FaceFinder
 import app.memix.core.domain.segmentation.SegmentationFailure
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -11,6 +12,7 @@ import org.koin.dsl.module
 
 @OptIn(DelicateCoroutinesApi::class, ExperimentalCoroutinesApi::class)
 actual val segmentationEngineModule = module {
+    single<FaceFinder> { VisionFaceFinder(Dispatchers.Default, logger = get()) }
     single<Segmenter> {
         val filesDirectory = IosSegmentationPaths.filesDirectory()
         val cacheRoot = IosSegmentationPaths.cutOutCacheRoot()

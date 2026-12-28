@@ -671,4 +671,36 @@
     <string name="export_advice_grain">Instagram और TikTok पर ग्रेन और नॉइज़ धुंधले हो जाते हैं। साफ़ पोस्ट के लिए इफ़ेक्ट कम करें।</string>
     <string name="export_advice_small">एक क्लिप छोटी है, इसलिए धुंधली दिख सकती है। ओरिजिनल फ़ाइल हो तो वही इस्तेमाल करें।</string>
     <string name="export_advice_fps">Instagram और TikTok पर वीडियो अक्सर 30 fps पर ज़्यादा साफ़ दिखते हैं।</string>
+    <string name="tool_moments">मोमेंट</string>
+    <string name="tool_moments_click">प्लेहेड पर पूरा मज़ाक जोड़ें</string>
+    <string name="moments_title">मीम मोमेंट</string>
+    <string name="moments_hint">एक टैप से इफ़ेक्ट, साउंड और स्टिकर जुड़ जाते हैं। पूर्ववत करें दबाने पर सब हट जाता है।</string>
+    <string name="moment_boom">धमाका</string>
+    <string name="moment_wait_what">रुको, क्या?</string>
+    <string name="moment_so_sad">बहुत दुखद</string>
+    <string name="moment_too_cool">बहुत कूल</string>
+    <string name="moment_awkward">अजीब सन्नाटा</string>
+    <string name="moment_wrong">गलत</string>
+    <string name="moment_fail">फेल</string>
+    <string name="moment_funny">मज़ेदार</string>
+    <string name="edit_moment">मीम मोमेंट जोड़ें</string>
+    <string name="explain_moment_partly">जोड़ दिया, पर कुछ हिस्से छूट गए: यहाँ पहले से बहुत कुछ हो रहा है।</string>
+
+    <!-- L-30: pick a spot, follow, zoom in and out -->
+    <string name="tool_spot">जगह चुनें</string>
+    <string name="tool_spot_click">चुनें कि इफ़ेक्ट कहाँ हो</string>
+    <string name="tool_follow">साथ चलाएँ</string>
+    <string name="tool_follow_click">किसी चेहरे या चीज़ के साथ चलाएँ</string>
+    <string name="spot_hint">चौकोर को किसी चेहरे या चीज़ पर टैप करके या खींचकर रखें। इफ़ेक्ट वहीं होगा।</string>
+    <string name="spot_hint_follow">चौकोर को किसी चेहरे या चीज़ पर रखें। यह उसके साथ चलेगा।</string>
+    <string name="spot_face_found">Memix को एक चेहरा मिला। दूसरी जगह चाहिए तो चौकोर को खींचें।</string>
+    <string name="spot_next_face">अगला चेहरा</string>
+    <string name="spot_whole">पूरी तस्वीर</string>
+    <string name="spot_following">पूरे वीडियो में साथ चल रहा है</string>
+    <string name="a11y_spot_followed">अब यह साथ चलता है</string>
+    <string name="explain_spot_still">रुकी हुई तस्वीर में कुछ नहीं हिलता। यह वीडियो पर काम करता है।</string>
+    <string name="explain_spot_plain">वहाँ पकड़ने लायक कुछ नहीं है। चौकोर को किसी चेहरे या चीज़ पर रखें।</string>
+    <string name="explain_spot_lost">वह तस्वीर से बाहर चला गया, इसलिए साथ चलना वहीं रुक जाता है।</string>
+    <string name="fx_name_zoom_pulse">ज़ूम अंदर-बाहर</string>
+    <string name="fx_desc_zoom_pulse">बार-बार तेज़ी से अंदर और बाहर ज़ूम करता है।</string>
 </resources>

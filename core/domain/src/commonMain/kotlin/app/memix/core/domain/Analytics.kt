@@ -4,6 +4,7 @@ import app.memix.core.domain.community.SharedPicture
 import app.memix.core.domain.mysound.MySoundFailure
 import app.memix.core.domain.mysound.MySoundSource
 import app.memix.core.domain.sticker.StickerImportFailure
+import app.memix.core.domain.sticker.StickerShelfKind
 import app.memix.core.domain.photo.PhotoExportAction
 import app.memix.core.domain.sound.SoundReportReason
 import app.memix.core.model.AppLanguage
@@ -128,7 +129,7 @@ sealed interface AnalyticsEvent {
         override val params = mapOf("results" to results.toString(), "offline" to offline.toString())
     }
 
-    /** "Find on Google" was tapped (L-28); [results] is how many templates Memix had for the same words. Never the text. */
+    /** The picture search was opened (L-28, L-35); [results] is how many templates Memix had for the same words. Never the text. */
     data class TemplateWebSearch(val results: Int) : AnalyticsEvent {
         override val name = "template_web_search"
         override val params = mapOf("results" to results.toString())
@@ -168,6 +169,18 @@ sealed interface AnalyticsEvent {
     data class TemplateSubmitted(val editor: ProjectType) : AnalyticsEvent {
         override val name = "template_submit"
         override val params = mapOf("editor" to editor.eventValue)
+    }
+
+    /** The server took a sticker the user shared with everyone (L-33): its file type, never its name or anything from it. */
+    data class StickerSubmitted(val format: String) : AnalyticsEvent {
+        override val name = "sticker_submit"
+        override val params = mapOf("format" to format)
+    }
+
+    /** A report of a community sticker reached the server (L-33), or one of a GIF reached KLIPY (L-34). */
+    data class StickerReported(val shelf: StickerShelfKind, val stickerId: String, val reason: SoundReportReason) : AnalyticsEvent {
+        override val name = "sticker_report"
+        override val params = mapOf("shelf" to shelf.code, "sticker_id" to stickerId, "reason" to reason.code)
     }
 
     /** A report of a template reached the server (L-27). */
@@ -420,6 +433,14 @@ enum class EditorTool(val eventValue: String?) {
      * `beat_marker` is a tap-along session or a paused add (`value` = `tap` or `paused`, `count` = the markers in the step), `beat_remove` and `beat_clear` have none.
      */
     SOUND_ZOOM("sound_zoom"),
+    /** L-31: a meme moment landed; `value` is its id (a fixed catalog id). Its parts log nothing of their own. */
+    MOMENT("moment"),
+    /**
+     * L-30: a Motion effect was given a spot, or the whole picture back, and a sticker or caption was made to follow one. `value` says where the square was: `face` (as Memix
+     * proposed it), `square` (put there by hand) or, for an effect, `whole`.
+     */
+    EFFECT_SPOT("effect_spot"),
+    FOLLOW("follow"),
     QUICK_CAPTION("quick_caption"),
     BEAT_MARKER("beat_marker"),
     BEAT_REMOVE("beat_remove"),
@@ -600,6 +621,9 @@ enum class ProjectSource(val eventValue: String) {
 
     /** Another like this (L-26): a copy of a meme the user made, with the words and pictures to change. */
     COPY("copy"),
+
+    /** A picture the user chose on the picture search's page (L-35). Never its address. */
+    WEB("web"),
 }
 
 private val ProjectType.eventValue: String

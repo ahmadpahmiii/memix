@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Stickers sheet of both editors (P4-12a, spec docs/ux/specs/P4-12-stickers-in-video.md -> Copy). GIF, WebP and PNG are file types: never translate. "Moving"/animated means the picture moves in a loop. -->
+    <string name="stickers_title">Stickers</string>
+    <string name="stickers_import_row">Add from your files</string>
+    <string name="stickers_import_hint">GIF, WebP or PNG, up to %1$d MB</string>
+    <string name="stickers_import_working">Adding…</string>
+    <string name="stickers_empty_title">No stickers yet</string>
+    <string name="stickers_empty_body_video">Add a GIF or an image from your files, or pick a pack above.</string>
+    <string name="stickers_pack_credit">By %1$s</string>
+    <string name="stickers_offline">You're offline. Connect to use this sticker.</string>
+    <string name="stickers_import_unsupported">That file isn't a GIF, WebP or PNG. For a photo, use Overlay.</string>
+    <string name="stickers_import_too_big">That animation is too big. Try one under %1$d MB and %2$d px.</string>
+    <string name="stickers_import_too_long">That animation is too long. Memix takes up to %1$d seconds.</string>
+    <string name="stickers_import_unreadable">Memix can't read that file. Try another one.</string>
+    <string name="stickers_deleted">Sticker deleted</string>
+    <string name="stickers_undo">Undo</string>
+    <string name="stickers_deleted_a11y">Sticker deleted. Memes that use it are not affected.</string>
+    <string name="stickers_file_missing">This sticker's file is missing. Touch and hold it to delete it.</string>
+    <string name="stickers_add_failed">Couldn't add the sticker. Free up space and try again.</string>
+    <string name="a11y_sticker_tile">Sticker %1$d of %2$d</string>
+    <string name="a11y_sticker_tile_animated">Animated sticker %1$d of %2$d</string>
+    <string name="stickers_tab_mine">My stickers</string>
+    <!-- Stickers from other people (L-33, spec docs/ux/specs/L-29-stickers-that-move.md): the Community tab, reporting one, and the form that shares one of the user's own. -->
+    <string name="stickers_tab_community">Community</string>
+    <string name="stickers_search_hint">Search stickers</string>
+    <string name="stickers_search_clear_a11y">Clear search</string>
+    <string name="stickers_searching">Searching…</string>
+    <string name="stickers_search_none">No stickers for "%1$s"</string>
+    <string name="stickers_community_empty">Stickers people share show up here once we've checked them.</string>
+    <string name="stickers_shelf_offline">You're offline. Connect to see these stickers.</string>
+    <string name="stickers_shelf_failed">Couldn't load the stickers.</string>
+    <string name="stickers_retry">Try again</string>
+    <string name="stickers_share_row">Share yours</string>
+    <string name="stickers_share_row_hint">A GIF, picture or character you made</string>
+    <string name="stickers_report_hint">Touch and hold a sticker to report it.</string>
+    <string name="stickers_report">Report this sticker</string>
+    <string name="stickers_report_prompt">What's wrong with it?</string>
+    <string name="stickers_report_rights">Copyright problem</string>
+    <string name="stickers_report_offensive">Offensive or hateful</string>
+    <string name="stickers_report_broken">Broken or doesn't show</string>
+    <string name="stickers_report_other">Something else</string>
+    <string name="a11y_stickers_report">Report: %1$s</string>
+    <string name="stickers_report_thanks">Thanks. We'll review this sticker.</string>
+    <string name="stickers_report_offline">You're offline. Connect, then report it again.</string>
+    <string name="stickers_report_failed">Couldn't send your report. Try again.</string>
+    <string name="stickers_share">Share with everyone</string>
+    <string name="stickers_share_title">Share your sticker</string>
+    <string name="stickers_share_back_a11y">Back to stickers</string>
+    <string name="stickers_share_name">Name</string>
+    <string name="stickers_share_name_hint">People find it by its name, like "confused cat".</string>
+    <string name="stickers_share_needs_name">Give your sticker a name.</string>
+    <string name="stickers_share_agree">I made it, or I'm allowed to share it</string>
+    <string name="stickers_share_agree_body">Anyone may use it in their memes. No characters or scenes from movies, TV or games, and no picture of someone else without their OK.</string>
+    <string name="stickers_share_needs_agree">Switch this on to send your sticker.</string>
+    <string name="stickers_share_note">We look at every sticker first, and not every sticker gets in. Nobody sees who sent it.</string>
+    <string name="stickers_share_send">Send</string>
+    <string name="stickers_share_sending">Sending…</string>
+    <string name="stickers_share_too_big">This animation is too big to share. Try one under %1$d MB.</string>
+    <string name="stickers_share_offline">You're offline. Connect, then send again.</string>
+    <string name="stickers_share_limit">We can't take more stickers right now. Try again tomorrow.</string>
+    <string name="stickers_share_failed">Couldn't send your sticker. Try again.</string>
+    <string name="stickers_share_sent">Sent. We'll check it before others can see it.</string>
+    <!-- GIF search (L-34). KLIPY is the service's name; its rules ask for it in the search field. -->
+    <string name="stickers_tab_gifs">GIFs</string>
+    <string name="stickers_gifs_search_hint">Search KLIPY</string>
+    <string name="stickers_gifs_note">Powered by KLIPY. Touch and hold a GIF to report it.</string>
+    <string name="stickers_gifs_report_thanks">Thanks. KLIPY will review this GIF.</string>
+</resources>

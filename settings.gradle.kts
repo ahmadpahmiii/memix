@@ -44,6 +44,7 @@ include(
     ":feature:video-editor",
     ":feature:photo-editor",
     ":feature:sticker-pack",
+    ":feature:stickers",
     ":feature:media-import",
     ":feature:export",
     ":feature:credits",

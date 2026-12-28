@@ -4,6 +4,7 @@ import app.memix.core.domain.image.EffectMath
 import app.memix.core.domain.image.ImagePipeline
 import app.memix.core.domain.image.VideoLookMath
 import app.memix.core.domain.project.effectStrength
+import app.memix.core.model.project.EffectSpot
 import app.memix.core.model.project.PixelSize
 import app.memix.engine.video.EffectSpan
 import kotlin.math.abs
@@ -37,6 +38,7 @@ internal class EffectStage(frame: PixelSize, private val once: OnceLog) {
     private val activeIds = arrayOfNulls<String>(MAX_ACTIVE)
     private val activeStrengths = FloatArray(MAX_ACTIVE)
     private val activeTaus = FloatArray(MAX_ACTIVE)
+    private val activeSpots = arrayOfNulls<EffectSpot>(MAX_ACTIVE)
     private val pose = EffectMath.MotionPose()
     private val matrix = FloatArray(MATRIX_FLOATS)
     private val sunColour = vector3(rgbShare(EffectMath.SUN_RGB shr RED_SHIFT), rgbShare(EffectMath.SUN_RGB shr GREEN_SHIFT), rgbShare(EffectMath.SUN_RGB))
@@ -51,7 +53,7 @@ internal class EffectStage(frame: PixelSize, private val once: OnceLog) {
         val active = collectActive(spans, timeUs)
         if (active == 0) return picture
         var drawn = picture.imageByCroppingToRect(run.frameRect)
-        for (k in 0 until active) drawn = drawEffect(activeIds[k].orEmpty(), activeStrengths[k], activeTaus[k], drawn, timeUs)
+        for (k in 0 until active) drawn = drawEffect(activeIds[k].orEmpty(), activeStrengths[k], activeTaus[k], activeSpots[k], drawn, timeUs)
         return drawn
     }
 
@@ -77,13 +79,14 @@ internal class EffectStage(frame: PixelSize, private val once: OnceLog) {
             activeIds[count] = span.effectId
             activeStrengths[count] = strength
             activeTaus[count] = elapsedUs / MICROS_PER_SECOND
+            activeSpots[count] = span.spot
             count++
         }
         return count
     }
 
-    private fun drawEffect(effectId: String, strength: Float, tau: Float, source: CIImage, timeUs: Long): CIImage = when {
-        EffectMath.motionPose(effectId, strength, tau, run.width, run.height, pose) -> moved(source)
+    private fun drawEffect(effectId: String, strength: Float, tau: Float, spot: EffectSpot?, source: CIImage, timeUs: Long): CIImage = when {
+        EffectMath.motionPose(effectId, strength, tau, run.width, run.height, pose, spot) -> moved(source)
         EffectMath.colorTransform(effectId, strength, tau, matrix) -> colourMixed(source)
         effectId == "poster" -> poster(strength, source)
         effectId == "spotlight" -> spotlight(strength, source)

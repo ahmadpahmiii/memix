@@ -4,7 +4,7 @@ import androidx.lifecycle.viewModelScope
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.region.ObserveRegionUseCase
-import app.memix.core.domain.template.FindPictureOnlineUseCase
+import app.memix.core.domain.template.LogTemplateWebSearchUseCase
 import app.memix.core.domain.template.FoundTemplates
 import app.memix.core.domain.template.LoadTemplateFeedPageUseCase
 import app.memix.core.domain.template.LogTemplateOpenUseCase
@@ -47,7 +47,7 @@ class TemplatesViewModel(
     private val logTemplateOpen: LogTemplateOpenUseCase,
     private val openReady: OpenReadyTemplateUseCase,
     private val searchTemplates: SearchTemplatesUseCase,
-    private val findPictureOnline: FindPictureOnlineUseCase,
+    private val logWebSearch: LogTemplateWebSearchUseCase,
     val posters: ReadyTemplatePosters,
 ) : MemixViewModel<TemplatesUiState, TemplatesIntent>(TemplatesUiState()) {
     private val mutableEvents = Channel<TemplatesEvent>(Channel.BUFFERED)
@@ -102,7 +102,6 @@ class TemplatesViewModel(
             is TemplatesIntent.SelectChip -> if (state.value.searching) filterSearch(state.value.side, intent.chip) else selectChip(intent.chip)
             is TemplatesIntent.QueryChanged -> search(intent.query)
             TemplatesIntent.FindOnline -> openPictureSearch()
-            TemplatesIntent.LinkFailed -> updateState { it.copy(linkFailed = true) }
             is TemplatesIntent.OpenTemplate -> openTemplate(intent.id, intent.languageCode)
             TemplatesIntent.LoadMore -> loadMore(afterFailure = false)
             TemplatesIntent.RetryMore -> loadMore(afterFailure = true)
@@ -276,7 +275,7 @@ class TemplatesViewModel(
     // ---- Search ----
 
     private fun search(query: String) {
-        updateState { it.copy(query = query, scrollResets = it.scrollResets + 1, linkFailed = false) }
+        updateState { it.copy(query = query, scrollResets = it.scrollResets + 1) }
         searchJob?.cancel()
         searchChip = TemplateChip.All
         if (state.value.searching) {
@@ -297,8 +296,8 @@ class TemplatesViewModel(
     }
 
     private fun openPictureSearch() {
-        val url = findPictureOnline(state.value.query, found?.templates.orEmpty().size)
-        mutableEvents.trySend(TemplatesEvent.OpenAddress(url))
+        logWebSearch(found?.templates.orEmpty().size)
+        mutableEvents.trySend(TemplatesEvent.Browse(state.value.query.trim().ifEmpty { ANY_MEME }))
     }
 
     // ---- State ----
@@ -390,6 +389,9 @@ class TemplatesViewModel(
     private companion object {
         /** Placeholders show only when a first answer takes longer than this (spec P4-05 → States). */
         const val PLACEHOLDER_DELAY_MILLIS = 300L
+
+        /** What the picture search looks for when nothing is typed. */
+        const val ANY_MEME = "meme template"
     }
 }
 

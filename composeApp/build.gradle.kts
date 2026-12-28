@@ -32,6 +32,7 @@ kotlin {
         implementation(projects.feature.videoEditor)
         implementation(projects.feature.photoEditor)
         implementation(projects.feature.stickerPack)
+        implementation(projects.feature.stickers)
         implementation(projects.feature.mediaImport)
         implementation(projects.feature.export)
         implementation(projects.feature.credits)

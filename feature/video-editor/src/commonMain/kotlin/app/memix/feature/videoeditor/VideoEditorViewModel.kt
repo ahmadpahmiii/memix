@@ -42,7 +42,9 @@ import app.memix.core.domain.project.trimItem
 import app.memix.core.domain.project.trimRange
 import app.memix.core.domain.project.videoLengthUs
 import app.memix.core.domain.sticker.StickerSheetUseCases
+import app.memix.feature.stickers.StickerSheetAction
 import app.memix.core.domain.template.QuickFills
+import app.memix.core.domain.spot.FindHeadsUseCase
 import app.memix.core.domain.video.ExportJobState
 import app.memix.core.domain.video.ExportSettings
 import app.memix.core.domain.video.PreviewPlayback
@@ -136,6 +138,7 @@ class VideoEditorViewModel(
     private val decodeDispatcher: CoroutineDispatcher,
     private val debugEdit: EditorDebugEdit?,
     private val quickFills: QuickFills,
+    findHeads: FindHeadsUseCase,
 ) : MemixViewModel<VideoEditorUiState, VideoEditorIntent>(VideoEditorUiState(canMakeDebugEdit = debugEdit != null)) {
 
     private var editSession: ProjectEditSession? = null
@@ -183,11 +186,13 @@ class VideoEditorViewModel(
     private val masks = MaskControl(host)
     private val looks = LookControl(host, manageLooks, startThumbnails, decodeDispatcher)
     private val effects = EffectControl(host, startThumbnails, decodeDispatcher)
+    private val spots = SpotControl(host, startThumbnails, findHeads, decodeDispatcher)
     private val transitions = TransitionControl(host, startThumbnails, decodeDispatcher)
     private val speed = SpeedControl(host)
     private val textAnimation = TextAnimationControl(host, captions, startThumbnails, decodeDispatcher)
     private val reverse = ReverseControl(host)
     private val freeze = FreezeControl(host, readFreezePicture)
+    private val moments = MomentControl(host, sounds.prepareMoment, stickerUseCases.catalogFile, readFreezePicture, soundTools)
     private val clipFrame = ClipFrameControl(host, readClipFrame, decodeDispatcher)
     private val captionBlocks = CaptionBlockMeasure { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
     private val canvasPanel = CanvasPanelControl(host, captionBlocks)
@@ -471,6 +476,9 @@ class VideoEditorViewModel(
             is VideoEditorIntent.TransitionPicked -> transitions.pick(intent.id)
             is VideoEditorIntent.TransitionDurationChanged -> transitions.durationChanged(intent.durationUs)
             VideoEditorIntent.TransitionDurationReleased -> transitions.durationReleased()
+            VideoEditorIntent.MomentsTool -> moments.open()
+            VideoEditorIntent.CloseMomentsSheet -> moments.close()
+            is VideoEditorIntent.MomentPicked -> moments.pick(intent.momentId)
             VideoEditorIntent.EffectsTool -> effects.openSheet()
             VideoEditorIntent.CloseEffectsSheet -> effects.closeSheet()
             is VideoEditorIntent.EffectsTabSelected -> effects.selectTab(intent.tab)
@@ -480,6 +488,13 @@ class VideoEditorViewModel(
             VideoEditorIntent.CloseIntensity -> effects.closePanel()
             is VideoEditorIntent.EffectIntensityChanged -> effects.intensityChanged(intent.intensity)
             VideoEditorIntent.EffectIntensityReleased -> effects.intensityReleased()
+            VideoEditorIntent.SpotTool -> spots.open()
+            VideoEditorIntent.SpotDone -> spots.done()
+            VideoEditorIntent.SpotWholePicture -> spots.useWholePicture()
+            VideoEditorIntent.CloseSpot -> spots.cancel()
+            is VideoEditorIntent.SpotMoved -> spots.moved(intent.spot)
+            VideoEditorIntent.SpotNextFace -> spots.nextHead()
+            is VideoEditorIntent.SpotStepped -> spots.step(intent.step, intent.repeats, intent.isHeld)
             VideoEditorIntent.FiltersAllTool -> looks.openForAllClips()
             VideoEditorIntent.FiltersTool -> looks.openForSelected()
             VideoEditorIntent.CloseLook -> looks.closePanel()
@@ -513,15 +528,7 @@ class VideoEditorViewModel(
             is VideoEditorIntent.OverlayOpacityChanged -> if (stickers.selectedSticker() != null) stickers.opacityChanged(intent.opacity) else overlays.opacityChanged(intent.opacity)
             VideoEditorIntent.OverlayOpacityReleased -> if (stickers.selectedSticker() != null) stickers.opacityReleased() else overlays.opacityReleased()
             VideoEditorIntent.StickersTool -> stickerSheet.open(replacing = null)
-            VideoEditorIntent.CloseStickers -> stickerSheet.close()
-            is VideoEditorIntent.StickerTabSelected -> stickerSheet.selectTab(intent.tabId)
-            is VideoEditorIntent.StickerTilePicked -> stickerSheet.pick(intent.tile)
-            VideoEditorIntent.StickerImportTapped -> stickerSheet.importTapped()
-            is VideoEditorIntent.StickerFilePicked -> stickerSheet.filePicked(intent.origin)
-            VideoEditorIntent.StickerPickerUnavailable -> stickerSheet.pickerUnavailable()
-            is VideoEditorIntent.StickerTileDeleted -> stickerSheet.delete(intent.tile)
-            VideoEditorIntent.StickerDeleteUndone -> stickerSheet.undoDelete()
-            VideoEditorIntent.StickerPackRetry -> stickerSheet.retryPack()
+            is VideoEditorIntent.StickerSheet -> stickerSheet.onAction(intent.action)
             is VideoEditorIntent.StickerTapped -> tapSticker(intent.itemId)
             is VideoEditorIntent.StickerGestureStarted -> stickers.startGesture(intent.itemId)
             is VideoEditorIntent.StickerGestureEnded -> stickers.endGesture(intent.itemId, intent.transform)
@@ -616,6 +623,7 @@ class VideoEditorViewModel(
                 maskPanel = masks.syncedWith(it.maskPanel, project, overlayUis),
                 lookPanel = looks.syncedWith(it.lookPanel, project),
                 effectPanel = effects.syncedWith(it.effectPanel, project),
+                spotPanel = it.spotPanel?.takeIf { panel -> timeline.item(panel.itemId) != null },
                 effectsSheet = effects.sheetSyncedWith(it.effectsSheet, project),
                 // Follows its cut through edits and undo; closes with its clip, or when the cut can no longer have one.
                 transitionPanel = transitions.syncedWith(it.transitionPanel, project),
@@ -771,7 +779,7 @@ class VideoEditorViewModel(
             state.value.textEntry != null -> captions.commitEntry()
             state.value.fullPreview -> updateState { it.copy(fullPreview = false) }
             // A sheet closes first, then the sticker's bar (spec P4-12 → Entry and exit → Back order).
-            state.value.stickerSheet != null -> stickerSheet.close()
+            state.value.stickerSheet != null -> stickerSheet.onAction(StickerSheetAction.Dismiss)
             state.value.exportSheet != null -> exportSheet.close()
             state.value.clipCrop != null -> clipFrame.cropClosed()
             state.value.clipPosition != null -> clipFrame.closePosition()
@@ -785,7 +793,9 @@ class VideoEditorViewModel(
             state.value.looksSheet != null -> textAnimation.closeLooks()
             state.value.animatePanel != null -> textAnimation.closeAnimate()
             state.value.effectsSheet != null -> effects.closeSheet()
+            state.value.momentsSheet != null -> moments.close()
             state.value.effectPanel != null -> effects.closePanel()
+            state.value.spotPanel != null -> spots.cancel()
             state.value.overlayPanel != null -> if (stickers.selectedSticker() != null) stickers.closePanel() else overlays.closePanel()
             state.value.keyframeBar?.easingOpen == true -> keyframes.closeEasing()
             state.value.volumePanel != null -> volumePanel.close()
@@ -1370,6 +1380,7 @@ internal fun VideoEditorUiState.withSelection(itemId: String?, project: Project?
     val keyframes = keyframeBar?.takeIf { itemId != null && itemId == it.itemId }
     // The Intensity panel belongs to its effect item.
     val effectOpen = effectPanel?.takeIf { itemId != null && itemId == it.itemId }
+    val spotOpen = spotPanel?.takeIf { itemId != null && itemId == it.itemId }
     // The Transition panel belongs to the clip before its cut.
     val transitionOpen = transitionPanel?.takeIf { itemId != null && itemId == it.clipId }
     // The Speed panel belongs to its clip.
@@ -1377,7 +1388,7 @@ internal fun VideoEditorUiState.withSelection(itemId: String?, project: Project?
     // The caption's Animate panel and Looks sheet belong to it.
     val animateOpen = animatePanel?.takeIf { itemId != null && itemId == it.itemId }
     val looksOpen = looksSheet?.takeIf { itemId != null && itemId == it.itemId }
-    val track = itemId?.let(timeline::trackOf) ?: return copy(selectedItemId = null, clipTools = null, toolGroup = null, trimRanges = null, textPanel = null, overlayPanel = null, clipPosition = null, greenScreen = null, cutOutPanel = null, maskPanel = null, lookPanel = lookPanel?.takeIf { it.isAllClips }, effectPanel = null, transitionPanel = null, speedPanel = null, animatePanel = null, looksSheet = null, keyframeBar = null)
+    val track = itemId?.let(timeline::trackOf) ?: return copy(selectedItemId = null, clipTools = null, toolGroup = null, trimRanges = null, textPanel = null, overlayPanel = null, clipPosition = null, greenScreen = null, cutOutPanel = null, maskPanel = null, lookPanel = lookPanel?.takeIf { it.isAllClips }, effectPanel = null, spotPanel = null, transitionPanel = null, speedPanel = null, animatePanel = null, looksSheet = null, keyframeBar = null)
     val start = project?.trimRange(itemId, TrimEdge.START)
     val end = project?.trimRange(itemId, TrimEdge.END)
     val ranges = if (start != null && end != null) TrimRanges(start, end) else null
@@ -1385,7 +1396,7 @@ internal fun VideoEditorUiState.withSelection(itemId: String?, project: Project?
     val tools = clipToolsFor(track.kind, mediaKind, frozen = timeline.item(itemId)?.frozen == true)
     // An open tool group belongs to its item, too, and to what the item is: undo can turn a video clip back into a photo.
     val group = toolGroup?.takeIf { itemId == selectedItemId && tools == clipTools }
-    return copy(selectedItemId = itemId, clipTools = tools, toolGroup = group, trimRanges = ranges, textPanel = panel, overlayPanel = overlay, clipPosition = clipPositionOpen, greenScreen = green, cutOutPanel = cutOutOpen, maskPanel = maskOpen, lookPanel = lookOpen, effectPanel = effectOpen, transitionPanel = transitionOpen, speedPanel = speedOpen, animatePanel = animateOpen, looksSheet = looksOpen, keyframeBar = keyframes)
+    return copy(selectedItemId = itemId, clipTools = tools, toolGroup = group, trimRanges = ranges, textPanel = panel, overlayPanel = overlay, clipPosition = clipPositionOpen, greenScreen = green, cutOutPanel = cutOutOpen, maskPanel = maskOpen, lookPanel = lookOpen, effectPanel = effectOpen, spotPanel = spotOpen, transitionPanel = transitionOpen, speedPanel = speedOpen, animatePanel = animateOpen, looksSheet = looksOpen, keyframeBar = keyframes)
 }
 
 /** The selected item when it is a main clip (the one the stage can move), else null. */

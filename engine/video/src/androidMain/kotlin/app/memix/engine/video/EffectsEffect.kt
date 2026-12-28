@@ -18,6 +18,7 @@ import app.memix.core.domain.image.ImagePipeline
 import app.memix.core.domain.image.RetroMath
 import app.memix.core.domain.image.VideoLookMath
 import app.memix.core.domain.project.effectStrength
+import app.memix.core.model.project.EffectSpot
 import java.nio.ByteBuffer
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -75,6 +76,7 @@ private class EffectsProgram(private val live: LiveEffects, useHdr: Boolean) : B
     private val activeIds = arrayOfNulls<String>(MAX_ACTIVE)
     private val activeStrengths = FloatArray(MAX_ACTIVE)
     private val activeTaus = FloatArray(MAX_ACTIVE)
+    private val activeSpots = arrayOfNulls<EffectSpot>(MAX_ACTIVE)
     private val pose = EffectMath.MotionPose()
     private val matrix = FloatArray(MATRIX_FLOATS)
     private val poseUniform = FloatArray(4)
@@ -133,7 +135,7 @@ private class EffectsProgram(private val live: LiveEffects, useHdr: Boolean) : B
             for (k in 0 until active) {
                 val last = k == active - 1
                 val destination = if (last) null else pingTarget(k % 2)
-                drawEffect(activeIds[k].orEmpty(), activeStrengths[k], activeTaus[k], source, destination)
+                drawEffect(activeIds[k].orEmpty(), activeStrengths[k], activeTaus[k], activeSpots[k], source, destination)
                 if (destination != null) source = destination.texture
             }
         } catch (e: GlUtil.GlException) {
@@ -154,15 +156,16 @@ private class EffectsProgram(private val live: LiveEffects, useHdr: Boolean) : B
             activeIds[count] = span.effectId
             activeStrengths[count] = strength
             activeTaus[count] = elapsedUs / MICROS_PER_SECOND
+            activeSpots[count] = span.spot
             count++
         }
         return count
     }
 
     // Draws one effect from [source] into [destination] (null: the frame Media3 handed over).
-    private fun drawEffect(effectId: String, strength: Float, tau: Float, source: Int, destination: Target?) {
+    private fun drawEffect(effectId: String, strength: Float, tau: Float, spot: EffectSpot?, source: Int, destination: Target?) {
         when {
-            EffectMath.motionPose(effectId, strength, tau, width, height, pose) -> drawMotion(source, destination)
+            EffectMath.motionPose(effectId, strength, tau, width, height, pose, spot) -> drawMotion(source, destination)
             EffectMath.colorTransform(effectId, strength, tau, matrix) -> drawColorMix(source, destination)
             effectId == "poster" -> drawPoster(strength, source, destination)
             effectId == "spotlight" -> drawSpotlight(strength, source, destination)

@@ -2,6 +2,7 @@ package app.memix.core.domain.project
 
 import app.memix.core.model.project.EffectCatalog
 import app.memix.core.model.project.EffectItem
+import app.memix.core.model.project.EffectSpot
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.TrackKind
 
@@ -48,6 +49,13 @@ fun Project.setEffectIntensity(itemId: String, intensity: Float): Project {
     val item = effectItem(itemId) ?: return this
     val clamped = intensity.coerceIn(0f, 1f)
     return if (item.intensity == clamped) this else replaceEffect(item.copy(intensity = clamped))
+}
+
+/** Where Motion effect [itemId] happens (L-30): [spot], kept inside the canvas, or null for the whole picture. */
+fun Project.setEffectSpot(itemId: String, spot: EffectSpot?): Project {
+    val item = effectItem(itemId)?.takeIf { EffectCatalog.takesSpot(it.effectId) } ?: return this
+    val inside = spot?.insideCanvas()
+    return if (item.spot == inside) this else replaceEffect(item.copy(spot = inside))
 }
 
 /** Effect item [itemId], or null when it isn't one. */

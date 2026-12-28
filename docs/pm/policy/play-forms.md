@@ -33,7 +33,7 @@ PM draft, 16 Dec 2026, for the owner to enter in Play Console (P6-05b). Sources:
 | Financial info | No | No | | | | | No purchases |
 | Health and fitness | No | No | | | | | |
 | Messages (emails, SMS, other in-app messages) | No | No | | | | | Judgment: a sound report is not a message to another user; declared as user-generated content below |
-| **Photos and videos: Photos** | **Yes** (L-22) | No (judgment: the user shows it to others by their own action) | Catalog database: the small square picture of a sound the user shares with the community, only when they picked a photo; the picture of a photo meme the user shares as a template (L-27) | App functionality | **Yes** | No | Policy §2.1 "Sharing a sound" |
+| **Photos and videos: Photos** | **Yes** (L-22) | No (judgment: the user shows it to others by their own action) | Catalog database: the small square picture of a sound the user shares with the community, only when they picked a photo; the picture of a photo meme the user shares as a template (L-27); a sticker the user shares (L-33) | App functionality | **Yes** | No | Policy §2.1 "Sharing a sound" |
 | Photos and videos: Videos | **No** | **No** | | | | | Edited, exported and segmented on the phone (§3.2, §2.9); exports go to the user's gallery by the user's action, not to us |
 | **Audio: voice or sound recordings, other audio** | **Yes** (L-22) | No (judgment, as above) | Catalog database: a sound the user shares with the community | App functionality | **Yes** | No | Policy §2.1. Every other voiceover and imported sound stays on the phone (§3.2) |
 | Audio: music | No | No | | | | | The sharing statement refuses songs |
@@ -44,7 +44,7 @@ PM draft, 16 Dec 2026, for the owner to enter in Play Console (P6-05b). Sources:
 | App activity: Installed apps | No | No | | | | | The share row checks six named apps on the phone and sends nothing (§3.3) |
 | **App activity: Other user-generated content** | **Yes** | No | Catalog database (the sound report note, up to 480 characters; the name of a shared sound or template, up to 60; the words of a shared template) | App functionality (judgment: content review of the catalog; Play has no "moderation" purpose) | **Yes** (the note is optional, and reporting is optional) | No | Policy §2.1 "Reporting a sound". No identifier in the row (§2.5) |
 | App activity: Other actions | No | No | | | | | Covered by App interactions |
-| Web browsing history | No | No | | | | | No browser |
+| Web browsing history | No | No | | | | | The picture search (L-35) is Google's own page; Memix neither records nor receives what is opened there |
 | **App info and performance: Crash logs** | **Yes** | No (unverified: Google as service provider) | Firebase Crashlytics | App functionality; Analytics | **No** (crash reports always on, policy §2.2) | No | Runs before the consent answer in the EEA (owner flag F2) |
 | **App info and performance: Diagnostics** | **Yes** | No (unverified) | Crashlytics (device model, versions, sessions); ML Kit performance and usage metrics (unverified) | App functionality; Analytics | **No** | No | Policy §2.2 |
 | App info and performance: Other app performance data | No (unverified: confirm Firebase Sessions is covered by Diagnostics) | No | | | | | |
@@ -71,11 +71,11 @@ Category: **Entertainment** (judgment; the other close fit is "Photo and video" 
 | Controlled substances (drugs, alcohol, tobacco) | No (owner to confirm against the content) | |
 | Gambling, simulated gambling | No | No gambling, no loot boxes, no purchases |
 | Fear, horror | No | |
-| User-generated content shared with other users **in the app** | **Yes** once Community is switched on (L-22) | Users can offer a sound with a name and a picture, or a meme as a template (L-27); the owner approves each one before anyone sees it. No profiles, comments or messages. Owner flag F9 |
+| User-generated content shared with other users **in the app** | **Yes** once Community is switched on (L-22) | Users can offer a sound with a name and a picture, a sticker (L-33), or a meme as a template (L-27); the owner approves each one before anyone sees it. No profiles, comments or messages. Owner flag F9 |
 | Users can interact or communicate with each other | **No** | No chat, comments or profiles; a sound report goes only to the team |
 | Shares the user's location with other users | No | |
 | Digital purchases | No | Ads only |
-| Unrestricted internet or web browser | No | Links in Credits open the system browser; no in-app browser |
+| Unrestricted internet or web browser | No | The picture search (L-35) shows only Google's search pages with SafeSearch on; every other site opens in the system browser (F11) |
 | Contains ads | (asked in the ads declaration, section 4) | |
 
 Expected result: with strong swearing answered "Yes", probably a mature rating in many regions (for example PEGI 16 or ESRB Mature 17+; judgment, not verified); without it, a low teen-type rating (ESRB Teen, PEGI 12). Final ratings come from IARC.
@@ -159,5 +159,13 @@ Expected result: with strong swearing answered "Yes", probably a mature rating i
 - *What Memix has:* the sharing statement with a switch before every send, approval of every sound before it shows, Report on every sound with a 72-hour target, and one switch that hides the whole tab. The rules are on the support page ("How do I share a sound with other people?").
 - *The open risk: there is no Block button.* Senders are anonymous, can't contact anyone, and nothing of theirs shows without approval, so there is nobody a user could block. A reviewer may still ask for one. If that happens, the smallest answer is "Hide this sound" next to Report; until then the tab can be switched off.
 - *What is left for the owner:* add the sharing statement to the legal check (decision 2); submit the content-rating and Data safety forms again **before** `sound_community` is switched on; listen to every sound.
-- *Templates (L-27, same day):* everything above goes for them too: statement and switch, approval, Report on every template, their own two switches (`template_photo_community`, `template_video_community`). Send the forms once for both.
+- *Templates (L-27, same day):* everything above goes for them too: statement and switch, approval, Report on every template, their own two switches (`template_photo_community`, `template_video_community`). Send the forms once for all.
+- *Stickers (L-33, same day):* the same again: statement and switch, approval, Report on every sticker (touch and hold), their own switch (`sticker_community`).
+
+**F10. GIF search brings in content and a company of its own (L-34, 27 Dec 2026).** Only once `gif_search_key` is set (`docs/runbooks/gif-search.md`). Then, before the key is published: (1) Data safety → In-app search history → **Shared: Yes** (KLIPY gets the words typed in the GIFs tab, for app functionality; it isn't our service provider, it follows its own policy), and add KLIPY to Approximate location's "who" (the phone's country and network address); (2) content rating: the GIFs are chosen by a filter at its strictest step, not by us; answer the question about content from the internet accordingly, and keep the Report menu in mind for the questions about user content; (3) publish the policy with §2.3.
 - *Easy way back:* leave the categories off. The app then shows no trace of the feature and the old answers are true again.
+
+**F11. The picture search shows Google's page inside the app (L-35, 28 Dec 2026).**
+- *Content rating:* the answer to "web browser" stays **No**, because only Google's search pages stay in the app (a fixed list) and a search without SafeSearch is opened again with it. The exact wording of IARC's question wasn't found on the web; **the owner reads it when filling in the form**, and if it also covers a search page inside an app, the answer is Yes. A new feature that changes an answer needs the questionnaire sent again (support.google.com/googleplay/android-developer/answer/188189).
+- *Data safety:* Google's help says data collected in a web view needn't be declared when the person is browsing the open web, but must be when the app controls the page's code (answer/10787469). Google's page isn't ours, so nothing is added.
+- *Copying from other services:* only pictures the person opened, one at a time, and never videos. If a reviewer objects, the two buttons to this screen can go without touching anything else.

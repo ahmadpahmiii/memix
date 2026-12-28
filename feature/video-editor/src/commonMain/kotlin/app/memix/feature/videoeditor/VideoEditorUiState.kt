@@ -30,6 +30,7 @@ import app.memix.core.model.project.ChromaKey
 import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.CutOutCatalog
 import app.memix.core.model.project.EchoLength
+import app.memix.core.model.project.EffectSpot
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.ImageAdjust
 import app.memix.core.model.project.ImageEdit
@@ -47,8 +48,8 @@ import app.memix.core.ui.panels.PositionStep
 import app.memix.core.ui.panels.RatioStep
 import app.memix.core.ui.quick.QuickFillIntent
 import app.memix.core.ui.quick.QuickFillUi
-import app.memix.core.ui.stickers.StickerSheetUi
-import app.memix.core.ui.stickers.StickerTileUi
+import app.memix.feature.stickers.StickerSheetAction
+import app.memix.feature.stickers.StickerSheetUi
 import app.memix.core.ui.text.TextEntryUi
 import app.memix.feature.mediaimport.ImportIntent
 import app.memix.feature.mediaimport.ImportUiState
@@ -179,8 +180,12 @@ data class VideoEditorUiState(
     val importedLooks: ImmutableList<ImportedLook> = persistentListOf(),
     /** The Effects sheet (P4-06), from the main bar (add) or an effect item's bar (replace), or null when it is closed. */
     val effectsSheet: EffectsSheetUi? = null,
+    /** The Moments sheet (L-31), or null when it is closed. */
+    val momentsSheet: MomentsSheetUi? = null,
     /** The Intensity panel of the selected effect item (P4-06), or null when it is closed. */
     val effectPanel: EffectPanelUi? = null,
+    /** The Pick a spot panel and its square (L-30), or null when it is closed. */
+    val spotPanel: SpotUi? = null,
     /** The Transition panel of the selected main clip's cut (P4-08), or null when it is closed. */
     val transitionPanel: TransitionPanelUi? = null,
     /** The Speed panel of the selected video clip (P4-09a), or null when it is closed. */
@@ -639,6 +644,8 @@ enum class FocusTarget {
 
     /** The Stickers tool of the main bar, and the sticker landed or replaced by the sheet (P4-12a). */
     STICKERS_TOOL,
+    MOMENTS_TOOL,
+    SPOT_TOOL,
     SELECTED_STICKER,
 
     /** The clip bar's groups (L-14), focused when one closes. */
@@ -787,6 +794,14 @@ enum class Explanation {
     /** Sound + zoom (P4-14): the sound landed, three effects already overlap so there is no zoom. */
     ZOOM_SKIPPED,
 
+    /** A meme moment landed without the parts the stacking rules refuse, or without its held frame (L-31). */
+    MOMENT_PARTLY,
+
+    /** Pick a spot (L-30): a photo or a freeze frame has nothing to follow, the square is on something plain, and what was followed went out of sight. */
+    SPOT_STILL,
+    SPOT_PLAIN,
+    SPOT_LOST,
+
     /** Beat markers (P4-14): Previous and Next with none that way, Remove with nothing selected, the 500 limit. */
     BEAT_NONE_PREVIOUS,
     BEAT_NONE_NEXT,
@@ -881,6 +896,13 @@ sealed interface ToastMessage {
 
     /** Spoken only, after an effect landed on the timeline (P4-06). */
     data object EffectAdded : ToastMessage
+
+    /** Spoken only, after meme moment [momentId] landed at [atUs] (L-31). */
+    data class MomentAdded(val momentId: String, val atUs: Long) : ToastMessage
+
+    /** Spoken only (L-30): the square moved to a face Memix found, and a sticker or caption follows its spot now. */
+    data object SpotOnFace : ToastMessage
+    data object SpotFollowed : ToastMessage
 
     /** Spoken only, after a text look was applied and its sheet closed (P4-11). */
     data object LookApplied : ToastMessage
@@ -1369,30 +1391,8 @@ sealed interface VideoEditorIntent {
     /** The Stickers tool of the main bar: pauses and opens the sheet (P4-12a). */
     data object StickersTool : VideoEditorIntent
 
-    /** Close, scrim, drag down, system back or Escape on the Stickers sheet: nothing changes. */
-    data object CloseStickers : VideoEditorIntent
-
-    data class StickerTabSelected(val tabId: String) : VideoEditorIntent
-
-    /** A tile of the sheet: lands it (or replaces the selected sticker with it). */
-    data class StickerTilePicked(val tile: StickerTileUi) : VideoEditorIntent
-
-    /** The Add from your files row: opens the system file picker. */
-    data object StickerImportTapped : VideoEditorIntent
-
-    /** The system picker ended: the picked file, or null when nothing was picked. */
-    data class StickerFilePicked(val origin: MediaOrigin?) : VideoEditorIntent
-
-    /** The system picker couldn't open (no app to pick files). */
-    data object StickerPickerUnavailable : VideoEditorIntent
-
-    /** Delete from My stickers' long-press menu: the tile leaves at once; Undo brings it back for a few seconds. */
-    data class StickerTileDeleted(val tile: StickerTileUi) : VideoEditorIntent
-
-    data object StickerDeleteUndone : VideoEditorIntent
-
-    /** Try again on a pack that failed to load. */
-    data object StickerPackRetry : VideoEditorIntent
+    /** Something the user did in the Stickers sheet. */
+    data class StickerSheet(val action: StickerSheetAction) : VideoEditorIntent
 
     /** A tap on sticker [itemId] on the preview: selects it; on the selected sticker, plays or pauses. */
     data class StickerTapped(val itemId: String) : VideoEditorIntent
@@ -1475,6 +1475,11 @@ sealed interface VideoEditorIntent {
     /** A mask slider was let go (or stepped): one step, none if unchanged. */
     data object MaskSliderReleased : VideoEditorIntent
 
+    /** Moments on the main bar, its sheet's close (Close, the scrim, back, Escape) and a tile (L-31). */
+    data object MomentsTool : VideoEditorIntent
+    data object CloseMomentsSheet : VideoEditorIntent
+    data class MomentPicked(val momentId: String) : VideoEditorIntent
+
     /** Effects on the main bar: the sheet opens to add an effect at the playhead (P4-06). */
     data object EffectsTool : VideoEditorIntent
 
@@ -1496,6 +1501,17 @@ sealed interface VideoEditorIntent {
     /** The Intensity slider moved: seen at once, nothing committed yet; and let go (or stepped): one step. */
     data class EffectIntensityChanged(val intensity: Float) : VideoEditorIntent
     data object EffectIntensityReleased : VideoEditorIntent
+
+    /** Pick a spot on a Motion effect, Follow on a sticker or caption (L-30); Done, Whole picture, and back, Escape or Cancel on its panel. */
+    data object SpotTool : VideoEditorIntent
+    data object SpotDone : VideoEditorIntent
+    data object SpotWholePicture : VideoEditorIntent
+    data object CloseSpot : VideoEditorIntent
+
+    /** The square was dropped at [spot], moved to the next face, or stepped by a button ([isHeld]: an arrow still down). Nothing is committed yet. */
+    data class SpotMoved(val spot: EffectSpot) : VideoEditorIntent
+    data object SpotNextFace : VideoEditorIntent
+    data class SpotStepped(val step: PositionStep, val repeats: Int, val isHeld: Boolean) : VideoEditorIntent
 
     /** Transition on the selected main clip's bar: the panel for the cut after it opens, or the tool says why it can't (P4-08). */
     data object TransitionTool : VideoEditorIntent

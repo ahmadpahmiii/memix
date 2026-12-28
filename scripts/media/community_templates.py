@@ -126,29 +126,6 @@ def pull(folder):
           "Commit only after finish: until then the folder still holds what you refuse.")
 
 
-def finish(folder, refuse_rest):
-    approved = {key for key in catalog.read_approvals(folder) if not key.startswith("_")}
-    good, bad = [], []
-    for path in sorted((folder / "items").glob("community-*.json")):
-        sid = path.stem.removeprefix("community-")
-        item = json.loads(path.read_text(encoding="utf-8"))
-        (good if catalog.item_id(item) in approved else bad).append((sid, item["title"]["en"]))
-    if bad and not refuse_rest:
-        sys.exit("Not approved:\n" + "\n".join(f"  {sid[:8]} {title}" for sid, title in bad) + "\nApprove and load them, or run finish again with --refuse-rest: it refuses and deletes them.")
-    if good and not (folder / "load.sql").is_file():
-        sys.exit(f"{folder / 'load.sql'} is not there: run intake_catalog.py load {folder} and apply it first.")
-    for rows, status in ((good, "approved"), (bad, "rejected")):
-        for sid, _ in rows:
-            inbox.api(f"/rest/v1/template_submissions?id=eq.{sid}", "PATCH", {"status": status})
-            inbox.api("/storage/v1/object/community-inbox", "DELETE", {"prefixes": [f"{sid}/poster.jpg", f"{sid}/picture.jpg"]})
-    for sid, _ in bad:
-        for file in folder.glob(f"*/community-{sid}*"):
-            file.unlink()
-    if bad:  # review.md still names what was refused, and the folder is committed next
-        catalog.cmd_check(argparse.Namespace(folder=folder, dry_run=False))
-    print(f"{len(good)} approved, {len(bad)} refused; all deleted from the inbox.")
-
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("pull", "finish"))
@@ -157,4 +134,7 @@ if __name__ == "__main__":
     parser.add_argument("--env-file", type=Path, default=intake.ROOT / ".env")
     args = parser.parse_args()
     folder = inbox.connect(args)
-    pull(folder) if args.command == "pull" else finish(folder, args.refuse_rest)
+    if args.command == "pull":
+        pull(folder)
+    else:
+        catalog.finish_community(folder, args.refuse_rest, inbox.api, "template_submissions", ("poster.jpg", "picture.jpg"))

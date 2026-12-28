@@ -92,13 +92,15 @@ private fun Transform.movedBy(dx: Float, dy: Float, range: ClosedFloatingPointRa
 /**
  * Size, Rotation, Move and Center for a layer at [transform] (the panel's content, inside a ToolPanel). A tap on
  * Size, Rotation or Center is [onStep] with one repeat; a Move arrow held repeats and reports the steps so far to
- * [onHeld], and its release reports them all to [onStep] (one commit). [rowsBeforeCenter] adds a row (a bubble's Tail, P2-02).
+ * [onHeld], and its release reports them all to [onStep] (one commit). [rowsBeforeCenter] adds a row (a bubble's Tail, P2-02);
+ * without [turns] there is no Rotation row (the square of Pick a spot, L-30).
  */
 @Composable
 fun PositionRows(
     transform: Transform,
     onStep: (PositionStep, repeats: Int) -> Unit,
     onHeld: (PositionStep, repeats: Int) -> Unit,
+    turns: Boolean = true,
     rowsBeforeCenter: @Composable () -> Unit = {},
 ) {
     val percent = (transform.scale * PERCENT).roundToInt()
@@ -108,10 +110,12 @@ fun PositionRows(
         Readout(stringResource(Res.string.position_size_value, percent))
         IconButton(MemixIcons.Plus, stringResource(Res.string.position_bigger), { onStep(PositionStep.BIGGER, 1) })
     }
-    StepperRow(stringResource(Res.string.position_rotation), spokenState = pluralStringResource(Res.plurals.a11y_degrees, degrees, degrees)) {
-        IconButton(MemixIcons.RotateLeft, stringResource(Res.string.position_rotate_left), { onStep(PositionStep.ROTATE_LEFT, 1) })
-        Readout(stringResource(Res.string.position_rotation_value, degrees))
-        IconButton(MemixIcons.RotateRight, stringResource(Res.string.position_rotate_right), { onStep(PositionStep.ROTATE_RIGHT, 1) })
+    if (turns) {
+        StepperRow(stringResource(Res.string.position_rotation), spokenState = pluralStringResource(Res.plurals.a11y_degrees, degrees, degrees)) {
+            IconButton(MemixIcons.RotateLeft, stringResource(Res.string.position_rotate_left), { onStep(PositionStep.ROTATE_LEFT, 1) })
+            Readout(stringResource(Res.string.position_rotation_value, degrees))
+            IconButton(MemixIcons.RotateRight, stringResource(Res.string.position_rotate_right), { onStep(PositionStep.ROTATE_RIGHT, 1) })
+        }
     }
     StepperRow(stringResource(Res.string.position_move), spokenState = null) {
         // One drawing turned four ways (spec → Icons).

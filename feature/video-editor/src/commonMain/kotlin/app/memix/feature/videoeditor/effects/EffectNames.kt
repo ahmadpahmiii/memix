@@ -8,7 +8,9 @@ import memix.feature.video_editor.generated.resources.fx_tab_glitch
 import memix.feature.video_editor.generated.resources.fx_tab_light
 import memix.feature.video_editor.generated.resources.fx_tab_motion
 import memix.feature.video_editor.generated.resources.fx_tab_retro
+import memix.feature.video_editor.generated.resources.fx_name_zoom_pulse
 import memix.feature.video_editor.generated.resources.fx_name_zoom_punch
+import memix.feature.video_editor.generated.resources.fx_desc_zoom_pulse
 import memix.feature.video_editor.generated.resources.fx_desc_zoom_punch
 import memix.feature.video_editor.generated.resources.fx_name_slow_push
 import memix.feature.video_editor.generated.resources.fx_desc_slow_push
@@ -75,6 +77,7 @@ import org.jetbrains.compose.resources.stringResource
 /** The words of the effects the catalog builds (all 30 since P4-06b), by effect id. */
 private val EFFECT_NAMES: Map<String, StringResource> = mapOf(
     "zoom_punch" to Res.string.fx_name_zoom_punch,
+    "zoom_pulse" to Res.string.fx_name_zoom_pulse,
     "slow_push" to Res.string.fx_name_slow_push,
     "shake" to Res.string.fx_name_shake,
     "wobble" to Res.string.fx_name_wobble,
@@ -108,6 +111,7 @@ private val EFFECT_NAMES: Map<String, StringResource> = mapOf(
 
 private val EFFECT_DESCRIPTIONS: Map<String, StringResource> = mapOf(
     "zoom_punch" to Res.string.fx_desc_zoom_punch,
+    "zoom_pulse" to Res.string.fx_desc_zoom_pulse,
     "slow_push" to Res.string.fx_desc_slow_push,
     "shake" to Res.string.fx_desc_shake,
     "wobble" to Res.string.fx_desc_wobble,

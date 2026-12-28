@@ -75,6 +75,7 @@ import app.memix.core.ui.spokenTime
 import memix.feature.templates.generated.resources.Res
 import memix.feature.templates.generated.resources.a11y_template_card
 import memix.feature.templates.generated.resources.a11y_template_card_no_length
+import memix.feature.templates.generated.resources.templates_browse
 import memix.feature.templates.generated.resources.templates_category_empty
 import memix.feature.templates.generated.resources.templates_chip_all
 import memix.feature.templates.generated.resources.templates_chip_trending
@@ -85,7 +86,6 @@ import memix.feature.templates.generated.resources.templates_error_body
 import memix.feature.templates.generated.resources.templates_error_title
 import memix.feature.templates.generated.resources.templates_find_online
 import memix.feature.templates.generated.resources.templates_find_online_body
-import memix.feature.templates.generated.resources.templates_find_online_failed
 import memix.feature.templates.generated.resources.templates_loading_a11y
 import memix.feature.templates.generated.resources.templates_more_failed
 import memix.feature.templates.generated.resources.templates_offline_body
@@ -112,7 +112,7 @@ private const val PLACEHOLDER_ROWS = 3
 private const val ROWS_AHEAD_TO_LOAD = 2
 private const val MICROS_PER_MILLI = 1_000L
 
-// Items before the card rows: the heading, the search box and the pinned switch and chips, plus the offline line when it shows.
+// Items before the card rows: the heading, the search box and the pinned switch and chips, plus the way to the picture search and the offline line when they show.
 private const val BASE_HEADER_ITEMS = 3
 
 /** The switch from left to right. */
@@ -126,7 +126,7 @@ private val SIDES = listOf(TemplateSide.PHOTO, TemplateSide.VIDEO)
 fun TemplatesScreen(state: TemplatesUiState, posters: ReadyTemplatePosters, onIntent: (TemplatesIntent) -> Unit, modifier: Modifier = Modifier) {
     val listState = rememberLazyListState()
     val rows = remember(state.cards) { state.cards.chunked(COLUMNS) }
-    GridPaging(listState, rows.size, BASE_HEADER_ITEMS + if (state.offlineLine) 1 else 0, state.body, onLoadMore = { onIntent(TemplatesIntent.LoadMore) })
+    GridPaging(listState, rows.size, BASE_HEADER_ITEMS + (if (state.offlineLine) 1 else 0) + (if (state.searching) 0 else 1), state.body, onLoadMore = { onIntent(TemplatesIntent.LoadMore) })
     LaunchedEffect(state.scrollResets) {
         // Back to the search box, not up to the heading.
         if (listState.firstVisibleItemIndex > 1) listState.scrollToItem(1)
@@ -153,6 +153,17 @@ fun TemplatesScreen(state: TemplatesUiState, posters: ReadyTemplatePosters, onIn
                 label = stringResource(Res.string.templates_search_a11y),
             )
         }
+        // A search has its own way there, under what it found.
+        if (!state.searching) {
+            item(key = "browse", contentType = "browse") {
+                Button(
+                    stringResource(Res.string.templates_browse),
+                    { onIntent(TemplatesIntent.FindOnline) },
+                    Modifier.fillMaxWidth().padding(horizontal = MemixSpacing.space4).padding(bottom = MemixSpacing.space2),
+                    leadingIcon = MemixIcons.Globe,
+                )
+            }
+        }
         stickyHeader(key = "controls", contentType = "controls") { Controls(state, onIntent) }
         if (state.offlineLine) item(key = "offline", contentType = "line") { QuietLine(Res.string.templates_offline_line) }
         when (state.body) {
@@ -160,13 +171,13 @@ fun TemplatesScreen(state: TemplatesUiState, posters: ReadyTemplatePosters, onIn
             TemplatesBody.PLACEHOLDERS -> placeholderRows(photoSide)
             TemplatesBody.CARDS -> {
                 cardRows(rows, posters, photoSide, state.footer, onIntent)
-                if (state.searching) item(key = "find-online", contentType = "find-online") { FindOnline(state.linkFailed, onIntent) }
+                if (state.searching) item(key = "find-online", contentType = "find-online") { FindOnline(onIntent) }
             }
             TemplatesBody.SEARCHING -> item(key = "searching", contentType = "line") { QuietLine(Res.string.templates_searching) }
             TemplatesBody.NOTHING_FOUND -> item(key = "nothing-found", contentType = "state") {
                 EmptyState(
                     stringResource(Res.string.templates_search_none, state.query.trim()),
-                    findOnlineText(state.linkFailed),
+                    stringResource(Res.string.templates_find_online_body),
                     action = { Button(stringResource(Res.string.templates_find_online), { onIntent(TemplatesIntent.FindOnline) }, variant = ButtonVariant.Primary) },
                 )
             }
@@ -378,20 +389,17 @@ private fun MoreFailed(onIntent: (TemplatesIntent) -> Unit) {
 
 /** After the results: the way to a picture Memix doesn't have (L-28). */
 @Composable
-private fun FindOnline(failed: Boolean, onIntent: (TemplatesIntent) -> Unit) {
+private fun FindOnline(onIntent: (TemplatesIntent) -> Unit) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = MemixSpacing.space4, vertical = MemixSpacing.space6),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(MemixSpacing.space3),
     ) {
         Text(stringResource(Res.string.templates_search_more), MemixTheme.type.bodyStrong, textAlign = TextAlign.Center)
-        Text(findOnlineText(failed), MemixTheme.type.label, color = MemixColors.textSecondary, textAlign = TextAlign.Center)
+        Text(stringResource(Res.string.templates_find_online_body), MemixTheme.type.label, color = MemixColors.textSecondary, textAlign = TextAlign.Center)
         Button(stringResource(Res.string.templates_find_online), { onIntent(TemplatesIntent.FindOnline) })
     }
 }
-
-@Composable
-private fun findOnlineText(failed: Boolean) = stringResource(if (failed) Res.string.templates_find_online_failed else Res.string.templates_find_online_body)
 
 @Composable
 private fun EmptyCatalog() {

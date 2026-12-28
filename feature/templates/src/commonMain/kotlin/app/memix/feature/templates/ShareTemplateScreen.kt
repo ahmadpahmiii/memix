@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -19,10 +18,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
@@ -32,20 +27,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import app.memix.core.designsystem.MemixColors
-import app.memix.core.designsystem.MemixShapes
-import app.memix.core.designsystem.MemixSize
 import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.Text
@@ -55,6 +42,7 @@ import app.memix.core.designsystem.component.Toggle
 import app.memix.core.domain.community.limitCommunityTitle
 import app.memix.core.model.template.TemplateSide
 import app.memix.core.ui.EmptyState
+import app.memix.core.ui.NameField
 import app.memix.core.ui.appLanguageCode
 import memix.feature.templates.generated.resources.Res
 import memix.feature.templates.generated.resources.templates_retry
@@ -143,7 +131,7 @@ private fun Form(state: ShareTemplateUiState, onIntent: (ShareTemplateIntent) ->
                     Text(stringResource(if (photo) Res.string.templates_share_body_photo else Res.string.templates_share_body_video), MemixTheme.type.body)
                     Column(verticalArrangement = Arrangement.spacedBy(MemixSpacing.space2)) {
                         Text(stringResource(Res.string.templates_share_name), MemixTheme.type.label, color = MemixColors.textSecondary)
-                        NameField(field, nameFocus, enabled = !state.sending)
+                        NameField(field, stringResource(Res.string.templates_share_name), nameFocus, enabled = !state.sending, ::limitCommunityTitle)
                         if (state.message == ShareTemplateMessage.NEEDS_NAME && field.text.isBlank()) StatusLine(Res.string.templates_share_needs_name)
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(MemixSpacing.space2)) {
@@ -194,32 +182,3 @@ private fun SendBar(state: ShareTemplateUiState, field: TextFieldState, onIntent
 @Composable
 private fun StatusLine(message: StringResource, modifier: Modifier = Modifier) =
     Text(stringResource(message), MemixTheme.type.body, modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite })
-
-@Composable
-private fun NameField(field: TextFieldState, focus: FocusRequester, enabled: Boolean) {
-    val label = stringResource(Res.string.templates_share_name)
-    BasicTextField(
-        state = field,
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = MemixSize.touchTarget)
-            .clip(MemixShapes.radiusMd)
-            .background(MemixColors.surfaceRaised)
-            .focusRequester(focus)
-            .semantics { contentDescription = label },
-        enabled = enabled,
-        inputTransformation = NameLimit,
-        textStyle = MemixTheme.type.body.copy(color = if (enabled) MemixColors.text else MemixColors.textSecondary),
-        cursorBrush = SolidColor(MemixColors.text),
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-        lineLimits = TextFieldLineLimits.SingleLine,
-        decorator = { inner -> Box(Modifier.padding(MemixSpacing.space3), contentAlignment = Alignment.CenterStart) { inner() } },
-    )
-}
-
-// At most what the server takes, on one line.
-private val NameLimit = InputTransformation {
-    val text = asCharSequence().toString()
-    val limited = limitCommunityTitle(text.replace('\n', ' ').replace('\r', ' '))
-    if (limited != text) replace(0, length, limited)
-}

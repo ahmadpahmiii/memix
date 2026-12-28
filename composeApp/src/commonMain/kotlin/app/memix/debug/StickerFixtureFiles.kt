@@ -1,9 +1,5 @@
 package app.memix.debug
 
-import app.memix.core.domain.sticker.CatalogSticker
-import app.memix.core.domain.sticker.CatalogStickerFile
-import app.memix.core.domain.sticker.CatalogStickerPack
-import app.memix.core.domain.sticker.CatalogStickerSource
 import app.memix.core.domain.sticker.StickerFormat
 import app.memix.core.model.project.AnimationInfo
 import app.memix.core.model.project.FrameTimeline
@@ -15,7 +11,7 @@ import app.memix.debug.StickerCheckFixture.Motion
 import app.memix.debug.StickerCheckFixture.Shape
 
 /**
- * The files of the P4-12a sticker checks and the two fixture packs the Stickers sheet shows in debug builds until P4-15 brings the catalog (spec docs/ux/specs/P4-12-stickers-in-video.md
+ * The files of the P4-12a sticker checks (spec docs/ux/specs/P4-12-stickers-in-video.md
  * → Fixtures for packs). Drawn in code on first use into `files/debug-media/stickers/`; every file is the app's own work, so there is no license to record.
  */
 internal object StickerFixtureFiles {
@@ -42,22 +38,8 @@ internal object StickerFixtureFiles {
         "question" to (Shape.CROSS to 0x2BB3F3), "crown" to (Shape.CROWN to 0xD8AE31), "tear" to (Shape.DROP to 0x5AB0F0), "flame" to (Shape.CIRCLE to 0xE87E2A),
     ).map { (name, look) -> "$FOLDER/$name.png" to look }
 
-    /** The fixture packs, with every file written; null where the platform can't write them (iOS). */
-    suspend fun packs(): CatalogStickerSource? {
-        val reactions = STILLS.map { (file, look) ->
-            if (!writeStill(file, look.first, look.second)) return null
-            CatalogSticker(file.substringAfterLast('/').substringBefore('.'), StickerFormat.PNG, animated = false, cachedPath = file)
-        }
-        val motion = MOVING.map { moving ->
-            if (!writeMoving(moving)) return null
-            CatalogSticker(moving.file.substringAfterLast('/').substringBefore('.') + "-" + moving.format.code, moving.format, animated = true, cachedPath = moving.file)
-        }
-        val packs = listOf(
-            CatalogStickerPack("fixture-reactions", "Fixture reactions", credit = null, reactions),
-            CatalogStickerPack("fixture-motion", "Fixture motion", credit = "Memix fixtures", motion),
-        )
-        return FixturePacks(packs)
-    }
+    // Writes every fixture file; false where the platform can't (iOS).
+    private suspend fun writeAll(): Boolean = STILLS.all { (file, look) -> writeStill(file, look.first, look.second) } && MOVING.all { writeMoving(it) }
 
     /** The sync reference as a project's picture: written if missing, measured like an import would. Null where it can't be written. */
     suspend fun loopCheck(): MediaRef? {
@@ -70,7 +52,7 @@ internal object StickerFixtureFiles {
 
     /** The picture of fixture [file] (one of [MOVING] or [STILLS]) as a project's picture, or null where it can't be written. */
     suspend fun reference(file: String): MediaRef? {
-        packs() ?: return null
+        if (!writeAll()) return null
         val moving = MOVING.firstOrNull { it.file == file }
         return reference(file.substringAfterLast('/'), file, moving?.delaysMs?.map { it * 1_000L })
     }
@@ -108,16 +90,6 @@ internal object StickerFixtureFiles {
             StickerFormat.PNG -> return false
         }
         return writeFixtureFile(moving.file, bytes)
-    }
-
-    // The fixture source: every file is on the phone, so a tap lands at once.
-    private class FixturePacks(private val packs: List<CatalogStickerPack>) : CatalogStickerSource {
-        override suspend fun packs(): List<CatalogStickerPack> = packs
-
-        override suspend fun fileOf(pack: CatalogStickerPack, sticker: CatalogSticker): CatalogStickerFile =
-            sticker.cachedPath?.let { CatalogStickerFile.Ready(it) } ?: CatalogStickerFile.Failed
-
-        override fun originOf(pack: CatalogStickerPack, sticker: CatalogSticker): MediaOrigin = MediaOrigin.CatalogItem("debug-sticker/${pack.id}/${sticker.id}")
     }
 }
 

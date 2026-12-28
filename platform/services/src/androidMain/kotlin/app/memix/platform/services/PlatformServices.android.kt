@@ -31,6 +31,7 @@ import app.memix.core.domain.share.Sharer
 import app.memix.core.domain.sound.MediaVolume
 import app.memix.core.domain.sound.NetworkStatus
 import app.memix.core.domain.sound.SoundLibrary
+import app.memix.core.domain.sticker.CatalogStickerSource
 import app.memix.core.domain.template.ReadyTemplates
 import app.memix.core.domain.stickerpack.WhatsAppStickers
 import app.memix.core.domain.video.AppExitReasons
@@ -68,6 +69,7 @@ actual val platformServicesModule = module {
     single<MediaInspector> { AndroidMediaInspector(androidContext(), Dispatchers.IO, get()) }
     single<SoundLibrary> { BundledSoundLibrary(get(), get(), Dispatchers.IO) }
     single<ReadyTemplates> { BundledTemplates(get(), get(), get(), get(), get(), Dispatchers.IO) }
+    single<CatalogStickerSource> { BundledStickers(get(), get(), Dispatchers.IO) }
     single<ExportForeground> { AndroidExportForeground(androidContext(), get()) }
     single<Sharer> { AndroidSharer(androidContext(), get(), Dispatchers.IO) }
     single<PictureClipboard> { AndroidPictureClipboard(androidContext()) }
@@ -161,6 +163,7 @@ private class FirebaseAppConfig(private val context: Context) : AppConfig {
             mapOf(
                 MEDIA_BASE_URL to "",
                 PRIVACY_POLICY_URL to "",
+                GIF_SEARCH_KEY to "",
                 INTERSTITIAL_ENABLED to InterstitialRules.Default.enabled,
                 INTERSTITIAL_EVERY_N_EXPORTS to InterstitialRules.DEFAULT_EVERY_NTH_EXPORT.toLong(),
             ),
@@ -185,6 +188,8 @@ private class FirebaseAppConfig(private val context: Context) : AppConfig {
 
     override val privacyPolicyUrl: String
         get() = remoteConfig.getString(PRIVACY_POLICY_URL).trim().ifEmpty { buildTimeValue(PRIVACY_POLICY_URL_META_DATA) }
+
+    override val gifSearchKey: String get() = remoteConfig.getString(GIF_SEARCH_KEY).trim()
 
     override val versionLabel: String by lazy {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -237,6 +242,7 @@ private class FirebaseAppConfig(private val context: Context) : AppConfig {
     private companion object {
         const val MEDIA_BASE_URL = "media_base_url"
         const val PRIVACY_POLICY_URL = "privacy_policy_url"
+        const val GIF_SEARCH_KEY = "gif_search_key"
         const val INTERSTITIAL_ENABLED = "interstitial_enabled"
         const val INTERSTITIAL_EVERY_N_EXPORTS = "interstitial_every_n_exports"
         const val PRIVACY_POLICY_URL_META_DATA = "app.memix.privacy_policy_url"
