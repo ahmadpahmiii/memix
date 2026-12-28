@@ -195,6 +195,7 @@ class VideoEditorViewModel(
     private val moments = MomentControl(host, sounds.prepareMoment, stickerUseCases.catalogFile, readFreezePicture, soundTools)
     private val talk = TalkControl(host, projectId, stickerUseCases, sounds.readWaveform, stickers, spots, soundTools, voiceoverControl)
     private val chat = ChatControl(host, sounds) { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
+    private val wordTap = WordTapControl(host) { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
     private val countdown = CountdownControl(host, { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }, startThumbnails, decodeDispatcher) {
         requestPick(MediaPickRequest.Countdown)
     }
@@ -440,6 +441,14 @@ class VideoEditorViewModel(
             VideoEditorIntent.CountdownTool -> countdown.start()
             VideoEditorIntent.CloseCountdownSheet -> countdown.close()
             is VideoEditorIntent.MakeCountdown -> countdown.make(intent.title, intent.names)
+            VideoEditorIntent.WordsTool -> wordTap.open()
+            is VideoEditorIntent.CloseWordsSheet -> wordTap.closeSheet(intent.text)
+            is VideoEditorIntent.RemoveTappedWords -> wordTap.removeTapped(intent.text)
+            is VideoEditorIntent.StartWordTap -> wordTap.start(intent.text)
+            VideoEditorIntent.WordTap -> wordTap.tap()
+            VideoEditorIntent.WordTapBack -> wordTap.back()
+            VideoEditorIntent.FinishWordTap -> wordTap.finish()
+            VideoEditorIntent.CancelWordTap -> wordTap.cancel()
             is VideoEditorIntent.TalkMouthPicked -> talk.pickMouth(intent.mouthId)
             VideoEditorIntent.TalkRecord -> talk.record()
             VideoEditorIntent.TalkSounds -> talk.openSounds()
@@ -831,6 +840,7 @@ class VideoEditorViewModel(
             state.value.voiceover != null -> voiceoverControl.close()
             state.value.canvasPanel != null -> canvasPanel.close()
             state.value.reorder != null -> updateState { it.copy(reorder = null) }
+            state.value.wordTap != null -> wordTap.cancel()
             state.value.beatBarOpen -> beats.close()
             state.value.keyframeBar != null -> keyframes.close()
             state.value.toolGroup != null -> closeToolGroup()

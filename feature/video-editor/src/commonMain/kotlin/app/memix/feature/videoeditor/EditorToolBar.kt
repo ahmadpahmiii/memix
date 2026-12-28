@@ -43,6 +43,7 @@ import app.memix.core.designsystem.component.ToolBarClose
 import app.memix.core.designsystem.component.ToolBarItem
 import app.memix.core.designsystem.component.ToolTone
 import app.memix.feature.videoeditor.beats.BeatBar
+import app.memix.feature.videoeditor.words.WordTapBar
 import app.memix.feature.videoeditor.keyframes.KeyframeBar
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -66,6 +67,8 @@ import memix.feature.video_editor.generated.resources.tool_chat
 import memix.feature.video_editor.generated.resources.tool_chat_click
 import memix.feature.video_editor.generated.resources.tool_countdown
 import memix.feature.video_editor.generated.resources.tool_countdown_click
+import memix.feature.video_editor.generated.resources.tool_words
+import memix.feature.video_editor.generated.resources.tool_words_click
 import memix.feature.video_editor.generated.resources.tool_moments
 import memix.feature.video_editor.generated.resources.tool_moments_click
 import memix.feature.video_editor.generated.resources.tool_voiceover
@@ -161,6 +164,7 @@ internal fun ToolBarRegion(
     reorder: ReorderUi?,
     keyframeBar: KeyframeBarUi?,
     beatBarOpen: Boolean,
+    wordTap: WordTapUi?,
     preview: EditorPreview?,
     isEmpty: Boolean,
     hasVideoClip: Boolean,
@@ -203,6 +207,7 @@ internal fun ToolBarRegion(
     ) {
         val mode = when {
             reordering -> ToolBarMode.Reorder
+            wordTap != null -> ToolBarMode.Words
             beatBarOpen -> ToolBarMode.Beats
             keyframeBar != null -> ToolBarMode.Keyframes
             else -> clipTools?.let { ToolBarMode.Clip(it, toolGroup) } ?: ToolBarMode.Main
@@ -224,6 +229,7 @@ internal fun ToolBarRegion(
                 // The bar reads the newest state, so the markers and the playhead answer stay current while it fades.
                 ToolBarMode.Keyframes -> keyframeBar?.let { KeyframeBar(it, clipTools, preview, focusTargets, onIntent) }
                 ToolBarMode.Beats -> BeatBar(onIntent)
+                ToolBarMode.Words -> wordTap?.let { WordTapBar(it, onIntent) }
                 ToolBarMode.Reorder -> {
                     ReorderBar(onIntent, moveEarlierFocus)
                     FocusOnce(focusAfterSwap == FocusAfterSwap.MOVE_EARLIER, moveEarlierFocus) { focusAfterSwap = FocusAfterSwap.NONE }
@@ -255,6 +261,8 @@ private sealed interface ToolBarMode {
     data object Keyframes : ToolBarMode
 
     data object Beats : ToolBarMode
+
+    data object Words : ToolBarMode
 }
 
 /**
@@ -319,7 +327,9 @@ private fun rememberMainTools(isEmpty: Boolean, hasVideoClip: Boolean, focus: Ed
     val chatClickLabel = stringResource(Res.string.tool_chat_click)
     val countdown = stringResource(Res.string.tool_countdown)
     val countdownClickLabel = stringResource(Res.string.tool_countdown_click)
-    return remember(countdown, countdownClickLabel, chat, chatClickLabel, talk, talkClickLabel, react, reactClickLabel, quickCaption, quickCaptionClickLabel, beats, beatsClickLabel, isEmpty, hasVideoClip, cutOut, cutOutClickLabel, edit, memeSounds, moments, momentsClickLabel, text, addMedia, voiceover, overlay, overlayClickLabel, stickers, stickersClickLabel, filters, filtersClickLabel, effects, effectsClickLabel, speed, speedClickLabel, focus, onIntent) {
+    val words = stringResource(Res.string.tool_words)
+    val wordsClickLabel = stringResource(Res.string.tool_words_click)
+    return remember(words, wordsClickLabel, countdown, countdownClickLabel, chat, chatClickLabel, talk, talkClickLabel, react, reactClickLabel, quickCaption, quickCaptionClickLabel, beats, beatsClickLabel, isEmpty, hasVideoClip, cutOut, cutOutClickLabel, edit, memeSounds, moments, momentsClickLabel, text, addMedia, voiceover, overlay, overlayClickLabel, stickers, stickersClickLabel, filters, filtersClickLabel, effects, effectsClickLabel, speed, speedClickLabel, focus, onIntent) {
         val addMediaTool = ToolBarItem(addMedia, MemixIcons.Create, { onIntent(VideoEditorIntent.AddMediaTool) }, focusRequester = focus.addMediaTool)
         if (isEmpty) return@remember persistentListOf(addMediaTool)
         listOfNotNull(
@@ -327,11 +337,12 @@ private fun rememberMainTools(isEmpty: Boolean, hasVideoClip: Boolean, focus: Ed
             ToolBarItem(memeSounds, MemixIcons.Sounds, { onIntent(VideoEditorIntent.MemeSoundsTool) }, ToolTone.MemeSound, focusRequester = focus.memeSoundsTool),
             ToolBarItem(moments, MemixIcons.Moments, { onIntent(VideoEditorIntent.MomentsTool) }, clickLabel = momentsClickLabel, focusRequester = focus.momentsTool),
             ToolBarItem(text, MemixIcons.Text, { onIntent(VideoEditorIntent.TextTool) }, focusRequester = focus.textTool),
+            ToolBarItem(words, MemixIcons.Words, { onIntent(VideoEditorIntent.WordsTool) }, clickLabel = wordsClickLabel, focusRequester = focus.wordsTool),
             ToolBarItem(react, MemixIcons.React, { onIntent(VideoEditorIntent.ReactTool) }, clickLabel = reactClickLabel, focusRequester = focus.reactTool),
             ToolBarItem(talk, MemixIcons.Talk, { onIntent(VideoEditorIntent.TalkTool) }, clickLabel = talkClickLabel, focusRequester = focus.talkTool),
             ToolBarItem(chat, MemixIcons.Bubble, { onIntent(VideoEditorIntent.ChatTool) }, clickLabel = chatClickLabel, focusRequester = focus.chatTool),
             ToolBarItem(countdown, MemixIcons.Countdown, { onIntent(VideoEditorIntent.CountdownTool) }, clickLabel = countdownClickLabel, focusRequester = focus.countdownTool),
-            // Top & bottom right after Text, React, Talk, Chat and Countdown, Beats right after Voiceover (spec P4-14 → Entry and layout).
+            // Top & bottom right after Text, Words, React, Talk, Chat and Countdown, Beats right after Voiceover (spec P4-14 → Entry and layout).
             ToolBarItem(quickCaption, MemixIcons.CaptionBars, { onIntent(VideoEditorIntent.QuickCaptionTool) }, clickLabel = quickCaptionClickLabel, focusRequester = focus.quickCaptionTool),
             addMediaTool,
             ToolBarItem(overlay, MemixIcons.Overlay, { onIntent(VideoEditorIntent.AddOverlayTool) }, clickLabel = overlayClickLabel, focusRequester = focus.overlayTool),
@@ -619,6 +630,7 @@ internal class EditorFocusTargets {
     val talkTool = FocusRequester()
     val chatTool = FocusRequester()
     val countdownTool = FocusRequester()
+    val wordsTool = FocusRequester()
     val layoutTool = FocusRequester()
     val spotTool = FocusRequester()
     val selectedSticker = FocusRequester()
@@ -668,6 +680,7 @@ internal class EditorFocusTargets {
             FocusTarget.TALK_TOOL -> talkTool
             FocusTarget.CHAT_TOOL -> chatTool
             FocusTarget.COUNTDOWN_TOOL -> countdownTool
+            FocusTarget.WORDS_TOOL -> wordsTool
             FocusTarget.LAYOUT_TOOL -> layoutTool
             FocusTarget.SPOT_TOOL -> spotTool
             FocusTarget.SELECTED_STICKER -> selectedSticker

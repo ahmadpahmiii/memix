@@ -773,4 +773,22 @@
     <string name="a11y_countdown_added">%1$d से काउंटडाउन जोड़ा गया</string>
     <string name="explain_countdown_too_few">काउंटडाउन के लिए 3 से 5 क्लिप चाहिए। पहले और जोड़ें।</string>
     <string name="explain_countdown_too_many">काउंटडाउन में 3 से 5 क्लिप ही आती हैं। पहले कुछ हटाएँ।</string>
+
+    <!-- L-41: tap the words -->
+    <string name="tool_words">शब्द</string>
+    <string name="tool_words_click">आवाज़ के साथ शब्दों पर टैप करें</string>
+    <string name="edit_words">शब्दों पर टैप करें</string>
+    <string name="words_title">शब्दों पर टैप करें</string>
+    <string name="words_hint">जो बोला गया है उसे पेस्ट करें। फिर वीडियो चलाएँ और हर शब्द पर एक बार टैप करें।</string>
+    <string name="words_example">अरे, तुम क्या कर रहे हो?</string>
+    <string name="words_count">%2$d में से %1$d शब्द</string>
+    <string name="words_too_many">सिर्फ़ पहले %1$d शब्द इस्तेमाल होंगे।</string>
+    <string name="words_start">टैप करना शुरू करें</string>
+    <string name="words_remove">टैप किए हुए शब्द हटाएँ</string>
+    <string name="words_now">%2$d में से शब्द %1$d</string>
+    <string name="words_play">चलाने के लिए टैप करें</string>
+    <string name="words_cancel">शब्द जोड़े बिना रोकें</string>
+    <string name="words_back">थोड़ा पीछे जाएँ</string>
+    <string name="words_done">हो गया, अब तक के शब्द जोड़ें</string>
+    <string name="a11y_words_added">%2$s से %1$d शब्द जोड़े गए</string>
 </resources>

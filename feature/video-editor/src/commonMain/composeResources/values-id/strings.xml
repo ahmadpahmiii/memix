@@ -773,4 +773,22 @@
     <string name="a11y_countdown_added">Hitung mundur dari %1$d ditambahkan</string>
     <string name="explain_countdown_too_few">Hitung mundur butuh 3 sampai 5 klip. Tambahkan klip dulu.</string>
     <string name="explain_countdown_too_many">Hitung mundur hanya untuk 3 sampai 5 klip. Hapus beberapa dulu.</string>
+
+    <!-- L-41: tap the words -->
+    <string name="tool_words">Kata</string>
+    <string name="tool_words_click">ketuk kata mengikuti suara</string>
+    <string name="edit_words">Ketuk kata</string>
+    <string name="words_title">Ketuk kata</string>
+    <string name="words_hint">Tempel apa yang diucapkan. Lalu putar video dan ketuk sekali untuk setiap kata.</string>
+    <string name="words_example">Hei, kamu lagi apa?</string>
+    <string name="words_count">%1$d dari %2$d kata</string>
+    <string name="words_too_many">Hanya %1$d kata pertama yang dipakai.</string>
+    <string name="words_start">Mulai ketuk</string>
+    <string name="words_remove">Hapus kata yang diketuk</string>
+    <string name="words_now">Kata %1$d dari %2$d</string>
+    <string name="words_play">Ketuk untuk memutar</string>
+    <string name="words_cancel">Berhenti tanpa menambahkan kata</string>
+    <string name="words_back">Mundur sedikit</string>
+    <string name="words_done">Selesai, tambahkan kata yang sudah diketuk</string>
+    <string name="a11y_words_added">%1$d kata ditambahkan mulai %2$s</string>
 </resources>

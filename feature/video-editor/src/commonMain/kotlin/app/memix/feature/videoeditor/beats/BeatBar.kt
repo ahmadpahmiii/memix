@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -83,23 +84,30 @@ internal fun BeatBar(onIntent: (VideoEditorIntent) -> Unit, modifier: Modifier =
     ToolBar(tools, modifier, close = ToolBarClose(closeLabel) { onIntent(VideoEditorIntent.CloseBeatBar) }, leading = { TapBeatPad(onIntent) })
 }
 
-/**
- * The Tap beat pad: 120 dp wide at least and 56 dp tall, acting on touch-down (a rhythm tap must not drift by the finger's hold), with a light tick and a 120 ms
- * brightening. A screen reader's double-tap and the Enter key add a marker at the playhead too (the routes that need no rhythm).
- */
+/** The Tap beat pad: 120 dp wide at least and 56 dp tall. */
 @Composable
 private fun TapBeatPad(onIntent: (VideoEditorIntent) -> Unit) {
-    val currentOnIntent by rememberUpdatedState(onIntent)
+    val label = stringResource(Res.string.beat_tap)
+    TapPad(label, { onIntent(VideoEditorIntent.BeatTap) }, Modifier.padding(horizontal = MemixSpacing.space1).widthIn(min = MemixSize.beatPadWidth)) {
+        Icon(MemixIcons.Beats, contentDescription = null, tint = MemixColors.text)
+        Text(label, MemixTheme.type.caption, Modifier.fillMaxWidth(), color = MemixColors.text, textAlign = TextAlign.Center)
+    }
+}
+
+/**
+ * A pad to tap along on, for beats and for words (L-41): it acts on touch-down (a rhythm tap must not drift by the finger's hold), with a light tick and a 120 ms
+ * brightening. A screen reader's double-tap and the Enter key act too (the routes that need no rhythm). [label] is its spoken name.
+ */
+@Composable
+internal fun TapPad(label: String, onTap: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val currentOnTap by rememberUpdatedState(onTap)
     val haptics = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
     var flashing by remember { mutableStateOf(false) }
-    val fill by animateColorAsState(if (flashing) MemixColors.hairline else MemixColors.surfaceRaised, tween(MemixMotion.durationPress), label = "beat pad")
-    val label = stringResource(Res.string.beat_tap)
+    val fill by animateColorAsState(if (flashing) MemixColors.hairline else MemixColors.surfaceRaised, tween(MemixMotion.durationPress), label = "tap pad")
     Column(
-        Modifier
-            .padding(horizontal = MemixSpacing.space1)
+        modifier
             .focusRing(interactionSource, MemixShapes.radiusMd)
-            .widthIn(min = MemixSize.beatPadWidth)
             .defaultMinSize(minHeight = MemixSize.beatPadHeight)
             .clip(MemixShapes.radiusMd)
             .drawBehind { drawRect(fill) }
@@ -108,28 +116,25 @@ private fun TapBeatPad(onIntent: (VideoEditorIntent) -> Unit) {
                     awaitFirstDown(requireUnconsumed = false)
                     flashing = true
                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    currentOnIntent(VideoEditorIntent.BeatTap)
+                    currentOnTap()
                     waitForUpOrCancellation()
                     flashing = false
                 }
             }
             .onKeyEvent { event ->
                 val enter = event.key == Key.Enter && event.type == KeyEventType.KeyDown
-                if (enter) currentOnIntent(VideoEditorIntent.BeatTap)
+                if (enter) currentOnTap()
                 enter
             }
             .focusable(interactionSource = interactionSource)
             .clearAndSetSemantics {
                 contentDescription = label
                 role = Role.Button
-                onClick { currentOnIntent(VideoEditorIntent.BeatTap); true }
+                onClick { currentOnTap(); true }
             }
             .padding(horizontal = MemixSpacing.space3, vertical = MemixSpacing.space2),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(MemixSpacing.space1, Alignment.CenterVertically),
-    ) {
-        Icon(MemixIcons.Beats, contentDescription = null, tint = MemixColors.text)
-        Text(label, MemixTheme.type.caption, Modifier.fillMaxWidth(), color = MemixColors.text, textAlign = TextAlign.Center)
-    }
+        content = content,
+    )
 }
-

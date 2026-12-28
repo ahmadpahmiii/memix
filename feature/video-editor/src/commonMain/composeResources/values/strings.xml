@@ -777,4 +777,22 @@
     <string name="a11y_countdown_added">Countdown from %1$d added</string>
     <string name="explain_countdown_too_few">A countdown needs 3 to 5 clips. Add more first.</string>
     <string name="explain_countdown_too_many">A countdown takes 3 to 5 clips. Delete some first.</string>
+
+    <!-- L-41: tap the words -->
+    <string name="tool_words">Words</string>
+    <string name="tool_words_click">tap words along with the voice</string>
+    <string name="edit_words">Tap the words</string>
+    <string name="words_title">Tap the words</string>
+    <string name="words_hint">Paste what is said. Then play the video and tap once for every word.</string>
+    <string name="words_example">Hey, what are you doing?</string>
+    <string name="words_count">%1$d of %2$d words</string>
+    <string name="words_too_many">Only the first %1$d words are used.</string>
+    <string name="words_start">Start tapping</string>
+    <string name="words_remove">Remove tapped words</string>
+    <string name="words_now">Word %1$d of %2$d</string>
+    <string name="words_play">Tap to play</string>
+    <string name="words_cancel">Stop without adding the words</string>
+    <string name="words_back">Back a little</string>
+    <string name="words_done">Done, add the words tapped so far</string>
+    <string name="a11y_words_added">%1$d words added from %2$s</string>
 </resources>

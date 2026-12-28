@@ -187,6 +187,9 @@ data class VideoEditorUiState(
     val chatSheet: ChatSheetUi? = null,
     /** The Countdown sheet (L-40), or null when it is closed. */
     val countdownSheet: CountdownSheetUi? = null,
+    /** Tap the words (L-41): its sheet, then the bar the words are tapped on in place of the tools; null when closed. */
+    val wordsSheet: WordsSheetUi? = null,
+    val wordTap: WordTapUi? = null,
     /** The Intensity panel of the selected effect item (P4-06), or null when it is closed. */
     val effectPanel: EffectPanelUi? = null,
     /** The Pick a spot panel and its square (L-30), or null when it is closed. */
@@ -679,6 +682,7 @@ enum class FocusTarget {
     TALK_TOOL,
     CHAT_TOOL,
     COUNTDOWN_TOOL,
+    WORDS_TOOL,
     LAYOUT_TOOL,
     SPOT_TOOL,
     SELECTED_STICKER,
@@ -958,6 +962,9 @@ sealed interface ToastMessage {
 
     /** Spoken only: [count] clips have their numbers (L-40). */
     data class CountdownAdded(val count: Int) : ToastMessage
+
+    /** Spoken only: [count] tapped words landed from [atUs] on (L-41). */
+    data class WordsAdded(val count: Int, val atUs: Long) : ToastMessage
 
     /** Spoken only (L-30): the square moved to a face Memix found, and a sticker or caption follows its spot now. */
     data object SpotOnFace : ToastMessage
@@ -1468,6 +1475,18 @@ sealed interface VideoEditorIntent {
 
     /** Add countdown: the words as they are in the fields, [names] in play order. */
     data class MakeCountdown(val title: String, val names: List<String>) : VideoEditorIntent
+
+    /** Tap the words (L-41): the tool, and what the sheet's text was when it closed, was cleared of tapped words, or started. */
+    data object WordsTool : VideoEditorIntent
+    data class CloseWordsSheet(val text: String) : VideoEditorIntent
+    data class RemoveTappedWords(val text: String) : VideoEditorIntent
+    data class StartWordTap(val text: String) : VideoEditorIntent
+
+    /** The bar: the pad went down, back a little, Done, and Close. */
+    data object WordTap : VideoEditorIntent
+    data object WordTapBack : VideoEditorIntent
+    data object FinishWordTap : VideoEditorIntent
+    data object CancelWordTap : VideoEditorIntent
     data class TalkMouthPicked(val mouthId: String) : VideoEditorIntent
     data object TalkRecord : VideoEditorIntent
     data object TalkSounds : VideoEditorIntent

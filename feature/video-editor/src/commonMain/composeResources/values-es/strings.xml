@@ -773,4 +773,22 @@
     <string name="a11y_countdown_added">Cuenta atrás desde %1$d añadida</string>
     <string name="explain_countdown_too_few">Una cuenta atrás necesita de 3 a 5 clips. Añade más primero.</string>
     <string name="explain_countdown_too_many">Una cuenta atrás admite de 3 a 5 clips. Elimina algunos primero.</string>
+
+    <!-- L-41: tap the words -->
+    <string name="tool_words">Palabras</string>
+    <string name="tool_words_click">tocar las palabras al ritmo de la voz</string>
+    <string name="edit_words">Toca las palabras</string>
+    <string name="words_title">Toca las palabras</string>
+    <string name="words_hint">Pega lo que se dice. Luego reproduce el vídeo y toca una vez por palabra.</string>
+    <string name="words_example">Oye, ¿qué estás haciendo?</string>
+    <string name="words_count">%1$d de %2$d palabras</string>
+    <string name="words_too_many">Solo se usan las primeras %1$d palabras.</string>
+    <string name="words_start">Empezar a tocar</string>
+    <string name="words_remove">Quitar las palabras tocadas</string>
+    <string name="words_now">Palabra %1$d de %2$d</string>
+    <string name="words_play">Toca para reproducir</string>
+    <string name="words_cancel">Parar sin añadir las palabras</string>
+    <string name="words_back">Retroceder un poco</string>
+    <string name="words_done">Listo, añadir las palabras tocadas</string>
+    <string name="a11y_words_added">%1$d palabras añadidas desde %2$s</string>
 </resources>

@@ -32,6 +32,7 @@ enum class VideoEdit(val tool: EditorTool) {
     TALK(EditorTool.TALK),
     CHAT(EditorTool.CHAT),
     COUNTDOWN(EditorTool.COUNTDOWN),
+    WORDS(EditorTool.WORDS),
     ADD_REACTION(EditorTool.ADD_REACTION),
     REACT_LAYOUT(EditorTool.REACT_LAYOUT),
     EFFECT_SPOT(EditorTool.EFFECT_SPOT),

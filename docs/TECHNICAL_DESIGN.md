@@ -1109,6 +1109,11 @@ Spec: `docs/ux/specs/L-23-fast-memes.md` → L-27. Built like community sounds: 
 - **The captions' ids say what they are** (`countdown-title`, `countdown-waiting-<clip id>`, `countdown-shown-<clip id>`). `Project.countdown()` reads the title and the names back from them, so the sheet works after an undo and in an old draft with no state of its own. Split and Duplicate give a caption a new id, which makes it an ordinary one.
 - `MediaPickRequest.Countdown` is Add media at the end, after which the sheet opens (`MediaLanding.Added.forCountdown`). The clip pictures come from `ThumbnailReader.pictureOf`, which the Transition panel uses too.
 
+## Tap the words (L-41)
+
+- `WordTapControl` keeps the taps of a run in memory and lands them with one commit at the end; a commit per tap would rebuild the preview while it plays. A tap reads the player's own clock, as Beats does, and `TapPad` (touch-down, haptic tick) is shared with the beat bar. The preview's `isPlaying` turning true drops every tap after the playhead, which is all that Back a little and dragging the timeline need.
+- `Project.addWords` (`WordTapEdits.kt`, numbers in `WordTapCatalog`) makes ordinary captions on one lane, with ids `word-<sentence>-<place>`. `setCaptionStyle` and `setTextTransform` change every caption of the same sentence (`sentenceOf`); a split or duplicated word gets a new id and is on its own. No schema change, nothing new in the engines.
+
 ## React (L-36)
 
 Spec: `docs/ux/specs/L-36-react.md`. A reaction is an ordinary overlay clip; a `ReactLayout` (`:core:model`) is only a name for a set of places and is never saved, so there is no schema change and both engines need nothing new.

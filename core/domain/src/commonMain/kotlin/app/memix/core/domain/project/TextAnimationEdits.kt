@@ -87,13 +87,15 @@ fun Project.clearTextAnimations(itemId: String): Project {
 
 /**
  * Applies [look] to caption [itemId]: its font, colors, shadow and box and its three animations replace the caption's, whatever they were; the words, transform,
- * timing and keyframes are untouched. The lengths are cut to fit the caption (a 1.5 s fade in a 1 s caption). One step.
+ * timing and keyframes are untouched. The lengths are cut to fit the caption (a 1.5 s fade in a 1 s caption). A tapped word (L-41) takes its sentence along. One step.
  */
 fun Project.applyTextLook(itemId: String, look: TextLook): Project {
     val item = textItem(itemId) ?: return this
-    val animations = look.animationsFor(item)
-    val applied = item.copy(style = look.style, animIn = animations.animIn, animOut = animations.animOut, animLoop = animations.animLoop)
-    return if (applied == item) this else replaceText(applied)
+    val applied = sentenceOf(item).fold(this) { project, word ->
+        val animations = look.animationsFor(word)
+        project.replaceText(word.copy(style = look.style, animIn = animations.animIn, animOut = animations.animOut, animLoop = animations.animLoop))
+    }
+    return if (applied == this) this else applied
 }
 
 /** The look's animations with Typewriter's by-text length filled in and In plus Out cut to fit [item]'s length. */

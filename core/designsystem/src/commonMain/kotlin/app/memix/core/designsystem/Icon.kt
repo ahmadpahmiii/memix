@@ -98,6 +98,7 @@ import memix.core.designsystem.generated.resources.ic_text
 import memix.core.designsystem.generated.resources.ic_undo
 import memix.core.designsystem.generated.resources.ic_video
 import memix.core.designsystem.generated.resources.ic_volume
+import memix.core.designsystem.generated.resources.ic_words
 import memix.core.designsystem.generated.resources.ic_volume_off
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -112,6 +113,7 @@ object MemixIcons {
     val React = Res.drawable.ic_react
     val Talk = Res.drawable.ic_talk
     val Countdown = Res.drawable.ic_countdown
+    val Words = Res.drawable.ic_words
     val Spot = Res.drawable.ic_spot
     val Transition = Res.drawable.ic_transition
     val Speed = Res.drawable.ic_speed

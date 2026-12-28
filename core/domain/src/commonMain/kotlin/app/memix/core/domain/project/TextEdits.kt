@@ -80,17 +80,24 @@ fun Project.editText(itemId: String, text: String): Project {
     return replaceText(item.copy(text = text))
 }
 
-/** Caption [itemId]'s font, color and outline. */
+/** Caption [itemId]'s font, color and outline; for a tapped word (L-41) those of its whole sentence. */
 fun Project.setCaptionStyle(itemId: String, style: CaptionStyle): Project {
     val item = textItem(itemId) ?: return this
-    return if (item.style == style) this else replaceText(item.copy(style = style))
+    return if (item.style == style) this else sentenceOf(item).fold(this) { project, word -> project.replaceText(word.copy(style = style)) }
 }
 
-/** Caption [itemId]'s place, size and turn on the frame, kept inside the limits ([clampedForText]). On an item with keyframes use [setLookAt] instead. */
+/**
+ * Caption [itemId]'s place, size and turn on the frame, kept inside the limits ([clampedForText]). On an item with keyframes use [setLookAt] instead.
+ * The other words of a tapped sentence (L-41) go along and grow by as much.
+ */
 fun Project.setTextTransform(itemId: String, transform: Transform): Project {
     val item = textItem(itemId) ?: return this
     val clamped = transform.clampedForText()
-    return if (item.transform == clamped) this else replaceText(item.copy(transform = clamped))
+    if (item.transform == clamped) return this
+    val growth = clamped.scale / item.transform.scale
+    return sentenceOf(item).fold(this) { project, word ->
+        project.replaceText(word.copy(transform = if (word.id == itemId) clamped else clamped.copy(scale = word.transform.scale * growth).clampedForText()))
+    }
 }
 
 /** Caption [itemId], or null when it isn't one. */
