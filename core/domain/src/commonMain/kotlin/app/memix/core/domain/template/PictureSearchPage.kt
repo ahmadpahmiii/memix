@@ -20,38 +20,43 @@ sealed interface WebStep {
  * never becomes a web browser of its own (the stores rate those for adults). One object per open page: it remembers what it corrected.
  */
 class PictureSearchPage {
-    private var corrected: String? = null
+    private var corrections = 0
     private var filteredWords: String? = null
 
     /** The page wants to go to [url]. */
     fun stepTo(url: String): WebStep {
         val address = WebAddress.of(url) ?: return WebStep.Ignore
-        return if (address.isSearchPage) address.withSafeSearch() else WebStep.Leave(url)
+        return if (address.isSearchPage) address.withSafeSearch(url) else WebStep.Leave(url)
     }
 
-    /** The page is at [url], however it got there: a form or the page's own code goes places without asking first. */
-    fun arrivedAt(url: String): WebStep {
+    /**
+     * The page is at [url], however it got there: a form or the page's own code goes places without asking first. [isSamePage] when only the address changed.
+     * Answer a [WebStep.Go] with [replaceWith], so that going back doesn't end at the uncorrected address again.
+     */
+    fun arrivedAt(url: String, isSamePage: Boolean): WebStep {
         val address = WebAddress.of(url) ?: return WebStep.Ignore
         if (!address.isGoogle) return WebStep.Leave(url)
-        // Opening a picture may change the address and drop the setting; its list is still the filtered one.
-        val step = if (address.path == SEARCH_PATH && address.words != null && address.words == filteredWords) WebStep.Stay else address.withSafeSearch()
-        if (step == WebStep.Stay && address.path == SEARCH_PATH) {
+        if (address.path == SEARCH_PATH && address.isSafe) {
             filteredWords = address.words
-            if (address.isSafe) corrected = null
+            corrections = 0
         }
-        return step
+        // Opening a picture may drop the setting from the address; the list behind it is still the filtered one.
+        if (isSamePage && address.words != null && address.words == filteredWords) return WebStep.Stay
+        return address.withSafeSearch(url)
     }
 
-    private fun WebAddress.withSafeSearch(): WebStep {
+    private fun WebAddress.withSafeSearch(url: String): WebStep {
         if (path != SEARCH_PATH || isSafe) return WebStep.Stay
-        val safe = "https://$host$path?" + (settings.filterNot { it.startsWith("safe=") } + SAFE_SEARCH).joinToString("&") + place
-        // Google sent it back without the setting: going there again would never end.
-        if (safe == corrected) return WebStep.Stay
-        corrected = safe
-        return WebStep.Go(safe)
+        // Google keeps dropping the setting: correcting it forever would never show a page.
+        if (corrections == MAX_CORRECTIONS) return WebStep.Leave(url)
+        corrections++
+        return WebStep.Go("https://$host$path?" + (settings.filterNot { it.startsWith("safe=") } + SAFE_SEARCH).joinToString("&") + place)
     }
 
     companion object {
+        /** The script that puts [url] in the place of the page that is open. */
+        fun replaceWith(url: String): String = "location.replace(\"${url.replace("\\", "%5C").replace("\"", "%22")}\")"
+
         /** The address of the pictures for [words], as meme templates. */
         fun addressFor(words: String): String {
             val typed = words.trim().take(MAX_QUERY_LENGTH)
@@ -114,4 +119,7 @@ private const val SEARCH_PATH = "/search"
 /** The search, its start pages, the picture page and the way out to a site. Maps, mail and pages of other sites on Google's address are left out. */
 private val SEARCH_PAGES = setOf("/", SEARCH_PATH, "/imghp", "/webhp", "/images", "/imgres", "/url")
 private const val SAFE_SEARCH = "safe=active"
+
+/** More than anyone taps before one page has loaded. */
+private const val MAX_CORRECTIONS = 5
 private const val HEX = 16

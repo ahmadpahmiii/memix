@@ -33,7 +33,7 @@ Messages stand in the place of the help line and are spoken by TalkBack and Voic
 
 ## Where the page may go
 - **Only Google's search pages stay in Memix**: the search, its start page, the page of one picture and the cookie question. Any other page, Google's maps and mail included, opens in the phone's browser. Two reasons: the stores rate an app with a free web browser for adults, and a site full of ads or tricks never stands under our button. From the browser, a picture can still be shared to Memix (L-13).
-- **SafeSearch on every search:** when the address of a search comes without it, Memix opens it again with it. (One gap: on an iPhone Memix doesn't see an address the page changes by itself without loading a new page.)
+- **SafeSearch on every search:** when the address of a search comes without it, Memix opens it again with it, in place of the first one; if Google keeps dropping it, the search opens in the phone's browser instead. (One gap: on an iPhone Memix doesn't see an address the page changes by itself without loading a new page.)
 - Links to other apps do nothing. No downloads, no new windows, no access to files, camera, microphone or place, so Google's own camera and microphone buttons do nothing here. The page can't talk to the app: Memix asks it one question (which picture is open?) when the button is tapped.
 - **No ads of ours** on this screen.
 - **Pictures only, no videos.** Apple (rule 5.2.3) and Google Play don't allow an app that saves videos or music from other services. For a video, "Share to Memix" from the gallery stays the way.

@@ -75,10 +75,15 @@ private fun pageView(delegate: PageDelegate): WKWebView {
 /**
  * iOS opens its own photo and camera picker for a page's file button, and has no setting against it before 18.4. Memix has no use for the camera, so picking it
  * there would end the app. Android asks the app, which doesn't answer.
+ *
+ * shortcut: a file button in a closed shadow root gets through; answer `runOpenPanel` instead once iOS 18.4 is the oldest version we support.
  */
 private const val NO_FILES = """
-    document.addEventListener('click', function (event) { if (event.target.type === 'file') event.preventDefault(); }, true);
-    (function (click) { HTMLInputElement.prototype.click = function () { if (this.type !== 'file') click.call(this); }; })(HTMLInputElement.prototype.click);
+    document.addEventListener('click', function (event) { if (event.composedPath()[0].type === 'file') event.preventDefault(); }, true);
+    ['click', 'showPicker'].forEach(function (name) {
+        var original = HTMLInputElement.prototype[name];
+        HTMLInputElement.prototype[name] = function () { if (this.type !== 'file') return original.call(this); };
+    });
 """
 
 private fun WKWebView.open(address: String) {
@@ -111,9 +116,9 @@ private class PageDelegate(private val rules: PictureSearchPage, private val onE
 
     override fun webView(webView: WKWebView, didCommitNavigation: WKNavigation?) {
         val url = webView.URL?.absoluteString.orEmpty()
-        when (val step = rules.arrivedAt(url)) {
+        when (val step = rules.arrivedAt(url, isSamePage = false)) {
             WebStep.Stay -> onEvent(WebPageEvent.Shown(url))
-            is WebStep.Go -> webView.open(step.url)
+            is WebStep.Go -> webView.evaluateJavaScript(PictureSearchPage.replaceWith(step.url), completionHandler = null)
             is WebStep.Leave -> {
                 onEvent(WebPageEvent.Leave(step.url))
                 if (webView.canGoBack) webView.goBack() else onEvent(WebPageEvent.Failed)

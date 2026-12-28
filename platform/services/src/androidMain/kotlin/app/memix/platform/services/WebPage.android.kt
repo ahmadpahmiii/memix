@@ -73,17 +73,17 @@ private class PageClient(private val rules: PictureSearchPage, private val onEve
         return true
     }
 
-    override fun onPageCommitVisible(view: WebView, url: String) = arrived(view, url)
+    override fun onPageCommitVisible(view: WebView, url: String) = arrived(view, url, isSamePage = false)
 
     // Opening a picture changes the address without a new page.
     override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
-        if (view.progress == LOADED) arrived(view, url)
+        if (view.progress == LOADED) arrived(view, url, isSamePage = true)
     }
 
-    private fun arrived(view: WebView, url: String) {
-        when (val step = rules.arrivedAt(url)) {
+    private fun arrived(view: WebView, url: String, isSamePage: Boolean) {
+        when (val step = rules.arrivedAt(url, isSamePage)) {
             WebStep.Stay -> onEvent(WebPageEvent.Shown(url))
-            is WebStep.Go -> view.loadUrl(step.url)
+            is WebStep.Go -> view.evaluateJavascript(PictureSearchPage.replaceWith(step.url), null)
             is WebStep.Leave -> {
                 onEvent(WebPageEvent.Leave(step.url))
                 if (view.canGoBack()) view.goBack() else onEvent(WebPageEvent.Failed)
