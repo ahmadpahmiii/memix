@@ -802,7 +802,7 @@ private fun BrowseDestination(words: String, onClose: () -> Unit, onOpenEditor: 
         WebPage(
             address,
             control,
-            rules::stepTo,
+            rules,
             onEvent = { event ->
                 when (event) {
                     is WebPageEvent.Shown -> {

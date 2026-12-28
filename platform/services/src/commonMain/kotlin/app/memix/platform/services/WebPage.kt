@@ -2,7 +2,7 @@ package app.memix.platform.services
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import app.memix.core.domain.template.WebStep
+import app.memix.core.domain.template.PictureSearchPage
 
 /** What a [WebPage] tells its screen. */
 sealed interface WebPageEvent {
@@ -37,8 +37,8 @@ class WebPageControl {
 }
 
 /**
- * A web page inside the app (L-35), opened at [address]. [stepTo] is asked before the page goes anywhere, so it only shows the sites the screen is for. The page
- * gets nothing from the phone: no files, no camera, no place, no downloads, no new windows and no way to call the app.
+ * A web page inside the app (L-35), opened at [address]. [rules] are asked before the page goes anywhere and again where it arrived, so it only shows what the
+ * screen is for. The page gets nothing from the phone: no files, no camera, no microphone, no place, no downloads, no new windows and no way to call the app.
  */
 @Composable
-expect fun WebPage(address: String, control: WebPageControl, stepTo: (String) -> WebStep, onEvent: (WebPageEvent) -> Unit, modifier: Modifier = Modifier)
+expect fun WebPage(address: String, control: WebPageControl, rules: PictureSearchPage, onEvent: (WebPageEvent) -> Unit, modifier: Modifier = Modifier)

@@ -16,13 +16,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import app.memix.core.domain.template.PictureSearchPage
 import app.memix.core.domain.template.WebStep
 import org.json.JSONTokener
 
 @Composable
-actual fun WebPage(address: String, control: WebPageControl, stepTo: (String) -> WebStep, onEvent: (WebPageEvent) -> Unit, modifier: Modifier) {
+actual fun WebPage(address: String, control: WebPageControl, rules: PictureSearchPage, onEvent: (WebPageEvent) -> Unit, modifier: Modifier) {
     val currentOnEvent by rememberUpdatedState(onEvent)
-    val client = PageClient(stepTo) { currentOnEvent(it) }
+    val client = PageClient(rules) { currentOnEvent(it) }
     AndroidView(
         factory = { context ->
             try {
@@ -58,12 +59,12 @@ private fun pageView(context: Context, client: PageClient) = WebView(context).ap
     webViewClient = client
 }
 
-private class PageClient(private val stepTo: (String) -> WebStep, private val onEvent: (WebPageEvent) -> Unit) : WebViewClient() {
+private class PageClient(private val rules: PictureSearchPage, private val onEvent: (WebPageEvent) -> Unit) : WebViewClient() {
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         val url = request.url.toString()
         // A frame inside the page may show what it likes, but not start another app.
         if (!request.isForMainFrame) return request.url.scheme !in FRAME_SCHEMES
-        when (val step = stepTo(url)) {
+        when (val step = rules.stepTo(url)) {
             WebStep.Stay -> return false
             is WebStep.Go -> view.loadUrl(step.url)
             is WebStep.Leave -> onEvent(WebPageEvent.Leave(step.url))
@@ -72,11 +73,23 @@ private class PageClient(private val stepTo: (String) -> WebStep, private val on
         return true
     }
 
-    override fun onPageCommitVisible(view: WebView, url: String) = onEvent(WebPageEvent.Shown(url))
+    override fun onPageCommitVisible(view: WebView, url: String) = arrived(view, url)
 
     // Opening a picture changes the address without a new page.
     override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
-        if (view.progress == LOADED) onEvent(WebPageEvent.Shown(url))
+        if (view.progress == LOADED) arrived(view, url)
+    }
+
+    private fun arrived(view: WebView, url: String) {
+        when (val step = rules.arrivedAt(url)) {
+            WebStep.Stay -> onEvent(WebPageEvent.Shown(url))
+            is WebStep.Go -> view.loadUrl(step.url)
+            is WebStep.Leave -> {
+                onEvent(WebPageEvent.Leave(step.url))
+                if (view.canGoBack()) view.goBack() else onEvent(WebPageEvent.Failed)
+            }
+            WebStep.Ignore -> Unit
+        }
     }
 
     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {

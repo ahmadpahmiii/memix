@@ -154,7 +154,7 @@ The flow is: pick a template, fill its slots, preview, then open the result in t
 
 **Find a template (L-28, owner, 27 Dec 2026):** a search box over photo and video templates, with counts per side and category chips as filters. It knows the names in five languages and the famous names of the jokes, forgives a typing mistake and works offline for the app's own templates. For a picture Memix may not ship, there is the picture search (L-35).
 
-**Browse memes on the web (L-35, owner, 28 Dec 2026):** Google's picture search as a screen inside Memix, opened from the Templates tab or with the words of a template search. **Use this picture** takes the picture that is open into the photo editor as a new draft. SafeSearch is always on, every other site opens in the phone's browser, and only pictures can be taken, never videos. The person is told that the picture belongs to its maker.
+**Browse memes on the web (L-35, owner, 28 Dec 2026):** Google's picture search as a screen inside Memix, opened from the Templates tab or with the words of a template search. **Use this picture** takes the picture that is open into the photo editor as a new draft. Every search has SafeSearch on, every other site opens in the phone's browser, and only pictures can be taken, never videos. The person is told that the picture belongs to its maker.
 
 **Community templates (L-27, owner, 27 Dec 2026):** the user offers a finished meme as a template. A photo goes out without its words; of a video only the recipe goes out (times, words, library sounds, effects), never the video. The owner looks at each one first; approved ones show in Templates under Community for everyone, with no name of the sender.
 

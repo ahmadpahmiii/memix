@@ -16,20 +16,35 @@ sealed interface WebStep {
 }
 
 /**
- * Google's picture search as Memix shows it (L-35): only Google's own pages, always with SafeSearch on. Every other site opens in the phone's browser, so
- * Memix never becomes a web browser of its own (the stores rate those for adults). One object per open page: it remembers the last address it corrected.
+ * Google's picture search as Memix shows it (L-35): only Google's own search pages, with SafeSearch on. Every other page opens in the phone's browser, so Memix
+ * never becomes a web browser of its own (the stores rate those for adults). One object per open page: it remembers what it corrected.
  */
 class PictureSearchPage {
     private var corrected: String? = null
+    private var filteredWords: String? = null
 
+    /** The page wants to go to [url]. */
     fun stepTo(url: String): WebStep {
-        val (scheme, authority, path, query) = ADDRESS.matchEntire(url)?.destructured ?: return WebStep.Ignore
-        // "https://www.google.com@example.com" is example.com.
-        val host = authority.substringAfterLast('@').substringBefore(':').lowercase()
-        if (!scheme.equals("https", ignoreCase = true) || !GOOGLE.matches(host)) return WebStep.Leave(url)
-        val parts = query.split('&')
-        if (path != SEARCH_PATH || SAFE_SEARCH in parts) return WebStep.Stay
-        val safe = "https://$host$path?" + (parts.filterNot { it.isEmpty() || it.startsWith("safe=") } + SAFE_SEARCH).joinToString("&")
+        val address = WebAddress.of(url) ?: return WebStep.Ignore
+        return if (address.isSearchPage) address.withSafeSearch() else WebStep.Leave(url)
+    }
+
+    /** The page is at [url], however it got there: a form or the page's own code goes places without asking first. */
+    fun arrivedAt(url: String): WebStep {
+        val address = WebAddress.of(url) ?: return WebStep.Ignore
+        if (!address.isGoogle) return WebStep.Leave(url)
+        // Opening a picture may change the address and drop the setting; its list is still the filtered one.
+        val step = if (address.path == SEARCH_PATH && address.words != null && address.words == filteredWords) WebStep.Stay else address.withSafeSearch()
+        if (step == WebStep.Stay && address.path == SEARCH_PATH) {
+            filteredWords = address.words
+            if (address.isSafe) corrected = null
+        }
+        return step
+    }
+
+    private fun WebAddress.withSafeSearch(): WebStep {
+        if (path != SEARCH_PATH || isSafe) return WebStep.Stay
+        val safe = "https://$host$path?" + (settings.filterNot { it.startsWith("safe=") } + SAFE_SEARCH).joinToString("&") + place
         // Google sent it back without the setting: going there again would never end.
         if (safe == corrected) return WebStep.Stay
         corrected = safe
@@ -72,8 +87,31 @@ class PictureSearchPage {
     }
 }
 
-private val ADDRESS = Regex("(https?)://([^/?#\\\\]+)([^?#]*)\\??([^#]*).*", RegexOption.IGNORE_CASE)
-private val GOOGLE = Regex("(www\\.|images\\.|consent\\.)?google\\.(com|[a-z]{2}|com?\\.[a-z]{2})")
+/** The parts of a web address that the rules look at. [place] is what follows the "#", with it. */
+private class WebAddress(private val isEncrypted: Boolean, val host: String, val path: String, val settings: List<String>, val place: String) {
+    val isGoogle get() = isEncrypted && GOOGLE.matches(host)
+    val isSearchPage get() = isGoogle && (host.startsWith("consent.") || path in SEARCH_PAGES || path.startsWith("/sorry/"))
+    val isSafe get() = settings.filter { it.startsWith("safe=") } == listOf(SAFE_SEARCH)
+    val words get() = settings.firstOrNull { it.startsWith("q=") }?.replace("%20", "+")?.lowercase()
+
+    companion object {
+        /** Null for anything but a web address. */
+        fun of(url: String): WebAddress? {
+            val (scheme, authority, path, query, place) = ADDRESS.matchEntire(url)?.destructured ?: return null
+            // "https://www.google.com@example.com" is example.com.
+            val host = authority.substringAfterLast('@').substringBefore(':').lowercase()
+            return WebAddress(scheme.equals("https", ignoreCase = true), host, path.ifEmpty { "/" }, query.split('&').filter { it.isNotEmpty() }, place)
+        }
+    }
+}
+
+private val ADDRESS = Regex("(https?)://([^/?#\\\\]+)([^?#]*)\\??([^#]*)(.*)", RegexOption.IGNORE_CASE)
+
+/** Google's main address and those of the countries and languages Memix is made for; www.google.com answers in every country. */
+private val GOOGLE = Regex("(www\\.|images\\.|consent\\.)?google\\.(com|co\\.id|co\\.in|com\\.br|com\\.mx|es|pt)")
 private const val SEARCH_PATH = "/search"
+
+/** The search, its start pages, the picture page and the way out to a site. Maps, mail and pages of other sites on Google's address are left out. */
+private val SEARCH_PAGES = setOf("/", SEARCH_PATH, "/imghp", "/webhp", "/images", "/imgres", "/url")
 private const val SAFE_SEARCH = "safe=active"
 private const val HEX = 16

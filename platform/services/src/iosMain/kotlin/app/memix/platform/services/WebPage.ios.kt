@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.UIKitInteropInteractionMode
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
+import app.memix.core.domain.template.PictureSearchPage
 import app.memix.core.domain.template.WebStep
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCSignatureOverride
@@ -18,10 +19,17 @@ import platform.Foundation.NSURL
 import platform.Foundation.NSURLErrorCancelled
 import platform.Foundation.NSURLErrorDomain
 import platform.Foundation.NSURLRequest
+import platform.WebKit.WKFrameInfo
+import platform.WebKit.WKMediaCaptureType
 import platform.WebKit.WKNavigation
 import platform.WebKit.WKNavigationAction
 import platform.WebKit.WKNavigationActionPolicy
 import platform.WebKit.WKNavigationDelegateProtocol
+import platform.WebKit.WKPermissionDecision
+import platform.WebKit.WKSecurityOrigin
+import platform.WebKit.WKUIDelegateProtocol
+import platform.WebKit.WKUserScript
+import platform.WebKit.WKUserScriptInjectionTime
 import platform.WebKit.WKWebView
 import platform.WebKit.WKWebViewConfiguration
 import platform.WebKit.WKWebsiteDataStore
@@ -29,10 +37,10 @@ import platform.darwin.NSObject
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-actual fun WebPage(address: String, control: WebPageControl, stepTo: (String) -> WebStep, onEvent: (WebPageEvent) -> Unit, modifier: Modifier) {
+actual fun WebPage(address: String, control: WebPageControl, rules: PictureSearchPage, onEvent: (WebPageEvent) -> Unit, modifier: Modifier) {
     val currentOnEvent by rememberUpdatedState(onEvent)
-    // Held here: the web view keeps only a weak reference to its delegate.
-    val delegate = remember { PageDelegate(stepTo) { currentOnEvent(it) } }
+    // Held here: the web view keeps only weak references to its delegates.
+    val delegate = remember { PageDelegate(rules) { currentOnEvent(it) } }
     UIKitView(
         factory = {
             pageView(delegate).also { view ->
@@ -45,6 +53,7 @@ actual fun WebPage(address: String, control: WebPageControl, stepTo: (String) ->
         onRelease = { view ->
             control.detach()
             view.navigationDelegate = null
+            view.UIDelegate = null
             view.stopLoading()
         },
         // The page takes every touch at once: it scrolls and zooms by itself.
@@ -56,14 +65,27 @@ actual fun WebPage(address: String, control: WebPageControl, stepTo: (String) ->
 private fun pageView(delegate: PageDelegate): WKWebView {
     // Nothing of a visit stays on the phone.
     val configuration = WKWebViewConfiguration().apply { websiteDataStore = WKWebsiteDataStore.nonPersistentDataStore() }
-    return WKWebView(CGRectMake(0.0, 0.0, 0.0, 0.0), configuration).apply { navigationDelegate = delegate }
+    configuration.userContentController.addUserScript(WKUserScript(NO_FILES, WKUserScriptInjectionTime.WKUserScriptInjectionTimeAtDocumentStart, forMainFrameOnly = false))
+    return WKWebView(CGRectMake(0.0, 0.0, 0.0, 0.0), configuration).apply {
+        navigationDelegate = delegate
+        UIDelegate = delegate
+    }
 }
+
+/**
+ * iOS opens its own photo and camera picker for a page's file button, and has no setting against it before 18.4. Memix has no use for the camera, so picking it
+ * there would end the app. Android asks the app, which doesn't answer.
+ */
+private const val NO_FILES = """
+    document.addEventListener('click', function (event) { if (event.target.type === 'file') event.preventDefault(); }, true);
+    (function (click) { HTMLInputElement.prototype.click = function () { if (this.type !== 'file') click.call(this); }; })(HTMLInputElement.prototype.click);
+"""
 
 private fun WKWebView.open(address: String) {
     NSURL.URLWithString(address)?.let { loadRequest(NSURLRequest.requestWithURL(it)) }
 }
 
-private class PageDelegate(private val stepTo: (String) -> WebStep, private val onEvent: (WebPageEvent) -> Unit) : NSObject(), WKNavigationDelegateProtocol {
+private class PageDelegate(private val rules: PictureSearchPage, private val onEvent: (WebPageEvent) -> Unit) : NSObject(), WKNavigationDelegateProtocol, WKUIDelegateProtocol {
     override fun webView(webView: WKWebView, decidePolicyForNavigationAction: WKNavigationAction, decisionHandler: (WKNavigationActionPolicy) -> Unit) {
         val url = decidePolicyForNavigationAction.request.URL?.absoluteString.orEmpty()
         val frame = decidePolicyForNavigationAction.targetFrame
@@ -78,7 +100,7 @@ private class PageDelegate(private val stepTo: (String) -> WebStep, private val 
 
     /** Whether the page goes there itself. A link that asks for a new window opens in this one. */
     private fun goTo(url: String, webView: WKWebView, newWindow: Boolean): Boolean {
-        when (val step = stepTo(url)) {
+        when (val step = rules.stepTo(url)) {
             WebStep.Stay -> if (newWindow) webView.open(url) else return true
             is WebStep.Go -> webView.open(step.url)
             is WebStep.Leave -> onEvent(WebPageEvent.Leave(step.url))
@@ -87,7 +109,27 @@ private class PageDelegate(private val stepTo: (String) -> WebStep, private val 
         return false
     }
 
-    override fun webView(webView: WKWebView, didCommitNavigation: WKNavigation?) = onEvent(WebPageEvent.Shown(webView.URL?.absoluteString.orEmpty()))
+    override fun webView(webView: WKWebView, didCommitNavigation: WKNavigation?) {
+        val url = webView.URL?.absoluteString.orEmpty()
+        when (val step = rules.arrivedAt(url)) {
+            WebStep.Stay -> onEvent(WebPageEvent.Shown(url))
+            is WebStep.Go -> webView.open(step.url)
+            is WebStep.Leave -> {
+                onEvent(WebPageEvent.Leave(step.url))
+                if (webView.canGoBack) webView.goBack() else onEvent(WebPageEvent.Failed)
+            }
+            WebStep.Ignore -> Unit
+        }
+    }
+
+    // Without an answer iOS would ask the person, in Memix's name.
+    override fun webView(
+        webView: WKWebView,
+        requestMediaCapturePermissionForOrigin: WKSecurityOrigin,
+        initiatedByFrame: WKFrameInfo,
+        type: WKMediaCaptureType,
+        decisionHandler: (WKPermissionDecision) -> Unit,
+    ) = decisionHandler(WKPermissionDecision.WKPermissionDecisionDeny)
 
     @ObjCSignatureOverride
     override fun webView(webView: WKWebView, didFailProvisionalNavigation: WKNavigation?, withError: NSError) = failed(withError)

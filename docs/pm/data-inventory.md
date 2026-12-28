@@ -207,9 +207,11 @@ Debug-only: LeakCanary (`androidApp/build.gradle.kts:291`), not in the release l
 | Remote Config fetch | both (SDK) | No | `PlatformServices.android.kt:165` |
 | Firebase Analytics, Crashlytics | up (SDK) | Events in 2.1.2; crash data in 2.2 | |
 | UMP, AdMob | both (SDK) | Ad and consent data | 2.4 |
+| Google's picture search in the web view (L-35), only when the person opens it | both | To Google, not to us: the searched words and what the person does on the page; Google's cookies stay on an Android phone, on iOS they go with the page | `WebPage.android.kt`, `WebPage.ios.kt` |
+| "Use this picture" (L-35) | down | No; the site sees the network address and the browser's name, like any site one visits | `KtorWebPictures.kt` |
 | Google Play services model download | down | No | `SubjectModelInstaller.kt:26-62` |
 
-Searches for `HttpClient`, `prepareGet`, `.post(`, `openConnection`, `URL(` and `MediaItem.fromUri` across `core`, `engine`, `platform`, `feature`, `composeApp` find no other call. Four Ktor clients: two only download, `KtorCommunityInbox` and `KlipyStickerShelf` also send what this table says.
+Searches for `HttpClient`, `prepareGet`, `.post(`, `openConnection`, `URL(`, `MediaItem.fromUri` and `WebView` across `core`, `engine`, `platform`, `feature`, `composeApp` find no other call. Of the Ktor clients, only `KtorCommunityInbox` and `KlipyStickerShelf` send more than a request for a file: what this table says.
 
 ### 3.2 No user media is uploaded, except a shared sound or template
 
