@@ -2,6 +2,7 @@ package app.memix.core.data.sound
 
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.request.header
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.contentLength
@@ -29,8 +30,8 @@ internal class KtorSoundFileSource : SoundFileSource {
         }
     }
 
-    override suspend fun fetch(url: String, maxBytes: Long, onProgress: (received: Long, total: Long?) -> Unit): ByteArray =
-        http.prepareGet(url).execute { response ->
+    override suspend fun fetch(url: String, maxBytes: Long, headers: Map<String, String>, onProgress: (received: Long, total: Long?) -> Unit): ByteArray =
+        http.prepareGet(url) { headers.forEach { (name, value) -> header(name, value) } }.execute { response ->
             val status = response.status.value
             if (status >= FIRST_SERVER_ERROR) throw IOException("Server answered $status")
             if (!response.status.isSuccess()) throw SoundFileUnavailableException("Server answered $status")

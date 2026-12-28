@@ -129,7 +129,7 @@ sealed interface AnalyticsEvent {
         override val params = mapOf("results" to results.toString(), "offline" to offline.toString())
     }
 
-    /** "Find on Google" was tapped (L-28); [results] is how many templates Memix had for the same words. Never the text. */
+    /** The picture search was opened (L-28, L-35); [results] is how many templates Memix had for the same words. Never the text. */
     data class TemplateWebSearch(val results: Int) : AnalyticsEvent {
         override val name = "template_web_search"
         override val params = mapOf("results" to results.toString())
@@ -621,6 +621,9 @@ enum class ProjectSource(val eventValue: String) {
 
     /** Another like this (L-26): a copy of a meme the user made, with the words and pictures to change. */
     COPY("copy"),
+
+    /** A picture the user chose on the picture search's page (L-35). Never its address. */
+    WEB("web"),
 }
 
 private val ProjectType.eventValue: String

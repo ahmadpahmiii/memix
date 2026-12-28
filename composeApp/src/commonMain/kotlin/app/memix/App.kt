@@ -119,7 +119,14 @@ import app.memix.feature.stickerpack.StickerPackIntent
 import app.memix.feature.stickerpack.StickerPackScreen
 import app.memix.feature.stickerpack.StickerPackViewModel
 import app.memix.feature.templates.ShareTemplateScreen
+import app.memix.core.domain.template.PictureSearchPage
+import app.memix.feature.templates.BrowseIntent
+import app.memix.feature.templates.BrowseScreen
+import app.memix.feature.templates.BrowseViewModel
 import app.memix.feature.templates.ShareTemplateViewModel
+import app.memix.platform.services.WebPage
+import app.memix.platform.services.WebPageControl
+import app.memix.platform.services.WebPageEvent
 import app.memix.platform.services.DocumentKind
 import app.memix.platform.services.PickerMedia
 import app.memix.platform.services.rememberDocumentPickerLauncher
@@ -151,7 +158,6 @@ import app.memix.feature.templates.TemplateIntent
 import app.memix.feature.templates.TemplateScreen
 import app.memix.feature.templates.TemplateViewModel
 import app.memix.feature.templates.TemplatesEvent
-import app.memix.feature.templates.TemplatesIntent
 import app.memix.feature.templates.TemplatesScreen
 import app.memix.feature.templates.TemplatesViewModel
 import app.memix.feature.templates.TrendingTemplatesSection
@@ -284,6 +290,7 @@ fun App(
                         openTemplatesTab = debugTemplates == DEBUG_TEMPLATES_LIST,
                         onOpenTemplate = { templateId -> navController.navigate(TemplateRoute(templateId)) },
                         onShareAsTemplate = { projectId -> navController.navigate(ShareTemplateRoute(projectId)) },
+                        onBrowse = { words -> navController.navigate(BrowseRoute(words)) { launchSingleTop = true } },
                         onOpenNewDraft = { projectId, type -> navController.navigate(editorRouteOf(projectId, type)) },
                         onCouldntOpenTemplate = { editorCouldntOpenCount++ },
                         onOpenCredits = { navController.navigate(CreditsRoute) },
@@ -321,6 +328,14 @@ fun App(
                         onOpenEditor = { projectId, type ->
                             navController.navigate(editorRouteOf(projectId, type)) { popUpTo<TemplateRoute> { inclusive = true } }
                         },
+                    )
+                }
+                fullScreen<BrowseRoute>(reduceMotion) { entry ->
+                    BrowseDestination(
+                        entry.toRoute<BrowseRoute>().words,
+                        onClose = { navController.popBackStack() },
+                        // The editor takes the page's place, like a template's; the page's memory is free again while you edit.
+                        onOpenEditor = { projectId -> navController.navigate(PhotoEditorRoute(projectId)) { popUpTo<BrowseRoute> { inclusive = true } } },
                     )
                 }
                 fullScreen<ShareTemplateRoute>(reduceMotion) { entry ->
@@ -433,6 +448,7 @@ private fun MainShell(
     onOpenCatalog: () -> Unit,
     openTemplatesTab: Boolean,
     onOpenTemplate: (templateId: String) -> Unit,
+    onBrowse: (words: String) -> Unit,
     onOpenNewDraft: (projectId: String, type: ProjectType) -> Unit,
     onCouldntOpenTemplate: () -> Unit,
     onOpenCredits: () -> Unit,
@@ -552,6 +568,7 @@ private fun MainShell(
                     onShareAsTemplate = onShareAsTemplate,
                     onOpenCatalog = if (isDebugBuild) onOpenCatalog else null,
                     onOpenTemplate = onOpenTemplate,
+                    onBrowse = onBrowse,
                     onOpenNewDraft = onOpenNewDraft,
                     onCouldntOpenTemplate = onCouldntOpenTemplate,
                     modifier = Modifier.fillMaxSize(),
@@ -660,6 +677,7 @@ private fun TabsNavHost(
     onShareAsTemplate: (draftId: String) -> Unit,
     onOpenCatalog: (() -> Unit)?,
     onOpenTemplate: (templateId: String) -> Unit,
+    onBrowse: (words: String) -> Unit,
     onOpenNewDraft: (projectId: String, type: ProjectType) -> Unit,
     onCouldntOpenTemplate: () -> Unit,
     modifier: Modifier,
@@ -696,14 +714,7 @@ private fun TabsNavHost(
         composable<TemplatesRoute> {
             val viewModel = koinViewModel<TemplatesViewModel>()
             val state by viewModel.state.collectAsStateWithLifecycle()
-            val browser = LocalUriHandler.current
-            LaunchedEffect(viewModel) {
-                viewModel.events.collect { event ->
-                    event.open(onOpenTemplate, onOpenNewDraft, onCouldntOpenTemplate) { url ->
-                        runCatching { browser.openUri(url) }.onFailure { viewModel.onIntent(TemplatesIntent.LinkFailed) }
-                    }
-                }
-            }
+            LaunchedEffect(viewModel) { viewModel.events.collect { it.open(onOpenTemplate, onOpenNewDraft, onCouldntOpenTemplate, onBrowse) } }
             TemplatesScreen(state, viewModel.posters, viewModel::onIntent)
         }
         composable<SoundsRoute> {
@@ -725,11 +736,11 @@ private fun TemplatesEvent.open(
     onTemplate: (String) -> Unit,
     onEditor: (String, ProjectType) -> Unit,
     onFailed: () -> Unit,
-    onAddress: (String) -> Unit = {},
+    onBrowse: (String) -> Unit = {},
 ) = when (this) {
     is TemplatesEvent.OpenTemplate -> onTemplate(id)
     is TemplatesEvent.OpenEditor -> onEditor(projectId, type)
-    is TemplatesEvent.OpenAddress -> onAddress(url)
+    is TemplatesEvent.Browse -> onBrowse(words)
     TemplatesEvent.CouldntOpen -> onFailed()
 }
 
@@ -770,6 +781,42 @@ private fun TemplateDestination(templateId: String, reduceMotion: Boolean, onClo
         },
         previewSurface = { player, modifier -> TemplatePreviewSurface(player, modifier) },
     )
+}
+
+/** The picture search inside Memix (L-35): the phone's web view on Google's pictures, and every other site in the phone's own browser. */
+@Composable
+private fun BrowseDestination(words: String, onClose: () -> Unit, onOpenEditor: (projectId: String) -> Unit) {
+    val viewModel = koinViewModel<BrowseViewModel>()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val control = remember { WebPageControl() }
+    val rules = remember { PictureSearchPage() }
+    var address by rememberSaveable { mutableStateOf(PictureSearchPage.addressFor(words)) }
+    val browser = LocalUriHandler.current
+    LaunchedEffect(viewModel) { viewModel.opened.collect(onOpenEditor) }
+    BrowseScreen(
+        state = state,
+        onIntent = viewModel::onIntent,
+        onBack = { if (!control.goBack()) onClose() },
+        onUse = { control.run(PictureSearchPage.FIND_OPEN_PICTURE) { found -> viewModel.onIntent(BrowseIntent.Use(found)) } },
+    ) { modifier ->
+        WebPage(
+            address,
+            control,
+            rules::stepTo,
+            onEvent = { event ->
+                when (event) {
+                    is WebPageEvent.Shown -> {
+                        if (event.address.isNotEmpty()) address = event.address
+                        viewModel.onIntent(BrowseIntent.PageShown)
+                    }
+                    WebPageEvent.Failed -> viewModel.onIntent(BrowseIntent.PageFailed)
+                    WebPageEvent.Unavailable -> runCatching { browser.openUri(address) }.onSuccess { onClose() }.onFailure { viewModel.onIntent(BrowseIntent.PageFailed) }
+                    is WebPageEvent.Leave -> runCatching { browser.openUri(event.url) }
+                }
+            },
+            modifier = modifier,
+        )
+    }
 }
 
 /** Share as a template (L-27) for one saved meme. */

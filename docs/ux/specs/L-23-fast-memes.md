@@ -86,12 +86,12 @@ Owner: "the experience when i want to create meme is googling template then edit
 - **How fast:** the app's own templates answer while typing, without internet. 300 ms after the last letter the catalog is asked too.
 - **Filters:** the switch says how many there are on each side ("Photo · 4", "Video · 0") and moves by itself to the side that has some, until the person taps a side. Under it one chip per category that is among the results, when there are at least two.
 - **A famous character we may not ship** (SpongeBob, Spider-Man…) finds the same joke with our own characters. No picture of those characters is in the app or the catalog (decision log, 27 Dec 2026).
-- **Find on Google:** always after the results, and as the main button when nothing fits. It opens Google's picture search in the browser with the typed words plus "meme template". The text above it says how to come back: hold a picture and share it to Memix (L-13), or save it and tap Create. It also says whose the picture is, in one short sentence. The photo editor then opens with "Start with a look" (L-23).
+- **Find on Google:** always after the results, and as the main button when nothing fits. It opens Google's picture search with the typed words plus "meme template", since 28 Dec 2026 inside Memix, where one button takes the open picture into the photo editor: `docs/ux/specs/L-35-browse-memes.md`.
 - **Back** or the box's Clear ends the search; the side, chip and list from before are there again.
 - **Offline:** the app's own and the saved templates, with the line "You're offline. Showing what's saved."
 - **Also changed:** the tab opens on **Photo**, now the first of the two (29 of the 37 templates are photos, and most searches are for a picture). The type badge ("Photo", "Preset") is gone from the cards of our own templates, where it covered words of the joke; TalkBack still says the type.
 
 ### Analytics
-`template_search {results, offline}` when a search settles; `template_web_search {results}` when Find on Google is tapped, with how many templates Memix had. Never the words. Many `template_web_search` with 0 results means: draw more templates.
+`template_search {results, offline}` when a search settles; `template_web_search {results}` when the picture search opens, with how many templates Memix had. Never the words. Many `template_web_search` with 0 results means: draw more templates.
 
-**Phone check:** type "spongebob", "bob esponja" and a word with a typing mistake; Find on Google, hold a picture in Chrome, share it to Memix: the photo editor opens with it; the same after saving the picture; the end of the list can be scrolled out from under the keyboard; Back ends the search first; airplane mode; TalkBack says the number of results once; a phone without a browser shows "Couldn't open your browser."
+**Phone check:** type "spongebob", "bob esponja" and a word with a typing mistake; the picture search has its own check (L-35); the end of the list can be scrolled out from under the keyboard; Back ends the search first; airplane mode; TalkBack says the number of results once.

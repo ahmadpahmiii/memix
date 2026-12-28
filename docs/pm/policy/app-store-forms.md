@@ -71,7 +71,7 @@ Apple's questionnaire (the 4+, 9+, 13+, 16+, 18+ scale; wording unverified, read
 | Horror or fear themes | None | |
 | Gambling and contests | None | No purchases, no loot boxes |
 | Medical or health | None | |
-| Unrestricted web access | **No** | Links in Credits open the system browser; no in-app browser |
+| Unrestricted web access | **No** | The picture search (L-35) shows only Google's search pages, with SafeSearch always on; every link to another site opens the system browser, and so do the links in Credits |
 | User-generated content shared with other users in the app | **Yes** once Community is switched on (L-22, 27 Dec 2026) | A sound with a name and a picture, a sticker (L-33), or a meme as a template (L-27), approved by the owner before anyone sees it; no profiles, comments or messages. Apple's guideline 1.2 (user-generated content) applies: filter, report, contact address. See `play-forms.md`, F9 |
 | Messaging or chat | **No** | A sound report goes only to the team |
 | Contains ads | **Yes** | Interstitial after an export, optional rewarded ad, no banners, none in editors or during export |

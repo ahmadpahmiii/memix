@@ -55,28 +55,12 @@ class SearchTemplatesUseCase(private val repository: TemplateRepository, private
     }
 }
 
-/**
- * Where people find the picture of a famous meme Memix may not ship (spec L-28): Google's picture search in the browser. They share the picture back to
- * Memix (L-13).
- */
-class FindPictureOnlineUseCase(private val analytics: Analytics) {
-    /** The address to open for [query]; [found] is how many templates Memix had for it. */
-    operator fun invoke(query: String, found: Int): String {
-        analytics.log(AnalyticsEvent.TemplateWebSearch(found))
-        val words = query.trim().take(MAX_QUERY_LENGTH)
-        val whole = if (words.contains("meme", ignoreCase = true)) words else "$words meme template"
-        return "https://www.google.com/search?tbm=isch&q=" + whole.encodeToByteArray().joinToString("") { byte ->
-            val char = byte.toInt().toChar()
-            if (char in 'a'..'z' || char in 'A'..'Z' || char in '0'..'9') char.toString() else "%" + byte.toUByte().toString(HEX).padStart(2, '0').uppercase()
-        }
-    }
-
-    private companion object {
-        const val HEX = 16
-    }
+/** Logs that the picture search was opened (L-28, L-35); [found] is how many templates Memix had for the same words, 0 when nothing was typed. */
+class LogTemplateWebSearchUseCase(private val analytics: Analytics) {
+    operator fun invoke(found: Int) = analytics.log(AnalyticsEvent.TemplateWebSearch(found))
 }
 
-private const val MAX_QUERY_LENGTH = 100
+internal const val MAX_QUERY_LENGTH = 100
 
 /** Words people add because Google needs them; every template here is one. */
 private val FILLERS = setOf("meme", "memes", "template", "templates", "plantilla", "plantillas", "modelo", "modelos", "मीम", "टेम्पलेट")

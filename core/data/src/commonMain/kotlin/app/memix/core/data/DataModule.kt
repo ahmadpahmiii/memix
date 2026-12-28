@@ -5,6 +5,7 @@ import app.memix.core.data.community.KtorCommunityInbox
 import app.memix.core.data.credits.SqlDelightCreditsRepository
 import app.memix.core.data.credits.SupabaseCreditsRemote
 import app.memix.core.data.catalog.SqlDelightSoundCollectionsRepository
+import app.memix.core.data.template.KtorWebPictures
 import app.memix.core.data.supabase.SupabaseClientSource
 import app.memix.core.data.supabase.SupabaseConfig
 import app.memix.core.data.catalog.SupabaseSoundCatalogRemote
@@ -60,6 +61,7 @@ import app.memix.core.domain.sound.SoundReports
 import app.memix.core.domain.sticker.BrowseStickerShelvesUseCase
 import app.memix.core.domain.sticker.StickerDownloads
 import app.memix.core.domain.stickerpack.StickerPackRepository
+import app.memix.core.domain.template.WebPictures
 import app.memix.core.domain.template.TemplateAssets
 import app.memix.core.domain.template.TemplateRepository
 import app.memix.core.domain.share.QualityTipPreferences
@@ -170,6 +172,8 @@ val dataModule = module {
         val appConfig = get<AppConfig>()
         KtorCommunityInbox(lazy { SupabaseConfig(appConfig.supabaseUrl, appConfig.supabasePublishableKey) }, logger = get())
     } binds arrayOf(CommunitySounds::class, CommunityTemplates::class, CommunityStickers::class)
+    // "Use this picture" on the picture search's page (L-35).
+    single<WebPictures> { KtorWebPictures(KtorSoundFileSource(), get(), Dispatchers.IO) }
     // The online tabs of the Stickers sheet (L-33, L-34), in their order, and the files they show.
     single<StickerDownloads> { FileStickerDownloads(KtorSoundFileSource(), get(), get(), Dispatchers.IO) }
     single {

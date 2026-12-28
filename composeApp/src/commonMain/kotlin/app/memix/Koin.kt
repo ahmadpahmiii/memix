@@ -41,7 +41,8 @@ import app.memix.core.domain.sound.ReportTemplateUseCase
 import app.memix.core.domain.template.LoadTemplateFeedPageUseCase
 import app.memix.core.domain.template.ObserveTemplateCategoriesUseCase
 import app.memix.core.domain.template.ObserveTemplateFeedUseCase
-import app.memix.core.domain.template.FindPictureOnlineUseCase
+import app.memix.core.domain.template.LogTemplateWebSearchUseCase
+import app.memix.core.domain.template.UseWebPictureUseCase
 import app.memix.core.domain.template.LogTemplateOpenUseCase
 import app.memix.core.domain.template.SearchTemplatesUseCase
 import app.memix.core.domain.template.MakeAnotherUseCase
@@ -138,6 +139,7 @@ import app.memix.core.domain.voiceover.PlaceVoiceTakeUseCase
 import app.memix.core.domain.voiceover.StartVoiceTakeUseCase
 import app.memix.core.domain.voiceover.VoiceRouteUseCase
 import app.memix.core.domain.voiceover.VoiceoverTuning
+import app.memix.feature.templates.BrowseViewModel
 import app.memix.feature.templates.ShareTemplateViewModel
 import app.memix.feature.videoeditor.EditorVoiceover
 import app.memix.core.domain.video.ExportSheetFactsUseCase
@@ -329,7 +331,8 @@ private val appModule = module {
     factoryOf(::OpenTemplateInEditorUseCase)
     factoryOf(::LogTemplateOpenUseCase)
     factoryOf(::SearchTemplatesUseCase)
-    factoryOf(::FindPictureOnlineUseCase)
+    factoryOf(::LogTemplateWebSearchUseCase)
+    factoryOf(::UseWebPictureUseCase)
     // Ready templates and "Make another like this" (L-25, L-26): what to change first waits here for the editor.
     singleOf(::QuickFills)
     singleOf(::ReadyTemplatePosters)
@@ -421,6 +424,7 @@ private val appModule = module {
     viewModelOf(::AboutViewModel)
     viewModelOf(::TemplatesViewModel)
     viewModelOf(::HomeTemplatesViewModel)
+    viewModelOf(::BrowseViewModel)
     viewModel { (templateId: String) ->
         TemplateViewModel(
             templateId = templateId,

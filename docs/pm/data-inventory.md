@@ -58,7 +58,7 @@ Versions: `gradle/libs.versions.toml` (Firebase BoM 34.19.0, play-services-ads 2
 | `sound_preview` | `sound_id`, `tab` |
 | `sound_add` | `sound_id`, `tab`, `editor` |
 | `sound_search`, `template_search` (L-28) | `results`, `offline` (not the text) |
-| `template_web_search` (L-28) | `results` (not the text) |
+| `template_web_search` (L-28, L-35) | `results` (not the text) |
 | `template_submit`, `template_report` (L-27) | `editor`; `template_id`, `reason` |
 | `sticker_submit`, `sticker_report` (L-33, L-34) | `format`; `shelf`, `sticker_id`, `reason` |
 | `sound_import` | `source`, `success`, `reason` on failure |

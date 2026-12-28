@@ -44,7 +44,7 @@ PM draft, 16 Dec 2026, for the owner to enter in Play Console (P6-05b). Sources:
 | App activity: Installed apps | No | No | | | | | The share row checks six named apps on the phone and sends nothing (§3.3) |
 | **App activity: Other user-generated content** | **Yes** | No | Catalog database (the sound report note, up to 480 characters; the name of a shared sound or template, up to 60; the words of a shared template) | App functionality (judgment: content review of the catalog; Play has no "moderation" purpose) | **Yes** (the note is optional, and reporting is optional) | No | Policy §2.1 "Reporting a sound". No identifier in the row (§2.5) |
 | App activity: Other actions | No | No | | | | | Covered by App interactions |
-| Web browsing history | No | No | | | | | No browser |
+| Web browsing history | No | No | | | | | The picture search (L-35) is Google's own page; Memix neither records nor receives what is opened there |
 | **App info and performance: Crash logs** | **Yes** | No (unverified: Google as service provider) | Firebase Crashlytics | App functionality; Analytics | **No** (crash reports always on, policy §2.2) | No | Runs before the consent answer in the EEA (owner flag F2) |
 | **App info and performance: Diagnostics** | **Yes** | No (unverified) | Crashlytics (device model, versions, sessions); ML Kit performance and usage metrics (unverified) | App functionality; Analytics | **No** | No | Policy §2.2 |
 | App info and performance: Other app performance data | No (unverified: confirm Firebase Sessions is covered by Diagnostics) | No | | | | | |
@@ -75,7 +75,7 @@ Category: **Entertainment** (judgment; the other close fit is "Photo and video" 
 | Users can interact or communicate with each other | **No** | No chat, comments or profiles; a sound report goes only to the team |
 | Shares the user's location with other users | No | |
 | Digital purchases | No | Ads only |
-| Unrestricted internet or web browser | No | Links in Credits open the system browser; no in-app browser |
+| Unrestricted internet or web browser | No | The picture search (L-35) shows only Google's search pages with SafeSearch on; every other site opens in the system browser (F11) |
 | Contains ads | (asked in the ads declaration, section 4) | |
 
 Expected result: with strong swearing answered "Yes", probably a mature rating in many regions (for example PEGI 16 or ESRB Mature 17+; judgment, not verified); without it, a low teen-type rating (ESRB Teen, PEGI 12). Final ratings come from IARC.
@@ -164,3 +164,8 @@ Expected result: with strong swearing answered "Yes", probably a mature rating i
 
 **F10. GIF search brings in content and a company of its own (L-34, 27 Dec 2026).** Only once `gif_search_key` is set (`docs/runbooks/gif-search.md`). Then, before the key is published: (1) Data safety → In-app search history → **Shared: Yes** (KLIPY gets the words typed in the GIFs tab, for app functionality; it isn't our service provider, it follows its own policy), and add KLIPY to Approximate location's "who" (the phone's country and network address); (2) content rating: the GIFs are chosen by a filter at its strictest step, not by us; answer the question about content from the internet accordingly, and keep the Report menu in mind for the questions about user content; (3) publish the policy with §2.3.
 - *Easy way back:* leave the categories off. The app then shows no trace of the feature and the old answers are true again.
+
+**F11. The picture search shows Google's page inside the app (L-35, 28 Dec 2026).**
+- *Content rating:* the answer to "web browser" stays **No**, because the page stays on Google's own pages and every search address carries SafeSearch. The exact wording of IARC's question wasn't found on the web; **the owner reads it when filling in the form**, and if it also covers a search page inside an app, the answer is Yes. A new feature that changes an answer needs the questionnaire sent again (support.google.com/googleplay/android-developer/answer/188189).
+- *Data safety:* Google's help says data collected in a web view needn't be declared when the person is browsing the open web, but must be when the app controls the page's code (answer/10787469). Google's page isn't ours, so nothing is added.
+- *Copying from other services:* only pictures the person opened, one at a time, and never videos. If a reviewer objects, the two buttons to this screen can go without touching anything else.
