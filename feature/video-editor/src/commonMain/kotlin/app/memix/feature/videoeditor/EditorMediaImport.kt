@@ -32,6 +32,8 @@ import kotlinx.coroutines.CoroutineScope
  * - **Overlay:** the pick becomes an overlay at the playhead of the tool's tap, one "Add overlay" step.
  * - **Reaction:** the pick answers the main clip at that playhead, each in its half of the canvas, one "Add reaction" step (L-36).
  *
+ * - **Countdown:** the pick goes at the end of the main track as an "Add media" step, and the Countdown sheet opens (L-40).
+ *
  * What landed is shown once the import sheet is done ([Editor.showLanding]); when the pick is over, whatever the
  * outcome, [Editor.onPickEnded] runs. Lives in the editor's [scope]; main thread only.
  */
@@ -87,6 +89,7 @@ internal class EditorMediaImport(
             val project = editor.openedProject()
             return when (request) {
                 is MediaPickRequest.Add -> addMedia(request.place, added)
+                MediaPickRequest.Countdown -> addMedia(MediaPlace.End, added, forCountdown = true)
                 is MediaPickRequest.Replace -> replaceClip(project, request.itemId, added.first())
                 MediaPickRequest.Background -> setBackground(added.first())
                 is MediaPickRequest.Overlay -> addOverlay(request.atUs, added.first())
@@ -105,10 +108,10 @@ internal class EditorMediaImport(
         }
     }
 
-    private fun addMedia(place: MediaPlace, added: List<MediaRef>): LandingResult {
+    private fun addMedia(place: MediaPlace, added: List<MediaRef>, forCountdown: Boolean = false): LandingResult {
         val clipIds = added.map { Uuid.random().toString() }
         if (!editor.commit(VideoEdit.ADD_MEDIA) { it.insertMedia(added, clipIds, place) }) return LandingResult.Declined
-        landed = MediaLanding.Added(clipIds)
+        landed = MediaLanding.Added(clipIds, forCountdown)
         return LandingResult.Landed
     }
 
@@ -162,8 +165,8 @@ private const val BACKGROUND_IMAGE_VALUE = "image"
 
 /** What an import put in the project, shown once its sheet is gone. */
 internal sealed interface MediaLanding {
-    /** New main clips [clipIds], in play order. */
-    data class Added(val clipIds: List<String>) : MediaLanding
+    /** New main clips [clipIds], in play order; [forCountdown]: the Countdown sheet is next (L-40). */
+    data class Added(val clipIds: List<String>, val forCountdown: Boolean = false) : MediaLanding
 
     /** Main clip [itemId] has new media; [newSoundMuted]: its sound was detached, so the new one starts at 0%. */
     data class Replaced(val itemId: String, val newSoundMuted: Boolean) : MediaLanding

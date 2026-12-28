@@ -35,6 +35,7 @@ import memix.core.designsystem.generated.resources.ic_sticker
 import memix.core.designsystem.generated.resources.ic_crop
 import memix.core.designsystem.generated.resources.ic_draw
 import memix.core.designsystem.generated.resources.ic_compare
+import memix.core.designsystem.generated.resources.ic_countdown
 import memix.core.designsystem.generated.resources.ic_create
 import memix.core.designsystem.generated.resources.ic_delete
 import memix.core.designsystem.generated.resources.ic_detach_audio
@@ -110,6 +111,7 @@ object MemixIcons {
     val Moments = Res.drawable.ic_moments
     val React = Res.drawable.ic_react
     val Talk = Res.drawable.ic_talk
+    val Countdown = Res.drawable.ic_countdown
     val Spot = Res.drawable.ic_spot
     val Transition = Res.drawable.ic_transition
     val Speed = Res.drawable.ic_speed

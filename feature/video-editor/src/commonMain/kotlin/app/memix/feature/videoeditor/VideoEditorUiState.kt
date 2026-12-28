@@ -185,6 +185,8 @@ data class VideoEditorUiState(
     val momentsSheet: MomentsSheetUi? = null,
     /** The Chat story sheet (L-39), or null when it is closed. */
     val chatSheet: ChatSheetUi? = null,
+    /** The Countdown sheet (L-40), or null when it is closed. */
+    val countdownSheet: CountdownSheetUi? = null,
     /** The Intensity panel of the selected effect item (P4-06), or null when it is closed. */
     val effectPanel: EffectPanelUi? = null,
     /** The Pick a spot panel and its square (L-30), or null when it is closed. */
@@ -578,6 +580,9 @@ sealed interface MediaPickRequest {
 
     /** One video or photo that answers the main clip at [atUs] (L-36): where the playhead was when React was tapped. */
     data class Reaction(val atUs: Long) : MediaPickRequest
+
+    /** The clips of a countdown (L-40), landing at the end of the main track. */
+    data object Countdown : MediaPickRequest
 }
 
 /** Which control gets focus; a new [serial] moves it there again. */
@@ -673,6 +678,7 @@ enum class FocusTarget {
     REACT_TOOL,
     TALK_TOOL,
     CHAT_TOOL,
+    COUNTDOWN_TOOL,
     LAYOUT_TOOL,
     SPOT_TOOL,
     SELECTED_STICKER,
@@ -840,6 +846,10 @@ enum class Explanation {
     CHAT_HURRIED,
     CHAT_NO_ROOM,
 
+    /** A countdown takes 3 to 5 clips (L-40). */
+    COUNTDOWN_TOO_FEW,
+    COUNTDOWN_TOO_MANY,
+
     /** Pick a spot (L-30): a photo or a freeze frame has nothing to follow, the square is on something plain, and what was followed went out of sight. */
     SPOT_STILL,
     SPOT_PLAIN,
@@ -945,6 +955,9 @@ sealed interface ToastMessage {
 
     /** Spoken only: a chat story of [count] messages landed at [atUs] (L-39). */
     data class ChatAdded(val count: Int, val atUs: Long) : ToastMessage
+
+    /** Spoken only: [count] clips have their numbers (L-40). */
+    data class CountdownAdded(val count: Int) : ToastMessage
 
     /** Spoken only (L-30): the square moved to a face Memix found, and a sticker or caption follows its spot now. */
     data object SpotOnFace : ToastMessage
@@ -1448,6 +1461,13 @@ sealed interface VideoEditorIntent {
     data class ChatSideSwapped(val id: Long) : VideoEditorIntent
     data class ChatPopsChanged(val on: Boolean) : VideoEditorIntent
     data object MakeChat : VideoEditorIntent
+
+    /** The Countdown tool (L-40). */
+    data object CountdownTool : VideoEditorIntent
+    data object CloseCountdownSheet : VideoEditorIntent
+
+    /** Add countdown: the words as they are in the fields, [names] in play order. */
+    data class MakeCountdown(val title: String, val names: List<String>) : VideoEditorIntent
     data class TalkMouthPicked(val mouthId: String) : VideoEditorIntent
     data object TalkRecord : VideoEditorIntent
     data object TalkSounds : VideoEditorIntent

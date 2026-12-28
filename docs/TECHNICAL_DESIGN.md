@@ -1103,6 +1103,12 @@ Spec: `docs/ux/specs/L-23-fast-memes.md` → L-27. Built like community sounds: 
 - **The sheet** keeps each field's words in the field and reports lines: a text with line breaks (Enter, a paste, any keyboard) is split into messages in `ChatControl.typed`, so there is no key handling per platform.
 - **Without a video:** `StartChatStoryUseCase` saves a draft with `ReadyTemplates.chatBackdrop()`, a picture of the ready-template bundle, and `VideoEditorRoute.asChat` opens the sheet on arrival.
 
+## Countdown (L-40)
+
+- `Project.setCountdown` (`CountdownEdits.kt`, numbers in `CountdownCatalog`) lays ordinary captions over the main clips: a title, and for each clip one caption with the bare number until it starts and one with the name after it. Both sit on the same lane, so a top 5 with a title takes six text lanes. No schema change, nothing new in the engines.
+- **The captions' ids say what they are** (`countdown-title`, `countdown-waiting-<clip id>`, `countdown-shown-<clip id>`). `Project.countdown()` reads the title and the names back from them, so the sheet works after an undo and in an old draft with no state of its own. Split and Duplicate give a caption a new id, which makes it an ordinary one.
+- `MediaPickRequest.Countdown` is Add media at the end, after which the sheet opens (`MediaLanding.Added.forCountdown`). The clip pictures come from `ThumbnailReader.pictureOf`, which the Transition panel uses too.
+
 ## React (L-36)
 
 Spec: `docs/ux/specs/L-36-react.md`. A reaction is an ordinary overlay clip; a `ReactLayout` (`:core:model`) is only a name for a set of places and is never saved, so there is no schema change and both engines need nothing new.

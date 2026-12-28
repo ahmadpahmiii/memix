@@ -758,4 +758,19 @@
     <string name="a11y_chat_added">Chat con %1$d mensajes añadido en %2$s</string>
     <string name="explain_chat_hurried">El vídeo es corto, así que los mensajes pasan rápido.</string>
     <string name="explain_chat_no_room">El vídeo es demasiado corto para este chat. Añade un clip más largo o usa menos mensajes.</string>
+
+    <!-- L-40: countdown -->
+    <string name="tool_countdown">Cuenta atrás</string>
+    <string name="tool_countdown_click">numerar tus clips hasta el 1</string>
+    <string name="edit_countdown">Cuenta atrás</string>
+    <string name="countdown_title">Cuenta atrás</string>
+    <string name="countdown_hint">El primer clip lleva el número más alto y el último es el número 1. Los nombres son opcionales.</string>
+    <string name="countdown_name_title">Título</string>
+    <string name="countdown_top">Top %1$d</string>
+    <string name="countdown_name">¿Qué es el número %1$d?</string>
+    <string name="countdown_make">Añadir cuenta atrás</string>
+    <string name="countdown_update">Actualizar cuenta atrás</string>
+    <string name="a11y_countdown_added">Cuenta atrás desde %1$d añadida</string>
+    <string name="explain_countdown_too_few">Una cuenta atrás necesita de 3 a 5 clips. Añade más primero.</string>
+    <string name="explain_countdown_too_many">Una cuenta atrás admite de 3 a 5 clips. Elimina algunos primero.</string>
 </resources>

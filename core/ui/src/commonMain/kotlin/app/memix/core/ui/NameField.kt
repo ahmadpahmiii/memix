@@ -22,15 +22,20 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import app.memix.core.designsystem.MemixColors
 import app.memix.core.designsystem.MemixShapes
 import app.memix.core.designsystem.MemixSize
 import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixTheme
+import app.memix.core.designsystem.Text
 
-/** The one-line name of something shared with everyone (L-27, L-33). [label] is its spoken name; [limit] cuts what is typed to what the server takes. */
+/**
+ * A one-line name: of something shared with everyone (L-27, L-33), or in a countdown (L-40). [label] is its spoken name, [hint] shows while it is empty and [limit] cuts what is
+ * typed to what fits.
+ */
 @Composable
-fun NameField(field: TextFieldState, label: String, focus: FocusRequester, enabled: Boolean, limit: (String) -> String) {
+fun NameField(field: TextFieldState, label: String, focus: FocusRequester, enabled: Boolean, limit: (String) -> String, hint: String = "", imeAction: ImeAction = ImeAction.Done) {
     BasicTextField(
         state = field,
         modifier = Modifier
@@ -50,8 +55,11 @@ fun NameField(field: TextFieldState, label: String, focus: FocusRequester, enabl
         },
         textStyle = MemixTheme.type.body.copy(color = if (enabled) MemixColors.text else MemixColors.textSecondary),
         cursorBrush = SolidColor(MemixColors.text),
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = imeAction),
         lineLimits = TextFieldLineLimits.SingleLine,
-        decorator = { inner -> Box(Modifier.padding(MemixSpacing.space3), contentAlignment = Alignment.CenterStart) { inner() } },
+        decorator = { inner -> Box(Modifier.padding(MemixSpacing.space3), contentAlignment = Alignment.CenterStart) {
+            if (field.text.isEmpty()) Text(hint, MemixTheme.type.body, color = MemixColors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            inner()
+        } },
     )
 }

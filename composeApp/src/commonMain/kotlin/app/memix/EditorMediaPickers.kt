@@ -9,6 +9,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import app.memix.core.domain.media.MAX_ITEMS_PER_PICK
 import app.memix.core.domain.project.MediaPlace
+import app.memix.core.model.project.CountdownCatalog
 import app.memix.core.model.project.MediaOrigin
 import app.memix.feature.videoeditor.MediaPickRequest
 import app.memix.feature.videoeditor.VideoEditorIntent
@@ -32,6 +33,7 @@ internal fun EditorMediaPickers(request: MediaPickRequest?, onIntent: (VideoEdit
         if (opened != null) currentOnIntent(VideoEditorIntent.MediaPicked(opened, picked))
     }
     val addPicker = rememberMediaPickerLauncher(MAX_ITEMS_PER_PICK, PickerMedia.IMAGES_AND_VIDEOS, onPicked)
+    val countdownPicker = rememberMediaPickerLauncher(CountdownCatalog.MAX_CLIPS, PickerMedia.IMAGES_AND_VIDEOS, onPicked)
     val replacePicker = rememberMediaPickerLauncher(maxItems = 1, PickerMedia.IMAGES_AND_VIDEOS, onPicked)
     // The canvas background is a picture: no videos (P2-12).
     val backgroundPicker = rememberMediaPickerLauncher(maxItems = 1, PickerMedia.IMAGES_ONLY, onPicked)
@@ -40,6 +42,7 @@ internal fun EditorMediaPickers(request: MediaPickRequest?, onIntent: (VideoEdit
         openRequest.value = wanted
         val picker = when (wanted) {
             is MediaPickRequest.Add -> addPicker
+            MediaPickRequest.Countdown -> countdownPicker
             is MediaPickRequest.Replace -> replacePicker
             MediaPickRequest.Background -> backgroundPicker
             is MediaPickRequest.Overlay, is MediaPickRequest.Reaction -> replacePicker
@@ -59,6 +62,7 @@ private val MediaPickRequestSaver = Saver<MediaPickRequest?, List<Any>>(
         when (request) {
             null -> emptyList()
             MediaPickRequest.Background -> listOf(KIND_BACKGROUND)
+            MediaPickRequest.Countdown -> listOf(KIND_COUNTDOWN)
             is MediaPickRequest.Overlay -> listOf(KIND_OVERLAY, request.atUs)
             is MediaPickRequest.Reaction -> listOf(KIND_REACTION, request.atUs)
             is MediaPickRequest.Replace -> listOf(KIND_REPLACE, request.itemId)
@@ -74,6 +78,7 @@ private val MediaPickRequestSaver = Saver<MediaPickRequest?, List<Any>>(
             KIND_AFTER_CLIP -> MediaPickRequest.Add(MediaPlace.AfterClipAt(saved[1] as Long))
             KIND_END -> MediaPickRequest.Add(MediaPlace.End)
             KIND_BACKGROUND -> MediaPickRequest.Background
+            KIND_COUNTDOWN -> MediaPickRequest.Countdown
             KIND_OVERLAY -> MediaPickRequest.Overlay(saved[1] as Long)
             KIND_REACTION -> MediaPickRequest.Reaction(saved[1] as Long)
             else -> null
@@ -85,5 +90,6 @@ private const val KIND_REPLACE = "replace"
 private const val KIND_AFTER_CLIP = "after"
 private const val KIND_END = "end"
 private const val KIND_BACKGROUND = "background"
+private const val KIND_COUNTDOWN = "countdown"
 private const val KIND_OVERLAY = "overlay"
 private const val KIND_REACTION = "reaction"

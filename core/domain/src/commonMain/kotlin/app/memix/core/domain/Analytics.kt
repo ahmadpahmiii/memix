@@ -437,6 +437,9 @@ enum class EditorTool(val eventValue: String?) {
     MOMENT("moment"),
     /** L-38: a mouth says a sound; the value is `voice`, `sound`, `video` or `none`. */
     TALK("talk"),
+    /** L-40: the clips got their countdown, or it was made again; `value` is how many clips, never their names. */
+    COUNTDOWN("countdown"),
+
     /** L-39: a chat story landed or was made again; `value` is how many messages it has, never their words. */
     CHAT("chat"),
     /** L-37: the last two seconds play again. */

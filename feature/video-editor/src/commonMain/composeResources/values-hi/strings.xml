@@ -758,4 +758,19 @@
     <string name="a11y_chat_added">%1$d मैसेज वाली चैट %2$s पर जोड़ी गई</string>
     <string name="explain_chat_hurried">वीडियो छोटा है, इसलिए मैसेज जल्दी-जल्दी निकलते हैं।</string>
     <string name="explain_chat_no_room">इस चैट के लिए वीडियो बहुत छोटा है। लंबी क्लिप जोड़ें या मैसेज कम करें।</string>
+
+    <!-- L-40: countdown -->
+    <string name="tool_countdown">काउंटडाउन</string>
+    <string name="tool_countdown_click">अपनी क्लिप को 1 तक नंबर दें</string>
+    <string name="edit_countdown">काउंटडाउन</string>
+    <string name="countdown_title">काउंटडाउन</string>
+    <string name="countdown_hint">पहली क्लिप को सबसे बड़ा नंबर मिलता है और आख़िरी नंबर 1 होती है। नाम देना ज़रूरी नहीं।</string>
+    <string name="countdown_name_title">शीर्षक</string>
+    <string name="countdown_top">टॉप %1$d</string>
+    <string name="countdown_name">नंबर %1$d क्या है?</string>
+    <string name="countdown_make">काउंटडाउन जोड़ें</string>
+    <string name="countdown_update">काउंटडाउन बदलें</string>
+    <string name="a11y_countdown_added">%1$d से काउंटडाउन जोड़ा गया</string>
+    <string name="explain_countdown_too_few">काउंटडाउन के लिए 3 से 5 क्लिप चाहिए। पहले और जोड़ें।</string>
+    <string name="explain_countdown_too_many">काउंटडाउन में 3 से 5 क्लिप ही आती हैं। पहले कुछ हटाएँ।</string>
 </resources>

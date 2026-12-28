@@ -758,4 +758,19 @@
     <string name="a11y_chat_added">Chat berisi %1$d pesan ditambahkan di %2$s</string>
     <string name="explain_chat_hurried">Videonya pendek, jadi pesannya lewat dengan cepat.</string>
     <string name="explain_chat_no_room">Videonya terlalu pendek untuk chat ini. Tambahkan klip yang lebih panjang atau kurangi pesannya.</string>
+
+    <!-- L-40: countdown -->
+    <string name="tool_countdown">Hitung mundur</string>
+    <string name="tool_countdown_click">beri nomor klipmu sampai nomor 1</string>
+    <string name="edit_countdown">Hitung mundur</string>
+    <string name="countdown_title">Hitung mundur</string>
+    <string name="countdown_hint">Klip pertama dapat nomor terbesar, yang terakhir nomor 1. Nama boleh dikosongkan.</string>
+    <string name="countdown_name_title">Judul</string>
+    <string name="countdown_top">Top %1$d</string>
+    <string name="countdown_name">Apa nomor %1$d?</string>
+    <string name="countdown_make">Tambahkan hitung mundur</string>
+    <string name="countdown_update">Perbarui hitung mundur</string>
+    <string name="a11y_countdown_added">Hitung mundur dari %1$d ditambahkan</string>
+    <string name="explain_countdown_too_few">Hitung mundur butuh 3 sampai 5 klip. Tambahkan klip dulu.</string>
+    <string name="explain_countdown_too_many">Hitung mundur hanya untuk 3 sampai 5 klip. Hapus beberapa dulu.</string>
 </resources>

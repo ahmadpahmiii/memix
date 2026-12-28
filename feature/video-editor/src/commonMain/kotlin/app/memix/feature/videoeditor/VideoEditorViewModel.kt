@@ -195,6 +195,9 @@ class VideoEditorViewModel(
     private val moments = MomentControl(host, sounds.prepareMoment, stickerUseCases.catalogFile, readFreezePicture, soundTools)
     private val talk = TalkControl(host, projectId, stickerUseCases, sounds.readWaveform, stickers, spots, soundTools, voiceoverControl)
     private val chat = ChatControl(host, sounds) { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
+    private val countdown = CountdownControl(host, { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }, startThumbnails, decodeDispatcher) {
+        requestPick(MediaPickRequest.Countdown)
+    }
     private val clipFrame = ClipFrameControl(host, readClipFrame, decodeDispatcher)
     private val captionBlocks = CaptionBlockMeasure { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
     private val canvasPanel = CanvasPanelControl(host, captionBlocks)
@@ -434,6 +437,9 @@ class VideoEditorViewModel(
             is VideoEditorIntent.ChatSideSwapped -> chat.swapSide(intent.id)
             is VideoEditorIntent.ChatPopsChanged -> chat.setPops(intent.on)
             VideoEditorIntent.MakeChat -> chat.make()
+            VideoEditorIntent.CountdownTool -> countdown.start()
+            VideoEditorIntent.CloseCountdownSheet -> countdown.close()
+            is VideoEditorIntent.MakeCountdown -> countdown.make(intent.title, intent.names)
             is VideoEditorIntent.TalkMouthPicked -> talk.pickMouth(intent.mouthId)
             VideoEditorIntent.TalkRecord -> talk.record()
             VideoEditorIntent.TalkSounds -> talk.openSounds()
@@ -815,6 +821,7 @@ class VideoEditorViewModel(
             state.value.effectsSheet != null -> effects.closeSheet()
             state.value.momentsSheet != null -> moments.close()
             state.value.chatSheet != null -> chat.close()
+            state.value.countdownSheet != null -> countdown.close()
             state.value.effectPanel != null -> effects.closePanel()
             state.value.spotPanel != null -> spots.cancel()
             state.value.overlayPanel != null -> if (stickers.selectedSticker() != null) stickers.closePanel() else overlays.closePanel()
@@ -1013,7 +1020,10 @@ class VideoEditorViewModel(
         viewModelScope.launch {
             if (afterSheet) delay(MemixMotion.durationSheet.milliseconds)
             when (landing) {
-                is MediaLanding.Added -> showAddedMedia(landing.clipIds)
+                is MediaLanding.Added -> {
+                    showAddedMedia(landing.clipIds)
+                    if (landing.forCountdown) countdown.open()
+                }
                 is MediaLanding.Replaced -> showReplacedClip(landing)
                 MediaLanding.Background -> showToast(ToastMessage.BackgroundImageSet, spokenOnly = true)
                 is MediaLanding.Overlay -> showOverlayLanding(landing.itemId, landing.isReaction)
@@ -1064,6 +1074,7 @@ class VideoEditorViewModel(
             // After a landing the bar switched to the overlay's tools (showOverlayLanding sends focus to Position).
             is MediaPickRequest.Overlay -> FocusTarget.OVERLAY_TOOL.takeUnless { overlayLanded }
             is MediaPickRequest.Reaction -> FocusTarget.REACT_TOOL.takeUnless { overlayLanded }
+            MediaPickRequest.Countdown -> FocusTarget.COUNTDOWN_TOOL
             // The Canvas panel is still open under the pick: nothing to move focus back to until the shared helper lands (P2-12 known limit).
             MediaPickRequest.Background -> null
             is MediaPickRequest.Replace -> FocusTarget.REPLACE_TOOL

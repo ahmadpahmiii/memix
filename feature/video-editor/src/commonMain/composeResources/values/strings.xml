@@ -762,4 +762,19 @@
     <string name="a11y_chat_added">Chat with %1$d messages added at %2$s</string>
     <string name="explain_chat_hurried">The video is short, so the messages go by fast.</string>
     <string name="explain_chat_no_room">The video is too short for this chat. Add a longer clip or fewer messages.</string>
+
+    <!-- L-40: countdown -->
+    <string name="tool_countdown">Countdown</string>
+    <string name="tool_countdown_click">number your clips down to 1</string>
+    <string name="edit_countdown">Countdown</string>
+    <string name="countdown_title">Countdown</string>
+    <string name="countdown_hint">The first clip gets the highest number, the last one is number 1. Names are up to you.</string>
+    <string name="countdown_name_title">Title</string>
+    <string name="countdown_top">Top %1$d</string>
+    <string name="countdown_name">What is number %1$d?</string>
+    <string name="countdown_make">Add countdown</string>
+    <string name="countdown_update">Update countdown</string>
+    <string name="a11y_countdown_added">Countdown from %1$d added</string>
+    <string name="explain_countdown_too_few">A countdown needs 3 to 5 clips. Add more first.</string>
+    <string name="explain_countdown_too_many">A countdown takes 3 to 5 clips. Delete some first.</string>
 </resources>
