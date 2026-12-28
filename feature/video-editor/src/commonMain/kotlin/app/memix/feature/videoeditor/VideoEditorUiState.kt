@@ -809,6 +809,10 @@ enum class Explanation {
     /** A meme moment landed without the parts the stacking rules refuse, or without its held frame (L-31). */
     MOMENT_PARTLY,
 
+    /** Replay on a photo or a held frame, and before anything has played (L-37). */
+    REPLAY_NO_VIDEO,
+    REPLAY_TOO_EARLY,
+
     /** Pick a spot (L-30): a photo or a freeze frame has nothing to follow, the square is on something plain, and what was followed went out of sight. */
     SPOT_STILL,
     SPOT_PLAIN,

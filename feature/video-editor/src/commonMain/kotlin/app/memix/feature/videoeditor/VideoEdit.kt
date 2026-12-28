@@ -28,6 +28,7 @@ enum class VideoEdit(val tool: EditorTool) {
     ADD_SOUND(EditorTool.ADD_SOUND),
     ADD_SOUND_ZOOM(EditorTool.SOUND_ZOOM),
     MOMENT(EditorTool.MOMENT),
+    REPLAY(EditorTool.REPLAY),
     ADD_REACTION(EditorTool.ADD_REACTION),
     REACT_LAYOUT(EditorTool.REACT_LAYOUT),
     EFFECT_SPOT(EditorTool.EFFECT_SPOT),

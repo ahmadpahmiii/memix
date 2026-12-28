@@ -1085,6 +1085,10 @@ Spec: `docs/ux/specs/L-23-fast-memes.md` → L-27. Built like community sounds: 
 - **Following.** `SpotControl` reads the clip's pictures through the timeline's `ThumbnailReader` (320 px, ten a second, wider steps past 30 s) and hands them to `SpotTracker`: a center-weighted 16 x 16 comparison at several places and sizes that slowly learns the new look, with the nearest found head leading when the square started on one. `followSpot` smooths the path, keeps at most 50 keyframes (Ramer-Douglas-Peucker) and holds the item's own offset, scaled with the thing. Measured on three public face videos: within a quarter of a head in 86% of the pictures without the face finder, 92% with it; about 7 ms a picture on a desktop, the reading not included.
 - **Not checked:** a phone or an iPhone, so neither the speed of the reading there nor either face finder inside the app (the model itself was run on test pictures with MediaPipe's Python package).
 
+## Replay (L-37)
+
+`Project.addReplay` (`ReplayEdits.kt`, numbers in `ReplayCatalog`): splits the main clip at the playhead, puts a copy of its last 2 s after it with `setClipSpeed` at half the clip's speed, and lays a Slow push over it. Ordinary items, so no schema change and nothing new in the engines. A transition into the next clip goes to whichever piece leads into it. `MomentControl.replay` runs it from the Meme moments sheet; nothing is prepared or read first.
+
 ## React (L-36)
 
 Spec: `docs/ux/specs/L-36-react.md`. A reaction is an ordinary overlay clip; a `ReactLayout` (`:core:model`) is only a name for a set of places and is never saved, so there is no schema change and both engines need nothing new.

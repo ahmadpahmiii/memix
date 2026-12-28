@@ -674,7 +674,7 @@
     <string name="tool_moments">Momentos</string>
     <string name="tool_moments_click">Agregar un chiste completo en el cabezal</string>
     <string name="moments_title">Momentos de meme</string>
-    <string name="moments_hint">Un toque agrega el efecto, el sonido y el sticker. Deshacer lo quita todo.</string>
+    <string name="moments_hint">Un toque agrega un chiste completo. Repetición muestra otra vez los últimos 2 segundos, más lento. Deshacer lo quita todo.</string>
     <string name="moment_boom">Bum</string>
     <string name="moment_wait_what">Espera, ¿qué?</string>
     <string name="moment_so_sad">Qué triste</string>
@@ -720,4 +720,9 @@
     <string name="edit_add_reaction">Agregar reacción</string>
     <string name="edit_react_layout">Cambiar diseño</string>
     <string name="explain_react_keyed">Borra los fotogramas clave de esta capa para usar un diseño.</string>
+
+    <!-- L-37: replay -->
+    <string name="moment_replay">Repetición</string>
+    <string name="explain_replay_no_video">La repetición necesita un video. Mueve el cabezal a uno primero.</string>
+    <string name="explain_replay_too_early">Mueve el cabezal justo después del momento y toca Repetición.</string>
 </resources>

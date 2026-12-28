@@ -674,7 +674,7 @@
     <string name="tool_moments">Momen</string>
     <string name="tool_moments_click">Tambah lelucon utuh di playhead</string>
     <string name="moments_title">Momen meme</string>
-    <string name="moments_hint">Sekali ketuk menambah efek, suara, dan stiker. Urungkan menghapus semuanya.</string>
+    <string name="moments_hint">Sekali ketuk menambah lelucon utuh. Putar ulang menampilkan 2 detik terakhir lagi, pelan-pelan. Urungkan menghapus semuanya.</string>
     <string name="moment_boom">Duar</string>
     <string name="moment_wait_what">Hah, apa?</string>
     <string name="moment_so_sad">Sedih banget</string>
@@ -720,4 +720,9 @@
     <string name="edit_add_reaction">Tambah reaksi</string>
     <string name="edit_react_layout">Ubah tata letak</string>
     <string name="explain_react_keyed">Hapus keyframe lapisan ini dulu untuk memakai tata letak.</string>
+
+    <!-- L-37: replay -->
+    <string name="moment_replay">Putar ulang</string>
+    <string name="explain_replay_no_video">Putar ulang butuh video. Pindahkan playhead ke video dulu.</string>
+    <string name="explain_replay_too_early">Pindahkan playhead ke tepat setelah momennya, lalu ketuk Putar ulang.</string>
 </resources>

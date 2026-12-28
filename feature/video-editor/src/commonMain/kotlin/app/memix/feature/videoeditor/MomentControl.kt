@@ -5,9 +5,12 @@ import app.memix.core.domain.Outcome
 import app.memix.core.domain.moment.PrepareMomentUseCase
 import app.memix.core.domain.moment.PreparedMoment
 import app.memix.core.domain.project.MomentFiles
+import app.memix.core.domain.project.ReplayRefusal
 import app.memix.core.domain.project.addMoment
+import app.memix.core.domain.project.addReplay
 import app.memix.core.domain.project.freezePlan
 import app.memix.core.domain.project.mainClipAtOrLast
+import app.memix.core.domain.project.replayRefusal
 import app.memix.core.domain.sticker.CatalogStickerFile
 import app.memix.core.domain.sticker.CatalogStickerFileUseCase
 import app.memix.core.domain.video.ReadFreezePictureUseCase
@@ -15,6 +18,7 @@ import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.MemeMoment
 import app.memix.core.model.project.MemeMomentCatalog
 import app.memix.core.model.project.Project
+import app.memix.core.model.project.ReplayCatalog
 import app.memix.core.model.project.TransitionCatalog
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentSet
@@ -50,7 +54,7 @@ internal class MomentControl(
         }
     }
 
-    private fun tiles() = MemeMomentCatalog.all.map { MomentTileUi(it.id, pictures[it.id]) }.toImmutableList()
+    private fun tiles() = (listOf(MomentTileUi(ReplayCatalog.ID, picturePath = null)) + MemeMomentCatalog.all.map { MomentTileUi(it.id, pictures[it.id]) }).toImmutableList()
 
     /** Close, the scrim, back or Escape: nothing lands. */
     fun close() {
@@ -65,6 +69,7 @@ internal class MomentControl(
 
     fun pick(momentId: String) {
         val sheet = host.uiState.momentsSheet ?: return
+        if (momentId == ReplayCatalog.ID) return replay()
         val moment = MemeMomentCatalog.of(momentId) ?: return
         val project = host.currentProject() ?: return
         if (sheet.placingId != null) return
@@ -99,6 +104,20 @@ internal class MomentControl(
         host.showToast(ToastMessage.MomentAdded(moment.id, landing.startUs), spokenOnly = true)
         if (!landing.isComplete) host.showToast(ToastMessage.Explain(Explanation.MOMENT_PARTLY))
         playOnce(landing.startUs, landing.startUs + moment.lengthUs)
+    }
+
+    // Replay (L-37): made of the clip itself, so there is nothing to wait for. Its zoom is selected: the next tap can be Pick a spot, which finds a face.
+    private fun replay() {
+        dismiss()
+        val project = host.currentProject() ?: return
+        val atUs = host.currentPositionUs()
+        project.replayRefusal(atUs)?.let { return host.showToast(ToastMessage.Explain(if (it == ReplayRefusal.NO_VIDEO) Explanation.REPLAY_NO_VIDEO else Explanation.REPLAY_TOO_EARLY)) }
+        val landing = project.addReplay(atUs, host::newId) ?: return
+        if (!host.commit(VideoEdit.REPLAY) { landing.project }) return
+        val landed = host.newLanding(listOfNotNull(landing.clipId, landing.zoomId).toPersistentSet())
+        host.updateUiState { it.withSelection(landing.zoomId ?: landing.clipId, host.currentProject()).copy(landed = landed) }
+        host.showToast(ToastMessage.MomentAdded(ReplayCatalog.ID, landing.startUs), spokenOnly = true)
+        playOnce(landing.startUs, landing.endUs)
     }
 
     // The joke plays once, from a little before it, and the playhead comes back to its start, where the sticker can be dragged.

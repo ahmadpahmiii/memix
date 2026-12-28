@@ -381,6 +381,9 @@ import memix.feature.video_editor.generated.resources.explain_mask_max
 import memix.feature.video_editor.generated.resources.explain_mask_min
 import memix.feature.video_editor.generated.resources.explain_mask_none
 import memix.feature.video_editor.generated.resources.explain_moment_partly
+import memix.feature.video_editor.generated.resources.explain_replay_no_video
+import memix.feature.video_editor.generated.resources.explain_replay_too_early
+import memix.feature.video_editor.generated.resources.moment_replay
 import memix.feature.video_editor.generated.resources.a11y_spot_followed
 import memix.feature.video_editor.generated.resources.explain_spot_lost
 import memix.feature.video_editor.generated.resources.explain_spot_plain
@@ -1504,6 +1507,7 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.ADD_SOUND -> Res.string.edit_add_sound
         VideoEdit.ADD_SOUND_ZOOM -> Res.string.edit_sound_zoom
         VideoEdit.MOMENT -> Res.string.edit_moment
+        VideoEdit.REPLAY -> Res.string.moment_replay
         VideoEdit.EFFECT_SPOT -> Res.string.tool_spot
         VideoEdit.FOLLOW -> Res.string.tool_follow
         VideoEdit.QUICK_CAPTION -> Res.string.edit_quick_caption
@@ -1643,6 +1647,8 @@ private fun explanationResource(explanation: Explanation): StringResource =
         Explanation.EFFECT_MAX -> Res.string.explain_effect_max
         Explanation.ZOOM_SKIPPED -> Res.string.explain_zoom_skipped
         Explanation.MOMENT_PARTLY -> Res.string.explain_moment_partly
+        Explanation.REPLAY_NO_VIDEO -> Res.string.explain_replay_no_video
+        Explanation.REPLAY_TOO_EARLY -> Res.string.explain_replay_too_early
         Explanation.SPOT_STILL -> Res.string.explain_spot_still
         Explanation.SPOT_PLAIN -> Res.string.explain_spot_plain
         Explanation.SPOT_LOST -> Res.string.explain_spot_lost

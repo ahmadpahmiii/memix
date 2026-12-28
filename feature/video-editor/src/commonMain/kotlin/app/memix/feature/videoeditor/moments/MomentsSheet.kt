@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
@@ -29,13 +30,16 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
+import app.memix.core.designsystem.Icon
 import app.memix.core.designsystem.MemixColors
+import app.memix.core.designsystem.MemixIcons
 import app.memix.core.designsystem.MemixShapes
 import app.memix.core.designsystem.MemixSize
 import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.Text
 import app.memix.core.designsystem.component.Sheet
+import app.memix.core.model.project.ReplayCatalog
 import app.memix.core.ui.scene.SceneImageSource
 import app.memix.feature.stickers.StickerTilePicture
 import app.memix.feature.videoeditor.MomentTileUi
@@ -47,6 +51,7 @@ import memix.feature.video_editor.generated.resources.moment_awkward
 import memix.feature.video_editor.generated.resources.moment_boom
 import memix.feature.video_editor.generated.resources.moment_fail
 import memix.feature.video_editor.generated.resources.moment_funny
+import memix.feature.video_editor.generated.resources.moment_replay
 import memix.feature.video_editor.generated.resources.moment_so_sad
 import memix.feature.video_editor.generated.resources.moment_too_cool
 import memix.feature.video_editor.generated.resources.moment_wait_what
@@ -103,6 +108,7 @@ private fun MomentTile(tile: MomentTileUi, position: Int, count: Int, isPlacing:
             .semantics { contentDescription = spoken },
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(MemixShapes.radiusMd).background(if (pressed || isPlacing) MemixColors.hairline else MemixColors.surfaceRaised)) {
+            if (tile.id == ReplayCatalog.ID) Icon(MemixIcons.Reverse, contentDescription = null, tint = MemixColors.text, modifier = Modifier.align(Alignment.Center))
             tile.picturePath?.let { StickerTilePicture(it, imageSource, Modifier.fillMaxSize().padding(MemixSpacing.space3)) }
         }
         Text(name, nameStyle, Modifier.padding(top = MemixSpacing.space1).clearAndSetSemantics { })
@@ -110,6 +116,7 @@ private fun MomentTile(tile: MomentTileUi, position: Int, count: Int, isPlacing:
 }
 
 internal fun momentNameOf(id: String): StringResource? = when (id) {
+    ReplayCatalog.ID -> Res.string.moment_replay
     "boom" -> Res.string.moment_boom
     "wait_what" -> Res.string.moment_wait_what
     "so_sad" -> Res.string.moment_so_sad

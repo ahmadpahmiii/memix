@@ -160,3 +160,4 @@ pt Vintage
 pt Volume
 pt Zoom
 pt Layout
+pt Replay

@@ -677,7 +677,7 @@
     <string name="tool_moments">Moments</string>
     <string name="tool_moments_click">Add a whole joke at the playhead</string>
     <string name="moments_title">Meme moments</string>
-    <string name="moments_hint">One tap adds the effect, the sound and the sticker. Undo takes it all away.</string>
+    <string name="moments_hint">One tap adds a whole joke. Replay shows the last 2 seconds again, slowly. Undo takes it all away.</string>
     <string name="moment_boom">Boom</string>
     <string name="moment_wait_what">Wait, what?</string>
     <string name="moment_so_sad">So sad</string>
@@ -723,4 +723,9 @@
     <string name="edit_add_reaction">Add reaction</string>
     <string name="edit_react_layout">Change layout</string>
     <string name="explain_react_keyed">Clear this layer's keyframes first to use a layout.</string>
+
+    <!-- L-37: replay -->
+    <string name="moment_replay">Replay</string>
+    <string name="explain_replay_no_video">Replay needs a video. Move the playhead onto one first.</string>
+    <string name="explain_replay_too_early">Move the playhead to just after the moment, then tap Replay.</string>
 </resources>

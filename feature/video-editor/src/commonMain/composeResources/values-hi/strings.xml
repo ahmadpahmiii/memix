@@ -674,7 +674,7 @@
     <string name="tool_moments">मोमेंट</string>
     <string name="tool_moments_click">प्लेहेड पर पूरा मज़ाक जोड़ें</string>
     <string name="moments_title">मीम मोमेंट</string>
-    <string name="moments_hint">एक टैप से इफ़ेक्ट, साउंड और स्टिकर जुड़ जाते हैं। पूर्ववत करें दबाने पर सब हट जाता है।</string>
+    <string name="moments_hint">एक टैप से पूरा मज़ाक जुड़ जाता है। रीप्ले आखिरी 2 सेकंड धीरे-धीरे फिर दिखाता है। पूर्ववत करें दबाने पर सब हट जाता है।</string>
     <string name="moment_boom">धमाका</string>
     <string name="moment_wait_what">रुको, क्या?</string>
     <string name="moment_so_sad">बहुत दुखद</string>
@@ -720,4 +720,9 @@
     <string name="edit_add_reaction">रिएक्शन जोड़ें</string>
     <string name="edit_react_layout">लेआउट बदलें</string>
     <string name="explain_react_keyed">लेआउट के लिए पहले इस लेयर के कीफ़्रेम हटाएं।</string>
+
+    <!-- L-37: replay -->
+    <string name="moment_replay">रीप्ले</string>
+    <string name="explain_replay_no_video">रीप्ले के लिए वीडियो चाहिए। पहले प्लेहेड को किसी वीडियो पर ले जाएं।</string>
+    <string name="explain_replay_too_early">प्लेहेड को उस पल के ठीक बाद ले जाएं, फिर रीप्ले पर टैप करें।</string>
 </resources>

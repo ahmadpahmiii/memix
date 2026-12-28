@@ -674,7 +674,7 @@
     <string name="tool_moments">Momentos</string>
     <string name="tool_moments_click">Adicionar uma piada inteira no cursor</string>
     <string name="moments_title">Momentos de meme</string>
-    <string name="moments_hint">Um toque adiciona o efeito, o som e a figurinha. Desfazer tira tudo.</string>
+    <string name="moments_hint">Um toque adiciona uma piada inteira. Replay mostra de novo os últimos 2 segundos, devagar. Desfazer tira tudo.</string>
     <string name="moment_boom">Bum</string>
     <string name="moment_wait_what">Espera, quê?</string>
     <string name="moment_so_sad">Que triste</string>
@@ -720,4 +720,9 @@
     <string name="edit_add_reaction">Adicionar reação</string>
     <string name="edit_react_layout">Mudar layout</string>
     <string name="explain_react_keyed">Limpe os quadros-chave desta camada para usar um layout.</string>
+
+    <!-- L-37: replay -->
+    <string name="moment_replay">Replay</string>
+    <string name="explain_replay_no_video">O replay precisa de um vídeo. Mova o cursor até um primeiro.</string>
+    <string name="explain_replay_too_early">Mova o cursor para logo depois do momento e toque em Replay.</string>
 </resources>

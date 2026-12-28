@@ -20,7 +20,7 @@ Owner, 27 Dec 2026: "yes, build the stickers, meme moments and face follow after
 | Fail | 2 s | Black and white | Cartoon fall | skull, big, in the middle |
 | That's funny | | Bounce | Sitcom laugh | laughing cat, bottom right |
 
-All of it comes with the app. The list is `MemeMomentCatalog`.
+All of it comes with the app. The list is `MemeMomentCatalog`. **Replay** (L-37) is the first tile, before Boom; its rules are in `docs/ux/specs/L-37-replay.md`.
 
 ## A tap
 1. Everything starts at the playhead, and the sound's hit (L-24) falls on it. Close to the end of the video the moment starts earlier so it fits, like an effect.
@@ -39,7 +39,7 @@ All of it comes with the app. The list is `MemeMomentCatalog`.
 - The photo editor has no moments: there is no time in a photo.
 
 ## Accessibility
-Tiles say "Boom, 1 of 8". The landing is spoken with its time. With animations turned off the tiles stand still.
+Tiles say "Boom, 2 of 9". The landing is spoken with its time. With animations turned off the tiles stand still.
 
 ## Analytics
 `tool_use` with tool `moment` and `value` = the moment's id. Its parts log nothing of their own.
