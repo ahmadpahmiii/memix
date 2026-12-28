@@ -543,16 +543,6 @@
     <string name="anim_name_bounce">Bounce</string>
     <string name="anim_name_float">Float</string>
     <string name="anim_name_blink">Blink</string>
-    <string name="look_name_classic">Classic</string>
-    <string name="look_name_shout">Shout</string>
-    <string name="look_name_caption_bar">Caption bar</string>
-    <string name="look_name_highlight">Highlight</string>
-    <string name="look_name_neon">Neon</string>
-    <string name="look_name_typed_note">Typed note</string>
-    <string name="look_name_drama">Drama</string>
-    <string name="look_name_cartoon">Cartoon</string>
-    <string name="look_name_movie_title">Movie title</string>
-    <string name="look_name_alert">Alert</string>
     <string name="anim_too_short">This text is too short for more animation. Make it longer first.</string>
     <string name="anim_nothing_to_clear">This text has no animation.</string>
     <string name="a11y_look_applied">Look applied</string>

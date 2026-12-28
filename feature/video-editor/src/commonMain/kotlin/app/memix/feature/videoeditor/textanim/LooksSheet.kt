@@ -58,10 +58,10 @@ import app.memix.core.model.project.TextLook
 import app.memix.core.model.project.TextLookCatalog
 import app.memix.core.model.project.Transform
 import app.memix.core.ui.scene.SceneCaptions
-import app.memix.feature.videoeditor.TextLookFrame
+import app.memix.core.ui.text.textLookNameOf
 import app.memix.feature.videoeditor.LooksSheetUi
+import app.memix.feature.videoeditor.TextLookFrame
 import app.memix.feature.videoeditor.VideoEditorIntent
-import app.memix.feature.videoeditor.textLookNameOf
 import kotlin.math.max
 import kotlin.math.min
 import memix.feature.video_editor.generated.resources.Res

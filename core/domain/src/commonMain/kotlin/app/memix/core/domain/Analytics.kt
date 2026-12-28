@@ -437,6 +437,8 @@ enum class EditorTool(val eventValue: String?) {
     MOMENT("moment"),
     /** L-38: a mouth says a sound; the value is `voice`, `sound`, `video` or `none`. */
     TALK("talk"),
+    /** L-42: a thumbnail was saved for a finished video; `value` is what is under its title: `frame` or `photo`. Never the title. */
+    THUMBNAIL("thumbnail"),
     /** L-41: words tapped along with the video landed; `value` is how many, never which, and 0 when they were all taken out. */
     WORDS("tap_words"),
 
@@ -642,6 +644,9 @@ enum class ProjectSource(val eventValue: String) {
 
     /** A chat story without a video under it (L-39). */
     CHAT("chat"),
+
+    /** A video's thumbnail opened in the photo editor (L-42). */
+    THUMBNAIL("thumbnail"),
 }
 
 private val ProjectType.eventValue: String

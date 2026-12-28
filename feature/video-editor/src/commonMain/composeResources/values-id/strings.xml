@@ -540,16 +540,6 @@
     <string name="anim_name_bounce">Pantul</string>
     <string name="anim_name_float">Melayang</string>
     <string name="anim_name_blink">Kedip</string>
-    <string name="look_name_classic">Klasik</string>
-    <string name="look_name_shout">Teriak</string>
-    <string name="look_name_caption_bar">Bilah teks</string>
-    <string name="look_name_highlight">Sorot</string>
-    <string name="look_name_neon">Neon</string>
-    <string name="look_name_typed_note">Catatan ketik</string>
-    <string name="look_name_drama">Drama</string>
-    <string name="look_name_cartoon">Kartun</string>
-    <string name="look_name_movie_title">Judul film</string>
-    <string name="look_name_alert">Peringatan</string>
     <string name="anim_too_short">Teks ini terlalu pendek untuk animasi lagi. Perpanjang dulu.</string>
     <string name="anim_nothing_to_clear">Teks ini tanpa animasi.</string>
     <string name="a11y_look_applied">Tampilan diterapkan</string>

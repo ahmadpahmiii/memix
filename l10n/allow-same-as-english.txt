@@ -164,3 +164,4 @@ pt Replay
 id Top %1$d
 es Top %1$d
 pt Top %1$d
+id Thumbnail

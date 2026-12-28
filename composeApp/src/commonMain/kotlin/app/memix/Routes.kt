@@ -27,6 +27,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object CatalogRoute
 /** The Exporting screen and, when the file is saved, the Exported screen (P1-12); pushed over the video editor. */
 @Serializable data object ExportRoute
+/** The thumbnail of the video on the Exported screen under it (L-42). */
+@Serializable data object ThumbnailRoute
 /** The Exported screen after a photo is saved to the gallery (P2-08); pushed over the photo editor. */
 @Serializable data object PhotoExportedRoute
 /**

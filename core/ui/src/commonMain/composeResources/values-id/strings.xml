@@ -293,4 +293,15 @@
     <string name="a11y_quick_words">Ubah kata-kata: %1$s</string>
     <string name="a11y_quick_picture">Ubah gambar %1$d dari %2$d</string>
     <string name="a11y_quick_cast">Karakter %1$d dari %2$d</string>
+    <!-- The ready-made text looks (P4-11): the Looks sheet and the thumbnail (L-42) -->
+    <string name="look_name_classic">Klasik</string>
+    <string name="look_name_shout">Teriak</string>
+    <string name="look_name_caption_bar">Bilah teks</string>
+    <string name="look_name_highlight">Sorot</string>
+    <string name="look_name_neon">Neon</string>
+    <string name="look_name_typed_note">Catatan ketik</string>
+    <string name="look_name_drama">Drama</string>
+    <string name="look_name_cartoon">Kartun</string>
+    <string name="look_name_movie_title">Judul film</string>
+    <string name="look_name_alert">Peringatan</string>
 </resources>

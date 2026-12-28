@@ -1,9 +1,11 @@
 package app.memix.engine.video
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.graphics.Matrix
 import android.media.MediaMetadataRetriever
+import android.net.Uri
 import android.os.Build
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Logger
@@ -27,14 +29,14 @@ import kotlinx.coroutines.withContext
 /**
  * The Android [ThumbnailReader]: video frames from `MediaMetadataRetriever` (the platform's hardware decoders, frame
  * rotation applied), photos from `ImageDecoder` (EXIF orientation applied), each center-cropped to a square and
- * encoded as JPEG. Reads the app's own copy of each file only.
+ * encoded as JPEG. Reads the app's own copy of each file only, and a finished export by its gallery address (L-42).
  *
  * Everything runs on one worker on [ioDispatcher], one picture at a time: a retriever isn't thread-safe, and one
  * extra decoder beside the preview's stays inside every phone's codec limit. The last [MAX_OPEN_VIDEOS] videos stay
  * open, because opening a file costs more than reading one frame from it.
  */
 internal class MediaThumbnailReader(
-    private val filesDir: File,
+    private val context: Context,
     ioDispatcher: CoroutineDispatcher,
     private val logger: Logger,
 ) : ThumbnailReader {
@@ -48,12 +50,11 @@ internal class MediaThumbnailReader(
 
     override suspend fun thumbnail(source: MediaRef, timeUs: Long, sizePx: Int, geometry: ClipGeometry): Outcome<Thumbnail> = withContext(worker) {
         if (closed) return@withContext Outcome.Failure(AppError.Unexpected(IllegalStateException("The thumbnail reader is closed")))
-        val file = source.cachedCopyPath?.let { File(filesDir, it) }?.takeIf { it.isFile }
-            ?: return@withContext Outcome.Failure(AppError.NotFound)
+        val file = locationOf(source) ?: return@withContext Outcome.Failure(AppError.NotFound)
         try {
             val picture = when (source.kind) {
                 MediaKind.VIDEO -> videoFrame(file, timeUs, sizePx)
-                MediaKind.IMAGE -> photo(file, sizePx)
+                MediaKind.IMAGE -> photo(File(file), sizePx)
                 MediaKind.AUDIO -> null
             } ?: return@withContext unreadable(IllegalStateException("No picture in this ${source.kind} file"))
             Outcome.Success(Thumbnail(picture.withGeometry(geometry).toSquareJpeg(sizePx), sizePx))
@@ -70,12 +71,11 @@ internal class MediaThumbnailReader(
 
     override suspend fun frame(source: MediaRef, timeUs: Long, longSidePx: Int, geometry: ClipGeometry): Outcome<Thumbnail> = withContext(worker) {
         if (closed) return@withContext Outcome.Failure(AppError.Unexpected(IllegalStateException("The thumbnail reader is closed")))
-        val file = source.cachedCopyPath?.let { File(filesDir, it) }?.takeIf { it.isFile }
-            ?: return@withContext Outcome.Failure(AppError.NotFound)
+        val file = locationOf(source) ?: return@withContext Outcome.Failure(AppError.NotFound)
         try {
             val picture = when (source.kind) {
                 MediaKind.VIDEO -> videoFrameFitting(file, timeUs, longSidePx)
-                MediaKind.IMAGE -> photoFitting(file, longSidePx)
+                MediaKind.IMAGE -> photoFitting(File(file), longSidePx)
                 MediaKind.AUDIO -> null
             } ?: return@withContext unreadable(IllegalStateException("No picture in this ${source.kind} file"))
             Outcome.Success(Thumbnail(picture.withGeometry(geometry).toFittedBytes(longSidePx), longSidePx))
@@ -98,7 +98,7 @@ internal class MediaThumbnailReader(
         }
     }
 
-    private fun videoFrame(file: File, timeUs: Long, sizePx: Int): Bitmap? {
+    private fun videoFrame(file: String, timeUs: Long, sizePx: Int): Bitmap? {
         val video = openVideo(file)
         val box = boxForShortSide(video.shownWidth, video.shownHeight, sizePx)
         val frameUs = timeUs.coerceIn(0, video.lastFrameUs)
@@ -112,7 +112,7 @@ internal class MediaThumbnailReader(
     }
 
     // The frame in its own shape, [longSidePx] on its long side.
-    private fun videoFrameFitting(file: File, timeUs: Long, longSidePx: Int): Bitmap? {
+    private fun videoFrameFitting(file: String, timeUs: Long, longSidePx: Int): Bitmap? {
         val video = openVideo(file)
         val box = boxForLongSide(video.shownWidth, video.shownHeight, longSidePx)
         val frameUs = timeUs.coerceIn(0, video.lastFrameUs)
@@ -125,17 +125,23 @@ internal class MediaThumbnailReader(
             decoder.setTargetSampleSize(sampleSizeFor(max(info.size.width, info.size.height), longSidePx))
         }
 
-    private fun openVideo(file: File): OpenVideo {
-        openVideos[file.path]?.let { return it }
+    // A path, or the gallery address of a finished export; null when the file isn't there.
+    private fun locationOf(source: MediaRef): String? {
+        val path = source.cachedCopyPath ?: return null
+        return if (path.startsWith(GALLERY_SCHEME)) path else File(context.filesDir, path).takeIf { it.isFile }?.path
+    }
+
+    private fun openVideo(file: String): OpenVideo {
+        openVideos[file]?.let { return it }
         val retriever = MediaMetadataRetriever()
         try {
-            retriever.setDataSource(file.path)
+            if (file.startsWith(GALLERY_SCHEME)) retriever.setDataSource(context, Uri.parse(file)) else retriever.setDataSource(file)
         } catch (e: RuntimeException) {
             retriever.release()
             throw e
         }
         val video = OpenVideo(retriever)
-        openVideos[file.path] = video
+        openVideos[file] = video
         if (openVideos.size > MAX_OPEN_VIDEOS) {
             val eldest = openVideos.keys.first()
             openVideos.remove(eldest)?.release()
@@ -181,6 +187,7 @@ internal class MediaThumbnailReader(
     private companion object {
         const val TAG = "MemixThumbnails"
         const val MAX_OPEN_VIDEOS = 2
+        const val GALLERY_SCHEME = "content:"
         const val LOAD_FACTOR = 0.75f
         const val HALF_TURN_DEGREES = 180
         const val MICROS_PER_MILLI = 1_000L

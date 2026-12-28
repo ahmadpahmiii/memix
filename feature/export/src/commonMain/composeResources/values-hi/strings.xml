@@ -67,4 +67,25 @@
     <string name="quality_tip_instagram">Instagram में सेटिंग, फिर मीडिया क्वालिटी खोलें और “सबसे अच्छी क्वालिटी में अपलोड करें” चालू करें। यह बस एक बार करना है।</string>
     <string name="quality_tip_tiktok">TikTok की पोस्ट स्क्रीन पर ज़्यादा विकल्प खोलें और “हाई-क्वालिटी अपलोड की अनुमति दें” चालू करें।</string>
     <string name="quality_tip_open">%1$s खोलें</string>
+    <!-- L-42: a thumbnail for the finished video. "Edit cover" is the button in TikTok and Instagram; check its name in each app. -->
+    <string name="export_thumbnail">थंबनेल बनाएँ</string>
+    <string name="thumbnail_title">थंबनेल</string>
+    <string name="thumbnail_a11y">आपका थंबनेल</string>
+    <string name="thumbnail_profile">आपकी प्रोफ़ाइल पर</string>
+    <string name="thumbnail_moment">वीडियो का पल</string>
+    <string name="thumbnail_own_photo">अपनी फ़ोटो लगाएँ</string>
+    <string name="thumbnail_words">थंबनेल का टाइटल</string>
+    <string name="thumbnail_words_hint">टाइटल जोड़ें, जैसे “रुको ज़रा”</string>
+    <string name="thumbnail_place">टाइटल की जगह</string>
+    <string name="thumbnail_top">ऊपर</string>
+    <string name="thumbnail_middle">बीच में</string>
+    <string name="thumbnail_bottom">नीचे</string>
+    <string name="thumbnail_more">और टूल</string>
+    <string name="thumbnail_save">थंबनेल सेव करें</string>
+    <string name="thumbnail_tip">वीडियो पोस्ट करते समय “कवर बदलें” पर टैप करें और गैलरी से यह तस्वीर चुनें।</string>
+    <string name="thumbnail_change">बदलें</string>
+    <string name="thumbnail_back">वीडियो पर वापस</string>
+    <string name="thumbnail_fail">थंबनेल सेव नहीं हुआ। फिर कोशिश करें।</string>
+    <string name="thumbnail_fail_photo">यह फ़ोटो इस्तेमाल नहीं हो सकी। दूसरी आज़माएँ।</string>
+    <string name="thumbnail_fail_access">Memix फ़ोटोज़ में सेव नहीं कर सका। सेटिंग में अनुमति दें, फिर सेव करें।</string>
 </resources>

@@ -1114,6 +1114,15 @@ Spec: `docs/ux/specs/L-23-fast-memes.md` → L-27. Built like community sounds: 
 - `WordTapControl` keeps the taps of a run in memory and lands them with one commit at the end; a commit per tap would rebuild the preview while it plays. A tap reads the player's own clock, as Beats does, and `TapPad` (touch-down, haptic tick) is shared with the beat bar. The preview's `isPlaying` turning true drops every tap after the playhead, which is all that Back a little and dragging the timeline need.
 - `Project.addWords` (`WordTapEdits.kt`, numbers in `WordTapCatalog`) makes ordinary captions on one lane, with ids `word-<sentence>-<place>`. `setCaptionStyle` and `setTextTransform` change every caption of the same sentence (`sentenceOf`); a split or duplicated word gets a new id and is on its own. No schema change, nothing new in the engines.
 
+## Thumbnail (L-42)
+
+- `thumbnailLayers` (`VideoThumbnail.kt`, `:core:domain`, `thumbnail/`) makes an ordinary photo scene: a picture that covers the canvas and a text layer placed by `fitWords`, inside `profileShareOf` (the middle 3:4). The screen draws it with `drawPhotoScene` and `MakeThumbnailUseCase` hands it to `PhotoRenderer`, so the preview and the file are the same drawing. No schema change.
+- `ThumbnailRoute` has no arguments: `ThumbnailViewModel` reads the finished video from `ExportVideoUseCase.state`, which lives until the Exported screen under it is left. After a process death there is none and the screen closes.
+- **`ThumbnailReader` reads the finished file too:** `cachedCopyPath` then holds `ExportedVideo.location`, a `content://` address on Android and an absolute path on iOS. Such a `MediaRef` is never saved in a project.
+- Dragging the strip puts the moment in a `StateFlow`, so only the newest one waits while a frame is read. The preview is 1080 px on its long side; the frame is read again at 1920 px for the file.
+- The picture is written to the folder of a project that is never saved, rendered, and the folder deleted, also after a failure or a cancel. More tools saves that project instead.
+- The names of the ten text looks moved to `:core:ui` (`textLookNameOf`), because two features show them.
+
 ## React (L-36)
 
 Spec: `docs/ux/specs/L-36-react.md`. A reaction is an ordinary overlay clip; a `ReactLayout` (`:core:model`) is only a name for a set of places and is never saved, so there is no schema change and both engines need nothing new.

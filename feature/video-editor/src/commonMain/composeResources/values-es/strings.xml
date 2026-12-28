@@ -540,16 +540,6 @@
     <string name="anim_name_bounce">Rebote</string>
     <string name="anim_name_float">Flotar</string>
     <string name="anim_name_blink">Parpadeo</string>
-    <string name="look_name_classic">Clásico</string>
-    <string name="look_name_shout">Grito</string>
-    <string name="look_name_caption_bar">Barra de texto</string>
-    <string name="look_name_highlight">Resaltado</string>
-    <string name="look_name_neon">Neón</string>
-    <string name="look_name_typed_note">Nota escrita</string>
-    <string name="look_name_drama">Drama</string>
-    <string name="look_name_cartoon">Dibujos</string>
-    <string name="look_name_movie_title">Título de cine</string>
-    <string name="look_name_alert">Alerta</string>
     <string name="anim_too_short">Este texto es demasiado corto para más animación. Alárgalo primero.</string>
     <string name="anim_nothing_to_clear">Este texto no tiene animación.</string>
     <string name="a11y_look_applied">Look aplicado</string>

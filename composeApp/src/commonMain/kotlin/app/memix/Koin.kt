@@ -49,6 +49,7 @@ import app.memix.core.domain.template.SearchTemplatesUseCase
 import app.memix.core.domain.template.MakeAnotherUseCase
 import app.memix.core.domain.template.OpenReadyTemplateUseCase
 import app.memix.core.domain.template.QuickFills
+import app.memix.core.domain.thumbnail.MakeThumbnailUseCase
 import app.memix.core.domain.template.ReadyTemplatePosters
 import app.memix.core.domain.template.ObserveTemplateUseCase
 import app.memix.core.domain.template.OpenTemplateInEditorUseCase
@@ -150,6 +151,7 @@ import app.memix.core.domain.photo.PhotoExportSheetFactsUseCase
 import app.memix.core.domain.photo.VideoMemeNoteUseCase
 import app.memix.core.domain.video.ExportVideoUseCase
 import app.memix.feature.export.PhotoExportedViewModel
+import app.memix.feature.export.ThumbnailViewModel
 import app.memix.core.domain.video.GetExportCapabilitiesUseCase
 import app.memix.core.domain.video.OpenResultPlayerUseCase
 import app.memix.core.domain.video.RecoverUnfinishedExportUseCase
@@ -453,6 +455,8 @@ private val appModule = module {
     viewModel(HOME_SOUNDS) { soundsViewModel(SoundsMode.HOME) }
     viewModelOf(::ExportViewModel)
     viewModelOf(::PhotoExportedViewModel)
+    factoryOf(::MakeThumbnailUseCase)
+    viewModelOf(::ThumbnailViewModel)
     viewModelOf(::StickerPackViewModel)
     viewModelOf(::MediaImportViewModel)
     viewModelOf(::PhotoMemeImportViewModel)

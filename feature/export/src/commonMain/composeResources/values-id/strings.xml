@@ -67,4 +67,25 @@
     <string name="quality_tip_instagram">Di Instagram, buka Pengaturan, lalu Kualitas media, dan aktifkan “Unggah dengan kualitas tertinggi”. Cukup sekali saja.</string>
     <string name="quality_tip_tiktok">Di layar posting TikTok, buka Opsi lainnya dan aktifkan “Izinkan unggahan berkualitas tinggi”.</string>
     <string name="quality_tip_open">Buka %1$s</string>
+    <!-- L-42: a thumbnail for the finished video. "Edit cover" is the button in TikTok and Instagram; check its name in each app. -->
+    <string name="export_thumbnail">Buat thumbnail</string>
+    <string name="thumbnail_title">Thumbnail</string>
+    <string name="thumbnail_a11y">Thumbnail kamu</string>
+    <string name="thumbnail_profile">Di profilmu</string>
+    <string name="thumbnail_moment">Momen dari video</string>
+    <string name="thumbnail_own_photo">Pakai fotomu sendiri</string>
+    <string name="thumbnail_words">Judul di thumbnail</string>
+    <string name="thumbnail_words_hint">Tambah judul, misalnya “Tunggu dulu”</string>
+    <string name="thumbnail_place">Posisi judul</string>
+    <string name="thumbnail_top">Atas</string>
+    <string name="thumbnail_middle">Tengah</string>
+    <string name="thumbnail_bottom">Bawah</string>
+    <string name="thumbnail_more">Alat lain</string>
+    <string name="thumbnail_save">Simpan thumbnail</string>
+    <string name="thumbnail_tip">Saat memposting video, ketuk Edit sampul dan pilih gambar ini dari galerimu.</string>
+    <string name="thumbnail_change">Ubah lagi</string>
+    <string name="thumbnail_back">Kembali ke video</string>
+    <string name="thumbnail_fail">Thumbnail gagal disimpan. Coba lagi.</string>
+    <string name="thumbnail_fail_photo">Foto ini tidak bisa dipakai. Coba foto lain.</string>
+    <string name="thumbnail_fail_access">Memix tidak bisa menyimpan ke Foto. Izinkan akses di Pengaturan, lalu simpan lagi.</string>
 </resources>

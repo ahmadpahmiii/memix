@@ -540,16 +540,6 @@
     <string name="anim_name_bounce">उछाल</string>
     <string name="anim_name_float">तैरना</string>
     <string name="anim_name_blink">झपकना</string>
-    <string name="look_name_classic">क्लासिक</string>
-    <string name="look_name_shout">चिल्लाहट</string>
-    <string name="look_name_caption_bar">कैप्शन बार</string>
-    <string name="look_name_highlight">हाइलाइट</string>
-    <string name="look_name_neon">नियॉन</string>
-    <string name="look_name_typed_note">टाइप नोट</string>
-    <string name="look_name_drama">ड्रामा</string>
-    <string name="look_name_cartoon">कार्टून</string>
-    <string name="look_name_movie_title">फ़िल्म टाइटल</string>
-    <string name="look_name_alert">अलर्ट</string>
     <string name="anim_too_short">इस टेक्स्ट में और एनिमेशन के लिए जगह नहीं है। पहले इसे लंबा करें।</string>
     <string name="anim_nothing_to_clear">इस टेक्स्ट में एनिमेशन नहीं है।</string>
     <string name="a11y_look_applied">लुक लगाया गया</string>

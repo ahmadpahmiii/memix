@@ -294,4 +294,15 @@
     <string name="a11y_quick_words">Cambiar el texto: %1$s</string>
     <string name="a11y_quick_picture">Cambiar la imagen %1$d de %2$d</string>
     <string name="a11y_quick_cast">Personaje %1$d de %2$d</string>
+    <!-- The ready-made text looks (P4-11): the Looks sheet and the thumbnail (L-42) -->
+    <string name="look_name_classic">Clásico</string>
+    <string name="look_name_shout">Grito</string>
+    <string name="look_name_caption_bar">Barra de texto</string>
+    <string name="look_name_highlight">Resaltado</string>
+    <string name="look_name_neon">Neón</string>
+    <string name="look_name_typed_note">Nota escrita</string>
+    <string name="look_name_drama">Drama</string>
+    <string name="look_name_cartoon">Dibujos</string>
+    <string name="look_name_movie_title">Título de cine</string>
+    <string name="look_name_alert">Alerta</string>
 </resources>

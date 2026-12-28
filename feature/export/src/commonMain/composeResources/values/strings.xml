@@ -67,4 +67,25 @@
     <string name="quality_tip_instagram">In Instagram, open Settings, then Media quality, and turn on “Upload at highest quality”. You only do this once.</string>
     <string name="quality_tip_tiktok">On TikTok's post screen, open More options and turn on “Allow high-quality uploads”.</string>
     <string name="quality_tip_open">Open %1$s</string>
+    <!-- L-42: a thumbnail for the finished video. "Edit cover" is the button in TikTok and Instagram; check its name in each app. -->
+    <string name="export_thumbnail">Make a thumbnail</string>
+    <string name="thumbnail_title">Thumbnail</string>
+    <string name="thumbnail_a11y">Your thumbnail</string>
+    <string name="thumbnail_profile">On your profile</string>
+    <string name="thumbnail_moment">Moment of the video</string>
+    <string name="thumbnail_own_photo">Use your own photo</string>
+    <string name="thumbnail_words">Title on the thumbnail</string>
+    <string name="thumbnail_words_hint">Add a title, like “Wait for it”</string>
+    <string name="thumbnail_place">Place of the title</string>
+    <string name="thumbnail_top">Top</string>
+    <string name="thumbnail_middle">Middle</string>
+    <string name="thumbnail_bottom">Bottom</string>
+    <string name="thumbnail_more">More tools</string>
+    <string name="thumbnail_save">Save thumbnail</string>
+    <string name="thumbnail_tip">When you post the video, tap Edit cover and pick this picture from your gallery.</string>
+    <string name="thumbnail_change">Change it</string>
+    <string name="thumbnail_back">Back to your video</string>
+    <string name="thumbnail_fail">Couldn't save the thumbnail. Try again.</string>
+    <string name="thumbnail_fail_photo">Couldn't use this photo. Try another one.</string>
+    <string name="thumbnail_fail_access">Memix couldn't save to Photos. Allow access in Settings, then save again.</string>
 </resources>
