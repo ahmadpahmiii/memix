@@ -59,13 +59,25 @@ import memix.feature.video_editor.generated.resources.fx_tab_fades
 import memix.feature.video_editor.generated.resources.fx_tab_tone
 import memix.feature.video_editor.generated.resources.fx_tab_voice
 import memix.feature.video_editor.generated.resources.fx_title
+import memix.feature.video_editor.generated.resources.fx_voice_alien
 import memix.feature.video_editor.generated.resources.fx_voice_cave
 import memix.feature.video_editor.generated.resources.fx_voice_chipmunk
+import memix.feature.video_editor.generated.resources.fx_voice_choir
+import memix.feature.video_editor.generated.resources.fx_voice_ghost
 import memix.feature.video_editor.generated.resources.fx_voice_giant
+import memix.feature.video_editor.generated.resources.fx_voice_helium
 import memix.feature.video_editor.generated.resources.fx_voice_hint
 import memix.feature.video_editor.generated.resources.fx_voice_megaphone
+import memix.feature.video_editor.generated.resources.fx_voice_monster
 import memix.feature.video_editor.generated.resources.fx_voice_none
+import memix.feature.video_editor.generated.resources.fx_voice_old_radio
+import memix.feature.video_editor.generated.resources.fx_voice_phone
 import memix.feature.video_editor.generated.resources.fx_voice_robot
+import memix.feature.video_editor.generated.resources.fx_voice_scared
+import memix.feature.video_editor.generated.resources.fx_voice_stadium
+import memix.feature.video_editor.generated.resources.fx_voice_trailer
+import memix.feature.video_editor.generated.resources.fx_voice_underwater
+import memix.feature.video_editor.generated.resources.fx_voice_walkie_talkie
 import memix.feature.video_editor.generated.resources.volume_percent
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -170,6 +182,18 @@ private fun VoicePreset.label(): StringResource = when (this) {
     VoicePreset.ROBOT -> Res.string.fx_voice_robot
     VoicePreset.MEGAPHONE -> Res.string.fx_voice_megaphone
     VoicePreset.CAVE -> Res.string.fx_voice_cave
+    VoicePreset.HELIUM -> Res.string.fx_voice_helium
+    VoicePreset.MONSTER -> Res.string.fx_voice_monster
+    VoicePreset.TRAILER -> Res.string.fx_voice_trailer
+    VoicePreset.ALIEN -> Res.string.fx_voice_alien
+    VoicePreset.GHOST -> Res.string.fx_voice_ghost
+    VoicePreset.SCARED -> Res.string.fx_voice_scared
+    VoicePreset.PHONE -> Res.string.fx_voice_phone
+    VoicePreset.WALKIE_TALKIE -> Res.string.fx_voice_walkie_talkie
+    VoicePreset.OLD_RADIO -> Res.string.fx_voice_old_radio
+    VoicePreset.UNDERWATER -> Res.string.fx_voice_underwater
+    VoicePreset.STADIUM -> Res.string.fx_voice_stadium
+    VoicePreset.CHOIR -> Res.string.fx_voice_choir
 }
 
 // Bass boost and Distortion: 0 to 100% in 10% steps, off at 0. Both are heard while the slider moves.

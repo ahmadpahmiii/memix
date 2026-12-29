@@ -118,4 +118,7 @@ internal val projectMigrations: List<ProjectMigration> = listOf(
 
     // 30 → 31 (L-46): MediaClip gained "censors" (the squares that hide something in its picture). Version-30 JSON has none and reads as it is.
     ProjectMigration(fromVersion = 30) { json -> json },
+
+    // 31 → 32 (L-48): the voice of AudioEffects can be one of twelve more, which an older build can't read. Version-31 JSON reads as it is.
+    ProjectMigration(fromVersion = 31) { json -> json },
 )

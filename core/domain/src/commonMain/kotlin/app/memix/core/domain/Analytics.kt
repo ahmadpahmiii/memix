@@ -308,7 +308,7 @@ enum class EditorTool(val eventValue: String?) {
 
     /**
      * P3-09: the Audio effects panel (PM, 11 Nov 2026), one event per recorded step. `audio_reset` is one event for a whole Reset.
-     * `audio_voice` also sends `value`, the preset id (`chipmunk`, `giant`, `robot`, `megaphone`, `cave` or `none`; never anything about the file).
+     * `audio_voice` also sends `value`, the preset id (`VoicePreset.eventValue`, `none` for None; never anything about the file).
      */
     AUDIO_FADE_IN("audio_fade_in"),
     AUDIO_FADE_OUT("audio_fade_out"),

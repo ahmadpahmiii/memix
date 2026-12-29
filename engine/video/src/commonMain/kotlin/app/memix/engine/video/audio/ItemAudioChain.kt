@@ -76,7 +76,7 @@ internal class LiveAudio(effects: AudioEffects) {
 /**
  * The audio chain of one item, in the order of spec docs/ux/specs/P3-09-audio-effects.md and [AudioEffectsCatalog.CHAIN_ORDER]: pitch, the voice preset, bass and
  * distortion, echo, fades, the peak limiter, then the speed curve's joins and the volume. The kernels are the shared Kotlin ones Android's processors wrap
- * ([BiquadFilter], [EchoLine], [SoftClip], [RingModulator], [PeakLimiter], [KeyframedGain]), so the two platforms run the same maths. Speed is not here: the composition
+ * ([BiquadFilter], [EchoLine], [SoftClip], [RingModulator], [Wobble], [PeakLimiter], [KeyframedGain]), so the two platforms run the same maths. Speed is not here: the composition
  * scales time itself.
  *
  * Works on interleaved floats, in place, one block at a time, and allocates nothing after construction (it runs in an audio thread's callback). A block that doesn't
@@ -98,6 +98,7 @@ internal class ItemAudioChain(
     private val voiceFilters = recipe?.filters.orEmpty().map { filter -> BiquadFilter(sampleRate, channelCount).also { it.configure(filter) } }
     private val ringModulator = recipe?.ringModulation?.let { RingModulator(it, sampleRate, channelCount) }
     private val voiceDriveGain = recipe?.drive?.takeIf { it > 0f }?.let { AudioEffectsCatalog.distortionGain(it) }
+    private val voiceWobbles = recipe?.wobbles.orEmpty().map { Wobble(it, sampleRate, channelCount) }
     private val voiceEcho = recipe?.echo?.let { EchoLine(it, sampleRate, channelCount) }
 
     // The preview always has the bass stage (a slider moved from 0 is heard at once); an export has it when a bass boost is set.
@@ -133,6 +134,7 @@ internal class ItemAudioChain(
         for (index in voiceFilters.indices) voiceFilters[index].process(samples, frameCount)
         ringModulator?.process(samples, frameCount)
         voiceDriveGain?.let { gain -> if (gain > 1f) SoftClip.process(samples, frameCount * channelCount, gain) }
+        for (index in voiceWobbles.indices) voiceWobbles[index].process(samples, frameCount)
         voiceEcho?.process(samples, frameCount)
     }
 
@@ -203,6 +205,7 @@ internal class ItemAudioChain(
         voicePitch?.reset()
         for (index in voiceFilters.indices) voiceFilters[index].reset()
         ringModulator?.moveTo(frame)
+        for (index in voiceWobbles.indices) voiceWobbles[index].moveTo(frame)
         voiceEcho?.reset()
         bass?.reset()
         bassCurrent = null

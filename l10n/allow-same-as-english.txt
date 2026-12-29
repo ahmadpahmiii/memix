@@ -170,3 +170,12 @@ id Thumbnail
 id Diagonal
 es Diagonal
 pt Diagonal
+# Voices (L-48): the same word in these languages.
+id Helium
+id Monster
+id Trailer
+id Alien
+id Walkie-talkie
+es Walkie-talkie
+pt Trailer
+pt Walkie-talkie

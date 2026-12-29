@@ -25,6 +25,7 @@ import app.memix.engine.video.audio.KeyframedGainProcessor
 import app.memix.engine.video.audio.PeakLimiterProcessor
 import app.memix.engine.video.audio.RingModulationProcessor
 import app.memix.engine.video.audio.TailProcessor
+import app.memix.engine.video.audio.WobbleProcessor
 import kotlin.math.ceil
 import kotlin.math.pow
 
@@ -118,6 +119,7 @@ internal object AudioChain {
         recipe.filters.map { filter -> FilterProcessor { filter } } +
             listOfNotNull(recipe.ringModulation?.let { RingModulationProcessor(it, tailUs) }) +
             listOfNotNull(if (recipe.drive > 0f) DistortionProcessor(GainSource { AudioEffectsCatalog.distortionGain(recipe.drive) }) else null) +
+            recipe.wobbles.map { WobbleProcessor(it, tailUs) } +
             listOfNotNull(recipe.echo?.let { EchoProcessor(it) })
 
     // Bass first, then distortion. The preview always has both, reading the sliders' live values, so a slider moved from 0 is heard

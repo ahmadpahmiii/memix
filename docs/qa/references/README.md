@@ -6,6 +6,25 @@ One image per effect, filter, transition, blend mode and mask, rendered on Andro
 
 `make-framing-check.sh` makes the 1920 x 1080 lettered grid clip. The PNGs are the nine reference scenes (identity-fit, identity-fill, crop-square-right-fit, rotate-right-fit, flip-h-fit, all-three-fill, mixed-fit-fill, framing, overlay-crop-flip) at 540 x 960, drawn on the desktop from the planner's own numbers and `FramingMatrix` (a CPU twin, not the GPU). Pinned after the first passing device build.
 
+## L-48-voices
+
+The twelve voices of L-48 on `P3-09b-audio-effects/source-voice.wav`, made on a desktop by `ItemAudioChain` (the shared maths; on Android the pitch is Sonic's, so Helium, Monster, Trailer and Alien sound a little different there). `voices.png`: loudness over time and spectrum, gray is the source, blue the voice.
+
+| Voice | Length (s) | Peak (dBFS) | Loudness against the source (dB) | Spectral centroid (Hz; source 866) |
+| --- | --- | --- | --- | --- |
+| `helium` | 2.50 | -2.8 | -1.4 | 1650 |
+| `monster` | 2.50 | -1.4 | +1.5 | 498 |
+| `trailer` | 3.07 | -2.9 | -0.9 | 667 |
+| `alien` | 2.80 | -2.0 | -0.7 | 1047 |
+| `ghost` | 4.00 | -2.0 | +1.2 | 874 |
+| `scared` | 2.50 | -4.6 | -2.8 | 863 |
+| `phone` | 2.50 | -4.8 | -1.5 | 894 |
+| `walkie_talkie` | 2.50 | -1.0 | +8.5 | 969 |
+| `old_radio` | 2.50 | -1.0 | +3.5 | 819 |
+| `underwater` | 2.50 | -8.3 | -3.1 | 562 |
+| `stadium` | 4.00 | -2.3 | +0.7 | 865 |
+| `choir` | 3.22 | -4.5 | -1.0 | 860 |
+
 ## L-47-more-looks
 
 Drawn on a desktop from the CPU twins, not by a phone; the app's Android shaders in a browser's GL match them. `scene-a.png` and `scene-b.png` are the two pictures. `effects.png`: the plain picture, then heartbeat, zoom_steps, handheld, speed_lines, neon_edges, comic, sketch, thermal, night_vision, rainbow, double_vision, bulge, pinch, swirl, ripple, kaleidoscope, four_up, nine_up, cinema_bars at 100% and their reference times. `transitions.png`: whip_left, whip_up, split, diagonal, heart, star, checker, dots, crash_zoom, newspaper, shake_cut, tv_off at 0, 20, 35, 49, 52, 70 and 85%. `filters.png`: none, golden, rose, forest, mocha, ice, cyber, instant, horror, moonlight, summer, peach, ink.
