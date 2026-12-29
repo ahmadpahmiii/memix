@@ -79,7 +79,7 @@ The video editor ships the core toolset of common mobile editors in v1, plus mem
 | Background removal | People in video, free (see Background removal) |
 | Project | Undo / redo (100 steps), auto-save on every change, drafts |
 
-Each track type has its own color on the timeline: video gray, text orange, sticker and image gold, meme sound Memix blue, audio green, effect violet. Beat-sync and auto-captions are not in v1.
+Each track type has its own color on the timeline: video gray, text orange, sticker and image gold, meme sound Memix blue, audio green, effect violet. The beat is found on the phone (L-45), and captions are written from the sound where the phone knows the language (L-56).
 
 ## Photo editor
 
@@ -309,7 +309,7 @@ Store listings are localized in all five launch languages; the brand name stays 
 
 ## Release plan
 
-Android launches around **7 March 2027** and iOS around **2 May 2027**, if the full v1 scope holds.
+Android launches around **7 March 2027** and iOS around **2 May 2027**, if the full v1 scope holds. On 29 December 2026 the owner accepted a later launch to add CapCut's tools (L-43 to L-68), so both dates move; new ones are set once the phone checks have started.
 
 | Phase | Weeks | Dates | Scope |
 | --- | --- | --- | --- |
@@ -335,7 +335,9 @@ Each phase ends with a build in internal testing and a manual QA pass, so proble
 
 ## Not in v1, risks and decisions
 
-**Not in v1:** accounts and login, community profiles, comments and likes, camera recording, auto-captions, text-to-speech, beat-sync, cloud rendering, subscriptions and purchases, AI generation, desktop and web, tablet-optimized layouts, and background removal of non-people subjects in video.
+**Not in v1:** accounts and login, community profiles, comments and likes, cloud rendering, subscriptions and purchases, AI generation, desktop and web, tablet-optimized layouts, and background removal of non-people subjects in video.
+
+**In since 29 Dec 2026 (owner: every CapCut tool that can run on the phone; the launch may move):** find the beat, auto-captions, read aloud, camera with teleprompter and the rest of L-43 to L-68 in `docs/TICKETS.md`. Captions and read aloud ship only for the languages where they work, and read aloud only once its terms are clear. AI generation through a paid server is waiting for the owner's decision.
 
 | Risk | Impact | Mitigation |
 | --- | --- | --- |

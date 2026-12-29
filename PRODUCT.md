@@ -9,7 +9,7 @@
 
 adaptive
 
-One Compose Multiplatform interface with Memix's own components on both systems. Android ships first (about 7 March 2027), iOS follows from the same code.
+One Compose Multiplatform interface with Memix's own components on both systems. Android ships first (it was planned for 7 March 2027; the date moves, owner, 29 Dec 2026), iOS follows from the same code.
 
 ## Users
 
