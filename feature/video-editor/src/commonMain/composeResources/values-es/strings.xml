@@ -933,6 +933,25 @@
     <string name="translate_done">Traducido. Toca una línea para cambiar sus palabras.</string>
     <string name="translate_done_google">Traducido por Google. Toca una línea para cambiar sus palabras.</string>
     <string name="explain_translate_no_captions">Todavía no hay palabras en este video. Agrega algunas y luego tradúcelas.</string>
+
+    <!-- L-57 Read aloud -->
+    <string name="tool_read_aloud">Leer en voz alta</string>
+    <string name="tool_read_aloud_click">hacer que una voz diga tu texto</string>
+    <string name="read_hint">Una voz de tu teléfono dice tu texto. Tus palabras nunca se envían a ningún lado.</string>
+    <string name="read_language">Idioma</string>
+    <string name="read_voices">Voz</string>
+    <string name="read_voice">Voz %1$d</string>
+    <string name="read_tap">Toca una voz para oírla.</string>
+    <string name="read_what">Leer</string>
+    <string name="read_one">Este texto</string>
+    <string name="read_all">Todos los textos</string>
+    <string name="read_no_language">Tu teléfono no tiene una voz para el idioma de este texto. Puedes agregarla en sus ajustes.</string>
+    <string name="read_none">Tu teléfono no tiene ninguna voz que funcione sin conexión. Agrega una en sus ajustes y vuelve.</string>
+    <string name="read_working">Leyendo tu texto</string>
+    <string name="read_failed">Esta voz no pudo leerlo. Prueba con otra.</string>
+    <string name="read_done">La voz ya está en tu video. Tócala en la línea de tiempo para cambiarla.</string>
+    <string name="read_done_cut">Tu video termina antes que la voz. Alárgalo o acorta el texto.</string>
+    <string name="explain_read_no_words">No hay palabras para leer en este texto.</string>
     <string name="tool_short_clips">Clips cortos</string>
     <string name="tool_short_clips_click">busca las mejores partes y haz videos cortos</string>
     <string name="short_clips_length">Duración de cada clip</string>

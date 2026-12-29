@@ -36,6 +36,10 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <!-- Read aloud (L-57): the voices on the phone, else Android says there are none. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <!-- Any app that takes a video or a picture by SEND, so a target named above is found by its exact intent whatever its version. -->
         <intent>
             <action android:name="android.intent.action.SEND" />

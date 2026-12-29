@@ -42,6 +42,7 @@ import app.memix.core.domain.moment.PrepareMomentUseCase
 import app.memix.core.domain.shorts.ListenForPartsUseCase
 import app.memix.core.domain.shorts.SaveShortClipsUseCase
 import app.memix.core.domain.sound.ReportTemplateUseCase
+import app.memix.core.domain.speech.ReadAloudUseCase
 import app.memix.core.domain.template.LoadTemplateFeedPageUseCase
 import app.memix.core.domain.template.ObserveTemplateCategoriesUseCase
 import app.memix.core.domain.template.ObserveTemplateFeedUseCase
@@ -154,6 +155,7 @@ import app.memix.core.domain.voiceover.VoiceRouteUseCase
 import app.memix.core.domain.voiceover.VoiceoverTuning
 import app.memix.feature.templates.BrowseViewModel
 import app.memix.feature.templates.ShareTemplateViewModel
+import app.memix.feature.videoeditor.EditorReadAloud
 import app.memix.feature.videoeditor.EditorShortClips
 import app.memix.feature.videoeditor.EditorVoiceover
 import app.memix.core.domain.video.ExportSheetFactsUseCase
@@ -342,6 +344,7 @@ private val appModule = module {
     factoryOf(::WriteCaptionsUseCase)
     factoryOf(::PlaceWordsUseCase)
     factoryOf(::TranslateCaptionsUseCase)
+    factoryOf(::ReadAloudUseCase)
     factoryOf(::OpenSoundPlayerUseCase)
     factoryOf(::LogSoundEventsUseCase)
     // Once per app session, so a single (P3-03).
@@ -554,6 +557,7 @@ private val appModule = module {
             writeCaptions = get(),
             placeWords = get(),
             translateCaptions = get(),
+            readAloudTools = EditorReadAloud(get(), get()),
             shortClipTools = get(),
         )
     }

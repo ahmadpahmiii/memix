@@ -933,6 +933,25 @@
     <string name="translate_done">अनुवाद हो गया। शब्द बदलने के लिए किसी लाइन पर टैप करें।</string>
     <string name="translate_done_google">Google ने अनुवाद किया। शब्द बदलने के लिए किसी लाइन पर टैप करें।</string>
     <string name="explain_translate_no_captions">इस वीडियो पर अभी कोई शब्द नहीं हैं। कुछ जोड़ें, फिर अनुवाद करें।</string>
+
+    <!-- L-57 Read aloud -->
+    <string name="tool_read_aloud">पढ़कर सुनाएँ</string>
+    <string name="tool_read_aloud_click">आवाज़ से अपना टेक्स्ट बुलवाएँ</string>
+    <string name="read_hint">आपके फ़ोन की आवाज़ आपका टेक्स्ट बोलती है। आपके शब्द कहीं नहीं भेजे जाते।</string>
+    <string name="read_language">भाषा</string>
+    <string name="read_voices">आवाज़</string>
+    <string name="read_voice">आवाज़ %1$d</string>
+    <string name="read_tap">सुनने के लिए किसी आवाज़ पर टैप करें।</string>
+    <string name="read_what">क्या पढ़ना है</string>
+    <string name="read_one">यह टेक्स्ट</string>
+    <string name="read_all">सारे टेक्स्ट</string>
+    <string name="read_no_language">इस टेक्स्ट की भाषा के लिए आपके फ़ोन में कोई आवाज़ नहीं है। आप उसे फ़ोन की सेटिंग में जोड़ सकते हैं।</string>
+    <string name="read_none">आपके फ़ोन में बिना इंटरनेट चलने वाली कोई आवाज़ नहीं है। फ़ोन की सेटिंग में एक जोड़ें, फिर वापस आएँ।</string>
+    <string name="read_working">आपका टेक्स्ट पढ़ा जा रहा है</string>
+    <string name="read_failed">यह आवाज़ इसे नहीं पढ़ पाई। कोई दूसरी आज़माएँ।</string>
+    <string name="read_done">आवाज़ आपके वीडियो में आ गई है। बदलने के लिए टाइमलाइन पर उस पर टैप करें।</string>
+    <string name="read_done_cut">आपका वीडियो आवाज़ से पहले खत्म हो जाता है। वीडियो लंबा करें या टेक्स्ट छोटा करें।</string>
+    <string name="explain_read_no_words">इस टेक्स्ट में पढ़ने के लिए कोई शब्द नहीं है।</string>
     <string name="tool_short_clips">छोटे क्लिप</string>
     <string name="tool_short_clips_click">सबसे अच्छे हिस्से ढूँढें और छोटे वीडियो बनाएँ</string>
     <string name="short_clips_length">हर क्लिप की लंबाई</string>

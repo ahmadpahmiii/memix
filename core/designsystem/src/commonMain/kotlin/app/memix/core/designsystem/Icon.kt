@@ -115,6 +115,7 @@ import memix.core.designsystem.generated.resources.ic_undo
 import memix.core.designsystem.generated.resources.ic_video
 import memix.core.designsystem.generated.resources.ic_volume
 import memix.core.designsystem.generated.resources.ic_translate
+import memix.core.designsystem.generated.resources.ic_read_aloud
 import memix.core.designsystem.generated.resources.ic_words
 import memix.core.designsystem.generated.resources.ic_camera
 import memix.core.designsystem.generated.resources.ic_light
@@ -142,6 +143,7 @@ object MemixIcons {
     val Lamp = Res.drawable.ic_lamp
     val AutoCaptions = Res.drawable.ic_auto_captions
     val Translate = Res.drawable.ic_translate
+    val ReadAloud = Res.drawable.ic_read_aloud
     val Camera = Res.drawable.ic_camera
     val Light = Res.drawable.ic_light
     val Timer = Res.drawable.ic_timer

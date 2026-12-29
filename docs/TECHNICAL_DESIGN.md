@@ -1239,6 +1239,15 @@ Spec: `docs/ux/specs/L-61-only-the-voice.md`. Schema 41 (identity migration): `k
 - **iOS (`IosTextTranslator`):** Apple's Translation framework is Swift only and works only from a SwiftUI view: `SystemTranslationBridge.swift` puts an invisible one over the screen while it translates (`NativeTranslation` in `IosNativeBridges.kt`). The system shows its own question before a download. The language of the captions comes from `NLLanguageRecognizer`. No languages before iOS 18.
 - **Checked on a desktop:** stretches, turns, timing, lanes, replacing, restyling and removing, with made-up answers. **Not checked:** either translator. The Swift class compiles for the first time in CI.
 
+## Read aloud (L-57)
+
+- **Interface:** `VoiceReader` (`:core:domain` `speech/`): `voices()` by language and `read(lines, voice)`, which writes one WAV file per line; a line that couldn't be read leaves no file. Implemented in `:engine:video` `speech/`, bound in `videoEngineModule`.
+- **`ReadAloudUseCase`:** `isOn` (`AppConfig.isReadAloudOn`, Remote Config `read_aloud_enabled`, off by default), finds the language with the `TextTranslator` of L-63, takes emoji out, turns capitals into sentences, and writes into the draft's media folder. Stop, a failure or `discard` deletes the files. `null` from `languageOf` means the phone has no voice for that language; when it can't tell the language, the first in the user's order is taken.
+- **Landing:** `readableStretches` (the sentences of `captionStretches`, originals and translations apart) and `addReadings` in `ReadAloudEdits.kt`. Ids are `read~<captionId>~<n>`, so reading again replaces. The files' origin is `MediaOrigin.Recording`, like a voiceover. No schema change.
+- **Android (`AndroidVoiceReader`):** the platform's `TextToSpeech` with `synthesizeToFile`, only voices without `isNetworkConnectionRequired` and without `KEY_FEATURE_NOT_INSTALLED`. The engine is another app, so the manifest has a `<queries>` entry for `android.intent.action.TTS_SERVICE`, every wait has a time limit, and the service is let go after each call.
+- **iOS (`IosVoiceReader`):** `AVSpeechSynthesizer.writeUtterance`, its buffers written as WAV with the header of `WavHeader.kt` (shared with `IosVoiceMaker`). Personal Voice is never offered; novelty voices come last.
+- **Checked on a desktop:** 22 checks of stretches, landing, speed, lengths, replacing, the language, cleaning up and stopping, with made-up voices. **Not checked:** either reader. No voice runs outside a phone.
+
 ## Camera and teleprompter (L-64)
 
 - **Screen:** `:feature:camera` (`CameraViewModel`, `CameraScreen`, `TeleprompterUi`). It gets the camera picture, the clip's picture and the permissions as slots from `CameraDestination` in `App.kt`, like the other screens that show video. Route `CameraRoute(forEditor)`.

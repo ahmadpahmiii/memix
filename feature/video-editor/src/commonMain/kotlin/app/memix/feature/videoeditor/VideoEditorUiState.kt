@@ -218,6 +218,9 @@ data class VideoEditorUiState(
     val autoCaptions: AutoCaptionsUi? = null,
     /** The Translate sheet (L-63), or null when it is closed. */
     val translate: TranslateUi? = null,
+    /** Whether captions can be read aloud (L-57), and that sheet, or null when it is closed. */
+    val canReadAloud: Boolean = false,
+    val readAloud: ReadAloudUi? = null,
     /** The Copy look sheet (L-50), or null when it is closed. */
     val copyLookSheet: CopyLookSheetUi? = null,
     /** Tap the words (L-41): its sheet, then the bar the words are tapped on in place of the tools; null when closed. */
@@ -756,6 +759,7 @@ enum class FocusTarget {
     WORDS_TOOL,
     AUTO_CAPTIONS_TOOL,
     TRANSLATE_TOOL,
+    READ_ALOUD_TOOL,
     LAYOUT_TOOL,
     BLEND_TOOL,
     SPOT_TOOL,
@@ -934,6 +938,9 @@ enum class Explanation {
     CAPTIONS_NO_SOUND,
     TRANSLATE_NO_CAPTIONS,
 
+    /** Read aloud (L-57) of a caption of signs only. */
+    READ_NO_WORDS,
+
     /** An Auto cut needs at least two clips (L-52). */
     AUTO_CUT_TOO_FEW,
 
@@ -1098,6 +1105,9 @@ sealed interface ToastMessage {
 
     /** The captions have their translation (L-63): by whom, as Google asks to be named, and how to change a line. */
     data class CaptionsTranslated(val isGoogle: Boolean) : ToastMessage
+
+    /** A voice reads the captions now (L-57). [isCut]: the video ends before the voice does. */
+    data class ReadAloud(val isCut: Boolean) : ToastMessage
 
     /** Spoken only (L-30): the square moved to a face Memix found, and a sticker or caption follows its spot now. */
     data object SpotOnFace : ToastMessage
@@ -1703,6 +1713,14 @@ sealed interface VideoEditorIntent {
     data object Translate : VideoEditorIntent
     data object CloseTranslate : VideoEditorIntent
     data object RemoveTranslations : VideoEditorIntent
+
+    /** Read aloud (L-57): the caption's tool, its sheet's choices, the button and closing it. */
+    data object ReadAloudTool : VideoEditorIntent
+    data class ReadAloudLanguage(val tag: String) : VideoEditorIntent
+    data class ReadAloudVoice(val id: String) : VideoEditorIntent
+    data class ReadAloudAll(val isAll: Boolean) : VideoEditorIntent
+    data object ReadAloud : VideoEditorIntent
+    data object CloseReadAloud : VideoEditorIntent
 
     /** Tap the words (L-41): the tool, and what the sheet's text was when it closed, was cleared of tapped words, or started. */
     data object AutoCaptionsTool : VideoEditorIntent

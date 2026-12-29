@@ -25,7 +25,7 @@ CapCut's own 2025 report ([newsroom](https://www.capcut.com/newsroom/revealing-t
 | Auto captions (first of the AI tools) | **No.** Tap the words does it by hand |
 | AutoCut | **No** |
 | Voice filter | Yes, but few: five voices plus pitch, bass, echo, distortion |
-| Text-to-speech | **No** |
+| Text-to-speech | **No** (since 29 Dec: L-57, switched off until the voice terms are settled) |
 
 So three of CapCut's eight most used tools are missing, and two are thin.
 
@@ -78,7 +78,7 @@ So three of CapCut's eight most used tools are missing, and two are thin.
 | Auto captions ([page](https://capcut.com/tools/auto-caption-app)) | **Missing** | Maybe: see "Three that need a test" | L | 2 |
 | Captions in a second language | **Built** (L-63), about 7 MB more to download with the app | Yes, after auto captions (ML Kit translation) | M | 3 |
 | Auto lyrics ([help](https://www.capcut.com/sv-se/help/entrance-to-auto-lyrics)) | **Built 29 Dec** with the user's own words (L-67) | Yes: the words are pasted, only their moments are found; nothing is looked up | L | Built 29 Dec |
-| Text-to-speech | **Missing** | Maybe: see below | M | 2 |
+| Text-to-speech | **Built 29 Dec, switched off** (L-57) | Yes, with the phone's own voices; the terms are the open question | M | 2 |
 
 ### Sound
 
@@ -128,7 +128,7 @@ So three of CapCut's eight most used tools are missing, and two are thin.
    - Nobody confirms Indonesian or Hindi on the phone. Google's newer ML Kit speech tool lists Hindi as beta and is still an alpha ([ML Kit](https://developers.google.com/ml-kit/genai/speech-recognition/android)); the languages we could see didn't include Indonesian.
    - Open models that know all five languages are too big: Qwen3-ASR is about 1 GB and wants 6 GB of memory ([VocaHQ](https://github.com/VocaHQ/vocaphone/pull/354)).
    - **Test:** a small check on the owner's phone that says which of our five languages it can write down. The tool then shows only where it works; Tap the words stays for the rest.
-2. **Read aloud.** The phone's voices can save to a file, but we found no Google page that allows those voices in published videos ([one blog calls it risky](https://freetts.org/tts-licensing-commercial-use-matrix)). A free voice model with all five languages exists ([Supertonic 3](https://huggingface.co/Supertone/supertonic-3)), but it's a 404 MB download and its makers stopped working on it. **Check the terms before building.**
+2. **Read aloud.** The phone's voices can save to a file, but we found no Google page that allows those voices in published videos ([one blog calls it risky](https://freetts.org/tts-licensing-commercial-use-matrix)). A free voice model with all five languages exists ([Supertonic 3](https://huggingface.co/Supertone/supertonic-3)), but it's a 404 MB download and its makers stopped working on it. **Built 29 Dec (L-57), switched off until the terms are settled.**
 3. **Blend modes, steady video and smooth slow motion** depend on how fast a real phone is. They can't be judged on this computer.
 
 ## Build order

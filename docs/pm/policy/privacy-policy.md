@@ -41,6 +41,8 @@ When you export, Memix saves the finished video or picture to your phone's galle
 
 **Translate.** When you translate the captions of a video, your phone's own translator (Google's ML Kit on Android, Apple's on iPhone) does it. This happens on your phone: the words are not sent to us, to Google or to Apple. A language may be downloaded from Google or Apple the first time you use it.
 
+**Read aloud.** When you tap Read aloud on a text, a voice of your phone says it: from the text-to-speech app on your Android phone (Google's or your phone maker's), or from Apple on iPhone. Memix only uses voices that work without the internet and does not send the words anywhere. The voice is saved in your draft.
+
 **Faces.** When you open the Face or the Light tool on a photo, turn on Eye contact for a video, blur a face, or pick a spot on a face, your phone works out where the face and its parts are, such as the eyes and the mouth. This happens on your phone and nothing about it is sent to us or to anyone else. If you change a face with the Face tool or put a light on a photo, the positions of the lines of the faces in it are saved in that draft, so you can change it again; with Eye contact, so are the positions of one person's eyes in the part of the video that was looked through. They go when you delete the draft. Memix does not work out who a person is and does not compare faces.
 
 **Notifications.** Memix asks once, when you first export a video, so it can show export progress.

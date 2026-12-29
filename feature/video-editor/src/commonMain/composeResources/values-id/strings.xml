@@ -933,6 +933,25 @@
     <string name="translate_done">Sudah diterjemahkan. Ketuk satu baris untuk mengubah katanya.</string>
     <string name="translate_done_google">Diterjemahkan oleh Google. Ketuk satu baris untuk mengubah katanya.</string>
     <string name="explain_translate_no_captions">Belum ada teks di video ini. Tambahkan dulu, lalu terjemahkan.</string>
+
+    <!-- L-57 Read aloud -->
+    <string name="tool_read_aloud">Bacakan</string>
+    <string name="tool_read_aloud_click">biarkan suara membacakan teksmu</string>
+    <string name="read_hint">Suara di ponselmu membacakan teksmu. Kata-katamu tidak pernah dikirim ke mana pun.</string>
+    <string name="read_language">Bahasa</string>
+    <string name="read_voices">Suara</string>
+    <string name="read_voice">Suara %1$d</string>
+    <string name="read_tap">Ketuk satu suara untuk mendengarnya.</string>
+    <string name="read_what">Bacakan</string>
+    <string name="read_one">Teks ini</string>
+    <string name="read_all">Semua teks</string>
+    <string name="read_no_language">Ponselmu belum punya suara untuk bahasa teks ini. Kamu bisa menambahkannya di setelan ponsel.</string>
+    <string name="read_none">Ponselmu belum punya suara yang bisa dipakai offline. Tambahkan di setelan ponsel, lalu kembali ke sini.</string>
+    <string name="read_working">Membacakan teksmu</string>
+    <string name="read_failed">Suara ini tidak bisa membacanya. Coba suara lain.</string>
+    <string name="read_done">Suaranya sudah ada di videomu. Ketuk di timeline untuk mengubahnya.</string>
+    <string name="read_done_cut">Videomu selesai sebelum suaranya selesai. Panjangkan video, atau pendekkan teksnya.</string>
+    <string name="explain_read_no_words">Tidak ada kata yang bisa dibacakan di teks ini.</string>
     <string name="tool_short_clips">Klip pendek</string>
     <string name="tool_short_clips_click">cari bagian terbaik dan buat video pendek</string>
     <string name="short_clips_length">Panjang tiap klip</string>

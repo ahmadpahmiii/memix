@@ -149,6 +149,7 @@ class VideoEditorViewModel(
     writeCaptions: WriteCaptionsUseCase,
     placeWords: PlaceWordsUseCase,
     translateCaptions: TranslateCaptionsUseCase,
+    readAloudTools: EditorReadAloud,
     shortClipTools: EditorShortClips,
 ) : MemixViewModel<VideoEditorUiState, VideoEditorIntent>(VideoEditorUiState(canMakeDebugEdit = debugEdit != null)) {
 
@@ -214,6 +215,7 @@ class VideoEditorViewModel(
     private val chat = ChatControl(host, sounds) { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
     private val autoCaptions = AutoCaptionControl(host, writeCaptions) { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
     private val translation = TranslateControl(host, translateCaptions) { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
+    private val readAloud = ReadAloudControl(host, projectId, readAloudTools)
     private val wordTap = WordTapControl(host, placeWords) { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
     private val countdown = CountdownControl(host, { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }, startThumbnails, decodeDispatcher) {
         requestPick(MediaPickRequest.Countdown)
@@ -230,11 +232,12 @@ class VideoEditorViewModel(
     private var shownCanvasSize: PixelSize? = null
 
     init {
-        updateState { it.copy(mediaImport = mediaImport.ui, captionMeasure = EditorCaptionMeasure(captionRendering.measure)) }
+        updateState { it.copy(mediaImport = mediaImport.ui, captionMeasure = EditorCaptionMeasure(captionRendering.measure), canReadAloud = readAloud.isOn) }
         // First, so a tap-along run still in progress logs its event before anything is torn down.
         addCloseable(AutoCloseable { beats.endRun() })
         addCloseable(AutoCloseable { preview?.close() })
         addCloseable(AutoCloseable { voiceoverControl.release() })
+        addCloseable(AutoCloseable { readAloud.release() })
         addCloseable(AutoCloseable { exportSheet.release() })
         addCloseable(greenScreen)
         addCloseable(cutOut)
@@ -499,6 +502,12 @@ class VideoEditorViewModel(
             VideoEditorIntent.Translate -> translation.start()
             VideoEditorIntent.CloseTranslate -> translation.close()
             VideoEditorIntent.RemoveTranslations -> translation.remove()
+            VideoEditorIntent.ReadAloudTool -> readAloud.open()
+            is VideoEditorIntent.ReadAloudLanguage -> readAloud.pickLanguage(intent.tag)
+            is VideoEditorIntent.ReadAloudVoice -> readAloud.pickVoice(intent.id)
+            is VideoEditorIntent.ReadAloudAll -> readAloud.pickAll(intent.isAll)
+            VideoEditorIntent.ReadAloud -> readAloud.start()
+            VideoEditorIntent.CloseReadAloud -> readAloud.close()
             VideoEditorIntent.AutoCaptionsTool -> autoCaptions.open()
             is VideoEditorIntent.CaptionLanguage -> autoCaptions.pickLanguage(intent.tag)
             is VideoEditorIntent.CaptionPlace -> autoCaptions.pickPlace(intent.place)
@@ -938,6 +947,7 @@ class VideoEditorViewModel(
             state.value.shortClips != null -> shortClips.close()
             state.value.autoCaptions != null -> autoCaptions.close()
             state.value.translate != null -> translation.close()
+            state.value.readAloud != null -> readAloud.close()
             state.value.copyLookSheet != null -> copyLook.close()
             state.value.effectPanel != null -> effects.closePanel()
             state.value.spotPanel != null -> spots.cancel()

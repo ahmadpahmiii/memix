@@ -203,6 +203,7 @@ Memix draws its own icons (owner's decision, 7 Oct 2026; the proposed Lucide set
   - `camera` (L-64): a photo camera with a filled lens: film inside Memix (the editor's Camera tool and the Create sheet). `video` stays the sign of a video meme.
   - `light` (L-64): a filled bolt, the camera's lamp. `timer` (L-64): a stopwatch, the camera's countdown before it records. `teleprompter` (L-64): a screen on a foot with two lines of words.
   - `translate` (L-63): a sign of an Asian script and a Latin A side by side, drawn by us in lines, the common sign for translating. The Translate tool of the video editor.
+  - `read_aloud` (L-57): a solid T with two sound waves beside it: this text, spoken. Must not read as `volume` (a speaker) or `voiceover` (a microphone). The Read aloud tool of a caption.
   - `words` (L-41): a line of three words, the middle one a solid block with a T cut out of it, and a solid triangle pointing up at it: this word, now. Must not read as `beats` (a triangle over a ruler) or `text`. The Words tool.
   - `spot` (L-30): four corner brackets around a solid dot: this place. Must not read as `crop` (two crossing corners, no dot). The Pick a spot and Follow tools.
   - `transition`: a stroked 9 × 14px clip (2px, 1px corners) at the left and a solid 9 × 14px clip (the core) at the right, 4px apart, joined by a 2px stroke with a solid 4px arrowhead pointing right, 1.4px or more of air to the solid clip. Must not read as `split` or `replace`. The Transition tool and the cue on a cut (at `icon-small`).

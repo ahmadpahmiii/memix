@@ -32,6 +32,12 @@ interface AppConfig {
      */
     val gifSearchKey: String
 
+    /**
+     * Whether captions can be read aloud with the phone's voices (L-57): the Remote Config value `read_aloud_enabled`, false until the owner has settled the terms of those voices for
+     * videos people publish. The caption's tool bar has no Read aloud tool until then.
+     */
+    val isReadAloudOn: Boolean
+
     /** "1.0.0 (123)": the build's version name and code, for the About sheet. */
     val versionLabel: String
 

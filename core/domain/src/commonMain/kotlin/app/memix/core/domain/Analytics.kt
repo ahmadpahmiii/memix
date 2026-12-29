@@ -459,6 +459,9 @@ enum class EditorTool(val eventValue: String?) {
     /** L-63: the captions were translated; `value` is the two languages' tags and `under` or `instead`, `id_en_under` for example, and `remove` when the translation was taken out. Never the words. */
     TRANSLATE("translate_captions"),
 
+    /** L-57: captions were read aloud; `value` is the voice's language and `one` or `all`, `id-ID_all` for example. Never the words or the voice's name. */
+    READ_ALOUD("read_aloud"),
+
     /** L-40: the clips got their countdown, or it was made again; `value` is how many clips, never their names. */
     COUNTDOWN("countdown"),
 

@@ -8,6 +8,7 @@ import app.memix.core.domain.mysound.SoundImporter
 import app.memix.core.domain.sound.MediaVolume
 import app.memix.core.domain.sound.SoundPlayer
 import app.memix.core.domain.speech.SpeechWriter
+import app.memix.core.domain.speech.VoiceReader
 import app.memix.core.domain.speech.VoiceLoudness
 import app.memix.core.domain.steady.FilmPictures
 import app.memix.core.domain.template.TemplatePreviewPlayers
@@ -30,6 +31,7 @@ import app.memix.engine.video.compositor.IosCutOutMasks
 import app.memix.engine.video.copies.CopyException
 import app.memix.engine.video.copies.IosPreparedCopies
 import app.memix.engine.video.speech.IosSpeechWriter
+import app.memix.engine.video.speech.IosVoiceReader
 import app.memix.engine.video.steady.IosFilmPictures
 import app.memix.engine.video.voice.IosVoiceMaker
 import app.memix.engine.video.sharp.NetPictureSharpener
@@ -52,6 +54,7 @@ actual val videoEngineModule = module {
     single<VoiceRecorder> { IosVoiceRecorder(get()) }
     // Auto captions (L-56): writes down what is said, on the phone itself.
     single<SpeechWriter> { IosSpeechWriter(get()) }
+    single<VoiceReader> { IosVoiceReader(get()) }
     // Steady video (L-58): goes through a file's pictures to measure the camera's shake.
     single<FilmPictures> { IosFilmPictures(get()) }
     // Make HD (L-69): makes a small photo big and sharp.

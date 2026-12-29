@@ -2,10 +2,12 @@ package app.memix.engine.video.voice
 
 import app.memix.core.domain.speech.VoiceLoudness
 import app.memix.core.model.project.KeptSound
+import app.memix.engine.video.WAV_HEADER_BYTES
 import app.memix.engine.video.cmTimeToMicros
 import app.memix.engine.video.copies.CopyException
 import app.memix.engine.video.copies.CopyKey
 import app.memix.engine.video.copies.readPcm
+import app.memix.engine.video.wavHeader
 import kotlin.coroutines.coroutineContext
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -77,12 +79,12 @@ internal class IosVoiceMaker {
     private suspend fun filter(asset: AVURLAsset, key: CopyKey, kept: KeptSound, found: CopyKey, rows: VoiceRows, file: OpenFile, onProgress: (Float) -> Unit) {
         // One more than fits, so the file is never a hair shorter than the clip.
         val total = (key.spanUs * SoundStretch.RATE / MICROS_PER_SECOND).toInt() + 1
-        file.write(wavHeader(total), 0, HEADER_BYTES)
+        file.write(wavHeader(total * BYTES_PER_FRAME, SoundStretch.RATE, channels = 2), 0, WAV_HEADER_BYTES)
         val filter = VoiceFilter(kept, rows, SoundStretch.RATE, 2) { frame -> key.startUs - found.startUs + frame * MICROS_PER_SECOND / SoundStretch.RATE }
         var written = 0
         fun write(samples: FloatArray, frames: Int) {
             // Of a clip that plays backward the first sound comes last.
-            file.seek(HEADER_BYTES + (if (key.reversed) total - written - frames else written) * BYTES_PER_FRAME.toLong())
+            file.seek(WAV_HEADER_BYTES + (if (key.reversed) total - written - frames else written) * BYTES_PER_FRAME.toLong())
             file.write(ByteArray(frames * BYTES_PER_FRAME).also { bytes ->
                 for (frame in 0 until frames) for (side in 0 until 2) {
                     val sample = (samples[frame * 2 + side] * FULL).roundToInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
@@ -139,20 +141,6 @@ internal class IosVoiceMaker {
         }
     }
 
-    // 16-bit stereo; the sizes are filled in before the samples.
-    private fun wavHeader(frames: Int): ByteArray {
-        val bytes = ByteArray(HEADER_BYTES)
-        var at = 0
-        fun text(value: String) = value.forEach { bytes[at++] = it.code.toByte() }
-        fun number(value: Int, size: Int) = repeat(size) { bytes[at++] = (value shr (it * 8)).toByte() }
-        val dataBytes = frames * BYTES_PER_FRAME
-        text("RIFF"); number(HEADER_BYTES - 8 + dataBytes, 4); text("WAVE")
-        text("fmt "); number(16, 4); number(1, 2); number(2, 2)
-        number(SoundStretch.RATE, 4); number(SoundStretch.RATE * BYTES_PER_FRAME, 4); number(BYTES_PER_FRAME, 2); number(16, 2)
-        text("data"); number(dataBytes, 4)
-        return bytes
-    }
-
     private class OpenFile(path: String) {
         private val file: CPointer<FILE> = fopen(path, "wb") ?: throw failure()
 
@@ -185,7 +173,6 @@ internal class IosVoiceMaker {
         const val WORKERS = 4
         const val FINDING_SHARE = 0.9f
         const val MICROS_PER_SECOND = 1_000_000L
-        const val HEADER_BYTES = 44
         const val BYTES_PER_FRAME = 4
         const val FULL = 32_768f
 

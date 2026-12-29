@@ -80,7 +80,7 @@ sealed interface MediaOrigin {
 
     /**
      * A voiceover take recorded with the phone's microphone (P3-08), written straight into the project's own media folder
-     * (project schema 12). The timeline labels such a clip "Voiceover".
+     * (project schema 12), or a caption a voice of the phone read aloud (L-57). The timeline labels such a clip "Voiceover".
      */
     @Serializable
     @SerialName("recording")

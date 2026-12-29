@@ -87,7 +87,7 @@ Versions: `gradle/libs.versions.toml` (Firebase BoM 34.19.0, play-services-ads 2
 ### 2.3 Firebase Remote Config
 
 - Fetched and activated once per app start, with no consent check and not tied to the switch (`App.kt:178-179`, `RefreshAppConfigUseCase.kt:3-10`, `PlatformServices.android.kt:164-173`).
-- Keys read: `media_base_url`, `privacy_policy_url`, `interstitial_enabled`, `interstitial_every_n_exports`, `gif_search_key` (L-34) (`FirebaseAppConfig` in `PlatformServices.android.kt`). Defaults are set in code; the build values come from manifest meta-data (M:148-180).
+- Keys read: `media_base_url`, `privacy_policy_url`, `interstitial_enabled`, `interstitial_every_n_exports`, `gif_search_key` (L-34), `read_aloud_enabled` (L-57, off by default) (`FirebaseAppConfig` in `PlatformServices.android.kt`). Defaults are set in code; the build values come from manifest meta-data (M:148-180).
 - Sends nothing the app chose. The SDK uses the Firebase installation ID to fetch (**SDK behaviour**, see section 5).
 
 ### 2.4 AdMob (Google Mobile Ads 25.5.0) and UMP (User Messaging Platform 4.0.0)
@@ -166,6 +166,11 @@ URLs come from `media_base_url` (Remote Config) plus the catalog path (`FileTemp
 - **Download.** The language, by Google's speech service, when the user taps Download and write.
 - **Telemetry (SDK behaviour, not in code).** As for the other ML Kit part: performance and usage metrics, unverified.
 - **Microphone permission.** Android's `SpeechRecognizer` needs `RECORD_AUDIO` even when it reads a file; asked only for a language that takes that route, after a sentence that says why. The microphone isn't opened by Memix.
+
+### 2.9b Voices for Read aloud (L-57, 29 Dec 2026; switched off)
+
+- **On device.** `AndroidVoiceReader` gives the caption's words to the phone's text-to-speech app (Google's or the phone maker's) and only ever picks a voice that says it needs no network; `IosVoiceReader` uses Apple's `AVSpeechSynthesizer`. The voice comes back as a file in the draft. No SDK is added and nothing is downloaded by Memix.
+- **Unverified:** what a phone maker's text-to-speech app does with the words by itself.
 
 ### 2.10 Other SDKs on the release classpath that talk to the network
 

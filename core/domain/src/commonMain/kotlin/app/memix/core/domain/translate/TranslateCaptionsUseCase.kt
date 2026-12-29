@@ -40,17 +40,18 @@ class TranslateCaptionsUseCase(private val translator: TextTranslator) {
         )
     }
 
-    private fun List<TextItem>.said(joiner: String): String = joinToString(joiner) { it.text.trim().replace(LINES, " ") }
-
-    // Memes shout, and a translator reads capitals as names: it gets them small, and the answer is shouted again.
-    private fun String.calm(): String = if (isShouted()) lowercase().replaceFirstChar { it.uppercase() } else this
-
-    private fun String.isShouted(): Boolean = count { it.isUpperCase() } > 1 && none { it.isLowerCase() }
-
     private companion object {
-        val LINES = Regex("\\s*\\n\\s*")
-
         /** Plenty to tell a language by. */
         const val SAMPLE_CHARACTERS = 1_000
     }
 }
+
+/** What these captions say, one after the other. */
+internal fun List<TextItem>.said(joiner: String): String = joinToString(joiner) { it.text.trim().replace(LINES, " ") }
+
+// Memes shout. A translator takes capitals for names and a voice spells them, so both get them small; a translation is shouted again.
+internal fun String.calm(): String = if (isShouted()) lowercase().replaceFirstChar { it.uppercase() } else this
+
+private fun String.isShouted(): Boolean = count { it.isUpperCase() } > 1 && none { it.isLowerCase() }
+
+private val LINES = Regex("\\s*\\n\\s*")

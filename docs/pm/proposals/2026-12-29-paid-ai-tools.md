@@ -2,7 +2,7 @@
 
 **Date:** 29 Dec 2026 · **Author:** builder, for the owner · **Status:** Proposed. The two tickets of option A are built already (they cost nothing and break no rule); B and C wait for your word
 
-You asked for every CapCut feature. Everything that can run on the phone is built, except a voice that reads your text aloud (L-57), which waits for its terms. This page is about the rest: AI pictures, AI video and talking avatars, dubbing, and drafts in the cloud.
+You asked for every CapCut feature. Everything that can run on the phone is built, also a voice that reads your text aloud (L-57), which is switched off until its terms are settled. This page is about the rest: AI pictures, AI video and talking avatars, dubbing, and drafts in the cloud.
 
 ## Problem
 
@@ -35,7 +35,7 @@ Prices read or searched on 29 Dec 2026. The examples use the goal in the PRD, 5,
 **A. Do the same jobs on the phone, and leave the server out (recommended).**
 - Sharper and bigger photos: on the phone (L-69, built).
 - Instead of cloud drafts: save a draft as one file, put it in your own Google Drive or send it to another phone, and open it there (L-70, built).
-- Instead of paid dubbing: captions, translation and a voice that reads them, all on the phone, once read aloud (L-57) is settled.
+- Instead of paid dubbing: captions, translation and a voice that reads them, all on the phone (read aloud, L-57, once you switch it on).
 - AI pictures, AI video and avatars stay out.
 - Costs nothing, breaks no rule.
 

@@ -27,9 +27,13 @@ fun Project.withoutTranslations(): Project = translatedCaptions().fold(this) { p
  * The captions that can be translated, in stretches that are translated together: a word or a short line alone says too little. Words and lines of one sentence (tapped or written down) go together
  * until a pause, the end of a sentence or [STRETCH_CHARACTERS]; every other caption stands alone. Numbers and signs alone stay as they are.
  */
-fun Project.captionStretches(): List<List<TextItem>> {
+fun Project.captionStretches(): List<List<TextItem>> =
+    stretchesOf(captions().filterNot { it.isTranslation() }).filter { stretch -> stretch.any { caption -> caption.text.any { it.isLetter() } } }.sortedBy { it.first().startUs }
+
+/** [captions] in the stretches of [captionStretches], in no order. */
+internal fun stretchesOf(captions: List<TextItem>): List<List<TextItem>> {
     val stretches = mutableListOf<List<TextItem>>()
-    val sentences = captions().filterNot { it.isTranslation() || it.text.isBlank() }.sortedBy { it.startUs }.groupBy { it.sentenceId() ?: it.id }
+    val sentences = captions.filterNot { it.text.isBlank() }.sortedBy { it.startUs }.groupBy { it.sentenceId() ?: it.id }
     for (sentence in sentences.values) {
         var stretch = listOf(sentence.first())
         for (caption in sentence.drop(1)) {
@@ -40,7 +44,7 @@ fun Project.captionStretches(): List<List<TextItem>> {
         }
         stretches += stretch
     }
-    return stretches.filter { stretch -> stretch.any { caption -> caption.text.any { it.isLetter() } } }.sortedBy { it.first().startUs }
+    return stretches
 }
 
 /** What [addTranslations] made: the captions [itemIds] in the other language. */
