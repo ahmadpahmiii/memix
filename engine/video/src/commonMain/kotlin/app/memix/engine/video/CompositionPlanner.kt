@@ -125,6 +125,7 @@ internal object CompositionPlanner {
         look = look,
         cutOut = cutOutPlan(trimInUs, trimOutUs, playsBackward()),
         censors = censorsPlan(trimInUs, trimOutUs, playsBackward()),
+        cleanUp = cleanUp,
         speed = SpeedCatalog.speedOf(this),
         speedCurve = SpeedCatalog.curveOf(this),
         reversed = playsBackward(),
@@ -259,6 +260,7 @@ internal object CompositionPlanner {
             look = look,
             cutOut = cutOutPlan(cutTrimInUs, cutTrimOutUs, backward),
             censors = censorsPlan(cutTrimInUs, cutTrimOutUs, backward),
+            cleanUp = cleanUp,
             speed = speed,
             reversed = backward,
             motion = clipMotionOf(animation, id, durationUs, headCutUs, canvas),
@@ -288,6 +290,7 @@ internal object CompositionPlanner {
             look = look,
             cutOut = cutOutPlan(keptInUs, keptOutUs, backward),
             censors = censorsPlan(keptInUs, keptOutUs, backward),
+            cleanUp = cleanUp,
             speed = SpeedCatalog.speedOf(this),
             speedCurve = SpeedCatalog.rebasedCurve(curve, sourceSpanUs, pictureStartUs, pictureEndUs - pictureStartUs),
             reversed = backward,
@@ -354,6 +357,7 @@ internal object CompositionPlanner {
             clipLengthUs = fullLengthUs,
             tailUs = tailUs,
             keyframes = clip.keyframes,
+            cleanUp = clip.cleanUp,
         )
     }
 

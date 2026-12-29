@@ -908,4 +908,16 @@
     <string name="auto_cut_between">क्लिप के बीच</string>
     <string name="auto_cut_own_sound">क्लिप की अपनी आवाज़</string>
     <string name="explain_auto_cut_too_few">ऑटो कट के लिए कम से कम 2 क्लिप चाहिए।</string>
+
+    <!-- Clean up sound (L-53) -->
+    <string name="tool_clean_up">साफ़ करें</string>
+    <string name="tool_clean_up_click">शोर कम करें और आवाज़ एक जैसी करें</string>
+    <string name="clean_up_title">साउंड साफ़ करें</string>
+    <string name="clean_up_noise">कम शोर</string>
+    <string name="clean_up_noise_hint">आवाज़ के पीछे लगातार चलने वाले शोर के लिए, जैसे पंखा। संगीत और अचानक आई आवाज़ें रहती हैं।</string>
+    <string name="clean_up_even">एक जैसी आवाज़</string>
+    <string name="clean_up_even_hint">धीमे शब्द तेज़ होते हैं और तेज़ शब्द धीमे।</string>
+    <string name="clean_up_every">इस रिकॉर्डिंग के हर हिस्से पर लगाएँ</string>
+    <string name="explain_clean_up_unheard">यह साउंड साफ़ करने के लिए बहुत छोटा या बहुत धीमा है।</string>
+    <string name="explain_clean_up_every">अब इस रिकॉर्डिंग का हर हिस्सा एक जैसा साफ़ है।</string>
 </resources>

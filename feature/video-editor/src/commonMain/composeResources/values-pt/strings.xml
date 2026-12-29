@@ -908,4 +908,16 @@
     <string name="auto_cut_between">Entre os clipes</string>
     <string name="auto_cut_own_sound">Som dos clipes</string>
     <string name="explain_auto_cut_too_few">O corte automático precisa de pelo menos 2 clipes.</string>
+
+    <!-- Clean up sound (L-53) -->
+    <string name="tool_clean_up">Limpar</string>
+    <string name="tool_clean_up_click">tirar o ruído e igualar o volume</string>
+    <string name="clean_up_title">Limpar som</string>
+    <string name="clean_up_noise">Menos ruído</string>
+    <string name="clean_up_noise_hint">Para um som constante atrás de uma voz, como um ventilador. Música e barulhos repentinos ficam.</string>
+    <string name="clean_up_even">Volume igual</string>
+    <string name="clean_up_even_hint">Palavras baixas ficam mais altas e as altas, mais baixas.</string>
+    <string name="clean_up_every">Usar em todas as partes desta gravação</string>
+    <string name="explain_clean_up_unheard">Este som é curto ou baixo demais para limpar.</string>
+    <string name="explain_clean_up_every">Agora todas as partes desta gravação estão limpas do mesmo jeito.</string>
 </resources>

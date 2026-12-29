@@ -127,4 +127,7 @@ internal val projectMigrations: List<ProjectMigration> = listOf(
 
     // 33 → 34 (L-54, L-55): VideoCutOut gained "body" and "keepsBackground", CutOut gained "body" (what is drawn around the person). Version-33 JSON has none and reads as it is.
     ProjectMigration(fromVersion = 33) { json -> json },
+
+    // 34 → 35 (L-53): MediaClip and AudioClip gained the nullable "cleanUp" (less noise, even loudness and what was heard in the file). Version-34 JSON has none and reads as it is.
+    ProjectMigration(fromVersion = 34) { json -> json },
 )

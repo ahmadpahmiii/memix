@@ -277,6 +277,7 @@ import memix.feature.video_editor.generated.resources.anim_too_short
 import memix.feature.video_editor.generated.resources.beat_find
 import memix.feature.video_editor.generated.resources.beat_hint_first
 import memix.feature.video_editor.generated.resources.canvas_layers_moved
+import memix.feature.video_editor.generated.resources.clean_up_title
 import memix.feature.video_editor.generated.resources.cutout_video_full
 import memix.feature.video_editor.generated.resources.cutout_video_main_hint
 import memix.feature.video_editor.generated.resources.cutout_video_redo
@@ -375,6 +376,8 @@ import memix.feature.video_editor.generated.resources.explain_beat_none_prev
 import memix.feature.video_editor.generated.resources.explain_beat_not_found
 import memix.feature.video_editor.generated.resources.explain_beat_remove_none
 import memix.feature.video_editor.generated.resources.explain_canvas_reorder
+import memix.feature.video_editor.generated.resources.explain_clean_up_every
+import memix.feature.video_editor.generated.resources.explain_clean_up_unheard
 import memix.feature.video_editor.generated.resources.explain_clip_edge
 import memix.feature.video_editor.generated.resources.explain_clip_fit_same
 import memix.feature.video_editor.generated.resources.explain_crop_frame_failed
@@ -554,7 +557,7 @@ fun VideoEditorScreen(
     val lookTiles = rememberLookTiles(imageTools)
     val effectTiles = rememberEffectTiles(imageTools)
     val transitionTiles = rememberTransitionTiles(imageTools)
-    val panelOpen = state.autoCut != null || state.volumePanel != null || state.audioEffects != null || state.voiceover != null || state.textPanel != null || state.canvasPanel != null || state.overlayPanel != null || state.clipPosition != null || state.greenScreen != null || state.cutOutPanel != null || state.maskPanel != null || state.lookPanel != null || state.effectPanel != null || state.spotPanel != null || state.transitionPanel != null || state.speedPanel != null || state.animatePanel != null || state.keyframeBar?.easingOpen == true
+    val panelOpen = state.autoCut != null || state.volumePanel != null || state.audioEffects != null || state.cleanUp != null || state.voiceover != null || state.textPanel != null || state.canvasPanel != null || state.overlayPanel != null || state.clipPosition != null || state.greenScreen != null || state.cutOutPanel != null || state.maskPanel != null || state.lookPanel != null || state.effectPanel != null || state.spotPanel != null || state.transitionPanel != null || state.speedPanel != null || state.animatePanel != null || state.keyframeBar?.easingOpen == true
     val sheetOpen = state.sounds.isOpen || state.stickerSheet != null || state.effectsSheet != null || state.momentsSheet != null || state.chatSheet != null || state.countdownSheet != null || state.copyLookSheet != null || state.wordsSheet != null || state.looksSheet != null || state.unsavedSheetOpen || state.exportSheet != null || importSheetShown(state.mediaImport)
     ReturnFocus(state.returnFocus, focusTargets)
     // Typing (spec P1-10 → Typing): the field's words live here, so only the field and the stand-in redraw per key.
@@ -621,6 +624,7 @@ fun VideoEditorScreen(
                 panel = {
                     VolumePanel(state.volumePanel, state.originalAudio?.muted == true, onIntent, Modifier.fillMaxSize())
                     AudioEffectsPanel(state.audioEffects, onIntent, Modifier.fillMaxSize())
+                    CleanUpPanel(state.cleanUp, onIntent, Modifier.fillMaxSize())
                     VoiceoverPanel(state.voiceover, microphone, onIntent, Modifier.fillMaxSize())
                     // A keyed item's Position panel reads its place under the playhead, sampled at most ten times a second and only for a keyed item.
                     val panelPlayhead = rememberSampledPlayhead(state.preview, enabled = selectedIsKeyed(state))
@@ -1555,6 +1559,7 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.REORDER -> UiRes.string.edit_reorder
         VideoEdit.MOVE -> Res.string.edit_move
         VideoEdit.VOLUME -> Res.string.edit_volume
+        VideoEdit.CLEAN_UP -> Res.string.clean_up_title
         VideoEdit.FADE_IN -> Res.string.fx_fade_in
         VideoEdit.FADE_OUT -> Res.string.fx_fade_out
         VideoEdit.PITCH -> Res.string.fx_pitch
@@ -1738,6 +1743,8 @@ private fun explanationResource(explanation: Explanation): StringResource =
         Explanation.SPOT_LOST -> Res.string.explain_spot_lost
         Explanation.CENSOR_LOST -> Res.string.explain_censor_lost
         Explanation.REFRAME_SAME -> Res.string.explain_reframe_same
+        Explanation.CLEAN_UP_UNHEARD -> Res.string.explain_clean_up_unheard
+        Explanation.CLEAN_UP_EVERY -> Res.string.explain_clean_up_every
         Explanation.BEAT_NONE_PREVIOUS -> Res.string.explain_beat_none_prev
         Explanation.BEAT_NONE_NEXT -> Res.string.explain_beat_none_next
         Explanation.BEAT_REMOVE_NONE -> Res.string.explain_beat_remove_none

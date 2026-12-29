@@ -91,6 +91,8 @@ data class MediaClip(
     val animation: TextAnimationSet? = null,
     /** What is hidden in the clip's picture (L-46, schema 31), first of all that is drawn; at most [ClipCensor.MAX_PER_CLIP]. Split and Duplicate copy them, Replace drops them. */
     val censors: List<ClipCensor> = emptyList(),
+    /** How the clip's own sound is cleaned up (L-53, schema 35); null is as recorded. Split and Duplicate copy it, Detach audio moves it to the new sound, Replace drops it (it goes by the old file). */
+    val cleanUp: SoundCleanUp? = null,
 ) : TimelineItem {
     /** How much of the source plays, µs: the part between the trim points. */
     val sourceSpanUs: Long get() = trimOutUs - trimInUs
@@ -136,6 +138,8 @@ data class AudioClip(
     val effects: AudioEffects = AudioEffects(),
     /** The volume over time (P4-02); empty means [volume] holds. Only the volume of a keyframe's look is used. */
     val keyframes: List<Keyframe> = emptyList(),
+    /** How the sound is cleaned up (L-53, schema 35), before its [effects]; null is as recorded. */
+    val cleanUp: SoundCleanUp? = null,
 ) : TimelineItem {
     /** How much of the source plays, µs. */
     val sourceSpanUs: Long get() = trimOutUs - trimInUs

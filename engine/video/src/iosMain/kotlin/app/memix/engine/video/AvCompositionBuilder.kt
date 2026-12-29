@@ -5,6 +5,7 @@ import app.memix.core.model.project.Keyframe
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.Retime
+import app.memix.core.model.project.SoundCleanUp
 import app.memix.core.model.project.SpeedSegments
 import app.memix.core.model.project.VoiceRecipes
 import app.memix.engine.video.audio.ItemAudioSpec
@@ -136,7 +137,7 @@ internal class AvCompositionBuilder(
         if (clip.playsOwnAudio) source.audio?.let { sound ->
             val track = mainAudio()
             if (track.writer.append(sound, range.startUs, range.lengthUs, startUs, clip.durationUs, range.pieces)) {
-                track.items += LaneItem(clip.itemId, startUs, clip.durationUs, 0L, clipSpec(clip.volume, clip.keyframes, clip.retime, clip.durationUs), liveFor(clip.itemId), range.pieces)
+                track.items += LaneItem(clip.itemId, startUs, clip.durationUs, 0L, clipSpec(clip.volume, clip.keyframes, clip.retime, clip.durationUs, clip.cleanUp), liveFor(clip.itemId), range.pieces)
             }
         }
         return PlacedMain(startUs, clip.durationUs, clip, videoTrack)
@@ -158,7 +159,7 @@ internal class AvCompositionBuilder(
                             if (segment.playsOwnAudio) source.audio?.let { sound ->
                                 val track = audio ?: newAudioTrack().also { audio = it }
                                 if (track.writer.append(sound, range.startUs, range.lengthUs, cursorUs, segment.durationUs, range.pieces)) {
-                                    track.items += LaneItem(segment.itemId, cursorUs, segment.durationUs, 0L, clipSpec(segment.volume, segment.keyframes, segment.retime, segment.durationUs), liveFor(segment.itemId), range.pieces)
+                                    track.items += LaneItem(segment.itemId, cursorUs, segment.durationUs, 0L, clipSpec(segment.volume, segment.keyframes, segment.retime, segment.durationUs, segment.cleanUp), liveFor(segment.itemId), range.pieces)
                                 }
                             }
                         } else {
@@ -276,14 +277,14 @@ internal class AvCompositionBuilder(
             notRendered += "Sound ${sound.itemId}: the echo's tail couldn't be placed (${writer.lastError ?: "AVFoundation refused the filler"}); it ends with the sound"
             tailUs = 0L
         }
-        val spec = ItemAudioSpec(sound.volume, sound.keyframes, sound.effects, sound.clipLengthUs)
+        val spec = ItemAudioSpec(sound.volume, sound.keyframes, sound.effects, sound.clipLengthUs, cleanUp = sound.cleanUp)
         track.items += LaneItem(sound.itemId, startUs, timelineLengthUs, tailUs, spec, liveFor(sound.itemId, sound.effects), listOf(SpeedPiece(0, availableUs, timelineLengthUs)))
     }
 
-    // The pitch shifter and the limiter hold sound back by their delay; a short silent tail lets them play it out instead of cutting it. Only where there is room.
+    // The cleaning, the pitch shifter and the limiter hold sound back by their delay; a short silent tail lets them play it out instead of cutting it. Only where there is room.
     private fun flushTailUs(sound: SoundClip, roomAfterUs: Long): Long {
         val recipePitch = VoiceRecipes.of(sound.effects.voice)?.pitchSemitones ?: 0
-        val delays = sound.effects.pitchSemitones != 0 || recipePitch != 0 || sound.effects.needsLimiter
+        val delays = sound.effects.pitchSemitones != 0 || recipePitch != 0 || sound.effects.needsLimiter || sound.cleanUp != null
         return if (delays) minOf(MIN_FLUSH_TAIL_US, roomAfterUs) else 0L
     }
 
@@ -318,10 +319,10 @@ internal class AvCompositionBuilder(
     private fun liveFor(itemId: String, effects: AudioEffects = AudioEffects()): LiveAudio? =
         if (liveAudio) liveItems.getOrPut(itemId) { LiveAudio(effects) } else null
 
-    // A video clip's own sound has no Audio effects; its speed curve's joins are dipped like Android's JoinSmootherProcessor does.
-    private fun clipSpec(volume: Float, keyframes: List<Keyframe>, retime: Retime, lengthUs: Long): ItemAudioSpec {
-        val segments = retime as? SpeedSegments ?: return ItemAudioSpec(volume, keyframes, AudioEffects(), lengthUs)
-        return ItemAudioSpec(volume, keyframes, AudioEffects(), lengthUs, segments.joinTimesUs, FloatArray(segments.count - 1) { segments.speeds[it] })
+    // A video clip's own sound has no Audio effects, only its cleaning (L-53); its speed curve's joins are dipped like Android's JoinSmootherProcessor does.
+    private fun clipSpec(volume: Float, keyframes: List<Keyframe>, retime: Retime, lengthUs: Long, cleanUp: SoundCleanUp?): ItemAudioSpec {
+        val segments = retime as? SpeedSegments ?: return ItemAudioSpec(volume, keyframes, AudioEffects(), lengthUs, cleanUp = cleanUp)
+        return ItemAudioSpec(volume, keyframes, AudioEffects(), lengthUs, segments.joinTimesUs, FloatArray(segments.count - 1) { segments.speeds[it] }, cleanUp)
     }
 
     // The mix has one input per audio track that has sound on it; the tap is on the tracks with something to apply (all of them in the preview).

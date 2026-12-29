@@ -31,6 +31,7 @@ import memix.core.designsystem.generated.resources.ic_body_effects
 import memix.core.designsystem.generated.resources.ic_bubble
 import memix.core.designsystem.generated.resources.ic_check
 import memix.core.designsystem.generated.resources.ic_chevron_right
+import memix.core.designsystem.generated.resources.ic_clean_up
 import memix.core.designsystem.generated.resources.ic_close
 import memix.core.designsystem.generated.resources.ic_censor
 import memix.core.designsystem.generated.resources.ic_cutout
@@ -159,6 +160,7 @@ object MemixIcons {
     val Create = Res.drawable.ic_create
     val Delete = Res.drawable.ic_delete
     val AudioEffects = Res.drawable.ic_audio_effects
+    val CleanUp = Res.drawable.ic_clean_up
     val DetachAudio = Res.drawable.ic_detach_audio
     val Drafts = Res.drawable.ic_drafts
     val Duplicate = Res.drawable.ic_duplicate

@@ -1,5 +1,6 @@
 package app.memix.core.domain.video
 
+import app.memix.core.model.project.SoundProfile
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -10,13 +11,17 @@ import kotlin.math.max
  * decodes them once per file and keeps them; the timeline asks for the stretch a clip plays ([peakBetween]).
  *
  * [levels] hold one byte per peak, 0 to 255, in source time order. [strikes] are as many: how hard something is struck in each, for finding the beat (L-45).
+ * [profile] is the file's steady noise and its loudness, for cleaning it up (L-53); null when it is too short or too silent to tell.
  */
-class AudioPeaks(val peaksPerSecond: Int, private val levels: ByteArray, private val strikes: ByteArray) {
+class AudioPeaks(val peaksPerSecond: Int, private val levels: ByteArray, private val strikes: ByteArray, val profile: SoundProfile?) {
     /** How many peaks the file has. */
     val count: Int get() = levels.size
 
     /** The raw bytes, for the engine to keep on disk; [fromBytes] reads them back. */
-    fun bytes(): ByteArray = levels + strikes
+    fun bytes(): ByteArray {
+        val heard = profile?.let { it.noiseDb + it.loudnessDb } ?: List(PROFILE_BYTES) { NOT_HEARD }
+        return ByteArray(PROFILE_BYTES) { heard[it].toByte() } + levels + strikes
+    }
 
     /**
      * The loudest peak from [startUs] to [endUs] of the source, 0 to 1; 0 outside the file. A range shorter than one peak
@@ -55,9 +60,20 @@ class AudioPeaks(val peaksPerSecond: Int, private val levels: ByteArray, private
 
         /** The peaks [bytes] holds from [offset] on, as [AudioPeaks.bytes] gave them. */
         fun fromBytes(peaksPerSecond: Int, bytes: ByteArray, offset: Int): AudioPeaks {
-            val count = (bytes.size - offset) / 2
-            return AudioPeaks(peaksPerSecond, bytes.copyOfRange(offset, offset + count), bytes.copyOfRange(offset + count, offset + 2 * count))
+            // Decibels from -150 to 0, one byte each: -150 is kept as 106.
+            val heard = List(PROFILE_BYTES) { bytes[offset + it].toInt().let { db -> if (db > 0) db - BYTES else db } }
+            val profile = if (heard.last() == NOT_HEARD) null else SoundProfile(heard.dropLast(1), heard.last())
+            val from = offset + PROFILE_BYTES
+            val count = (bytes.size - from) / 2
+            return AudioPeaks(peaksPerSecond, bytes.copyOfRange(from, from + count), bytes.copyOfRange(from + count, from + 2 * count), profile)
         }
+
+        /** How many bytes come before the peaks in [bytes]. */
+        const val PROFILE_BYTES = SoundProfile.BANDS + 1
+
+        // Quieter than anything a sound can be.
+        private const val NOT_HEARD = -200
+        private const val BYTES = 256
 
         private const val HIT_LEVEL = 0.5f
         private const val MICROS_PER_SECOND = 1_000_000.0

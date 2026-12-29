@@ -912,4 +912,16 @@
     <string name="auto_cut_between">Between clips</string>
     <string name="auto_cut_own_sound">Sound of the clips</string>
     <string name="explain_auto_cut_too_few">Auto cut needs at least 2 clips.</string>
+
+    <!-- Clean up sound (L-53) -->
+    <string name="tool_clean_up">Clean up</string>
+    <string name="tool_clean_up_click">take away noise and even out the loudness</string>
+    <string name="clean_up_title">Clean up sound</string>
+    <string name="clean_up_noise">Less noise</string>
+    <string name="clean_up_noise_hint">For a steady sound behind a voice, like a fan. Music and sudden noises stay.</string>
+    <string name="clean_up_even">Even loudness</string>
+    <string name="clean_up_even_hint">Quiet words get louder, loud ones softer.</string>
+    <string name="clean_up_every">Use on every part of this recording</string>
+    <string name="explain_clean_up_unheard">This sound is too short or too quiet to clean up.</string>
+    <string name="explain_clean_up_every">Every part of this recording is cleaned up the same way now.</string>
 </resources>

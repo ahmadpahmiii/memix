@@ -13,6 +13,7 @@ import app.memix.core.model.project.AudioEffects
 import app.memix.core.model.project.AudioEffectsCatalog
 import app.memix.core.model.project.Keyframe
 import app.memix.core.model.project.Retime
+import app.memix.core.model.project.SoundCleanUp
 import app.memix.core.model.project.SpeedSegments
 import app.memix.core.model.project.VoiceRecipe
 import app.memix.core.model.project.VoiceRecipes
@@ -20,10 +21,12 @@ import app.memix.engine.video.audio.DistortionProcessor
 import app.memix.engine.video.audio.EchoProcessor
 import app.memix.engine.video.audio.FilterProcessor
 import app.memix.engine.video.audio.GainSource
+import app.memix.engine.video.audio.HeldSoundProcessor
 import app.memix.engine.video.audio.JoinSmootherProcessor
 import app.memix.engine.video.audio.KeyframedGainProcessor
-import app.memix.engine.video.audio.PeakLimiterProcessor
+import app.memix.engine.video.audio.PeakLimiter
 import app.memix.engine.video.audio.RingModulationProcessor
+import app.memix.engine.video.audio.SoundCleaner
 import app.memix.engine.video.audio.TailProcessor
 import app.memix.engine.video.audio.WobbleProcessor
 import kotlin.math.ceil
@@ -31,7 +34,7 @@ import kotlin.math.pow
 
 /**
  * The audio processors of one item with sound, in the order they run (spec docs/ux/specs/P3-09-audio-effects.md → rule 1):
- * the Audio effects of its clip ([AudioEffects]: speed and pitch, voice, bass and distortion, echo, fades, then the peak limiter),
+ * its cleaning ([SoundCleanUp], L-53), the Audio effects of its clip ([AudioEffects]: speed and pitch, voice, bass and distortion, echo, fades, then the peak limiter),
  * then its volume, then the preview's live gain. [Media3CompositionBuilder] calls it for every item of a composition,
  * and the preview and the export both build their composition with that builder, so the two play the same chain. Nothing here
  * knows which of them it is; the preview's live gain is the one extra, and it changes nothing at 1.
@@ -44,7 +47,14 @@ internal object AudioChain {
      * sliders (null in an export, which builds a stage only when its effect is set).
      */
     fun forSound(clip: SoundClip, liveGain: LiveGainProcessor?, liveFades: LiveFades? = null, liveBass: LiveBass? = null): List<AudioProcessor> =
-        effects(clip.effects, clip.clipLengthUs, clip.tailUs, liveFades, liveBass) + volume(clip.volume, clip.keyframes, liveGain, clip.tailUs)
+        cleaning(clip.cleanUp) + effects(clip.effects, clip.clipLengthUs, clip.tailUs, liveFades, liveBass) + volume(clip.volume, clip.keyframes, liveGain, clip.tailUs)
+
+    /** The chain of a video clip's own sound: its cleaning (L-53), the joins of its speed curve, its volume. */
+    fun forClip(cleanUp: SoundCleanUp?, retime: Retime, volume: Float, keyframes: List<Keyframe>, liveGain: LiveGainProcessor?): List<AudioProcessor> =
+        cleaning(cleanUp) + curveSmoothing(retime) + volume(volume, keyframes, liveGain)
+
+    private fun cleaning(cleanUp: SoundCleanUp?): List<AudioProcessor> =
+        listOfNotNull(cleanUp?.let { HeldSoundProcessor { sampleRate, channelCount -> SoundCleaner(it, sampleRate, channelCount) } })
 
     /**
      * The processors for [effects] on a clip that lasts [clipLengthUs] on the timeline and rings out for [tailUs] after it, in
@@ -72,7 +82,7 @@ internal object AudioChain {
      * The stage that follows Media3's speed change on a clip with a speed curve (P4-09b): it dips the level around each join of the curve's pieces so the restarts
      * of the time stretch don't click. Empty for a constant speed. It must run before the volume stages, which count their time after the speed change.
      */
-    fun curveSmoothing(retime: Retime): List<AudioProcessor> =
+    private fun curveSmoothing(retime: Retime): List<AudioProcessor> =
         if (retime is SpeedSegments) listOf(JoinSmootherProcessor(SegmentedSpeed(retime))) else emptyList()
 
     /**
@@ -142,10 +152,13 @@ internal object AudioChain {
     // has it, and it limits only while such an effect is set (a plain sound is never touched, as in the export).
     private fun limiter(effects: AudioEffects, liveBass: LiveBass?): AudioProcessor? {
         val ceiling = 10f.pow(AudioEffectsCatalog.LIMITER_CEILING_DB / DB_PER_AMPLITUDE_DECADE)
-        if (liveBass == null) return if (effects.needsLimiter) PeakLimiterProcessor(ceiling) { true } else null
+        if (liveBass == null) return if (effects.needsLimiter) limiter(ceiling) { true } else null
         val committed = effects.hasVoice || effects.hasEcho
-        return PeakLimiterProcessor(ceiling) { committed || liveBass.bassBoost > 0f || liveBass.distortion > 0f }
+        return limiter(ceiling) { committed || liveBass.bassBoost > 0f || liveBass.distortion > 0f }
     }
+
+    private fun limiter(ceiling: Float, isLimiting: () -> Boolean) =
+        HeldSoundProcessor { sampleRate, channelCount -> PeakLimiter(sampleRate, channelCount, ceiling, isLimiting) }
 
     // The preview's sound always has the stage (its fades can be set while it plays); an export only when a fade is set.
     private fun fades(effects: AudioEffects, clipLengthUs: Long, tailUs: Long, liveFades: LiveFades?): AudioProcessor? {

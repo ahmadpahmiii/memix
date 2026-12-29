@@ -102,7 +102,7 @@ internal class OverlaySequences(
         // Scaled to the size it is drawn at before it is composited, so a 4K video costs a frame-sized pass, not more.
         val size = OverlayPlacement.of(clip, frame).textureSize
         val scaled = Presentation.createForWidthAndHeight(size.widthPx, size.heightPx, Presentation.LAYOUT_STRETCH_TO_FIT)
-        val audioProcessors = if (clip.playsOwnAudio) AudioChain.curveSmoothing(clip.retime) + AudioChain.volume(clip.volume, clip.keyframes, liveGains[clip.itemId]) else emptyList()
+        val audioProcessors = if (clip.playsOwnAudio) AudioChain.forClip(clip.cleanUp, clip.retime, clip.volume, clip.keyframes, liveGains[clip.itemId]) else emptyList()
         val item = EditedMediaItem.Builder(mediaItem.build())
             .setRemoveAudio(!clip.playsOwnAudio)
             .setFrameRate(frameRate)

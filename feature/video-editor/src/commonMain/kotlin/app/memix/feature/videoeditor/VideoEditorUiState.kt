@@ -44,6 +44,7 @@ import app.memix.core.model.project.MaskShape
 import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.RatioTerms
 import app.memix.core.model.project.ReactLayout
+import app.memix.core.model.project.SoundCleanUp
 import app.memix.core.model.project.SpeedPreset
 import app.memix.core.model.project.Transform
 import app.memix.core.model.project.VideoCutOut
@@ -111,6 +112,8 @@ data class VideoEditorUiState(
     val volumePanel: VolumePanelUi? = null,
     /** The Audio effects panel over the timeline and tool bar, or null when it's closed (spec P3-09). */
     val audioEffects: AudioEffectsPanelUi? = null,
+    /** The Clean up panel over the timeline and tool bar, or null when it's closed (spec L-53). */
+    val cleanUp: CleanUpUi? = null,
     /** The Voiceover panel over the timeline and tool bar, or null when it's closed (spec P3-08). */
     val voiceover: VoiceoverPanelUi? = null,
     /** The Canvas panel over the timeline and tool bar, or null when it's closed (spec P1-11). */
@@ -419,6 +422,16 @@ data class VolumePanelUi(
 )
 
 /**
+ * The Clean up panel of the sound of [itemId] (L-53): [setting] follows the sliders while they move and is null while the file is being heard. [othersDiffer]: the recording was cut into
+ * parts and not all of them are cleaned up like this one.
+ */
+@Immutable
+data class CleanUpUi(val itemId: String, val setting: SoundCleanUp?, val othersDiffer: Boolean)
+
+/** The two sliders of the Clean up panel; [eventValue] goes with `tool_use`. */
+enum class CleanUpPart(val eventValue: String) { NOISE("noise"), LOUDNESS("loudness") }
+
+/**
  * The Green screen panel of clip [itemId] (P4-04): [key] follows the sliders while they move; [picking] is the eyedropper mode
  * (stage taps pick a color); [colorAt] reads the color under a finger in that mode; [hint] the one stage banner this panel owns.
  */
@@ -702,6 +715,7 @@ enum class FocusTarget {
     COUNTDOWN_TOOL,
     COPY_LOOK_TOOL,
     REFRAME_TOOL,
+    CLEAN_UP_TOOL,
     AUTO_CUT_TOOL,
     WORDS_TOOL,
     LAYOUT_TOOL,
@@ -886,6 +900,10 @@ enum class Explanation {
 
     /** Auto reframe (L-51): the clip has the canvas's shape, so nothing of it is hidden. */
     REFRAME_SAME,
+
+    /** Clean up sound (L-53): the file is too short or too silent to tell its noise; every part of the recording has the setting now. */
+    CLEAN_UP_UNHEARD,
+    CLEAN_UP_EVERY,
 
     /** What a censor hid (L-46) couldn't be followed any further than the playhead, which moved there. */
     CENSOR_LOST,
@@ -1323,6 +1341,21 @@ sealed interface VideoEditorIntent {
 
     /** Done, system back or Escape on the Volume panel. */
     data object CloseVolumePanel : VideoEditorIntent
+
+    /** The Clean up tool of the selected sound or video clip (L-53): opens its panel, or explains. */
+    data object CleanUpTool : VideoEditorIntent
+
+    /** Done, system back or Escape on the Clean up panel. */
+    data object CloseCleanUp : VideoEditorIntent
+
+    /** A slider of the Clean up panel moved to [value], 0 to 1; nothing committed yet. */
+    data class CleanUpChanged(val part: CleanUpPart, val value: Float) : VideoEditorIntent
+
+    /** The slider of [part] was let go (or stepped): one step, none if it's where it began. */
+    data class CleanUpReleased(val part: CleanUpPart) : VideoEditorIntent
+
+    /** The setting goes to every part this recording was cut into: one step. */
+    data object CleanUpEveryPart : VideoEditorIntent
 
     /** The Audio effects tool of the selected sound: opens its panel (P3-09), or explains when the sound's file is gone. */
     data object AudioEffectsTool : VideoEditorIntent

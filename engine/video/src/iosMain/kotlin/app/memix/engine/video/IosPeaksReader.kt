@@ -60,7 +60,7 @@ import platform.posix.memcpy
  * Reads the peaks of a sound for the timeline's waveform (P3-09, [app.memix.core.domain.video.VideoEngine.waveform]), the iOS twin of Android's
  * `AudioPeaksReader`: decodes the file's audio once with `AVAssetReader` to 16-bit stereo PCM and feeds the shared [PeakAccumulator], which makes the same
  * 100 peaks a second, scaled to the loudest, as Android does. The peaks are kept in `Caches/waveforms/` (the system may clear it: they are then read again);
- * the file's size and time are in the cache name, and the file format is Android's: a tag, the peaks per second, then one byte per peak and one per strike.
+ * the file's size and time are in the cache name, and the file format is Android's: a tag, the peaks per second, then the profile, one byte per peak and one per strike.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal class IosPeaksReader(private val logger: Logger) {
@@ -205,7 +205,7 @@ internal class IosPeaksReader(private val logger: Logger) {
         const val BYTES_PER_SAMPLE = 2
         const val INITIAL_SAMPLES = 32_768
         const val HEADER_BYTES = 8
-        const val CACHE_TAG = 0x4D585032 // "MXP2", as Android's cache
+        const val CACHE_TAG = 0x4D585033 // "MXP3", as Android's cache
         const val HEX = 16
         const val BYTE = 0xFF
         const val MAX_CACHE_BYTES = 5L * 1024 * 1024

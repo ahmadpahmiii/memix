@@ -455,6 +455,9 @@ enum class EditorTool(val eventValue: String?) {
     BODY_EFFECT("body_effect"),
     BODY_EFFECT_OFF("body_effect_off"),
 
+    /** L-53: a sound was cleaned up; `value` is `noise`, `loudness` or `every` (every part of the recording got the setting). */
+    CLEAN_UP("clean_up_sound"),
+
     /** L-52: the clips were cut to the beat; `value` is the pace and what is between the clips, `normal_zoom_through` for example, and each other choice counts again. */
     AUTO_CUT("auto_cut"),
 

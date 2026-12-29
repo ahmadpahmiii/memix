@@ -19,6 +19,7 @@ import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.MouthTrack
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Retime
+import app.memix.core.model.project.SoundCleanUp
 import app.memix.core.model.project.SpeedCatalog
 import app.memix.core.model.project.SpeedPoint
 import app.memix.core.model.project.TrackKind
@@ -238,6 +239,8 @@ internal data class VisualClip(
     val cutOut: ClipCutOut? = null,
     /** What is hidden in the clip's picture (L-46): drawn first of all, on the file's own picture. Null is nothing. */
     val censors: ClipCensors? = null,
+    /** How the clip's own sound is cleaned up (L-53), before its volume; null is as recorded. */
+    val cleanUp: SoundCleanUp? = null,
     /** The transitions this clip is drawn through (P4-08): the one at its end (as the outgoing picture) and the one at its start (as the incoming), in composition time. */
     val transitions: List<TransitionWindow> = emptyList(),
     /**
@@ -319,6 +322,8 @@ internal data class OverlayClip(
     val cutOut: ClipCutOut? = null,
     /** As [VisualClip.censors]. */
     val censors: ClipCensors? = null,
+    /** As [VisualClip.cleanUp]. */
+    val cleanUp: SoundCleanUp? = null,
     /** How fast the clip plays (P4-09a), as [VisualClip.speed]; 1 for a photo. */
     val speed: Float = 1f,
     /** The speed curve (P4-09b), as [VisualClip.speedCurve]. */
@@ -377,6 +382,8 @@ internal data class SoundClip(
     val tailUs: Long = 0,
     /** The volume over time (P4-02), counted from the clip's start; [volume] is 1 when there are any. */
     val keyframes: List<Keyframe> = emptyList(),
+    /** How the sound is cleaned up (L-53), before its [effects]; null is as recorded. */
+    val cleanUp: SoundCleanUp? = null,
 ) : AudioSegment {
     // Timeline length: the part of the source that plays, at the effects' speed, plus the tail that rings after it.
     override val durationUs: Long get() = effects.timelineLengthOf(trimOutUs - trimInUs) + tailUs

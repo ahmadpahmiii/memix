@@ -908,4 +908,16 @@
     <string name="auto_cut_between">Di antara klip</string>
     <string name="auto_cut_own_sound">Suara asli klip</string>
     <string name="explain_auto_cut_too_few">Potong otomatis butuh minimal 2 klip.</string>
+
+    <!-- Clean up sound (L-53) -->
+    <string name="tool_clean_up">Jernihkan</string>
+    <string name="tool_clean_up_click">kurangi bising dan ratakan volumenya</string>
+    <string name="clean_up_title">Jernihkan suara</string>
+    <string name="clean_up_noise">Kurangi bising</string>
+    <string name="clean_up_noise_hint">Untuk bunyi yang terus ada di belakang suara, seperti kipas. Musik dan bunyi mendadak tetap ada.</string>
+    <string name="clean_up_even">Ratakan volume</string>
+    <string name="clean_up_even_hint">Kata yang pelan jadi lebih keras, yang keras jadi lebih pelan.</string>
+    <string name="clean_up_every">Pakai di semua bagian rekaman ini</string>
+    <string name="explain_clean_up_unheard">Suara ini terlalu pendek atau terlalu pelan untuk dijernihkan.</string>
+    <string name="explain_clean_up_every">Semua bagian rekaman ini sekarang dijernihkan dengan cara yang sama.</string>
 </resources>

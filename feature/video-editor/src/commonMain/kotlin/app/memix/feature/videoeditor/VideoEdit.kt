@@ -24,6 +24,7 @@ enum class VideoEdit(val tool: EditorTool) {
     ECHO(EditorTool.AUDIO_ECHO),
     ECHO_LENGTH(EditorTool.AUDIO_ECHO_LENGTH),
     VOICE(EditorTool.AUDIO_VOICE),
+    CLEAN_UP(EditorTool.CLEAN_UP),
     RESET_EFFECTS(EditorTool.AUDIO_RESET),
     ADD_SOUND(EditorTool.ADD_SOUND),
     ADD_SOUND_ZOOM(EditorTool.SOUND_ZOOM),

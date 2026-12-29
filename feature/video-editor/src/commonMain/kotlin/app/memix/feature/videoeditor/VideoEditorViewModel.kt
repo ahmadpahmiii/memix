@@ -172,6 +172,7 @@ class VideoEditorViewModel(
     private val soundTools = EditorSoundTools(sounds, host)
     private val volumePanel = VolumePanelControl(host)
     private val audioEffects = AudioEffectsControl(host)
+    private val cleanUp = CleanUpControl(host, sounds.readWaveform)
     private val move = MoveControl(host)
     private val originalAudio = OriginalAudioControl(host)
     private val voiceoverControl = VoiceoverControl(host, projectId, voiceover)
@@ -347,6 +348,11 @@ class VideoEditorViewModel(
             is VideoEditorIntent.VolumeChanged -> volumePanel.change(intent.volume)
             VideoEditorIntent.VolumeReleased -> volumePanel.commit()
             VideoEditorIntent.CloseVolumePanel -> volumePanel.close()
+            VideoEditorIntent.CleanUpTool -> cleanUp.open()
+            VideoEditorIntent.CloseCleanUp -> cleanUp.close()
+            is VideoEditorIntent.CleanUpChanged -> cleanUp.change(intent.part, intent.value)
+            is VideoEditorIntent.CleanUpReleased -> cleanUp.release(intent.part)
+            VideoEditorIntent.CleanUpEveryPart -> cleanUp.useOnEveryPart()
             VideoEditorIntent.AudioEffectsTool -> audioEffects.open()
             VideoEditorIntent.CloseAudioEffects -> audioEffects.close()
             is VideoEditorIntent.AudioEffectsTabSelected -> audioEffects.selectTab(intent.tab)
@@ -699,6 +705,7 @@ class VideoEditorViewModel(
                 keyframeBar = it.keyframeBar?.let { bar -> project.keyframeBarOf(bar.itemId, bar) },
                 // Follows the project, so an undo shows in the sliders; closes with its sound.
                 audioEffects = audioEffects.syncedWith(it.audioEffects, project),
+                cleanUp = cleanUp.syncedWith(it.cleanUp, project),
                 originalAudio = if (project.hasOriginalAudio()) OriginalAudioUi(muted = project.isOriginalMuted()) else null,
             ).withSelection(it.selectedItemId, project)
         }
@@ -867,6 +874,7 @@ class VideoEditorViewModel(
             state.value.keyframeBar?.easingOpen == true -> keyframes.closeEasing()
             state.value.volumePanel != null -> volumePanel.close()
             state.value.audioEffects != null -> audioEffects.close()
+            state.value.cleanUp != null -> cleanUp.close()
             state.value.voiceover != null -> voiceoverControl.close()
             state.value.canvasPanel != null -> canvasPanel.close()
             state.value.reorder != null -> updateState { it.copy(reorder = null) }

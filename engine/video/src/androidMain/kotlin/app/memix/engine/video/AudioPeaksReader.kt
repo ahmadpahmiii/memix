@@ -154,7 +154,7 @@ internal class AudioPeaksReader(
         return false
     }
 
-    // Header: a tag, the peaks per second, then one byte per peak and one per strike.
+    // Header: a tag, the peaks per second, then the profile, one byte per peak and one per strike.
     private fun readCached(file: File): AudioPeaks? {
         if (!file.isFile) return null
         return try {
@@ -205,7 +205,7 @@ internal class AudioPeaksReader(
         const val DEQUEUE_TIMEOUT_US = 10_000L
         const val DEFAULT_SAMPLE_RATE = 44_100
         const val HEADER_BYTES = 8
-        const val CACHE_TAG = 0x4D585032 // "MXP2": MXP1 had no strikes, so it is read again
+        const val CACHE_TAG = 0x4D585033 // "MXP3": the older ones had no profile (L-53) or no strikes (L-45), so they are read again
         const val HEX = 16
         const val MAX_CACHE_BYTES = 5L * 1024 * 1024
         const val MAX_IDLE_OUTPUTS = 500

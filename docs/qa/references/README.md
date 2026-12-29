@@ -29,6 +29,17 @@ The twelve voices of L-48 on `P3-09b-audio-effects/source-voice.wav`, made on a 
 | `stadium` | 4.00 | -2.3 | +0.7 | 865 |
 | `choir` | 3.22 | -4.5 | -1.0 | 860 |
 
+## L-53-clean-up-sound
+
+Clean up sound on a made-up recording: `P3-09b-audio-effects/source-voice.wav` three times, near, far away (10 dB quieter) and near again, with a synthetic fan behind it (air, blades at 118 Hz). Made on a desktop by the shared `SoundMeter` and `SoundCleaner`. `clean-up.png`: loudness over time and spectrum. Compare a phone's export with these by ear; all numbers in dB.
+
+| File | Pauses | Near voice | Far voice | Peak |
+| --- | --- | --- | --- | --- |
+| `recorded.wav` | -38.7 | -25.9 | -34.6 | -8.5 |
+| `less-noise.wav` (100%) | -59.1 | -26.2 | -37.4 | -9.1 |
+| `even-loudness.wav` (100%) | -30.0 | -18.9 | -19.2 | -1.0 |
+| `both.wav` (70% each) | -49.0 | -21.3 | -26.7 | -1.3 |
+
 ## L-54-body-effects
 
 `effects.png`: our own drawing of a dancer with the eight body effects at their first color and strength: Outline, Glow, Neon, Aura; Copies, Shadows, Gray behind, Dark behind. Made with the app's own Android shader in a desktop browser's GL, not by a phone; the iOS kernels, run the same way, give the same picture (at most 3 of 255 apart). Aura moves: the picture is one moment of it.

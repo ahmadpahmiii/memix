@@ -4,7 +4,7 @@ import app.memix.core.domain.video.AudioPeaks
 import kotlin.math.abs
 
 /**
- * Turns decoded 16-bit PCM into [AudioPeaks] (P3-09): the loudest sample, of any channel, in each 1/[peaksPerSecond] s, and how hard the sound is struck then ([StrikeMeter]). Feed it
+ * Turns decoded 16-bit PCM into [AudioPeaks] (P3-09): the loudest sample, of any channel, in each 1/[peaksPerSecond] s, how hard the sound is struck then ([StrikeMeter]), and what is heard all through it ([SoundMeter]). Feed it
  * the decoder's output in order with [add], then [finish]. Pure, so the same numbers come out on every platform and the
  * bucket maths can be checked on its own.
  */
@@ -14,6 +14,7 @@ internal class PeakAccumulator(
     private val peaksPerSecond: Int = AudioPeaks.DEFAULT_PEAKS_PER_SECOND,
 ) {
     private val strikes = StrikeMeter(sampleRate, peaksPerSecond)
+    private val meter = SoundMeter(sampleRate)
     private var loudestPerPeak = IntArray(INITIAL_PEAKS)
     private var peakCount = 0
     private var framesRead = 0L
@@ -32,6 +33,7 @@ internal class PeakAccumulator(
                 mixed += sample
             }
             strikes.add(mixed / FULL_SCALE / channelCount)
+            meter.add(samples[index] / FULL_SCALE, samples[index + minOf(1, channelCount - 1)] / FULL_SCALE)
             loudestPerPeak[peak] = loudest
             peakCount = maxOf(peakCount, peak + 1)
             framesRead++
@@ -45,7 +47,7 @@ internal class PeakAccumulator(
         val levels = ByteArray(peakCount) { index ->
             if (loudest == 0) 0 else (loudestPerPeak[index] * MAX_LEVEL / loudest).toByte()
         }
-        return AudioPeaks(peaksPerSecond, levels, strikes.finish())
+        return AudioPeaks(peaksPerSecond, levels, strikes.finish(), meter.finish())
     }
 
     private fun ensureRoomFor(peak: Int) {
