@@ -1,5 +1,6 @@
 package app.memix.feature.videoeditor
 
+import androidx.compose.ui.graphics.ImageBitmap
 import app.memix.core.model.project.geometry
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.project.cutAfter
@@ -140,31 +141,17 @@ internal class TransitionControl(
         val next = project.nextMainClip(clip.id) ?: return
         frameLoad?.cancel()
         frameLoad = host.scope.launch {
-            val outgoing = readFrame(clip, lastFrameUs(clip)) ?: return@launch
-            val incoming = readFrame(next, firstFrameUs(next)) ?: return@launch
+            val outgoing = readFrame(clip, clip.lastFrameUs) ?: return@launch
+            val incoming = readFrame(next, next.firstFrameUs) ?: return@launch
             val panel = host.uiState.transitionPanel ?: return@launch
             if (panel.clipId != clip.id) return@launch
             host.updateUiState { it.copy(transitionPanel = panel.copy(frames = TransitionFrames("${clip.id}>${next.id}@${clip.trimOutUs}${clip.geometry.fileTag}${next.geometry.fileTag}", outgoing, incoming))) }
         }
     }
 
-    private fun lastFrameUs(clip: MediaClip): Long = if (clip.source.kind == MediaKind.IMAGE) 0L else (clip.trimOutUs - FRAME_US).coerceAtLeast(clip.trimInUs)
-
-    private fun firstFrameUs(clip: MediaClip): Long = if (clip.source.kind == MediaKind.IMAGE) 0L else clip.trimInUs
-
     private suspend fun readFrame(clip: MediaClip, timeUs: Long): SceneBitmap? {
         val frameReader = reader ?: startThumbnails().also { reader = it }
-        // The clip's picture as it is drawn: with its crop, turns and mirrors (P4-16).
-        val read = frameReader.frame(clip.source, timeUs, FRAME_LONG_SIDE_PX, clip.geometry) as? Outcome.Success ?: return null
-        return try {
-            val image = withContext(decodeDispatcher) { read.value.jpegBytes.decodeToImageBitmap() }
-            SceneBitmap(image, PixelSize(image.width, image.height))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // The engine wrote these bytes itself, so this is unexpected; the tiles stay plain squares.
-            null
-        }
+        return frameReader.pictureOf(clip, timeUs, FRAME_LONG_SIDE_PX, decodeDispatcher)?.let { SceneBitmap(it, PixelSize(it.width, it.height)) }
     }
 
     // Lets go of the reader and stops the cut's play, whenever the panel is gone, by whatever route.
@@ -178,6 +165,24 @@ internal class TransitionControl(
     private companion object {
         /** The tiles are 72 dp wide; a frame this big gives a sharp tile at 3x and is small enough to hold. */
         const val FRAME_LONG_SIDE_PX = 384
-        const val FRAME_US = 33_333L
+    }
+}
+
+private const val FRAME_US = 33_333L
+
+private val MediaClip.lastFrameUs: Long get() = if (source.kind == MediaKind.IMAGE) 0L else (trimOutUs - FRAME_US).coerceAtLeast(trimInUs)
+
+internal val MediaClip.firstFrameUs: Long get() = if (source.kind == MediaKind.IMAGE) 0L else trimInUs
+
+/** [clip]'s picture at [timeUs] of its file, as it is drawn: with its crop, turns and mirrors (P4-16). Null when it can't be read; what shows it stays plain. */
+internal suspend fun ThumbnailReader.pictureOf(clip: MediaClip, timeUs: Long, longSidePx: Int, decodeDispatcher: CoroutineDispatcher): ImageBitmap? {
+    val read = frame(clip.source, timeUs, longSidePx, clip.geometry) as? Outcome.Success ?: return null
+    return try {
+        withContext(decodeDispatcher) { read.value.jpegBytes.decodeToImageBitmap() }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // The engine wrote these bytes itself, so this is unexpected.
+        null
     }
 }

@@ -23,6 +23,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,6 +52,8 @@ import app.memix.core.designsystem.component.NavDestination
 import app.memix.core.designsystem.component.FadingToast
 import app.memix.core.designsystem.component.Scrim
 import app.memix.core.designsystem.component.coveredByModal
+import app.memix.core.domain.Outcome
+import app.memix.core.domain.chat.StartChatStoryUseCase
 import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.ProjectType
 import app.memix.core.ui.scene.SceneCaptions
@@ -81,6 +84,10 @@ import app.memix.feature.export.ExportViewModel
 import app.memix.feature.export.PhotoExportedIntent
 import app.memix.feature.export.PhotoExportedScreen
 import app.memix.feature.export.PhotoExportedViewModel
+import app.memix.feature.export.ThumbnailExit
+import app.memix.feature.export.ThumbnailIntent
+import app.memix.feature.export.ThumbnailScreen
+import app.memix.feature.export.ThumbnailViewModel
 import app.memix.core.domain.photo.ExportPhotoUseCase
 import app.memix.core.domain.photo.PhotoExportState
 import app.memix.core.ui.scene.SavedPictureSource
@@ -176,6 +183,7 @@ import app.memix.platform.services.SwipeBackLock
 import app.memix.platform.services.rememberMicrophoneAccess
 import app.memix.platform.services.rememberNotificationPermissionRequest
 import app.memix.platform.services.rememberOpenAppSettings
+import kotlinx.coroutines.launch
 import memix.composeapp.generated.resources.Res
 import memix.composeapp.generated.resources.nav_create
 import memix.composeapp.generated.resources.nav_drafts
@@ -286,6 +294,7 @@ fun App(
                         videoMemeImport = videoMemeImport,
                         photoMemeImport = photoMemeImport,
                         onOpenBlankCanvas = { navController.navigate(PhotoEditorRoute(Uuid.random().toString(), blank = true)) },
+                        onOpenChatStory = { projectId -> navController.navigate(VideoEditorRoute(projectId, asChat = true)) { launchSingleTop = true } },
                         onOpenCatalog = { navController.navigate(CatalogRoute) },
                         openTemplatesTab = debugTemplates == DEBUG_TEMPLATES_LIST,
                         onOpenTemplate = { templateId -> navController.navigate(TemplateRoute(templateId)) },
@@ -313,6 +322,7 @@ fun App(
                         route.madeFromPhoto,
                         route.startingSound,
                         route.fromTemplate,
+                        route.asChat,
                         closeFor = waitingShare,
                         onClose = { navController.popBackStack() },
                         onCouldntOpen = { editorCouldntOpenCount++ },
@@ -350,6 +360,18 @@ fun App(
                             if (exit is ExportExit.Another && exit.project == null) openCreateSheet()
                         },
                         onShareAsTemplate = { projectId -> navController.navigate(ShareTemplateRoute(projectId)) },
+                        onMakeThumbnail = { navController.navigate(ThumbnailRoute) { launchSingleTop = true } },
+                    )
+                }
+                fullScreen<ThumbnailRoute>(reduceMotion) {
+                    ThumbnailDestination(
+                        onExit = { exit ->
+                            when (exit) {
+                                ThumbnailExit.Back -> navController.popBackStack()
+                                // The editor takes the thumbnail screen's place, so closing it is back at the finished video.
+                                is ThumbnailExit.Editor -> navController.navigate(PhotoEditorRoute(exit.projectId)) { popUpTo<ThumbnailRoute> { inclusive = true } }
+                            }
+                        },
                     )
                 }
                 fullScreen<PhotoEditorRoute>(reduceMotion) { entry ->
@@ -360,10 +382,11 @@ fun App(
                         closeFor = waitingShare.takeUnless { photoResultDue },
                         onClose = { navController.popBackStack() },
                         onCouldntOpen = { editorCouldntOpenCount++ },
-                        // The video editor takes this editor's place, so Close there goes Home; the photo draft stays on Drafts (spec P2-10 → Entry and exit).
+                        // The video editor takes the place of this editor and of what is under it, so Close there goes Home; the photo draft stays on Drafts (spec P2-10 → Entry and exit).
                         onOpenVideoMeme = { videoProjectId ->
                             navController.navigate(VideoEditorRoute(videoProjectId, madeFromPhoto = true)) {
-                                popUpTo<PhotoEditorRoute> { inclusive = true }
+                                // A thumbnail's photo editor (L-42) stands over a video editor; never two of those at once.
+                                popUpTo<MainRoute>()
                             }
                         },
                         // A restored back stack may already show the Exported screen; never a second one on top.
@@ -445,6 +468,7 @@ private fun MainShell(
     videoMemeImport: MemeImport,
     photoMemeImport: MemeImport,
     onOpenBlankCanvas: () -> Unit,
+    onOpenChatStory: (projectId: String) -> Unit,
     onOpenCatalog: () -> Unit,
     openTemplatesTab: Boolean,
     onOpenTemplate: (templateId: String) -> Unit,
@@ -484,6 +508,9 @@ private fun MainShell(
     val about = koinViewModel<AboutViewModel>()
     val aboutState = about.state.collectAsStateWithLifecycle()
     val aboutUp by remember { derivedStateOf { aboutState.value.visible } }
+    // Create → Chat story (L-39) makes its draft first; it takes a blink, and the editor slides in over the tabs.
+    val startChatStory = koinInject<StartChatStoryUseCase>()
+    val scope = rememberCoroutineScope()
     val freeUpSpace = rememberFreeUpSpaceLauncher()
     // My sounds' two pickers (P3-07): the document picker for an audio file, the photo picker for one video.
     val mySoundPickers = rememberMySoundPickers { source, origin -> sounds.onIntent(SoundsIntent.MySoundPicked(source, origin)) }
@@ -610,6 +637,15 @@ private fun MainShell(
             onBlankCanvas = {
                 onCreateSheetOpenChange(false)
                 onOpenBlankCanvas()
+            },
+            onChatStory = {
+                onCreateSheetOpenChange(false)
+                scope.launch {
+                    when (val started = startChatStory()) {
+                        is Outcome.Success -> onOpenChatStory(started.value)
+                        is Outcome.Failure -> onCouldntOpenTemplate()
+                    }
+                }
             },
             onTemplates = {
                 onCreateSheetOpenChange(false)
@@ -832,7 +868,7 @@ private fun ShareTemplateDestination(projectId: String, onClose: () -> Unit) {
  * and Replace (P1-16) plugged in.
  */
 @Composable
-private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, startingSound: StartingSound, fromTemplate: Boolean, closeFor: SharedMedia?, onClose: () -> Unit, onCouldntOpen: () -> Unit, onOpenExport: () -> Unit) {
+private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, startingSound: StartingSound, fromTemplate: Boolean, asChat: Boolean, closeFor: SharedMedia?, onClose: () -> Unit, onCouldntOpen: () -> Unit, onOpenExport: () -> Unit) {
     val viewModel = koinViewModel<VideoEditorViewModel> { parametersOf(projectId) }
     // The engine's caption renderer, which its stand-in draws with (P1-10).
     val captionMeasurer = koinInject<CaptionMeasurer>()
@@ -868,6 +904,7 @@ private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, st
     CloseForShare(closeFor) { viewModel.onIntent(VideoEditorIntent.Close) }
     if (madeFromPhoto) AfterEditorArrival(state.stage != StageContent.OPENING) { viewModel.onIntent(VideoEditorIntent.ArrivedFromPhoto) }
     if (fromTemplate) AfterEditorArrival(state.stage != StageContent.OPENING) { viewModel.onIntent(VideoEditorIntent.ArrivedFromTemplate) }
+    if (asChat) AfterEditorArrival(state.stage != StageContent.OPENING) { viewModel.onIntent(VideoEditorIntent.ChatTool) }
     // At most one of these three runs: a draft made from a photo and one made by a Use are different arrivals, and each is once per editor.
     when (startingSound) {
         StartingSound.NONE -> Unit
@@ -1059,7 +1096,7 @@ private fun StickerPacksDestination(hasImage: Boolean, onClose: () -> Unit, onEm
  * storage screen plugged in. [onExit] leaves the screen.
  */
 @Composable
-private fun ExportDestination(closeFor: SharedMedia?, onExit: (ExportExit) -> Unit, onShareAsTemplate: (projectId: String) -> Unit) {
+private fun ExportDestination(closeFor: SharedMedia?, onExit: (ExportExit) -> Unit, onShareAsTemplate: (projectId: String) -> Unit, onMakeThumbnail: () -> Unit) {
     val viewModel = koinViewModel<ExportViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     CloseSeenResultForShare(closeFor, showsResult = state.phase !is ExportPhase.Exporting) { viewModel.onIntent(ExportIntent.Back) }
@@ -1077,6 +1114,7 @@ private fun ExportDestination(closeFor: SharedMedia?, onExit: (ExportExit) -> Un
         onOpenSettings = openSettings,
         onExit = onExit,
         onShareAsTemplate = onShareAsTemplate,
+        onMakeThumbnail = onMakeThumbnail,
     )
     // The export pauses when the phone locks, and a stray edge swipe must not leave the screen mid-export (no effect on Android).
     val exporting = state.phase is ExportPhase.Exporting
@@ -1085,6 +1123,15 @@ private fun ExportDestination(closeFor: SharedMedia?, onExit: (ExportExit) -> Un
     val resultPlaying by (state.resultPlayer?.isPlaying ?: NotPlaying).collectAsStateWithLifecycle()
     KeepScreenOnWhileWorking(resultPlaying)
     if (exporting) SwipeBackLock()
+}
+
+/** The thumbnail of the finished video (L-42) with the phone's gallery and the engine's caption renderer plugged in. */
+@Composable
+private fun ThumbnailDestination(onExit: (ThumbnailExit) -> Unit) {
+    val viewModel = koinViewModel<ThumbnailViewModel>()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val photoPicker = rememberMediaPickerLauncher(maxItems = 1, PickerMedia.IMAGES_ONLY) { picked -> picked.firstOrNull()?.let { viewModel.onIntent(ThumbnailIntent.PhotoPicked(it)) } }
+    ThumbnailScreen(state, viewModel::onIntent, koinInject<SceneCaptions>(), onPickPhoto = { photoPicker.launch() }, onOpenSettings = rememberOpenAppSettings(), onExit = onExit)
 }
 
 /** The photo Exported screen (P2-08) with the engine's decoder for the saved picture plugged in. [onExit] leaves the screen. */

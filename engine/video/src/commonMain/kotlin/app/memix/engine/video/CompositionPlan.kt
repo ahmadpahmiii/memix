@@ -16,6 +16,7 @@ import app.memix.core.model.project.Keyframe
 import app.memix.core.model.project.TextAnim
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.MediaRef
+import app.memix.core.model.project.MouthTrack
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Retime
 import app.memix.core.model.project.SpeedCatalog
@@ -410,9 +411,14 @@ internal data class StickerClip(
     val trimInUs: Long,
     /** The sticker's motion over time (P4-02), counted from [startUs]; it takes over [transform] and [opacity]. */
     val keyframes: List<Keyframe> = emptyList(),
+    /** The sound a mouth says (L-38); it takes over the loop. */
+    val mouth: MouthTrack? = null,
 ) {
     /** Whether it shows at composition time [timeUs]. */
     fun isShownAt(timeUs: Long): Boolean = timeUs >= startUs && timeUs < endUs
+
+    /** The number of the picture that shows at [timeUs] when the loop would show [looping]: a mouth's follows its sound. */
+    inline fun frameAt(timeUs: Long, looping: () -> Int): Int = mouth?.frameAt(timeUs, startUs, trimInUs) ?: looping()
 
     /** Where, how big, how turned and how solid the sticker is at composition time [timeUs]. */
     fun lookAt(timeUs: Long): ItemLook = interpolatedLook(keyframes, timeUs - startUs) ?: ItemLook(transform.centerX, transform.centerY, transform.scale, transform.rotationDegrees, opacity)

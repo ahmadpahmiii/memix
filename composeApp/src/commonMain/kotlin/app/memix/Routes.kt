@@ -15,9 +15,10 @@ import kotlinx.serialization.Serializable
 /**
  * A saved video draft; P1-02 opens it right after its first import. [madeFromPhoto]: the draft was just made by Make it a video
  * meme (P2-10), so the Meme sounds sheet opens once the editor has arrived. [startingSound]: the draft was just made by the Sounds
- * tab's Use (P3-15); once the editor has arrived, the sound bonks (or a toast says it did not come along).
+ * tab's Use (P3-15); once the editor has arrived, the sound bonks (or a toast says it did not come along). [asChat]: made by Create → Chat story
+ * (L-39), so the sheet for the messages opens.
  */
-@Serializable data class VideoEditorRoute(val projectId: String, val madeFromPhoto: Boolean = false, val startingSound: StartingSound = StartingSound.NONE, val fromTemplate: Boolean = false)
+@Serializable data class VideoEditorRoute(val projectId: String, val madeFromPhoto: Boolean = false, val startingSound: StartingSound = StartingSound.NONE, val fromTemplate: Boolean = false, val asChat: Boolean = false)
 /**
  * A photo draft (P2-01). [blank] opens a blank canvas that only exists in memory: it is saved at its first committed step
  * that leaves a layer, and [projectId] is the id it is saved under.
@@ -26,6 +27,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object CatalogRoute
 /** The Exporting screen and, when the file is saved, the Exported screen (P1-12); pushed over the video editor. */
 @Serializable data object ExportRoute
+/** The thumbnail of the video on the Exported screen under it (L-42). */
+@Serializable data object ThumbnailRoute
 /** The Exported screen after a photo is saved to the gallery (P2-08); pushed over the photo editor. */
 @Serializable data object PhotoExportedRoute
 /**

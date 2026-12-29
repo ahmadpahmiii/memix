@@ -543,16 +543,6 @@
     <string name="anim_name_bounce">Bounce</string>
     <string name="anim_name_float">Float</string>
     <string name="anim_name_blink">Blink</string>
-    <string name="look_name_classic">Classic</string>
-    <string name="look_name_shout">Shout</string>
-    <string name="look_name_caption_bar">Caption bar</string>
-    <string name="look_name_highlight">Highlight</string>
-    <string name="look_name_neon">Neon</string>
-    <string name="look_name_typed_note">Typed note</string>
-    <string name="look_name_drama">Drama</string>
-    <string name="look_name_cartoon">Cartoon</string>
-    <string name="look_name_movie_title">Movie title</string>
-    <string name="look_name_alert">Alert</string>
     <string name="anim_too_short">This text is too short for more animation. Make it longer first.</string>
     <string name="anim_nothing_to_clear">This text has no animation.</string>
     <string name="a11y_look_applied">Look applied</string>
@@ -677,7 +667,7 @@
     <string name="tool_moments">Moments</string>
     <string name="tool_moments_click">Add a whole joke at the playhead</string>
     <string name="moments_title">Meme moments</string>
-    <string name="moments_hint">One tap adds the effect, the sound and the sticker. Undo takes it all away.</string>
+    <string name="moments_hint">One tap adds a whole joke. Replay shows the last 2 seconds again, slowly. Undo takes it all away.</string>
     <string name="moment_boom">Boom</string>
     <string name="moment_wait_what">Wait, what?</string>
     <string name="moment_so_sad">So sad</string>
@@ -706,4 +696,93 @@
     <string name="explain_spot_lost">It went out of sight, so the following stops there.</string>
     <string name="fx_name_zoom_pulse">Zoom in and out</string>
     <string name="fx_desc_zoom_pulse">Zooms in and out, over and over, fast.</string>
+
+    <!-- L-36: react and remake -->
+    <string name="tool_react">React</string>
+    <string name="tool_react_click">add a reaction or your own version next to the video</string>
+    <string name="tool_layout">Layout</string>
+    <string name="tool_layout_click">choose where this sits next to the video</string>
+    <string name="react_top">On top</string>
+    <string name="react_bottom">Below</string>
+    <string name="react_left">Left</string>
+    <string name="react_right">Right</string>
+    <string name="react_corner">Corner</string>
+    <string name="react_circle">Circle</string>
+    <string name="react_whole">Show whole pictures</string>
+    <string name="react_hint">Pick a place, or drag it anywhere on the video.</string>
+    <string name="edit_add_reaction">Add reaction</string>
+    <string name="edit_react_layout">Change layout</string>
+    <string name="explain_react_keyed">Clear this layer's keyframes first to use a layout.</string>
+
+    <!-- L-37: replay -->
+    <string name="moment_replay">Replay</string>
+    <string name="explain_replay_no_video">Replay needs a video. Move the playhead onto one first.</string>
+    <string name="explain_replay_too_early">Move the playhead to just after the moment, then tap Replay.</string>
+
+    <!-- L-38: make it talk -->
+    <string name="tool_talk">Talk</string>
+    <string name="tool_talk_click">put a mouth on it that says a sound</string>
+    <string name="tool_talk_click_mouth">choose what this mouth says</string>
+    <string name="edit_talk">Make it talk</string>
+    <string name="talk_says">It says</string>
+    <string name="talk_mouths">Mouth</string>
+    <string name="talk_hint">Drag the mouth to where you want it. It opens and shuts with the sound.</string>
+    <string name="mouth_smile">Smile</string>
+    <string name="mouth_lips">Lips</string>
+    <string name="mouth_teeth">Teeth</string>
+    <string name="mouth_fangs">Fangs</string>
+    <string name="mouth_muzzle">Muzzle</string>
+    <string name="mouth_beak">Beak</string>
+    <string name="explain_talk_quiet">That sound is too quiet to move the mouth. Try another one.</string>
+
+    <!-- L-39: chat story -->
+    <string name="tool_chat">Chat</string>
+    <string name="tool_chat_click">type a chat that pops up message by message</string>
+    <string name="edit_chat">Chat story</string>
+    <string name="chat_title">Chat story</string>
+    <string name="chat_hint">One field is one message. Enter starts the next one, or paste a whole chat.</string>
+    <string name="chat_theirs">They say</string>
+    <string name="chat_mine">You say</string>
+    <string name="chat_add">Add a message</string>
+    <string name="chat_swap">Move message %1$d to the other side</string>
+    <string name="chat_pops">Pop sound with every message</string>
+    <string name="chat_make">Add chat</string>
+    <string name="chat_update">Update chat</string>
+    <string name="a11y_chat_message">Message %1$d, %2$s</string>
+    <string name="a11y_chat_added">Chat with %1$d messages added at %2$s</string>
+    <string name="explain_chat_hurried">The video is short, so the messages go by fast.</string>
+    <string name="explain_chat_no_room">The video is too short for this chat. Add a longer clip or fewer messages.</string>
+
+    <!-- L-40: countdown -->
+    <string name="tool_countdown">Countdown</string>
+    <string name="tool_countdown_click">number your clips down to 1</string>
+    <string name="edit_countdown">Countdown</string>
+    <string name="countdown_title">Countdown</string>
+    <string name="countdown_hint">The first clip gets the highest number, the last one is number 1. Names are up to you.</string>
+    <string name="countdown_name_title">Title</string>
+    <string name="countdown_top">Top %1$d</string>
+    <string name="countdown_name">What is number %1$d?</string>
+    <string name="countdown_make">Add countdown</string>
+    <string name="countdown_update">Update countdown</string>
+    <string name="a11y_countdown_added">Countdown from %1$d added</string>
+    <string name="explain_countdown_too_few">A countdown needs 3 to 5 clips. Add more first.</string>
+    <string name="explain_countdown_too_many">A countdown takes 3 to 5 clips. Delete some first.</string>
+
+    <!-- L-41: tap the words -->
+    <string name="tool_words">Words</string>
+    <string name="tool_words_click">tap words along with the voice</string>
+    <string name="edit_words">Tap the words</string>
+    <string name="words_title">Tap the words</string>
+    <string name="words_hint">Paste what is said. Then play the video and tap once for every word.</string>
+    <string name="words_example">Hey, what are you doing?</string>
+    <string name="words_count">%1$d of %2$d words</string>
+    <string name="words_too_many">Only the first %1$d words are used.</string>
+    <string name="words_start">Start tapping</string>
+    <string name="words_remove">Remove tapped words</string>
+    <string name="words_now">Word %1$d of %2$d</string>
+    <string name="words_play">Tap to play</string>
+    <string name="words_cancel">Stop without adding the words</string>
+    <string name="words_back">Back a little</string>
+    <string name="words_done">Done, add the words tapped so far</string>
+    <string name="a11y_words_added">%1$d words added from %2$s</string>
 </resources>

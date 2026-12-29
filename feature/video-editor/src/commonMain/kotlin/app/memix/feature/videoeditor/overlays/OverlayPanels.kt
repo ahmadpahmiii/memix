@@ -19,10 +19,12 @@ import app.memix.core.model.project.KeyframeCatalog
 import app.memix.core.model.project.OverlayCatalog
 import app.memix.core.model.project.Transform
 import app.memix.core.ui.panels.PositionRows
+import app.memix.core.ui.scene.SceneImageSource
 import app.memix.feature.videoeditor.OverlayPanel
 import app.memix.feature.videoeditor.OverlayPanelUi
 import app.memix.feature.videoeditor.VideoEditorIntent
 import app.memix.feature.videoeditor.keyframes.KeyframeNote
+import app.memix.feature.videoeditor.timeline.TimelineUi
 import kotlin.math.roundToInt
 import memix.core.ui.generated.resources.Res as UiRes
 import memix.core.ui.generated.resources.layers_opacity
@@ -34,14 +36,24 @@ import memix.feature.video_editor.generated.resources.layer_order_back
 import memix.feature.video_editor.generated.resources.layer_order_forward
 import memix.feature.video_editor.generated.resources.layer_order_hint
 import memix.feature.video_editor.generated.resources.tool_layer_order
+import memix.feature.video_editor.generated.resources.tool_layout
+import memix.feature.video_editor.generated.resources.tool_talk
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The selected overlay's Opacity, Position and Layer order panels (spec P4-01b), each a ToolPanel over the timeline and tool bar,
+ * The selected overlay's Opacity, Position, Layer order (spec P4-01b), Layout (L-36) and Talk (L-38) panels, each a ToolPanel over the timeline and tool bar,
  * shown when [panel] says so. [transform] is the overlay's place now, with a held arrow's or a commit's stand-in applied.
  */
 @Composable
-internal fun OverlayPanels(panel: OverlayPanelUi?, transformAt: (playheadUs: Long) -> Transform?, playhead: State<Long>, onIntent: (VideoEditorIntent) -> Unit, modifier: Modifier = Modifier) {
+internal fun OverlayPanels(
+    panel: OverlayPanelUi?,
+    timeline: TimelineUi,
+    imageSource: SceneImageSource,
+    transformAt: (playheadUs: Long) -> Transform?,
+    playhead: State<Long>,
+    onIntent: (VideoEditorIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val done = stringResource(UiRes.string.panel_done)
     val close = { onIntent(VideoEditorIntent.CloseOverlayPanel) }
     val shown = panel?.panel
@@ -76,6 +88,12 @@ internal fun OverlayPanels(panel: OverlayPanelUi?, transformAt: (playheadUs: Lon
     }
     ToolPanel(shown == OverlayPanel.ORDER, stringResource(Res.string.tool_layer_order), done, close, modifier) {
         LayerOrderContent(onIntent)
+    }
+    ToolPanel(shown == OverlayPanel.LAYOUT, stringResource(Res.string.tool_layout), done, close, modifier) {
+        ReactLayoutContent(panel?.layout, panel?.isWhole == true, onIntent)
+    }
+    ToolPanel(shown == OverlayPanel.TALK, stringResource(Res.string.tool_talk), done, close, modifier) {
+        panel?.talk?.let { TalkContent(it, timeline, imageSource, onIntent) }
     }
 }
 

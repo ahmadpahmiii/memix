@@ -38,6 +38,7 @@ import app.memix.core.model.project.ImportedLook
 import app.memix.core.model.project.MaskShape
 import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.RatioTerms
+import app.memix.core.model.project.ReactLayout
 import app.memix.core.model.project.SpeedPreset
 import app.memix.core.model.project.Transform
 import app.memix.core.model.project.VideoCutOut
@@ -182,6 +183,13 @@ data class VideoEditorUiState(
     val effectsSheet: EffectsSheetUi? = null,
     /** The Moments sheet (L-31), or null when it is closed. */
     val momentsSheet: MomentsSheetUi? = null,
+    /** The Chat story sheet (L-39), or null when it is closed. */
+    val chatSheet: ChatSheetUi? = null,
+    /** The Countdown sheet (L-40), or null when it is closed. */
+    val countdownSheet: CountdownSheetUi? = null,
+    /** Tap the words (L-41): its sheet, then the bar the words are tapped on in place of the tools; null when closed. */
+    val wordsSheet: WordsSheetUi? = null,
+    val wordTap: WordTapUi? = null,
     /** The Intensity panel of the selected effect item (P4-06), or null when it is closed. */
     val effectPanel: EffectPanelUi? = null,
     /** The Pick a spot panel and its square (L-30), or null when it is closed. */
@@ -459,9 +467,28 @@ enum class CutOutView { CHECKERBOARD, IN_VIDEO }
 /** What the Green screen banner says: how to pick, that a release missed the clip, or that nothing in the picture is removed. */
 enum class GreenScreenHint { PICK, PICK_MISS, NOTHING }
 
-/** The Position, Opacity or Layer order [panel] of overlay [itemId]; [opacity] follows the slider while it moves (1 = fully drawn); [keyed]: the overlay has keyframes, so the panel says so and its ranges widen (P4-02b). */
+/**
+ * The Position, Opacity, Layer order, Layout or Talk [panel] of overlay [itemId]; [opacity] follows the slider while it moves (1 = fully drawn); [keyed]: the overlay has keyframes, so the
+ * panel says so and its ranges widen (P4-02b). [layout] is where it sits next to the video now, null when that is none of them; [isWhole]: its halves show whole pictures (L-36).
+ */
 @Immutable
-data class OverlayPanelUi(val panel: OverlayPanel, val itemId: String, val opacity: Float, val keyed: Boolean = false)
+data class OverlayPanelUi(
+    val panel: OverlayPanel,
+    val itemId: String,
+    val opacity: Float,
+    val keyed: Boolean = false,
+    val layout: ReactLayout? = null,
+    val isWhole: Boolean = false,
+    val talk: TalkUi? = null,
+)
+
+/** What the Talk panel shows (L-38): the [mouths], the one the sticker is, the timeline's sounds it can say and the one it says; null [soundId]: it opens and shuts by itself. */
+@Immutable
+data class TalkUi(val mouths: ImmutableList<MouthTileUi>, val mouthId: String?, val soundIds: ImmutableList<String>, val soundId: String?)
+
+/** One mouth; its picture is null until the file is there. */
+@Immutable
+data class MouthTileUi(val id: String, val picturePath: String?)
 
 /**
  * The Audio effects panel of sound [itemId] (spec P3-09): the open [tab] (kept for the visit), and the [effects] as the sliders
@@ -553,6 +580,12 @@ sealed interface MediaPickRequest {
 
     /** One video or photo for a new overlay (P4-01b), landing at [atUs]: where the playhead was when the Overlay tool was tapped. */
     data class Overlay(val atUs: Long) : MediaPickRequest
+
+    /** One video or photo that answers the main clip at [atUs] (L-36): where the playhead was when React was tapped. */
+    data class Reaction(val atUs: Long) : MediaPickRequest
+
+    /** The clips of a countdown (L-40), landing at the end of the main track. */
+    data object Countdown : MediaPickRequest
 }
 
 /** Which control gets focus; a new [serial] moves it there again. */
@@ -645,6 +678,12 @@ enum class FocusTarget {
     /** The Stickers tool of the main bar, and the sticker landed or replaced by the sheet (P4-12a). */
     STICKERS_TOOL,
     MOMENTS_TOOL,
+    REACT_TOOL,
+    TALK_TOOL,
+    CHAT_TOOL,
+    COUNTDOWN_TOOL,
+    WORDS_TOOL,
+    LAYOUT_TOOL,
     SPOT_TOOL,
     SELECTED_STICKER,
 
@@ -700,6 +739,9 @@ enum class Explanation {
     CLIP_EDGE,
     CLIP_FIT_SAME,
     CLIP_FIT_KEYED,
+
+    /** Layout on an overlay that moves with keyframes (L-36): a fixed place would undo them. */
+    REACT_KEYED,
     CROP_FRAME_FAILED,
 
     /** Mask Position tab (P4-03b): no shape picked yet, the smallest and biggest size, a Move arrow with the center at the box's edge. */
@@ -796,6 +838,21 @@ enum class Explanation {
 
     /** A meme moment landed without the parts the stacking rules refuse, or without its held frame (L-31). */
     MOMENT_PARTLY,
+
+    /** Replay on a photo or a held frame, and before anything has played (L-37). */
+    REPLAY_NO_VIDEO,
+    REPLAY_TOO_EARLY,
+
+    /** The sound a mouth should say is silence, or can't be read (L-38). */
+    TALK_QUIET,
+
+    /** A chat story in a video too short to read it in, and in one too short for it at all (L-39). */
+    CHAT_HURRIED,
+    CHAT_NO_ROOM,
+
+    /** A countdown takes 3 to 5 clips (L-40). */
+    COUNTDOWN_TOO_FEW,
+    COUNTDOWN_TOO_MANY,
 
     /** Pick a spot (L-30): a photo or a freeze frame has nothing to follow, the square is on something plain, and what was followed went out of sight. */
     SPOT_STILL,
@@ -899,6 +956,15 @@ sealed interface ToastMessage {
 
     /** Spoken only, after meme moment [momentId] landed at [atUs] (L-31). */
     data class MomentAdded(val momentId: String, val atUs: Long) : ToastMessage
+
+    /** Spoken only: a chat story of [count] messages landed at [atUs] (L-39). */
+    data class ChatAdded(val count: Int, val atUs: Long) : ToastMessage
+
+    /** Spoken only: [count] clips have their numbers (L-40). */
+    data class CountdownAdded(val count: Int) : ToastMessage
+
+    /** Spoken only: [count] tapped words landed from [atUs] on (L-41). */
+    data class WordsAdded(val count: Int, val atUs: Long) : ToastMessage
 
     /** Spoken only (L-30): the square moved to a face Memix found, and a sticker or caption follows its spot now. */
     data object SpotOnFace : ToastMessage
@@ -1384,6 +1450,47 @@ sealed interface VideoEditorIntent {
 
     /** The Overlay tool: pauses and opens the picker for one video or photo (spec P4-01b → Entry and exit). */
     data object AddOverlayTool : VideoEditorIntent
+
+    /** React on the main bar, and a tile or the switch of its Layout panel (L-36). */
+    data object ReactTool : VideoEditorIntent
+    data class ReactLayoutPicked(val layout: ReactLayout, val isWhole: Boolean) : VideoEditorIntent
+
+    /** Make it talk (L-38): the main bar's tool, then its panel: a mouth, what it says (a recording, a meme sound, a sound of the timeline). */
+    data object TalkTool : VideoEditorIntent
+
+    /** The Chat tool (L-39), and Create → Chat story once its new draft is on screen. */
+    data object ChatTool : VideoEditorIntent
+    data object CloseChatSheet : VideoEditorIntent
+
+    /** The words of message [id] as they are now; more than one line is that many messages (Enter, or a pasted chat). */
+    data class ChatTyped(val id: Long, val lines: List<String>) : VideoEditorIntent
+    data object ChatMessageAdded : VideoEditorIntent
+    data class ChatSideSwapped(val id: Long) : VideoEditorIntent
+    data class ChatPopsChanged(val on: Boolean) : VideoEditorIntent
+    data object MakeChat : VideoEditorIntent
+
+    /** The Countdown tool (L-40). */
+    data object CountdownTool : VideoEditorIntent
+    data object CloseCountdownSheet : VideoEditorIntent
+
+    /** Add countdown: the words as they are in the fields, [names] in play order. */
+    data class MakeCountdown(val title: String, val names: List<String>) : VideoEditorIntent
+
+    /** Tap the words (L-41): the tool, and what the sheet's text was when it closed, was cleared of tapped words, or started. */
+    data object WordsTool : VideoEditorIntent
+    data class CloseWordsSheet(val text: String) : VideoEditorIntent
+    data class RemoveTappedWords(val text: String) : VideoEditorIntent
+    data class StartWordTap(val text: String) : VideoEditorIntent
+
+    /** The bar: the pad went down, back a little, Done, and Close. */
+    data object WordTap : VideoEditorIntent
+    data object WordTapBack : VideoEditorIntent
+    data object FinishWordTap : VideoEditorIntent
+    data object CancelWordTap : VideoEditorIntent
+    data class TalkMouthPicked(val mouthId: String) : VideoEditorIntent
+    data object TalkRecord : VideoEditorIntent
+    data object TalkSounds : VideoEditorIntent
+    data class TalkSoundPicked(val soundId: String) : VideoEditorIntent
 
     /** A tap on overlay [itemId] on the preview: selects it; on the selected overlay, plays or pauses. */
     data class OverlayTapped(val itemId: String) : VideoEditorIntent

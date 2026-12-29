@@ -540,16 +540,6 @@
     <string name="anim_name_bounce">Pantul</string>
     <string name="anim_name_float">Melayang</string>
     <string name="anim_name_blink">Kedip</string>
-    <string name="look_name_classic">Klasik</string>
-    <string name="look_name_shout">Teriak</string>
-    <string name="look_name_caption_bar">Bilah teks</string>
-    <string name="look_name_highlight">Sorot</string>
-    <string name="look_name_neon">Neon</string>
-    <string name="look_name_typed_note">Catatan ketik</string>
-    <string name="look_name_drama">Drama</string>
-    <string name="look_name_cartoon">Kartun</string>
-    <string name="look_name_movie_title">Judul film</string>
-    <string name="look_name_alert">Peringatan</string>
     <string name="anim_too_short">Teks ini terlalu pendek untuk animasi lagi. Perpanjang dulu.</string>
     <string name="anim_nothing_to_clear">Teks ini tanpa animasi.</string>
     <string name="a11y_look_applied">Tampilan diterapkan</string>
@@ -674,7 +664,7 @@
     <string name="tool_moments">Momen</string>
     <string name="tool_moments_click">Tambah lelucon utuh di playhead</string>
     <string name="moments_title">Momen meme</string>
-    <string name="moments_hint">Sekali ketuk menambah efek, suara, dan stiker. Urungkan menghapus semuanya.</string>
+    <string name="moments_hint">Sekali ketuk menambah lelucon utuh. Putar ulang menampilkan 2 detik terakhir lagi, pelan-pelan. Urungkan menghapus semuanya.</string>
     <string name="moment_boom">Duar</string>
     <string name="moment_wait_what">Hah, apa?</string>
     <string name="moment_so_sad">Sedih banget</string>
@@ -703,4 +693,92 @@
     <string name="explain_spot_lost">Objeknya hilang dari gambar, jadi berhenti mengikuti di situ.</string>
     <string name="fx_name_zoom_pulse">Zoom maju mundur</string>
     <string name="fx_desc_zoom_pulse">Zoom maju mundur berulang-ulang dengan cepat.</string>
+
+    <!-- L-36: react and remake -->
+    <string name="tool_react">Reaksi</string>
+    <string name="tool_react_click">tambah reaksi atau versimu sendiri di samping video</string>
+    <string name="tool_layout">Tata letak</string>
+    <string name="tool_layout_click">pilih posisi ini di samping video</string>
+    <string name="react_top">Di atas</string>
+    <string name="react_bottom">Di bawah</string>
+    <string name="react_left">Kiri</string>
+    <string name="react_right">Kanan</string>
+    <string name="react_corner">Pojok</string>
+    <string name="react_circle">Lingkaran</string>
+    <string name="react_whole">Tampilkan gambar utuh</string>
+    <string name="react_hint">Pilih posisi, atau geser ke mana saja di video.</string>
+    <string name="edit_add_reaction">Tambah reaksi</string>
+    <string name="edit_react_layout">Ubah tata letak</string>
+    <string name="explain_react_keyed">Hapus keyframe lapisan ini dulu untuk memakai tata letak.</string>
+
+    <!-- L-37: replay -->
+    <string name="moment_replay">Putar ulang</string>
+    <string name="explain_replay_no_video">Putar ulang butuh video. Pindahkan playhead ke video dulu.</string>
+    <string name="explain_replay_too_early">Pindahkan playhead ke tepat setelah momennya, lalu ketuk Putar ulang.</string>
+
+    <string name="tool_talk">Bicara</string>
+    <string name="tool_talk_click">pasang mulut yang mengucapkan suara</string>
+    <string name="tool_talk_click_mouth">pilih yang diucapkan mulut ini</string>
+    <string name="edit_talk">Buat bicara</string>
+    <string name="talk_says">Ucapannya</string>
+    <string name="talk_mouths">Mulut</string>
+    <string name="talk_hint">Geser mulutnya ke tempat yang kamu mau. Mulut membuka dan menutup mengikuti suara.</string>
+    <string name="mouth_smile">Senyum</string>
+    <string name="mouth_lips">Bibir</string>
+    <string name="mouth_teeth">Gigi</string>
+    <string name="mouth_fangs">Taring</string>
+    <string name="mouth_muzzle">Moncong</string>
+    <string name="mouth_beak">Paruh</string>
+    <string name="explain_talk_quiet">Suara itu terlalu pelan untuk menggerakkan mulut. Coba yang lain.</string>
+
+    <!-- L-39: chat story -->
+    <string name="tool_chat">Obrolan</string>
+    <string name="tool_chat_click">ketik obrolan yang muncul satu per satu</string>
+    <string name="edit_chat">Cerita chat</string>
+    <string name="chat_title">Cerita chat</string>
+    <string name="chat_hint">Satu kolom untuk satu pesan. Enter untuk pesan berikutnya, atau tempel seluruh obrolan.</string>
+    <string name="chat_theirs">Kata mereka</string>
+    <string name="chat_mine">Kata kamu</string>
+    <string name="chat_add">Tambah pesan</string>
+    <string name="chat_swap">Pindahkan pesan %1$d ke sisi lain</string>
+    <string name="chat_pops">Suara plop di setiap pesan</string>
+    <string name="chat_make">Tambahkan chat</string>
+    <string name="chat_update">Perbarui chat</string>
+    <string name="a11y_chat_message">Pesan %1$d, %2$s</string>
+    <string name="a11y_chat_added">Chat berisi %1$d pesan ditambahkan di %2$s</string>
+    <string name="explain_chat_hurried">Videonya pendek, jadi pesannya lewat dengan cepat.</string>
+    <string name="explain_chat_no_room">Videonya terlalu pendek untuk chat ini. Tambahkan klip yang lebih panjang atau kurangi pesannya.</string>
+
+    <!-- L-40: countdown -->
+    <string name="tool_countdown">Hitung mundur</string>
+    <string name="tool_countdown_click">beri nomor klipmu sampai nomor 1</string>
+    <string name="edit_countdown">Hitung mundur</string>
+    <string name="countdown_title">Hitung mundur</string>
+    <string name="countdown_hint">Klip pertama dapat nomor terbesar, yang terakhir nomor 1. Nama boleh dikosongkan.</string>
+    <string name="countdown_name_title">Judul</string>
+    <string name="countdown_top">Top %1$d</string>
+    <string name="countdown_name">Apa nomor %1$d?</string>
+    <string name="countdown_make">Tambahkan hitung mundur</string>
+    <string name="countdown_update">Perbarui hitung mundur</string>
+    <string name="a11y_countdown_added">Hitung mundur dari %1$d ditambahkan</string>
+    <string name="explain_countdown_too_few">Hitung mundur butuh 3 sampai 5 klip. Tambahkan klip dulu.</string>
+    <string name="explain_countdown_too_many">Hitung mundur hanya untuk 3 sampai 5 klip. Hapus beberapa dulu.</string>
+
+    <!-- L-41: tap the words -->
+    <string name="tool_words">Kata</string>
+    <string name="tool_words_click">ketuk kata mengikuti suara</string>
+    <string name="edit_words">Ketuk kata</string>
+    <string name="words_title">Ketuk kata</string>
+    <string name="words_hint">Tempel apa yang diucapkan. Lalu putar video dan ketuk sekali untuk setiap kata.</string>
+    <string name="words_example">Hei, kamu lagi apa?</string>
+    <string name="words_count">%1$d dari %2$d kata</string>
+    <string name="words_too_many">Hanya %1$d kata pertama yang dipakai.</string>
+    <string name="words_start">Mulai ketuk</string>
+    <string name="words_remove">Hapus kata yang diketuk</string>
+    <string name="words_now">Kata %1$d dari %2$d</string>
+    <string name="words_play">Ketuk untuk memutar</string>
+    <string name="words_cancel">Berhenti tanpa menambahkan kata</string>
+    <string name="words_back">Mundur sedikit</string>
+    <string name="words_done">Selesai, tambahkan kata yang sudah diketuk</string>
+    <string name="a11y_words_added">%1$d kata ditambahkan mulai %2$s</string>
 </resources>

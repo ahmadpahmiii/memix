@@ -85,11 +85,14 @@ class ProjectEditSession internal constructor(
     /**
      * Folds [edit] into the step that made [expected] (the project the caller got from its last [commit] or [amendLastStep]), so a run of small edits stays one undo step.
      * Returns false and changes nothing when the project is no longer [expected] (something else was edited, undone or redone since): the caller then starts a new step
-     * with [commit]. Logs nothing; the caller logs the run once, when it ends.
+     * with [commit]. An edit the effect rules refuse changes nothing either. Logs nothing; the caller logs the run once, when it ends.
      */
     fun amendLastStep(expected: Project, edit: (Project) -> Project): Boolean {
         if (mutableState.value.project !== expected) return false
-        return changeHistory { history -> history.amend(edit(history.current)) }
+        return changeHistory { history ->
+            val edited = edit(history.current)
+            if (effectRefusal(history.current, edited) == null) history.amend(edited) else history
+        }
     }
 
     /** Logs `tool_use` once for a run of [amendLastStep] edits that has ended: [count] is the edits in it, [value] its kind (spec P4-14 → Analytics). */

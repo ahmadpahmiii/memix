@@ -38,6 +38,8 @@ const manifest = {
   videos: videos.map((x) => ({ ...common(x), clips: x.clips.map((c) => ({ file: file(c.file), ms: c.ms })), words: words(x, [1080, 1920]), sounds: x.sounds.map(([id, atMs]) => ({ id, atMs })), effects: x.effects.map(([id, atMs]) => ({ id, atMs })) })),
   // The pictures offered when a picture is swapped: every portrait.
   cast: Object.keys(portraits).map(file),
+  // Behind a chat story without a video (L-39).
+  chat: file('chat'),
 }
 
 mkdirSync(out, { recursive: true })

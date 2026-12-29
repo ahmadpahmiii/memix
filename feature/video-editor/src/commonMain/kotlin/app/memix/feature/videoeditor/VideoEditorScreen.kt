@@ -154,9 +154,13 @@ import app.memix.feature.videoeditor.keyframes.easingNameOf
 import app.memix.feature.videoeditor.looks.LookPanel
 import app.memix.feature.videoeditor.masks.MaskPanel
 import app.memix.feature.videoeditor.masks.MaskStage
+import app.memix.feature.videoeditor.chat.ChatSheet
+import app.memix.feature.videoeditor.countdown.CountdownSheet
+import app.memix.feature.videoeditor.words.WordsSheet
 import app.memix.feature.videoeditor.moments.MomentsSheet
 import app.memix.feature.videoeditor.moments.momentNameOf
 import app.memix.core.model.project.EffectCatalog
+import app.memix.core.model.project.MouthCatalog
 import app.memix.feature.videoeditor.timeline.ItemLabel
 import app.memix.feature.videoeditor.spot.SpotPanel
 import app.memix.feature.videoeditor.spot.SpotStage
@@ -236,6 +240,9 @@ import memix.feature.video_editor.generated.resources.a11y_audio_effects_reset
 import memix.feature.video_editor.generated.resources.a11y_beat_added_at
 import memix.feature.video_editor.generated.resources.a11y_beats_added
 import memix.feature.video_editor.generated.resources.a11y_crop_applied
+import memix.feature.video_editor.generated.resources.a11y_chat_added
+import memix.feature.video_editor.generated.resources.a11y_countdown_added
+import memix.feature.video_editor.generated.resources.a11y_words_added
 import memix.feature.video_editor.generated.resources.a11y_cutout_video_ready
 import memix.feature.video_editor.generated.resources.a11y_effect_added
 import memix.feature.video_editor.generated.resources.a11y_freeze_added
@@ -301,12 +308,18 @@ import memix.feature.video_editor.generated.resources.edit_move
 import memix.feature.video_editor.generated.resources.edit_move_text
 import memix.feature.video_editor.generated.resources.edit_mute_original
 import memix.feature.video_editor.generated.resources.edit_overlay_order
+import memix.feature.video_editor.generated.resources.edit_add_reaction
+import memix.feature.video_editor.generated.resources.edit_react_layout
 import memix.feature.video_editor.generated.resources.edit_position_sticker
 import memix.feature.video_editor.generated.resources.edit_quick_caption
 import memix.feature.video_editor.generated.resources.edit_remove_bg_video
 import memix.feature.video_editor.generated.resources.edit_remove_cutout
 import memix.feature.video_editor.generated.resources.edit_replace
 import memix.feature.video_editor.generated.resources.edit_replace_sticker
+import memix.feature.video_editor.generated.resources.edit_chat
+import memix.feature.video_editor.generated.resources.edit_countdown
+import memix.feature.video_editor.generated.resources.edit_words
+import memix.feature.video_editor.generated.resources.edit_talk
 import memix.feature.video_editor.generated.resources.edit_reset_position
 import memix.feature.video_editor.generated.resources.edit_reverse
 import memix.feature.video_editor.generated.resources.edit_sound_zoom
@@ -362,6 +375,7 @@ import memix.feature.video_editor.generated.resources.explain_export_no_shape
 import memix.feature.video_editor.generated.resources.explain_export_no_space
 import memix.feature.video_editor.generated.resources.explain_export_shape
 import memix.feature.video_editor.generated.resources.explain_fit_keyed
+import memix.feature.video_editor.generated.resources.explain_react_keyed
 import memix.feature.video_editor.generated.resources.explain_freeze_failed
 import memix.feature.video_editor.generated.resources.explain_freeze_outside
 import memix.feature.video_editor.generated.resources.explain_keyframe_max
@@ -378,6 +392,14 @@ import memix.feature.video_editor.generated.resources.explain_mask_max
 import memix.feature.video_editor.generated.resources.explain_mask_min
 import memix.feature.video_editor.generated.resources.explain_mask_none
 import memix.feature.video_editor.generated.resources.explain_moment_partly
+import memix.feature.video_editor.generated.resources.explain_replay_no_video
+import memix.feature.video_editor.generated.resources.explain_replay_too_early
+import memix.feature.video_editor.generated.resources.explain_chat_hurried
+import memix.feature.video_editor.generated.resources.explain_chat_no_room
+import memix.feature.video_editor.generated.resources.explain_countdown_too_few
+import memix.feature.video_editor.generated.resources.explain_countdown_too_many
+import memix.feature.video_editor.generated.resources.explain_talk_quiet
+import memix.feature.video_editor.generated.resources.moment_replay
 import memix.feature.video_editor.generated.resources.a11y_spot_followed
 import memix.feature.video_editor.generated.resources.explain_spot_lost
 import memix.feature.video_editor.generated.resources.explain_spot_plain
@@ -488,7 +510,7 @@ fun VideoEditorScreen(
         onBackCompleted = { onIntent(VideoEditorIntent.Back) },
     )
     // The sounds sheet, the import sheet and the Volume panel take back and Escape themselves while they're open.
-    val ownsEscape = !state.unsavedSheetOpen && !state.sounds.isOpen && state.effectsSheet == null && state.momentsSheet == null && state.looksSheet == null && !state.isImporting && state.exportSheet == null && state.stickerSheet == null
+    val ownsEscape = !state.unsavedSheetOpen && !state.sounds.isOpen && state.effectsSheet == null && state.momentsSheet == null && state.chatSheet == null && state.countdownSheet == null && state.wordsSheet == null && state.looksSheet == null && !state.isImporting && state.exportSheet == null && state.stickerSheet == null
     LifecycleEventEffect(Lifecycle.Event.ON_START) { onIntent(VideoEditorIntent.AppStarted) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { onIntent(VideoEditorIntent.AppStopped) }
     // Back from Settings (or the dialog) the permission may have changed; the panel answers without starting a take.
@@ -508,7 +530,7 @@ fun VideoEditorScreen(
     val effectTiles = rememberEffectTiles(imageTools)
     val transitionTiles = rememberTransitionTiles(imageTools)
     val panelOpen = state.volumePanel != null || state.audioEffects != null || state.voiceover != null || state.textPanel != null || state.canvasPanel != null || state.overlayPanel != null || state.clipPosition != null || state.greenScreen != null || state.cutOutPanel != null || state.maskPanel != null || state.lookPanel != null || state.effectPanel != null || state.spotPanel != null || state.transitionPanel != null || state.speedPanel != null || state.animatePanel != null || state.keyframeBar?.easingOpen == true
-    val sheetOpen = state.sounds.isOpen || state.stickerSheet != null || state.effectsSheet != null || state.momentsSheet != null || state.looksSheet != null || state.unsavedSheetOpen || state.exportSheet != null || importSheetShown(state.mediaImport)
+    val sheetOpen = state.sounds.isOpen || state.stickerSheet != null || state.effectsSheet != null || state.momentsSheet != null || state.chatSheet != null || state.countdownSheet != null || state.wordsSheet != null || state.looksSheet != null || state.unsavedSheetOpen || state.exportSheet != null || importSheetShown(state.mediaImport)
     ReturnFocus(state.returnFocus, focusTargets)
     // Typing (spec P1-10 → Typing): the field's words live here, so only the field and the stand-in redraw per key.
     val entry = state.textEntry
@@ -564,11 +586,11 @@ fun VideoEditorScreen(
                 },
                 tools = {
                     Column(Modifier.coveredByModal(panelOpen)) {
-                        // Not while a mode has the bar: reorder, keyframes, beats.
-                        if (state.reorder == null && state.keyframeBar == null && !state.beatBarOpen) {
+                        // Not while a mode has the bar: reorder, keyframes, beats, words.
+                        if (state.reorder == null && state.keyframeBar == null && !state.beatBarOpen && state.wordTap == null) {
                             state.quickFill?.let { QuickFillRow(it, backgroundThumbnails, { intent -> onIntent(VideoEditorIntent.Quick(intent)) }) }
                         }
-                        ToolBarRegion(state.clipTools, state.toolGroup, state.reorder, state.keyframeBar, state.beatBarOpen, state.preview, state.timeline.isEmpty, hasVideoClip(state), selectedIsMissing(state), selectedIsReversed(state), selectedIsFill(state), selectedIsAnimated(state), selectedIsCutOut(state), selectedTakesSpot(state), focusTargets, onIntent)
+                        ToolBarRegion(state.clipTools, state.toolGroup, state.reorder, state.keyframeBar, state.beatBarOpen, state.wordTap, state.preview, state.timeline.isEmpty, hasVideoClip(state), selectedIsMissing(state), selectedIsReversed(state), selectedIsFill(state), selectedIsAnimated(state), selectedIsCutOut(state), selectedTakesSpot(state), selectedIsMouth(state), focusTargets, onIntent)
                     }
                 },
                 panel = {
@@ -589,7 +611,7 @@ fun VideoEditorScreen(
                     TransitionPanel(state.transitionPanel, transitionTiles, onIntent, Modifier.fillMaxSize())
                     SpeedPanel(state.speedPanel, onIntent, Modifier.fillMaxSize())
                     AnimatePanel(state.animatePanel, onIntent, Modifier.fillMaxSize())
-                    OverlayPanels(state.overlayPanel, { timeUs -> selectedOverlayTransform(state, timeUs) }, panelPlayhead, onIntent, Modifier.fillMaxSize())
+                    OverlayPanels(state.overlayPanel, state.timeline, imageSource, { timeUs -> selectedOverlayTransform(state, timeUs) }, panelPlayhead, onIntent, Modifier.fillMaxSize())
                     ClipPositionPanel(state.clipPosition, { timeUs -> selectedClipTransform(state, timeUs) }, panelPlayhead, onIntent, Modifier.fillMaxSize())
                     CanvasPanel(state.canvasPanel, state.canvas, backgroundThumbnails, onIntent, Modifier.fillMaxSize())
                 },
@@ -604,6 +626,9 @@ fun VideoEditorScreen(
         MemeSoundsSheet(state.sounds, !state.timeline.isEmpty, soundPicker, onIntent)
         EffectsSheet(state.effectsSheet, effectTiles, onIntent)
         MomentsSheet(state.momentsSheet, imageSource, onIntent)
+        ChatSheet(state.chatSheet, onIntent)
+        CountdownSheet(state.countdownSheet, onIntent)
+        WordsSheet(state.wordsSheet, onIntent)
         StickerSheet(state.stickerSheet, { onIntent(VideoEditorIntent.StickerSheet(it)) }, imageSource)
         LooksSheet(state.looksSheet, captions, onIntent)
         state.mediaImport?.let { EditorImportSheet(it, state.importWording, onIntent, onFreeUpSpace) }
@@ -716,6 +741,9 @@ private fun selectedIsCutOut(state: VideoEditorUiState): Boolean = state.selecte
 /** Whether the selected effect can happen at a picked spot (L-30). */
 private fun selectedTakesSpot(state: VideoEditorUiState): Boolean =
     (state.selectedItemId?.let { state.timeline.item(it)?.label } as? ItemLabel.Effect)?.let { EffectCatalog.takesSpot(it.effectId) } == true
+
+/** The selected sticker is a mouth: it can say a sound (L-38). */
+private fun selectedIsMouth(state: VideoEditorUiState): Boolean = state.stickers.firstOrNull { it.itemId == state.selectedItemId }?.let { MouthCatalog.idOf(it.media) } != null
 
 /** The selected clip plays backward: the Reverse tool is on (P4-10). */
 private fun selectedIsReversed(state: VideoEditorUiState): Boolean = state.selectedItemId?.let { state.timeline.item(it)?.reversed } == true
@@ -1366,7 +1394,7 @@ private fun ToastTimer(toast: EditorToast, onTimedOut: (id: Long) -> Unit) {
     LaunchedEffect(toast.id) {
         val baseMillis = when (toast.message) {
             is ToastMessage.Undone, is ToastMessage.Redone, is ToastMessage.Edited, ToastMessage.FreezeAdded, ToastMessage.ReverseReady, is ToastMessage.ReverseProgress, ToastMessage.CutOutReady, is ToastMessage.CutOutProgress, is ToastMessage.ReorderPosition, is ToastMessage.SoundAdded, is ToastMessage.SoundZoomAdded, ToastMessage.QuickCaptionAdded, is ToastMessage.BeatAdded, is ToastMessage.BeatsAdded,
-            is ToastMessage.MediaAdded, ToastMessage.OverlayAdded, ToastMessage.EffectAdded, is ToastMessage.MomentAdded, ToastMessage.SpotOnFace, ToastMessage.SpotFollowed, ToastMessage.LookApplied, is ToastMessage.OverlayOpacity, is ToastMessage.OverlayLayer, ToastMessage.NothingToReset, ToastMessage.CropApplied, ToastMessage.AudioEffectsReset, is ToastMessage.VoiceoverAdded, is ToastMessage.TextAdded, is ToastMessage.StickerAdded, is ToastMessage.TextTransformed, is ToastMessage.TextPositioned, is ToastMessage.MaskStepped, is ToastMessage.KeyframeAdded, is ToastMessage.KeyframePicked, ToastMessage.GreenScreenPicked, ToastMessage.KeyframeRemoved, is ToastMessage.EasingChanged,
+            is ToastMessage.MediaAdded, ToastMessage.OverlayAdded, ToastMessage.EffectAdded, is ToastMessage.MomentAdded, is ToastMessage.ChatAdded, is ToastMessage.CountdownAdded, is ToastMessage.WordsAdded, ToastMessage.SpotOnFace, ToastMessage.SpotFollowed, ToastMessage.LookApplied, is ToastMessage.OverlayOpacity, is ToastMessage.OverlayLayer, ToastMessage.NothingToReset, ToastMessage.CropApplied, ToastMessage.AudioEffectsReset, is ToastMessage.VoiceoverAdded, is ToastMessage.TextAdded, is ToastMessage.StickerAdded, is ToastMessage.TextTransformed, is ToastMessage.TextPositioned, is ToastMessage.MaskStepped, is ToastMessage.KeyframeAdded, is ToastMessage.KeyframePicked, ToastMessage.GreenScreenPicked, ToastMessage.KeyframeRemoved, is ToastMessage.EasingChanged,
             -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.RatioStepped, ToastMessage.ExportStopped, ToastMessage.BackgroundImageSet, ToastMessage.BackgroundImageRemoved -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.TransitionSettled -> TRANSITION_TOAST_MILLIS
@@ -1422,6 +1450,9 @@ private fun toastText(message: ToastMessage): String = when (message) {
     ToastMessage.OverlayAdded -> stringResource(Res.string.a11y_overlay_added)
     ToastMessage.EffectAdded -> stringResource(Res.string.a11y_effect_added)
     is ToastMessage.MomentAdded -> stringResource(Res.string.a11y_sound_added, momentNameOf(message.momentId)?.let { stringResource(it) }.orEmpty(), spokenTime(message.atUs))
+    is ToastMessage.ChatAdded -> stringResource(Res.string.a11y_chat_added, message.count, spokenTime(message.atUs))
+    is ToastMessage.CountdownAdded -> stringResource(Res.string.a11y_countdown_added, message.count)
+    is ToastMessage.WordsAdded -> stringResource(Res.string.a11y_words_added, message.count, spokenTime(message.atUs))
     ToastMessage.SpotOnFace -> stringResource(Res.string.spot_face_found)
     ToastMessage.SpotFollowed -> stringResource(Res.string.a11y_spot_followed)
     ToastMessage.LookApplied -> stringResource(Res.string.a11y_look_applied)
@@ -1501,6 +1532,11 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.ADD_SOUND -> Res.string.edit_add_sound
         VideoEdit.ADD_SOUND_ZOOM -> Res.string.edit_sound_zoom
         VideoEdit.MOMENT -> Res.string.edit_moment
+        VideoEdit.REPLAY -> Res.string.moment_replay
+        VideoEdit.TALK -> Res.string.edit_talk
+        VideoEdit.CHAT -> Res.string.edit_chat
+        VideoEdit.COUNTDOWN -> Res.string.edit_countdown
+        VideoEdit.WORDS -> Res.string.edit_words
         VideoEdit.EFFECT_SPOT -> Res.string.tool_spot
         VideoEdit.FOLLOW -> Res.string.tool_follow
         VideoEdit.QUICK_CAPTION -> Res.string.edit_quick_caption
@@ -1526,6 +1562,8 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.TRANSFORM_OVERLAY, VideoEdit.POSITION_OVERLAY -> UiRes.string.edit_transform_layer
         VideoEdit.OVERLAY_OPACITY -> UiRes.string.edit_layer_opacity
         VideoEdit.OVERLAY_ORDER -> Res.string.edit_overlay_order
+        VideoEdit.ADD_REACTION -> Res.string.edit_add_reaction
+        VideoEdit.REACT_LAYOUT -> Res.string.edit_react_layout
         VideoEdit.ADD_STICKER -> Res.string.edit_add_sticker
         VideoEdit.REPLACE_STICKER -> Res.string.edit_replace_sticker
         VideoEdit.POSITION_STICKER -> Res.string.edit_position_sticker
@@ -1633,10 +1671,18 @@ private fun explanationResource(explanation: Explanation): StringResource =
         Explanation.CLIP_EDGE -> Res.string.explain_clip_edge
         Explanation.CLIP_FIT_SAME -> Res.string.explain_clip_fit_same
         Explanation.CLIP_FIT_KEYED -> Res.string.explain_fit_keyed
+        Explanation.REACT_KEYED -> Res.string.explain_react_keyed
         Explanation.CROP_FRAME_FAILED -> Res.string.explain_crop_frame_failed
         Explanation.EFFECT_MAX -> Res.string.explain_effect_max
         Explanation.ZOOM_SKIPPED -> Res.string.explain_zoom_skipped
         Explanation.MOMENT_PARTLY -> Res.string.explain_moment_partly
+        Explanation.REPLAY_NO_VIDEO -> Res.string.explain_replay_no_video
+        Explanation.REPLAY_TOO_EARLY -> Res.string.explain_replay_too_early
+        Explanation.TALK_QUIET -> Res.string.explain_talk_quiet
+        Explanation.CHAT_HURRIED -> Res.string.explain_chat_hurried
+        Explanation.CHAT_NO_ROOM -> Res.string.explain_chat_no_room
+        Explanation.COUNTDOWN_TOO_FEW -> Res.string.explain_countdown_too_few
+        Explanation.COUNTDOWN_TOO_MANY -> Res.string.explain_countdown_too_many
         Explanation.SPOT_STILL -> Res.string.explain_spot_still
         Explanation.SPOT_PLAIN -> Res.string.explain_spot_plain
         Explanation.SPOT_LOST -> Res.string.explain_spot_lost

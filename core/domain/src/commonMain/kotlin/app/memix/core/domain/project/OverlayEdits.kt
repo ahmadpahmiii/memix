@@ -43,15 +43,15 @@ fun overlayLandingSpan(atUs: Long, wantedUs: Long, videoLengthUs: Long): Pair<Lo
 
 /**
  * Adds [media] as overlay [itemId] at the playhead [atUs] (spec P4-01b → Landing): a video for its whole length, a photo for
- * [OverlayCatalog.PHOTO_LANDING_US] (see [overlayLandingSpan]), at [OverlayCatalog.LANDING_SCALE], upright, opaque, in the first free
+ * [photoUs] (see [overlayLandingSpan]), at [OverlayCatalog.LANDING_SCALE], upright, opaque, in the first free
  * slot ([OverlayCatalog.LANDING_SLOTS]). It lands in front of every layer holding an overlapping clip: on the first later layer free
  * for its whole span, else on a new layer [newTrackId] after the last. A video whose length wasn't measured, and audio, add nothing.
  * Its sound is at 100% like any clip's, played by the engine (P4-01b).
  */
-fun Project.addOverlay(media: MediaRef, atUs: Long, itemId: String, newTrackId: String): Project {
+fun Project.addOverlay(media: MediaRef, atUs: Long, itemId: String, newTrackId: String, photoUs: Long = OverlayCatalog.PHOTO_LANDING_US): Project {
     val wantedUs = when (media.kind) {
         MediaKind.VIDEO -> media.durationUs ?: return this
-        MediaKind.IMAGE -> OverlayCatalog.PHOTO_LANDING_US
+        MediaKind.IMAGE -> photoUs
         MediaKind.AUDIO -> return this
     }
     if (video == null || wantedUs <= 0) return this

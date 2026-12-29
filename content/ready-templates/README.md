@@ -11,6 +11,8 @@ The 29 photo and 8 video meme templates that ship inside the app. They work with
 
 **Build:** `NODE_PATH=$(npm root -g) node content/ready-templates/build.mjs` (needs Playwright with Chromium). Commit the output with the source.
 
+`chat` in `scenes.mjs` is not a template: it is the backdrop of a chat story without a video (L-39), named in the manifest under `chat`.
+
 ## License
 
 - Every picture is an original drawing made for Memix on 27 Dec 2026: `license_type` own, no outside source, no credit needed.

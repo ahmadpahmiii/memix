@@ -311,12 +311,13 @@ private fun TimelineItem.trimmedFromStart(deltaUs: Long): TimelineItem = when (t
 
 // The start of a sticker moved by [deltaUs] of timeline time: its loop phase moves with it, so the picture at any timeline time stays the same (P4-12a). A still has no phase.
 private fun StickerItem.phaseShiftedBy(deltaUs: Long): StickerItem {
+    if (mouth != null) return copy(trimInUs = trimInUs + deltaUs)
     val loopUs = source.animation?.loopDurationUs?.takeIf { it > 0 } ?: return copy(trimInUs = 0L)
     return copy(trimInUs = ((trimInUs + deltaUs) % loopUs + loopUs) % loopUs)
 }
 
 // A duplicate is a new sticker: its own frame 0 at its own start (P4-12a).
-private fun TimelineItem.withPhaseAtZero(): TimelineItem = if (this is StickerItem && trimInUs != 0L) copy(trimInUs = 0L) else this
+private fun TimelineItem.withPhaseAtZero(): TimelineItem = if (this is StickerItem && trimInUs != 0L && mouth == null) copy(trimInUs = 0L) else this
 
 // A video clip cut (or extended) to [lengthUs] of timeline time, keeping its start. A curve decides how much of the picture that is (an extension holds the speed of
 // the end it grows from) and is laid over the new picture so every kept place keeps its speed.

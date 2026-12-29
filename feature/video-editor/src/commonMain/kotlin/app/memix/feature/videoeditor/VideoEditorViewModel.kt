@@ -193,6 +193,12 @@ class VideoEditorViewModel(
     private val reverse = ReverseControl(host)
     private val freeze = FreezeControl(host, readFreezePicture)
     private val moments = MomentControl(host, sounds.prepareMoment, stickerUseCases.catalogFile, readFreezePicture, soundTools)
+    private val talk = TalkControl(host, projectId, stickerUseCases, sounds.readWaveform, stickers, spots, soundTools, voiceoverControl)
+    private val chat = ChatControl(host, sounds) { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
+    private val wordTap = WordTapControl(host) { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
+    private val countdown = CountdownControl(host, { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }, startThumbnails, decodeDispatcher) {
+        requestPick(MediaPickRequest.Countdown)
+    }
     private val clipFrame = ClipFrameControl(host, readClipFrame, decodeDispatcher)
     private val captionBlocks = CaptionBlockMeasure { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
     private val canvasPanel = CanvasPanelControl(host, captionBlocks)
@@ -422,6 +428,31 @@ class VideoEditorViewModel(
             is VideoEditorIntent.ClipGestureMoved -> clipFrame.gestureMoved(intent.itemId, intent.transform)
             is VideoEditorIntent.ClipGestureEnded -> clipFrame.endGesture(intent.itemId, intent.transform)
             VideoEditorIntent.AddOverlayTool -> requestPick(MediaPickRequest.Overlay(currentPositionUs()))
+            VideoEditorIntent.ReactTool -> requestPick(MediaPickRequest.Reaction(currentPositionUs()))
+            is VideoEditorIntent.ReactLayoutPicked -> overlays.layout(intent.layout, intent.isWhole)
+            VideoEditorIntent.TalkTool -> talk.start()
+            VideoEditorIntent.ChatTool -> chat.open()
+            VideoEditorIntent.CloseChatSheet -> chat.close()
+            is VideoEditorIntent.ChatTyped -> chat.typed(intent.id, intent.lines)
+            VideoEditorIntent.ChatMessageAdded -> chat.addMessage()
+            is VideoEditorIntent.ChatSideSwapped -> chat.swapSide(intent.id)
+            is VideoEditorIntent.ChatPopsChanged -> chat.setPops(intent.on)
+            VideoEditorIntent.MakeChat -> chat.make()
+            VideoEditorIntent.CountdownTool -> countdown.start()
+            VideoEditorIntent.CloseCountdownSheet -> countdown.close()
+            is VideoEditorIntent.MakeCountdown -> countdown.make(intent.title, intent.names)
+            VideoEditorIntent.WordsTool -> wordTap.open()
+            is VideoEditorIntent.CloseWordsSheet -> wordTap.closeSheet(intent.text)
+            is VideoEditorIntent.RemoveTappedWords -> wordTap.removeTapped(intent.text)
+            is VideoEditorIntent.StartWordTap -> wordTap.start(intent.text)
+            VideoEditorIntent.WordTap -> wordTap.tap()
+            VideoEditorIntent.WordTapBack -> wordTap.back()
+            VideoEditorIntent.FinishWordTap -> wordTap.finish()
+            VideoEditorIntent.CancelWordTap -> wordTap.cancel()
+            is VideoEditorIntent.TalkMouthPicked -> talk.pickMouth(intent.mouthId)
+            VideoEditorIntent.TalkRecord -> talk.record()
+            VideoEditorIntent.TalkSounds -> talk.openSounds()
+            is VideoEditorIntent.TalkSoundPicked -> talk.pickSound(intent.soundId)
             is VideoEditorIntent.OverlayTapped -> tapOverlay(intent.itemId)
             is VideoEditorIntent.OverlayGestureStarted -> overlays.startGesture(intent.itemId)
             is VideoEditorIntent.OverlayGestureEnded -> overlays.endGesture(intent.itemId, intent.transform)
@@ -523,7 +554,11 @@ class VideoEditorViewModel(
             is VideoEditorIntent.MaskGestureMoved -> masks.gestureMoved(intent.mask)
             is VideoEditorIntent.MaskGestureEnded -> masks.gestureEnded(intent.mask)
             // One Position, Opacity and Done for overlays and stickers: the selection says whose.
-            is VideoEditorIntent.OpenOverlayPanel -> if (stickers.selectedSticker() != null) stickers.openPanel(intent.panel) else overlays.openPanel(intent.panel)
+            is VideoEditorIntent.OpenOverlayPanel -> when {
+                intent.panel == OverlayPanel.TALK -> talk.openPanel()
+                stickers.selectedSticker() != null -> stickers.openPanel(intent.panel)
+                else -> overlays.openPanel(intent.panel)
+            }
             VideoEditorIntent.CloseOverlayPanel -> if (stickers.selectedSticker() != null) stickers.closePanel() else overlays.closePanel()
             is VideoEditorIntent.OverlayOpacityChanged -> if (stickers.selectedSticker() != null) stickers.opacityChanged(intent.opacity) else overlays.opacityChanged(intent.opacity)
             VideoEditorIntent.OverlayOpacityReleased -> if (stickers.selectedSticker() != null) stickers.opacityReleased() else overlays.opacityReleased()
@@ -612,7 +647,7 @@ class VideoEditorViewModel(
                 volumePanel = it.volumePanel?.takeIf { panel -> timeline.item(panel.itemId) != null },
                 overlays = overlayUis,
                 stickers = project.stickerUis(),
-                overlayPanel = it.overlayPanel?.takeIf { panel -> timeline.item(panel.itemId) != null },
+                overlayPanel = talk.syncedWith(overlays.syncedWith(it.overlayPanel?.takeIf { panel -> timeline.item(panel.itemId) != null }, project), project),
                 mainClips = project.mainClipUis(),
                 // Both close with their clip (an undo of its add, a delete); the Position panel follows its keyframes.
                 clipCrop = it.clipCrop?.takeIf { crop -> project.pictureClip(crop.itemId) != null },
@@ -794,6 +829,8 @@ class VideoEditorViewModel(
             state.value.animatePanel != null -> textAnimation.closeAnimate()
             state.value.effectsSheet != null -> effects.closeSheet()
             state.value.momentsSheet != null -> moments.close()
+            state.value.chatSheet != null -> chat.close()
+            state.value.countdownSheet != null -> countdown.close()
             state.value.effectPanel != null -> effects.closePanel()
             state.value.spotPanel != null -> spots.cancel()
             state.value.overlayPanel != null -> if (stickers.selectedSticker() != null) stickers.closePanel() else overlays.closePanel()
@@ -803,6 +840,7 @@ class VideoEditorViewModel(
             state.value.voiceover != null -> voiceoverControl.close()
             state.value.canvasPanel != null -> canvasPanel.close()
             state.value.reorder != null -> updateState { it.copy(reorder = null) }
+            state.value.wordTap != null -> wordTap.cancel()
             state.value.beatBarOpen -> beats.close()
             state.value.keyframeBar != null -> keyframes.close()
             state.value.toolGroup != null -> closeToolGroup()
@@ -959,7 +997,7 @@ class VideoEditorViewModel(
     private fun requestPick(request: MediaPickRequest) {
         if (state.value.isImporting || editSession == null) return
         preview?.pause()
-        if (request is MediaPickRequest.Overlay) overlayLanded = false
+        overlayLanded = false
         updateState { it.copy(isImporting = true, mediaPicker = request, importWording = importWordingOf(request)) }
     }
 
@@ -992,10 +1030,13 @@ class VideoEditorViewModel(
         viewModelScope.launch {
             if (afterSheet) delay(MemixMotion.durationSheet.milliseconds)
             when (landing) {
-                is MediaLanding.Added -> showAddedMedia(landing.clipIds)
+                is MediaLanding.Added -> {
+                    showAddedMedia(landing.clipIds)
+                    if (landing.forCountdown) countdown.open()
+                }
                 is MediaLanding.Replaced -> showReplacedClip(landing)
                 MediaLanding.Background -> showToast(ToastMessage.BackgroundImageSet, spokenOnly = true)
-                is MediaLanding.Overlay -> showOverlayLanding(landing.itemId)
+                is MediaLanding.Overlay -> showOverlayLanding(landing.itemId, landing.isReaction)
             }
         }
     }
@@ -1009,13 +1050,13 @@ class VideoEditorViewModel(
         showToast(ToastMessage.MediaAdded(clipIds.size), spokenOnly = true)
     }
 
-    // The overlay is selected, bonks on its lane, and the bar switches to its tools (spec P4-01b → What lands → Feedback).
-    private fun showOverlayLanding(itemId: String) {
+    // The overlay is selected, bonks on its lane, and the bar switches to its tools (spec P4-01b → What lands → Feedback); a reaction's Layout panel opens over them (L-36).
+    private fun showOverlayLanding(itemId: String, isReaction: Boolean) {
         if (state.value.timeline.item(itemId) == null) return
         val landed = newLanding(persistentSetOf(itemId))
         updateState { it.withSelection(itemId, currentProject()).copy(landed = landed) }
         showToast(ToastMessage.OverlayAdded, spokenOnly = true)
-        returnFocusTo(FocusTarget.POSITION_TOOL)
+        if (isReaction) overlays.openPanel(OverlayPanel.LAYOUT) else returnFocusTo(FocusTarget.POSITION_TOOL)
     }
 
     // The clip stays selected and the playhead stays put.
@@ -1042,6 +1083,8 @@ class VideoEditorViewModel(
         val opener = when (request) {
             // After a landing the bar switched to the overlay's tools (showOverlayLanding sends focus to Position).
             is MediaPickRequest.Overlay -> FocusTarget.OVERLAY_TOOL.takeUnless { overlayLanded }
+            is MediaPickRequest.Reaction -> FocusTarget.REACT_TOOL.takeUnless { overlayLanded }
+            MediaPickRequest.Countdown -> FocusTarget.COUNTDOWN_TOOL
             // The Canvas panel is still open under the pick: nothing to move focus back to until the shared helper lands (P2-12 known limit).
             MediaPickRequest.Background -> null
             is MediaPickRequest.Replace -> FocusTarget.REPLACE_TOOL

@@ -12,7 +12,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * One sticker's picture for the engine: a still, or an animation whose frame is chosen by the caller from the item's timeline time (see [frameAt]). Opened once when the
+ * One sticker's picture for the engine: a still, or an animation whose frame is chosen by the caller from the item's timeline time (see [indexAt]). Opened once when the
  * overlay is built, closed when it is released. Not thread-safe: the GL thread draws with it.
  */
 class StickerPicture private constructor(
@@ -24,9 +24,6 @@ class StickerPicture private constructor(
     private val animated: AnimatedFrames?,
     private val still: Bitmap?,
 ) {
-    /** The picture to draw at timeline time [timeUs] for a sticker that starts at [startUs] with loop phase [trimInUs]; null when it can't be decoded. Reused by the next call. */
-    fun frameAt(timeUs: Long, startUs: Long, trimInUs: Long): Bitmap? = animated?.frame(indexAt(timeUs, startUs, trimInUs)) ?: still
-
     /** Frame [index] by number (an animation), or the still; reused by the next call. Null when it can't be decoded. */
     fun frame(index: Int): Bitmap? = animated?.frame(index) ?: still
 

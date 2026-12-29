@@ -294,4 +294,15 @@
     <string name="a11y_quick_words">शब्द बदलें: %1$s</string>
     <string name="a11y_quick_picture">तस्वीर %1$d बदलें, कुल %2$d</string>
     <string name="a11y_quick_cast">कैरेक्टर %1$d, कुल %2$d</string>
+    <!-- The ready-made text looks (P4-11): the Looks sheet and the thumbnail (L-42) -->
+    <string name="look_name_classic">क्लासिक</string>
+    <string name="look_name_shout">चिल्लाहट</string>
+    <string name="look_name_caption_bar">कैप्शन बार</string>
+    <string name="look_name_highlight">हाइलाइट</string>
+    <string name="look_name_neon">नियॉन</string>
+    <string name="look_name_typed_note">टाइप नोट</string>
+    <string name="look_name_drama">ड्रामा</string>
+    <string name="look_name_cartoon">कार्टून</string>
+    <string name="look_name_movie_title">फ़िल्म टाइटल</string>
+    <string name="look_name_alert">अलर्ट</string>
 </resources>

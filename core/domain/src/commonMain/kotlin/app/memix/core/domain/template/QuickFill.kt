@@ -140,9 +140,9 @@ class FittedWords(val text: String, val transform: Transform)
 
 /**
  * The size and line breaks that show [typed] as big as the slot's box allows, tried over every number of lines up to [MAX_LINES]; words the user
- * broke into lines keep them. Without a box the words keep their size, or shrink until they stay inside the canvas.
+ * broke into lines keep them. They never get bigger than [biggest] times a caption. Without a box the words keep their size, or shrink until they stay inside the canvas.
  */
-fun fitWords(slot: QuickSlot.Words, typed: String, style: CaptionStyle, now: Transform, canvas: PixelSize, measure: CaptionBlockMeasure): FittedWords {
+fun fitWords(slot: QuickSlot.Words, typed: String, style: CaptionStyle, now: Transform, canvas: PixelSize, measure: CaptionBlockMeasure, biggest: Float = BIGGEST): FittedWords {
     val text = if (slot.mixedCase) mixedCase(typed) else typed
     fun scaleOf(lines: String, width: Float, height: Float): Float {
         val block = measure.measure(lines, style, canvas.widthPx, canvas.heightPx, CaptionLook.Text)
@@ -157,7 +157,7 @@ fun fitWords(slot: QuickSlot.Words, typed: String, style: CaptionStyle, now: Tra
     val words = text.split(WHITESPACE).filter { it.isNotEmpty() }
     val tries = if ('\n' in text.trim()) listOf(text.trim()) else (1..min(words.size, MAX_LINES)).map { inLines(words, it) }.distinct()
     val (best, scale) = tries.map { it to scaleOf(it, box.width * canvas.widthPx, box.height * canvas.heightPx) }.maxBy { it.second }
-    return FittedWords(best, now.copy(scale = scale.coerceIn(SMALLEST, BIGGEST)))
+    return FittedWords(best, now.copy(scale = scale.coerceIn(SMALLEST, biggest)))
 }
 
 /** [words] over at most [lines] lines, the longest line as short as it can be. */

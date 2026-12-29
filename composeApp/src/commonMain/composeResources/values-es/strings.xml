@@ -13,5 +13,6 @@
     <string name="create_photo_body">Elige una foto de tu galería</string>
     <string name="create_photo_body_shared">Pon texto y stickers en tu foto</string>
     <string name="create_template">Empieza con una plantilla</string>
+    <string name="create_chat">Contar una historia en chat</string>
     <string name="create_blank">Empieza con un lienzo en blanco</string>
 </resources>

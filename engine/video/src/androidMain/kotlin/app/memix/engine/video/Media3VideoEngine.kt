@@ -68,7 +68,7 @@ internal class Media3VideoEngine(
     override fun createPreview(project: Project): PreviewSession =
         Media3PreviewSession(context, sourceResolver, captionRenderer, decoderBudget, logger, ioDispatcher, lutTables, reversedClips, project, measureSoundOnsets)
 
-    override fun openThumbnails(): ThumbnailReader = MediaThumbnailReader(context.filesDir, ioDispatcher, logger)
+    override fun openThumbnails(): ThumbnailReader = MediaThumbnailReader(context, ioDispatcher, logger)
 
     override suspend fun waveform(source: MediaRef): Outcome<AudioPeaks> = peaksReader.read(source)
 

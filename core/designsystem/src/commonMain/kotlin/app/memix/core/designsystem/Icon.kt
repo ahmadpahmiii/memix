@@ -35,6 +35,7 @@ import memix.core.designsystem.generated.resources.ic_sticker
 import memix.core.designsystem.generated.resources.ic_crop
 import memix.core.designsystem.generated.resources.ic_draw
 import memix.core.designsystem.generated.resources.ic_compare
+import memix.core.designsystem.generated.resources.ic_countdown
 import memix.core.designsystem.generated.resources.ic_create
 import memix.core.designsystem.generated.resources.ic_delete
 import memix.core.designsystem.generated.resources.ic_detach_audio
@@ -77,6 +78,8 @@ import memix.core.designsystem.generated.resources.ic_play
 import memix.core.designsystem.generated.resources.ic_plus
 import memix.core.designsystem.generated.resources.ic_position
 import memix.core.designsystem.generated.resources.ic_ratio_custom
+import memix.core.designsystem.generated.resources.ic_react
+import memix.core.designsystem.generated.resources.ic_talk
 import memix.core.designsystem.generated.resources.ic_redo
 import memix.core.designsystem.generated.resources.ic_reorder
 import memix.core.designsystem.generated.resources.ic_replace
@@ -95,6 +98,7 @@ import memix.core.designsystem.generated.resources.ic_text
 import memix.core.designsystem.generated.resources.ic_undo
 import memix.core.designsystem.generated.resources.ic_video
 import memix.core.designsystem.generated.resources.ic_volume
+import memix.core.designsystem.generated.resources.ic_words
 import memix.core.designsystem.generated.resources.ic_volume_off
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -106,6 +110,10 @@ object MemixIcons {
     val Looks = Res.drawable.ic_looks
     val Effects = Res.drawable.ic_effects
     val Moments = Res.drawable.ic_moments
+    val React = Res.drawable.ic_react
+    val Talk = Res.drawable.ic_talk
+    val Countdown = Res.drawable.ic_countdown
+    val Words = Res.drawable.ic_words
     val Spot = Res.drawable.ic_spot
     val Transition = Res.drawable.ic_transition
     val Speed = Res.drawable.ic_speed

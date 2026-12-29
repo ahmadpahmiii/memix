@@ -62,9 +62,13 @@ internal class EditorSoundTools(private val sounds: EditorSounds, private val ho
         return true
     }
 
+    // Another tool asked for the sound (L-38): it hears the new clip's id, or null when the sheet closed without one.
+    private var onDone: ((clipId: String?) -> Unit)? = null
+
     /** The editor stays paused while sounds play in the sheet. */
-    fun openSheet(opener: FocusTarget) {
+    fun openSheet(opener: FocusTarget, onDone: ((clipId: String?) -> Unit)? = null) {
         sheetOpener = opener
+        this.onDone = onDone
         // Paused first, so the playhead read is where the picture stopped.
         host.preview?.pause()
         playheadAtOpenUs = host.currentPositionUs()
@@ -79,6 +83,10 @@ internal class EditorSoundTools(private val sounds: EditorSounds, private val ho
     /** Close, scrim, drag, back or Escape: nothing is added, and focus goes back to the opener. */
     fun dismissSheet() {
         closeSheet()
+        onDone?.let { asked ->
+            onDone = null
+            return asked(null)
+        }
         host.returnFocusTo(sheetOpener)
     }
 
@@ -150,13 +158,21 @@ internal class EditorSoundTools(private val sounds: EditorSounds, private val ho
         closeSheet()
         host.preview?.pause()
         val result = commitSound(file, clipId, hitUs)
-        if (result == SoundLanding.NONE) return
+        if (result == SoundLanding.NONE) {
+            onDone?.invoke(null)
+            onDone = null
+            return
+        }
         sounds.logEvents.added(picked.eventSoundId, picked.tab, ProjectType.VIDEO)
         // A My sound has its own tab and never joins Recently used (spec P3-07).
         if (!picked.isMine) host.scope.launch { sounds.recordRecent(picked.soundId) }
         // Selected with its tools ready; it bonks and the phone ticks (spec P1-06 → Meme sounds → Landing).
         val landed = host.newLanding(persistentSetOf(clipId), isSound = true)
         host.updateUiState { it.withSelection(clipId, host.currentProject()).copy(landed = landed) }
+        onDone?.let { asked ->
+            onDone = null
+            return asked(clipId)
+        }
         val item = host.uiState.timeline.item(clipId)
         val startUs = item?.startUs ?: playheadAtOpenUs
         val name = picked.title.takeIf { it.byLanguage.values.any(String::isNotBlank) }

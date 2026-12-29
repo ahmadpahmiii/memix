@@ -67,4 +67,25 @@
     <string name="quality_tip_instagram">No Instagram, abra Configurações, depois Qualidade de mídia, e ative “Carregar na qualidade mais alta”. Você só faz isso uma vez.</string>
     <string name="quality_tip_tiktok">Na tela de postar do TikTok, abra Mais opções e ative “Permitir uploads em alta qualidade”.</string>
     <string name="quality_tip_open">Abrir %1$s</string>
+    <!-- L-42: a thumbnail for the finished video. "Edit cover" is the button in TikTok and Instagram; check its name in each app. -->
+    <string name="export_thumbnail">Criar uma capa</string>
+    <string name="thumbnail_title">Capa</string>
+    <string name="thumbnail_a11y">Sua capa</string>
+    <string name="thumbnail_profile">No seu perfil</string>
+    <string name="thumbnail_moment">Momento do vídeo</string>
+    <string name="thumbnail_own_photo">Usar sua própria foto</string>
+    <string name="thumbnail_words">Título da capa</string>
+    <string name="thumbnail_words_hint">Adicione um título, como “Espera…”</string>
+    <string name="thumbnail_place">Lugar do título</string>
+    <string name="thumbnail_top">Em cima</string>
+    <string name="thumbnail_middle">No meio</string>
+    <string name="thumbnail_bottom">Embaixo</string>
+    <string name="thumbnail_more">Mais ferramentas</string>
+    <string name="thumbnail_save">Salvar capa</string>
+    <string name="thumbnail_tip">Ao postar o vídeo, toque em Editar capa e escolha esta imagem na sua galeria.</string>
+    <string name="thumbnail_change">Mudar</string>
+    <string name="thumbnail_back">Voltar ao vídeo</string>
+    <string name="thumbnail_fail">Não foi possível salvar a capa. Tente de novo.</string>
+    <string name="thumbnail_fail_photo">Não foi possível usar esta foto. Tente outra.</string>
+    <string name="thumbnail_fail_access">O Memix não conseguiu salvar no Fotos. Permita o acesso em Ajustes e salve de novo.</string>
 </resources>

@@ -540,16 +540,6 @@
     <string name="anim_name_bounce">उछाल</string>
     <string name="anim_name_float">तैरना</string>
     <string name="anim_name_blink">झपकना</string>
-    <string name="look_name_classic">क्लासिक</string>
-    <string name="look_name_shout">चिल्लाहट</string>
-    <string name="look_name_caption_bar">कैप्शन बार</string>
-    <string name="look_name_highlight">हाइलाइट</string>
-    <string name="look_name_neon">नियॉन</string>
-    <string name="look_name_typed_note">टाइप नोट</string>
-    <string name="look_name_drama">ड्रामा</string>
-    <string name="look_name_cartoon">कार्टून</string>
-    <string name="look_name_movie_title">फ़िल्म टाइटल</string>
-    <string name="look_name_alert">अलर्ट</string>
     <string name="anim_too_short">इस टेक्स्ट में और एनिमेशन के लिए जगह नहीं है। पहले इसे लंबा करें।</string>
     <string name="anim_nothing_to_clear">इस टेक्स्ट में एनिमेशन नहीं है।</string>
     <string name="a11y_look_applied">लुक लगाया गया</string>
@@ -674,7 +664,7 @@
     <string name="tool_moments">मोमेंट</string>
     <string name="tool_moments_click">प्लेहेड पर पूरा मज़ाक जोड़ें</string>
     <string name="moments_title">मीम मोमेंट</string>
-    <string name="moments_hint">एक टैप से इफ़ेक्ट, साउंड और स्टिकर जुड़ जाते हैं। पूर्ववत करें दबाने पर सब हट जाता है।</string>
+    <string name="moments_hint">एक टैप से पूरा मज़ाक जुड़ जाता है। रीप्ले आखिरी 2 सेकंड धीरे-धीरे फिर दिखाता है। पूर्ववत करें दबाने पर सब हट जाता है।</string>
     <string name="moment_boom">धमाका</string>
     <string name="moment_wait_what">रुको, क्या?</string>
     <string name="moment_so_sad">बहुत दुखद</string>
@@ -703,4 +693,92 @@
     <string name="explain_spot_lost">वह तस्वीर से बाहर चला गया, इसलिए साथ चलना वहीं रुक जाता है।</string>
     <string name="fx_name_zoom_pulse">ज़ूम अंदर-बाहर</string>
     <string name="fx_desc_zoom_pulse">बार-बार तेज़ी से अंदर और बाहर ज़ूम करता है।</string>
+
+    <!-- L-36: react and remake -->
+    <string name="tool_react">रिएक्ट</string>
+    <string name="tool_react_click">वीडियो के साथ अपना रिएक्शन या अपना वर्शन जोड़ें</string>
+    <string name="tool_layout">लेआउट</string>
+    <string name="tool_layout_click">चुनें कि यह वीडियो के साथ कहाँ रहे</string>
+    <string name="react_top">ऊपर</string>
+    <string name="react_bottom">नीचे</string>
+    <string name="react_left">बाएँ</string>
+    <string name="react_right">दाएँ</string>
+    <string name="react_corner">कोने में</string>
+    <string name="react_circle">गोल</string>
+    <string name="react_whole">पूरी तस्वीर दिखाएँ</string>
+    <string name="react_hint">जगह चुनें, या इसे वीडियो पर कहीं भी खींचें।</string>
+    <string name="edit_add_reaction">रिएक्शन जोड़ें</string>
+    <string name="edit_react_layout">लेआउट बदलें</string>
+    <string name="explain_react_keyed">लेआउट के लिए पहले इस लेयर के कीफ़्रेम हटाएं।</string>
+
+    <!-- L-37: replay -->
+    <string name="moment_replay">रीप्ले</string>
+    <string name="explain_replay_no_video">रीप्ले के लिए वीडियो चाहिए। पहले प्लेहेड को किसी वीडियो पर ले जाएं।</string>
+    <string name="explain_replay_too_early">प्लेहेड को उस पल के ठीक बाद ले जाएं, फिर रीप्ले पर टैप करें।</string>
+
+    <string name="tool_talk">बुलवाएँ</string>
+    <string name="tool_talk_click">आवाज़ बोलने वाला मुंह लगाएँ</string>
+    <string name="tool_talk_click_mouth">यह मुंह क्या बोले, चुनें</string>
+    <string name="edit_talk">बुलवाएँ</string>
+    <string name="talk_says">यह बोलेगा</string>
+    <string name="talk_mouths">मुंह</string>
+    <string name="talk_hint">मुंह को खींचकर जहाँ चाहें वहाँ रखें। यह आवाज़ के साथ खुलता और बंद होता है।</string>
+    <string name="mouth_smile">मुस्कान</string>
+    <string name="mouth_lips">होंठ</string>
+    <string name="mouth_teeth">दाँत</string>
+    <string name="mouth_fangs">नुकीले दाँत</string>
+    <string name="mouth_muzzle">थूथन</string>
+    <string name="mouth_beak">चोंच</string>
+    <string name="explain_talk_quiet">यह आवाज़ इतनी धीमी है कि मुंह नहीं हिलेगा। कोई और आज़माएँ।</string>
+
+    <!-- L-39: chat story -->
+    <string name="tool_chat">चैट</string>
+    <string name="tool_chat_click">ऐसी चैट लिखें जो एक-एक मैसेज करके दिखे</string>
+    <string name="edit_chat">चैट कहानी</string>
+    <string name="chat_title">चैट कहानी</string>
+    <string name="chat_hint">एक फ़ील्ड में एक मैसेज। अगले के लिए Enter दबाएँ, या पूरी चैट पेस्ट करें।</string>
+    <string name="chat_theirs">वे कहते हैं</string>
+    <string name="chat_mine">आप कहते हैं</string>
+    <string name="chat_add">मैसेज जोड़ें</string>
+    <string name="chat_swap">मैसेज %1$d को दूसरी तरफ़ ले जाएँ</string>
+    <string name="chat_pops">हर मैसेज के साथ पॉप की आवाज़</string>
+    <string name="chat_make">चैट जोड़ें</string>
+    <string name="chat_update">चैट बदलें</string>
+    <string name="a11y_chat_message">मैसेज %1$d, %2$s</string>
+    <string name="a11y_chat_added">%1$d मैसेज वाली चैट %2$s पर जोड़ी गई</string>
+    <string name="explain_chat_hurried">वीडियो छोटा है, इसलिए मैसेज जल्दी-जल्दी निकलते हैं।</string>
+    <string name="explain_chat_no_room">इस चैट के लिए वीडियो बहुत छोटा है। लंबी क्लिप जोड़ें या मैसेज कम करें।</string>
+
+    <!-- L-40: countdown -->
+    <string name="tool_countdown">काउंटडाउन</string>
+    <string name="tool_countdown_click">अपनी क्लिप को 1 तक नंबर दें</string>
+    <string name="edit_countdown">काउंटडाउन</string>
+    <string name="countdown_title">काउंटडाउन</string>
+    <string name="countdown_hint">पहली क्लिप को सबसे बड़ा नंबर मिलता है और आख़िरी नंबर 1 होती है। नाम देना ज़रूरी नहीं।</string>
+    <string name="countdown_name_title">शीर्षक</string>
+    <string name="countdown_top">टॉप %1$d</string>
+    <string name="countdown_name">नंबर %1$d क्या है?</string>
+    <string name="countdown_make">काउंटडाउन जोड़ें</string>
+    <string name="countdown_update">काउंटडाउन बदलें</string>
+    <string name="a11y_countdown_added">%1$d से काउंटडाउन जोड़ा गया</string>
+    <string name="explain_countdown_too_few">काउंटडाउन के लिए 3 से 5 क्लिप चाहिए। पहले और जोड़ें।</string>
+    <string name="explain_countdown_too_many">काउंटडाउन में 3 से 5 क्लिप ही आती हैं। पहले कुछ हटाएँ।</string>
+
+    <!-- L-41: tap the words -->
+    <string name="tool_words">शब्द</string>
+    <string name="tool_words_click">आवाज़ के साथ शब्दों पर टैप करें</string>
+    <string name="edit_words">शब्दों पर टैप करें</string>
+    <string name="words_title">शब्दों पर टैप करें</string>
+    <string name="words_hint">जो बोला गया है उसे पेस्ट करें। फिर वीडियो चलाएँ और हर शब्द पर एक बार टैप करें।</string>
+    <string name="words_example">अरे, तुम क्या कर रहे हो?</string>
+    <string name="words_count">%2$d में से %1$d शब्द</string>
+    <string name="words_too_many">सिर्फ़ पहले %1$d शब्द इस्तेमाल होंगे।</string>
+    <string name="words_start">टैप करना शुरू करें</string>
+    <string name="words_remove">टैप किए हुए शब्द हटाएँ</string>
+    <string name="words_now">%2$d में से शब्द %1$d</string>
+    <string name="words_play">चलाने के लिए टैप करें</string>
+    <string name="words_cancel">शब्द जोड़े बिना रोकें</string>
+    <string name="words_back">थोड़ा पीछे जाएँ</string>
+    <string name="words_done">हो गया, अब तक के शब्द जोड़ें</string>
+    <string name="a11y_words_added">%2$s से %1$d शब्द जोड़े गए</string>
 </resources>

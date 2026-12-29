@@ -182,9 +182,11 @@ data class StickerItem(
     /**
      * The loop phase at the item's first frame (P4-12a): the picture shown at timeline time t is the animation's frame at (t - [startUs]) + this, modulo the loop. Trimming
      * the start grows it by the cut-off part and a split's right piece continues from the left one, so a frame never changes its place on the timeline. 0 for a still
-     * sticker and for a sticker as placed.
+     * sticker and for a sticker as placed. With a [mouth] it is how far into the sound the item starts, and it doesn't loop.
      */
     val trimInUs: Long = 0L,
+    /** The sound this mouth says (L-38): its picture follows the loudness instead of the loop. Null for every other sticker. */
+    val mouth: MouthTrack? = null,
 ) : TimelineItem {
     /** Whether the picture moves: the file has more than one frame. */
     val isAnimated: Boolean get() = source.animation != null

@@ -8,6 +8,10 @@ These are the 10 CC0 meme sounds the owner approved on 8 Oct 2026 (`docs/content
 | `manifest.json` | One entry per sound: `id`, `file`, `title` (en/id/es/pt/hi), `durationMs`, `author`, license fields, `licenseProof`, both SHA-256s, `edits`, measured loudness |
 | `licenses/<slug>.md` | Text snapshot of each Freesound page (URL, title, author, license line as shown, file details, description, UTC read time, HTML hash). The owner chose this over a web.archive.org capture. |
 
+## Our own pop (L-39)
+
+`pop.m4a` is an 11th sound, made by `pop.py` for the messages of a chat story: `license_type` own. It is in the app only. `inCatalog: false` in the manifest makes the seed, upload and waveform scripts skip it.
+
 ## Pictures (L-12)
 
 Each sound's picture in the app (`feature/sounds/src/commonMain/composeResources/drawable/sound_<slug, with _ for ->.xml`) is an original vector drawing made for Memix on 26 Dec 2026: `license_type` own, no outside source, no credit needed.

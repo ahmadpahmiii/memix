@@ -4,6 +4,7 @@ import app.memix.core.domain.media.ImportMediaUseCase
 import app.memix.core.domain.project.MediaPlace
 import app.memix.core.domain.project.ReplaceFit
 import app.memix.core.domain.project.addOverlay
+import app.memix.core.domain.project.addReaction
 import app.memix.core.domain.project.insertMedia
 import app.memix.core.domain.project.mainClip
 import app.memix.core.domain.project.replaceClipMedia
@@ -29,6 +30,9 @@ import kotlinx.coroutines.CoroutineScope
  *   takes nothing.
  * - **Background:** the first picture becomes the canvas background, one "Background" step.
  * - **Overlay:** the pick becomes an overlay at the playhead of the tool's tap, one "Add overlay" step.
+ * - **Reaction:** the pick answers the main clip at that playhead, each in its half of the canvas, one "Add reaction" step (L-36).
+ *
+ * - **Countdown:** the pick goes at the end of the main track as an "Add media" step, and the Countdown sheet opens (L-40).
  *
  * What landed is shown once the import sheet is done ([Editor.showLanding]); when the pick is over, whatever the
  * outcome, [Editor.onPickEnded] runs. Lives in the editor's [scope]; main thread only.
@@ -55,7 +59,7 @@ internal class EditorMediaImport(
         /** The pick that [request] started is over, whatever happened. */
         fun onPickEnded(request: MediaPickRequest)
 
-        /** A pick for an overlay put one in the project. */
+        /** A pick for an overlay or a reaction put one in the project. */
         fun overlayLanded()
     }
 
@@ -85,9 +89,11 @@ internal class EditorMediaImport(
             val project = editor.openedProject()
             return when (request) {
                 is MediaPickRequest.Add -> addMedia(request.place, added)
+                MediaPickRequest.Countdown -> addMedia(MediaPlace.End, added, forCountdown = true)
                 is MediaPickRequest.Replace -> replaceClip(project, request.itemId, added.first())
                 MediaPickRequest.Background -> setBackground(added.first())
                 is MediaPickRequest.Overlay -> addOverlay(request.atUs, added.first())
+                is MediaPickRequest.Reaction -> addReaction(request.atUs, added.first())
             }
         }
 
@@ -102,10 +108,10 @@ internal class EditorMediaImport(
         }
     }
 
-    private fun addMedia(place: MediaPlace, added: List<MediaRef>): LandingResult {
+    private fun addMedia(place: MediaPlace, added: List<MediaRef>, forCountdown: Boolean = false): LandingResult {
         val clipIds = added.map { Uuid.random().toString() }
         if (!editor.commit(VideoEdit.ADD_MEDIA) { it.insertMedia(added, clipIds, place) }) return LandingResult.Declined
-        landed = MediaLanding.Added(clipIds)
+        landed = MediaLanding.Added(clipIds, forCountdown)
         return LandingResult.Landed
     }
 
@@ -136,6 +142,15 @@ internal class EditorMediaImport(
         return LandingResult.Landed
     }
 
+    private fun addReaction(atUs: Long, media: MediaRef): LandingResult {
+        val clipId = Uuid.random().toString()
+        val kind = if (media.kind == MediaKind.VIDEO) "video" else "photo"
+        if (!editor.commit(VideoEdit.ADD_REACTION, value = kind) { it.addReaction(media, atUs, clipId, newId = { Uuid.random().toString() }) }) return LandingResult.Declined
+        landed = MediaLanding.Overlay(clipId, isReaction = true)
+        editor.overlayLanded()
+        return LandingResult.Landed
+    }
+
     // The picker only offers images; a file that isn't one is declined. The Canvas panel is still open under the pick.
     private fun setBackground(media: MediaRef): LandingResult {
         if (media.kind != MediaKind.IMAGE) return LandingResult.Declined
@@ -150,8 +165,8 @@ private const val BACKGROUND_IMAGE_VALUE = "image"
 
 /** What an import put in the project, shown once its sheet is gone. */
 internal sealed interface MediaLanding {
-    /** New main clips [clipIds], in play order. */
-    data class Added(val clipIds: List<String>) : MediaLanding
+    /** New main clips [clipIds], in play order; [forCountdown]: the Countdown sheet is next (L-40). */
+    data class Added(val clipIds: List<String>, val forCountdown: Boolean = false) : MediaLanding
 
     /** Main clip [itemId] has new media; [newSoundMuted]: its sound was detached, so the new one starts at 0%. */
     data class Replaced(val itemId: String, val newSoundMuted: Boolean) : MediaLanding
@@ -159,6 +174,6 @@ internal sealed interface MediaLanding {
     /** The canvas background is a picture now (P2-12). */
     data object Background : MediaLanding
 
-    /** A new overlay [itemId] (P4-01b). */
-    data class Overlay(val itemId: String) : MediaLanding
+    /** A new overlay [itemId] (P4-01b); [isReaction]: it answers the video, so its Layout panel opens (L-36). */
+    data class Overlay(val itemId: String, val isReaction: Boolean = false) : MediaLanding
 }

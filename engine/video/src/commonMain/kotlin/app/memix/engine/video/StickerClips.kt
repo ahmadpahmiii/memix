@@ -16,7 +16,7 @@ internal fun stickerClipsOf(tracks: List<Track>, timelineEndUs: Long): List<Stic
         track.items.filterIsInstance<StickerItem>()
             .filter { it.startUs < timelineEndUs && it.durationUs > 0 }
             .sortedBy { it.startUs }
-            .map { StickerClip(it.id, it.startUs.coerceAtLeast(0), minOf(it.startUs + it.durationUs, timelineEndUs), it.source, it.transform, it.opacity, it.trimInUs, it.keyframes.shiftedForHeadCut((-it.startUs).coerceAtLeast(0))) }
+            .map { StickerClip(it.id, it.startUs.coerceAtLeast(0), minOf(it.startUs + it.durationUs, timelineEndUs), it.source, it.transform, it.opacity, it.trimInUs, it.keyframes.shiftedForHeadCut((-it.startUs).coerceAtLeast(0)), it.mouth) }
     }
 
 /** The stickers of [project] for the preview's live list: an edit of a sticker swaps this list into the overlay without a new composition. */

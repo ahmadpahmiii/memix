@@ -67,4 +67,25 @@
     <string name="quality_tip_instagram">En Instagram, abre Configuración, luego Calidad del contenido multimedia, y activa “Subir con la máxima calidad”. Solo se hace una vez.</string>
     <string name="quality_tip_tiktok">En la pantalla de publicar de TikTok, abre Más opciones y activa “Permitir cargas de alta calidad”.</string>
     <string name="quality_tip_open">Abrir %1$s</string>
+    <!-- L-42: a thumbnail for the finished video. "Edit cover" is the button in TikTok and Instagram; check its name in each app. -->
+    <string name="export_thumbnail">Crear una portada</string>
+    <string name="thumbnail_title">Portada</string>
+    <string name="thumbnail_a11y">Tu portada</string>
+    <string name="thumbnail_profile">En tu perfil</string>
+    <string name="thumbnail_moment">Momento del video</string>
+    <string name="thumbnail_own_photo">Usar tu propia foto</string>
+    <string name="thumbnail_words">Título de la portada</string>
+    <string name="thumbnail_words_hint">Añade un título, como “Espera…”</string>
+    <string name="thumbnail_place">Lugar del título</string>
+    <string name="thumbnail_top">Arriba</string>
+    <string name="thumbnail_middle">Centro</string>
+    <string name="thumbnail_bottom">Abajo</string>
+    <string name="thumbnail_more">Más herramientas</string>
+    <string name="thumbnail_save">Guardar portada</string>
+    <string name="thumbnail_tip">Al publicar el video, toca Editar portada y elige esta imagen de tu galería.</string>
+    <string name="thumbnail_change">Cambiarla</string>
+    <string name="thumbnail_back">Volver a tu video</string>
+    <string name="thumbnail_fail">No se pudo guardar la portada. Inténtalo de nuevo.</string>
+    <string name="thumbnail_fail_photo">No se pudo usar esta foto. Prueba con otra.</string>
+    <string name="thumbnail_fail_access">Memix no pudo guardar en Fotos. Permite el acceso en Ajustes y guarda de nuevo.</string>
 </resources>

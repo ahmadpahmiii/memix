@@ -835,6 +835,8 @@ def cmd_starters(args):
     manifest = json.loads((ROOT / "content/starter-sounds/manifest.json").read_text(encoding="utf-8"))
     rows = []
     for s in manifest["sounds"]:
+        if not s.get("inCatalog", True):
+            continue
         category, tags = seed.CATALOG[s["file"].removesuffix(".m4a")]
         rows.append({"id": s["id"], "source": str(ROOT / "content/starter-sounds" / s["file"]), "title": s["title"],
                      "category_id": category, "regions": ["global"], "tags": tags, "source_url": s["sourceUrl"],

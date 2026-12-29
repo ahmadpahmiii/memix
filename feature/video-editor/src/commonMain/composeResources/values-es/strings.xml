@@ -540,16 +540,6 @@
     <string name="anim_name_bounce">Rebote</string>
     <string name="anim_name_float">Flotar</string>
     <string name="anim_name_blink">Parpadeo</string>
-    <string name="look_name_classic">Clásico</string>
-    <string name="look_name_shout">Grito</string>
-    <string name="look_name_caption_bar">Barra de texto</string>
-    <string name="look_name_highlight">Resaltado</string>
-    <string name="look_name_neon">Neón</string>
-    <string name="look_name_typed_note">Nota escrita</string>
-    <string name="look_name_drama">Drama</string>
-    <string name="look_name_cartoon">Dibujos</string>
-    <string name="look_name_movie_title">Título de cine</string>
-    <string name="look_name_alert">Alerta</string>
     <string name="anim_too_short">Este texto es demasiado corto para más animación. Alárgalo primero.</string>
     <string name="anim_nothing_to_clear">Este texto no tiene animación.</string>
     <string name="a11y_look_applied">Look aplicado</string>
@@ -674,7 +664,7 @@
     <string name="tool_moments">Momentos</string>
     <string name="tool_moments_click">Agregar un chiste completo en el cabezal</string>
     <string name="moments_title">Momentos de meme</string>
-    <string name="moments_hint">Un toque agrega el efecto, el sonido y el sticker. Deshacer lo quita todo.</string>
+    <string name="moments_hint">Un toque agrega un chiste completo. Repetición muestra otra vez los últimos 2 segundos, más lento. Deshacer lo quita todo.</string>
     <string name="moment_boom">Bum</string>
     <string name="moment_wait_what">Espera, ¿qué?</string>
     <string name="moment_so_sad">Qué triste</string>
@@ -703,4 +693,92 @@
     <string name="explain_spot_lost">Salió de la imagen, así que deja de seguirlo ahí.</string>
     <string name="fx_name_zoom_pulse">Acercar y alejar</string>
     <string name="fx_desc_zoom_pulse">Acerca y aleja una y otra vez, rápido.</string>
+
+    <!-- L-36: react and remake -->
+    <string name="tool_react">Reaccionar</string>
+    <string name="tool_react_click">agregar una reacción o tu propia versión junto al video</string>
+    <string name="tool_layout">Diseño</string>
+    <string name="tool_layout_click">elegir dónde va junto al video</string>
+    <string name="react_top">Arriba</string>
+    <string name="react_bottom">Abajo</string>
+    <string name="react_left">Izquierda</string>
+    <string name="react_right">Derecha</string>
+    <string name="react_corner">Esquina</string>
+    <string name="react_circle">Círculo</string>
+    <string name="react_whole">Mostrar imágenes completas</string>
+    <string name="react_hint">Elige un lugar o arrástralo a donde quieras en el video.</string>
+    <string name="edit_add_reaction">Agregar reacción</string>
+    <string name="edit_react_layout">Cambiar diseño</string>
+    <string name="explain_react_keyed">Borra los fotogramas clave de esta capa para usar un diseño.</string>
+
+    <!-- L-37: replay -->
+    <string name="moment_replay">Repetición</string>
+    <string name="explain_replay_no_video">La repetición necesita un video. Mueve el cabezal a uno primero.</string>
+    <string name="explain_replay_too_early">Mueve el cabezal justo después del momento y toca Repetición.</string>
+
+    <string name="tool_talk">Hablar</string>
+    <string name="tool_talk_click">poner una boca que dice un sonido</string>
+    <string name="tool_talk_click_mouth">elegir qué dice esta boca</string>
+    <string name="edit_talk">Hacer que hable</string>
+    <string name="talk_says">Dice</string>
+    <string name="talk_mouths">Boca</string>
+    <string name="talk_hint">Arrastra la boca adonde quieras. Se abre y se cierra con el sonido.</string>
+    <string name="mouth_smile">Sonrisa</string>
+    <string name="mouth_lips">Labios</string>
+    <string name="mouth_teeth">Dientes</string>
+    <string name="mouth_fangs">Colmillos</string>
+    <string name="mouth_muzzle">Hocico</string>
+    <string name="mouth_beak">Pico</string>
+    <string name="explain_talk_quiet">Ese sonido es demasiado bajo para mover la boca. Prueba con otro.</string>
+
+    <!-- L-39: chat story -->
+    <string name="tool_chat">Conversación</string>
+    <string name="tool_chat_click">escribir un chat que aparece mensaje a mensaje</string>
+    <string name="edit_chat">Historia en chat</string>
+    <string name="chat_title">Historia en chat</string>
+    <string name="chat_hint">Cada campo es un mensaje. Pulsa Intro para el siguiente o pega un chat entero.</string>
+    <string name="chat_theirs">Dice la otra persona</string>
+    <string name="chat_mine">Dices tú</string>
+    <string name="chat_add">Añadir un mensaje</string>
+    <string name="chat_swap">Mover el mensaje %1$d al otro lado</string>
+    <string name="chat_pops">Sonido plop en cada mensaje</string>
+    <string name="chat_make">Añadir chat</string>
+    <string name="chat_update">Actualizar chat</string>
+    <string name="a11y_chat_message">Mensaje %1$d, %2$s</string>
+    <string name="a11y_chat_added">Chat con %1$d mensajes añadido en %2$s</string>
+    <string name="explain_chat_hurried">El vídeo es corto, así que los mensajes pasan rápido.</string>
+    <string name="explain_chat_no_room">El vídeo es demasiado corto para este chat. Añade un clip más largo o usa menos mensajes.</string>
+
+    <!-- L-40: countdown -->
+    <string name="tool_countdown">Cuenta atrás</string>
+    <string name="tool_countdown_click">numerar tus clips hasta el 1</string>
+    <string name="edit_countdown">Cuenta atrás</string>
+    <string name="countdown_title">Cuenta atrás</string>
+    <string name="countdown_hint">El primer clip lleva el número más alto y el último es el número 1. Los nombres son opcionales.</string>
+    <string name="countdown_name_title">Título</string>
+    <string name="countdown_top">Top %1$d</string>
+    <string name="countdown_name">¿Qué es el número %1$d?</string>
+    <string name="countdown_make">Añadir cuenta atrás</string>
+    <string name="countdown_update">Actualizar cuenta atrás</string>
+    <string name="a11y_countdown_added">Cuenta atrás desde %1$d añadida</string>
+    <string name="explain_countdown_too_few">Una cuenta atrás necesita de 3 a 5 clips. Añade más primero.</string>
+    <string name="explain_countdown_too_many">Una cuenta atrás admite de 3 a 5 clips. Elimina algunos primero.</string>
+
+    <!-- L-41: tap the words -->
+    <string name="tool_words">Palabras</string>
+    <string name="tool_words_click">tocar las palabras al ritmo de la voz</string>
+    <string name="edit_words">Toca las palabras</string>
+    <string name="words_title">Toca las palabras</string>
+    <string name="words_hint">Pega lo que se dice. Luego reproduce el vídeo y toca una vez por palabra.</string>
+    <string name="words_example">Oye, ¿qué estás haciendo?</string>
+    <string name="words_count">%1$d de %2$d palabras</string>
+    <string name="words_too_many">Solo se usan las primeras %1$d palabras.</string>
+    <string name="words_start">Empezar a tocar</string>
+    <string name="words_remove">Quitar las palabras tocadas</string>
+    <string name="words_now">Palabra %1$d de %2$d</string>
+    <string name="words_play">Toca para reproducir</string>
+    <string name="words_cancel">Parar sin añadir las palabras</string>
+    <string name="words_back">Retroceder un poco</string>
+    <string name="words_done">Listo, añadir las palabras tocadas</string>
+    <string name="a11y_words_added">%1$d palabras añadidas desde %2$s</string>
 </resources>

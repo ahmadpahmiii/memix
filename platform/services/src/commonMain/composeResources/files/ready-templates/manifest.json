@@ -2573,6 +2573,7 @@
   "chick-weak.webp",
   "dog-happy.webp"
  ],
+ "chat": "chat.webp",
  "sizes": {
   "cat-no.webp": {
    "width": 1080,
@@ -2689,6 +2690,10 @@
   "capy-sip.webp": {
    "width": 1080,
    "height": 1080
+  },
+  "chat.webp": {
+   "width": 1080,
+   "height": 1920
   }
  }
 }

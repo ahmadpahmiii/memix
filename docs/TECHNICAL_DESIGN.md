@@ -185,7 +185,7 @@ The Drafts tab: every saved draft, last edited first, with open, rename, duplica
 
 The starter pack and the editor's sound tools. Screens and copy: `docs/ux/specs/P1-06-clip-edits-and-audio.md` → Meme sounds sheet, Meme sounds, Move, Volume panel; `P1-05-timeline.md` → "Add a meme sound" row.
 
-- **Starter pack:** the 10 CC0 sounds and `manifest.json` from `content/starter-sounds/` are copied into `:platform:services` Compose resources (`composeResources/files/starter-sounds/`), so Android and iOS read them the same way (`Res.readBytes`). `content/starter-sounds/` stays the source: a re-encoded sound is copied there and here together, and the manifest's `sha256Output` tells if they differ. The license proofs (`licenses/`) and the README are not bundled. About 443 KB of the APK (453,633 bytes stored; the m4a files aren't compressed again).
+- **Starter pack:** the 10 CC0 sounds, our own pop (L-39, `inCatalog: false`: the catalog scripts skip it) and `manifest.json` from `content/starter-sounds/` are copied into `:platform:services` Compose resources (`composeResources/files/starter-sounds/`), so Android and iOS read them the same way (`Res.readBytes`). `content/starter-sounds/` stays the source: a re-encoded sound is copied there and here together, and the manifest's `sha256Output` tells if they differ. The license proofs (`licenses/`) and the README are not bundled. About 443 KB of the APK (453,633 bytes stored; the m4a files aren't compressed again).
 - **`SoundLibrary`** (`:core:domain`, `BundledSoundLibrary` in `:platform:services`): `starterSounds()` reads the manifest once per run into `CatalogSound`s (permanent catalog id, title in every app language as `LocalizedText`, length, credit = the license's attribution or else its type, "CC0"); `fileOf(sound)` writes the sound to `files/sounds/<catalog id>.m4a` the first time it's needed in a run (`MediaFiles.write`: temporary name, synced, renamed) and returns a `MediaRef` with `CatalogItem(id)` as its origin. That file is shared by every project, sits outside `media/` so the leftover cleanup never touches it, and is left out of backups (`sounds` in both backup rule files): the app writes it again from itself. `PrepareSoundUseCase` checks it with `MediaInspector` and uses the measured length, so trims and the end rule match the file that plays; a sound that doesn't decode is "That sound won't play".
 - **Titles on the timeline:** a project keeps only the catalog id; the editor labels each sound with the pack's title by id, in the app's language (`ItemLabel.SoundTitle`, resolved with `LocalLocale` where it's drawn and spoken). No schema change, and a later catalog fix reaches old drafts.
 - **Sheet previews:** `VideoEngine.openSoundPlayer()` → `SoundPlayer` (Android: one ExoPlayer, media audio focus, stops on noisy and on focus loss instead of resuming). One sound at a time; the editor stays paused. Since P3-05 the sheet is the sound picker (Sound catalog → Sound picker in the video editor), and its player is `SoundPreviewController`'s: opened after the sheet's first frame, closed when the sheet closes.
@@ -679,7 +679,7 @@ Spec `docs/ux/specs/P4-12-stickers-in-video.md` (video part). Checks: `docs/qa/p
 
 ## Stickers that move, inside the app (L-29)
 Spec `docs/ux/specs/L-29-stickers-that-move.md`; how the files are made and their license: `content/moving-stickers/README.md`.
-- **Files.** 71 animated WebP and `manifest.json` in `:platform:services` `composeResources/files/moving-stickers/` (5.7 MB). `BundledStickers` is the one `CatalogStickerSource`: `packs()` reads the manifest, `fileOf` writes a sticker to `moving-stickers/<id>.webp` in the files directory the first time a tile asks for it, because the decoders and the project copy need a file. The build's emoji entry is checked nowhere: whoever adds a sticker by someone else adds it to `androidApp/license-config/bundled-notices.json` too.
+- **Files.** 77 animated WebP and `manifest.json` in `:platform:services` `composeResources/files/moving-stickers/` (5.9 MB). `BundledStickers` is the one `CatalogStickerSource`: `packs()` reads the manifest, `fileOf` writes a sticker to `moving-stickers/<id>.webp` in the files directory the first time a tile asks for it, because the decoders and the project copy need a file. The build's emoji entry is checked nowhere: whoever adds a sticker by someone else adds it to `androidApp/license-config/bundled-notices.json` too.
 - **Tiles.** `StickerTileUi.plays` marks a pack's sticker: `movingPicture` opens it with `SceneImageSource.openAnimation` and asks for the frame of the moment, at 128 px, only while the tile is on the screen, the list is still and reduce motion is off. One decoder a tile (15 at most on a 360 dp phone); the user's own files don't move there, since one can be 15 MB.
 - **In a project** nothing is new: the file is copied into the project's folder and is a `StickerItem` or `StickerLayer` with `MediaRef.animation`, as in P4-12.
 
@@ -1084,6 +1084,52 @@ Spec: `docs/ux/specs/L-23-fast-memes.md` → L-27. Built like community sounds: 
 - **Finding faces.** `FaceFinder` (`:core:domain`, `spot/`): MediaPipe `FaceDetector` with the bundled BlazeFace short-range model on Android (230 KB, `engine/segmentation/licenses/blaze_face_short_range.md`), Vision's `VNDetectFaceRectanglesRequest` on iOS. An error is "no face". `FindHeadsUseCase` grows a face to a head.
 - **Following.** `SpotControl` reads the clip's pictures through the timeline's `ThumbnailReader` (320 px, ten a second, wider steps past 30 s) and hands them to `SpotTracker`: a center-weighted 16 x 16 comparison at several places and sizes that slowly learns the new look, with the nearest found head leading when the square started on one. `followSpot` smooths the path, keeps at most 50 keyframes (Ramer-Douglas-Peucker) and holds the item's own offset, scaled with the thing. Measured on three public face videos: within a quarter of a head in 86% of the pictures without the face finder, 92% with it; about 7 ms a picture on a desktop, the reading not included.
 - **Not checked:** a phone or an iPhone, so neither the speed of the reading there nor either face finder inside the app (the model itself was run on test pictures with MediaPipe's Python package).
+
+## Replay (L-37)
+
+`Project.addReplay` (`ReplayEdits.kt`, numbers in `ReplayCatalog`): splits the main clip at the playhead, puts a copy of its last 2 s after it with `setClipSpeed` at half the clip's speed, and lays a Slow push over it. Ordinary items, so no schema change and nothing new in the engines. A transition into the next clip goes to whichever piece leads into it. `MomentControl.replay` runs it from the Meme moments sheet; nothing is prepared or read first.
+
+## Make it talk (L-38)
+
+- **Model (schema 27 to 28, identity migration).** `StickerItem.mouth: MouthTrack?` is the id of the sound and its shape: one digit 0 to 4 for each 1/15 s, measured once. `trimInUs` is then how far into the sound the sticker starts, and it doesn't loop, so trim, split and duplicate keep every picture in its place. Saving the shape means preview, export and iOS draw the same mouth and nobody reads the sound while drawing; it also means a sound changed later is not followed until it is picked again.
+- **Rendering.** Pictures 0 to 4 of every mouth file go from shut to wide open. `StickerClip.frameAt` asks the track first and the loop otherwise; Android's `StickerOverlay` and iOS's `FrameRenderer` each use it in one line.
+- **Listening.** `Project.mouthOpening` (`TalkEdits.kt`) reads the waveform the timeline already has (`ReadWaveformUseCase`), through the clip's trim, speed and direction. A step under a tenth of the loudest is shut; the rest is stretched between the quietest and the loudest of the 0.4 s around it. On three recorded sentences: 8 to 10 changes a second, shut 20 to 30% of the time.
+- **One undo step.** `VoiceoverControl.open` and `EditorSoundTools.openSheet` can be asked by another tool; `TalkControl` folds the mouth (and the photo's new length) into the step that landed the sound with `amendLastStep`. `ProjectHistory.amend` drops a step that ends up changing nothing, for a recording that was called off.
+
+## Chat story (L-39)
+
+- **No schema change, nothing new in the engines.** `Project.addChat` (`ChatEdits.kt`, numbers in `ChatStoryCatalog`) makes ordinary captions with a box and ordinary sound clips. It measures every bubble with the caption measurer, so the places are right in every language and canvas shape, and fills screens of at most six (each bubble on screen needs a text lane).
+- **Again.** `ChatControl` keeps the typed messages and the last `ChatLanding` for the visit; `withoutChat` takes out what is left of it and gives a photo it had made longer its length back, then `addChat` runs from the same start. Both are one commit.
+- **The sheet** keeps each field's words in the field and reports lines: a text with line breaks (Enter, a paste, any keyboard) is split into messages in `ChatControl.typed`, so there is no key handling per platform.
+- **Without a video:** `StartChatStoryUseCase` saves a draft with `ReadyTemplates.chatBackdrop()`, a picture of the ready-template bundle, and `VideoEditorRoute.asChat` opens the sheet on arrival.
+
+## Countdown (L-40)
+
+- `Project.setCountdown` (`CountdownEdits.kt`, numbers in `CountdownCatalog`) lays ordinary captions over the main clips: a title, and for each clip one caption with the bare number until it starts and one with the name after it. Both sit on the same lane, so a top 5 with a title takes six text lanes. No schema change, nothing new in the engines.
+- **The captions' ids say what they are** (`countdown-title`, `countdown-waiting-<clip id>`, `countdown-shown-<clip id>`). `Project.countdown()` reads the title and the names back from them, so the sheet works after an undo and in an old draft with no state of its own. Split and Duplicate give a caption a new id, which makes it an ordinary one.
+- `MediaPickRequest.Countdown` is Add media at the end, after which the sheet opens (`MediaLanding.Added.forCountdown`). The clip pictures come from `ThumbnailReader.pictureOf`, which the Transition panel uses too.
+
+## Tap the words (L-41)
+
+- `WordTapControl` keeps the taps of a run in memory and lands them with one commit at the end; a commit per tap would rebuild the preview while it plays. A tap reads the player's own clock, as Beats does, and `TapPad` (touch-down, haptic tick) is shared with the beat bar. The preview's `isPlaying` turning true drops every tap after the playhead, which is all that Back a little and dragging the timeline need.
+- `Project.addWords` (`WordTapEdits.kt`, numbers in `WordTapCatalog`) makes ordinary captions on one lane, with ids `word-<sentence>-<place>`. `setCaptionStyle` and `setTextTransform` change every caption of the same sentence (`sentenceOf`); a split or duplicated word gets a new id and is on its own. No schema change, nothing new in the engines.
+
+## Thumbnail (L-42)
+
+- `thumbnailLayers` (`VideoThumbnail.kt`, `:core:domain`, `thumbnail/`) makes an ordinary photo scene: a picture that covers the canvas and a text layer placed by `fitWords`, inside `profileShareOf` (the middle 3:4). The screen draws it with `drawPhotoScene` and `MakeThumbnailUseCase` hands it to `PhotoRenderer`, so the preview and the file are the same drawing. No schema change.
+- `ThumbnailRoute` has no arguments: `ThumbnailViewModel` reads the finished video from `ExportVideoUseCase.state`, which lives until the Exported screen under it is left. After a process death there is none and the screen closes.
+- **`ThumbnailReader` reads the finished file too:** `cachedCopyPath` then holds `ExportedVideo.location`, a `content://` address on Android and an absolute path on iOS. Such a `MediaRef` is never saved in a project.
+- Dragging the strip puts the moment in a `StateFlow`, so only the newest one waits while a frame is read. The preview is 1080 px on its long side; the frame is read again at 1920 px for the file.
+- The picture is written to the folder of a project that is never saved, rendered, and the folder deleted, also after a failure or a cancel. More tools saves that project instead.
+- The names of the ten text looks moved to `:core:ui` (`textLookNameOf`), because two features show them.
+
+## React (L-36)
+
+Spec: `docs/ux/specs/L-36-react.md`. A reaction is an ordinary overlay clip; a `ReactLayout` (`:core:model`) is only a name for a set of places and is never saved, so there is no schema change and both engines need nothing new.
+
+- `ReactEdits.kt` (`:core:domain`): `addReaction` lands the overlay at the start of the main clip under the playhead; `setReactLayout` cuts the main clip where the reaction begins and ends (once: a second layout finds the cuts made), gives the reaction its crop, mask, scale and center, and the main clips under it a place in the other half. The reaction's crop has exactly its half's shape; the main clip is only scaled and moved, and what runs over the middle is under the reaction. Scale is limited to 500%, so a picture four times as wide as tall in a side half leaves black at its ends.
+- `reactLayoutOf` reads a layout back by trying the ten and comparing, so Undo, a drag and an old draft need no extra state.
+- Keyframes that only carry the volume follow the new place; clips that move with keyframes are left alone.
 
 ## The picture search (L-35)
 

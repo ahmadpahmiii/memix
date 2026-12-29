@@ -36,6 +36,8 @@ def main():
     manifest = json.loads((ROOT / "content/starter-sounds/manifest.json").read_text(encoding="utf-8"))
     rows = []
     for s in manifest["sounds"]:
+        if not s.get("inCatalog", True):
+            continue
         slug = s["file"].removesuffix(".m4a")
         category, tags = CATALOG[slug]
         assert s["licenseType"] != "CC-BY" or s["credit"], slug

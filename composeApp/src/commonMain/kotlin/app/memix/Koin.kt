@@ -36,6 +36,7 @@ import app.memix.core.domain.catalog.ObserveRemovedSoundIdsUseCase
 import app.memix.core.domain.catalog.ObserveSoundCategoriesUseCase
 import app.memix.core.domain.catalog.ObserveSoundFeedUseCase
 import app.memix.core.domain.catalog.RefreshSoundCategoriesUseCase
+import app.memix.core.domain.chat.StartChatStoryUseCase
 import app.memix.core.domain.moment.PrepareMomentUseCase
 import app.memix.core.domain.sound.ReportTemplateUseCase
 import app.memix.core.domain.template.LoadTemplateFeedPageUseCase
@@ -48,6 +49,7 @@ import app.memix.core.domain.template.SearchTemplatesUseCase
 import app.memix.core.domain.template.MakeAnotherUseCase
 import app.memix.core.domain.template.OpenReadyTemplateUseCase
 import app.memix.core.domain.template.QuickFills
+import app.memix.core.domain.thumbnail.MakeThumbnailUseCase
 import app.memix.core.domain.template.ReadyTemplatePosters
 import app.memix.core.domain.template.ObserveTemplateUseCase
 import app.memix.core.domain.template.OpenTemplateInEditorUseCase
@@ -149,6 +151,7 @@ import app.memix.core.domain.photo.PhotoExportSheetFactsUseCase
 import app.memix.core.domain.photo.VideoMemeNoteUseCase
 import app.memix.core.domain.video.ExportVideoUseCase
 import app.memix.feature.export.PhotoExportedViewModel
+import app.memix.feature.export.ThumbnailViewModel
 import app.memix.core.domain.video.GetExportCapabilitiesUseCase
 import app.memix.core.domain.video.OpenResultPlayerUseCase
 import app.memix.core.domain.video.RecoverUnfinishedExportUseCase
@@ -308,6 +311,7 @@ private val appModule = module {
     factoryOf(::LoadStarterSoundsUseCase)
     factoryOf(::PrepareSoundUseCase)
     factoryOf(::PrepareMomentUseCase)
+    factoryOf(::StartChatStoryUseCase)
     factoryOf(::FindHeadsUseCase)
     factoryOf(::OpenSoundPlayerUseCase)
     factoryOf(::LogSoundEventsUseCase)
@@ -451,6 +455,8 @@ private val appModule = module {
     viewModel(HOME_SOUNDS) { soundsViewModel(SoundsMode.HOME) }
     viewModelOf(::ExportViewModel)
     viewModelOf(::PhotoExportedViewModel)
+    factoryOf(::MakeThumbnailUseCase)
+    viewModelOf(::ThumbnailViewModel)
     viewModelOf(::StickerPackViewModel)
     viewModelOf(::MediaImportViewModel)
     viewModelOf(::PhotoMemeImportViewModel)

@@ -78,7 +78,7 @@ internal class StickerControl(private val host: EditorHost) {
         cancelHeldArrow()
         val panel = host.uiState.overlayPanel ?: return
         host.updateUiState { it.copy(overlayPanel = null) }
-        host.returnFocusTo(if (panel.panel == OverlayPanel.OPACITY) FocusTarget.OPACITY_TOOL else FocusTarget.POSITION_TOOL)
+        host.returnFocusTo(panel.panel.opener)
     }
 
     /** A held arrow that never got its release (panel closed, selection changed): the sticker shows where it was. */

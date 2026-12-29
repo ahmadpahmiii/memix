@@ -21,7 +21,7 @@ import java.util.concurrent.Future
 /**
  * The stickers of a composition (P4-12a), drawn into one frame-sized overlay on the composited video, under the captions: a composition-level effect like
  * [CaptionOverlay], so it sees composition time and a sticker spans clip cuts. The picture shown is a pure function of the presentation time
- * ([StickerPicture.frameAt]: the item's start, its loop phase and the frame delays of the file), so a seek, a paused frame and the export show the same frame. The overlay is
+ * ([StickerPicture.indexAt]: the item's start, its loop phase and the frame delays of the file), so a seek, a paused frame and the export show the same frame. The overlay is
  * redrawn only when the set of stickers shown, the frame of an animation or where a sticker is drawn changes; a still sticker costs nothing per frame.
  *
  * Memory is bounded by what is near the playhead: a sticker's picture is opened on a background thread about [OPEN_LEAD_US] before it shows (so the GL thread never waits
@@ -101,16 +101,16 @@ internal class StickerOverlay(
         canvas.save()
         // The frame may be smaller than the canvas (a lower export resolution): the layout stays, only the scale changes.
         canvas.scale(canvas.width / canvasWidthPx.toFloat(), canvas.height / canvasHeightPx.toFloat())
-        for (sticker in now) drawSticker(canvas, sticker, presentationTimeUs)
+        for (sticker in now) drawSticker(canvas, sticker)
         canvas.restore()
     }
 
-    private fun drawSticker(canvas: Canvas, drawn: Drawn, presentationTimeUs: Long) {
+    private fun drawSticker(canvas: Canvas, drawn: Drawn) {
         val clip = bound[drawn.index]
         val slot = slots[drawn.index]
         val picture = slot.picture ?: return
         val bitmap = try {
-            picture.frameAt(presentationTimeUs, clip.startUs, clip.trimInUs)
+            picture.frame(drawn.frame)
         } catch (e: RuntimeException) {
             return giveUp(drawn.index)
         } catch (e: OutOfMemoryError) {
@@ -150,7 +150,7 @@ internal class StickerOverlay(
             val slot = slots[index]
             if (waitsForPictures) awaitOpening(slot)
             val picture = slot.picture ?: continue
-            val frame = picture.indexAt(timeUs, clip.startUs, clip.trimInUs)
+            val frame = clip.frameAt(timeUs) { picture.indexAt(timeUs, clip.startUs, clip.trimInUs) }
             val look = clip.lookAt(timeUs)
             val live = liveOpacity?.takeIf { it.itemId == clip.itemId }
             (shown ?: ArrayList<Drawn>().also { shown = it }) += Drawn(index, clip.itemId, clip.source.cachedCopyPath, frame, if (live == null) look else look.copy(opacity = live.opacity))

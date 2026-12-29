@@ -8,6 +8,8 @@ const wheel = (x, y) => el(x, y, 34, 34, INK2) + dot(x, y, 14, 14, '#C9CED4')
 const INK2 = '#2A2126'
 
 export const scenes = {
+  // Where a chat story plays when there is no video under it (L-39): the two who talk look up at their messages, which fill the wall above them.
+  chat: { w: 1080, h: 1920, svg: bg(1080, 1920, '#5F8FA8') + flat('M0 1650 H1080 V1920 H0z', '#4B7389') + at(250, 1640, 1.15, dog({ eye: 'open', mouth: 'smile' }), { turn: -3 }) + at(830, 1640, 1.15, cat({ eye: 'open', mouth: 'smile' }), { turn: 3 }) },
   // Two choices, no good one.
   'two-buttons': { w: 1000, h: 1200, svg: bg(1000, 1200, '#BFD7E4') + flat('M0 0 H1000 V560 H0z', '#A9C9DA') + sign(90, 70, 370, 190, '#fff', -4) + sign(545, 60, 370, 190, '#fff', 4) + p('M275 262 v330 M730 252 v340', 'none', 'stroke-width="16"')
     + p('M60 560 h880 l60 640 h-1000z', '#8C97A3') + [[290, 640], [710, 640]].map(([x, y]) => el(x, y, 150, 62, '#5C6670') + el(x, y - 14, 112, 46, '#C9332B') + el(x, y - 36, 112, 46, '#E2453C')).join('')

@@ -15,6 +15,8 @@ import app.memix.core.model.project.MediaRef
  * decoders can't be interrupted), so ask for the tiles nearest the playhead first and cancel the rest when they
  * scroll away.
  *
+ * A finished export can be read too, before it is anyone's copy: `cachedCopyPath` then holds its location ([ExportedVideo.location]), as L-42 does.
+ *
  * Close it when the editor goes away: it keeps media files open. Calls after [close] fail with [AppError.Unexpected].
  */
 interface ThumbnailReader : AutoCloseable {

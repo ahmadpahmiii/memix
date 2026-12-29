@@ -115,6 +115,7 @@ import memix.feature.export.generated.resources.export_share_template
 import memix.feature.export.generated.resources.share_photos_save_failed
 import memix.feature.export.generated.resources.export_stop
 import memix.feature.export.generated.resources.export_stop_title
+import memix.feature.export.generated.resources.export_thumbnail
 import memix.feature.export.generated.resources.export_time_left
 import memix.feature.export.generated.resources.export_try_again
 import memix.feature.export.generated.resources.export_try_lower
@@ -125,7 +126,7 @@ import org.jetbrains.compose.resources.stringResource
  * The Exporting screen and, in its place when the file is saved, the Exported screen (spec P1-12). [resultSurface]
  * draws the saved file's player (the engine's, from the composition root); [requestNotificationPermission] shows the phone's
  * permission dialog and calls back when it's gone; [onFreeUpSpace] opens the storage screen asking for the total the export
- * needs free, null when the phone has none; [onOpenSettings] opens Memix's page in the phone's settings (iOS, when Photos access was refused); [onExit] leaves the screen.
+ * needs free, null when the phone has none; [onMakeThumbnail] opens the thumbnail screen (L-42); [onOpenSettings] opens Memix's page in the phone's settings (iOS, when Photos access was refused); [onExit] leaves the screen.
  */
 @Composable
 fun ExportScreen(
@@ -137,6 +138,7 @@ fun ExportScreen(
     onOpenSettings: () -> Unit,
     onExit: (ExportExit) -> Unit,
     onShareAsTemplate: (projectId: String) -> Unit,
+    onMakeThumbnail: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val phase = state.phase
@@ -179,7 +181,7 @@ fun ExportScreen(
                 ) { screen ->
                     when (screen) {
                         PhaseScreen.EXPORTING -> Exporting(state, sizes, exportingFocus, onIntent)
-                        PhaseScreen.EXPORTED -> Exported(state, sizes, exportedFocus, resultSurface, onOpenSettings, onShareAsTemplate, onIntent)
+                        PhaseScreen.EXPORTED -> Exported(state, sizes, exportedFocus, resultSurface, onOpenSettings, onShareAsTemplate, onMakeThumbnail, onIntent)
                         PhaseScreen.FAILED -> Failed(state, sizes, failedFocus, onIntent, onFreeUpSpace)
                     }
                 }
@@ -321,6 +323,7 @@ private fun Exported(
     resultSurface: @Composable (ResultPlayer, Modifier) -> Unit,
     onOpenSettings: () -> Unit,
     onShareAsTemplate: (projectId: String) -> Unit,
+    onMakeThumbnail: () -> Unit,
     onIntent: (ExportIntent) -> Unit,
 ) {
     val exported = state.phase as? ExportPhase.Exported ?: return
@@ -340,6 +343,8 @@ private fun Exported(
         },
     ) {
         SavedStatus(exported, onOpenSettings)
+        // Before the share row: the apps ask for the cover while you post.
+        Button(stringResource(Res.string.export_thumbnail), onMakeThumbnail, Modifier.fillMaxWidth(), leadingIcon = MemixIcons.Photo)
         val chooserTitle = stringResource(Res.string.export_share_sheet_title)
         // Asked again each time the screen is back in front, so an app installed meanwhile gets its tile (spec P5-05).
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { onIntent(ExportIntent.RefreshShareTargets) }

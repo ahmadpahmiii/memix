@@ -1,6 +1,6 @@
 # Moving stickers (L-29)
 
-The 71 stickers that ship inside the app and work without internet, in five tabs: Characters, Faces, Confused, Hands, Marks.
+The 77 stickers that ship inside the app and work without internet, in six tabs: Characters, Faces, Mouths, Confused, Hands, Marks. A mouth (L-38) has 8 pictures; 0 to 4 go from shut to wide open, which is how it follows a sound, and 5 to 7 only close it again when it plays by itself.
 
 | File | What |
 | --- | --- |
@@ -13,7 +13,7 @@ The 71 stickers that ship inside the app and work without internet, in five tabs
 
 ## License
 
-- **Our own (33 files):** original drawings made for Memix on 27 Dec 2026: `license_type` own, no outside source.
+- **Our own (39 files):** original drawings made for Memix on 27 and 28 Dec 2026: `license_type` own, no outside source.
 - **Emoji (38 files, the `emoji` list in `packs.mjs`):** Google's animated Noto emoji, `license_type` CC-BY, `credit` "Google (Noto Emoji), CC BY 4.0".
   - `source_url`: `https://fonts.gstatic.com/s/e/notoemoji/latest/<code>/512.webp`, shown on <https://googlefonts.github.io/noto-emoji-files/>
   - `license_proof`: `content/licenses/noto-animated-emoji.pdf`, that page printed on 27 Dec 2026 (its part "Documentation", which the site folds away), under "Can I use these animated assets commercially: for a video, for broadcast, apps, etc.?": "Animated Noto Emoji is licensed under CC BY 4.0. See the full license for all details."

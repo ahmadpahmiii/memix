@@ -69,20 +69,25 @@ internal class SpotControl(
     // The square moves to the biggest face, unless the item already has a spot or the user has moved it by then.
     private fun proposeHeads(project: Project, atUs: Long, mayMove: Boolean) {
         val opened = host.uiState.spotPanel ?: return
-        val clip = project.mainClipAt(atUs) ?: return
         finding = host.scope.launch {
-            val reader = startThumbnails()
-            val heads = try {
-                reader.look(clip, atUs, withHeads = true)?.heads.orEmpty()
-            } finally {
-                reader.close()
-            }
-            val spots = heads.mapNotNull { project.canvasSpotOf(clip, atUs, it)?.insideCanvas() }.toImmutableList()
+            val spots = headsAt(project, atUs).toImmutableList()
             val panel = host.uiState.spotPanel?.takeIf { it.itemId == opened.itemId && spots.isNotEmpty() } ?: return@launch
             val moves = mayMove && panel.spot == opened.spot
             host.updateUiState { it.copy(spotPanel = panel.copy(heads = spots, spot = if (moves) spots.first() else panel.spot)) }
             if (moves) host.showToast(ToastMessage.SpotOnFace, spokenOnly = true)
         }
+    }
+
+    /** The heads in the main clip's picture at [atUs], biggest first; empty when none is found or it can't be read. */
+    suspend fun headsAt(project: Project, atUs: Long): List<EffectSpot> {
+        val clip = project.mainClipAt(atUs) ?: return emptyList()
+        val reader = startThumbnails()
+        val heads = try {
+            reader.look(clip, atUs, withHeads = true)?.heads.orEmpty()
+        } finally {
+            reader.close()
+        }
+        return heads.mapNotNull { project.canvasSpotOf(clip, atUs, it)?.insideCanvas() }
     }
 
     /** The square was dropped at [spot]. */

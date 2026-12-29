@@ -297,4 +297,15 @@
     <string name="a11y_quick_words">Change the words: %1$s</string>
     <string name="a11y_quick_picture">Change picture %1$d of %2$d</string>
     <string name="a11y_quick_cast">Character %1$d of %2$d</string>
+    <!-- The ready-made text looks (P4-11): the Looks sheet and the thumbnail (L-42) -->
+    <string name="look_name_classic">Classic</string>
+    <string name="look_name_shout">Shout</string>
+    <string name="look_name_caption_bar">Caption bar</string>
+    <string name="look_name_highlight">Highlight</string>
+    <string name="look_name_neon">Neon</string>
+    <string name="look_name_typed_note">Typed note</string>
+    <string name="look_name_drama">Drama</string>
+    <string name="look_name_cartoon">Cartoon</string>
+    <string name="look_name_movie_title">Movie title</string>
+    <string name="look_name_alert">Alert</string>
 </resources>

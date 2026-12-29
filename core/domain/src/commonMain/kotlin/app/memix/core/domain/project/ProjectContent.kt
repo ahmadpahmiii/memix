@@ -50,7 +50,7 @@ fun Project.cover(): DraftCover? {
     return DraftCover(cellPhoto, atUs = 0L)
 }
 
-private fun Project.mainVideoClips(): List<MediaClip> =
+internal fun Project.mainVideoClips(): List<MediaClip> =
     video?.tracks.orEmpty()
         .filter { it.kind == TrackKind.MAIN_VIDEO }
         .flatMap { it.items }

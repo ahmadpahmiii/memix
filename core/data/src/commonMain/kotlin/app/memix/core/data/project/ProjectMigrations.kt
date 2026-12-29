@@ -106,4 +106,7 @@ internal val projectMigrations: List<ProjectMigration> = listOf(
 
     // 26 → 27 (L-30): EffectItem gained the nullable "spot" (where a Motion effect happens; null is the whole picture). Version-26 JSON has none and reads as it is.
     ProjectMigration(fromVersion = 26) { json -> json },
+
+    // 27 → 28 (L-38): StickerItem gained the nullable "mouth" (the sound a mouth says). Version-27 JSON has none and reads as it is.
+    ProjectMigration(fromVersion = 27) { json -> json },
 )

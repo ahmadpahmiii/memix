@@ -330,6 +330,39 @@
       "channels": 2,
       "licenseCheckedAt": "2026-10-09T09:18:02Z",
       "approvedOn": "2026-10-08"
+    },
+    {
+      "id": "09f6fe7a-c6cb-5f1f-8104-c4f2f2804329",
+      "file": "pop.m4a",
+      "title": {
+        "en": "Pop",
+        "id": "Plop",
+        "es": "Plop",
+        "pt": "Plop",
+        "hi": "पॉप"
+      },
+      "durationMs": 137,
+      "author": "Memix",
+      "sourceUrl": "own:starter-sounds/pop",
+      "licenseType": "own",
+      "licenseName": "Made for Memix",
+      "licenseUrl": null,
+      "licenseProof": "content/starter-sounds/licenses/pop.md",
+      "credit": "Memix",
+      "courtesyCredit": null,
+      "sha256Source": "16c318740f428918d4e4af7b15d415843b4428d97cd593201713659c7fb2f2b7",
+      "sha256Output": "876fba30c313e58e5126f6076fc4b628afca33beb28a4c80fcc7d09b8be1f35d",
+      "fetchedFrom": "content/starter-sounds/pop.py",
+      "previewUrl": null,
+      "edits": "gain +1.4 dB (true peak cap, below -16 LUFS); AAC-LC 128 kbps 48 kHz .m4a",
+      "loudness": {
+        "lufs": -19.1,
+        "truePeakDbtp": -1.5
+      },
+      "channels": 1,
+      "licenseCheckedAt": "2026-12-28T07:04:00Z",
+      "approvedOn": null,
+      "inCatalog": false
     }
   ]
 }

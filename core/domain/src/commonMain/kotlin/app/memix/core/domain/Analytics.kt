@@ -435,6 +435,23 @@ enum class EditorTool(val eventValue: String?) {
     SOUND_ZOOM("sound_zoom"),
     /** L-31: a meme moment landed; `value` is its id (a fixed catalog id). Its parts log nothing of their own. */
     MOMENT("moment"),
+    /** L-38: a mouth says a sound; the value is `voice`, `sound`, `video` or `none`. */
+    TALK("talk"),
+    /** L-42: a thumbnail was saved for a finished video; `value` is what is under its title: `frame` or `photo`. Never the title. */
+    THUMBNAIL("thumbnail"),
+    /** L-41: words tapped along with the video landed; `value` is how many, never which, and 0 when they were all taken out. */
+    WORDS("tap_words"),
+
+    /** L-40: the clips got their countdown, or it was made again; `value` is how many clips, never their names. */
+    COUNTDOWN("countdown"),
+
+    /** L-39: a chat story landed or was made again; `value` is how many messages it has, never their words. */
+    CHAT("chat"),
+    /** L-37: the last two seconds play again. */
+    REPLAY("replay"),
+    /** L-36: a reaction landed next to the video (`value` = `video` or `photo`), and a layout was picked for it or for any overlay (`value` = the layout's id). */
+    ADD_REACTION("add_reaction"),
+    REACT_LAYOUT("react_layout"),
     /**
      * L-30: a Motion effect was given a spot, or the whole picture back, and a sticker or caption was made to follow one. `value` says where the square was: `face` (as Memix
      * proposed it), `square` (put there by hand) or, for an effect, `whole`.
@@ -624,6 +641,12 @@ enum class ProjectSource(val eventValue: String) {
 
     /** A picture the user chose on the picture search's page (L-35). Never its address. */
     WEB("web"),
+
+    /** A chat story without a video under it (L-39). */
+    CHAT("chat"),
+
+    /** A video's thumbnail opened in the photo editor (L-42). */
+    THUMBNAIL("thumbnail"),
 }
 
 private val ProjectType.eventValue: String
