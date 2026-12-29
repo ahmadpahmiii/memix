@@ -337,6 +337,12 @@ enum class EditorTool(val eventValue: String?) {
     TEXT_SHADOW("text_shadow"),
     TEXT_BOX("text_box"),
 
+    /** The alignment, the two spacings and the curve of a caption, photo text or bubble (L-44); a slider counts once, when it is let go. */
+    TEXT_ALIGN("text_align"),
+    TEXT_LETTER_SPACING("text_letter_spacing"),
+    TEXT_LINE_SPACING("text_line_spacing"),
+    TEXT_CURVE("text_curve"),
+
     /**
      * P2-04: the image tools (PM, 2 Nov 2026), the ids P4-07 and P4-16 reuse. A crop screen's Done sends one event per part
      * that changed; `filter` also sends the optional `filter` parameter (the filter id, `none` when removed).

@@ -50,6 +50,9 @@ internal class CaptionStage(
         /** The box alone, when the words are revealed bit by bit and the box mustn't be clipped with them; [picture] then holds everything else. */
         var box: CaptionPicture? = null,
         var splitsBox: Boolean = false,
+        /** The first [bentCount] clusters of bent words (L-44), while a reveal shows them bit by bit. */
+        var bentWords: CIImage? = null,
+        var bentCount: Int = 0,
     )
 
     // Each entry says when a frame last used it; the oldest goes first. A hash map, so reading one in a frame allocates nothing.
@@ -160,6 +163,7 @@ internal class CaptionStage(
     // (the two rectangles of Android's `clipToRevealed`, laid together; they never overlap).
     private fun revealed(entry: Entry, picture: CaptionPicture, count: Int): CIImage {
         val layout = entry.layout
+        if (layout.bent != null) return revealedBent(entry, count) ?: picture.image
         val reach = max(picture.unitsWide, picture.unitsHigh)
         val reveal = layout.reveal(count, reach)
         val pixelsPerUnitX = picture.widthPx / picture.unitsWide.toDouble()
@@ -173,6 +177,17 @@ internal class CaptionStage(
         val above = picture.image.imageByCroppingToRect(rect(-reach, -reach, layout.wordsWidthPx + reach, reveal.lineTop))
         val line = picture.image.imageByCroppingToRect(rect(reveal.left, reveal.lineTop, reveal.right, reveal.lineBottom))
         return line.imageByCompositingOverImage(above)
+    }
+
+    // Bent words can't be cut by a rectangle, so they are drawn again whenever one more cluster shows.
+    // shortcut: one Core Text drawing per revealed letter (about 25 a second), draw the clusters once each if a phone can't keep up.
+    private fun revealedBent(entry: Entry, count: Int): CIImage? {
+        if (entry.bentCount != count) {
+            val part = if (entry.box != null) CaptionPainter.Part.WITHOUT_BOX else CaptionPainter.Part.ALL
+            entry.bentWords = CaptionPainter.paint(entry.layout, entry.scaleSteps.toDouble() / STEPS_PER_PIXEL, part = part, shown = count)?.image
+            entry.bentCount = count
+        }
+        return entry.bentWords
     }
 
     // The whole group at one opacity, in 255 steps as Android's layer alpha: box, shadow, outline and fill never darken each other where they overlap.
@@ -252,6 +267,8 @@ internal class CaptionStage(
         entry.box?.let { pictureBytes -= it.bytes; releasedBytes += it.bytes }
         entry.picture = null
         entry.box = null
+        entry.bentWords = null
+        entry.bentCount = 0
     }
 
     private companion object {

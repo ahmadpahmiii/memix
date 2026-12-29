@@ -18,6 +18,7 @@ import app.memix.core.model.project.BubbleLayer
 import app.memix.core.model.project.BubbleShape
 import app.memix.core.model.project.Canvas
 import app.memix.core.model.project.CaptionLook
+import app.memix.core.model.project.CaptionStyle
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.bubbleBodySize
 import app.memix.core.model.project.bubbleBox
@@ -226,6 +227,15 @@ internal class PhotoLive(
         settled = null
     }
 
+    private var styleLive by mutableStateOf<Pair<String, CaptionStyle>?>(null)
+
+    override fun styleOf(layerId: String): CaptionStyle? = styleLive?.takeIf { it.first == layerId }?.second
+
+    /** A text's or bubble's style as a slider of the Style panel has it now (L-44). */
+    fun setStyle(layerId: String, style: CaptionStyle) {
+        styleLive = layerId to style
+    }
+
     /** The opacity the slider shows now, or null when the project's own value applies. */
     fun opacityOf(): Float? = opacityLayerId?.let { opacity }
 
@@ -279,6 +289,7 @@ internal class PhotoLive(
     fun release() {
         clearStroke()
         censorLive = null
+        styleLive = null
         tail = null
         cellLive = null
         dividerLive = null
@@ -580,7 +591,7 @@ private fun CancelGestureOnBack(stage: LayerStageState, onIntent: (PhotoEditorIn
 // locked), the snap guides and the value bubble. With the Canvas panel open the frame and handle are hidden.
 @Composable
 private fun BoxScope.SelectionOverlay(state: PhotoEditorUiState, scene: SceneUi, stage: LayerStageState, live: PhotoLive, hidden: Boolean, onIntent: (PhotoEditorIntent) -> Unit) {
-    val selected = state.selectedLayer?.takeIf { !it.hidden && !hidden }?.shownWith(live, scene.canvas)
+    val selected = state.selectedLayer?.takeIf { !it.hidden && !hidden }?.shownWith(live, scene.canvas)?.restyledWith(live, scene, state.captionMeasure)
     val canvasWidth = scene.canvas.widthPx
     if (selected != null) {
         LayerSelectionFrame(stage, selected, canvasWidth)
@@ -591,6 +602,18 @@ private fun BoxScope.SelectionOverlay(state: PhotoEditorUiState, scene: SceneUi,
     }
     LayerSnapGuides(stage)
     LayerTransformBubble(stage)
+}
+
+// The layer's box while a Style slider moves: its words measured in the style under the finger.
+private fun SceneLayerUi.restyledWith(live: PhotoLive, scene: SceneUi, measure: PhotoCaptionMeasure?): SceneLayerUi {
+    val style = live.styleOf(id) ?: return this
+    val restyled = when (val layer = scene.layers.firstOrNull { it.id == id }) {
+        is TextLayer -> layer.copy(style = style)
+        is BubbleLayer -> layer.copy(style = style)
+        else -> return this
+    }
+    if (measure == null) return this
+    return restyled.toUi(PixelSize(scene.canvas.widthPx, scene.canvas.heightPx)) { text, textStyle, width, height, look -> measure.blockOf(text, textStyle, width, height, look) }
 }
 
 // A scrim chip with the closed lock where the handle would be: the layer can't be turned or sized.

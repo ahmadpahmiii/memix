@@ -174,6 +174,7 @@ import app.memix.feature.stickers.StickerSheetToast
 import app.memix.feature.stickers.StickerSheetUi
 import app.memix.core.ui.text.EntryWords
 import app.memix.core.ui.text.TextEntryUi
+import app.memix.core.ui.text.TextSlider
 import app.memix.feature.mediaimport.ImportIntent
 import app.memix.feature.mediaimport.ImportUiState
 import app.memix.feature.mediaimport.LandingResult
@@ -453,6 +454,8 @@ class PhotoEditorViewModel(
             is PhotoEditorIntent.SetTextOutline -> restyle(PhotoEdit.TEXT_OUTLINE) { it.copy(outlineColor = intent.argb?.let(::ArgbColor)) }
             is PhotoEditorIntent.SetTextShadow -> restyle(PhotoEdit.TEXT_SHADOW) { it.copy(shadow = intent.shadow) }
             is PhotoEditorIntent.SetTextBox -> restyle(PhotoEdit.TEXT_BOX) { it.copy(box = intent.box) }
+            is PhotoEditorIntent.SetTextAlign -> restyle(PhotoEdit.TEXT_ALIGN) { it.copy(align = intent.align) }
+            is PhotoEditorIntent.SetTextShape -> setTextShape(intent.slider, intent.value)
             is PhotoEditorIntent.SetCanvasRatio -> setRatio(intent.ratio)
             is PhotoEditorIntent.CanvasStepped -> stepRatio(intent.step, intent.repeats)
             is PhotoEditorIntent.CanvasStepHeld -> holdRatio(intent.step, intent.repeats)
@@ -979,6 +982,17 @@ class PhotoEditorViewModel(
         lastStyle = style
         if (style == current) return
         editLayer(edit, font = font) { it.setTextLayerStyle(layer.id, style) }
+    }
+
+    // A Style slider was let go (L-44); the stage then lets go of the look it held.
+    private fun setTextShape(slider: TextSlider, value: Float) {
+        val edit = when (slider) {
+            TextSlider.LETTER_SPACING -> PhotoEdit.TEXT_LETTER_SPACING
+            TextSlider.LINE_SPACING -> PhotoEdit.TEXT_LINE_SPACING
+            TextSlider.CURVE -> PhotoEdit.TEXT_CURVE
+        }
+        restyle(edit) { slider.setIn(it, value) }
+        updateState { it.copy(gestureEndCount = it.gestureEndCount + 1) }
     }
 
     // Bubbles (spec P2-02 → Bubbles) --------------------------------------------------------------------------------

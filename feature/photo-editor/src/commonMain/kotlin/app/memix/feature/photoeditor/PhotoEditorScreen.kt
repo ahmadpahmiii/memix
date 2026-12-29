@@ -185,6 +185,10 @@ import memix.core.ui.generated.resources.edit_layer_opacity
 import memix.feature.photo_editor.generated.resources.edit_layer_show
 import memix.feature.photo_editor.generated.resources.edit_lock
 import memix.core.ui.generated.resources.edit_transform_layer
+import memix.core.ui.generated.resources.style_align
+import memix.core.ui.generated.resources.style_curve
+import memix.core.ui.generated.resources.style_letter_spacing
+import memix.core.ui.generated.resources.style_line_spacing
 import memix.feature.photo_editor.generated.resources.edit_unlock
 import memix.feature.photo_editor.generated.resources.explain_layer_back
 import memix.feature.photo_editor.generated.resources.explain_layer_edge
@@ -723,6 +727,10 @@ private fun editName(edit: PhotoEdit): String = stringResource(
         PhotoEdit.TEXT_OUTLINE -> UiRes.string.edit_text_outline
         PhotoEdit.TEXT_SHADOW -> UiRes.string.edit_text_shadow
         PhotoEdit.TEXT_BOX -> UiRes.string.edit_text_box
+        PhotoEdit.TEXT_ALIGN -> UiRes.string.style_align
+        PhotoEdit.TEXT_LETTER_SPACING -> UiRes.string.style_letter_spacing
+        PhotoEdit.TEXT_LINE_SPACING -> UiRes.string.style_line_spacing
+        PhotoEdit.TEXT_CURVE -> UiRes.string.style_curve
         PhotoEdit.CROP -> UiRes.string.edit_crop
         PhotoEdit.REMOVE_BG -> Res.string.edit_remove_bg
         PhotoEdit.ADD_STICKER -> Res.string.edit_add_sticker

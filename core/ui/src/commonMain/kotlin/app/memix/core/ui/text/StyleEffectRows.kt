@@ -35,6 +35,7 @@ import memix.core.ui.generated.resources.box_pill
 import memix.core.ui.generated.resources.box_rounded
 import memix.core.ui.generated.resources.box_square
 import memix.core.ui.generated.resources.shadow_blurry
+import memix.core.ui.generated.resources.shadow_glow
 import memix.core.ui.generated.resources.shadow_none
 import memix.core.ui.generated.resources.shadow_sharp
 import memix.core.ui.generated.resources.shadow_soft
@@ -47,7 +48,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /*
  * The Style panel's Shadow and Box rows (spec docs/ux/specs/P2-11-text-shadow-and-box.md → Layout): a Swatch row with "none"
- * first, like Outline, and under it, only while the effect is on, a three-step SegmentedChoice. A color tap turns the effect on
+ * first, like Outline, and under it, only while the effect is on, a SegmentedChoice of its steps. A color tap turns the effect on
  * in that color (keeping the step if it was already on, else the default step); "none" turns it off, and turning it on again
  * starts from the defaults. Every tap is one undo step; a tap that changes nothing records nothing (the editors compare styles).
  */
@@ -61,9 +62,15 @@ internal fun ShadowRows(shadow: CaptionShadow?, onShadow: (CaptionShadow?) -> Un
         StepRow(
             shadow != null,
             stringResource(Res.string.style_shadow_softness),
-            listOf(Res.string.shadow_sharp, Res.string.shadow_soft, Res.string.shadow_blurry).map { Segment(stringResource(it)) },
+            listOf(Res.string.shadow_sharp, Res.string.shadow_soft, Res.string.shadow_blurry, Res.string.shadow_glow).map { Segment(stringResource(it)) },
             shadow?.softness?.ordinal,
-        ) { step -> shadow?.let { onShadow(it.copy(softness = ShadowSoftness.entries[step])) } }
+        ) { step ->
+            shadow?.let {
+                val softness = ShadowSoftness.entries[step]
+                // Black doesn't glow: the first Glow on the usual black shadow shines light blue (L-44).
+                onShadow(CaptionShadow(if (softness == ShadowSoftness.GLOW && it.color == BLACK) GLOW_COLOR else it.color, softness))
+            }
+        }
     }
 }
 
@@ -81,6 +88,9 @@ internal fun BoxRows(box: CaptionBox?, onBox: (CaptionBox?) -> Unit) {
         ) { step -> box?.let { onBox(it.copy(corners = BoxCorners.entries[step])) } }
     }
 }
+
+private val BLACK = CaptionCatalog.palette[1]
+private val GLOW_COLOR = CaptionCatalog.palette[8]
 
 // "None" first, then the ten palette colors; [onPick] gets the color or null for "none".
 @Composable

@@ -7,7 +7,16 @@
     { "id": "poppins", "name": "Poppins", "files": ["poppins_bold.ttf"], "licenseFile": "Poppins-OFL.txt" },
     { "id": "baloo-2", "name": "Baloo 2", "files": ["baloo2_extrabold.ttf"], "licenseFile": "Baloo2-OFL.txt" },
     { "id": "kalam", "name": "Kalam", "files": ["kalam_bold.ttf"], "licenseFile": "Kalam-OFL.txt" },
-    { "id": "rozha-one", "name": "Rozha One", "files": ["rozha_one_regular.ttf"], "licenseFile": "RozhaOne-OFL.txt" }
+    { "id": "rozha-one", "name": "Rozha One", "files": ["rozha_one_regular.ttf"], "licenseFile": "RozhaOne-OFL.txt" },
+    { "id": "comic-neue", "name": "Comic Neue", "files": ["comic_neue_bold.ttf"], "licenseFile": "ComicNeue-OFL.txt" },
+    { "id": "bangers", "name": "Bangers", "files": ["bangers_regular.ttf"], "licenseFile": "Bangers-OFL.txt" },
+    { "id": "titan-one", "name": "Titan One", "files": ["titan_one_regular.ttf"], "licenseFile": "TitanOne-OFL.txt" },
+    { "id": "caveat-brush", "name": "Caveat Brush", "files": ["caveat_brush_regular.ttf"], "licenseFile": "CaveatBrush-OFL.txt" },
+    { "id": "pacifico", "name": "Pacifico", "files": ["pacifico_regular.ttf"], "licenseFile": "Pacifico-OFL.txt" },
+    { "id": "courier-prime", "name": "Courier Prime", "files": ["courier_prime_bold.ttf"], "licenseFile": "CourierPrime-OFL.txt" },
+    { "id": "press-start-2p", "name": "Press Start 2P", "files": ["press_start_2p_regular.ttf"], "licenseFile": "PressStart2P-OFL.txt" },
+    { "id": "creepster", "name": "Creepster", "files": ["creepster_regular.ttf"], "licenseFile": "Creepster-OFL.txt" },
+    { "id": "pirata-one", "name": "Pirata One", "files": ["pirata_one_regular.ttf"], "licenseFile": "PirataOne-OFL.txt" }
   ],
   "assets": [
     {

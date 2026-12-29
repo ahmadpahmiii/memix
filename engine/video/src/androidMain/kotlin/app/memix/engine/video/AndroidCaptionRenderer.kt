@@ -15,16 +15,21 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import app.memix.core.domain.Logger
 import app.memix.core.domain.project.TextAnimationFrame
+import app.memix.core.domain.text.BentWords
 import app.memix.core.domain.text.CaptionBlockSize
 import app.memix.core.domain.text.CaptionFontSource
 import app.memix.core.domain.text.CaptionMeasurer
+import app.memix.core.domain.text.LaidCluster
+import app.memix.core.domain.text.bendWords
 import app.memix.core.model.project.ArgbColor
+import app.memix.core.model.project.CaptionAlign
 import app.memix.core.model.project.CaptionBox
 import app.memix.core.model.project.CaptionCatalog
 import app.memix.core.model.project.CaptionFont
 import app.memix.core.model.project.CaptionLook
 import app.memix.core.model.project.CaptionShadow
 import app.memix.core.model.project.CaptionStyle
+import app.memix.core.model.project.ShadowSoftness
 import app.memix.core.model.project.Transform
 import app.memix.core.model.text.graphemeEnds
 import java.io.IOException
@@ -81,7 +86,8 @@ internal class AndroidCaptionRenderer(
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = typefaceOf(style.fontId)
             textSize = fontSizePx
-            // Letter spacing stays 0: tracking breaks the Devanagari headline bar (spec → Geometry).
+            // Never on a script that joins its letters: tracking breaks the Devanagari headline bar (spec → Geometry, L-44).
+            letterSpacing = style.letterSpacingFor(text)
             strokeJoin = Paint.Join.ROUND
             strokeCap = Paint.Cap.ROUND
             strokeWidth = fontSizePx / CaptionCatalog.OUTLINE_WIDTH_DIVISOR
@@ -92,6 +98,8 @@ internal class AndroidCaptionRenderer(
             .setIncludePad(true)
             // A line with Devanagari from the fallback font gets that font's taller ascent and descent.
             .setUseLineSpacingFromFallbacks(true)
+            // Between the lines only: the last one gets none.
+            .setLineSpacing(style.lineSpacing * fontSizePx, 1f)
             .setBreakStrategy(LineBreaker.BREAK_STRATEGY_SIMPLE)
             .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
             .build()
@@ -104,9 +112,15 @@ internal class AndroidCaptionRenderer(
         return loaded[fontId] ?: loaded[CaptionCatalog.classic.id] ?: Typeface.DEFAULT_BOLD
     }
 
-    private suspend fun loadTypefaces(): Map<String, Typeface> = CaptionCatalog.fonts.mapNotNull { font ->
+    private suspend fun loadTypefaces(): Map<String, Typeface> {
+        // Several fonts share a Devanagari file: each file is read once.
+        val families = HashMap<String, FontFamily>()
+        return CaptionCatalog.fonts.mapNotNull { font -> loaded(font, families) }.toMap()
+    }
+
+    private suspend fun loaded(font: CaptionFont, families: MutableMap<String, FontFamily>): Pair<String, Typeface>? =
         try {
-            font.id to typefaceFor(font)
+            font.id to typefaceFor(font, families)
         } catch (e: IOException) {
             logger.error(TAG, "Caption font ${font.fileName} didn't load", e)
             null
@@ -114,11 +128,10 @@ internal class AndroidCaptionRenderer(
             logger.error(TAG, "Caption font ${font.fileName} isn't a font", e)
             null
         }
-    }.toMap()
 
-    private suspend fun typefaceFor(font: CaptionFont): Typeface {
-        val builder = Typeface.CustomFallbackBuilder(familyOf(font.fileName))
-        font.devanagariFallbackFileName?.let { builder.addCustomFallback(familyOf(it)) }
+    private suspend fun typefaceFor(font: CaptionFont, families: MutableMap<String, FontFamily>): Typeface {
+        val builder = Typeface.CustomFallbackBuilder(families.getOrPut(font.fileName) { familyOf(font.fileName) })
+        font.devanagariFallbackFileName?.let { file -> builder.addCustomFallback(families.getOrPut(file) { familyOf(file) }) }
         return builder.setSystemFallback(SYSTEM_FALLBACK).build()
     }
 
@@ -140,7 +153,7 @@ internal class AndroidCaptionRenderer(
  * makes its own.
  *
  * The block is what the editors select, hit-test and keep inside the frame: the words, plus the box around them when the
- * style has one (P2-11; a bubble's words never get one). The shadow is decoration and is not part of it.
+ * style has one (P2-11; a bubble's words never get one). Bent words (L-44) fill the box round their arc. The shadow is decoration and is not part of it.
  */
 internal class CaptionLayout(
     private val layout: StaticLayout,
@@ -161,16 +174,22 @@ internal class CaptionLayout(
     private val boxPaint: Paint? = box?.let { Paint(Paint.ANTI_ALIAS_FLAG).apply { color = it.color.opaqueArgb() } }
 
     /** The widest line, canvas pixels. */
-    private val wordsWidthPx: Float = (0 until layout.lineCount).maxOfOrNull { layout.getLineWidth(it) } ?: 0f
+    private val wordsWidthPx: Float = (0 until layout.lineCount).maxOfOrNull { lineWidth(it) } ?: 0f
     private val wordsHeightPx: Float = layout.height.toFloat()
-
-    /** The block's width at scale 1, canvas pixels: the words and the box's padding. */
-    val blockWidthPx: Float = wordsWidthPx + 2f * boxPaddingX
-
-    val blockHeightPx: Float = wordsHeightPx + 2f * boxPaddingY
 
     // Where each user-perceived character ends in the text, so a reveal (Typewriter, Erase) always cuts between whole clusters (P4-11).
     private val clusterEnds: IntArray = layout.text.toString().graphemeEnds().toIntArray()
+
+    // The words bent along a circle (L-44), or null when they are straight.
+    private val bent: BentWords? = if (style.curve == 0f) null else bendWords(laidClusters(), wordsWidthPx, wordsHeightPx, emPx, style.curve)
+
+    // The words' box in their own pixels, whose origin is the top-left of the straight words.
+    private val wordsBounds: RectF = bent?.let { RectF(it.leftPx, it.topPx, it.rightPx, it.bottomPx) } ?: RectF(0f, 0f, wordsWidthPx, wordsHeightPx)
+
+    /** The block's width at scale 1, canvas pixels: the words and the box's padding. */
+    val blockWidthPx: Float = wordsBounds.width() + 2f * boxPaddingX
+
+    val blockHeightPx: Float = wordsBounds.height() + 2f * boxPaddingY
 
     // How far the group's shadow and outline reach past the block: the bounds of the layer an animated alpha draws into.
     private val groupPadPx: Float = max(shadow?.reachPx ?: 0f, paint.strokeWidth) + boxPaddingX + GROUP_MARGIN_PX
@@ -206,9 +225,11 @@ internal class CaptionLayout(
         val needsLayer = alpha < 1f && (box != null || shadow != null || style.outlineColor != null)
         val layer = if (needsLayer) canvas.saveLayerAlpha(groupBounds, groupAlpha) else NO_LAYER
         drawBox(canvas)
-        canvas.translate(boxPaddingX, boxPaddingY)
+        canvas.translate(boxPaddingX - wordsBounds.left, boxPaddingY - wordsBounds.top)
         val revealed = animation?.revealCount ?: TextAnimationFrame.REVEAL_ALL
-        if (revealed != TextAnimationFrame.REVEAL_ALL) clipToRevealed(canvas, revealed)
+        shownClusters = if (revealed == TextAnimationFrame.REVEAL_ALL) Int.MAX_VALUE else revealed
+        // Bent words are drawn cluster by cluster, so a reveal just draws fewer of them.
+        if (bent == null && revealed != TextAnimationFrame.REVEAL_ALL) clipToRevealed(canvas, revealed)
         shadow?.let { drawShadow(canvas, it) }
         style.outlineColor?.let { outline ->
             paint.style = Paint.Style.STROKE
@@ -234,10 +255,9 @@ internal class CaptionLayout(
         val endOffset = clusterEnds[count - 1]
         val line = layout.getLineForOffset(endOffset - 1)
         val reach = groupPadPx
-        val lineLeft = layout.getLineLeft(line)
         val visibleEnd = layout.getLineVisibleEnd(line)
         val isLastLine = line == layout.lineCount - 1
-        val startX = (wordsWidthPx - layout.getLineWidth(line)) / 2f - lineLeft
+        val startX = lineX(line)
         // A cluster in the trailing space of a wrapped line, or the last one, shows the whole line.
         val rightX = if (endOffset >= visibleEnd) wordsWidthPx + reach else startX + layout.getPrimaryHorizontal(endOffset)
         // A right-to-left paragraph reveals from its right edge, so what shows is from the cluster's edge to the right.
@@ -267,25 +287,72 @@ internal class CaptionLayout(
     // and the outline never darken each other; the group's bounds hold the offset and the blur's reach, so nothing clips.
     @SuppressLint("UseKtx")
     private fun drawShadow(canvas: Canvas, look: ShadowLook) {
-        val bounds = RectF(-look.reachPx, -look.reachPx, wordsWidthPx + look.reachPx, wordsHeightPx + look.reachPx)
-        val saved = canvas.saveLayerAlpha(bounds, SHADOW_ALPHA)
+        val bounds = RectF(wordsBounds).apply { inset(-look.reachPx, -look.reachPx) }
+        val saved = canvas.saveLayerAlpha(bounds, look.alpha)
         canvas.translate(look.offsetXPx, look.offsetYPx)
-        drawLines(canvas, look.paint)
+        repeat(look.passes) { drawLines(canvas, look.paint) }
         canvas.restoreToCount(saved)
     }
 
-    // Each line centered in the words' block (StaticLayout's own centering would center in the wrap width instead).
+    // Each line in the words' block (StaticLayout's own alignment would align in the wrap width instead).
     private fun drawLines(canvas: Canvas, linePaint: Paint) {
+        if (bent != null) return drawBent(canvas, bent, linePaint)
         for (line in 0 until layout.lineCount) {
             val start = layout.getLineStart(line)
             val end = layout.getLineVisibleEnd(line)
-            val x = (wordsWidthPx - layout.getLineWidth(line)) / 2f - layout.getLineLeft(line)
-            canvas.drawText(layout.text, start, end, x, layout.getLineBaseline(line).toFloat(), linePaint)
+            canvas.drawText(layout.text, start, end, lineX(line), layout.getLineBaseline(line).toFloat(), linePaint)
         }
     }
 
+    // How many clusters of bent words the drawing that runs now shows.
+    private var shownClusters = Int.MAX_VALUE
+
+    @SuppressLint("UseKtx")
+    private fun drawBent(canvas: Canvas, words: BentWords, linePaint: Paint) {
+        for (piece in words.clusters) {
+            val cluster = piece.cluster
+            if (cluster.index >= shownClusters) continue
+            canvas.save()
+            canvas.rotate(piece.degrees, words.centerXPx, words.centerYPx)
+            canvas.translate(piece.shiftPx, 0f)
+            // The line is the context, so a letter that changes with its neighbours keeps its form.
+            canvas.drawTextRun(
+                layout.text, cluster.start, cluster.end, layout.getLineStart(cluster.line), layout.getLineVisibleEnd(cluster.line),
+                cluster.leftPx, layout.getLineBaseline(cluster.line).toFloat(), layout.isRtlCharAt(cluster.start), linePaint,
+            )
+            canvas.restore()
+        }
+    }
+
+    // The straight words cluster by cluster, without the space a wrap leaves at a line's end.
+    private fun laidClusters(): List<LaidCluster> = clusterEnds.indices.mapNotNull { index ->
+        val start = if (index == 0) 0 else clusterEnds[index - 1]
+        val end = clusterEnds[index]
+        val line = layout.getLineForOffset(start)
+        if (end > layout.getLineVisibleEnd(line)) return@mapNotNull null
+        val from = layout.getPrimaryHorizontal(start)
+        // The place after a line's last character is on the next line, so that one ends where the line does.
+        val to = if (end < layout.getLineVisibleEnd(line)) layout.getPrimaryHorizontal(end) else lineEndX(line)
+        val x = lineX(line)
+        // The room between lines belongs to no letter.
+        val gap = if (line < layout.lineCount - 1) layout.spacingAdd else 0f
+        LaidCluster(index, line, start, end, x + min(from, to), layout.getLineTop(line).toFloat(), x + max(from, to), layout.getLineBottom(line) - gap)
+    }
+
+    private fun lineEndX(line: Int): Float =
+        if (layout.getParagraphDirection(line) == Layout.DIR_RIGHT_TO_LEFT) layout.getLineRight(line) - layout.getLineMax(line) else layout.getLineLeft(line) + layout.getLineMax(line)
+
+    // Centered lines count the space a wrap leaves at their end, as they always did; at a side it would push the line in.
+    private fun lineWidth(line: Int): Float = if (style.align == CaptionAlign.CENTER) layout.getLineWidth(line) else layout.getLineMax(line)
+
+    // Where line [line]'s own x 0 goes in the words' block.
+    private fun lineX(line: Int): Float = when (style.align) {
+        CaptionAlign.LEFT -> 0f
+        CaptionAlign.CENTER -> (wordsWidthPx - lineWidth(line)) / 2f
+        CaptionAlign.RIGHT -> wordsWidthPx - lineWidth(line)
+    } - layout.getLineLeft(line)
+
     private companion object {
-        val SHADOW_ALPHA = (CaptionCatalog.SHADOW_OPACITY * 255f).roundToInt()
         const val ALPHA_MAX = 255
         const val NO_LAYER = -1
         const val GROUP_MARGIN_PX = 2f
@@ -295,8 +362,10 @@ internal class CaptionLayout(
 /** A shadow ready to draw: its paint (with the blur) and offset in canvas pixels at scale 1, and how far it reaches past the words. */
 private class ShadowLook(shadow: CaptionShadow, wordsPaint: TextPaint, emPx: Float, outlined: Boolean) {
     private val strokeReachPx = if (outlined) wordsPaint.strokeWidth else 0f
-    val offsetXPx = CaptionCatalog.SHADOW_OFFSET_X_EM * emPx
-    val offsetYPx = CaptionCatalog.SHADOW_OFFSET_Y_EM * emPx
+    val offsetXPx = CaptionCatalog.shadowOffsetXEm(shadow.softness) * emPx
+    val offsetYPx = CaptionCatalog.shadowOffsetYEm(shadow.softness) * emPx
+    val alpha = (CaptionCatalog.shadowOpacity(shadow.softness) * 255f).roundToInt()
+    val passes = if (shadow.softness == ShadowSoftness.GLOW) CaptionCatalog.GLOW_PASSES else 1
     private val blurPx = CaptionCatalog.shadowBlurEm(shadow.softness) * emPx
     val reachPx = max(offsetXPx, offsetYPx) + CaptionCatalog.SHADOW_BLUR_REACH * blurPx + strokeReachPx
     val paint = TextPaint(wordsPaint).apply {

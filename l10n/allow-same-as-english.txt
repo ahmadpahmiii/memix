@@ -160,6 +160,7 @@ pt Vintage
 pt Volume
 pt Zoom
 pt Layout
+pt Pixel
 pt Replay
 id Top %1$d
 es Top %1$d

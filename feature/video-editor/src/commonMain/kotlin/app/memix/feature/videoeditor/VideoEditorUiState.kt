@@ -24,6 +24,7 @@ import app.memix.core.model.catalog.LocalizedText
 import app.memix.core.model.project.AudioEffects
 import app.memix.core.model.project.AudioEffectsCatalog
 import app.memix.core.model.project.CanvasRatio
+import app.memix.core.model.project.CaptionAlign
 import app.memix.core.model.project.CaptionBox
 import app.memix.core.model.project.CaptionShadow
 import app.memix.core.model.project.ChromaKey
@@ -52,6 +53,7 @@ import app.memix.core.ui.quick.QuickFillUi
 import app.memix.feature.stickers.StickerSheetAction
 import app.memix.feature.stickers.StickerSheetUi
 import app.memix.core.ui.text.TextEntryUi
+import app.memix.core.ui.text.TextSlider
 import app.memix.feature.mediaimport.ImportIntent
 import app.memix.feature.mediaimport.ImportUiState
 import app.memix.feature.mediaimport.ImportWording
@@ -1429,6 +1431,11 @@ sealed interface VideoEditorIntent {
     /** Shadow and box (P2-11): the new setting, or null for "No shadow" / "No box". */
     data class SetCaptionShadow(val shadow: CaptionShadow?) : VideoEditorIntent
     data class SetCaptionBox(val box: CaptionBox?) : VideoEditorIntent
+
+    /** The Style panel's alignment, a slider under the finger (shown, not recorded) and a slider let go (L-44). */
+    data class SetCaptionAlign(val align: CaptionAlign) : VideoEditorIntent
+    data class CaptionSliderMoved(val slider: TextSlider, val value: Float) : VideoEditorIntent
+    data class CaptionSliderReleased(val slider: TextSlider, val value: Float) : VideoEditorIntent
 
     /** A Position panel tap, or the end of a held Move arrow ([repeats] steps in all). */
     data class PositionStepped(val step: PositionStep, val repeats: Int = 1) : VideoEditorIntent

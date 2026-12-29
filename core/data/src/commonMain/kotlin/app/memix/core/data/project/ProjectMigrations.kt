@@ -112,4 +112,7 @@ internal val projectMigrations: List<ProjectMigration> = listOf(
 
     // 28 → 29 (L-43): MediaClip and StickerItem gained the nullable "animation" (how it arrives, leaves and moves). Version-28 JSON has none and reads as it is.
     ProjectMigration(fromVersion = 28) { json -> json },
+
+    // 29 → 30 (L-44): CaptionStyle gained "align", "letterSpacing", "lineSpacing" and "curve", each with the old look as its default, and the shadow edge "glow". Version-29 JSON reads as it is.
+    ProjectMigration(fromVersion = 29) { json -> json },
 )

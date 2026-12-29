@@ -235,6 +235,10 @@ import memix.core.ui.generated.resources.import_free_up_space
 import memix.core.ui.generated.resources.look_not_read
 import memix.core.ui.generated.resources.position_size_value
 import memix.core.ui.generated.resources.sound_dl_storage_toast
+import memix.core.ui.generated.resources.style_align
+import memix.core.ui.generated.resources.style_curve
+import memix.core.ui.generated.resources.style_letter_spacing
+import memix.core.ui.generated.resources.style_line_spacing
 import memix.feature.video_editor.generated.resources.Res
 import memix.feature.video_editor.generated.resources.a11y_audio_effects_reset
 import memix.feature.video_editor.generated.resources.a11y_beat_added_at
@@ -600,7 +604,7 @@ fun VideoEditorScreen(
                     // A keyed item's Position panel reads its place under the playhead, sampled at most ten times a second and only for a keyed item.
                     val panelPlayhead = rememberSampledPlayhead(state.preview, enabled = selectedIsKeyed(state))
                     val panelCaption = selectedCaption(state)
-                    TextPanels(state.textPanel, panelCaption?.style, panelCaption?.let { caption -> { timeUs: Long -> caption.atTime(timeUs).transform } }, panelPlayhead, panelCaption != null && (panelCaption.keyframes.isNotEmpty() || state.keyframeBar?.itemId == panelCaption.itemId), onIntent, Modifier.fillMaxSize())
+                    TextPanels(state.textPanel, panelCaption?.style, panelCaption?.text.orEmpty(), panelCaption?.let { caption -> { timeUs: Long -> caption.atTime(timeUs).transform } }, panelPlayhead, panelCaption != null && (panelCaption.keyframes.isNotEmpty() || state.keyframeBar?.itemId == panelCaption.itemId), onIntent, Modifier.fillMaxSize())
                     EasingPanel(state.keyframeBar, onIntent, Modifier.fillMaxSize())
                     GreenScreenPanel(state.greenScreen, onIntent, Modifier.fillMaxSize())
                     CutOutPanel(state.cutOutPanel, onIntent, Modifier.fillMaxSize())
@@ -1556,6 +1560,10 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.TEXT_OUTLINE -> UiRes.string.edit_text_outline
         VideoEdit.TEXT_SHADOW -> UiRes.string.edit_text_shadow
         VideoEdit.TEXT_BOX -> UiRes.string.edit_text_box
+        VideoEdit.TEXT_ALIGN -> UiRes.string.style_align
+        VideoEdit.TEXT_LETTER_SPACING -> UiRes.string.style_letter_spacing
+        VideoEdit.TEXT_LINE_SPACING -> UiRes.string.style_line_spacing
+        VideoEdit.TEXT_CURVE -> UiRes.string.style_curve
         VideoEdit.POSITION_TEXT -> Res.string.edit_move_text
         VideoEdit.TRANSFORM_TEXT -> Res.string.edit_transform_text
         VideoEdit.ADD_OVERLAY -> Res.string.edit_add_overlay

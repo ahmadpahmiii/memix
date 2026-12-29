@@ -6,7 +6,7 @@ package app.memix.core.model.project
  * after P1 changes old drafts, so it needs a schema bump and a compensating migration (CLAUDE.md rule 6).
  */
 object CaptionCatalog {
-    /** The five caption fonts, in the Style panel's order. Ids are saved in drafts and never renamed. */
+    /** The caption fonts, in the Style panel's order. Ids are saved in drafts and never renamed. */
     val fonts: List<CaptionFont> = listOf(
         // Anton has no Devanagari: every Devanagari cluster is drawn in Teko Bold (P1-17's file) instead.
         CaptionFont("anton", fileName = "anton_regular.ttf", devanagariFallbackFileName = "teko_bold.ttf"),
@@ -14,6 +14,16 @@ object CaptionCatalog {
         CaptionFont("baloo2", fileName = "baloo2_extrabold.ttf"),
         CaptionFont("kalam", fileName = "kalam_bold.ttf"),
         CaptionFont("rozha", fileName = "rozha_one_regular.ttf"),
+        // L-44. None of them has Devanagari, so each one's Hindi is drawn in the font above that feels closest.
+        CaptionFont("comic", fileName = "comic_neue_bold.ttf", devanagariFallbackFileName = "kalam_bold.ttf"),
+        CaptionFont("bangers", fileName = "bangers_regular.ttf", devanagariFallbackFileName = "teko_bold.ttf"),
+        CaptionFont("titan", fileName = "titan_one_regular.ttf", devanagariFallbackFileName = "baloo2_extrabold.ttf"),
+        CaptionFont("brush", fileName = "caveat_brush_regular.ttf", devanagariFallbackFileName = "kalam_bold.ttf"),
+        CaptionFont("pacifico", fileName = "pacifico_regular.ttf", devanagariFallbackFileName = "kalam_bold.ttf"),
+        CaptionFont("courier", fileName = "courier_prime_bold.ttf", devanagariFallbackFileName = "poppins_bold.ttf"),
+        CaptionFont("pixel", fileName = "press_start_2p_regular.ttf", devanagariFallbackFileName = "teko_bold.ttf"),
+        CaptionFont("creepster", fileName = "creepster_regular.ttf", devanagariFallbackFileName = "rozha_one_regular.ttf"),
+        CaptionFont("pirata", fileName = "pirata_one_regular.ttf", devanagariFallbackFileName = "rozha_one_regular.ttf"),
     )
 
     /** Classic: the font a draft's unknown font id is drawn in (a newer build's draft). */
@@ -62,7 +72,21 @@ object CaptionCatalog {
         ShadowSoftness.SHARP -> 0f
         ShadowSoftness.SOFT -> 0.06f
         ShadowSoftness.BLURRY -> 0.14f
+        ShadowSoftness.GLOW -> 0.22f
     }
+
+    /** How far a shadow edge falls right and down, in em; a glow (L-44) stays all around the letters. */
+    fun shadowOffsetXEm(softness: ShadowSoftness): Float = if (softness == ShadowSoftness.GLOW) 0f else SHADOW_OFFSET_X_EM
+    fun shadowOffsetYEm(softness: ShadowSoftness): Float = if (softness == ShadowSoftness.GLOW) 0f else SHADOW_OFFSET_Y_EM
+
+    /** How strong a shadow edge is; a glow is light, so it is drawn in full and [GLOW_PASSES] times over itself. */
+    fun shadowOpacity(softness: ShadowSoftness): Float = if (softness == ShadowSoftness.GLOW) 1f else SHADOW_OPACITY
+    const val GLOW_PASSES = 2
+
+    /** The reach of the letter spacing, line spacing and curve sliders (L-44), em and shares of the strongest bend. */
+    val letterSpacingRange: ClosedFloatingPointRange<Float> = -0.05f..0.3f
+    val lineSpacingRange: ClosedFloatingPointRange<Float> = -0.3f..0.8f
+    val curveRange: ClosedFloatingPointRange<Float> = -1f..1f
 
     /** How far the blur reaches past the shadow's shape, as a multiple of its radius. */
     const val SHADOW_BLUR_REACH = 3f
@@ -86,8 +110,8 @@ object CaptionCatalog {
 }
 
 /**
- * A bundled caption font: [fileName] in the design system's font resources, and for Classic the font that draws
- * Devanagari ([devanagariFallbackFileName]). Anything none of them has falls back to the system font.
+ * A bundled caption font: [fileName] in the design system's font resources, and for a font without Devanagari the one that
+ * draws it ([devanagariFallbackFileName]). Anything none of them has falls back to the system font.
  */
 data class CaptionFont(val id: String, val fileName: String, val devanagariFallbackFileName: String? = null)
 

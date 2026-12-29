@@ -25,6 +25,7 @@ import app.memix.core.model.project.DrawingLayer
 import app.memix.core.model.project.Stroke
 import app.memix.core.model.project.BubbleShape
 import app.memix.core.model.project.CaptionLook
+import app.memix.core.model.project.CaptionAlign
 import app.memix.core.model.project.CaptionBox
 import app.memix.core.model.project.CaptionShadow
 import app.memix.core.model.project.bubbleBox
@@ -36,6 +37,7 @@ import app.memix.core.model.project.stickerSizeAtScaleOne
 import app.memix.core.ui.quick.QuickFillIntent
 import app.memix.core.ui.quick.QuickFillUi
 import app.memix.core.ui.text.TextEntryUi
+import app.memix.core.ui.text.TextSlider
 import app.memix.core.model.project.CanvasRatio
 import app.memix.core.model.project.CaptionBarFormat
 import app.memix.core.model.project.ClassicFormat
@@ -430,6 +432,10 @@ enum class PhotoEdit(val tool: EditorTool) {
     TEXT_OUTLINE(EditorTool.TEXT_OUTLINE),
     TEXT_SHADOW(EditorTool.TEXT_SHADOW),
     TEXT_BOX(EditorTool.TEXT_BOX),
+    TEXT_ALIGN(EditorTool.TEXT_ALIGN),
+    TEXT_LETTER_SPACING(EditorTool.TEXT_LETTER_SPACING),
+    TEXT_LINE_SPACING(EditorTool.TEXT_LINE_SPACING),
+    TEXT_CURVE(EditorTool.TEXT_CURVE),
     // Every part of a crop screen's Done is one step called "Crop" (the events logged are the parts).
     CROP(EditorTool.CROP),
     // Apply on the cut-out screen and Remove cut-out (P2-07); strokes and softness are the screen's own and fire nothing.
@@ -716,6 +722,10 @@ sealed interface PhotoEditorIntent {
     /** Shadow and box (P2-11): the new setting, or null for "No shadow" / "No box". */
     data class SetTextShadow(val shadow: CaptionShadow?) : PhotoEditorIntent
     data class SetTextBox(val box: CaptionBox?) : PhotoEditorIntent
+
+    /** The Style panel's alignment, and a slider let go (L-44); while a slider moves only the stage follows. */
+    data class SetTextAlign(val align: CaptionAlign) : PhotoEditorIntent
+    data class SetTextShape(val slider: TextSlider, val value: Float) : PhotoEditorIntent
 
     /** The Crop tool: on [layerId], or with null (the main bar) on the main photo, which it selects (spec P2-04 → Entry and exit). */
     data class OpenCrop(val layerId: String?) : PhotoEditorIntent

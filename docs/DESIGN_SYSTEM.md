@@ -242,7 +242,7 @@ Map each token to the Memix theme objects, kebab-case to camelCase: `track-meme-
 
 ### Type
 
-Families: display = Anton, display-hi = Teko (Hindi only), sans = Space Grotesk (400/500/700), mono = Space Mono. Caption fonts (user content, see Captions): Anton, Poppins, Baloo 2, Kalam, Rozha One, with Teko for Anton's Devanagari. All SIL OFL; bundle the TTFs in `composeResources/font/`.
+Families: display = Anton, display-hi = Teko (Hindi only), sans = Space Grotesk (400/500/700), mono = Space Mono. Caption fonts (user content, see Captions): Anton, Poppins, Baloo 2, Kalam, Rozha One, with Teko for Anton's Devanagari, and nine more since L-44 (Captions below). All SIL OFL; bundle the TTFs in `composeResources/font/`.
 
 | Style | Compose name | Family | Size / line (sp) | Weight | Use |
 | --- | --- | --- | --- | --- | --- |
@@ -291,7 +291,7 @@ Sources: [Teko metadata](https://github.com/google/fonts/blob/main/ofl/teko/META
 
 ### Captions (user content, P1-10)
 
-Captions are the user's meme, not chrome, so they have their own fonts, palette and geometry in `design/tokens.json` → `caption`. They are never read through `MemixTheme`; one commonMain place holds them for the engines and both editors, and one renderer draws them in preview, export and the photo editor. Full rules: `docs/ux/specs/P1-10-text.md` → Caption rendering. **Shadow and box (P2-11, `caption.shadow` and `caption.box`):** two more Style rows in both editors, each a Swatch row with a "none" first and a three-step SegmentedChoice (Sharp, Soft, Blurry; Square, Rounded, Pill). Sizes are in em (the caption's font size): a shadow of the outlined text at 60%, 0.05 em right and 0.07 em down, blur 0, 0.06 or 0.14 em; one opaque box around the whole block, padded 0.30 em by 0.18 em, corners 0, 0.25 or 0.60 em. Draw order: box, shadow, outline, fill. The frame and hit area include the box, not the shadow. Spec `docs/ux/specs/P2-11-text-shadow-and-box.md`.
+Captions are the user's meme, not chrome, so they have their own fonts, palette and geometry in `design/tokens.json` → `caption`. They are never read through `MemixTheme`; one commonMain place holds them for the engines and both editors, and one renderer draws them in preview, export and the photo editor. Full rules: `docs/ux/specs/P1-10-text.md` → Caption rendering. **Shadow and box (P2-11, `caption.shadow` and `caption.box`):** two more Style rows in both editors, each a Swatch row with a "none" first and a SegmentedChoice (Sharp, Soft, Blurry and, since L-44, Glow; Square, Rounded, Pill). Sizes are in em (the caption's font size): a shadow of the outlined text at 60%, 0.05 em right and 0.07 em down, blur 0, 0.06 or 0.14 em; one opaque box around the whole block, padded 0.30 em by 0.18 em, corners 0, 0.25 or 0.60 em. Draw order: box, shadow, outline, fill. The frame and hit area include the box, not the shadow. Spec `docs/ux/specs/P2-11-text-shadow-and-box.md`.
 
 | Id (saved) | Tile name | File | Size | Scripts |
 | --- | --- | --- | --- | --- |
@@ -300,12 +300,22 @@ Captions are the user's meme, not chrome, so they have their own fonts, palette 
 | `baloo2` | Bubbly | `baloo2_extrabold.ttf` (Baloo2-ExtraBold, static) | 348 KB | Latin, Latin Ext, Vietnamese, Devanagari |
 | `kalam` | Handwritten | `kalam_bold.ttf` (Kalam-Bold) | 450 KB | Latin, Latin Ext, Devanagari |
 | `rozha` | Serif | `rozha_one_regular.ttf` (RozhaOne-Regular) | 315 KB | Latin, Latin Ext, Devanagari |
+| `comic` | Comic | `comic_neue_bold.ttf` (Comic Neue Bold) | 51 KB | Latin; Devanagari from Kalam |
+| `bangers` | Action | `bangers_regular.ttf` (Bangers) | 89 KB | Latin; Devanagari from Teko |
+| `titan` | Chunky | `titan_one_regular.ttf` (Titan One) | 51 KB | Latin; Devanagari from Baloo 2 |
+| `brush` | Marker | `caveat_brush_regular.ttf` (Caveat Brush) | 288 KB | Latin; Devanagari from Kalam |
+| `pacifico` | Script | `pacifico_regular.ttf` (Pacifico) | 245 KB | Latin; Devanagari from Kalam |
+| `courier` | Typewriter | `courier_prime_bold.ttf` (Courier Prime Bold) | 66 KB | Latin; Devanagari from Poppins |
+| `pixel` | Pixel | `press_start_2p_regular.ttf` (Press Start 2P) | 113 KB | Latin; Devanagari from Teko |
+| `creepster` | Horror | `creepster_regular.ttf` (Creepster) | 59 KB | Latin; Devanagari from Rozha One |
+| `pirata` | Gothic | `pirata_one_regular.ttf` (Pirata One) | 52 KB | Latin; Devanagari from Rozha One |
 
-- **Why these five:** together they cover the caption styles people know from TikTok and Instagram (classic meme, clean sans, rounded, handwriting, serif). Every one draws all five launch languages, and the four new files add 1,265 KB. Teko isn't a sixth tile because, as Anton's Devanagari partner, it would draw Hindi exactly like Classic. Considered and dropped: Bangers (no Devanagari), Yatra One (very regional look; second choice), Baloo 2 variable (twice the static size), Apache-licensed marker faces (not OFL). All four new files are SIL OFL 1.1 with no Reserved Font Name.
+- **Why the first five:** together they cover the caption styles people know from TikTok and Instagram (classic meme, clean sans, rounded, handwriting, serif). Every one draws all five launch languages, and the four new files add 1,265 KB. Teko isn't a sixth tile because, as Anton's Devanagari partner, it would draw Hindi exactly like Classic. Considered and dropped: Bangers (no Devanagari), Yatra One (very regional look; second choice), Baloo 2 variable (twice the static size), Apache-licensed marker faces (not OFL). All four new files are SIL OFL 1.1 with no Reserved Font Name.
+- **The nine of L-44** are moods, not alphabets: joke, comic book, title, marker, sign, typed, game, horror, gothic. None has Devanagari, so each is paired with the bundled face closest in feel. All SIL OFL 1.1, shipped unchanged (Titan One, Press Start 2P, Creepster and Pirata One reserve their names), 1 MB together.
 - **Fallback:** anything a caption font lacks (emoji, other scripts) comes from the system font, in preview and export alike. Emoji get no outline.
 - **Palette** (text and outline, opaque): White `#FFFFFF`, Black `#000000`, Yellow `#FFD60A`, Orange `#FF9500`, Red `#FF3B30`, Pink `#FF6BC1`, Purple `#AF52DE`, Blue `#0A84FF`, Light blue `#64D2FF`, Green `#30D158`. Content colors only: they appear in the interface only inside Swatches, and they avoid the rejected v1 values.
 - **Default:** Classic, White, Black outline.
-- **Geometry:** font size 8% of the canvas's shorter side at scale 1; wrap width 90% of it; scale 25–500%; lines centered; letter spacing 0; outline stroke = font size ÷ 12 with round joins, drawn under the fill; laid out once in canvas pixels, then drawn scaled. These values are part of every saved draft's look: changing one after P1 needs a schema bump and a migration.
+- **Geometry:** font size 8% of the canvas's shorter side at scale 1; wrap width 90% of it; scale 25–500%; lines centered and letter spacing 0 unless the style says otherwise (L-44: `caption.shape`); outline stroke = font size ÷ 12 with round joins, drawn under the fill; laid out once in canvas pixels, then drawn scaled. These values are part of every saved draft's look: changing one after P1 needs a schema bump and a migration.
 - **Devanagari size under Classic:** Teko's runs at 1.0 × the caption size, provisional; set at phase-end QA before the Phase 1 gate from a mixed-line screenshot (Anton cap height ÷ Teko headline height, rounded to 0.05; 1.0 if within 5%). Spec P1-10 → Fonts.
 
 Sources: [Poppins](https://github.com/google/fonts/blob/main/ofl/poppins/METADATA.pb), [Baloo 2](https://github.com/google/fonts/blob/main/ofl/baloo2/METADATA.pb) and its [upstream](https://github.com/google/fonts/blob/main/ofl/baloo2/upstream_info.md), [Kalam](https://github.com/google/fonts/blob/main/ofl/kalam/METADATA.pb), [Rozha One](https://github.com/google/fonts/blob/main/ofl/rozhaone/METADATA.pb), [Anton](https://github.com/google/fonts/blob/main/ofl/anton/METADATA.pb); file sizes from the GitHub file pages, 9 Oct 2026.

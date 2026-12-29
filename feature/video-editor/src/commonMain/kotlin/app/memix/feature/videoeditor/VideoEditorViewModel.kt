@@ -394,6 +394,9 @@ class VideoEditorViewModel(
             is VideoEditorIntent.SetCaptionOutline -> captions.setOutline(intent.argb)
             is VideoEditorIntent.SetCaptionShadow -> captions.setShadow(intent.shadow)
             is VideoEditorIntent.SetCaptionBox -> captions.setBox(intent.box)
+            is VideoEditorIntent.SetCaptionAlign -> captions.setAlign(intent.align)
+            is VideoEditorIntent.CaptionSliderMoved -> captions.slide(intent.slider, intent.value)
+            is VideoEditorIntent.CaptionSliderReleased -> captions.slideEnd(intent.slider, intent.value)
             // One Position panel for captions and overlays: the selection says whose.
             is VideoEditorIntent.PositionStepped -> when {
                 overlays.selectedOverlay() != null -> overlays.step(intent.step, intent.repeats)
