@@ -481,6 +481,9 @@ enum class EditorTool(val eventValue: String?) {
     /** L-58: a video plays without the camera's shake; `value` is the level (`light`, `medium`, `strong`) or `off`. */
     STEADY("steady"),
 
+    /** L-68: a person's eyes look at the camera; `value` is `on`, `off`, or `sideways` or `up` when the look was moved on. */
+    EYE_CONTACT("eye_contact"),
+
     /** L-50: a clip's look went to the other clips; `value` is what went along: `color`, `frame`, `animation`, joined by `_`. */
     COPY_LOOK("copy_look"),
 

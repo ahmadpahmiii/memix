@@ -67,7 +67,7 @@ So three of CapCut's eight most used tools are missing, and two are thin.
 | Blur a face or plate that moves. **Paid**, reviews say | **Missing** in video; photos have Censor | Yes: Censor plus our follow tool | M | 1 |
 | Retouch: smooth skin, reshape, makeup ([guide](https://photography.tutsplus.com/tutorials/how-to-retouch-faces-in-capcut-the-complete-guide--cms-108852)) | **Built 29 Dec** for photos, with funny faces (L-60, L-17); no makeup | Yes; videos are L-32 | L | 3 |
 | Relight. **Paid**, reviews say | **Built 29 Dec** for photos (L-66) | Yes, on a built-in head shape; what the photo's own light did stays | L | Built 29 Dec |
-| Eye contact ([review](https://filmora.wondershare.com/video-editor-review/capcut-eye-contact-review.html)) | **Missing** | No good free model found | L | Leave out |
+| Eye contact ([review](https://filmora.wondershare.com/video-editor-review/capcut-eye-contact-review.html)) | **Built 29 Dec** (L-68) | Yes, for looks a little beside the camera: the iris is moved, no model needed | L | Built 29 Dec |
 
 ### Words
 
@@ -148,7 +148,7 @@ So three of CapCut's eight most used tools are missing, and two are thin.
 
 **Step 3: heavy tools, one at a time after a phone test** (7 tickets): steady video, smooth slow motion, blend modes, retouch with funny faces (L-17), voice or music only, effects on photos, captions in a second language.
 
-**Leave out:** everything that needs a paid server or accounts (AI pictures and video, avatars, dubbing, widening, upscaling, cloud, teams), and relight, eye contact, auto lyrics, long video to shorts, camera and teleprompter. These break "free, on the phone, no upload", or work badly there.
+**Leave out:** everything that needs a paid server or accounts (AI pictures and video, avatars, dubbing, widening, upscaling, cloud, teams). These break "free, on the phone, no upload". (Relight, eye contact, auto lyrics, long video to shorts, camera and teleprompter stood here too, because they were expected to work badly on a phone; the owner wanted them, and they were built on 29 Dec as L-64 to L-68.)
 
 ## Decision for the owner
 

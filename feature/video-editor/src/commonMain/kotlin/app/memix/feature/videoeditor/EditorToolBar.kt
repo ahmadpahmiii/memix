@@ -163,6 +163,8 @@ import memix.feature.video_editor.generated.resources.tool_talk_click_mouth
 import memix.feature.video_editor.generated.resources.tool_overlay
 import memix.feature.video_editor.generated.resources.tool_overlay_click
 import memix.feature.video_editor.generated.resources.tool_replace_sticker_click
+import memix.feature.video_editor.generated.resources.tool_eye_contact
+import memix.feature.video_editor.generated.resources.tool_eye_contact_click
 import memix.feature.video_editor.generated.resources.tool_steady
 import memix.feature.video_editor.generated.resources.tool_steady_click
 import memix.feature.video_editor.generated.resources.tool_stickers
@@ -454,6 +456,8 @@ private fun rememberClipTools(
     val reframeClick = stringResource(Res.string.tool_reframe_click)
     val steadyLabel = stringResource(Res.string.tool_steady)
     val steadyClick = stringResource(Res.string.tool_steady_click)
+    val eyeContactLabel = stringResource(Res.string.tool_eye_contact)
+    val eyeContactClick = stringResource(Res.string.tool_eye_contact_click)
     val copyLookLabel = stringResource(Res.string.tool_copy_look)
     val copyLookClick = stringResource(Res.string.tool_copy_look_click)
     val layoutClick = stringResource(Res.string.tool_layout_click)
@@ -498,7 +502,7 @@ private fun rememberClipTools(
     val cutOutGroupClick = stringResource(Res.string.tool_group_cut_out_click)
     val reversedState = stringResource(Res.string.a11y_state_reversed)
     val cutOutState = stringResource(Res.string.a11y_state_cutout)
-    return remember(clipTools, group, cleanUpLabel, cleanUpClick, bodyLabel, bodyClick, hasBodyEffect, reframeLabel, reframeClick, steadyLabel, steadyClick, copyLookLabel, copyLookClick, canCopyLook, layoutLabel, layoutClick, blendLabel, blendClick, spotLabel, spotClick, censorLabel, censorClick, takesSpot, isMouth, talkLabel, talkClick, frameLabel, frameClick, speedGroupClick, cutOutGroupLabel, cutOutGroupClick, reversedState, cutOutState, replaceStickerClick, isReversed, isFill, isAnimated, looksLabel, looksClick, animateLabel, animateClick, cropLabel, fillFitLabel, fillFitClick, reverseLabel, reverseClick, freezeLabel, freezeClick, speedLabel, speedClick, transitionLabel, transitionClick, intensityLabel, changeEffectLabel, changeEffectClick, isMissing, isCutOut, greenScreenLabel, greenScreenClick, cutOutLabel, cutOutClick, maskLabel, maskClick, filtersLabel, filtersClick, split, delete, duplicate, reorder, volume, audioEffects, moveHere, moveHereClickLabel, replace, detach, textTools, position, opacity, layerOrder, keyframesLabel, keyframesClick, onIntent, reorderFocus, focus) {
+    return remember(clipTools, group, cleanUpLabel, cleanUpClick, bodyLabel, bodyClick, hasBodyEffect, reframeLabel, reframeClick, steadyLabel, steadyClick, eyeContactLabel, eyeContactClick, copyLookLabel, copyLookClick, canCopyLook, layoutLabel, layoutClick, blendLabel, blendClick, spotLabel, spotClick, censorLabel, censorClick, takesSpot, isMouth, talkLabel, talkClick, frameLabel, frameClick, speedGroupClick, cutOutGroupLabel, cutOutGroupClick, reversedState, cutOutState, replaceStickerClick, isReversed, isFill, isAnimated, looksLabel, looksClick, animateLabel, animateClick, cropLabel, fillFitLabel, fillFitClick, reverseLabel, reverseClick, freezeLabel, freezeClick, speedLabel, speedClick, transitionLabel, transitionClick, intensityLabel, changeEffectLabel, changeEffectClick, isMissing, isCutOut, greenScreenLabel, greenScreenClick, cutOutLabel, cutOutClick, maskLabel, maskClick, filtersLabel, filtersClick, split, delete, duplicate, reorder, volume, audioEffects, moveHere, moveHereClickLabel, replace, detach, textTools, position, opacity, layerOrder, keyframesLabel, keyframesClick, onIntent, reorderFocus, focus) {
         val splitTool = ToolBarItem(split, MemixIcons.Split, { onIntent(VideoEditorIntent.SplitSelected) })
         val deleteTool = ToolBarItem(delete, MemixIcons.Delete, { onIntent(VideoEditorIntent.DeleteSelected) }, ToolTone.Danger)
         val duplicateTool = ToolBarItem(duplicate, MemixIcons.Duplicate, { onIntent(VideoEditorIntent.DuplicateSelected) })
@@ -542,6 +546,7 @@ private fun rememberClipTools(
         val spotTool = ToolBarItem(spotLabel, MemixIcons.Spot, { onIntent(VideoEditorIntent.SpotTool) }, clickLabel = spotClick, focusRequester = focus.spotTool)
         val reframeTool = ToolBarItem(reframeLabel, MemixIcons.Reframe, { onIntent(VideoEditorIntent.ReframeTool) }, clickLabel = reframeClick, focusRequester = focus.reframeTool)
         val steadyTool = ToolBarItem(steadyLabel, MemixIcons.Steady, { onIntent(VideoEditorIntent.SteadyTool) }, clickLabel = steadyClick, focusRequester = focus.steadyTool)
+        val eyeContactTool = ToolBarItem(eyeContactLabel, MemixIcons.EyeContact, { onIntent(VideoEditorIntent.EyeContactTool) }, clickLabel = eyeContactClick, focusRequester = focus.eyeContactTool)
         // No bar has both, so the two share where the focus goes back to.
         val censorTool = ToolBarItem(censorLabel, MemixIcons.Censor, { onIntent(VideoEditorIntent.CensorTool) }, clickLabel = censorClick, focusRequester = focus.spotTool)
         val tools: ImmutableList<ToolBarItem> = when (clipTools) {
@@ -556,7 +561,7 @@ private fun rememberClipTools(
                 // Crop after Reverse, with the picture tools (spec P4-09 → Final bars, P4-16); a missing file has nothing to crop.
                 val rest = listOf(splitTool, volumeTool, speedTool, reverseTool, cropTool, steadyTool, keyframesTool, layerOrderTool, moveHereTool, duplicateTool, cleanUpTool, detachTool).filterNot { isMissing && (it === cleanUpTool || it === steadyTool || it === keyframesTool || it === speedTool || it === reverseTool || it === cropTool) }
                 // Layout (L-36), then Green screen: the common overlay job is a character on green (spec P4-04 → The tool in the bars); a missing file has no picture to key.
-                (if (isMissing) listOf(deleteTool) + rest else listOf(positionTool, opacityTool, deleteTool, layoutTool, blendTool, animateTool, greenScreenTool, cutOutTool, maskTool, bodyTool, censorTool, filtersTool) + rest).toImmutableList()
+                (if (isMissing) listOf(deleteTool) + rest else listOf(positionTool, opacityTool, deleteTool, layoutTool, blendTool, animateTool, greenScreenTool, cutOutTool, maskTool, bodyTool, censorTool, eyeContactTool, filtersTool) + rest).toImmutableList()
             }
             ClipTools.PHOTO_OVERLAY -> {
                 val rest = listOf(splitTool, cropTool, keyframesTool, layerOrderTool, moveHereTool, duplicateTool).filterNot { isMissing && (it === keyframesTool || it === cropTool) }
@@ -568,7 +573,7 @@ private fun rememberClipTools(
                 val detachTool = ToolBarItem(detach, MemixIcons.DetachAudio, { onIntent(VideoEditorIntent.DetachAudioSelected(fileMissing = isMissing)) })
                 // The final order (spec P4-09 → Final bars): the time tools, then the picture tools Crop, Fill or Fit, Position, Animate (L-43), Filters, Green screen, Mask, Keyframes;
                 // a clip whose file is missing has nothing to crop, fit, move, filter, key, mask or animate (spec P4-16 → Tool bars).
-                val usual = listOfNotNull(splitTool, volumeTool, deleteTool, speedTool.takeUnless { isMissing }, freezeTool.takeUnless { isMissing }, reverseTool.takeUnless { isMissing }, cropTool.takeUnless { isMissing }, fillFitTool.takeUnless { isMissing }, clipPositionTool.takeUnless { isMissing }, reframeTool.takeUnless { isMissing }, steadyTool.takeUnless { isMissing }, animateTool.takeUnless { isMissing }, filtersTool.takeUnless { isMissing }, copyLookTool.takeIf { canCopyLook && !isMissing }, censorTool.takeUnless { isMissing }, greenScreenTool.takeUnless { isMissing }, cutOutTool.takeUnless { isMissing }, maskTool.takeUnless { isMissing }, bodyTool.takeUnless { isMissing }, keyframesTool.takeUnless { isMissing }, transitionTool.takeUnless { isMissing }, duplicateTool, cleanUpTool.takeUnless { isMissing }, detachTool, reorderTool)
+                val usual = listOfNotNull(splitTool, volumeTool, deleteTool, speedTool.takeUnless { isMissing }, freezeTool.takeUnless { isMissing }, reverseTool.takeUnless { isMissing }, cropTool.takeUnless { isMissing }, fillFitTool.takeUnless { isMissing }, clipPositionTool.takeUnless { isMissing }, reframeTool.takeUnless { isMissing }, steadyTool.takeUnless { isMissing }, animateTool.takeUnless { isMissing }, filtersTool.takeUnless { isMissing }, copyLookTool.takeIf { canCopyLook && !isMissing }, censorTool.takeUnless { isMissing }, eyeContactTool.takeUnless { isMissing }, greenScreenTool.takeUnless { isMissing }, cutOutTool.takeUnless { isMissing }, maskTool.takeUnless { isMissing }, bodyTool.takeUnless { isMissing }, keyframesTool.takeUnless { isMissing }, transitionTool.takeUnless { isMissing }, duplicateTool, cleanUpTool.takeUnless { isMissing }, detachTool, reorderTool)
                 (if (isMissing) listOf(replaceTool) + usual else usual + replaceTool).toImmutableList()
             }
             ClipTools.PHOTO_CLIP -> {
@@ -708,6 +713,7 @@ internal class EditorFocusTargets {
     val copyLookTool = FocusRequester()
     val reframeTool = FocusRequester()
     val steadyTool = FocusRequester()
+    val eyeContactTool = FocusRequester()
     val wordsTool = FocusRequester()
     val autoCaptionsTool = FocusRequester()
     val translateTool = FocusRequester()
@@ -767,6 +773,7 @@ internal class EditorFocusTargets {
             FocusTarget.COPY_LOOK_TOOL -> copyLookTool
             FocusTarget.REFRAME_TOOL -> reframeTool
             FocusTarget.STEADY_TOOL -> steadyTool
+            FocusTarget.EYE_CONTACT_TOOL -> eyeContactTool
             FocusTarget.CLEAN_UP_TOOL -> cleanUpTool
             FocusTarget.WORDS_TOOL -> wordsTool
             FocusTarget.AUTO_CAPTIONS_TOOL -> autoCaptionsTool

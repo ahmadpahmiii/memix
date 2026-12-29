@@ -62,6 +62,7 @@ import memix.core.designsystem.generated.resources.ic_formats
 import memix.core.designsystem.generated.resources.ic_panels
 import memix.core.designsystem.generated.resources.ic_globe
 import memix.core.designsystem.generated.resources.ic_eye
+import memix.core.designsystem.generated.resources.ic_eye_contact
 import memix.core.designsystem.generated.resources.ic_eye_off
 import memix.core.designsystem.generated.resources.ic_lamp
 import memix.core.designsystem.generated.resources.ic_layers
@@ -135,6 +136,7 @@ object MemixIcons {
     val CopyLook = Res.drawable.ic_copy_look
     val Reframe = Res.drawable.ic_reframe
     val Steady = Res.drawable.ic_steady
+    val EyeContact = Res.drawable.ic_eye_contact
     val Face = Res.drawable.ic_face
     val Lamp = Res.drawable.ic_lamp
     val AutoCaptions = Res.drawable.ic_auto_captions

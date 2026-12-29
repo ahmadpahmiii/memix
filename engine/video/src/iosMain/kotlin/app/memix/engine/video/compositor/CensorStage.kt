@@ -13,7 +13,7 @@ import platform.CoreGraphics.CGRectMake
 import platform.CoreImage.CIImage
 
 /**
- * What a clip hides (L-46), drawn on the file's upright picture before anything else, the twin of Android's `CensorEffect` with the same numbers ([CensorPatch]). A kernel that can't be made
+ * What a clip hides (L-46), drawn on the file's upright picture before anything but the eyes (L-68), the twin of Android's `CensorEffect` with the same numbers ([CensorPatch]). A kernel that can't be made
  * leaves a black square: what someone chose to hide is never shown. Render queue only.
  */
 @OptIn(ExperimentalForeignApi::class)

@@ -129,18 +129,18 @@ internal fun CompositionPlan.withPreparedClips(pieceOf: (CopyKey) -> PreparedPie
     fun MainVideoSegment.swapped(): MainVideoSegment {
         val key = (this as? VisualClip)?.copyKey() ?: return this
         return when (val piece = pieceOf(key)) {
-            is PreparedPiece.Backward -> copy(source = piece.copy, trimInUs = piece.copyEndUs - trimOutUs, trimOutUs = piece.copyEndUs - trimInUs, reversed = false, smoothSlow = false, steady = steady?.copy(prepared = piece))
-            is PreparedPiece.Forward -> copy(source = piece.copy, trimInUs = trimInUs - piece.copyStartUs, trimOutUs = trimOutUs - piece.copyStartUs, smoothSlow = false, steady = steady?.copy(prepared = piece))
-            is PreparedPiece.Still -> copy(source = piece.picture, trimInUs = 0, trimOutUs = durationUs, speed = 1f, speedCurve = null, playsOwnAudio = false, reversed = false, smoothSlow = false, censors = censors?.held(), steady = steady?.held(trimOutUs - 1))
+            is PreparedPiece.Backward -> copy(source = piece.copy, trimInUs = piece.copyEndUs - trimOutUs, trimOutUs = piece.copyEndUs - trimInUs, reversed = false, smoothSlow = false, steady = steady?.copy(prepared = piece), eyes = eyes?.copy(prepared = piece))
+            is PreparedPiece.Forward -> copy(source = piece.copy, trimInUs = trimInUs - piece.copyStartUs, trimOutUs = trimOutUs - piece.copyStartUs, smoothSlow = false, steady = steady?.copy(prepared = piece), eyes = eyes?.copy(prepared = piece))
+            is PreparedPiece.Still -> copy(source = piece.picture, trimInUs = 0, trimOutUs = durationUs, speed = 1f, speedCurve = null, playsOwnAudio = false, reversed = false, smoothSlow = false, censors = censors?.held(), steady = steady?.held(trimOutUs - 1), eyes = eyes?.held(trimOutUs - 1))
             is PreparedPiece.Sound, null -> if (reversed) Gap(durationUs) else copy(smoothSlow = false)
         }
     }
     fun OverlaySegment.swapped(): OverlaySegment {
         val key = (this as? OverlayClip)?.copyKey() ?: return this
         return when (val piece = pieceOf(key)) {
-            is PreparedPiece.Backward -> copy(source = piece.copy, trimInUs = piece.copyEndUs - trimOutUs, trimOutUs = piece.copyEndUs - trimInUs, reversed = false, smoothSlow = false, steady = steady?.copy(prepared = piece))
-            is PreparedPiece.Forward -> copy(source = piece.copy, trimInUs = trimInUs - piece.copyStartUs, trimOutUs = trimOutUs - piece.copyStartUs, smoothSlow = false, steady = steady?.copy(prepared = piece))
-            is PreparedPiece.Still -> copy(source = piece.picture, trimInUs = 0, trimOutUs = durationUs, speed = 1f, speedCurve = null, playsOwnAudio = false, reversed = false, smoothSlow = false, censors = censors?.held(), steady = steady?.held(trimOutUs - 1))
+            is PreparedPiece.Backward -> copy(source = piece.copy, trimInUs = piece.copyEndUs - trimOutUs, trimOutUs = piece.copyEndUs - trimInUs, reversed = false, smoothSlow = false, steady = steady?.copy(prepared = piece), eyes = eyes?.copy(prepared = piece))
+            is PreparedPiece.Forward -> copy(source = piece.copy, trimInUs = trimInUs - piece.copyStartUs, trimOutUs = trimOutUs - piece.copyStartUs, smoothSlow = false, steady = steady?.copy(prepared = piece), eyes = eyes?.copy(prepared = piece))
+            is PreparedPiece.Still -> copy(source = piece.picture, trimInUs = 0, trimOutUs = durationUs, speed = 1f, speedCurve = null, playsOwnAudio = false, reversed = false, smoothSlow = false, censors = censors?.held(), steady = steady?.held(trimOutUs - 1), eyes = eyes?.held(trimOutUs - 1))
             is PreparedPiece.Sound, null -> if (reversed) Gap(durationUs) else copy(smoothSlow = false)
         }
     }

@@ -14,7 +14,7 @@ import app.memix.core.model.project.CensorMode
 import app.memix.core.model.project.Retime
 
 /**
- * A clip's censors (L-46), the very first pass of its chain, so nothing that follows (cut-out, crop, key, look, blurred background, transition) ever sees what is hidden. The picture is copied,
+ * A clip's censors (L-46), the first pass of its chain after the eyes (L-68), so nothing that follows (cut-out, crop, key, look, blurred background, transition) ever sees what is hidden. The picture is copied,
  * then each square is drawn over it as [CensorPatch] says: its small averaged picture, softened for Blur, enlarged; Bar is black. A frame's time is the composition's; [clipStartUs] is where
  * the clip starts in it.
  */

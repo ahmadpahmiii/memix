@@ -12,8 +12,10 @@ import kotlin.math.sin
  * What to do with each picture of a shaky video so it plays steady (L-58): it goes from the camera's measured way ([path]) to the smooth way the video is shown from. The picture is enlarged by one
  * [zoom], as little as hides the edges; where the shake is larger than [SteadyLevel.mostZoom] can hide, less of it is taken out, the quick part first.
  */
-class SteadyMoves internal constructor(private val path: ShakePath, level: SteadyLevel) {
-    private val timesUs = path.timesUs
+class SteadyMoves internal constructor(private val path: ShakePath, level: SteadyLevel) : PictureNumbers() {
+    override val timesUs = path.timesUs
+    override val hasEveryPicture get() = path.hasEveryPicture
+    override val size get() = SIZE
     private val count = timesUs.size
 
     // From each steady picture to the file's: x, y, angle, growth, a row each.
@@ -41,20 +43,9 @@ class SteadyMoves internal constructor(private val path: ShakePath, level: Stead
     }
 
     /**
-     * Where the points of the steady picture are in the file's picture shown at [timeUs] of the file: [into] gets a, b, x and y, and the point (u, v) is at (a u - b v + x, b u + a v + y). Both
-     * count from the middle, in shares of the longer side. With [isInBetween] the picture was drawn between two of the file's (L-59), and so are its numbers.
+     * Where the points of the steady picture are in the file's: a, b, x and y, and the point (u, v) is at (a u - b v + x, b u + a v + y). Both count from the middle, in shares of the longer side.
      */
-    fun at(timeUs: Long, into: FloatArray, isInBetween: Boolean = false) {
-        if (count == 0) {
-            into[0] = 1f
-            into.fill(0f, 1, SIZE)
-            return
-        }
-        val next = firstAfter(timeUs + CLOCK_US)
-        val i = max(0, next - 1)
-        // A picture shows until the next one: its own numbers count, not those on the way to the next.
-        val j = if (path.hasEveryPicture && !isInBetween) i else min(count - 1, next)
-        val share = if (j > i) ((timeUs - timesUs[i]).toFloat() / (timesUs[j] - timesUs[i])).coerceIn(0f, 1f) else 0f
+    override fun mixed(i: Int, j: Int, share: Float, into: FloatArray) {
         fun mixed(row: FloatArray) = row[i] + (row[j] - row[i]) * share
         val angle = mixed(fix[2])
         val size = exp(mixed(fix[3])) / zoom
@@ -64,10 +55,9 @@ class SteadyMoves internal constructor(private val path: ShakePath, level: Stead
         into[3] = mixed(fix[1])
     }
 
-    /** When the last picture before [timeUs] of the file ends, as long as the one before it. */
-    fun endOfPicturesBefore(timeUs: Long): Long {
-        val last = firstAfter(timeUs - 1) - 1
-        return if (last < 1) timeUs else 2 * timesUs[last] - timesUs[last - 1]
+    override fun none(into: FloatArray) {
+        into[0] = 1f
+        into.fill(0f, 1, SIZE)
     }
 
     // The camera's own way: every move put after the one before.
@@ -188,17 +178,6 @@ class SteadyMoves internal constructor(private val path: ShakePath, level: Stead
         }
     }
 
-    // The first picture later than [timeUs]; [count] when there is none.
-    private fun firstAfter(timeUs: Long): Int {
-        var low = 0
-        var high = count
-        while (low < high) {
-            val middle = (low + high) / 2
-            if (timesUs[middle] <= timeUs) low = middle + 1 else high = middle
-        }
-        return low
-    }
-
     companion object {
         /** How many numbers [at] fills. */
         const val SIZE = 4
@@ -212,8 +191,6 @@ class SteadyMoves internal constructor(private val path: ShakePath, level: Stead
         private const val MOST_PICTURES = 0.98f
         private const val EASE_SECONDS = 0.5f
         private const val LONGEST_PICTURE = 0.2f
-        /** A picture's time comes back a little early from the rounding of two clocks, and the picture before it would be the wrong one. */
-        private const val CLOCK_US = 150L
         private const val TOO_FEW = 1e-6f
         private const val NO_ROOM = 1e-3f
         private const val HALVINGS = 12

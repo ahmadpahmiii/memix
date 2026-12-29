@@ -106,6 +106,7 @@ import memix.feature.video_editor.generated.resources.a11y_state_effects_on
 import memix.feature.video_editor.generated.resources.a11y_state_original_muted
 import memix.feature.video_editor.generated.resources.a11y_state_past_end
 import memix.feature.video_editor.generated.resources.a11y_state_sound_detached
+import memix.feature.video_editor.generated.resources.a11y_state_eye_contact
 import memix.feature.video_editor.generated.resources.a11y_state_steady
 import memix.feature.video_editor.generated.resources.a11y_trim_end
 import memix.feature.video_editor.generated.resources.a11y_trim_start
@@ -480,7 +481,8 @@ private fun itemDescription(track: TrackUi, item: ItemUi, clipCount: Int): Strin
     val reversed = if (item.reversed) retimed + ". " + stringResource(Res.string.a11y_state_reversed) else retimed
     val frozen = if (item.frozen) reversed + ". " + stringResource(Res.string.a11y_state_frozen) else reversed
     val steady = if (item.steady) frozen + ". " + stringResource(Res.string.a11y_state_steady) else frozen
-    val cutOut = if (item.cutOut) steady + ". " + stringResource(Res.string.a11y_state_cutout) else steady
+    val looking = if (item.eyeContact) steady + ". " + stringResource(Res.string.a11y_state_eye_contact) else steady
+    val cutOut = if (item.cutOut) looking + ". " + stringResource(Res.string.a11y_state_cutout) else looking
     val body = if (item.hasBodyEffect) cutOut + ". " + stringResource(UiRes.string.body_effects) else cutOut
     val censored = if (item.censors.isEmpty()) body else body + ". " + stringResource(Res.string.a11y_state_censored)
     val transition = item.transitionId?.let(::transitionNameOf) ?: return censored

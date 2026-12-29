@@ -6,6 +6,7 @@ import app.memix.core.domain.AppError
 import app.memix.core.domain.EditorTool
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.drafts.UpdateDraftThumbnailUseCase
+import app.memix.core.domain.eyes.ReadEyesUseCase
 import app.memix.core.domain.image.ManageLooksUseCase
 import app.memix.core.domain.media.ImportMediaUseCase
 import app.memix.core.domain.photo.VideoMemeNoteUseCase
@@ -144,6 +145,7 @@ class VideoEditorViewModel(
     private val quickFills: QuickFills,
     findHeads: FindHeadsUseCase,
     readShake: ReadShakeUseCase,
+    readEyes: ReadEyesUseCase,
     writeCaptions: WriteCaptionsUseCase,
     placeWords: PlaceWordsUseCase,
     translateCaptions: TranslateCaptionsUseCase,
@@ -201,6 +203,7 @@ class VideoEditorViewModel(
     private val effects = EffectControl(host, startThumbnails, decodeDispatcher)
     private val spots = SpotControl(host, startThumbnails, findHeads, decodeDispatcher)
     private val steady = SteadyControl(host, readShake)
+    private val eyeContact = EyeContactControl(host, readEyes)
     private val transitions = TransitionControl(host, startThumbnails, decodeDispatcher)
     private val speed = SpeedControl(host)
     private val textAnimation = TextAnimationControl(host, captions, startThumbnails, decodeDispatcher)
@@ -599,6 +602,11 @@ class VideoEditorViewModel(
             VideoEditorIntent.SteadyTool -> steady.open()
             is VideoEditorIntent.ChooseSteady -> steady.choose(intent.level)
             VideoEditorIntent.CloseSteady -> steady.close()
+            VideoEditorIntent.EyeContactTool -> eyeContact.open()
+            is VideoEditorIntent.TurnEyeContact -> eyeContact.turn(intent.isOn)
+            is VideoEditorIntent.EyeContactMoved -> eyeContact.move(intent.side, intent.value)
+            is VideoEditorIntent.EyeContactReleased -> eyeContact.release(intent.side)
+            VideoEditorIntent.CloseEyeContact -> eyeContact.close()
             VideoEditorIntent.SpotDone -> spots.done()
             VideoEditorIntent.SpotWholePicture -> spots.useWholePicture()
             VideoEditorIntent.CloseSpot -> spots.cancel()
@@ -761,12 +769,14 @@ class VideoEditorViewModel(
                 audioEffects = audioEffects.syncedWith(it.audioEffects, project),
                 cleanUp = cleanUp.syncedWith(it.cleanUp, project),
                 steadyPanel = steady.syncedWith(it.steadyPanel, project),
+                eyeContact = eyeContact.syncedWith(it.eyeContact, project),
                 originalAudio = if (project.hasOriginalAudio()) OriginalAudioUi(muted = project.isOriginalMuted()) else null,
             ).withSelection(it.selectedItemId, project)
         }
         canvasPanel.onCanvasChanged(project.canvas)
         cutOut.onProject(project)
         steady.onProject(project)
+        eyeContact.onProject(project)
         textAnimation.onProjectShown()
         overlays.dropStandInOf { itemId -> project.overlayClip(itemId) == null }
         stickers.dropStandInOf { itemId -> project.stickerItem(itemId) == null }
@@ -937,6 +947,7 @@ class VideoEditorViewModel(
             state.value.audioEffects != null -> audioEffects.close()
             state.value.cleanUp != null -> cleanUp.close()
             state.value.steadyPanel != null -> steady.close()
+            state.value.eyeContact != null -> eyeContact.close()
             state.value.voiceover != null -> voiceoverControl.close()
             state.value.canvasPanel != null -> canvasPanel.close()
             state.value.reorder != null -> updateState { it.copy(reorder = null) }

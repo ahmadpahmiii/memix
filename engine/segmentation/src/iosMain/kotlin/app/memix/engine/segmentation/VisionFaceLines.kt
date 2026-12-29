@@ -22,8 +22,9 @@ internal fun faceShapeOf(face: VNFaceLandmarks2D): FaceShape? {
     return FaceShape(chin + foreheadOf(chin, brows.flatten()), eyes, brows, lips, lineOf(face.innerLips), nose.minBy { it[0] } + nose.maxBy { it[0] })
 }
 
+/** The x and y of a [region]'s points, as shares of the picture's sides, from the upper left corner. */
 @OptIn(ExperimentalForeignApi::class)
-private fun lineOf(region: VNFaceLandmarkRegion2D?): List<Float> {
+internal fun lineOf(region: VNFaceLandmarkRegion2D?): List<Float> {
     val points = region?.pointsInImageOfSize(CGSizeMake(1.0, 1.0)) ?: return emptyList()
     return (0 until region.pointCount.toInt()).flatMap { listOf(points[it].x.toFloat(), (1 - points[it].y).toFloat()) }
 }

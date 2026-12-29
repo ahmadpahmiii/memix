@@ -338,6 +338,7 @@ import memix.feature.video_editor.generated.resources.edit_countdown
 import memix.feature.video_editor.generated.resources.look_copied
 import memix.feature.video_editor.generated.resources.tool_blend
 import memix.feature.video_editor.generated.resources.tool_reframe
+import memix.feature.video_editor.generated.resources.tool_eye_contact
 import memix.feature.video_editor.generated.resources.tool_steady
 import memix.feature.video_editor.generated.resources.tool_auto_captions
 import memix.feature.video_editor.generated.resources.tool_translate
@@ -397,6 +398,10 @@ import memix.feature.video_editor.generated.resources.explain_beat_not_found
 import memix.feature.video_editor.generated.resources.explain_beat_remove_none
 import memix.feature.video_editor.generated.resources.explain_canvas_reorder
 import memix.feature.video_editor.generated.resources.explain_clean_up_every
+import memix.feature.video_editor.generated.resources.explain_eyes_failed
+import memix.feature.video_editor.generated.resources.explain_eyes_long
+import memix.feature.video_editor.generated.resources.explain_eyes_none
+import memix.feature.video_editor.generated.resources.explain_eyes_part
 import memix.feature.video_editor.generated.resources.explain_steady_failed
 import memix.feature.video_editor.generated.resources.explain_steady_long
 import memix.feature.video_editor.generated.resources.explain_steady_part
@@ -589,7 +594,7 @@ fun VideoEditorScreen(
     val lookTiles = rememberLookTiles(imageTools)
     val effectTiles = rememberEffectTiles(imageTools)
     val transitionTiles = rememberTransitionTiles(imageTools)
-    val panelOpen = state.autoCut != null || state.shortClips != null || state.volumePanel != null || state.audioEffects != null || state.cleanUp != null || state.steadyPanel != null || state.voiceover != null || state.textPanel != null || state.canvasPanel != null || state.overlayPanel != null || state.clipPosition != null || state.greenScreen != null || state.cutOutPanel != null || state.maskPanel != null || state.lookPanel != null || state.effectPanel != null || state.spotPanel != null || state.transitionPanel != null || state.speedPanel != null || state.animatePanel != null || state.keyframeBar?.easingOpen == true
+    val panelOpen = state.autoCut != null || state.shortClips != null || state.volumePanel != null || state.audioEffects != null || state.cleanUp != null || state.steadyPanel != null || state.eyeContact != null || state.voiceover != null || state.textPanel != null || state.canvasPanel != null || state.overlayPanel != null || state.clipPosition != null || state.greenScreen != null || state.cutOutPanel != null || state.maskPanel != null || state.lookPanel != null || state.effectPanel != null || state.spotPanel != null || state.transitionPanel != null || state.speedPanel != null || state.animatePanel != null || state.keyframeBar?.easingOpen == true
     val sheetOpen = state.sounds.isOpen || state.stickerSheet != null || state.effectsSheet != null || state.momentsSheet != null || state.chatSheet != null || state.countdownSheet != null || state.copyLookSheet != null || state.autoCaptions != null || state.translate != null || state.wordsSheet != null || state.looksSheet != null || state.unsavedSheetOpen || state.exportSheet != null || importSheetShown(state.mediaImport)
     ReturnFocus(state.returnFocus, focusTargets)
     // Typing (spec P1-10 → Typing): the field's words live here, so only the field and the stand-in redraw per key.
@@ -658,6 +663,7 @@ fun VideoEditorScreen(
                     AudioEffectsPanel(state.audioEffects, onIntent, Modifier.fillMaxSize())
                     CleanUpPanel(state.cleanUp, onIntent, Modifier.fillMaxSize())
                     SteadyPanel(state.steadyPanel, onIntent, Modifier.fillMaxSize())
+                    EyeContactPanel(state.eyeContact, onIntent, Modifier.fillMaxSize())
                     VoiceoverPanel(state.voiceover, microphone, onIntent, Modifier.fillMaxSize())
                     // A keyed item's Position panel reads its place under the playhead, sampled at most ten times a second and only for a keyed item.
                     val panelPlayhead = rememberSampledPlayhead(state.preview, enabled = selectedIsKeyed(state))
@@ -1631,6 +1637,7 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.COPY_LOOK -> Res.string.tool_copy_look
         VideoEdit.REFRAME -> Res.string.tool_reframe
         VideoEdit.STEADY -> Res.string.tool_steady
+        VideoEdit.EYE_CONTACT -> Res.string.tool_eye_contact
         VideoEdit.AUTO_CUT -> Res.string.tool_auto_cut
         VideoEdit.WORDS -> Res.string.tool_words
         VideoEdit.AUTO_CAPTIONS -> Res.string.tool_auto_captions
@@ -1811,6 +1818,10 @@ private fun explanationResource(explanation: Explanation): StringResource =
         Explanation.STEADY_LONG -> Res.string.explain_steady_long
         Explanation.STEADY_FAILED -> Res.string.explain_steady_failed
         Explanation.STEADY_PART -> Res.string.explain_steady_part
+        Explanation.EYES_LONG -> Res.string.explain_eyes_long
+        Explanation.EYES_NONE -> Res.string.explain_eyes_none
+        Explanation.EYES_FAILED -> Res.string.explain_eyes_failed
+        Explanation.EYES_PART -> Res.string.explain_eyes_part
         Explanation.CLEAN_UP_UNHEARD -> Res.string.explain_clean_up_unheard
         Explanation.CLEAN_UP_EVERY -> Res.string.explain_clean_up_every
         Explanation.VOICE_NO_SPACE -> Res.string.explain_voice_space

@@ -101,6 +101,8 @@ data class MediaClip(
     val smoothSlow: Boolean = false,
     /** Which part of the clip's own sound plays, only the voice or only the rest (L-61, schema 41); null is all of it. Split and Duplicate copy it, Detach audio moves it to the new sound, Replace drops it. */
     val keptSound: KeptSound? = null,
+    /** The person in the clip looks at the camera (L-68, schema 43); null is as filmed. Carried and dropped as [steady] is. */
+    val eyeContact: EyeContact? = null,
 ) : TimelineItem {
     /** How much of the source plays, µs: the part between the trim points. */
     val sourceSpanUs: Long get() = trimOutUs - trimInUs

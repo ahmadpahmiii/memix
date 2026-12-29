@@ -219,7 +219,7 @@ private fun PercentSlider(label: String, value: Float, default: Float, edge: Cut
 }
 
 // "+2", "-3" with a true minus sign, "0" for none.
-private fun signedStep(steps: Int): String = when {
+internal fun signedStep(steps: Int): String = when {
     steps > 0 -> "+$steps"
     steps < 0 -> "\u2212${-steps}"
     else -> "0"

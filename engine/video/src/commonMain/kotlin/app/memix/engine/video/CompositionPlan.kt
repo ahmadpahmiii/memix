@@ -239,10 +239,12 @@ internal data class VisualClip(
     val look: ClipLook = ClipLook.NONE,
     /** The removed background (P4-13): its mask is read from the cache and multiplied into the clip's alpha first of all, on the file's own picture. Null is none. */
     val cutOut: ClipCutOut? = null,
-    /** What is hidden in the clip's picture (L-46): drawn first of all, on the file's own picture. Null is nothing. */
+    /** What is hidden in the clip's picture (L-46): drawn over it before anything but [eyes], on the file's own picture. Null is nothing. */
     val censors: ClipCensors? = null,
     /** The camera's shake taken out (L-58): after the censors and the removed background, before the crop and turns. Null is as filmed. */
-    val steady: ClipSteady? = null,
+    val steady: ClipByPicture? = null,
+    /** The person looks at the camera (L-68): drawn first of all, before the censors, on the file's own picture. Null is as filmed. */
+    val eyes: ClipByPicture? = null,
     /** How the clip's own sound is cleaned up (L-53), before its volume; null is as recorded. */
     val cleanUp: SoundCleanUp? = null,
     /** Which part of the clip's own sound plays (L-61), before its cleaning; null is all of it, or a clip whose sound doesn't play. */
@@ -331,7 +333,9 @@ internal data class OverlayClip(
     /** As [VisualClip.censors]. */
     val censors: ClipCensors? = null,
     /** As [VisualClip.steady]. */
-    val steady: ClipSteady? = null,
+    val steady: ClipByPicture? = null,
+    /** As [VisualClip.eyes]. */
+    val eyes: ClipByPicture? = null,
     /** As [VisualClip.cleanUp]. */
     val cleanUp: SoundCleanUp? = null,
     /** As [VisualClip.voice]. */

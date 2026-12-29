@@ -9,11 +9,11 @@ import app.memix.core.model.project.SteadyMoves
 import kotlin.math.max
 
 /**
- * A clip without the camera's shake (L-58, [ClipSteady]): each picture is moved, turned and enlarged by its own numbers. A matrix transformation, so Media3 folds it into one pass with the crop and
+ * A clip without the camera's shake (L-58, [ClipByPicture]): each picture is moved, turned and enlarged by its own numbers. A matrix transformation, so Media3 folds it into one pass with the crop and
  * the scaling that follow and the picture is sampled once. A frame's time is the composition's; [clipStartUs] is where the clip starts in it.
  */
 @OptIn(UnstableApi::class)
-internal class SteadyEffect(private val steady: ClipSteady, private val retime: Retime, private val clipStartUs: Long) : GlMatrixTransformation {
+internal class SteadyEffect(private val steady: ClipByPicture, private val retime: Retime, private val clipStartUs: Long) : GlMatrixTransformation {
     // Written and read on the GL thread only, one frame at a time. The matrix is column by column; its z and w stay as they are.
     private val numbers = FloatArray(SteadyMoves.SIZE)
     private val matrix = FloatArray(16).also { for (i in 0..3) it[i * 5] = 1f }

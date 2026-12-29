@@ -190,6 +190,7 @@ import app.memix.core.domain.credits.ListLicenseNoticesUseCase
 import app.memix.core.domain.credits.ReadLicenseTextUseCase
 import app.memix.core.domain.credits.ReadSavedCreditsUseCase
 import app.memix.core.domain.credits.RefreshCreditsUseCase
+import app.memix.core.domain.eyes.ReadEyesUseCase
 import app.memix.core.model.credits.CreditSection
 import app.memix.core.model.credits.NoticeKind
 import app.memix.feature.credits.CreditsListViewModel
@@ -331,6 +332,7 @@ private val appModule = module {
     factoryOf(::FindHeadsUseCase)
     factoryOf(::FindFacesUseCase)
     factory { ReadShakeUseCase(get(), Dispatchers.Default) }
+    factory { ReadEyesUseCase(get(), get(), Dispatchers.Default) }
     factoryOf(::WriteCaptionsUseCase)
     factoryOf(::PlaceWordsUseCase)
     factoryOf(::TranslateCaptionsUseCase)
@@ -542,6 +544,7 @@ private val appModule = module {
             quickFills = get(),
             findHeads = get(),
             readShake = get(),
+            readEyes = get(),
             writeCaptions = get(),
             placeWords = get(),
             translateCaptions = get(),

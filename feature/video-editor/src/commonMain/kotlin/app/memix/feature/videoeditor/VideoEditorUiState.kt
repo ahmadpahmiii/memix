@@ -40,6 +40,7 @@ import app.memix.core.model.project.CutOutCatalog
 import app.memix.core.model.project.EchoLength
 import app.memix.core.model.project.CensorMode
 import app.memix.core.model.project.EffectSpot
+import app.memix.core.model.project.EyeContact
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.ImageAdjust
 import app.memix.core.model.project.ImageEdit
@@ -122,6 +123,8 @@ data class VideoEditorUiState(
     val cleanUp: CleanUpUi? = null,
     /** The Steady panel over the timeline and tool bar, or null when it's closed (spec L-58). */
     val steadyPanel: SteadyUi? = null,
+    /** The Eye contact panel over the timeline and tool bar, or null when it's closed (spec L-68). */
+    val eyeContact: EyeContactUi? = null,
     /** The Voiceover panel over the timeline and tool bar, or null when it's closed (spec P3-08). */
     val voiceover: VoiceoverPanelUi? = null,
     /** The Canvas panel over the timeline and tool bar, or null when it's closed (spec P1-11). */
@@ -449,6 +452,13 @@ data class CleanUpUi(val itemId: String, val setting: SoundCleanUp?, val kept: K
 @Immutable
 data class SteadyUi(val itemId: String, val level: SteadyLevel?, val progress: Float? = null)
 
+/** The Eye contact panel of the video clip [itemId] (L-68): [contact] is null for Off and follows the sliders while they move; [progress], 0 to 1, while the eyes are being looked for. */
+@Immutable
+data class EyeContactUi(val itemId: String, val contact: EyeContact?, val progress: Float? = null)
+
+/** The two sliders of the Eye contact panel; [analyticsValue] goes with `tool_use`. */
+enum class EyeSide(val analyticsValue: String) { SIDEWAYS("sideways"), UP("up") }
+
 /** The two sliders of the Clean up panel; [eventValue] goes with `tool_use`. */
 enum class CleanUpPart(val eventValue: String) { NOISE("noise"), LOUDNESS("loudness") }
 
@@ -739,6 +749,7 @@ enum class FocusTarget {
     COPY_LOOK_TOOL,
     REFRAME_TOOL,
     STEADY_TOOL,
+    EYE_CONTACT_TOOL,
     CLEAN_UP_TOOL,
     AUTO_CUT_TOOL,
     SHORT_CLIPS_TOOL,
@@ -948,6 +959,12 @@ enum class Explanation {
     STEADY_LONG,
     STEADY_FAILED,
     STEADY_PART,
+
+    /** Eye contact (L-68): the clip is over three minutes, nobody's eyes are big enough in it, its file can't be gone through, and it was trimmed longer than the part that was. */
+    EYES_LONG,
+    EYES_NONE,
+    EYES_FAILED,
+    EYES_PART,
 
     /** Clean up sound (L-53): the file is too short or too silent to tell its noise; every part of the recording has the setting now. */
     CLEAN_UP_UNHEARD,
@@ -1409,6 +1426,21 @@ sealed interface VideoEditorIntent {
 
     /** Done, Cancel, system back or Escape on the Steady panel. */
     data object CloseSteady : VideoEditorIntent
+
+    /** The Eye contact tool of the selected video clip (L-68): opens its panel. */
+    data object EyeContactTool : VideoEditorIntent
+
+    /** Off or On on the Eye contact panel. */
+    data class TurnEyeContact(val isOn: Boolean) : VideoEditorIntent
+
+    /** A slider of the Eye contact panel moved (live, no step); [value] is -10 to 10. */
+    data class EyeContactMoved(val side: EyeSide, val value: Float) : VideoEditorIntent
+
+    /** That slider was let go: one step. */
+    data class EyeContactReleased(val side: EyeSide) : VideoEditorIntent
+
+    /** Done, Cancel, system back or Escape on the Eye contact panel. */
+    data object CloseEyeContact : VideoEditorIntent
 
     /** The Clean up tool of the selected sound or video clip (L-53): opens its panel, or explains. */
     data object CleanUpTool : VideoEditorIntent

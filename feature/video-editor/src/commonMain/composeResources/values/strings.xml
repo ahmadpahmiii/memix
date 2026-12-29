@@ -906,6 +906,19 @@
     <string name="explain_steady_failed">This video can't be steadied. Nothing changed.</string>
     <string name="explain_steady_part">Only part of this clip is steady now. Open Steady to do the rest.</string>
     <string name="a11y_state_steady">Steadied</string>
+    <string name="tool_eye_contact">Eye contact</string>
+    <string name="tool_eye_contact_click">make them look at the camera</string>
+    <string name="eyes_off">Off</string>
+    <string name="eyes_on">On</string>
+    <string name="eyes_sideways">Sideways</string>
+    <string name="eyes_up">Up and down</string>
+    <string name="eyes_hint">For videos where you read next to the camera. One person's eyes are turned to it.</string>
+    <string name="eyes_finding">Looking for the eyes</string>
+    <string name="explain_eyes_long">Eye contact works on clips up to 3 minutes. Split this one first.</string>
+    <string name="explain_eyes_none">No eyes found. The face must be near enough and turned to the camera.</string>
+    <string name="explain_eyes_failed">The eyes in this video can't be turned. Nothing changed.</string>
+    <string name="explain_eyes_part">Only part of this clip has eye contact now. Open Eye contact to do the rest.</string>
+    <string name="a11y_state_eye_contact">Eyes on the camera</string>
     <!-- L-63: captions in a second language -->
     <string name="tool_translate">Translate</string>
     <string name="tool_translate_click">put your captions in another language</string>

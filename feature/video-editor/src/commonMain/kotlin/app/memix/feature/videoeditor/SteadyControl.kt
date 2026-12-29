@@ -6,12 +6,12 @@ import app.memix.core.domain.project.removeSteady
 import app.memix.core.domain.project.shakeFor
 import app.memix.core.domain.project.steadyClip
 import app.memix.core.domain.project.steadyVideo
+import app.memix.core.domain.steady.FilmStretch
 import app.memix.core.domain.steady.ReadShakeUseCase
 import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.ShakePath
 import app.memix.core.model.project.SteadyLevel
-import app.memix.core.model.project.SteadyVideo
 import app.memix.feature.videoeditor.timeline.nameOf
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -39,7 +39,7 @@ internal class SteadyControl(private val host: EditorHost, private val readShake
         val itemId = host.uiState.steadyPanel?.itemId ?: return
         val project = host.currentProject() ?: return
         val clip = project.steadyClip(itemId) ?: return
-        if (level != null && clip.sourceSpanUs > SteadyVideo.MAX_SOURCE_US) return host.showToast(ToastMessage.Explain(Explanation.STEADY_LONG))
+        if (level != null && clip.sourceSpanUs > FilmStretch.MAX_SOURCE_US) return host.showToast(ToastMessage.Explain(Explanation.STEADY_LONG))
         measuring?.cancel()
         if (level == null) {
             host.updateUiState { it.copy(steadyPanel = SteadyUi(itemId, null)) }

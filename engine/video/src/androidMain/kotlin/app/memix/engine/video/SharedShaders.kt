@@ -50,5 +50,13 @@ void main() {
 """
     }
 
+    /** The fragment shader of one eye turned to the camera (L-68). */
+    val EYE_CONTACT: String = EffectShaders.HEADER + WORDS + SharedKernels.bodies.getValue("eyes") + """
+uniform vec4 uCorners;
+uniform vec4 uLids;
+uniform vec4 uLook;
+void main() { gl_FragColor = memixEyeContact(uTexSampler, uSize, uCorners, uLids, uLook); }
+"""
+
     private fun kernelNameOf(text: String): String = text.substringAfter("kernel vec4 ").substringBefore('(')
 }

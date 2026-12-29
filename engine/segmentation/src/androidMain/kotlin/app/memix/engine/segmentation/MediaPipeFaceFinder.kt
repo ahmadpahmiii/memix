@@ -20,6 +20,9 @@ import kotlin.math.max
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
+/** The Face Mesh model and the finder it starts with. */
+internal const val FACES_RESOURCE = "memix/face_landmarker.task"
+
 /**
  * Faces with MediaPipe's BlazeFace short-range model (L-30; Apache-2.0, 128 x 128 input): people within about two meters, looking more or less at the camera, and farther
  * in a wide or tall picture, which is looked at in square parts too ([squarePartsOf]). The model is a
@@ -108,7 +111,6 @@ internal class MediaPipeFaceFinder(private val context: Context, workDispatcher:
 
     private companion object {
         const val TAG = "MemixFaces"
-        const val FACES_RESOURCE = "memix/face_landmarker.task"
         const val FINDER_PART = "face_detector.tflite"
         const val MIN_CONFIDENCE = 0.5f
 

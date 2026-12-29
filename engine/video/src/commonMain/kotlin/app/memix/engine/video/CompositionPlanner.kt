@@ -1,5 +1,7 @@
 package app.memix.engine.video
 
+import app.memix.core.domain.project.eyeMovesOf
+import app.memix.core.domain.project.steadyMovesOf
 import app.memix.core.model.project.AudioClip
 import app.memix.core.model.project.CanvasBackground
 import app.memix.core.model.project.Keyframe
@@ -85,7 +87,7 @@ internal object CompositionPlanner {
             durationUs = durationUs,
             mainVideo = backToBack(mainClips, ::Gap) { clip -> visuals.getValue(clip).withTransitions(transitions.windowsByClipId[clip.id].orEmpty(), clip.startUs) },
             transitionLayer = transitions.layer,
-            overlays = overlays.layers.steadiedBy(project),
+            overlays = overlays.layers.withPictureNumbers(project),
             audioLanes = tracks.filter { it.kind.carriesSound() && !it.muted }.flatMap { audioLanes(it, durationUs, keepSilentItems) },
             captions = captions(tracks, durationUs),
             stickers = stickerClipsOf(tracks, durationUs, canvas),
@@ -126,7 +128,8 @@ internal object CompositionPlanner {
         look = look,
         cutOut = cutOutPlan(trimInUs, trimOutUs, playsBackward()),
         censors = censorsPlan(trimInUs, trimOutUs, playsBackward()),
-        steady = ClipSteady.of(project, this, trimInUs, trimOutUs, playsBackward()),
+        steady = ClipByPicture.of(project.steadyMovesOf(this), this, trimInUs, trimOutUs, playsBackward()),
+        eyes = ClipByPicture.of(project.eyeMovesOf(this), this, trimInUs, trimOutUs, playsBackward()),
         cleanUp = cleanUp,
         voice = if (playsOwnSound(trackMuted, keepSilent)) voicePlan(trimInUs, trimOutUs, playsBackward()) else null,
         speed = SpeedCatalog.speedOf(this),

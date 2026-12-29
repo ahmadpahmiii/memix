@@ -18,8 +18,9 @@ import app.memix.core.model.project.stickerSizeAtScaleOne
 import app.memix.engine.video.BLACK_ARGB
 import app.memix.engine.video.ClipCensors
 import app.memix.engine.video.ClipCutOut
-import app.memix.engine.video.ClipSteady
+import app.memix.engine.video.ClipByPicture
 import app.memix.engine.video.CompositionPlan
+import app.memix.engine.video.EyePatches
 import app.memix.engine.video.OverlayClip
 import app.memix.engine.video.OverlayPlacement
 import app.memix.engine.video.PlanBackground
@@ -64,6 +65,7 @@ internal class FrameRenderer(
     private val keys = KeyStage(once)
     private val masks = MaskStage(once)
     private val looks = LookStage(assets.luts, once)
+    private val eyeContact = EyeContactStage(once)
     private val censors = CensorStage(once)
     private val cutOuts = CutOutStage(assets.cutOuts, live, once)
     private val cutOutClips: List<ClipCutOut> = plan.mainVideo.filterIsInstance<VisualClip>().mapNotNull { it.cutOut } +
@@ -212,8 +214,8 @@ internal class FrameRenderer(
     }
 
     private fun drawClip(clip: VisualClip, file: CIImage, fileSize: PictureSize, fileTurn: Affine, offsetUs: Long, opaque: Boolean, fixedFraming: Boolean = false): CIImage {
-        // Everything below reads the picture with its censors on, the blurred background too.
-        val (source, size, turn) = censored(FilePicture(file, fileSize, fileTurn), clip.censors, clip.retime, offsetUs)
+        // Everything below reads the picture with its eyes turned and its censors on, the blurred background too.
+        val (source, size, turn) = touched(FilePicture(file, fileSize, fileTurn), clip.eyes, clip.censors, clip.retime, offsetUs)
         // The file's own turn first: the buffer is as the file stores it, the preferred transform says how to stand it up.
         val standing = turn.boundsOf(size.width.toDouble(), size.height.toDouble())
         val upright = turn then Affine.translate(-standing.left, -standing.top)
@@ -255,19 +257,22 @@ internal class FrameRenderer(
         return moved.imageByCompositingOverImage(backdrop(layered, source, size, upright, shaped))
     }
 
-    // The file's picture with what is hidden in it covered (L-46): stood upright first, because the censors are placed on the upright picture. As it is without any.
-    private fun censored(picture: FilePicture, censors: ClipCensors?, retime: Retime, offsetUs: Long): FilePicture {
-        if (censors == null) return picture
+    // The file's picture with its eyes turned to the camera (L-68) and then what is hidden in it covered (L-46): stood upright first, because both are measured on the upright picture. As it is
+    // without either.
+    private fun touched(picture: FilePicture, eyes: ClipByPicture?, censors: ClipCensors?, retime: Retime, offsetUs: Long): FilePicture {
+        if (eyes == null && censors == null) return picture
         val standing = picture.turn.boundsOf(picture.size.width.toDouble(), picture.size.height.toDouble())
         val upright = picture.turn then Affine.translate(-standing.left, -standing.top)
         val size = PictureSize(standing.width.roundToInt(), standing.height.roundToInt())
         val image = picture.image.transformed(upright, picture.size.height.toDouble(), targetHeight = standing.height)
             .imageByCroppingToRect(CGRectMake(0.0, 0.0, standing.width, standing.height))
-        return FilePicture(this.censors.apply(image, censors, retime, offsetUs, size.width, size.height), size, Affine.IDENTITY)
+        val looking = if (eyes == null) image else eyeContact.apply(image, EyePatches(eyes, retime), offsetUs, size.width, size.height)
+        val covered = if (censors == null) looking else this.censors.apply(looking, censors, retime, offsetUs, size.width, size.height)
+        return FilePicture(covered, size, Affine.IDENTITY)
     }
 
     // The turns, mirrors and crop, with the camera's shake taken out before them (L-58): both are maps, so the picture is still sampled once.
-    private fun shapedSteady(standing: Affine.Bounds, geometry: ClipGeometry, steady: ClipSteady?, retime: Retime, offsetUs: Long): FrameGeometry.Shaped {
+    private fun shapedSteady(standing: Affine.Bounds, geometry: ClipGeometry, steady: ClipByPicture?, retime: Retime, offsetUs: Long): FrameGeometry.Shaped {
         val shaped = FrameGeometry.shape(standing.width, standing.height, geometry)
         if (steady == null) return shaped
         val numbers = FloatArray(SteadyMoves.SIZE).also { steady.at(retime, offsetUs, it) }
@@ -380,7 +385,7 @@ internal class FrameRenderer(
             val photo = photos.photo(path, max(frame.widthPx, frame.heightPx)) ?: return null
             FilePicture(photo.image, PictureSize(photo.widthPx, photo.heightPx), draw.turn)
         }
-        val (source, size, turn) = censored(file, clip.censors, clip.retime, timeUs - draw.startUs)
+        val (source, size, turn) = touched(file, clip.eyes, clip.censors, clip.retime, timeUs - draw.startUs)
         val standing = turn.boundsOf(size.width.toDouble(), size.height.toDouble())
         val upright = turn then Affine.translate(-standing.left, -standing.top)
         val shaped = shapedSteady(standing, clip.geometry, clip.steady, clip.retime, timeUs - draw.startUs)

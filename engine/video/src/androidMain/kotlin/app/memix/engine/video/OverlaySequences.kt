@@ -112,7 +112,7 @@ internal class OverlaySequences(
             .setFrameRate(frameRate)
             .setClipSpeed(clip.speed, clip.retime)
             // The look and the mask come after the scaling: its numbers are fractions of the box, so it costs a pass over the drawn size, not the video's.
-            .setEffects(Effects(audioProcessors, censorEffects(clip, startUs) + cutOutEffects(clip, startUs) + steadyEffects(clip, startUs) + geometryEffects(clip.geometry) + keyEffects(clip) + scaled + lookEffects(clip) + maskEffects(clip) + blendEffects(clip, startUs)))
+            .setEffects(Effects(audioProcessors, eyeEffects(clip, startUs) + censorEffects(clip, startUs) + cutOutEffects(clip, startUs) + steadyEffects(clip, startUs) + geometryEffects(clip.geometry) + keyEffects(clip) + scaled + lookEffects(clip) + maskEffects(clip) + blendEffects(clip, startUs)))
         if (!clip.isStill) item.setSourceDuration(clip.source, clip.trimOutUs)
         return item.build()
     }
@@ -125,7 +125,10 @@ internal class OverlaySequences(
         return lookEffectsOf(liveLooks[clip.itemId] ?: LiveLook(clip.look), tables)
     }
 
-    // What is hidden (L-46) goes before everything, so nothing that follows sees it.
+    // The person looks at the camera (L-68): first of all, so a censor still covers the eyes.
+    private fun eyeEffects(clip: OverlayClip, startUs: Long): List<Effect> = listOfNotNull(clip.eyes?.let { EyeContactEffect(it, clip.retime, startUs) })
+
+    // What is hidden (L-46) goes before all the rest, so nothing that follows sees it.
     private fun censorEffects(clip: OverlayClip, startUs: Long): List<Effect> = listOfNotNull(clip.censors?.let { CensorEffect(it, clip.retime, startUs) })
 
     // The removed background (P4-13) runs next, on the file's own picture, before the turns and crop.

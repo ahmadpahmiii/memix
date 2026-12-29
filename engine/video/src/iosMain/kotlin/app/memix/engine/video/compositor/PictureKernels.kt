@@ -74,6 +74,9 @@ internal object PictureKernels {
     val bodyLight: CIKernel? by lazy { general(SharedKernels.bodies.getValue("light")) }
     val bodyCopies: CIKernel? by lazy { general(SharedKernels.bodies.getValue("copies")) }
 
+    /** One eye turned to the camera (L-68). Its text is Android's, too. */
+    val eyeContact: CIKernel? by lazy { general(SharedKernels.bodies.getValue("eyes")) }
+
     /** Which of the look's second-pass effects a kernel does. */
     enum class Detail { SHARPEN, VIGNETTE, BOTH }
 
@@ -94,11 +97,12 @@ internal object PictureKernels {
     }
 
     /** Makes the kernels a plan needs, off the render queue, so the first frame doesn't parse source. */
-    fun prepare(keys: Boolean, looks: Boolean, masks: Boolean, cutOuts: Boolean = false, censors: Boolean = false) {
+    fun prepare(keys: Boolean, looks: Boolean, masks: Boolean, cutOuts: Boolean = false, censors: Boolean = false, eyes: Boolean = false) {
         if (keys) chromaKey
         if (looks) lookColour
         if (masks) mask
         if (censors) censorAverage
+        if (eyes) eyeContact
         if (cutOuts) {
             cutOut
             cutOutStrokes

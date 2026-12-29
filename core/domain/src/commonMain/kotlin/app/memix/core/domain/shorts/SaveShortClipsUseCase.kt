@@ -16,7 +16,7 @@ import app.memix.core.domain.project.nowEpochUs
 import app.memix.core.domain.project.part
 import app.memix.core.domain.project.tracks
 import app.memix.core.domain.project.withTracks
-import app.memix.core.domain.project.withoutUnusedShakes
+import app.memix.core.domain.project.withoutUnusedMeasures
 import app.memix.core.domain.video.VideoEngine
 import app.memix.core.model.project.AudioClip
 import app.memix.core.model.project.MediaClip
@@ -60,7 +60,7 @@ class SaveShortClipsUseCase(
             onProgress(index)
             val name = copyName(project.name, takenNames) { name, number -> "$name $number" }.also { takenNames += it }
             // The first is on top of the drafts, as it is the first here.
-            val draft = project.part(part.startUs, part.endUs) { Uuid.random().toString() }.withoutUnusedShakes()
+            val draft = project.part(part.startUs, part.endUs) { Uuid.random().toString() }.withoutUnusedMeasures()
                 .copy(id = Uuid.random().toString(), name = name, createdAtEpochUs = nowUs, updatedAtEpochUs = nowUs - index)
             save(project.id, draft)?.let { return SavedShortClips(index, it) }
         }
@@ -120,10 +120,10 @@ class SaveShortClipsUseCase(
         val lengthUs: Long get() = untilUs - fromUs
     }
 
-    // What this draft plays of the video file at [path]; null when it isn't one, or when something else is kept in that file's own time (the shake of a steady clip).
+    // What this draft plays of the video file at [path]; null when it isn't one, or when something else is kept in that file's own time (the shake of a steady clip, the eyes of one with eye contact).
     private fun Project.spanIn(path: String): Span? {
         val items = tracks().flatMap { it.items }.filter { it.sourceAt(path) != null }
-        if (items.isEmpty() || items.any { it is MediaClip && it.steady != null }) return null
+        if (items.isEmpty() || items.any { it is MediaClip && (it.steady != null || it.eyeContact != null) }) return null
         val source = items.first().sourceAt(path)?.takeIf { it.kind == MediaKind.VIDEO } ?: return null
         return Span(source, items.minOf { it.trims().first }, items.maxOf { it.trims().last })
     }

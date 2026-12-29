@@ -45,14 +45,16 @@ private fun Project.withSteady(itemId: String, steady: SteadyVideo?): Project {
     return replaceTrack(track.copy(items = track.items.map { if (it.id == itemId) item.copy(steady = steady) else it }))
 }
 
-/** The project without the measured shake that no clip goes by any more. */
-internal fun Project.withoutUnusedShakes(): Project {
-    if (shakes.isEmpty()) return this
-    val used = mediaClips().mapNotNull { it.steady?.shakeId }.toSet()
-    return copy(shakes = shakes.filterKeys { it in used })
+/** The project without the measured shake (L-58) and eyes (L-68) that no clip goes by any more. */
+internal fun Project.withoutUnusedMeasures(): Project {
+    if (shakes.isEmpty() && eyes.isEmpty()) return this
+    val clips = mediaClips()
+    val usedShakes = clips.mapNotNull { it.steady?.shakeId }.toSet()
+    val usedEyes = clips.mapNotNull { it.eyeContact?.eyesId }.toSet()
+    return copy(shakes = shakes.filterKeys { it in usedShakes }, eyes = eyes.filterKeys { it in usedEyes })
 }
 
-private fun Project.mediaClips(): List<MediaClip> = video?.tracks.orEmpty().flatMap { it.items }.filterIsInstance<MediaClip>()
+internal fun Project.mediaClips(): List<MediaClip> = video?.tracks.orEmpty().flatMap { it.items }.filterIsInstance<MediaClip>()
 
 /** What is done to each picture of [clip] to keep it steady; null when it plays as filmed. */
 fun Project.steadyMovesOf(clip: MediaClip): SteadyMoves? = clip.steady?.let { shakes[it.shakeId]?.steadied(it.level) }

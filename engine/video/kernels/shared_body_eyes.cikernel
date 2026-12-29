@@ -1,0 +1,56 @@
+// Eye contact (L-68): what lies between the lids of one eye is moved, the upper lid and the skin over it go along, and what the lids hid before is filled from the same distance around the iris.
+// corners = the eye's left and right corner in pixels, rows counted from the top. The rest is in the eye's own measure, halves of its width from the middle between the corners, right and up:
+// lids = (upper, its lean, lower, its lean), look = (the middle of the iris, how far it goes). One text for both engines.
+// The upper lid rises by 0.7 of a move up and falls with all of one down; the skin over it follows over 0.9, and below the lower lid nothing moves. The lines of the lids are a little off and take in the lower lid's wet rim, so
+// nothing is taken from nearer to them than 0.15 below and 0.12 above, and that rim, 0.03, stays as filmed. So do the corners, where nothing is taken from either.
+float eyeEased(float t)
+{
+  t = clamp(t, 0.0, 1.0);
+  return t * t * (3.0 - 2.0 * t);
+}
+float upperLid(float x, vec4 lids) { return max((1.0 - x * x) * (lids.x + lids.y * x), 0.0); }
+float lowerLid(float x, vec4 lids) { return 0.0 - max((1.0 - x * x) * (lids.z + lids.w * x), 0.0); }
+vec2 openPlace(vec2 q, float side, vec4 lids, vec4 look)
+{
+  vec2 away = q - look.xy;
+  float far2 = dot(away, away);
+  for (int i = 0; i < 3; i++) {
+    float low = lowerLid(q.x, lids);
+    float high = upperLid(q.x, lids);
+    float between = (low + high) * 0.5;
+    float height = clamp(q.y, min(low + 0.15, between), max(high - 0.12, between));
+    float across = clamp(look.x + side * sqrt(max(far2 - (height - look.y) * (height - look.y), 0.0)), -0.88, 0.88);
+    q = vec2(mix(q.x, across, step(0.000001, abs(height - q.y))), height);
+  }
+  return q;
+}
+kernel vec4 memixEyeContact(sampler image, vec2 size, vec4 corners, vec4 lids, vec4 look)
+{
+  vec2 pos = destCoord();
+  vec2 middle = (corners.xy + corners.zw) * 0.5;
+  vec2 along = (corners.zw - corners.xy) * 0.5;
+  float unit = max(length(along), 0.001);
+  along = along / unit;
+  vec2 up = vec2(along.y, 0.0 - along.x);
+  vec2 d = (vec2(pos.x, size.y - pos.y) - middle) / unit;
+  float x = dot(d, along);
+  float y = dot(d, up);
+  float lift = look.w * mix(1.0, 0.7, step(0.0, look.w)) * max(1.0 - x * x, 0.0);
+  float top = upperLid(x, lids) + lift;
+  float low = lowerLid(x, lids);
+  float skinY = y - lift * (1.0 - eyeEased((y - top) / 0.9)) * clamp((y - low) / max(top - low, 0.01), 0.0, 1.0);
+  float inside = mix(-1.0, min(top - y, y - low - 0.03), step(abs(x), 1.0));
+  float room = mix(1.0 - x, 1.0 + x, step(0.0, look.z));
+  float slows = clamp(room / (3.0 * abs(look.z) + 0.000001), 0.0, 1.0);
+  vec2 q = vec2(clamp(x - look.z * slows * (2.0 - slows), -0.88, 0.88), y - look.w * eyeEased((1.0 - abs(x)) / 0.35));
+  vec2 one = openPlace(q, -1.0, lids, look);
+  vec2 other = openPlace(q, 1.0, lids, look);
+  vec2 skinAt = middle + (x * along + skinY * up) * unit;
+  vec2 oneAt = middle + (one.x * along + one.y * up) * unit;
+  vec2 otherAt = middle + (other.x * along + other.y * up) * unit;
+  vec4 skin = sample(image, samplerTransform(image, vec2(skinAt.x, size.y - skinAt.y)));
+  vec4 eyeOne = sample(image, samplerTransform(image, vec2(oneAt.x, size.y - oneAt.y)));
+  vec4 eyeOther = sample(image, samplerTransform(image, vec2(otherAt.x, size.y - otherAt.y)));
+  vec4 eye = mix(eyeOne, eyeOther, eyeEased((q.x - look.x) * 4.0 + 0.5));
+  return mix(skin, eye, eyeEased(inside * unit / max(1.2, 0.025 * unit)) * eyeEased((1.0 - abs(x)) / 0.2));
+}
