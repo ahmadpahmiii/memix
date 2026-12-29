@@ -42,6 +42,9 @@ internal object PictureKernels {
 
     val mask: CIKernel? by lazy { general(KernelSources.MASK) }
 
+    /** An overlay mixed with what is beneath it (P4-03a). */
+    val blend: CIKernel? by lazy { general(KernelSources.BLEND) }
+
     /** A censor's averaged cells (L-46). */
     val censorAverage: CIKernel? by lazy { general(KernelSources.CENSOR_AVERAGE) }
 

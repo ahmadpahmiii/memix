@@ -13,6 +13,7 @@ import memix.core.designsystem.generated.resources.ic_auto_captions
 import memix.core.designsystem.generated.resources.ic_auto_cut
 import memix.core.designsystem.generated.resources.ic_adjust
 import memix.core.designsystem.generated.resources.ic_animate
+import memix.core.designsystem.generated.resources.ic_blend
 import memix.core.designsystem.generated.resources.ic_erase_object
 import memix.core.designsystem.generated.resources.ic_fewer_beats
 import memix.core.designsystem.generated.resources.ic_find_beat
@@ -144,6 +145,7 @@ object MemixIcons {
     val FewerBeats = Res.drawable.ic_fewer_beats
     val GreenScreen = Res.drawable.ic_green_screen
     val Mask = Res.drawable.ic_mask
+    val Blend = Res.drawable.ic_blend
     val Compare = Res.drawable.ic_compare
     val Eyedropper = Res.drawable.ic_eyedropper
     val Easing = Res.drawable.ic_easing

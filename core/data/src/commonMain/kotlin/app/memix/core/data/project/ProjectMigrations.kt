@@ -130,4 +130,7 @@ internal val projectMigrations: List<ProjectMigration> = listOf(
 
     // 34 → 35 (L-53): MediaClip and AudioClip gained the nullable "cleanUp" (less noise, even loudness and what was heard in the file). Version-34 JSON has none and reads as it is.
     ProjectMigration(fromVersion = 34) { json -> json },
+
+    // 35 → 36 (P4-03a): MediaClip gained "blend" (how an overlay mixes with what is beneath it), "normal" by default. Version-35 JSON has none and reads as it is.
+    ProjectMigration(fromVersion = 35) { json -> json },
 )

@@ -447,6 +447,7 @@ class VideoEditorViewModel(
             is VideoEditorIntent.ClipGestureEnded -> clipFrame.endGesture(intent.itemId, intent.transform)
             VideoEditorIntent.AddOverlayTool -> requestPick(MediaPickRequest.Overlay(currentPositionUs()))
             VideoEditorIntent.ReactTool -> requestPick(MediaPickRequest.Reaction(currentPositionUs()))
+            is VideoEditorIntent.BlendPicked -> overlays.blend(intent.blend)
             is VideoEditorIntent.ReactLayoutPicked -> overlays.layout(intent.layout, intent.isWhole)
             VideoEditorIntent.TalkTool -> talk.start()
             VideoEditorIntent.ChatTool -> chat.open()

@@ -1,5 +1,6 @@
 package app.memix.feature.videoeditor.timeline
 
+import app.memix.feature.videoeditor.overlays.label
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -39,6 +40,7 @@ import app.memix.core.ui.look.filterNames
 import app.memix.core.designsystem.MemixSize
 import app.memix.core.domain.project.TrimEdge
 import app.memix.core.domain.project.TrimRange
+import app.memix.core.model.project.ClipBlend
 import app.memix.core.model.project.CropRect
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.TrackKind
@@ -69,6 +71,7 @@ import memix.feature.video_editor.generated.resources.a11y_clip_media
 import memix.feature.video_editor.generated.resources.tool_green_screen
 import memix.feature.video_editor.generated.resources.a11y_state_adjusted
 import memix.feature.video_editor.generated.resources.a11y_state_filtered
+import memix.feature.video_editor.generated.resources.a11y_state_blended
 import memix.feature.video_editor.generated.resources.a11y_state_masked
 import memix.feature.video_editor.generated.resources.a11y_state_repositioned
 import memix.feature.video_editor.generated.resources.a11y_state_flipped
@@ -463,7 +466,8 @@ private fun itemDescription(track: TrackUi, item: ItemUi, clipCount: Int): Strin
     // Then the filter or the adjustments (P4-07), then the mask (P4-03b: Green screen, Filter or Adjusted, Mask, Keyframes).
     val filtered = lookDescription(item)?.let { keyed + ". " + it } ?: keyed
     val masked = item.masked?.let { filtered + ". " + stringResource(Res.string.a11y_state_masked, stringResource(it.label())) } ?: filtered
-    val keyframed = if (item.keyframeCount == 0) masked else masked + ". " + stringResource(Res.string.a11y_state_keyframed, item.keyframeCount)
+    val blended = if (item.blend == ClipBlend.NORMAL) masked else masked + ". " + stringResource(Res.string.a11y_state_blended, stringResource(item.blend.label()))
+    val keyframed = if (item.keyframeCount == 0) blended else blended + ". " + stringResource(Res.string.a11y_state_keyframed, item.keyframeCount)
     // An item's animations follow its keyframes and come before "starts at" (spec P4-11 → Accessibility).
     val animated = item.animation?.let { keyframed + ". " + animationDescription(it) } ?: keyframed
     // Speed and Reversed (P4-09, P4-10) go before the transition, which is always last (spec P4-08 → Accessibility).

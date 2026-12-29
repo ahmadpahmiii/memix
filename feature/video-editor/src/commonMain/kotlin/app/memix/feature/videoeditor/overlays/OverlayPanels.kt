@@ -15,6 +15,7 @@ import app.memix.core.designsystem.Text
 import app.memix.core.designsystem.component.Button
 import app.memix.core.designsystem.component.Slider
 import app.memix.core.designsystem.component.ToolPanel
+import app.memix.core.model.project.ClipBlend
 import app.memix.core.model.project.KeyframeCatalog
 import app.memix.core.model.project.OverlayCatalog
 import app.memix.core.model.project.Transform
@@ -35,13 +36,14 @@ import memix.feature.video_editor.generated.resources.Res
 import memix.feature.video_editor.generated.resources.layer_order_back
 import memix.feature.video_editor.generated.resources.layer_order_forward
 import memix.feature.video_editor.generated.resources.layer_order_hint
+import memix.feature.video_editor.generated.resources.tool_blend
 import memix.feature.video_editor.generated.resources.tool_layer_order
 import memix.feature.video_editor.generated.resources.tool_layout
 import memix.feature.video_editor.generated.resources.tool_talk
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The selected overlay's Opacity, Position, Layer order (spec P4-01b), Layout (L-36) and Talk (L-38) panels, each a ToolPanel over the timeline and tool bar,
+ * The selected overlay's Opacity, Blend (P4-03a), Position, Layer order (spec P4-01b), Layout (L-36) and Talk (L-38) panels, each a ToolPanel over the timeline and tool bar,
  * shown when [panel] says so. [transform] is the overlay's place now, with a held arrow's or a commit's stand-in applied.
  */
 @Composable
@@ -73,6 +75,9 @@ internal fun OverlayPanels(
             snapValue = 1f,
             snapDistance = OPACITY_SNAP,
         )
+    }
+    ToolPanel(shown == OverlayPanel.BLEND, stringResource(Res.string.tool_blend), done, close, modifier) {
+        BlendContent(panel?.blend ?: ClipBlend.NORMAL, onIntent)
     }
     ToolPanel(shown == OverlayPanel.POSITION && transformAt(0L) != null, stringResource(UiRes.string.position_title), done, close, modifier) {
         // Read here, so the sampled playhead recomposes only these rows.

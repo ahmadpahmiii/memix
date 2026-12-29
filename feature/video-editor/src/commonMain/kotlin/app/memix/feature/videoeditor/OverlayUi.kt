@@ -87,6 +87,7 @@ data class OverlayStandInUi(val itemId: String, val transform: Transform, val op
 /** The selected overlay's panel over the timeline and tool bar. */
 enum class OverlayPanel(internal val opener: FocusTarget) {
     OPACITY(FocusTarget.OPACITY_TOOL),
+    BLEND(FocusTarget.BLEND_TOOL),
     POSITION(FocusTarget.POSITION_TOOL),
     ORDER(FocusTarget.LAYER_ORDER_TOOL),
     LAYOUT(FocusTarget.LAYOUT_TOOL),

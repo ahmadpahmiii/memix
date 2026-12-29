@@ -952,4 +952,24 @@
         <item quantity="one">%1$d legenda adicionada. Toque nela para mudar as palavras.</item>
         <item quantity="other">%1$d legendas adicionadas. Toque em uma para mudar as palavras.</item>
     </plurals>
+    <!-- Blend (P4-03a): how an overlay mixes with the picture beneath it. "Screen" and "Multiply" are the names editors use, "Screen" is not the phone's screen. -->
+    <string name="tool_blend">Mesclar</string>
+    <string name="tool_blend_click">misturar isto com o que está embaixo</string>
+    <string name="a11y_state_blended">Mesclar: %1$s</string>
+    <string name="blend_normal">Normal</string>
+    <string name="blend_normal_hint">Cobre o que está embaixo.</string>
+    <string name="blend_screen">Tela</string>
+    <string name="blend_screen_hint">O preto some. Para fogo, fumaça e brilhos.</string>
+    <string name="blend_lighten">Clarear</string>
+    <string name="blend_lighten_hint">Fica com o mais claro dos dois.</string>
+    <string name="blend_add">Adicionar</string>
+    <string name="blend_add_hint">Soma a luz dele. Para brilho e vazamentos de luz.</string>
+    <string name="blend_multiply">Multiplicar</string>
+    <string name="blend_multiply_hint">O branco some. Para desenhos e texto no papel.</string>
+    <string name="blend_darken">Escurecer</string>
+    <string name="blend_darken_hint">Fica com o mais escuro dos dois.</string>
+    <string name="blend_texture">Textura</string>
+    <string name="blend_texture_hint">O cinza some. Para papel, granulado e riscos.</string>
+    <string name="blend_exclusion">Exclusão</string>
+    <string name="blend_exclusion_hint">O preto some e o branco inverte as cores de baixo.</string>
 </resources>

@@ -7,6 +7,7 @@ import app.memix.core.domain.project.animationSet
 import app.memix.core.domain.project.videoLengthUs
 import app.memix.core.model.catalog.LocalizedText
 import app.memix.core.model.project.AudioClip
+import app.memix.core.model.project.ClipBlend
 import app.memix.core.model.project.ImageAdjust
 import app.memix.core.model.project.isFramed
 import app.memix.core.model.project.geometry
@@ -114,6 +115,8 @@ data class ItemUi(
     val keyed: Boolean = false,
     /** The shape of the clip's mask (P4-03b), or null when it has none: its spoken description says so. */
     val masked: MaskShape? = null,
+    /** How an overlay mixes with what is beneath it (P4-03a): its spoken description says so unless it just covers it. */
+    val blend: ClipBlend = ClipBlend.NORMAL,
     /** The clip's filter id (P4-07), or null when it has none: its spoken description says "Filter: Vivid". */
     val filterId: String? = null,
     /** The clip has adjustments set and no filter (P4-07): its spoken description says "Adjusted". */
@@ -215,7 +218,7 @@ private fun trackUiOf(track: Track, soundTitles: Map<String, LocalizedText>): Tr
     var clipNumber = 0
     val items = sorted.map { item ->
         if (track.kind == TrackKind.MAIN_VIDEO) clipNumber++
-        itemUiOf(item, track.kind, if (track.kind == TrackKind.MAIN_VIDEO) clipNumber else 0, soundTitles).copy(keyframeCount = item.keyframeList().size, keyed = (item as? MediaClip)?.chromaKey != null, masked = (item as? MediaClip)?.mask?.shape, transitionId = (item as? MediaClip)?.takeIf { track.kind == TrackKind.MAIN_VIDEO }?.transitionOut?.id?.takeIf(TransitionCatalog::isBuilt), speed = (item as? MediaClip)?.let(SpeedCatalog::speedOf) ?: 1f, retime = (item as? MediaClip)?.takeIf { SpeedCatalog.curveOf(it) != null }?.retime, speedCurve = (item as? MediaClip)?.let(SpeedCatalog::curveOf), reversed = (item as? MediaClip)?.let { it.reversed && it.source.kind == MediaKind.VIDEO } == true, frozen = (item as? MediaClip)?.freeze != null, cutOut = (item as? MediaClip)?.cutOut?.keepsBackground == false, hasBodyEffect = (item as? MediaClip)?.cutOut?.body != null, censors = (item as? MediaClip)?.censors.orEmpty().map { CensorUi(it.id, it.mode) }.toImmutableList(), geometry = (item as? MediaClip)?.geometry ?: ClipGeometry.NONE, repositioned = (item as? MediaClip)?.takeIf { track.kind == TrackKind.MAIN_VIDEO }?.isFramed == true, animation = animationIdsOf(item)).withLookOf(item)
+        itemUiOf(item, track.kind, if (track.kind == TrackKind.MAIN_VIDEO) clipNumber else 0, soundTitles).copy(keyframeCount = item.keyframeList().size, keyed = (item as? MediaClip)?.chromaKey != null, masked = (item as? MediaClip)?.mask?.shape, blend = (item as? MediaClip)?.blend ?: ClipBlend.NORMAL, transitionId = (item as? MediaClip)?.takeIf { track.kind == TrackKind.MAIN_VIDEO }?.transitionOut?.id?.takeIf(TransitionCatalog::isBuilt), speed = (item as? MediaClip)?.let(SpeedCatalog::speedOf) ?: 1f, retime = (item as? MediaClip)?.takeIf { SpeedCatalog.curveOf(it) != null }?.retime, speedCurve = (item as? MediaClip)?.let(SpeedCatalog::curveOf), reversed = (item as? MediaClip)?.let { it.reversed && it.source.kind == MediaKind.VIDEO } == true, frozen = (item as? MediaClip)?.freeze != null, cutOut = (item as? MediaClip)?.cutOut?.keepsBackground == false, hasBodyEffect = (item as? MediaClip)?.cutOut?.body != null, censors = (item as? MediaClip)?.censors.orEmpty().map { CensorUi(it.id, it.mode) }.toImmutableList(), geometry = (item as? MediaClip)?.geometry ?: ClipGeometry.NONE, repositioned = (item as? MediaClip)?.takeIf { track.kind == TrackKind.MAIN_VIDEO }?.isFramed == true, animation = animationIdsOf(item)).withLookOf(item)
     }
     return TrackUi(track.id, track.kind, items.toImmutableList(), track.muted)
 }

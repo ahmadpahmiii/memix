@@ -535,7 +535,7 @@ Spec: `docs/ux/specs/P4-02b-keyframes.md`. Screenshots: `docs/ux/reviews/P4-02b/
 - **Live preview.** `LiveMask` is read by the shader every frame; `PreviewSession.previewMask` writes it for a slider, a held arrow or a finger (a paused preview re-renders by a seek to where it is). The first shape rebuilds the composition like any edit; later moves don't.
 - **Editor.** `MaskControl` (panel, tabs, one undo step per shape tile / slider release / Invert / stage gesture / Position tap or hold; held steps count from the project's mask), `MaskPanel` (SegmentedTabs pinned in a `ToolPanel`, tiles drawn from data), `MaskStage` (two-tone frame, scale-and-rotate and edge handles, Mirror band lines, one finger moves, handles size and turn, two fingers pinch/twist/pan, snaps with a SegmentTick; a touch outside the clip's box plays or pauses; the fingers' mask is local state, the preview is fed by `MaskGestureMoved`), `MaskGestureMath` and `MaskStageGeometry` (pure box-pixel arithmetic). While the panel is open the clip's own gestures and frame are off, Undo and Redo wait for a finger. Ids: `mask` (value = shape id or `none`), `mask_adjust` (slider, Invert, gesture, Position step; `MASK_POSITION` is a second entry with the same id so Undo reads "Mask position"). Debug scenes `mask-check` and `mask-main`, picture from `MaskCheckFixture`.
 - **iOS:** `previewMask` is the stub's no-op with `TODO(P7-04)`; the Core Image kernel uses `MaskMath` and `docs/qa/references/P4-03-masks/`.
-- **P4-03a (blend modes) is deferred** (Media3 1.11.1's compositor has no per-overlay blend in both preview and export); nothing of Blend is built here.
+- **P4-03a (Blend)** was deferred here and built on 29 Dec 2026: see "Blend (P4-03a)".
 
 ### Video filters and adjustments (P4-07)
 
@@ -1196,6 +1196,13 @@ Spec: `docs/ux/specs/L-23-fast-memes.md` → L-27. Built like community sounds: 
   - `PhoneSpeech`: `SpeechRecognizer.createOnDeviceSpeechRecognizer` (Android 13 and newer) with `EXTRA_AUDIO_SOURCE`; word times from Android 14. The class needs `RECORD_AUDIO`. Some phones' recognizers are said to ignore the file and listen to the room: when nobody reads the pipe for 3 seconds the route is stopped and not used again.
 - **iOS (`IosSpeechWriter`):** `SFSpeechRecognizer` for every locale with `supportsOnDeviceRecognition`, `requiresOnDeviceRecognition` always on, fed by an `AVAssetReader` (16 kHz, one channel); times from `SFTranscriptionSegment`. `NSSpeechRecognitionUsageDescription` in `Info.plist`. Nothing can be downloaded from the app there.
 - **Checked on a desktop:** five recordings of real voices (also with a fan and traffic) are cut where ffmpeg finds the pauses; the 16 kHz sound matches ffmpeg's from 8, 32, 44.1 and 48 kHz, one and two channels, also from the middle of a file; 46 cases of words, lines, times, failures and landing. **Not checked:** any recognizer. None runs outside a phone.
+
+## Blend (P4-03a)
+- **Spec.** `ClipBlend` (`:core:model`, schema 36, `MediaClip.blend`, overlays only): per blend a `rest` (the value that changes nothing) and four factors of `beneath·u + above·v + product·u·v + apart·|u − v|`, held to 0..1, with v the overlay faded towards `rest` by its own alpha times its opacity. sRGB values as they are, no linear light.
+- **Android.** Media3 1.11.1's compositor (`DefaultCompositorGlProgram`, shared by `CompositionPlayer` and `Transformer`) sets one blend per frame, then for every layer, last input first: matrix, `OverlaySettings.getAlphaScale()`, `glDrawArrays`. `LayerBlend` wraps a layer's settings and sets the GL blend in `getAlphaScale()`; with any mixed overlay every layer is wrapped, so each sets its own and the hidden stage, drawn last, puts the usual one back. A project without one is untouched. The compositor's shader scales only alpha by the opacity, so the fade is a pass of its own at the end of the overlay's chain (`BlendEffect`), which reads the opacity at the frame's time (keyframes, animations, the live slider). Lighten and Darken use `GL_MAX` and `GL_MIN`, which need OpenGL ES 3; a driver that refuses them gets Screen and Multiply instead, and the error is taken before Media3 sees it.
+- **iPhone.** `blend.cikernel` over the picture so far, where a normal overlay is composited.
+- **Risk.** The order of calls is not in Media3's documentation. If an update changes it, a mixed overlay covers what is beneath: the first phone check of the spec, after every Media3 update.
+- **Alternatives:** our own compositor through `FrameProcessor` (new and experimental in 1.11, all of the compositing to be rewritten); a fork for the preview only (the export would differ); turning black into see-through in the overlay's own pass (exact for gray only, colours come out too dark).
 
 ## Replay (L-37)
 
@@ -1951,7 +1958,7 @@ Official docs to read before the matching tickets:
 
 ### P4-03b: Shape masks (17 Nov 2026)
 
-- **What.** One mask per clip in the clip's own box, one GL pass, on main clips and overlays. **Why a pass in the clip's chain, not the compositor:** the mask needs no backdrop, so it works in preview and export alike, unlike blend (P4-03a, deferred). **Alternatives:** masking in the compositor (blocked by Media3 1.11.1), a CPU alpha texture (a per-frame upload).
+- **What.** One mask per clip in the clip's own box, one GL pass, on main clips and overlays. **Why a pass in the clip's chain, not the compositor:** the mask needs no backdrop, so it works in preview and export alike, unlike blend (P4-03a). **Alternatives:** masking in the compositor (blocked by Media3 1.11.1), a CPU alpha texture (a per-frame upload).
 - **Delegated:** (1) mask parameters are not keyframeable in v1 (spec); (2) Blur background shows black under a masked main clip; (3) the mask on an overlay runs after the scaling `Presentation`; (4) flush-with-the-box snaps only when the shape's axes line up with the box's; the snap guides draw the centre lines only; (5) a touch outside the clip's box plays or pauses (the stage's usual tap); (6) the shape tile for None is a dashed square; (7) the Position strings `position_width`, `position_height` and their steps moved from `:feature:photo-editor` to `:core:ui`; (8) Mask sits after Green screen on overlays too, until Blend exists.
 
 ### P4-14: Meme shortcuts (12 Dec 2026)

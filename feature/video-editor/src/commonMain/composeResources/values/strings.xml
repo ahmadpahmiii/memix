@@ -956,4 +956,24 @@
         <item quantity="one">%1$d caption added. Tap it to change its words.</item>
         <item quantity="other">%1$d captions added. Tap one to change its words.</item>
     </plurals>
+    <!-- Blend (P4-03a): how an overlay mixes with the picture beneath it. "Screen" and "Multiply" are the names editors use, "Screen" is not the phone's screen. -->
+    <string name="tool_blend">Blend</string>
+    <string name="tool_blend_click">mix this with what's beneath it</string>
+    <string name="a11y_state_blended">Blend: %1$s</string>
+    <string name="blend_normal">Normal</string>
+    <string name="blend_normal_hint">Covers what's beneath it.</string>
+    <string name="blend_screen">Screen</string>
+    <string name="blend_screen_hint">Black goes away. For fire, smoke and sparkles.</string>
+    <string name="blend_lighten">Lighten</string>
+    <string name="blend_lighten_hint">Keeps the lighter of the two.</string>
+    <string name="blend_add">Add</string>
+    <string name="blend_add_hint">Adds its light. For glow and light leaks.</string>
+    <string name="blend_multiply">Multiply</string>
+    <string name="blend_multiply_hint">White goes away. For drawings and text on paper.</string>
+    <string name="blend_darken">Darken</string>
+    <string name="blend_darken_hint">Keeps the darker of the two.</string>
+    <string name="blend_texture">Texture</string>
+    <string name="blend_texture_hint">Gray goes away. For paper, grain and scratches.</string>
+    <string name="blend_exclusion">Exclusion</string>
+    <string name="blend_exclusion_hint">Black goes away, white flips the colors beneath it.</string>
 </resources>

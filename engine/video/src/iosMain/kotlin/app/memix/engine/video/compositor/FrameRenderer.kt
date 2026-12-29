@@ -4,6 +4,7 @@ import app.memix.core.domain.Logger
 import app.memix.core.model.project.CanvasCatalog
 import app.memix.core.model.project.ChromaKey
 import app.memix.core.model.project.ClipLook
+import app.memix.core.model.project.ClipBlend
 import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.ItemLook
@@ -87,7 +88,7 @@ internal class FrameRenderer(
         if (closed) return picture
         photos.beginFrame()
         picture = drawMainThroughTransition(request, segment, timeUs)?.imageByCompositingOverImage(picture) ?: picture
-        for (overlay in segment.overlays) picture = drawOverlay(request, overlay, timeUs)?.imageByCompositingOverImage(picture) ?: picture
+        for (overlay in segment.overlays) picture = drawOverlay(request, overlay, timeUs)?.let { mixed(it, picture, overlay.clip.blend) } ?: picture
         picture = drawStickers(timeUs, picture)
         picture = captions.draw(plan.captions, timeUs, picture)
         // Over the whole composed frame, captions and stickers included, under the mark (Android's effects pass).
@@ -391,6 +392,18 @@ internal class FrameRenderer(
         if (mask != null) texture = masks.apply(texture, mask, textureW, textureH, textureW, textureH)
         val drawn = texture.imageByApplyingTransform(FrameGeometry.overlayFromTexture(placement, frame).flipped(textureH, frameHeight).toCg())
         return withOpacity(drawn, placement.alpha)
+    }
+
+    /** [overlay] over [below], mixed by [blend] (P4-03a). */
+    private fun mixed(overlay: CIImage, below: CIImage, blend: ClipBlend): CIImage {
+        val covered = { overlay.imageByCompositingOverImage(below) }
+        if (blend == ClipBlend.NORMAL) return covered()
+        val kernel = PictureKernels.blend
+        if (kernel == null) {
+            once.say("blend-kernel", "The blend kernel was refused: overlays cover what is beneath them")
+            return covered()
+        }
+        return kernel.applied(once, "blend", frameRect, 0.0, overlay, below, vector4(blend.beneath, blend.above, blend.product, blend.apart), blend.rest) ?: covered()
     }
 
     private fun overlayPlacementOf(draw: OverlayDraw, timeUs: Long): OverlayPlacement {

@@ -331,6 +331,7 @@ import memix.feature.video_editor.generated.resources.edit_replace_sticker
 import memix.feature.video_editor.generated.resources.edit_chat
 import memix.feature.video_editor.generated.resources.edit_countdown
 import memix.feature.video_editor.generated.resources.look_copied
+import memix.feature.video_editor.generated.resources.tool_blend
 import memix.feature.video_editor.generated.resources.tool_reframe
 import memix.feature.video_editor.generated.resources.tool_auto_captions
 import memix.feature.video_editor.generated.resources.captions_added
@@ -1623,6 +1624,7 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.OVERLAY_ORDER -> Res.string.edit_overlay_order
         VideoEdit.ADD_REACTION -> Res.string.edit_add_reaction
         VideoEdit.REACT_LAYOUT -> Res.string.edit_react_layout
+        VideoEdit.OVERLAY_BLEND -> Res.string.tool_blend
         VideoEdit.ADD_STICKER -> Res.string.edit_add_sticker
         VideoEdit.REPLACE_STICKER -> Res.string.edit_replace_sticker
         VideoEdit.POSITION_STICKER -> Res.string.edit_position_sticker

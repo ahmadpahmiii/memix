@@ -3,12 +3,14 @@ package app.memix.feature.videoeditor
 import app.memix.core.domain.project.overlayClip
 import app.memix.core.domain.project.overlayLayerOf
 import app.memix.core.domain.project.reorderOverlay
+import app.memix.core.domain.project.setOverlayBlend
 import app.memix.core.domain.project.setOverlayOpacity
 import app.memix.core.domain.project.setOverlayTransform
 import app.memix.core.domain.project.clampedForOverlay
 import app.memix.core.domain.project.isReactLayoutKeyed
 import app.memix.core.domain.project.reactLayoutOf
 import app.memix.core.domain.project.setReactLayout
+import app.memix.core.model.project.ClipBlend
 import app.memix.core.model.project.KeyframeCatalog
 import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.OverlayCatalog
@@ -75,17 +77,18 @@ internal class OverlayControl(private val host: EditorHost) {
         val overlay = selectedOverlay() ?: return
         val project = host.currentProject() ?: return
         if (panel == OverlayPanel.LAYOUT && project.isReactLayoutKeyed(overlay.id)) return host.showToast(ToastMessage.Explain(Explanation.REACT_KEYED))
-        // Opacity keeps playing, so the blend is seen (spec → Opacity panel); the others wait for a still frame.
+        // Opacity and Blend keep playing, so the mix is seen (spec → Opacity panel); the others wait for a still frame.
         // A keyed item's panel shows its values under the playhead, so the playhead waits too.
         val keyed = host.routesThroughKeyframes(overlay.id)
-        if (panel != OverlayPanel.OPACITY || keyed) host.preview?.pause()
+        if (panel != OverlayPanel.BLEND && (panel != OverlayPanel.OPACITY || keyed)) host.preview?.pause()
         showAtPlayhead(overlay)
         val opened = syncedWith(OverlayPanelUi(panel, overlay.id, opacityNow(overlay), keyed), project)
         host.updateUiState { it.copy(overlayPanel = opened) }
     }
 
-    /** [panel] after an edit, an undo or a redo made [project]: its layout is the one [project] has. */
+    /** [panel] after an edit, an undo or a redo made [project]: its layout or its blend is the one [project] has. */
     fun syncedWith(panel: OverlayPanelUi?, project: Project): OverlayPanelUi? {
+        if (panel?.panel == OverlayPanel.BLEND) return panel.copy(blend = project.overlayClip(panel.itemId)?.blend ?: panel.blend)
         if (panel?.panel != OverlayPanel.LAYOUT) return panel
         val placed = project.reactLayoutOf(panel.itemId)
         return panel.copy(layout = placed?.first, isWhole = placed?.second ?: panel.isWhole)
@@ -95,6 +98,12 @@ internal class OverlayControl(private val host: EditorHost) {
     fun layout(layout: ReactLayout, isWhole: Boolean) {
         val panel = host.uiState.overlayPanel ?: return
         host.commit(VideoEdit.REACT_LAYOUT, value = layout.id) { it.setReactLayout(panel.itemId, layout, isWhole, host::newId) }
+    }
+
+    /** A tile of the Blend panel: one "Blend" step, seen at once (P4-03a). */
+    fun blend(blend: ClipBlend) {
+        val panel = host.uiState.overlayPanel ?: return
+        host.commit(VideoEdit.OVERLAY_BLEND, value = blend.id, pausesPlayback = false) { it.setOverlayBlend(panel.itemId, blend) }
     }
 
     /** A held arrow that never got its release (panel closed, selection changed): the overlay shows where it was. */

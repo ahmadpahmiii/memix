@@ -952,4 +952,24 @@
         <item quantity="one">%1$d कैप्शन जोड़ा गया। शब्द बदलने के लिए उस पर टैप करें।</item>
         <item quantity="other">%1$d कैप्शन जोड़े गए। शब्द बदलने के लिए किसी एक पर टैप करें।</item>
     </plurals>
+    <!-- Blend (P4-03a): how an overlay mixes with the picture beneath it. "Screen" and "Multiply" are the names editors use, "Screen" is not the phone's screen. -->
+    <string name="tool_blend">ब्लेंड</string>
+    <string name="tool_blend_click">इसे नीचे की तस्वीर से मिलाएं</string>
+    <string name="a11y_state_blended">ब्लेंड: %1$s</string>
+    <string name="blend_normal">सामान्य</string>
+    <string name="blend_normal_hint">नीचे की तस्वीर को ढक देता है।</string>
+    <string name="blend_screen">स्क्रीन</string>
+    <string name="blend_screen_hint">काला रंग हट जाता है। आग, धुएं और चमक के लिए।</string>
+    <string name="blend_lighten">हल्का</string>
+    <string name="blend_lighten_hint">दोनों में से हल्का रंग रखता है।</string>
+    <string name="blend_add">जोड़ें</string>
+    <string name="blend_add_hint">अपनी रोशनी जोड़ता है। चमक और लाइट लीक के लिए।</string>
+    <string name="blend_multiply">मल्टीप्लाई</string>
+    <string name="blend_multiply_hint">सफ़ेद रंग हट जाता है। कागज़ पर बने चित्र और लिखावट के लिए।</string>
+    <string name="blend_darken">गहरा</string>
+    <string name="blend_darken_hint">दोनों में से गहरा रंग रखता है।</string>
+    <string name="blend_texture">टेक्सचर</string>
+    <string name="blend_texture_hint">स्लेटी रंग हट जाता है। कागज़, दाने और खरोंच के लिए।</string>
+    <string name="blend_exclusion">एक्सक्लूज़न</string>
+    <string name="blend_exclusion_hint">काला रंग हट जाता है, सफ़ेद रंग नीचे के रंग उलट देता है।</string>
 </resources>

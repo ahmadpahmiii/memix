@@ -60,7 +60,7 @@ So three of CapCut's eight most used tools are missing, and two are thin.
 | Body effects: glow or outline around a person ([guide](https://photography.tutsplus.com/tutorials/a-complete-guide-to-body-effects-in-capcut--cms-108858)) | **Missing** | Yes: uses our people cut-out | M | 2 |
 | Green screen | Have | | | |
 | Masks, with heart, star and a pen ([Filmora](https://filmora.wondershare.com/video-editing/capcut-mask.html)) | Partly: rectangle, circle, line, mirror | Yes | S | 1 |
-| Blend modes (confirmed on the computer, ? on the phone) | **Missing** (P4-03a, waits for a phone test) | Yes | L | 3 |
+| Blend modes (confirmed on the computer, ? on the phone) | **Built 29 Dec** (P4-03a; seven of them) | Yes | L | 3 |
 | Remove background | Have: people in video, anything in photos | | | |
 | Outline around a cut-out ? | **Missing** | Yes | S | 2 |
 | Things that follow an object | Have, free (Pick a spot) | | | |

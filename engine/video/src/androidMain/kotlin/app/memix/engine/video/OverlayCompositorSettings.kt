@@ -7,6 +7,7 @@ import androidx.media3.common.VideoCompositorSettings
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.StaticOverlaySettings
+import app.memix.core.model.project.ClipBlend
 import app.memix.core.model.project.PixelSize
 
 /**
@@ -22,15 +23,18 @@ internal class OverlayCompositorSettings(
     /** One timeline per overlay layer, top layer first: the order of their sequences, which is the compositor's input order. */
     private val layersTopFirst: List<LayerTimeline>,
     private val frame: PixelSize,
+    /** Set by the preview while a finger moves one overlay; its clip draws at alpha 0 (the editor's stand-in is on screen instead). */
+    val visibility: OverlayVisibility,
     /** Where the transitions' partner sequence shows (P4-08); null when there is none. It is the input after the main video's. */
     private val partner: PartnerTimeline? = null,
 ) : VideoCompositorSettings {
-    // Set by the preview while a finger moves one overlay; its clip draws at alpha 0 (the editor's stand-in is on screen instead).
-    val visibility = OverlayVisibility()
-
-
     private val outputSize = Size(frame.widthPx, frame.heightPx)
     private var warnedAboutPrimary = false
+
+    // Only a project with a mixed overlay has its layers wrapped (see LayerBlend).
+    private val mixes = layersTopFirst.any { it.mixes }
+    private val hidden = if (mixes) LayerBlend(HIDDEN) else HIDDEN
+    private val fillsFrame = if (mixes) LayerBlend(FILL_FRAME) else FILL_FRAME
 
     // The compositor sizes its output by this, not by the stage's 16 x 16 blank frames. The first size is the primary input's: if it
     // isn't the stage's, the stage did not register first and the stack order is wrong (hand check P4-01a §4).
@@ -44,12 +48,12 @@ internal class OverlayCompositorSettings(
     }
 
     override fun getOverlaySettings(inputId: Int, presentationTimeUs: Long): OverlaySettings = when (inputId) {
-        OverlaySequences.STAGE_INPUT -> HIDDEN
+        OverlaySequences.STAGE_INPUT -> hidden
         in OverlaySequences.FIRST_LAYER_INPUT until OverlaySequences.FIRST_LAYER_INPUT + layersTopFirst.size ->
-            layersTopFirst[inputId - OverlaySequences.FIRST_LAYER_INPUT].settingsAt(presentationTimeUs, visibility)
+            layersTopFirst[inputId - OverlaySequences.FIRST_LAYER_INPUT].settingsAt(presentationTimeUs, visibility)?.let { if (mixes && it !is LayerBlend) LayerBlend(it) else it } ?: hidden
         // The main video is the input after the layers, the partner (when there is one) the input after that.
-        in (OverlaySequences.FIRST_LAYER_INPUT + layersTopFirst.size + 1)..Int.MAX_VALUE -> if (partner?.showsAt(presentationTimeUs) == true) FILL_FRAME else HIDDEN
-        else -> FILL_FRAME
+        in (OverlaySequences.FIRST_LAYER_INPUT + layersTopFirst.size + 1)..Int.MAX_VALUE -> if (partner?.showsAt(presentationTimeUs) == true) fillsFrame else hidden
+        else -> fillsFrame
     }
 
     /** Where the partner sequence has a piece (µs, end excluded), in order: outside them its frames are blank and drawn invisible. */
@@ -70,7 +74,10 @@ internal class OverlayCompositorSettings(
         // The clips themselves, for the ones that move: a keyframed clip's settings are made per frame (P4-02), a still one's are ready above.
         private val clips: List<OverlayClip>,
     ) {
-        fun settingsAt(timeUs: Long, visibility: OverlayVisibility): OverlaySettings {
+        val mixes: Boolean = clips.any { it.blend != ClipBlend.NORMAL }
+
+        /** How the layer is drawn at [timeUs]; null draws nothing. */
+        fun settingsAt(timeUs: Long, visibility: OverlayVisibility): OverlaySettings? {
             // The last clip that starts at or before the time; clips don't overlap, so it's the only candidate.
             var low = 0
             var high = startsUs.size - 1
@@ -84,7 +91,7 @@ internal class OverlayCompositorSettings(
                     high = middle - 1
                 }
             }
-            if (found < 0 || timeUs >= endsUs[found] || itemIds[found] == visibility.hiddenItemId) return HIDDEN
+            if (found < 0 || timeUs >= endsUs[found] || itemIds[found] == visibility.hiddenItemId) return null
             // The Opacity slider is moving this overlay: its drawing with the slider's value, built only while it moves.
             val live = visibility.liveOpacity
             val liveOpacity = if (live != null && itemIds[found] == live.itemId) live.opacity else null
@@ -92,9 +99,9 @@ internal class OverlayCompositorSettings(
             // A moving overlay is placed from the same look function as the export's frames, at this frame's time within the clip.
             if (clip.moves) {
                 val placement = placements[found].withLook(clip.lookAt(timeUs - startsUs[found]))
-                return settingsOf(if (liveOpacity != null) placement.copy(alpha = liveOpacity) else placement)
+                return settingsOf(if (liveOpacity != null) placement.copy(alpha = liveOpacity) else placement, clip.blend)
             }
-            if (liveOpacity != null) return settingsOf(placements[found].copy(alpha = liveOpacity))
+            if (liveOpacity != null) return settingsOf(placements[found].copy(alpha = liveOpacity), clip.blend)
             return settings[found]
         }
     }
@@ -111,8 +118,10 @@ internal class OverlayCompositorSettings(
         // Media3's defaults: centered, scale 1, opaque. The main video is already frame-sized, so this fills the frame.
         val FILL_FRAME: OverlaySettings = StaticOverlaySettings.Builder().build()
 
-        /** [placement] as Media3 draws it. */
-        fun settingsOf(placement: OverlayPlacement): OverlaySettings = StaticOverlaySettings.Builder()
+        /** [placement] as Media3 draws it, mixed with what is beneath it by [blend]. */
+        fun settingsOf(placement: OverlayPlacement, blend: ClipBlend): OverlaySettings = placeOf(placement).let { if (blend == ClipBlend.NORMAL) it else LayerBlend(it, blend) }
+
+        private fun placeOf(placement: OverlayPlacement): OverlaySettings = StaticOverlaySettings.Builder()
             .setBackgroundFrameAnchor(placement.anchorX, placement.anchorY)
             .setOverlayFrameAnchor(0f, 0f)
             .setScale(placement.scaleX, placement.scaleY)

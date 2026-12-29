@@ -1,0 +1,9 @@
+// How an overlay mixes with what is beneath it (P4-03a): ClipBlend's recipe, beneath * u + above * v + product * u * v + apart * |u - v|, held to 0..1. The overlay arrives premultiplied
+// with its opacity in its alpha, so where it is see-through (or not there at all) v is rest, the value that changes nothing. parts = (beneath, above, product, apart).
+kernel vec4 memixBlend(sampler overlay, sampler below, vec4 parts, float rest)
+{
+  vec4 o = sample(overlay, samplerCoord(overlay));
+  vec4 b = sample(below, samplerCoord(below));
+  vec3 v = o.rgb + rest * (1.0 - o.a);
+  return vec4(clamp(parts.x * b.rgb + parts.y * v + parts.z * b.rgb * v + parts.w * abs(b.rgb - v), 0.0, 1.0), b.a);
+}

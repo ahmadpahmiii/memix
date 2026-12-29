@@ -4,6 +4,7 @@ import app.memix.core.domain.project.interpolatedLook
 import app.memix.core.model.project.AudioEffects
 import app.memix.core.model.project.CaptionStyle
 import app.memix.core.model.project.ChromaKey
+import app.memix.core.model.project.ClipBlend
 import app.memix.core.model.project.ClipFrameCatalog
 import app.memix.core.model.project.ClipGeometry
 import app.memix.core.model.project.ClipLook
@@ -332,6 +333,8 @@ internal data class OverlayClip(
     val reversed: Boolean = false,
     /** As [VisualClip.motion]. */
     val motion: ClipMotion? = null,
+    /** How it mixes with what is beneath it (P4-03a). */
+    val blend: ClipBlend = ClipBlend.NORMAL,
 ) : OverlaySegment {
     /** As [VisualClip.retime]. */
     val retime: Retime by lazy { SpeedCatalog.retimeOf(speed, speedCurve, trimOutUs - trimInUs) }

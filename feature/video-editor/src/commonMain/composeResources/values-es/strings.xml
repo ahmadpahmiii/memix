@@ -952,4 +952,24 @@
         <item quantity="one">%1$d subtítulo añadido. Tócalo para cambiar sus palabras.</item>
         <item quantity="other">%1$d subtítulos añadidos. Toca uno para cambiar sus palabras.</item>
     </plurals>
+    <!-- Blend (P4-03a): how an overlay mixes with the picture beneath it. "Screen" and "Multiply" are the names editors use, "Screen" is not the phone's screen. -->
+    <string name="tool_blend">Mezcla</string>
+    <string name="tool_blend_click">mezclar esto con lo que hay debajo</string>
+    <string name="a11y_state_blended">Mezcla: %1$s</string>
+    <string name="blend_normal">Normal</string>
+    <string name="blend_normal_hint">Cubre lo que hay debajo.</string>
+    <string name="blend_screen">Trama</string>
+    <string name="blend_screen_hint">El negro desaparece. Para fuego, humo y destellos.</string>
+    <string name="blend_lighten">Aclarar</string>
+    <string name="blend_lighten_hint">Se queda con lo más claro de los dos.</string>
+    <string name="blend_add">Sumar</string>
+    <string name="blend_add_hint">Suma su luz. Para brillos y fugas de luz.</string>
+    <string name="blend_multiply">Multiplicar</string>
+    <string name="blend_multiply_hint">El blanco desaparece. Para dibujos y texto en papel.</string>
+    <string name="blend_darken">Oscurecer</string>
+    <string name="blend_darken_hint">Se queda con lo más oscuro de los dos.</string>
+    <string name="blend_texture">Textura</string>
+    <string name="blend_texture_hint">El gris desaparece. Para papel, grano y rayones.</string>
+    <string name="blend_exclusion">Exclusión</string>
+    <string name="blend_exclusion_hint">El negro desaparece y el blanco invierte los colores de abajo.</string>
 </resources>

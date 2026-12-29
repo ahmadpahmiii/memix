@@ -31,6 +31,7 @@ import app.memix.core.model.project.CaptionAlign
 import app.memix.core.model.project.CaptionBox
 import app.memix.core.model.project.CaptionShadow
 import app.memix.core.model.project.ChromaKey
+import app.memix.core.model.project.ClipBlend
 import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.BodyEffect
 import app.memix.core.model.project.CutOutCatalog
@@ -498,8 +499,9 @@ enum class CutOutView { CHECKERBOARD, IN_VIDEO }
 enum class GreenScreenHint { PICK, PICK_MISS, NOTHING }
 
 /**
- * The Position, Opacity, Layer order, Layout or Talk [panel] of overlay [itemId]; [opacity] follows the slider while it moves (1 = fully drawn); [keyed]: the overlay has keyframes, so the
- * panel says so and its ranges widen (P4-02b). [layout] is where it sits next to the video now, null when that is none of them; [isWhole]: its halves show whole pictures (L-36).
+ * The Position, Opacity, Blend, Layer order, Layout or Talk [panel] of overlay [itemId]; [opacity] follows the slider while it moves (1 = fully drawn); [keyed]: the overlay has keyframes, so the
+ * panel says so and its ranges widen (P4-02b). [layout] is where it sits next to the video now, null when that is none of them; [isWhole]: its halves show whole pictures (L-36). [blend] is how it mixes
+ * with what is beneath it (P4-03a).
  */
 @Immutable
 data class OverlayPanelUi(
@@ -510,6 +512,7 @@ data class OverlayPanelUi(
     val layout: ReactLayout? = null,
     val isWhole: Boolean = false,
     val talk: TalkUi? = null,
+    val blend: ClipBlend = ClipBlend.NORMAL,
 )
 
 /** What the Talk panel shows (L-38): the [mouths], the one the sticker is, the timeline's sounds it can say and the one it says; null [soundId]: it opens and shuts by itself. */
@@ -723,6 +726,7 @@ enum class FocusTarget {
     WORDS_TOOL,
     AUTO_CAPTIONS_TOOL,
     LAYOUT_TOOL,
+    BLEND_TOOL,
     SPOT_TOOL,
     SELECTED_STICKER,
 
@@ -1551,6 +1555,8 @@ sealed interface VideoEditorIntent {
 
     /** React on the main bar, and a tile or the switch of its Layout panel (L-36). */
     data object ReactTool : VideoEditorIntent
+    /** A tile of the selected overlay's Blend panel (P4-03a). */
+    data class BlendPicked(val blend: ClipBlend) : VideoEditorIntent
     data class ReactLayoutPicked(val layout: ReactLayout, val isWhole: Boolean) : VideoEditorIntent
 
     /** Make it talk (L-38): the main bar's tool, then its panel: a mouth, what it says (a recording, a meme sound, a sound of the timeline). */

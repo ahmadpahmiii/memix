@@ -419,6 +419,8 @@ enum class EditorTool(val eventValue: String?) {
      * release, Invert) and Mask position (a stage gesture, a Position tab step), so a Position step has its own entry sending the same `mask_adjust`.
      */
     MASK("mask"),
+    /** P4-03a: how an overlay mixes with what is beneath it was picked (`value` = the blend's id). */
+    BLEND("blend"),
     MASK_ADJUST("mask_adjust"),
     MASK_POSITION("mask_adjust"),
 

@@ -952,4 +952,24 @@
         <item quantity="one">%1$d teks ditambahkan. Ketuk untuk mengubah katanya.</item>
         <item quantity="other">%1$d teks ditambahkan. Ketuk salah satu untuk mengubah katanya.</item>
     </plurals>
+    <!-- Blend (P4-03a): how an overlay mixes with the picture beneath it. "Screen" and "Multiply" are the names editors use, "Screen" is not the phone's screen. -->
+    <string name="tool_blend">Campur</string>
+    <string name="tool_blend_click">campur ini dengan yang ada di bawahnya</string>
+    <string name="a11y_state_blended">Campur: %1$s</string>
+    <string name="blend_normal">Normal</string>
+    <string name="blend_normal_hint">Menutupi yang ada di bawahnya.</string>
+    <string name="blend_screen">Screen</string>
+    <string name="blend_screen_hint">Warna hitam hilang. Untuk api, asap, dan kilauan.</string>
+    <string name="blend_lighten">Terangkan</string>
+    <string name="blend_lighten_hint">Menyimpan yang lebih terang dari keduanya.</string>
+    <string name="blend_add">Tambah</string>
+    <string name="blend_add_hint">Menambah cahayanya. Untuk pendar dan kebocoran cahaya.</string>
+    <string name="blend_multiply">Multiply</string>
+    <string name="blend_multiply_hint">Warna putih hilang. Untuk gambar dan teks di kertas.</string>
+    <string name="blend_darken">Gelapkan</string>
+    <string name="blend_darken_hint">Menyimpan yang lebih gelap dari keduanya.</string>
+    <string name="blend_texture">Tekstur</string>
+    <string name="blend_texture_hint">Warna abu-abu hilang. Untuk kertas, bintik, dan goresan.</string>
+    <string name="blend_exclusion">Eksklusi</string>
+    <string name="blend_exclusion_hint">Warna hitam hilang, warna putih membalik warna di bawahnya.</string>
 </resources>

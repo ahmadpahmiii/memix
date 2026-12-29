@@ -11,6 +11,7 @@ import androidx.media3.effect.Presentation
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
+import app.memix.core.model.project.ClipBlend
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.PixelSize
 
@@ -47,6 +48,9 @@ internal class OverlaySequences(
 ) {
     private val layersTopFirst: List<OverlayLayer> = plan.overlays.asReversed()
 
+    // The editor's hand on the overlays (one hidden, one's opacity moving), read by the compositor's settings and by the blend pass.
+    private val visibility = OverlayVisibility()
+
     /**
      * The video sequences in compositing order: the stage, the layers top first, [main], then the transitions' [partner] beneath it (P4-08), which
      * [partnerLayer] describes for the compositor settings.
@@ -56,7 +60,7 @@ internal class OverlaySequences(
         return listOf(stage()) + layersTopFirst.map(::layerSequence) + main + listOfNotNull(partner)
     }
 
-    fun compositorSettings(): OverlayCompositorSettings = OverlayCompositorSettings(layersTopFirst.map(::timelineOf), frame, partnerLayer?.let(::partnerTimelineOf))
+    fun compositorSettings(): OverlayCompositorSettings = OverlayCompositorSettings(layersTopFirst.map(::timelineOf), frame, visibility, partnerLayer?.let(::partnerTimelineOf))
 
     // Set when the sequences are listed; the settings are made from the same layer.
     private var partnerLayer: TransitionLayer? = null
@@ -108,7 +112,7 @@ internal class OverlaySequences(
             .setFrameRate(frameRate)
             .setClipSpeed(clip.speed, clip.retime)
             // The look and the mask come after the scaling: its numbers are fractions of the box, so it costs a pass over the drawn size, not the video's.
-            .setEffects(Effects(audioProcessors, censorEffects(clip, startUs) + cutOutEffects(clip, startUs) + geometryEffects(clip.geometry) + keyEffects(clip) + scaled + lookEffects(clip) + maskEffects(clip)))
+            .setEffects(Effects(audioProcessors, censorEffects(clip, startUs) + cutOutEffects(clip, startUs) + geometryEffects(clip.geometry) + keyEffects(clip) + scaled + lookEffects(clip) + maskEffects(clip) + blendEffects(clip, startUs)))
         if (!clip.isStill) item.setSourceDuration(clip.source, clip.trimOutUs)
         return item.build()
     }
@@ -131,6 +135,12 @@ internal class OverlaySequences(
     private fun maskEffects(clip: OverlayClip): List<Effect> =
         clip.mask?.let { listOf(MaskEffect(liveMasks[clip.itemId] ?: LiveMask(it))) }.orEmpty()
 
+    // Last: how it mixes with what is beneath it (P4-03a), its opacity included.
+    private fun blendEffects(clip: OverlayClip, startUs: Long): List<Effect> {
+        if (clip.blend == ClipBlend.NORMAL) return emptyList()
+        return listOf(BlendEffect(clip.blend, startUs) { relativeUs -> visibility.liveOpacity?.takeIf { it.itemId == clip.itemId }?.opacity ?: clip.lookAt(relativeUs).opacity })
+    }
+
     private fun keyEffects(clip: OverlayClip): List<Effect> =
         clip.chromaKey?.let { listOf(ChromaKeyEffect(liveKeys[clip.itemId] ?: LiveChromaKey(it))) }.orEmpty()
 
@@ -147,7 +157,7 @@ internal class OverlaySequences(
                 starts += cursorUs
                 ends += cursorUs + segment.durationUs
                 val placement = OverlayPlacement.of(segment, frame)
-                settings += OverlayCompositorSettings.settingsOf(placement)
+                settings += OverlayCompositorSettings.settingsOf(placement, segment.blend)
                 placements += placement
                 clips += segment
                 itemIds += segment.itemId

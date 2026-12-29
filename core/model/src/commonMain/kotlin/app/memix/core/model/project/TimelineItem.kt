@@ -93,6 +93,8 @@ data class MediaClip(
     val censors: List<ClipCensor> = emptyList(),
     /** How the clip's own sound is cleaned up (L-53, schema 35); null is as recorded. Split and Duplicate copy it, Detach audio moves it to the new sound, Replace drops it (it goes by the old file). */
     val cleanUp: SoundCleanUp? = null,
+    /** How an overlay mixes with what is beneath it (P4-03a, schema 36). A main clip has nothing beneath and ignores it. Split and Duplicate copy it, Replace keeps it. */
+    val blend: ClipBlend = ClipBlend.NORMAL,
 ) : TimelineItem {
     /** How much of the source plays, µs: the part between the trim points. */
     val sourceSpanUs: Long get() = trimOutUs - trimInUs

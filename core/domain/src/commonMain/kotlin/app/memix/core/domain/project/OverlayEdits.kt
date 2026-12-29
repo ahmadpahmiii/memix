@@ -1,6 +1,7 @@
 package app.memix.core.domain.project
 
 import app.memix.core.model.project.BoxSize
+import app.memix.core.model.project.ClipBlend
 import app.memix.core.model.project.ClipFrameCatalog
 import app.memix.core.model.project.isFramed
 import app.memix.core.model.project.shownSize
@@ -94,6 +95,12 @@ fun Project.setOverlayOpacity(itemId: String, opacity: Float): Project {
     val overlay = overlayClip(itemId) ?: return this
     val clamped = opacity.coerceIn(OverlayCatalog.OPACITY_RANGE)
     return if (overlay.opacity == clamped) this else replaceOverlay(overlay.copy(opacity = clamped))
+}
+
+/** How overlay [itemId] mixes with what is beneath it (P4-03a). */
+fun Project.setOverlayBlend(itemId: String, blend: ClipBlend): Project {
+    val overlay = overlayClip(itemId) ?: return this
+    return if (overlay.blend == blend) this else replaceOverlay(overlay.copy(blend = blend))
 }
 
 /** Overlay [itemId], or null when it isn't a clip on an overlay layer. */

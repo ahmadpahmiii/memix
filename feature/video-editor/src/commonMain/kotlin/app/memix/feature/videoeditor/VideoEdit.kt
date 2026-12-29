@@ -40,6 +40,7 @@ enum class VideoEdit(val tool: EditorTool) {
     AUTO_CUT(EditorTool.AUTO_CUT),
     ADD_REACTION(EditorTool.ADD_REACTION),
     REACT_LAYOUT(EditorTool.REACT_LAYOUT),
+    OVERLAY_BLEND(EditorTool.BLEND),
     EFFECT_SPOT(EditorTool.EFFECT_SPOT),
     FOLLOW(EditorTool.FOLLOW),
     CENSOR(EditorTool.ADD_CENSOR),

@@ -264,6 +264,7 @@ internal object CompositionPlanner {
             speed = speed,
             reversed = backward,
             motion = clipMotionOf(animation, id, durationUs, headCutUs, canvas),
+            blend = blend,
         )
         return CutOverlay(clip, cutStartUs)
     }
@@ -295,6 +296,7 @@ internal object CompositionPlanner {
             speedCurve = SpeedCatalog.rebasedCurve(curve, sourceSpanUs, pictureStartUs, pictureEndUs - pictureStartUs),
             reversed = backward,
             motion = clipMotionOf(animation, id, durationUs, headCutUs, canvas),
+            blend = blend,
         )
         return CutOverlay(clip, cutStartUs)
     }
