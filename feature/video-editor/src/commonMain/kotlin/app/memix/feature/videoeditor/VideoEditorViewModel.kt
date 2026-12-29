@@ -44,6 +44,7 @@ import app.memix.core.domain.project.videoLengthUs
 import app.memix.core.domain.sticker.StickerSheetUseCases
 import app.memix.feature.stickers.StickerSheetAction
 import app.memix.core.domain.template.QuickFills
+import app.memix.core.domain.speech.WriteCaptionsUseCase
 import app.memix.core.domain.spot.FindHeadsUseCase
 import app.memix.core.domain.video.ExportJobState
 import app.memix.core.domain.video.ExportSettings
@@ -139,6 +140,7 @@ class VideoEditorViewModel(
     private val debugEdit: EditorDebugEdit?,
     private val quickFills: QuickFills,
     findHeads: FindHeadsUseCase,
+    writeCaptions: WriteCaptionsUseCase,
 ) : MemixViewModel<VideoEditorUiState, VideoEditorIntent>(VideoEditorUiState(canMakeDebugEdit = debugEdit != null)) {
 
     private var editSession: ProjectEditSession? = null
@@ -196,6 +198,7 @@ class VideoEditorViewModel(
     private val moments = MomentControl(host, sounds.prepareMoment, stickerUseCases.catalogFile, readFreezePicture, soundTools)
     private val talk = TalkControl(host, projectId, stickerUseCases, sounds.readWaveform, stickers, spots, soundTools, voiceoverControl)
     private val chat = ChatControl(host, sounds) { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
+    private val autoCaptions = AutoCaptionControl(host, writeCaptions) { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
     private val wordTap = WordTapControl(host) { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
     private val countdown = CountdownControl(host, { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }, startThumbnails, decodeDispatcher) {
         requestPick(MediaPickRequest.Countdown)
@@ -462,6 +465,18 @@ class VideoEditorViewModel(
             VideoEditorIntent.CopyLookTool -> copyLook.open()
             VideoEditorIntent.CloseCopyLook -> copyLook.close()
             is VideoEditorIntent.CopyLook -> copyLook.copy(intent.parts)
+            VideoEditorIntent.AutoCaptionsTool -> autoCaptions.open()
+            is VideoEditorIntent.CaptionLanguage -> autoCaptions.pickLanguage(intent.tag)
+            is VideoEditorIntent.CaptionPlace -> autoCaptions.pickPlace(intent.place)
+            is VideoEditorIntent.CaptionLines -> autoCaptions.pickLines(intent.inLines)
+            VideoEditorIntent.WriteCaptions -> autoCaptions.write()
+            VideoEditorIntent.CaptionsRefused -> autoCaptions.refused()
+            VideoEditorIntent.CloseAutoCaptions -> autoCaptions.close()
+            VideoEditorIntent.RemoveAutoCaptions -> autoCaptions.remove()
+            VideoEditorIntent.TapWordsInstead -> {
+                autoCaptions.close()
+                wordTap.open()
+            }
             VideoEditorIntent.WordsTool -> wordTap.open()
             is VideoEditorIntent.CloseWordsSheet -> wordTap.closeSheet(intent.text)
             is VideoEditorIntent.RemoveTappedWords -> wordTap.removeTapped(intent.text)
@@ -867,6 +882,7 @@ class VideoEditorViewModel(
             state.value.chatSheet != null -> chat.close()
             state.value.countdownSheet != null -> countdown.close()
             state.value.autoCut != null -> autoCut.close()
+            state.value.autoCaptions != null -> autoCaptions.close()
             state.value.copyLookSheet != null -> copyLook.close()
             state.value.effectPanel != null -> effects.closePanel()
             state.value.spotPanel != null -> spots.cancel()

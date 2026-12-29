@@ -70,6 +70,8 @@ import memix.feature.video_editor.generated.resources.tool_chat
 import memix.feature.video_editor.generated.resources.tool_chat_click
 import memix.feature.video_editor.generated.resources.tool_copy_look
 import memix.feature.video_editor.generated.resources.tool_copy_look_click
+import memix.feature.video_editor.generated.resources.tool_auto_captions
+import memix.feature.video_editor.generated.resources.tool_auto_captions_click
 import memix.feature.video_editor.generated.resources.tool_auto_cut
 import memix.feature.video_editor.generated.resources.tool_auto_cut_click
 import memix.feature.video_editor.generated.resources.tool_countdown
@@ -344,9 +346,11 @@ private fun rememberMainTools(isEmpty: Boolean, hasVideoClip: Boolean, focus: Ed
     val autoCutClickLabel = stringResource(Res.string.tool_auto_cut_click)
     val countdown = stringResource(Res.string.tool_countdown)
     val countdownClickLabel = stringResource(Res.string.tool_countdown_click)
+    val autoCaptions = stringResource(Res.string.tool_auto_captions)
+    val autoCaptionsClickLabel = stringResource(Res.string.tool_auto_captions_click)
     val words = stringResource(Res.string.tool_words)
     val wordsClickLabel = stringResource(Res.string.tool_words_click)
-    return remember(words, wordsClickLabel, autoCut, autoCutClickLabel, countdown, countdownClickLabel, chat, chatClickLabel, talk, talkClickLabel, react, reactClickLabel, quickCaption, quickCaptionClickLabel, beats, beatsClickLabel, isEmpty, hasVideoClip, cutOut, cutOutClickLabel, edit, memeSounds, moments, momentsClickLabel, text, addMedia, voiceover, overlay, overlayClickLabel, stickers, stickersClickLabel, filters, filtersClickLabel, effects, effectsClickLabel, speed, speedClickLabel, focus, onIntent) {
+    return remember(autoCaptions, autoCaptionsClickLabel, words, wordsClickLabel, autoCut, autoCutClickLabel, countdown, countdownClickLabel, chat, chatClickLabel, talk, talkClickLabel, react, reactClickLabel, quickCaption, quickCaptionClickLabel, beats, beatsClickLabel, isEmpty, hasVideoClip, cutOut, cutOutClickLabel, edit, memeSounds, moments, momentsClickLabel, text, addMedia, voiceover, overlay, overlayClickLabel, stickers, stickersClickLabel, filters, filtersClickLabel, effects, effectsClickLabel, speed, speedClickLabel, focus, onIntent) {
         val addMediaTool = ToolBarItem(addMedia, MemixIcons.Create, { onIntent(VideoEditorIntent.AddMediaTool) }, focusRequester = focus.addMediaTool)
         if (isEmpty) return@remember persistentListOf(addMediaTool)
         listOfNotNull(
@@ -355,12 +359,13 @@ private fun rememberMainTools(isEmpty: Boolean, hasVideoClip: Boolean, focus: Ed
             ToolBarItem(moments, MemixIcons.Moments, { onIntent(VideoEditorIntent.MomentsTool) }, clickLabel = momentsClickLabel, focusRequester = focus.momentsTool),
             ToolBarItem(autoCut, MemixIcons.AutoCut, { onIntent(VideoEditorIntent.AutoCutTool) }, clickLabel = autoCutClickLabel, focusRequester = focus.autoCutTool),
             ToolBarItem(text, MemixIcons.Text, { onIntent(VideoEditorIntent.TextTool) }, focusRequester = focus.textTool),
+            ToolBarItem(autoCaptions, MemixIcons.AutoCaptions, { onIntent(VideoEditorIntent.AutoCaptionsTool) }, clickLabel = autoCaptionsClickLabel, focusRequester = focus.autoCaptionsTool),
             ToolBarItem(words, MemixIcons.Words, { onIntent(VideoEditorIntent.WordsTool) }, clickLabel = wordsClickLabel, focusRequester = focus.wordsTool),
             ToolBarItem(react, MemixIcons.React, { onIntent(VideoEditorIntent.ReactTool) }, clickLabel = reactClickLabel, focusRequester = focus.reactTool),
             ToolBarItem(talk, MemixIcons.Talk, { onIntent(VideoEditorIntent.TalkTool) }, clickLabel = talkClickLabel, focusRequester = focus.talkTool),
             ToolBarItem(chat, MemixIcons.Bubble, { onIntent(VideoEditorIntent.ChatTool) }, clickLabel = chatClickLabel, focusRequester = focus.chatTool),
             ToolBarItem(countdown, MemixIcons.Countdown, { onIntent(VideoEditorIntent.CountdownTool) }, clickLabel = countdownClickLabel, focusRequester = focus.countdownTool),
-            // Top & bottom right after Text, Words, React, Talk, Chat and Countdown, Beats right after Voiceover (spec P4-14 → Entry and layout).
+            // Top & bottom right after Text, Auto captions, Words, React, Talk, Chat and Countdown, Beats right after Voiceover (spec P4-14 → Entry and layout).
             ToolBarItem(quickCaption, MemixIcons.CaptionBars, { onIntent(VideoEditorIntent.QuickCaptionTool) }, clickLabel = quickCaptionClickLabel, focusRequester = focus.quickCaptionTool),
             addMediaTool,
             ToolBarItem(overlay, MemixIcons.Overlay, { onIntent(VideoEditorIntent.AddOverlayTool) }, clickLabel = overlayClickLabel, focusRequester = focus.overlayTool),
@@ -675,6 +680,7 @@ internal class EditorFocusTargets {
     val copyLookTool = FocusRequester()
     val reframeTool = FocusRequester()
     val wordsTool = FocusRequester()
+    val autoCaptionsTool = FocusRequester()
     val layoutTool = FocusRequester()
     val spotTool = FocusRequester()
     val selectedSticker = FocusRequester()
@@ -730,6 +736,7 @@ internal class EditorFocusTargets {
             FocusTarget.REFRAME_TOOL -> reframeTool
             FocusTarget.CLEAN_UP_TOOL -> cleanUpTool
             FocusTarget.WORDS_TOOL -> wordsTool
+            FocusTarget.AUTO_CAPTIONS_TOOL -> autoCaptionsTool
             FocusTarget.LAYOUT_TOOL -> layoutTool
             FocusTarget.SPOT_TOOL -> spotTool
             FocusTarget.SELECTED_STICKER -> selectedSticker

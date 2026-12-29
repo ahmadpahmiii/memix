@@ -920,4 +920,36 @@
     <string name="clean_up_every">इस रिकॉर्डिंग के हर हिस्से पर लगाएँ</string>
     <string name="explain_clean_up_unheard">यह साउंड साफ़ करने के लिए बहुत छोटा या बहुत धीमा है।</string>
     <string name="explain_clean_up_every">अब इस रिकॉर्डिंग का हर हिस्सा एक जैसा साफ़ है।</string>
+    <!-- L-56: auto captions -->
+    <string name="tool_auto_captions">ऑटो कैप्शन</string>
+    <string name="tool_auto_captions_click">जो बोला गया है उसे लिखें</string>
+    <string name="captions_hint">Memix आपका वीडियो सुनकर शब्द उस पर लिखता है। सब कुछ आपके फ़ोन पर होता है, आवाज़ कहीं नहीं भेजी जाती।</string>
+    <string name="captions_language">बोली गई भाषा</string>
+    <string name="captions_microphone">इस भाषा के लिए आपका फ़ोन माइक की अनुमति माँगता है। Memix सिर्फ़ आपका वीडियो सुनता है।</string>
+    <string name="captions_in">क्या सुनें</string>
+    <string name="captions_in_video">वीडियो</string>
+    <string name="captions_in_overlay">ओवरले</string>
+    <string name="captions_in_voice">ऑडियो</string>
+    <string name="captions_pace">कैसे दिखाएँ</string>
+    <string name="captions_lines">छोटी लाइनें</string>
+    <string name="captions_words">एक-एक शब्द</string>
+    <string name="captions_write">कैप्शन लिखें</string>
+    <string name="captions_download">डाउनलोड करके लिखें</string>
+    <string name="captions_tap_instead">इसके बजाय शब्दों पर टैप करें</string>
+    <string name="captions_remove">ऑटो कैप्शन हटाएँ</string>
+    <string name="captions_looking">देख रहे हैं कि आपका फ़ोन कौन-सी भाषाएँ जानता है</string>
+    <string name="captions_downloading">भाषा आपके फ़ोन पर आ रही है, बस एक बार</string>
+    <string name="captions_listening">जो बोला गया है उसे सुन रहे हैं</string>
+    <string name="captions_cancel">रोकें</string>
+    <string name="captions_unsupported">यह फ़ोन अपने आप बोली नहीं लिख सकता। आप आवाज़ के साथ शब्दों पर टैप कर सकते हैं।</string>
+    <string name="captions_not_allowed">कैप्शन लिखने के लिए Memix को यह अनुमति चाहिए। सेटिंग में उसे चालू करें, फिर वापस आएं।</string>
+    <string name="captions_no_download">भाषा अभी आपके फ़ोन पर नहीं आई है। अपना कनेक्शन देखें और एक मिनट में फिर कोशिश करें।</string>
+    <string name="captions_failed">आपका फ़ोन इसे नहीं लिख सका। फिर कोशिश करें, या शब्दों पर टैप करें।</string>
+    <string name="captions_nothing_said">कोई शब्द सुनाई नहीं दिया। क्या भाषा सही है?</string>
+    <string name="captions_added_cut">पहले %1$d कैप्शन वीडियो पर हैं। एक वीडियो में इससे ज़्यादा नहीं आते।</string>
+    <string name="explain_captions_no_sound">इस वीडियो में सुनने के लिए कोई आवाज़ नहीं है।</string>
+    <plurals name="captions_added">
+        <item quantity="one">%1$d कैप्शन जोड़ा गया। शब्द बदलने के लिए उस पर टैप करें।</item>
+        <item quantity="other">%1$d कैप्शन जोड़े गए। शब्द बदलने के लिए किसी एक पर टैप करें।</item>
+    </plurals>
 </resources>

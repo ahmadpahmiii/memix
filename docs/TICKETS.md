@@ -300,7 +300,7 @@ Start the Apple Developer enrollment during phase 5 so it's ready when this phas
 | L-53 | **Built 29 Dec 2026** (owner, CapCut step 2; spec `docs/ux/specs/L-53-clean-up-sound.md`): clean up sound: less background noise, even loudness, on a video's own sound and on any added sound | A voice recorded next to a fan is clear | M | P3-08 |
 | L-54 | **Built 29 Dec 2026** (owner, CapCut step 2; spec `docs/ux/specs/L-54-body-effects.md`): body effects: a glow, an outline, flames or copies around a person | The effect follows the person's shape | M | P4-13 |
 | L-55 | **Built 29 Dec 2026** with L-54 (owner, CapCut step 2; same spec): an outline around a cut-out, in photos and video | A cut-out person gets a white edge like a sticker | S | P2-06, P4-13 |
-| L-56 | **Before launch (owner, 29 Dec 2026; CapCut step 2):** auto captions, on the phone, only in the languages the phone knows | A spoken sentence becomes captions word by word, offline | L | L-41 |
+| L-56 | **Built 29 Dec 2026** (owner, CapCut step 2; spec `docs/ux/specs/L-56-auto-captions.md`): auto captions, on the phone, only in the languages the phone knows | A spoken sentence becomes captions word by word, offline | L | L-41 |
 | L-57 | **Before launch (owner, 29 Dec 2026; CapCut step 2):** read aloud: a caption becomes a voice, once the terms of the phone's voices are clear | A caption is spoken and lands as a sound | M | P3-08 |
 | L-58 | **Before launch (owner, 29 Dec 2026; CapCut step 3):** steady video | A video filmed while walking shakes visibly less | L | a phone test |
 | L-59 | **Before launch (owner, 29 Dec 2026; CapCut step 3):** smooth slow motion | A half-speed clip has no visible stutter | L | a phone test |

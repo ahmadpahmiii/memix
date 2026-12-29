@@ -1185,6 +1185,18 @@ Spec: `docs/ux/specs/L-23-fast-memes.md` → L-27. Built like community sounds: 
 - **Apply:** `KeepPictureUseCase` writes the PNG into the draft's media folder; `Project.setPicture` puts it on the layer (`cachedCopyPath`, `pixelSize`). Crop, cut-out and place are fractions, so they stay. No schema change. The old file stays for Undo until the launch cleanup finds it unused.
 - **Checked on a desktop:** 18 steps of the screen's undo, redo, paint beside the photo, everything painted and many big erases; 16 odd shapes and sizes. Half a second for a thing in a 640 px photo, one to two seconds in a 1500 px one, up to five when almost everything is painted. **Not checked:** a phone.
 
+## Auto captions (L-56)
+
+- **Interface:** `SpeechWriter` (`:core:domain` `speech/`): `languages()`, `download(language)`, `write(source, piece, language)`. It only gets a stretch of a file and gives back words, with their times where the phone tells them. `WriteCaptionsUseCase` does the rest and changes nothing in the project.
+- **Pieces:** `AudioPeaks.piecesWithSound` cuts the waveform (100 bars a second) at pauses of half a second or more; a piece is at most about 15 seconds, cut at its quietest moment. Silence is never listened to, progress is honest, and one bad piece costs only itself (three in a row with no words at all: it gives up).
+- **Times:** `wordsOf` believes the phone's times only when they rise and lie inside the piece; else the words are spread by their length. They go through the clip's speed and trim (`projectTimeOf`) to the timeline.
+- **Landing:** `captionsOf` makes lines (up to 18 characters, 1.7 s, no breath of 0.7 s inside, no end of a sentence) or single words, at most 200. `addWrittenCaptions` puts them down with L-41's `addWords`; the ids are `word-auto_<PLACE>_<id>-<n>`, so writing again for a place replaces its own and tapped words stay. No schema change.
+- **Android (`:engine:video` androidMain `speech/`):** the decoder of the waveform (`SoundDecoder`) feeds `SpeechSamples` (16 kHz, one channel), which goes through a pipe to one of two routes.
+  - `MlKitSpeech`: `com.google.mlkit:genai-speech-recognition` 1.0.0-beta1, Basic mode (Android 12 and newer) or Advanced (a few phones). Fed four times faster than spoken, slower when it says its buffer overflows.
+  - `PhoneSpeech`: `SpeechRecognizer.createOnDeviceSpeechRecognizer` (Android 13 and newer) with `EXTRA_AUDIO_SOURCE`; word times from Android 14. The class needs `RECORD_AUDIO`. Some phones' recognizers are said to ignore the file and listen to the room: when nobody reads the pipe for 3 seconds the route is stopped and not used again.
+- **iOS (`IosSpeechWriter`):** `SFSpeechRecognizer` for every locale with `supportsOnDeviceRecognition`, `requiresOnDeviceRecognition` always on, fed by an `AVAssetReader` (16 kHz, one channel); times from `SFTranscriptionSegment`. `NSSpeechRecognitionUsageDescription` in `Info.plist`. Nothing can be downloaded from the app there.
+- **Checked on a desktop:** five recordings of real voices (also with a fan and traffic) are cut where ffmpeg finds the pauses; the 16 kHz sound matches ffmpeg's from 8, 32, 44.1 and 48 kHz, one and two channels, also from the middle of a file; 46 cases of words, lines, times, failures and landing. **Not checked:** any recognizer. None runs outside a phone.
+
 ## Replay (L-37)
 
 `Project.addReplay` (`ReplayEdits.kt`, numbers in `ReplayCatalog`): splits the main clip at the playhead, puts a copy of its last 2 s after it with `setClipSpeed` at half the clip's speed, and lays a Slow push over it. Ordinary items, so no schema change and nothing new in the engines. A transition into the next clip goes to whichever piece leads into it. `MomentControl.replay` runs it from the Meme moments sheet; nothing is prepared or read first.
@@ -1327,6 +1339,7 @@ Every version is pinned in `gradle/libs.versions.toml` and set to the latest sta
 | Video, Android | Media3 Transformer, CompositionPlayer, effect libraries; media3-ui-compose (`PlayerSurface`) for the preview |
 | Video, iOS | AVFoundation, Core Image, Metal |
 | Background removal | ML Kit Subject Segmentation, MediaPipe Tasks Vision, Apple Vision |
+| Speech to text (L-56) | ML Kit GenAI Speech Recognition and Android's on-device `SpeechRecognizer`, Apple Speech; always on the phone |
 | Ads and consent | Google Mobile Ads SDK with the UMP SDK |
 | Crashes and analytics | Firebase Crashlytics and Analytics, behind the shared `Analytics` interface |
 | Tests | No automated tests; manual QA at the end of each phase (adb-driven emulator runs, ffprobe for exported files) |

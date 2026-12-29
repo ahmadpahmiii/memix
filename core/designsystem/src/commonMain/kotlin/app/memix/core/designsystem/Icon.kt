@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import memix.core.designsystem.generated.resources.Res
+import memix.core.designsystem.generated.resources.ic_auto_captions
 import memix.core.designsystem.generated.resources.ic_auto_cut
 import memix.core.designsystem.generated.resources.ic_adjust
 import memix.core.designsystem.generated.resources.ic_animate
@@ -123,6 +124,7 @@ object MemixIcons {
     val Countdown = Res.drawable.ic_countdown
     val CopyLook = Res.drawable.ic_copy_look
     val Reframe = Res.drawable.ic_reframe
+    val AutoCaptions = Res.drawable.ic_auto_captions
     val AutoCut = Res.drawable.ic_auto_cut
     val Words = Res.drawable.ic_words
     val Spot = Res.drawable.ic_spot

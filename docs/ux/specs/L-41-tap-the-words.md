@@ -29,7 +29,7 @@ Owner, 28 Dec 2026: decision B of `docs/ux/research/2026-12-28-video-meme-featur
 - A word too long for the picture is made smaller.
 
 ## Not in it
-- Finding the words or their times by listening (auto-captions are not in v1).
+- Finding the words or their times by listening (Auto captions, `L-56-auto-captions.md`, does that since 29 Dec 2026).
 - Slower playback while tapping. For very fast talk, tap a part, then Back a little.
 - An animation chosen for one word stays on that word.
 

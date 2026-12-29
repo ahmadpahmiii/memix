@@ -15,6 +15,7 @@ import app.memix.core.domain.project.MaskStep
 import app.memix.core.domain.project.MediaPlace
 import app.memix.core.domain.project.TrimEdge
 import app.memix.core.domain.sound.PickedSound
+import app.memix.core.domain.speech.SpokenIn
 import app.memix.core.domain.video.ExportChoice
 import app.memix.core.domain.video.ExportEstimate
 import app.memix.core.domain.video.PostingAdvice
@@ -199,6 +200,8 @@ data class VideoEditorUiState(
 
     /** The Countdown sheet (L-40), or null when it is closed. */
     val countdownSheet: CountdownSheetUi? = null,
+    /** The Auto captions sheet (L-56), or null when it is closed. */
+    val autoCaptions: AutoCaptionsUi? = null,
     /** The Copy look sheet (L-50), or null when it is closed. */
     val copyLookSheet: CopyLookSheetUi? = null,
     /** Tap the words (L-41): its sheet, then the bar the words are tapped on in place of the tools; null when closed. */
@@ -718,6 +721,7 @@ enum class FocusTarget {
     CLEAN_UP_TOOL,
     AUTO_CUT_TOOL,
     WORDS_TOOL,
+    AUTO_CAPTIONS_TOOL,
     LAYOUT_TOOL,
     SPOT_TOOL,
     SELECTED_STICKER,
@@ -886,6 +890,9 @@ enum class Explanation {
     CHAT_HURRIED,
     CHAT_NO_ROOM,
 
+    /** Auto captions (L-56) with only photos and silent clips: there is nothing to listen to. */
+    CAPTIONS_NO_SOUND,
+
     /** An Auto cut needs at least two clips (L-52). */
     AUTO_CUT_TOO_FEW,
 
@@ -1022,6 +1029,9 @@ sealed interface ToastMessage {
 
     /** Spoken only: [count] tapped words landed from [atUs] on (L-41). */
     data class WordsAdded(val count: Int, val atUs: Long) : ToastMessage
+
+    /** [count] captions were written down (L-56), and where to change one; [isCut]: there was more talking than one video holds captions for. */
+    data class CaptionsWritten(val count: Int, val isCut: Boolean) : ToastMessage
 
     /** Spoken only (L-30): the square moved to a face Memix found, and a sticker or caption follows its spot now. */
     data object SpotOnFace : ToastMessage
@@ -1575,6 +1585,15 @@ sealed interface VideoEditorIntent {
     data class CopyLook(val parts: Set<LookPart>) : VideoEditorIntent
 
     /** Tap the words (L-41): the tool, and what the sheet's text was when it closed, was cleared of tapped words, or started. */
+    data object AutoCaptionsTool : VideoEditorIntent
+    data class CaptionLanguage(val tag: String) : VideoEditorIntent
+    data class CaptionPlace(val place: SpokenIn) : VideoEditorIntent
+    data class CaptionLines(val inLines: Boolean) : VideoEditorIntent
+    data object WriteCaptions : VideoEditorIntent
+    data object CaptionsRefused : VideoEditorIntent
+    data object CloseAutoCaptions : VideoEditorIntent
+    data object RemoveAutoCaptions : VideoEditorIntent
+    data object TapWordsInstead : VideoEditorIntent
     data object WordsTool : VideoEditorIntent
     data class CloseWordsSheet(val text: String) : VideoEditorIntent
     data class RemoveTappedWords(val text: String) : VideoEditorIntent

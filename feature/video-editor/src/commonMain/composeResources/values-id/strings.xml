@@ -920,4 +920,36 @@
     <string name="clean_up_every">Pakai di semua bagian rekaman ini</string>
     <string name="explain_clean_up_unheard">Suara ini terlalu pendek atau terlalu pelan untuk dijernihkan.</string>
     <string name="explain_clean_up_every">Semua bagian rekaman ini sekarang dijernihkan dengan cara yang sama.</string>
+    <!-- L-56: auto captions -->
+    <string name="tool_auto_captions">Teks otomatis</string>
+    <string name="tool_auto_captions_click">tuliskan apa yang diucapkan</string>
+    <string name="captions_hint">Memix mendengarkan videomu dan menuliskan kata-katanya di atasnya. Semua terjadi di ponselmu, suaranya tidak dikirim ke mana pun.</string>
+    <string name="captions_language">Bahasa yang diucapkan</string>
+    <string name="captions_microphone">Ponselmu meminta izin mikrofon untuk bahasa ini. Memix hanya mendengarkan videomu.</string>
+    <string name="captions_in">Dengarkan</string>
+    <string name="captions_in_video">Video</string>
+    <string name="captions_in_overlay">Overlay</string>
+    <string name="captions_in_voice">Audio</string>
+    <string name="captions_pace">Tampilkan</string>
+    <string name="captions_lines">Baris pendek</string>
+    <string name="captions_words">Satu kata</string>
+    <string name="captions_write">Tulis teks</string>
+    <string name="captions_download">Unduh dan tulis</string>
+    <string name="captions_tap_instead">Ketuk kata saja</string>
+    <string name="captions_remove">Hapus teks otomatis</string>
+    <string name="captions_looking">Memeriksa bahasa yang dikenal ponselmu</string>
+    <string name="captions_downloading">Mengunduh bahasa ke ponselmu, cukup sekali</string>
+    <string name="captions_listening">Mendengarkan apa yang diucapkan</string>
+    <string name="captions_cancel">Berhenti</string>
+    <string name="captions_unsupported">Ponsel ini tidak bisa menuliskan ucapan sendiri. Kamu bisa mengetuk kata mengikuti suara.</string>
+    <string name="captions_not_allowed">Memix butuh izin ini untuk menulis teks. Aktifkan di Pengaturan, lalu kembali.</string>
+    <string name="captions_no_download">Bahasanya belum ada di ponselmu. Periksa koneksimu dan coba lagi sebentar lagi.</string>
+    <string name="captions_failed">Ponselmu tidak bisa menuliskan ini. Coba lagi, atau ketuk katanya.</string>
+    <string name="captions_nothing_said">Tidak ada kata yang terdengar. Apakah bahasanya sudah benar?</string>
+    <string name="captions_added_cut">%1$d teks pertama sudah ada di video. Satu video tidak bisa memuat lebih banyak.</string>
+    <string name="explain_captions_no_sound">Tidak ada suara untuk didengarkan di video ini.</string>
+    <plurals name="captions_added">
+        <item quantity="one">%1$d teks ditambahkan. Ketuk untuk mengubah katanya.</item>
+        <item quantity="other">%1$d teks ditambahkan. Ketuk salah satu untuk mengubah katanya.</item>
+    </plurals>
 </resources>

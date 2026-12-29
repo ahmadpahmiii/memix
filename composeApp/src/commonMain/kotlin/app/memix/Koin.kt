@@ -88,6 +88,7 @@ import app.memix.core.domain.region.OpenLanguageSettingsUseCase
 import app.memix.core.domain.region.ObserveRegionUseCase
 import app.memix.core.domain.segmentation.RemoveBackgroundUseCase
 import app.memix.core.domain.segmentation.VideoCutOutUseCase
+import app.memix.core.domain.speech.WriteCaptionsUseCase
 import app.memix.core.domain.spot.FindHeadsUseCase
 import app.memix.core.domain.sticker.DeleteStickerUseCase
 import app.memix.core.domain.sticker.CatalogStickerFileUseCase
@@ -317,6 +318,7 @@ private val appModule = module {
     factoryOf(::PrepareMomentUseCase)
     factoryOf(::StartChatStoryUseCase)
     factoryOf(::FindHeadsUseCase)
+    factoryOf(::WriteCaptionsUseCase)
     factoryOf(::OpenSoundPlayerUseCase)
     factoryOf(::LogSoundEventsUseCase)
     // Once per app session, so a single (P3-03).
@@ -515,6 +517,7 @@ private val appModule = module {
             debugEdit = getOrNull(),
             quickFills = get(),
             findHeads = get(),
+            writeCaptions = get(),
         )
     }
 }

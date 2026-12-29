@@ -920,4 +920,36 @@
     <string name="clean_up_every">Usar em todas as partes desta gravação</string>
     <string name="explain_clean_up_unheard">Este som é curto ou baixo demais para limpar.</string>
     <string name="explain_clean_up_every">Agora todas as partes desta gravação estão limpas do mesmo jeito.</string>
+    <!-- L-56: auto captions -->
+    <string name="tool_auto_captions">Legendas auto</string>
+    <string name="tool_auto_captions_click">escrever o que é dito</string>
+    <string name="captions_hint">O Memix ouve o seu vídeo e escreve as palavras nele. Tudo acontece no seu celular, o som não é enviado a lugar nenhum.</string>
+    <string name="captions_language">Idioma falado</string>
+    <string name="captions_microphone">Seu celular pede o microfone para este idioma. O Memix só ouve o seu vídeo.</string>
+    <string name="captions_in">Ouvir</string>
+    <string name="captions_in_video">Vídeo</string>
+    <string name="captions_in_overlay">Sobreposição</string>
+    <string name="captions_in_voice">Áudio</string>
+    <string name="captions_pace">Mostrar</string>
+    <string name="captions_lines">Linhas curtas</string>
+    <string name="captions_words">Uma palavra</string>
+    <string name="captions_write">Escrever legendas</string>
+    <string name="captions_download">Baixar e escrever</string>
+    <string name="captions_tap_instead">Tocar nas palavras</string>
+    <string name="captions_remove">Remover legendas auto</string>
+    <string name="captions_looking">Vendo quais idiomas seu celular conhece</string>
+    <string name="captions_downloading">Baixando o idioma no seu celular, só uma vez</string>
+    <string name="captions_listening">Ouvindo o que é dito</string>
+    <string name="captions_cancel">Parar</string>
+    <string name="captions_unsupported">Este celular não consegue escrever a fala sozinho. Você pode tocar nas palavras junto com a voz.</string>
+    <string name="captions_not_allowed">O Memix precisa dessa permissão para escrever legendas. Ative nas Configurações e volte.</string>
+    <string name="captions_no_download">O idioma ainda não está no seu celular. Verifique sua conexão e tente de novo em um minuto.</string>
+    <string name="captions_failed">Seu celular não conseguiu escrever isto. Tente de novo ou toque nas palavras.</string>
+    <string name="captions_nothing_said">Nenhuma palavra ouvida. É o idioma certo?</string>
+    <string name="captions_added_cut">As primeiras %1$d legendas estão no vídeo. Não cabem mais em um vídeo.</string>
+    <string name="explain_captions_no_sound">Não há som para ouvir neste vídeo.</string>
+    <plurals name="captions_added">
+        <item quantity="one">%1$d legenda adicionada. Toque nela para mudar as palavras.</item>
+        <item quantity="other">%1$d legendas adicionadas. Toque em uma para mudar as palavras.</item>
+    </plurals>
 </resources>

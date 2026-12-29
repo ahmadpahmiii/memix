@@ -107,6 +107,7 @@ The app uses encryption only through the operating system and the Google SDKs fo
 > **Photos.** Picking media uses the system photo picker, so no photo-library read permission is requested. Exports are saved with add-only access, asked at the first export; if it is refused, the finished file stays in the app and the screen offers Settings and Share.
 >
 > **Microphone.** Used only while recording a voiceover, asked at the first tap on Record.
+> **Speech recognition.** Used only when the user taps Write captions, to write down what is said in their own video. On the device only (`requiresOnDeviceRecognition`).
 >
 > **Notifications.** Asked once, at the first export, to report progress if the app is in the background.
 >

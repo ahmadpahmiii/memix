@@ -33,7 +33,9 @@ When you export, Memix saves the finished video or picture to your phone's galle
 
 **Picking media.** Memix uses Android's own photo picker or file picker. Memix only sees the items you pick; it does not ask for permission to read all your photos.
 
-**Microphone.** Memix asks for the microphone only when you tap Record to add a voiceover, and uses it only while you record. The recording stays on your phone.
+**Microphone.** Memix records only when you tap Record to add a voiceover, and only while you record. The recording stays on your phone. For some languages an Android phone also asks for the microphone before Auto captions; Memix then gives the phone the sound of your video, not what is said around you.
+
+**Auto captions.** When you tap Write captions, your phone's own speech recognition (Google's on Android, Apple's on iPhone) writes down what is said in your video. This happens on your phone: the sound is not sent to us, to Google or to Apple. The words are saved in your draft like captions you type.
 
 **Notifications.** Memix asks once, when you first export a video, so it can show export progress.
 
@@ -82,6 +84,8 @@ Memix uses these Google services. Each receives information directly from your p
 **Ads (Google AdMob).** Ads appear only after an export (at most one in every few exports, never after your first one) and when you choose to watch a short ad to remove the watermark. There are no ads inside the editors or while an export runs. To serve and measure ads, Google uses your device's advertising ID, information about your device and the ads you see, and your network address (unverified: per Google's AdMob data disclosure). On Android 13 and newer, the ad SDK can also use Android's privacy-preserving ad features (ad ID, attribution and Topics through Android AdServices). Memix itself doesn't create any advertising identifier.
 
 **Approximate location.** Memix never asks for or reads your device's location. Google's services may estimate your approximate location, such as your country or city, from your network address, for usage statistics and ads (unverified, per Google's disclosures). The region you confirm in Memix is a setting, sent only as described in section 2.1 and with the two region events of our usage statistics.
+
+**Auto captions (ML Kit speech recognition, Android).** The sound is processed on your phone and is not sent to Google. A language may be downloaded from Google the first time you use it. ML Kit may send Google technical performance and usage metrics about the feature (unverified: per Google's ML Kit disclosure).
 
 **Photo background removal (ML Kit).** The picture is processed on your phone and is not sent to Google. The first time you use it, Google Play services downloads the model. ML Kit may send Google technical performance and usage metrics about the feature (unverified: per Google's ML Kit disclosure). Removing the background of people in a video uses a model built into the app and works entirely on your phone.
 

@@ -924,4 +924,36 @@
     <string name="clean_up_every">Use on every part of this recording</string>
     <string name="explain_clean_up_unheard">This sound is too short or too quiet to clean up.</string>
     <string name="explain_clean_up_every">Every part of this recording is cleaned up the same way now.</string>
+    <!-- L-56: auto captions -->
+    <string name="tool_auto_captions">Auto captions</string>
+    <string name="tool_auto_captions_click">write down what is said</string>
+    <string name="captions_hint">Memix listens to your video and writes the words on it. It all happens on your phone, the sound is never sent anywhere.</string>
+    <string name="captions_language">Spoken language</string>
+    <string name="captions_microphone">Your phone asks for the microphone for this language. Memix only listens to your video.</string>
+    <string name="captions_in">Listen to</string>
+    <string name="captions_in_video">Video</string>
+    <string name="captions_in_overlay">Overlay</string>
+    <string name="captions_in_voice">Audio</string>
+    <string name="captions_pace">Show</string>
+    <string name="captions_lines">Short lines</string>
+    <string name="captions_words">One word</string>
+    <string name="captions_write">Write captions</string>
+    <string name="captions_download">Download and write</string>
+    <string name="captions_tap_instead">Tap the words instead</string>
+    <string name="captions_remove">Remove auto captions</string>
+    <string name="captions_looking">Checking which languages your phone knows</string>
+    <string name="captions_downloading">Getting the language onto your phone, just once</string>
+    <string name="captions_listening">Listening to what is said</string>
+    <string name="captions_cancel">Stop</string>
+    <string name="captions_unsupported">This phone can't write down speech by itself. You can tap the words along with the voice.</string>
+    <string name="captions_not_allowed">Memix needs this permission to write captions. Turn it on in Settings, then come back.</string>
+    <string name="captions_no_download">The language isn't on your phone yet. Check your connection and try again in a minute.</string>
+    <string name="captions_failed">Your phone couldn't write this down. Try again, or tap the words.</string>
+    <string name="captions_nothing_said">No words heard. Is this the right language?</string>
+    <string name="captions_added_cut">The first %1$d captions are on the video. One video can't hold more.</string>
+    <string name="explain_captions_no_sound">There is no sound to listen to in this video.</string>
+    <plurals name="captions_added">
+        <item quantity="one">%1$d caption added. Tap it to change its words.</item>
+        <item quantity="other">%1$d captions added. Tap one to change its words.</item>
+    </plurals>
 </resources>

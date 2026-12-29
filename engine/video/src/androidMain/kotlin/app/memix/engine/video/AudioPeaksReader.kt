@@ -1,9 +1,5 @@
 package app.memix.engine.video
 
-import android.media.MediaCodec
-import android.media.MediaExtractor
-import android.media.MediaFormat
-import android.media.AudioFormat
 import android.os.Process
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Logger
@@ -13,15 +9,9 @@ import app.memix.core.model.project.MediaRef
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import kotlin.coroutines.cancellation.CancellationException
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -58,100 +48,14 @@ internal class AudioPeaksReader(
     }
 
     private suspend fun decode(file: File): AudioPeaks? {
-        val extractor = MediaExtractor()
-        var decoder: MediaCodec? = null
-        try {
-            extractor.setDataSource(file.path)
-            val track = (0 until extractor.trackCount).firstOrNull { extractor.getTrackFormat(it).mimeType().startsWith("audio/") } ?: return null
-            extractor.selectTrack(track)
-            val format = extractor.getTrackFormat(track)
-            decoder = MediaCodec.createDecoderByType(format.mimeType()).also {
-                it.configure(format, null, null, 0)
-                it.start()
-            }
-            return decodeAll(extractor, decoder, format)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: IOException) {
-            logger.debug(TAG, "Waveform: ${file.name} can't be read (${e::class.simpleName})")
-            return null
-        } catch (e: IllegalStateException) {
-            // MediaCodec and MediaExtractor report a file they can't decode like this; no waveform shows, as the spec says.
-            logger.debug(TAG, "Waveform: ${file.name} can't be decoded (${e::class.simpleName})")
-            return null
-        } catch (e: IllegalArgumentException) {
-            logger.debug(TAG, "Waveform: ${file.name} has no usable audio (${e::class.simpleName})")
-            return null
-        } finally {
-            decoder?.let {
-                runCatching { it.stop() }
-                it.release()
-            }
-            extractor.release()
-        }
-    }
-
-    // The usual synchronous decode loop: feed the extractor's samples in, read PCM out, until the decoder says it's done.
-    private suspend fun decodeAll(extractor: MediaExtractor, decoder: MediaCodec, inputFormat: MediaFormat): AudioPeaks {
-        val info = MediaCodec.BufferInfo()
-        var accumulator = PeakAccumulator(inputFormat.intOr(MediaFormat.KEY_SAMPLE_RATE, DEFAULT_SAMPLE_RATE), inputFormat.intOr(MediaFormat.KEY_CHANNEL_COUNT, 1))
-        var samples = ShortArray(0)
-        var floatSamples = FloatArray(0)
-        var isFloat = false
-        var inputDone = false
-        var outputDone = false
-        var idleOutputs = 0
-        val started = TimeSource.Monotonic.markNow()
-        while (!outputDone) {
-            currentCoroutineContext().ensureActive()
-            // A decoder that stops answering, or a file that never ends, must not hold the thread for good.
-            check(idleOutputs < MAX_IDLE_OUTPUTS && started.elapsedNow() < MAX_DECODE_TIME) { "the decoder stalled" }
-            if (!inputDone) inputDone = feedInput(extractor, decoder)
-            val index = decoder.dequeueOutputBuffer(info, DEQUEUE_TIMEOUT_US)
-            idleOutputs = if (index == MediaCodec.INFO_TRY_AGAIN_LATER) idleOutputs + 1 else 0
-            when {
-                index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
-                    // The decoder's own numbers win over the file header's (HE-AAC reports its real rate here).
-                    val output = decoder.outputFormat
-                    isFloat = output.intOr(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT) == AudioFormat.ENCODING_PCM_FLOAT
-                    accumulator = PeakAccumulator(output.intOr(MediaFormat.KEY_SAMPLE_RATE, DEFAULT_SAMPLE_RATE), output.intOr(MediaFormat.KEY_CHANNEL_COUNT, 1))
-                }
-                index >= 0 -> {
-                    val buffer = decoder.getOutputBuffer(index)
-                    if (buffer != null && info.size > 0) {
-                        buffer.position(info.offset).limit(info.offset + info.size)
-                        val count = info.size / (if (isFloat) Float.SIZE_BYTES else Short.SIZE_BYTES)
-                        if (samples.size < count) samples = ShortArray(count)
-                        if (isFloat) {
-                            if (floatSamples.size < count) floatSamples = FloatArray(count)
-                            buffer.order(ByteOrder.nativeOrder()).asFloatBuffer().get(floatSamples, 0, count)
-                            for (i in 0 until count) samples[i] = (floatSamples[i].coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
-                        } else {
-                            buffer.order(ByteOrder.nativeOrder()).asShortBuffer().get(samples, 0, count)
-                        }
-                        accumulator.add(samples, count)
-                    }
-                    outputDone = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
-                    decoder.releaseOutputBuffer(index, false)
-                }
-            }
-        }
-        return accumulator.finish()
-    }
-
-    /** Queues the next compressed sample, or the end of the stream; true once the end was queued. */
-    private fun feedInput(extractor: MediaExtractor, decoder: MediaCodec): Boolean {
-        val index = decoder.dequeueInputBuffer(DEQUEUE_TIMEOUT_US)
-        if (index < 0) return false
-        val buffer = decoder.getInputBuffer(index) ?: return false
-        val size = extractor.readSampleData(buffer, 0)
-        if (size < 0) {
-            decoder.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-            return true
-        }
-        decoder.queueInputBuffer(index, 0, size, extractor.sampleTime, 0)
-        extractor.advance()
-        return false
+        var accumulator: PeakAccumulator? = null
+        val isWhole = SoundDecoder(logger).decode(
+            file,
+            // The decoder's own numbers win over the file header's (HE-AAC reports its real rate here).
+            onFormat = { rate, channels -> accumulator = PeakAccumulator(rate, channels) },
+            onSamples = { samples, count, _ -> accumulator?.add(samples, count); true },
+        )
+        return if (isWhole) accumulator?.finish() else null
     }
 
     // Header: a tag, the peaks per second, then the profile, one byte per peak and one per strike.
@@ -196,19 +100,11 @@ internal class AudioPeaksReader(
 
     private fun cacheNameOf(file: File): String = "${file.path.hashCode().toUInt().toString(HEX)}-${file.length()}-${file.lastModified()}.peaks"
 
-    private fun MediaFormat.mimeType(): String = getString(MediaFormat.KEY_MIME).orEmpty()
-
-    private fun MediaFormat.intOr(key: String, fallback: Int): Int = if (containsKey(key)) getInteger(key) else fallback
-
     private companion object {
         const val TAG = "MemixWaveform"
-        const val DEQUEUE_TIMEOUT_US = 10_000L
-        const val DEFAULT_SAMPLE_RATE = 44_100
         const val HEADER_BYTES = 8
         const val CACHE_TAG = 0x4D585033 // "MXP3": the older ones had no profile (L-53) or no strikes (L-45), so they are read again
         const val HEX = 16
         const val MAX_CACHE_BYTES = 5L * 1024 * 1024
-        const val MAX_IDLE_OUTPUTS = 500
-        val MAX_DECODE_TIME = 90.seconds
     }
 }

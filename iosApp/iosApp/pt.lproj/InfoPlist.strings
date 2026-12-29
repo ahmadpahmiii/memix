@@ -1,4 +1,5 @@
 /* Permission purpose strings (spec P7-ios-adaptations §2). checkTranslations reads this file. */
 "NSPhotoLibraryAddUsageDescription" = "O Memix salva seus memes e vídeos prontos em Fotos.";
 "NSMicrophoneUsageDescription" = "O Memix usa o microfone só enquanto você grava uma narração.";
+"NSSpeechRecognitionUsageDescription" = "O Memix escreve o que é dito no seu vídeo para criar legendas, só no seu iPhone.";
 "NSUserTrackingUsageDescription" = "O Memix usa seu ID de publicidade para mostrar anúncios mais relevantes. O Memix funciona igual se você recusar.";

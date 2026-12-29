@@ -159,6 +159,13 @@ URLs come from `media_base_url` (Remote Config) plus the catalog path (`FileTemp
 - **Model download.** The ML Kit subject model is an optional Google Play services module, downloaded on first use with a progress bar, and the app checks for a connection first (`SubjectModelInstaller.kt:26-62`, `engine/segmentation/src/androidMain/AndroidManifest.xml:3-4`). The picture is not part of that download.
 - **Telemetry (SDK behaviour, not in code).** ML Kit registers `MlKitComponentDiscoveryService` and `MlKitInitProvider` (M:233-250). ML Kit's published data disclosure says its Android SDKs send API performance and usage metrics to Google. I could not fetch that page from this session (developers.google.com is not allowed), so the PM should read it before writing the Data safety answer.
 
+### 2.9a Speech recognition for Auto captions (L-56, 29 Dec 2026)
+
+- **On device.** `AndroidSpeechWriter` gives a stretch of the project's own file, decoded in memory, to ML Kit's `genai-speech-recognition` 1.0.0-beta1 or to Android's on-device `SpeechRecognizer` (`createOnDeviceSpeechRecognizer`, never `createSpeechRecognizer`). On iOS `requiresOnDeviceRecognition` is always true. The words come back as captions in the draft.
+- **Download.** The language, by Google's speech service, when the user taps Download and write.
+- **Telemetry (SDK behaviour, not in code).** As for the other ML Kit part: performance and usage metrics, unverified.
+- **Microphone permission.** Android's `SpeechRecognizer` needs `RECORD_AUDIO` even when it reads a file; asked only for a language that takes that route, after a sentence that says why. The microphone isn't opened by Memix.
+
 ### 2.10 Other SDKs on the release classpath that talk to the network
 
 From `androidApp/build/generated/aboutLibraries/release/res/raw/aboutlibraries.json` (the file the app ships as `res/raw/aboutlibraries.json`; 265 libraries). Network-capable or data-relevant:
@@ -236,7 +243,7 @@ Source: the merged release manifest (see top). Lines are `M:<line>`. Memix remov
 | `ACCESS_NETWORK_STATE` (M:27) | Memix, ML Kit, Firebase | Offline look of the Sounds screen; check before the model download | none |
 | `POST_NOTIFICATIONS` (M:17) | Memix | Export progress and done notifications | Asked once, at the first tap on "Export video" (`NotificationPermission.android.kt:21-28`, `SettingsExportPreferences.kt:66`) |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `FOREGROUND_SERVICE_MEDIA_PROCESSING` (M:14-16) | Memix | Export keeps running when the user leaves; service type `dataSync\|mediaProcessing` (M:228-231) | none |
-| `RECORD_AUDIO` (M:22) | Memix | Voiceover tool; not required to install (`uses-feature microphone required=false`, M:24-26) | Asked at the first Record tap (`MicrophoneAccess.android.kt:28-33`) |
+| `RECORD_AUDIO` (M:22) | Memix | Voiceover tool; not required to install (`uses-feature microphone required=false`, M:24-26) | Asked at the first Record tap (`MicrophoneAccess.android.kt:28-33`), or at Write captions for a language of the phone's own recognizer (2.9a) |
 | `com.google.android.gms.permission.AD_ID` (M:86) | Google Mobile Ads | Lets the ad SDK read the advertising ID. Memix has no `tools:node="remove"` for it. | none |
 | `ACCESS_ADSERVICES_AD_ID` (M:87) | Ads / Privacy Sandbox library | Advertising ID through Android AdServices (Android 13+) | none |
 | `ACCESS_ADSERVICES_ATTRIBUTION` (M:88) | same | Ad attribution | none |
@@ -413,6 +420,7 @@ Firebase 13.3.0 (Analytics through `FirebaseAnalyticsCore`, which carries no IDF
 | --- | --- | --- |
 | `NSPhotoLibraryAddUsageDescription` | At the first export, add-only | No photo-read key: the picker (PHPicker) runs out of process |
 | `NSMicrophoneUsageDescription` | First tap on Record (voiceover) | |
+| `NSSpeechRecognitionUsageDescription` | First Write captions (L-56) | Always on the device; the microphone isn't used |
 | `NSUserTrackingUsageDescription` | Once, after the Region sheet (decision 4A) | Reviewed in P7-10a; no pre-prompt screen |
 | Notifications | Once, at the first export | Not a plist key |
 

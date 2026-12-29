@@ -32,6 +32,8 @@ kotlin {
         implementation(libs.media3.muxer)
         implementation(libs.media3.container)
         implementation(libs.media3.ui.compose)
+        // Auto captions (L-56): a thin client; the recognizer and its languages live in Google's speech app on the phone.
+        implementation(libs.mlkit.speech.recognition)
         implementation(libs.kotlinx.coroutines.android)
         implementation(libs.koin.android)
     }

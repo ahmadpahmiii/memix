@@ -15,6 +15,9 @@ object WordTapCatalog {
     const val LONGEST_US = 2_500_000L
     const val LAST_US = 1_000_000L
 
+    /** A word at the very end of a sentence still shows this long, when nothing follows at once. */
+    const val SHORTEST_US = 300_000L
+
     const val SCALE = 1.4f
     const val CENTER_Y = 0.68f
 

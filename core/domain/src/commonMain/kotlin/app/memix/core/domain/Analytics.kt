@@ -448,6 +448,9 @@ enum class EditorTool(val eventValue: String?) {
     /** L-41: words tapped along with the video landed; `value` is how many, never which, and 0 when they were all taken out. */
     WORDS("tap_words"),
 
+    /** L-56: captions the phone wrote down landed; `value` is the language's tag and `lines` or `words`, and `remove` when they were taken out. Never what was said. */
+    AUTO_CAPTIONS("auto_captions"),
+
     /** L-40: the clips got their countdown, or it was made again; `value` is how many clips, never their names. */
     COUNTDOWN("countdown"),
 

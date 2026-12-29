@@ -920,4 +920,36 @@
     <string name="clean_up_every">Usar en todas las partes de esta grabación</string>
     <string name="explain_clean_up_unheard">Este sonido es muy corto o muy bajo para limpiarlo.</string>
     <string name="explain_clean_up_every">Ahora todas las partes de esta grabación se limpian igual.</string>
+    <!-- L-56: auto captions -->
+    <string name="tool_auto_captions">Subtítulos auto</string>
+    <string name="tool_auto_captions_click">escribir lo que se dice</string>
+    <string name="captions_hint">Memix escucha tu vídeo y escribe las palabras encima. Todo pasa en tu teléfono, el sonido no se envía a ningún lado.</string>
+    <string name="captions_language">Idioma hablado</string>
+    <string name="captions_microphone">Tu teléfono pide el micrófono para este idioma. Memix solo escucha tu vídeo.</string>
+    <string name="captions_in">Escuchar</string>
+    <string name="captions_in_video">Vídeo</string>
+    <string name="captions_in_overlay">Superposición</string>
+    <string name="captions_in_voice">Audio</string>
+    <string name="captions_pace">Mostrar</string>
+    <string name="captions_lines">Líneas cortas</string>
+    <string name="captions_words">Una palabra</string>
+    <string name="captions_write">Escribir subtítulos</string>
+    <string name="captions_download">Descargar y escribir</string>
+    <string name="captions_tap_instead">Mejor tocar las palabras</string>
+    <string name="captions_remove">Quitar los subtítulos auto</string>
+    <string name="captions_looking">Mirando qué idiomas conoce tu teléfono</string>
+    <string name="captions_downloading">Descargando el idioma en tu teléfono, solo una vez</string>
+    <string name="captions_listening">Escuchando lo que se dice</string>
+    <string name="captions_cancel">Parar</string>
+    <string name="captions_unsupported">Este teléfono no puede escribir lo que se dice por sí solo. Puedes tocar las palabras al ritmo de la voz.</string>
+    <string name="captions_not_allowed">Memix necesita este permiso para escribir subtítulos. Actívalo en Configuración y vuelve.</string>
+    <string name="captions_no_download">El idioma aún no está en tu teléfono. Revisa tu conexión e inténtalo en un minuto.</string>
+    <string name="captions_failed">Tu teléfono no pudo escribir esto. Inténtalo de nuevo o toca las palabras.</string>
+    <string name="captions_nothing_said">No se oyó ninguna palabra. ¿Es el idioma correcto?</string>
+    <string name="captions_added_cut">Los primeros %1$d subtítulos están en el vídeo. En un vídeo no caben más.</string>
+    <string name="explain_captions_no_sound">No hay sonido que escuchar en este vídeo.</string>
+    <plurals name="captions_added">
+        <item quantity="one">%1$d subtítulo añadido. Tócalo para cambiar sus palabras.</item>
+        <item quantity="other">%1$d subtítulos añadidos. Toca uno para cambiar sus palabras.</item>
+    </plurals>
 </resources>

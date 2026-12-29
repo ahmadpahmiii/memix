@@ -5,6 +5,7 @@ import app.memix.core.domain.Outcome
 import app.memix.core.domain.mysound.SoundImporter
 import app.memix.core.domain.sound.MediaVolume
 import app.memix.core.domain.sound.SoundPlayer
+import app.memix.core.domain.speech.SpeechWriter
 import app.memix.core.domain.template.TemplatePreviewPlayers
 import app.memix.core.domain.text.CaptionMeasurer
 import app.memix.core.domain.video.AudioPeaks
@@ -23,6 +24,7 @@ import app.memix.engine.video.compositor.CompositorAssets
 import app.memix.engine.video.compositor.CoreTextCaptionMeasurer
 import app.memix.engine.video.compositor.IosCutOutMasks
 import app.memix.engine.video.reverse.IosReversedCopies
+import app.memix.engine.video.speech.IosSpeechWriter
 import app.memix.core.ui.scene.SceneCaptions
 import org.koin.dsl.module
 
@@ -40,6 +42,8 @@ actual val videoEngineModule = module {
     single<MediaVolume> { IosMediaVolume() }
     single<TemplatePreviewPlayers> { IosTemplatePreviewPlayers(get()) }
     single<VoiceRecorder> { IosVoiceRecorder(get()) }
+    // Auto captions (L-56): writes down what is said, on the phone itself.
+    single<SpeechWriter> { IosSpeechWriter(get()) }
     // P7-09a: photo text layers (and the free export's mark) are drawn with the same Core Text layout and painter as the compositor's captions.
     single<SceneCaptions> { IosSceneCaptions(get<CompositorAssets>().typefaces, get()) }
 }
