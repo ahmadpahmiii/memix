@@ -78,6 +78,8 @@ import memix.feature.video_editor.generated.resources.tool_translate
 import memix.feature.video_editor.generated.resources.tool_translate_click
 import memix.feature.video_editor.generated.resources.tool_auto_cut
 import memix.feature.video_editor.generated.resources.tool_auto_cut_click
+import memix.feature.video_editor.generated.resources.tool_short_clips
+import memix.feature.video_editor.generated.resources.tool_short_clips_click
 import memix.feature.video_editor.generated.resources.tool_countdown
 import memix.feature.video_editor.generated.resources.tool_reframe
 import memix.feature.video_editor.generated.resources.tool_reframe_click
@@ -354,6 +356,8 @@ private fun rememberMainTools(isEmpty: Boolean, hasVideoClip: Boolean, focus: Ed
     val chatClickLabel = stringResource(Res.string.tool_chat_click)
     val autoCut = stringResource(Res.string.tool_auto_cut)
     val autoCutClickLabel = stringResource(Res.string.tool_auto_cut_click)
+    val shortClips = stringResource(Res.string.tool_short_clips)
+    val shortClipsClickLabel = stringResource(Res.string.tool_short_clips_click)
     val countdown = stringResource(Res.string.tool_countdown)
     val countdownClickLabel = stringResource(Res.string.tool_countdown_click)
     val autoCaptions = stringResource(Res.string.tool_auto_captions)
@@ -362,7 +366,7 @@ private fun rememberMainTools(isEmpty: Boolean, hasVideoClip: Boolean, focus: Ed
     val translateClickLabel = stringResource(Res.string.tool_translate_click)
     val words = stringResource(Res.string.tool_words)
     val wordsClickLabel = stringResource(Res.string.tool_words_click)
-    return remember(camera, cameraClickLabel, translate, translateClickLabel, autoCaptions, autoCaptionsClickLabel, words, wordsClickLabel, autoCut, autoCutClickLabel, countdown, countdownClickLabel, chat, chatClickLabel, talk, talkClickLabel, react, reactClickLabel, quickCaption, quickCaptionClickLabel, beats, beatsClickLabel, isEmpty, hasVideoClip, cutOut, cutOutClickLabel, edit, memeSounds, moments, momentsClickLabel, text, addMedia, voiceover, overlay, overlayClickLabel, stickers, stickersClickLabel, filters, filtersClickLabel, effects, effectsClickLabel, speed, speedClickLabel, focus, onIntent) {
+    return remember(shortClips, shortClipsClickLabel, camera, cameraClickLabel, translate, translateClickLabel, autoCaptions, autoCaptionsClickLabel, words, wordsClickLabel, autoCut, autoCutClickLabel, countdown, countdownClickLabel, chat, chatClickLabel, talk, talkClickLabel, react, reactClickLabel, quickCaption, quickCaptionClickLabel, beats, beatsClickLabel, isEmpty, hasVideoClip, cutOut, cutOutClickLabel, edit, memeSounds, moments, momentsClickLabel, text, addMedia, voiceover, overlay, overlayClickLabel, stickers, stickersClickLabel, filters, filtersClickLabel, effects, effectsClickLabel, speed, speedClickLabel, focus, onIntent) {
         val addMediaTool = ToolBarItem(addMedia, MemixIcons.Create, { onIntent(VideoEditorIntent.AddMediaTool) }, focusRequester = focus.addMediaTool)
         val cameraTool = ToolBarItem(camera, MemixIcons.Camera, { onIntent(VideoEditorIntent.CameraTool) }, clickLabel = cameraClickLabel)
         if (isEmpty) return@remember persistentListOf(addMediaTool, cameraTool)
@@ -371,6 +375,8 @@ private fun rememberMainTools(isEmpty: Boolean, hasVideoClip: Boolean, focus: Ed
             ToolBarItem(memeSounds, MemixIcons.Sounds, { onIntent(VideoEditorIntent.MemeSoundsTool) }, ToolTone.MemeSound, focusRequester = focus.memeSoundsTool),
             ToolBarItem(moments, MemixIcons.Moments, { onIntent(VideoEditorIntent.MomentsTool) }, clickLabel = momentsClickLabel, focusRequester = focus.momentsTool),
             ToolBarItem(autoCut, MemixIcons.AutoCut, { onIntent(VideoEditorIntent.AutoCutTool) }, clickLabel = autoCutClickLabel, focusRequester = focus.autoCutTool),
+            // One long video, so only with a video clip.
+            ToolBarItem(shortClips, MemixIcons.ShortClips, { onIntent(VideoEditorIntent.ShortClipsTool) }, clickLabel = shortClipsClickLabel, focusRequester = focus.shortClipsTool).takeIf { hasVideoClip },
             ToolBarItem(text, MemixIcons.Text, { onIntent(VideoEditorIntent.TextTool) }, focusRequester = focus.textTool),
             ToolBarItem(autoCaptions, MemixIcons.AutoCaptions, { onIntent(VideoEditorIntent.AutoCaptionsTool) }, clickLabel = autoCaptionsClickLabel, focusRequester = focus.autoCaptionsTool),
             ToolBarItem(translate, MemixIcons.Translate, { onIntent(VideoEditorIntent.TranslateTool) }, clickLabel = translateClickLabel, focusRequester = focus.translateTool),
@@ -697,6 +703,7 @@ internal class EditorFocusTargets {
     val talkTool = FocusRequester()
     val chatTool = FocusRequester()
     val autoCutTool = FocusRequester()
+    val shortClipsTool = FocusRequester()
     val countdownTool = FocusRequester()
     val copyLookTool = FocusRequester()
     val reframeTool = FocusRequester()
@@ -755,6 +762,7 @@ internal class EditorFocusTargets {
             FocusTarget.TALK_TOOL -> talkTool
             FocusTarget.CHAT_TOOL -> chatTool
             FocusTarget.AUTO_CUT_TOOL -> autoCutTool
+            FocusTarget.SHORT_CLIPS_TOOL -> shortClipsTool
             FocusTarget.COUNTDOWN_TOOL -> countdownTool
             FocusTarget.COPY_LOOK_TOOL -> copyLookTool
             FocusTarget.REFRAME_TOOL -> reframeTool

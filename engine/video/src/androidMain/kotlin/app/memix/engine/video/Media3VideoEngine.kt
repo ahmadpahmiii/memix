@@ -28,6 +28,7 @@ import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
 import app.memix.engine.video.copies.CopyMaker
 import app.memix.engine.video.copies.CopyException
+import app.memix.engine.video.copies.PartCutter
 import app.memix.engine.video.copies.PreparedClips
 import app.memix.engine.video.copies.PreparedCopies
 import app.memix.engine.video.voice.VoiceMaker
@@ -62,6 +63,7 @@ internal class Media3VideoEngine(
     private val transformerExport = TransformerExport(context)
     private val preparedClips = PreparedClips(PreparedCopies(context, File(context.cacheDir, "reversed"), ioDispatcher, CopyMaker(context, transformerExport, logger), VoiceMaker(logger), logger), heldFrameFiles)
     private val peaksReader = AudioPeaksReader(context.filesDir, context.cacheDir, ioDispatcher, logger)
+    private val partCutter = PartCutter(context.filesDir, ioDispatcher)
     private val decoderBudget = VideoDecoderBudget(logger)
     private val lutTables = LutTables(files, logger)
     private val capabilityScanner = ExportCapabilityScanner(ioDispatcher, GalleryVideoFile.WRITES_STRAIGHT_TO_GALLERY)
@@ -72,6 +74,8 @@ internal class Media3VideoEngine(
     override fun openThumbnails(): ThumbnailReader = MediaThumbnailReader(context, ioDispatcher, logger)
 
     override suspend fun waveform(source: MediaRef): Outcome<AudioPeaks> = peaksReader.read(source)
+
+    override suspend fun cutPart(source: MediaRef, fromUs: Long, untilUs: Long, destination: String): Outcome<LongRange> = partCutter.cut(source.cachedCopyPath, fromUs, untilUs, destination)
 
     override fun openSoundPlayer(): SoundPlayer = Media3SoundPlayer(context, logger)
 

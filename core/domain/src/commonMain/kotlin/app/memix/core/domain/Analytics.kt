@@ -472,6 +472,9 @@ enum class EditorTool(val eventValue: String?) {
     /** L-52: the clips were cut to the beat; `value` is the pace and what is between the clips, `normal_zoom_through` for example, and each other choice counts again. */
     AUTO_CUT("auto_cut"),
 
+    /** L-65: parts of a long video became drafts of their own; `value` is how long they were asked to be, `count` how many. No undo step: this project stays as it is. */
+    SHORT_CLIPS("short_clips"),
+
     /** L-51: a clip fills the frame and moves to keep someone in it; `value` is `face` or `square`, never where. */
     REFRAME("reframe"),
 

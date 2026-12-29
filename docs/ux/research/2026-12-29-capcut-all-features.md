@@ -107,7 +107,7 @@ So three of CapCut's eight most used tools are missing, and two are thin.
 | --- | --- | --- | --- | --- |
 | Templates | Have: ready, own and community | | | |
 | AutoCut: pick clips, get a finished cut | **Missing** | Yes, on top of the beat finder | M | 2 |
-| Long video to short clips ? | **Missing** | Weak without a server | L | Leave out |
+| Long video to short clips ? | Yes, by sound (L-65) | Yes, by sound; what is said needs a server | L | Built 29 Dec |
 | Camera and teleprompter ? | Yes (L-64) | Yes | L | Built 29 Dec |
 | Save in 4K and 60 fps. **4K is paid** ([Vidpros](https://vidpros.com/capcut-pro-vs-free/)) | Have, free | | | |
 | AI video, AI pictures, avatars, dubbing | **Missing** | No: paid server | | Leave out |

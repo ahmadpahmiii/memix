@@ -98,6 +98,7 @@ import memix.core.designsystem.generated.resources.ic_rotate_right
 import memix.core.designsystem.generated.resources.ic_scale_rotate
 import memix.core.designsystem.generated.resources.ic_search
 import memix.core.designsystem.generated.resources.ic_share
+import memix.core.designsystem.generated.resources.ic_short_clips
 import memix.core.designsystem.generated.resources.ic_sounds
 import memix.core.designsystem.generated.resources.ic_split
 import memix.core.designsystem.generated.resources.ic_spot
@@ -141,6 +142,7 @@ object MemixIcons {
     val Timer = Res.drawable.ic_timer
     val Teleprompter = Res.drawable.ic_teleprompter
     val AutoCut = Res.drawable.ic_auto_cut
+    val ShortClips = Res.drawable.ic_short_clips
     val Words = Res.drawable.ic_words
     val Spot = Res.drawable.ic_spot
     val Transition = Res.drawable.ic_transition

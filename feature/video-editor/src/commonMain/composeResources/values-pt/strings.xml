@@ -915,4 +915,25 @@
     <string name="translate_done">Traduzido. Toque em uma linha para mudar as palavras.</string>
     <string name="translate_done_google">Traduzido pelo Google. Toque em uma linha para mudar as palavras.</string>
     <string name="explain_translate_no_captions">Ainda não há palavras neste vídeo. Adicione algumas e depois traduza.</string>
+    <string name="tool_short_clips">Clipes curtos</string>
+    <string name="tool_short_clips_click">ache as melhores partes e faça vídeos curtos</string>
+    <string name="short_clips_length">Duração de cada clipe</string>
+    <string name="short_clips_hint">Cada um vira um rascunho próprio, com os textos, sons e formato que tem aqui.</string>
+    <string name="short_clips_none">Nenhuma parte animada com essa duração. Tente outra duração.</string>
+    <string name="short_clips_making">Criando rascunho %1$d de %2$d…</string>
+    <string name="a11y_short_clip_play">Reproduzir clipe %1$d, a partir de %2$s, dura %3$s</string>
+    <string name="a11y_short_clip_stop">Pausar clipe %1$d, a partir de %2$s, dura %3$s</string>
+    <string name="a11y_short_clip_tick">Criar um rascunho do clipe %1$d</string>
+    <string name="explain_short_clips_too_short">Clipes curtos precisa de um vídeo de 30 segundos ou mais.</string>
+    <string name="explain_short_clips_silent">Este vídeo não tem som para achar as melhores partes.</string>
+    <string name="explain_short_clips_no_space">Não há espaço para todos os rascunhos. Libere espaço e tente de novo.</string>
+    <string name="explain_short_clips_failed">Não foi possível criar todos os rascunhos. Tente de novo.</string>
+    <plurals name="short_clips_make">
+        <item quantity="one">Criar %1$d rascunho</item>
+        <item quantity="other">Criar %1$d rascunhos</item>
+    </plurals>
+    <plurals name="short_clips_made">
+        <item quantity="one">%1$d clipe curto está nos seus rascunhos</item>
+        <item quantity="other">%1$d clipes curtos estão nos seus rascunhos</item>
+    </plurals>
 </resources>

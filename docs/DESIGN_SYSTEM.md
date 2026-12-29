@@ -192,6 +192,7 @@ Memix draws its own icons (owner's decision, 7 Oct 2026; the proposed Lucide set
   - `steady` (L-58): a tilted outline around a small solid upright frame: the camera shakes, the picture stands. The Steady tool.
   - `face` (L-60): a face with a flat top and a round chin, two solid square eyes and a straight mouth. Must not read as `sticker` or an emoji. The Face tool.
   - `auto_cut` (L-52): three clips side by side with a small solid triangle over each cut, pointing down (the beat). The Auto cut tool.
+  - `short_clips` (L-65): a long bar with two upright clips under it, each with a play triangle cut out. The Short clips tool.
   - `body_effects` (L-54): a head and shoulders with an open line around them. The Body effects tool.
   - `clean_up` (L-53): one line that starts jagged and ends as a calm wave. Must not read as `audio_effects` (a wave with a dot). The Clean up tool.
   - `erase_object` (L-16): a tilted eraser, its lower half solid, over a line it has rubbed a gap in. Must not read as `draw` (a pencil). The Erase object tool in the photo editor.

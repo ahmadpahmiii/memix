@@ -1,5 +1,6 @@
 package app.memix.engine.video
 
+import app.memix.core.domain.AppError
 import app.memix.core.domain.Logger
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.mysound.SoundImporter
@@ -82,6 +83,9 @@ private class IosVideoEngine(
 
     // P7-06a: AVAssetReader decode into the same 100 peaks a second as Android (PeakAccumulator is shared), cached under Caches/waveforms.
     override suspend fun waveform(source: MediaRef): Outcome<AudioPeaks> = peaks.read(source)
+
+    // Never needed: on iPhone the short clips share the long video's file by a hard link (L-65).
+    override suspend fun cutPart(source: MediaRef, fromUs: Long, untilUs: Long, destination: String): Outcome<LongRange> = Outcome.Failure(AppError.NotAllowed)
 
     override fun openSoundPlayer(): SoundPlayer = IosSoundPlayer(logger)
 

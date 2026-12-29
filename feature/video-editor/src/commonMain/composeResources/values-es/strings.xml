@@ -915,4 +915,25 @@
     <string name="translate_done">Traducido. Toca una línea para cambiar sus palabras.</string>
     <string name="translate_done_google">Traducido por Google. Toca una línea para cambiar sus palabras.</string>
     <string name="explain_translate_no_captions">Todavía no hay palabras en este video. Agrega algunas y luego tradúcelas.</string>
+    <string name="tool_short_clips">Clips cortos</string>
+    <string name="tool_short_clips_click">busca las mejores partes y haz videos cortos</string>
+    <string name="short_clips_length">Duración de cada clip</string>
+    <string name="short_clips_hint">Cada uno será un borrador propio, con los textos, sonidos y formato que tiene aquí.</string>
+    <string name="short_clips_none">No hay partes animadas de esta duración. Prueba otra duración.</string>
+    <string name="short_clips_making">Creando borrador %1$d de %2$d…</string>
+    <string name="a11y_short_clip_play">Reproducir clip %1$d, desde %2$s, dura %3$s</string>
+    <string name="a11y_short_clip_stop">Pausar clip %1$d, desde %2$s, dura %3$s</string>
+    <string name="a11y_short_clip_tick">Crear un borrador del clip %1$d</string>
+    <string name="explain_short_clips_too_short">Clips cortos necesita un video de 30 segundos o más.</string>
+    <string name="explain_short_clips_silent">Este video no tiene sonido para encontrar sus mejores partes.</string>
+    <string name="explain_short_clips_no_space">No hay espacio para todos los borradores. Libera espacio e inténtalo de nuevo.</string>
+    <string name="explain_short_clips_failed">No se pudieron crear todos los borradores. Inténtalo de nuevo.</string>
+    <plurals name="short_clips_make">
+        <item quantity="one">Crear %1$d borrador</item>
+        <item quantity="other">Crear %1$d borradores</item>
+    </plurals>
+    <plurals name="short_clips_made">
+        <item quantity="one">%1$d clip corto está en tus borradores</item>
+        <item quantity="other">%1$d clips cortos están en tus borradores</item>
+    </plurals>
 </resources>

@@ -16,6 +16,7 @@ import app.memix.core.domain.project.MediaPlace
 import app.memix.core.domain.project.TrimEdge
 import app.memix.core.domain.sound.PickedSound
 import app.memix.core.domain.speech.SpokenIn
+import app.memix.core.domain.shorts.PartLength
 import app.memix.core.domain.video.CopyKind
 import app.memix.core.domain.video.ExportChoice
 import app.memix.core.domain.video.ExportEstimate
@@ -205,6 +206,8 @@ data class VideoEditorUiState(
     val chatSheet: ChatSheetUi? = null,
     /** The Auto cut panel (L-52), or null when it is closed. */
     val autoCut: AutoCutUi? = null,
+    /** The Short clips panel (L-65), or null when it is closed. */
+    val shortClips: ShortClipsUi? = null,
 
     /** The Countdown sheet (L-40), or null when it is closed. */
     val countdownSheet: CountdownSheetUi? = null,
@@ -738,6 +741,7 @@ enum class FocusTarget {
     STEADY_TOOL,
     CLEAN_UP_TOOL,
     AUTO_CUT_TOOL,
+    SHORT_CLIPS_TOOL,
     WORDS_TOOL,
     AUTO_CAPTIONS_TOOL,
     TRANSLATE_TOOL,
@@ -922,6 +926,12 @@ enum class Explanation {
     /** An Auto cut needs at least two clips (L-52). */
     AUTO_CUT_TOO_FEW,
 
+    /** Short clips (L-65): the video is too short or has no sound to go by; and no room, or a draft that couldn't be saved. */
+    SHORT_CLIPS_TOO_SHORT,
+    SHORT_CLIPS_SILENT,
+    SHORT_CLIPS_NO_SPACE,
+    SHORT_CLIPS_FAILED,
+
     /** A countdown takes 3 to 5 clips (L-40). */
     COUNTDOWN_TOO_FEW,
     COUNTDOWN_TOO_MANY,
@@ -1056,6 +1066,9 @@ sealed interface ToastMessage {
 
     /** Spoken only: [count] clips have their numbers (L-40). */
     data class CountdownAdded(val count: Int) : ToastMessage
+
+    /** [count] parts of this video are drafts of their own now (L-65). */
+    data class ShortClipsMade(val count: Int) : ToastMessage
 
     /** The look of one clip is on [count] others (L-50): shown, since the others aren't on the stage. */
     data class LookCopied(val count: Int) : ToastMessage
@@ -1630,6 +1643,14 @@ sealed interface VideoEditorIntent {
     data object AutoCutTool : VideoEditorIntent
     data object CloseAutoCut : VideoEditorIntent
     data class ChooseAutoCut(val how: AutoCut) : VideoEditorIntent
+
+    /** The Short clips tool (L-65), its panel's Done, Back or Stop, how long the parts should be, a tap on part [index]'s picture and on its tick, and the button that makes the drafts. */
+    data object ShortClipsTool : VideoEditorIntent
+    data object CloseShortClips : VideoEditorIntent
+    data class SetShortClipLength(val length: PartLength) : VideoEditorIntent
+    data class PlayShortClip(val index: Int) : VideoEditorIntent
+    data class TickShortClip(val index: Int) : VideoEditorIntent
+    data object MakeShortClips : VideoEditorIntent
 
     /** The Countdown tool (L-40). */
     data object CountdownTool : VideoEditorIntent

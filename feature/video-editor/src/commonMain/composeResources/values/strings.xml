@@ -921,4 +921,25 @@
     <string name="translate_done">Translated. Tap a line to change its words.</string>
     <string name="translate_done_google">Translated by Google. Tap a line to change its words.</string>
     <string name="explain_translate_no_captions">There are no words on this video yet. Add some, then translate them.</string>
+    <string name="tool_short_clips">Short clips</string>
+    <string name="tool_short_clips_click">find the best parts and make short videos</string>
+    <string name="short_clips_length">Length of each clip</string>
+    <string name="short_clips_hint">Each one becomes its own draft, with the captions, sounds and format it has here.</string>
+    <string name="short_clips_none">No lively part of this length. Try another length.</string>
+    <string name="short_clips_making">Making draft %1$d of %2$d…</string>
+    <string name="a11y_short_clip_play">Play clip %1$d, from %2$s, %3$s long</string>
+    <string name="a11y_short_clip_stop">Pause clip %1$d, from %2$s, %3$s long</string>
+    <string name="a11y_short_clip_tick">Make a draft of clip %1$d</string>
+    <string name="explain_short_clips_too_short">Short clips needs a video of 30 seconds or more.</string>
+    <string name="explain_short_clips_silent">This video has no sound to find the best parts by.</string>
+    <string name="explain_short_clips_no_space">Not enough space for all the drafts. Free up space and try again.</string>
+    <string name="explain_short_clips_failed">Couldn't make all the drafts. Try again.</string>
+    <plurals name="short_clips_make">
+        <item quantity="one">Make %1$d draft</item>
+        <item quantity="other">Make %1$d drafts</item>
+    </plurals>
+    <plurals name="short_clips_made">
+        <item quantity="one">%1$d short clip is in your drafts</item>
+        <item quantity="other">%1$d short clips are in your drafts</item>
+    </plurals>
 </resources>

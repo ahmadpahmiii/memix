@@ -158,6 +158,7 @@ import app.memix.feature.videoeditor.masks.MaskStage
 import app.memix.feature.videoeditor.chat.ChatSheet
 import app.memix.feature.videoeditor.copylook.CopyLookSheet
 import app.memix.feature.videoeditor.autocut.AutoCutPanel
+import app.memix.feature.videoeditor.shortclips.ShortClipsPanel
 import app.memix.feature.videoeditor.countdown.CountdownSheet
 import app.memix.feature.videoeditor.words.AutoCaptionsSheet
 import app.memix.feature.videoeditor.words.TranslateSheet
@@ -348,6 +349,11 @@ import memix.feature.video_editor.generated.resources.captions_added_cut
 import memix.feature.video_editor.generated.resources.explain_captions_no_sound
 import memix.feature.video_editor.generated.resources.tool_auto_cut
 import memix.feature.video_editor.generated.resources.explain_auto_cut_too_few
+import memix.feature.video_editor.generated.resources.explain_short_clips_failed
+import memix.feature.video_editor.generated.resources.explain_short_clips_no_space
+import memix.feature.video_editor.generated.resources.explain_short_clips_silent
+import memix.feature.video_editor.generated.resources.explain_short_clips_too_short
+import memix.feature.video_editor.generated.resources.short_clips_made
 import memix.feature.video_editor.generated.resources.reframed
 import memix.feature.video_editor.generated.resources.explain_reframe_same
 import memix.feature.video_editor.generated.resources.tool_copy_look
@@ -583,7 +589,7 @@ fun VideoEditorScreen(
     val lookTiles = rememberLookTiles(imageTools)
     val effectTiles = rememberEffectTiles(imageTools)
     val transitionTiles = rememberTransitionTiles(imageTools)
-    val panelOpen = state.autoCut != null || state.volumePanel != null || state.audioEffects != null || state.cleanUp != null || state.steadyPanel != null || state.voiceover != null || state.textPanel != null || state.canvasPanel != null || state.overlayPanel != null || state.clipPosition != null || state.greenScreen != null || state.cutOutPanel != null || state.maskPanel != null || state.lookPanel != null || state.effectPanel != null || state.spotPanel != null || state.transitionPanel != null || state.speedPanel != null || state.animatePanel != null || state.keyframeBar?.easingOpen == true
+    val panelOpen = state.autoCut != null || state.shortClips != null || state.volumePanel != null || state.audioEffects != null || state.cleanUp != null || state.steadyPanel != null || state.voiceover != null || state.textPanel != null || state.canvasPanel != null || state.overlayPanel != null || state.clipPosition != null || state.greenScreen != null || state.cutOutPanel != null || state.maskPanel != null || state.lookPanel != null || state.effectPanel != null || state.spotPanel != null || state.transitionPanel != null || state.speedPanel != null || state.animatePanel != null || state.keyframeBar?.easingOpen == true
     val sheetOpen = state.sounds.isOpen || state.stickerSheet != null || state.effectsSheet != null || state.momentsSheet != null || state.chatSheet != null || state.countdownSheet != null || state.copyLookSheet != null || state.autoCaptions != null || state.translate != null || state.wordsSheet != null || state.looksSheet != null || state.unsavedSheetOpen || state.exportSheet != null || importSheetShown(state.mediaImport)
     ReturnFocus(state.returnFocus, focusTargets)
     // Typing (spec P1-10 → Typing): the field's words live here, so only the field and the stand-in redraw per key.
@@ -670,6 +676,7 @@ fun VideoEditorScreen(
                     OverlayPanels(state.overlayPanel, state.timeline, imageSource, { timeUs -> selectedOverlayTransform(state, timeUs) }, panelPlayhead, onIntent, Modifier.fillMaxSize())
                     ClipPositionPanel(state.clipPosition, { timeUs -> selectedClipTransform(state, timeUs) }, panelPlayhead, onIntent, Modifier.fillMaxSize())
                     AutoCutPanel(state.autoCut, onIntent, Modifier.fillMaxSize())
+                    ShortClipsPanel(state.shortClips, onIntent, Modifier.fillMaxSize())
                     CanvasPanel(state.canvasPanel, state.canvas, backgroundThumbnails, onIntent, Modifier.fillMaxSize())
                 },
                 entryBar = entry?.let { { TextEntryBar(it, entryField, onChanged = { text -> onIntent(VideoEditorIntent.TextEntryChanged(text)) }, onDone = { onIntent(VideoEditorIntent.TextEntryDone) }, onNext = { onIntent(VideoEditorIntent.TextEntryNext) }) } },
@@ -1463,7 +1470,7 @@ private fun ToastTimer(toast: EditorToast, onTimedOut: (id: Long) -> Unit) {
             -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.RatioStepped, ToastMessage.ExportStopped, ToastMessage.BackgroundImageSet, ToastMessage.BackgroundImageRemoved -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.TransitionSettled -> TRANSITION_TOAST_MILLIS
-            is ToastMessage.CaptionsWritten, is ToastMessage.CaptionsTranslated, ToastMessage.LookNotRead, is ToastMessage.ExportFrameRateLowered, is ToastMessage.ExportResolutionLowered, is ToastMessage.ExportCantDo,
+            is ToastMessage.ShortClipsMade, is ToastMessage.CaptionsWritten, is ToastMessage.CaptionsTranslated, ToastMessage.LookNotRead, is ToastMessage.ExportFrameRateLowered, is ToastMessage.ExportResolutionLowered, is ToastMessage.ExportCantDo,
             is ToastMessage.ExportShapeCantDo,
             -> EXPLANATION_TOAST_MILLIS
             // An unexpected move, so it stays as long as an explanation.
@@ -1528,6 +1535,7 @@ private fun toastText(message: ToastMessage): String = when (message) {
     ToastMessage.EffectAdded -> stringResource(Res.string.a11y_effect_added)
     is ToastMessage.MomentAdded -> stringResource(Res.string.a11y_sound_added, momentNameOf(message.momentId)?.let { stringResource(it) }.orEmpty(), spokenTime(message.atUs))
     is ToastMessage.ChatAdded -> stringResource(Res.string.a11y_chat_added, message.count, spokenTime(message.atUs))
+    is ToastMessage.ShortClipsMade -> pluralStringResource(Res.plurals.short_clips_made, message.count, message.count)
     is ToastMessage.LookCopied -> pluralStringResource(Res.plurals.look_copied, message.count, message.count)
     is ToastMessage.CountdownAdded -> stringResource(Res.string.a11y_countdown_added, message.count)
     is ToastMessage.CaptionsWritten -> if (message.isCut) stringResource(Res.string.captions_added_cut, message.count) else pluralStringResource(Res.plurals.captions_added, message.count, message.count)
@@ -1789,6 +1797,10 @@ private fun explanationResource(explanation: Explanation): StringResource =
         Explanation.CAPTIONS_NO_SOUND -> Res.string.explain_captions_no_sound
         Explanation.TRANSLATE_NO_CAPTIONS -> Res.string.explain_translate_no_captions
         Explanation.AUTO_CUT_TOO_FEW -> Res.string.explain_auto_cut_too_few
+        Explanation.SHORT_CLIPS_TOO_SHORT -> Res.string.explain_short_clips_too_short
+        Explanation.SHORT_CLIPS_SILENT -> Res.string.explain_short_clips_silent
+        Explanation.SHORT_CLIPS_NO_SPACE -> Res.string.explain_short_clips_no_space
+        Explanation.SHORT_CLIPS_FAILED -> Res.string.explain_short_clips_failed
         Explanation.COUNTDOWN_TOO_FEW -> Res.string.explain_countdown_too_few
         Explanation.COUNTDOWN_TOO_MANY -> Res.string.explain_countdown_too_many
         Explanation.SPOT_STILL -> Res.string.explain_spot_still

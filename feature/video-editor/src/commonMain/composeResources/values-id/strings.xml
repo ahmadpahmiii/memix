@@ -915,4 +915,25 @@
     <string name="translate_done">Sudah diterjemahkan. Ketuk satu baris untuk mengubah katanya.</string>
     <string name="translate_done_google">Diterjemahkan oleh Google. Ketuk satu baris untuk mengubah katanya.</string>
     <string name="explain_translate_no_captions">Belum ada teks di video ini. Tambahkan dulu, lalu terjemahkan.</string>
+    <string name="tool_short_clips">Klip pendek</string>
+    <string name="tool_short_clips_click">cari bagian terbaik dan buat video pendek</string>
+    <string name="short_clips_length">Panjang tiap klip</string>
+    <string name="short_clips_hint">Tiap klip jadi draf sendiri, dengan teks, suara, dan format yang ada di sini.</string>
+    <string name="short_clips_none">Tidak ada bagian seru sepanjang ini. Coba panjang lain.</string>
+    <string name="short_clips_making">Membuat draf %1$d dari %2$d…</string>
+    <string name="a11y_short_clip_play">Putar klip %1$d, mulai %2$s, panjang %3$s</string>
+    <string name="a11y_short_clip_stop">Jeda klip %1$d, mulai %2$s, panjang %3$s</string>
+    <string name="a11y_short_clip_tick">Buat draf dari klip %1$d</string>
+    <string name="explain_short_clips_too_short">Klip pendek butuh video 30 detik atau lebih.</string>
+    <string name="explain_short_clips_silent">Video ini tidak punya suara untuk mencari bagian terbaiknya.</string>
+    <string name="explain_short_clips_no_space">Ruang tidak cukup untuk semua draf. Kosongkan ruang lalu coba lagi.</string>
+    <string name="explain_short_clips_failed">Tidak semua draf bisa dibuat. Coba lagi.</string>
+    <plurals name="short_clips_make">
+        <item quantity="one">Buat %1$d draf</item>
+        <item quantity="other">Buat %1$d draf</item>
+    </plurals>
+    <plurals name="short_clips_made">
+        <item quantity="one">%1$d klip pendek ada di drafmu</item>
+        <item quantity="other">%1$d klip pendek ada di drafmu</item>
+    </plurals>
 </resources>

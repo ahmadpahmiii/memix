@@ -75,6 +75,13 @@ interface VideoEngine {
     suspend fun waveform(source: MediaRef): Outcome<AudioPeaks>
 
     /**
+     * Writes the part of the video [source] from about [fromUs] to about [untilUs] to the app file [destination], picture and sound as they are in the file, nothing encoded again (L-65): quick,
+     * and as sharp as the original. It has to begin at a key frame, so the answer says which part of [source] the new file holds. Fails when the file can't be cut this way; then copy all of it.
+     * Main-safe; a failed or cancelled cut leaves no file.
+     */
+    suspend fun cutPart(source: MediaRef, fromUs: Long, untilUs: Long, destination: String): Outcome<LongRange>
+
+    /**
      * Opens a [ResultPlayer] for a finished export at [location] (P1-12's Exported screen). Returns at once; the first
      * frame shows when the file is ready. Main thread only. The caller closes it.
      */

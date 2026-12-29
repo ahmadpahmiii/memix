@@ -145,6 +145,7 @@ class VideoEditorViewModel(
     readShake: ReadShakeUseCase,
     writeCaptions: WriteCaptionsUseCase,
     translateCaptions: TranslateCaptionsUseCase,
+    shortClipTools: EditorShortClips,
 ) : MemixViewModel<VideoEditorUiState, VideoEditorIntent>(VideoEditorUiState(canMakeDebugEdit = debugEdit != null)) {
 
     private var editSession: ProjectEditSession? = null
@@ -214,6 +215,7 @@ class VideoEditorViewModel(
     }
     private val copyLook = CopyLookControl(host)
     private val autoCut = AutoCutControl(host, sounds.findBeats, decodeDispatcher, soundTools) { requestPick(MediaPickRequest.AutoCut) }
+    private val shortClips = ShortClipsControl(host, shortClipTools, startThumbnails, decodeDispatcher)
     private val clipFrame = ClipFrameControl(host, readClipFrame, decodeDispatcher)
     private val captionBlocks = CaptionBlockMeasure { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
     private val canvasPanel = CanvasPanelControl(host, captionBlocks)
@@ -473,6 +475,12 @@ class VideoEditorViewModel(
             VideoEditorIntent.AutoCutTool -> autoCut.start()
             VideoEditorIntent.CloseAutoCut -> autoCut.close()
             is VideoEditorIntent.ChooseAutoCut -> autoCut.choose(intent.how)
+            VideoEditorIntent.ShortClipsTool -> shortClips.open()
+            VideoEditorIntent.CloseShortClips -> shortClips.close()
+            is VideoEditorIntent.SetShortClipLength -> shortClips.setLength(intent.length)
+            is VideoEditorIntent.PlayShortClip -> shortClips.play(intent.index)
+            is VideoEditorIntent.TickShortClip -> shortClips.tick(intent.index)
+            VideoEditorIntent.MakeShortClips -> shortClips.make()
             VideoEditorIntent.CountdownTool -> countdown.start()
             VideoEditorIntent.CloseCountdownSheet -> countdown.close()
             is VideoEditorIntent.MakeCountdown -> countdown.make(intent.title, intent.names)
@@ -731,6 +739,7 @@ class VideoEditorViewModel(
                 effectPanel = effects.syncedWith(it.effectPanel, project),
                 // Follows its own cut only: any other edit, or an undo, closes it.
                 autoCut = autoCut.syncedWith(it.autoCut, project),
+                shortClips = shortClips.syncedWith(it.shortClips, project),
                 // Auto reframe shows the clip in a way of its own, so an undo closes it.
                 spotPanel = it.spotPanel?.takeIf { panel -> timeline.item(panel.itemId) != null && !panel.reframes },
                 effectsSheet = effects.sheetSyncedWith(it.effectsSheet, project),
@@ -911,6 +920,7 @@ class VideoEditorViewModel(
             state.value.chatSheet != null -> chat.close()
             state.value.countdownSheet != null -> countdown.close()
             state.value.autoCut != null -> autoCut.close()
+            state.value.shortClips != null -> shortClips.close()
             state.value.autoCaptions != null -> autoCaptions.close()
             state.value.translate != null -> translation.close()
             state.value.copyLookSheet != null -> copyLook.close()
@@ -1539,8 +1549,8 @@ internal fun VideoEditorUiState.withSelection(itemId: String?, project: Project?
     val tools = clipToolsFor(track.kind, mediaKind, frozen = timeline.item(itemId)?.frozen == true)
     // An open tool group belongs to its item, too, and to what the item is: undo can turn a video clip back into a photo.
     val group = toolGroup?.takeIf { itemId == selectedItemId && tools == clipTools }
-    // Auto cut is about every clip: picking one closes its panel, so that clip's tools can be reached.
-    return copy(autoCut = null, selectedItemId = itemId, clipTools = tools, toolGroup = group, trimRanges = ranges, textPanel = panel, overlayPanel = overlay, clipPosition = clipPositionOpen, greenScreen = green, cutOutPanel = cutOutOpen, maskPanel = maskOpen, lookPanel = lookOpen, effectPanel = effectOpen, spotPanel = spotOpen, transitionPanel = transitionOpen, speedPanel = speedOpen, animatePanel = animateOpen, looksSheet = looksOpen, keyframeBar = keyframes)
+    // Auto cut and Short clips are about every clip: picking one closes their panel, so that clip's tools can be reached.
+    return copy(autoCut = null, shortClips = null, selectedItemId = itemId, clipTools = tools, toolGroup = group, trimRanges = ranges, textPanel = panel, overlayPanel = overlay, clipPosition = clipPositionOpen, greenScreen = green, cutOutPanel = cutOutOpen, maskPanel = maskOpen, lookPanel = lookOpen, effectPanel = effectOpen, spotPanel = spotOpen, transitionPanel = transitionOpen, speedPanel = speedOpen, animatePanel = animateOpen, looksSheet = looksOpen, keyframeBar = keyframes)
 }
 
 /** The selected item when it is a main clip (the one the stage can move), else null. */

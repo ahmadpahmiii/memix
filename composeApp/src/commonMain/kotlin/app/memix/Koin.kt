@@ -38,6 +38,8 @@ import app.memix.core.domain.catalog.ObserveSoundFeedUseCase
 import app.memix.core.domain.catalog.RefreshSoundCategoriesUseCase
 import app.memix.core.domain.chat.StartChatStoryUseCase
 import app.memix.core.domain.moment.PrepareMomentUseCase
+import app.memix.core.domain.shorts.ListenForPartsUseCase
+import app.memix.core.domain.shorts.SaveShortClipsUseCase
 import app.memix.core.domain.sound.ReportTemplateUseCase
 import app.memix.core.domain.template.LoadTemplateFeedPageUseCase
 import app.memix.core.domain.template.ObserveTemplateCategoriesUseCase
@@ -148,6 +150,7 @@ import app.memix.core.domain.voiceover.VoiceRouteUseCase
 import app.memix.core.domain.voiceover.VoiceoverTuning
 import app.memix.feature.templates.BrowseViewModel
 import app.memix.feature.templates.ShareTemplateViewModel
+import app.memix.feature.videoeditor.EditorShortClips
 import app.memix.feature.videoeditor.EditorVoiceover
 import app.memix.core.domain.video.ExportSheetFactsUseCase
 import app.memix.core.domain.photo.ExportPhotoUseCase
@@ -383,6 +386,9 @@ private val appModule = module {
     factoryOf(::PlaceVoiceTakeUseCase)
     single { VoiceoverTuning(logOffsets = getProperty(HAND_CHECKS_PROPERTY, false)) }
     factoryOf(::EditorVoiceover)
+    factoryOf(::ListenForPartsUseCase)
+    factoryOf(::SaveShortClipsUseCase)
+    factoryOf(::EditorShortClips)
     // A landed library sound gets its own file in the project's folder (P3-05); the previews' parts come as one bundle.
     factoryOf(::PlaceSoundInProjectUseCase)
     factoryOf(::SoundPreviewTools)
@@ -536,6 +542,7 @@ private val appModule = module {
             readShake = get(),
             writeCaptions = get(),
             translateCaptions = get(),
+            shortClipTools = get(),
         )
     }
 }
