@@ -16,6 +16,11 @@ import memix.feature.drafts.generated.resources.drafts_delete_failed
 import memix.feature.drafts.generated.resources.drafts_deleted
 import memix.feature.drafts.generated.resources.drafts_duplicate_failed
 import memix.feature.drafts.generated.resources.drafts_duplicated
+import memix.feature.drafts.generated.resources.drafts_file_needs_update
+import memix.feature.drafts.generated.resources.drafts_file_no_picker
+import memix.feature.drafts.generated.resources.drafts_file_not_a_draft
+import memix.feature.drafts.generated.resources.drafts_file_not_opened
+import memix.feature.drafts.generated.resources.drafts_file_not_sent
 import memix.feature.drafts.generated.resources.drafts_rename_failed
 import memix.feature.drafts.generated.resources.drafts_undo
 import org.jetbrains.compose.resources.stringResource
@@ -23,7 +28,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The Drafts tab's toast: "Draft deleted." with Undo for as long as the delete can be undone, "Draft duplicated.",
  * "This draft can't be opened" (also after an editor couldn't open one, wherever the user is), and "Couldn't rename,
- * duplicate or delete this draft. Try again." after a failed write. The app places it above
+ * duplicate or delete this draft. Try again." after a failed write, and what came of a draft file (L-70). The app places it above
  * the bottom navigation, centered, `space-4` from the edges.
  */
 @Composable
@@ -41,6 +46,17 @@ fun DraftsToastHost(state: DraftsUiState, onIntent: (DraftsIntent) -> Unit, modi
             is DraftsToast.RenameFailed -> Toast(stringResource(Res.string.drafts_rename_failed))
             is DraftsToast.DuplicateFailed -> Toast(stringResource(Res.string.drafts_duplicate_failed))
             is DraftsToast.DeleteFailed -> Toast(stringResource(Res.string.drafts_delete_failed))
+            is DraftsToast.DraftFile -> Toast(
+                stringResource(
+                    when (shown.notice) {
+                        DraftFileNotice.NOT_SENT -> Res.string.drafts_file_not_sent
+                        DraftFileNotice.NOT_A_DRAFT -> Res.string.drafts_file_not_a_draft
+                        DraftFileNotice.NEEDS_NEWER_APP -> Res.string.drafts_file_needs_update
+                        DraftFileNotice.NOT_OPENED -> Res.string.drafts_file_not_opened
+                        DraftFileNotice.NO_PICKER -> Res.string.drafts_file_no_picker
+                    },
+                ),
+            )
         }
     }
 }
@@ -61,6 +77,7 @@ private fun ToastTimer(toast: DraftsToast, onIntent: (DraftsIntent) -> Unit) {
             is DraftsToast.RenameFailed,
             is DraftsToast.DuplicateFailed,
             is DraftsToast.DeleteFailed,
+            is DraftsToast.DraftFile,
             -> EXPLANATION_MILLIS
         }
         delay(accessibilityManager?.calculateRecommendedTimeoutMillis(baseMillis, containsText = true) ?: baseMillis)

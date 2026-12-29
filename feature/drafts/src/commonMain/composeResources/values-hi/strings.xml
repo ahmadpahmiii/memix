@@ -53,4 +53,13 @@
     <string name="drafts_storage_title">पर्याप्त जगह नहीं है</string>
     <string name="drafts_storage_body">इस ड्राफ़्ट की कॉपी के लिए %1$s चाहिए, और आपके फ़ोन में %2$s खाली है। जगह खाली करें, फिर जारी रखने के लिए वापस आएं।</string>
     <string name="drafts_free_up_space">जगह खाली करें</string>
+    <string name="drafts_open_file">फ़ाइल खोलें</string>
+    <string name="drafts_send">फ़ाइल के रूप में भेजें</string>
+    <string name="drafts_sending_title">फ़ाइल बनाई जा रही है</string>
+    <string name="drafts_opening_title">ड्राफ़्ट खोला जा रहा है</string>
+    <string name="drafts_file_not_sent">फ़ाइल नहीं बन सकी। फिर कोशिश करें।</string>
+    <string name="drafts_file_not_a_draft">यह Memix का ड्राफ़्ट नहीं है, या फ़ाइल का कोई हिस्सा गायब है।</string>
+    <string name="drafts_file_needs_update">यह ड्राफ़्ट नए Memix में बना है। Memix अपडेट करें, फिर फ़ाइल दोबारा खोलें।</string>
+    <string name="drafts_file_not_opened">ड्राफ़्ट नहीं खुल सका। फिर कोशिश करें।</string>
+    <string name="drafts_file_no_picker">इस फ़ोन पर फ़ाइल चुनने वाला कोई ऐप नहीं है।</string>
 </resources>

@@ -61,6 +61,10 @@ internal class SqlDelightProjectRepository(
         if (savedJson == null) Outcome.Failure(AppError.NotFound) else decode(id, savedJson)
     }
 
+    override fun stored(project: Project): String = codec.encode(project)
+
+    override suspend fun read(stored: String): Outcome<Project> = runOnIo("read") { decode("from a file", stored) }
+
     override suspend fun delete(id: String): Outcome<Unit> = runOnIo("delete") {
         queries.deleteById(id)
         Outcome.Success(Unit)

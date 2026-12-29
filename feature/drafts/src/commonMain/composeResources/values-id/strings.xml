@@ -50,4 +50,13 @@
     <string name="drafts_storage_title">Ruang tidak cukup</string>
     <string name="drafts_storage_body">Menyalin draf ini butuh %1$s, dan ponsel kamu punya %2$s kosong. Kosongkan ruang, lalu kembali untuk melanjutkan.</string>
     <string name="drafts_free_up_space">Kosongkan ruang</string>
+    <string name="drafts_open_file">Buka file</string>
+    <string name="drafts_send">Kirim sebagai file</string>
+    <string name="drafts_sending_title">Membuat file</string>
+    <string name="drafts_opening_title">Membuka draf</string>
+    <string name="drafts_file_not_sent">File tidak bisa dibuat. Coba lagi.</string>
+    <string name="drafts_file_not_a_draft">Ini bukan draf Memix, atau sebagian file hilang.</string>
+    <string name="drafts_file_needs_update">Draf ini dibuat dengan Memix yang lebih baru. Perbarui Memix, lalu buka file lagi.</string>
+    <string name="drafts_file_not_opened">Draf tidak bisa dibuka. Coba lagi.</string>
+    <string name="drafts_file_no_picker">Tidak ada aplikasi untuk memilih file di ponsel ini.</string>
 </resources>

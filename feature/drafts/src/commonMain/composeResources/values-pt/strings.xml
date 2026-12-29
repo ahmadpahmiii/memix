@@ -53,4 +53,13 @@
     <string name="drafts_storage_title">Espaço insuficiente</string>
     <string name="drafts_storage_body">Copiar este rascunho precisa de %1$s, e seu celular tem %2$s livres. Libere espaço e volte para continuar.</string>
     <string name="drafts_free_up_space">Liberar espaço</string>
+    <string name="drafts_open_file">Abrir arquivo</string>
+    <string name="drafts_send">Enviar como arquivo</string>
+    <string name="drafts_sending_title">Criando o arquivo</string>
+    <string name="drafts_opening_title">Abrindo o rascunho</string>
+    <string name="drafts_file_not_sent">Não foi possível criar o arquivo. Tente de novo.</string>
+    <string name="drafts_file_not_a_draft">Isto não é um rascunho do Memix, ou falta uma parte do arquivo.</string>
+    <string name="drafts_file_needs_update">Este rascunho foi feito com um Memix mais novo. Atualize o Memix e abra o arquivo de novo.</string>
+    <string name="drafts_file_not_opened">Não foi possível abrir o rascunho. Tente de novo.</string>
+    <string name="drafts_file_no_picker">Nenhum app deste celular pode escolher arquivos.</string>
 </resources>

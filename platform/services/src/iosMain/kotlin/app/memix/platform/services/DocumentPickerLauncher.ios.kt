@@ -27,5 +27,5 @@ private val DocumentKind.types: List<UTType>
     get() = when (this) {
         DocumentKind.AUDIO -> listOf(UTTypeAudio)
         DocumentKind.STICKER -> listOf(UTTypeGIF, UTTypeWebP, UTTypePNG)
-        DocumentKind.LOOK -> listOf(UTTypeData)
+        DocumentKind.LOOK, DocumentKind.DRAFT -> listOf(UTTypeData)
     }

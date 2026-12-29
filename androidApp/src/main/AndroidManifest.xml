@@ -35,7 +35,7 @@
             <meta-data android:name="photopicker_activity:0:required" android:value="" />
         </service>
         <!-- The clipboard copy of an exported picture (P2-08): a file in cache/photo-copies/ that a chat app reads through
-             Android's grant on the copied URI. Not exported; the next start deletes the copies. -->
+             Android's grant on the copied URI. Not exported; the next start deletes the copies. The same for a draft file the user sends (L-70). -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.photocopies"

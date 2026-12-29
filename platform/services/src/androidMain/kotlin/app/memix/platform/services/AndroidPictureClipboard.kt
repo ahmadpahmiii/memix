@@ -33,7 +33,7 @@ internal class AndroidPictureClipboard(private val context: Context) : PictureCl
         }
     }
 
-    private companion object {
+    internal companion object {
         const val AUTHORITY_SUFFIX = ".photocopies"
         const val CLIP_LABEL = "Memix picture"
     }

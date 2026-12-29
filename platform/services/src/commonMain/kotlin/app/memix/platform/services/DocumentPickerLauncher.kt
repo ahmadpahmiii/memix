@@ -13,6 +13,9 @@ enum class DocumentKind {
 
     /** A `.cube` look (L-21): it has no type of its own on either platform, so every file is offered and the import checks it. */
     LOOK,
+
+    /** A draft file (L-70): Memix's own kind, which neither platform knows, so every file is offered here too. */
+    DRAFT,
 }
 
 /** Opens the system document picker for one file. */

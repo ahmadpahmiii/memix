@@ -53,10 +53,10 @@ internal fun Project.mediaCopyPaths(): Set<String> {
 /**
  * The same project with every media copy path passed through [rewrite]: clips, sounds and stickers on the video
  * timeline, image and sticker layers in a photo scene, the photos in a Panels format's cells and the canvas's background picture. Media without a copy is left
- * as it is.
+ * as it is, or gets [withoutCopy] when that is set.
  */
-internal fun Project.withMediaCopyPaths(rewrite: (String) -> String): Project {
-    fun MediaRef.rewritten(): MediaRef = cachedCopyPath?.let { copy(cachedCopyPath = rewrite(it)) } ?: this
+internal fun Project.withMediaCopyPaths(withoutCopy: String? = null, rewrite: (String) -> String): Project {
+    fun MediaRef.rewritten(): MediaRef = (cachedCopyPath ?: withoutCopy)?.let { copy(cachedCopyPath = rewrite(it)) } ?: this
     val rewrittenVideo = video?.let { timeline ->
         timeline.copy(
             tracks = timeline.tracks.map { track ->

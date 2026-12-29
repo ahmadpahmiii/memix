@@ -43,5 +43,5 @@ private val DocumentKind.mimeTypes: Array<String>
     get() = when (this) {
         DocumentKind.AUDIO -> arrayOf("audio/*")
         DocumentKind.STICKER -> arrayOf("image/gif", "image/webp", "image/png")
-        DocumentKind.LOOK -> arrayOf("*/*")
+        DocumentKind.LOOK, DocumentKind.DRAFT -> arrayOf("*/*")
     }

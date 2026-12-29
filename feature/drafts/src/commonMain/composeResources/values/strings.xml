@@ -60,4 +60,14 @@
     <string name="drafts_storage_title">Not enough space</string>
     <string name="drafts_storage_body">Copying this draft needs %1$s, and your phone has %2$s free. Free up space, then come back to carry on.</string>
     <string name="drafts_free_up_space">Free up space</string>
+    <!-- L-70: a draft as one file (spec docs/ux/specs/L-70-draft-file.md). -->
+    <string name="drafts_open_file">Open file</string>
+    <string name="drafts_send">Send as a file</string>
+    <string name="drafts_sending_title">Making the file</string>
+    <string name="drafts_opening_title">Opening the draft</string>
+    <string name="drafts_file_not_sent">The file couldn't be made. Try again.</string>
+    <string name="drafts_file_not_a_draft">This isn't a Memix draft, or a part of the file is missing.</string>
+    <string name="drafts_file_needs_update">This draft was made with a newer Memix. Update Memix, then open the file again.</string>
+    <string name="drafts_file_not_opened">The draft couldn't be opened. Try again.</string>
+    <string name="drafts_file_no_picker">No app on this phone can pick files.</string>
 </resources>

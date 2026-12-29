@@ -67,6 +67,8 @@ import app.memix.core.domain.catalog.SearchSoundsUseCase
 import app.memix.core.domain.drafts.DeleteDraftUseCase
 import app.memix.core.domain.drafts.DescribeEditTimeUseCase
 import app.memix.core.domain.drafts.DuplicateDraftUseCase
+import app.memix.core.domain.drafts.OpenDraftFileUseCase
+import app.memix.core.domain.drafts.SendDraftUseCase
 import app.memix.core.domain.drafts.ReadDraftThumbnailUseCase
 import app.memix.core.domain.drafts.RenameDraftUseCase
 import app.memix.core.domain.drafts.UpdateDraftThumbnailUseCase
@@ -325,6 +327,8 @@ private val appModule = module {
     single { DeleteDraftUseCase(get(), get(), get(), get(appScope)) }
     factoryOf(::RenameDraftUseCase)
     factoryOf(::DuplicateDraftUseCase)
+    factoryOf(::SendDraftUseCase)
+    factoryOf(::OpenDraftFileUseCase)
     factoryOf(::DescribeEditTimeUseCase)
     factoryOf(::ReadDraftThumbnailUseCase)
     factoryOf(::LoadStarterSoundsUseCase)
@@ -492,7 +496,7 @@ private val appModule = module {
     viewModelOf(::StickerPackViewModel)
     viewModelOf(::MediaImportViewModel)
     viewModelOf(::PhotoMemeImportViewModel)
-    viewModel { DraftsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), decodeDispatcher = Dispatchers.Default) }
+    viewModel { DraftsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), decodeDispatcher = Dispatchers.Default) }
     viewModel { params ->
         PhotoEditorViewModel(
             projectId = params.get(),

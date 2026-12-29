@@ -540,6 +540,7 @@ private fun MainShell(
     val scope = rememberCoroutineScope()
     val freeUpSpace = rememberFreeUpSpaceLauncher()
     // My sounds' two pickers (P3-07): the document picker for an audio file, the photo picker for one video.
+    val draftFilePicker = rememberDocumentPickerLauncher(DocumentKind.DRAFT) { drafts.onIntent(DraftsIntent.DraftFilePicked(it)) }
     val mySoundPickers = rememberMySoundPickers { source, origin -> sounds.onIntent(SoundsIntent.MySoundPicked(source, origin)) }
     // The picture of a sound the user shares (L-22).
     val sharePhotoPicker = rememberMediaPickerLauncher(maxItems = 1, PickerMedia.IMAGES_ONLY) { picked -> sounds.onIntent(SoundsIntent.SharePhotoPicked(picked.firstOrNull())) }
@@ -592,6 +593,7 @@ private fun MainShell(
                     tabsController,
                     drafts = draftsState,
                     onDraftsIntent = drafts::onIntent,
+                    onOpenDraftFile = { if (!draftFilePicker.launch()) drafts.onIntent(DraftsIntent.FilePickerUnavailable) },
                     sounds = soundsState,
                     soundsClock = sounds.clock,
                     onSoundsIntent = sounds::onIntent,
@@ -726,6 +728,7 @@ private fun TabsNavHost(
     navController: NavHostController,
     drafts: State<DraftsUiState>,
     onDraftsIntent: (DraftsIntent) -> Unit,
+    onOpenDraftFile: () -> Unit,
     sounds: State<SoundsUiState>,
     soundsClock: PlaybackClock,
     onSoundsIntent: (SoundsIntent) -> Unit,
@@ -788,7 +791,7 @@ private fun TabsNavHost(
             SoundsScreen(state = sounds.value, onIntent = onSoundsIntent, clock = soundsClock, onFreeUpSpace = onFreeUpSpace, onOpenRegion = onOpenRegion, pickers = mySoundPickers)
         }
         composable<DraftsRoute> {
-            DraftsScreen(drafts.value, onDraftsIntent, onMakeMeme = onOpenCreate, onOpenDraft = onOpenDraft, onShareAsTemplate = onShareAsTemplate)
+            DraftsScreen(drafts.value, onDraftsIntent, onMakeMeme = onOpenCreate, onOpenDraft = onOpenDraft, onShareAsTemplate = onShareAsTemplate, onOpenFile = onOpenDraftFile)
         }
     }
 }

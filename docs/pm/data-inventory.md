@@ -230,6 +230,7 @@ The project, clips, photos, stickers, voiceovers, imported sounds, cut-out masks
 - **Gallery.** Videos are written to `Movies/Memix` (`GalleryVideoFile.kt:35,77`), pictures to the album `PhotoExportCatalog.ALBUM_PATH` (`PictureTarget.kt:56-59`), through MediaStore. Other apps with media access can then see them.
 - **Share row.** `ACTION_SEND` aimed at a chosen app with the exported file's content URI and a read grant (`AndroidSharer.kt:24-26,50`). Installed targets are looked up by package name (`<queries>` M:32-83: WhatsApp, WhatsApp Business, TikTok, TikTok (Indonesia), Instagram, YouTube, and the Play Store entry at M:83 from a library).
 - **Picture copy** puts a cache file behind a non-exported `FileProvider` (`app.memix.photocopies`, M:134-142; `AndroidPictureClipboard.kt:25`); the next start deletes the copies (`AndroidPhotoRenderer.kt:89`).
+- **A draft as one file (L-70).** Only when the user taps Send as a file: the draft with its whole media goes into `media/outbox/`, is offered through the same non-exported `FileProvider` with a read grant to the app the user picks in the system's share sheet, and is deleted by the next one or the next start. Memix uploads nothing. A file that is opened is read through the system's picker and copied into the app.
 - **WhatsApp sticker packs.** An **exported** content provider serves pack metadata and files to WhatsApp, guarded by `com.whatsapp.sticker.READ` (M:221-226, `StickerPackProvider.kt`).
 
 ---

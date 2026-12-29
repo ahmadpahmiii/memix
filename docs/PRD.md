@@ -112,7 +112,7 @@ The photo editor is a separate editor tuned for still images. It shares the text
 | Erase object | Paint over a thing in a photo and it is gone, the place filled with the photo around it; offline, free (L-16) |
 | Make HD | A small, blurry or often saved photo gets two or four times the size, with sharp words and outlines; it invents nothing; offline, free (L-69) |
 | Canvas | Ratios and custom size, background color or image (image: P2-12, owner 21 Oct 2026) |
-| Project | Undo / redo, auto-save, drafts |
+| Project | Undo / redo, auto-save, drafts; a draft as one file to keep anywhere or open on another phone, Android to iPhone too (L-70) |
 | Make it a video meme | Opens the photo in the Video editor as a clip with its layers, then opens the sound picker |
 
 Exports are PNG, JPG (quality slider), GIF (when a layer is animated), copy to clipboard, and WhatsApp sticker packs. Sticker packs follow WhatsApp's published sticker spec (size, file type and count limits), checked during implementation.
@@ -327,7 +327,7 @@ Store listings are localized in all five launch languages; the brand name stays 
 
 ## Release plan
 
-Android launches around **7 March 2027** and iOS around **2 May 2027**, if the full v1 scope holds. On 29 December 2026 the owner accepted a later launch to add CapCut's tools (L-43 to L-68), so both dates move; new ones are set once the phone checks have started.
+Android launches around **7 March 2027** and iOS around **2 May 2027**, if the full v1 scope holds. On 29 December 2026 the owner accepted a later launch to add CapCut's tools (L-43 to L-70), so both dates move; new ones are set once the phone checks have started.
 
 | Phase | Weeks | Dates | Scope |
 | --- | --- | --- | --- |
@@ -355,7 +355,7 @@ Each phase ends with a build in internal testing and a manual QA pass, so proble
 
 **Not in v1:** accounts and login, community profiles, comments and likes, cloud rendering, subscriptions and purchases, AI generation, desktop and web, tablet-optimized layouts, and background removal of non-people subjects in video.
 
-**In since 29 Dec 2026 (owner: every CapCut tool that can run on the phone; the launch may move):** find the beat, auto-captions, read aloud, camera with teleprompter and the rest of L-43 to L-68 in `docs/TICKETS.md`. Captions and read aloud ship only for the languages where they work, and read aloud only once its terms are clear. AI generation through a paid server is waiting for the owner's decision.
+**In since 29 Dec 2026 (owner: every CapCut tool that can run on the phone; the launch may move):** find the beat, auto-captions, read aloud, camera with teleprompter and the rest of L-43 to L-70 in `docs/TICKETS.md`. Captions and read aloud ship only for the languages where they work, and read aloud only once its terms are clear. AI generation through a paid server is waiting for the owner's decision (`docs/pm/proposals/2026-12-29-paid-ai-tools.md`).
 
 | Risk | Impact | Mitigation |
 | --- | --- | --- |

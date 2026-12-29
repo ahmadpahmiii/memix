@@ -181,6 +181,16 @@ The Drafts tab: every saved draft, last edited first, with open, rename, duplica
 - **No schema or table change:** the list query and `ProjectSummary` changed and four queries were added (`selectRowById`, `selectThumbnailPathById`, `updateThumbnailPath`, `insertWithThumbnail`); the table and the project JSON are as before, so no `.sqm` and no `schemaVersion` bump.
 - **Debug hand check** (debug and benchmark builds): `adb shell am start -n app.memix/.android.MainActivity --ez memix.draftsCheck true` saves 25 drafts (`DraftsCheck`, logcat tag `MemixDraftsCheck`) with spread-out edit times covering every wording, one unnamed, one with a 60-character name, one with a schema version above this app's and one whose media folder is missing; the others each get their own copy of the pushed `debug-media/clip-a.mp4` and a thumbnail. Steps: `docs/qa/phase-1/engineer-hand-checks.md` → P1-14.
 
+## Draft as one file (L-70)
+
+- **The file** (`.memix`): `MEMIXDRAFT1` and a line feed, the length of the head (4 bytes, big-endian), the head, then the files one after another, nothing packed (video, pictures and sound are packed already). The head is text (`DraftFileHead`): the schema version, the number of files, a line "size name" for each, then the project as `project_json` stores it, with the bare file names as media paths. `look-<id>.lut` is an imported look's table, `thumb-…` the list's picture.
+- **`FileBundles`** (`:core:domain`) packs and unpacks, streamed, `DiskFileBundles` in `:core:data` for both phones (kotlinx-io). **`AppFilePlaces`** (`:platform:services`) says where an app file is on this phone and what another app may open it by: a `content://` URI of the `FileProvider` on Android (`media/outbox/` only), the path on iPhone.
+- **`SendDraftUseCase`**: the project's own media copies (`mediaCopyPaths`), the looks its text names, the picture; into `media/outbox/`, where the next one or the start's `LeftoverMediaCleaner` deletes it; then `Sharer` with `ShareTarget.MORE`.
+- **`OpenDraftFileUseCase`**: copies the picked file into the new draft's folder, checks it, unpacks it, saves the draft under a new id. `ProjectRepository.stored` and `read` turn a project into its stored text and back, with the same migrations as a draft in the database, so a file from an older Memix opens and a newer one is refused.
+- **Nothing in a file is trusted:** its length must be the sum of its parts, names match `[A-Za-z0-9_-][A-Za-z0-9._-]{0,150}` and are different, every media path is rewritten into the draft's own folder, and media without a copy gets a path to nothing instead of being played from the address in its `MediaOrigin`. Canvas 16 to 8192 px, times up to 24 hours, 20,000 items at most. A failure or Cancel deletes the folder.
+- **New media in the model** goes along by itself when `mediaCopyPaths` and `withMediaCopyPaths` know it, as for Duplicate.
+- **Checked on a desktop with this code:** 33 checks between two pretend phones with real files, 14 of them with damaged or hostile files. **Not checked:** a phone.
+
 ## Meme sounds (P1-08)
 
 The starter pack and the editor's sound tools. Screens and copy: `docs/ux/specs/P1-06-clip-edits-and-audio.md` → Meme sounds sheet, Meme sounds, Move, Volume panel; `P1-05-timeline.md` → "Add a meme sound" row.

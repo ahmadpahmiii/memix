@@ -21,6 +21,7 @@ import app.memix.core.domain.consent.AdsConsent
 import app.memix.core.domain.consent.NoTrackingPermission
 import app.memix.core.domain.consent.TrackingPermission
 import app.memix.core.domain.Outcome
+import app.memix.core.domain.drafts.AppFilePlaces
 import app.memix.core.domain.limitProblems
 import app.memix.core.domain.drafts.LocalCalendar
 import app.memix.core.domain.media.MediaFiles
@@ -67,6 +68,7 @@ actual val platformServicesModule = module {
     single<TrackingPermission> { NoTrackingPermission }
     single<Ads> { AndroidAds(androidContext(), get(), get(), get(), Dispatchers.IO, Dispatchers.Main) }
     single<MediaFiles> { AndroidMediaFiles(androidContext(), Dispatchers.IO, get()) }
+    single<AppFilePlaces> { AndroidFilePlaces(androidContext()) }
     single<MediaInspector> { AndroidMediaInspector(androidContext(), Dispatchers.IO, get()) }
     single<SoundLibrary> { BundledSoundLibrary(get(), get(), Dispatchers.IO) }
     single<ReadyTemplates> { BundledTemplates(get(), get(), get(), get(), get(), Dispatchers.IO) }

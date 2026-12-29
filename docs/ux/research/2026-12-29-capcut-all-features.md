@@ -112,7 +112,8 @@ So three of CapCut's eight most used tools are missing, and two are thin.
 | Camera and teleprompter ? | Yes (L-64) | Yes | L | Built 29 Dec |
 | Save in 4K and 60 fps. **4K is paid** ([Vidpros](https://vidpros.com/capcut-pro-vs-free/)) | Have, free | | | |
 | AI video, AI pictures, avatars, dubbing | **Missing** | No: paid server | | Leave out |
-| Cloud drafts, teams | **Missing** | No: accounts and a server | | Leave out |
+| Cloud drafts | **Another way since 29 Dec** (L-70) | A draft as one file for Drive, a chat or another phone; no account, no sync | M | Built 29 Dec |
+| Teams | **Missing** | No: accounts and a server | | Leave out |
 
 ## Where Memix already wins
 

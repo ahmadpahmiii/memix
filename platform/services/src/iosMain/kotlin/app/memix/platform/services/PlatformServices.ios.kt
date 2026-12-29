@@ -8,6 +8,7 @@ import app.memix.core.domain.Logger
 import app.memix.core.domain.consent.Ads
 import app.memix.core.domain.consent.AdsConsent
 import app.memix.core.domain.consent.TrackingPermission
+import app.memix.core.domain.drafts.AppFilePlaces
 import app.memix.core.domain.drafts.LocalCalendar
 import app.memix.core.domain.media.MediaFiles
 import app.memix.core.domain.media.MediaInspector
@@ -45,6 +46,7 @@ actual val platformServicesModule = module {
     single<AdsConsent> { IosAdsConsent(IosNativeServices.consent) }
     single<Ads> { IosAds(IosNativeServices.ads, get(), get(), get()) }
     single<MediaFiles> { IosMediaFiles(Dispatchers.Default, get()) }
+    single<AppFilePlaces> { IosFilePlaces }
     single<MediaInspector> { IosMediaInspector(Dispatchers.Default) }
     single<SoundLibrary> { BundledSoundLibrary(get(), get(), Dispatchers.Default) }
     single<ReadyTemplates> { BundledTemplates(get(), get(), get(), get(), get(), Dispatchers.Default) }

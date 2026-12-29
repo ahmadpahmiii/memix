@@ -3,6 +3,7 @@ package app.memix.feature.drafts
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import app.memix.core.domain.drafts.EditedTime
+import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.ProjectType
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.StateFlow
@@ -15,7 +16,7 @@ data class DraftsUiState(
     val list: DraftsList = DraftsList.Loading,
     /** The rename sheet, while it's open. */
     val renaming: RenameUi? = null,
-    /** The duplicate's copying or "Not enough space" sheet, while it's up. */
+    /** The copying or "Not enough space" sheet of a duplicate or a draft file, while it's up. */
     val copySheet: CopySheetUi? = null,
     val toast: DraftsToast? = null,
     /** Focus to move to a row (after Rename, Delete, Undo or coming back from the editor); a new serial each time. */
@@ -65,11 +66,14 @@ data class RenameUi(val draftId: String, val name: String, val type: ProjectType
 @Immutable
 sealed interface CopySheetUi {
     /** Copying the draft's media (shown only once copying takes more than 300 ms); [progress] goes from 0 to 1. */
-    data class Copying(val progress: CopyProgress) : CopySheetUi
+    data class Copying(val job: CopyJob, val progress: CopyProgress) : CopySheetUi
 
     /** Sizes include the headroom. */
     data class NotEnoughSpace(val neededBytes: Long, val freeBytes: Long) : CopySheetUi
 }
+
+/** What the copying is for: a second draft, a file to send (L-70), or the draft in such a file. */
+enum class CopyJob { DUPLICATE, SEND, OPEN }
 
 /** The copy's progress, read only by the sheet's bar, so a new value doesn't recompose the list. */
 @Stable
@@ -95,6 +99,22 @@ sealed interface DraftsToast {
 
     /** "Couldn't delete this draft. Try again." (the row stays). */
     data class DeleteFailed(override val serial: Long) : DraftsToast
+
+    /** What came of a draft file (L-70). */
+    data class DraftFile(val notice: DraftFileNotice, override val serial: Long) : DraftsToast
+}
+
+enum class DraftFileNotice {
+    /** The file to send couldn't be made, or nothing on the phone takes it. */
+    NOT_SENT,
+
+    /** The picked file is no draft, or a part of it is missing. */
+    NOT_A_DRAFT,
+    NEEDS_NEWER_APP,
+    NOT_OPENED,
+
+    /** The phone has no app that can pick files. */
+    NO_PICKER,
 }
 
 /** Focus [draftId]'s row, scrolling to the top first when [scrollToTop] (the draft just edited is now first). */
@@ -120,11 +140,18 @@ sealed interface DraftsIntent {
 
     /** Make another like this (L-26): a copy that opens in the editor with its words and pictures to change. */
     data class MakeAnother(val draftId: String) : DraftsIntent
+
+    /** "Send as a file" (L-70). */
+    data class SendAsFile(val draftId: String) : DraftsIntent
+
+    /** The file picked for "Open a file" (L-70); null when nothing was picked. */
+    data class DraftFilePicked(val origin: MediaOrigin?) : DraftsIntent
+    data object FilePickerUnavailable : DraftsIntent
     data object CancelCopy : DraftsIntent
     data object CloseSpaceSheet : DraftsIntent
     data object FreeUpSpaceUnavailable : DraftsIntent
 
-    /** The app is in the foreground again, maybe after the user freed space: a duplicate that didn't fit tries again. */
+    /** The app is in the foreground again, maybe after the user freed space: a copy that didn't fit tries again. */
     data object AppResumed : DraftsIntent
 
     /** [undoWindowMillis]: 8 s, or longer when the user's "Time to take action" setting asks for it. */
