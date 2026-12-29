@@ -410,6 +410,14 @@
     <string name="edit_speed">Kecepatan</string>
     <string name="edit_speed_sound">Suara kecepatan</string>
     <string name="edit_speed_reset">Atur ulang kecepatan</string>
+    <string name="speed_slow">Gerak lambat</string>
+    <string name="speed_slow_smooth">Halus</string>
+    <string name="speed_slow_hint">Memix menggambar gambar di antaranya. Ini butuh waktu sebentar.</string>
+    <string name="smooth_preparing">Menghaluskan %1$d%</string>
+    <string name="a11y_smooth_ready">Gerak lambat halus siap</string>
+    <string name="explain_smooth_long">Gerak lambat halus hanya untuk klip yang diputar sampai 2 menit. Pisahkan dulu klip ini.</string>
+    <string name="explain_smooth_space">Ruang tidak cukup untuk gerak lambat halus. Kosongkan ruang lalu coba lagi.</string>
+    <string name="smooth_failed">Tidak bisa menghaluskan klip ini. Coba lagi.</string>
     <string name="speed_mode_normal">Normal</string>
     <string name="speed_mode_curve">Kurva</string>
     <string name="speed_curve_ramp_up">Naik bertahap</string>

@@ -531,6 +531,7 @@ class VideoEditorViewModel(
             is VideoEditorIntent.SpeedChanged -> speed.changed(intent.speed)
             VideoEditorIntent.SpeedReleased -> speed.released()
             is VideoEditorIntent.SpeedSoundSelected -> speed.selectSound(intent.keep)
+            is VideoEditorIntent.SmoothSlowSelected -> speed.selectSmooth(intent.smooth)
             VideoEditorIntent.ResetSpeed -> speed.reset()
             is VideoEditorIntent.SpeedTabSelected -> speed.selectTab(intent.tab)
             is VideoEditorIntent.SpeedPresetPicked -> speed.pickPreset(intent.preset)
@@ -797,7 +798,8 @@ class VideoEditorViewModel(
             )
         }
         showCatchingUp(playback.isCatchingUp)
-        reverse.onPlayback(playback.reversePercent, playback.reverseFailures)
+        reverse.onPlayback(playback.reversePercent, playback.copyFailures)
+        speed.onPlayback(playback.smoothPercent, playback.copyFailures)
         captions.onPreviewCatchingUp(playback.isCatchingUp)
         overlays.onPreviewCatchingUp(playback.isCatchingUp)
         stickers.onPreviewCatchingUp(playback.isCatchingUp)

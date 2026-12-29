@@ -6,6 +6,7 @@ import app.memix.core.domain.project.canAddPoint
 import app.memix.core.domain.project.curveTooLong
 import app.memix.core.domain.project.withPointAdded
 import app.memix.core.domain.project.withPointMoved
+import app.memix.core.domain.project.hasSmoothClips
 import app.memix.core.domain.project.hasSpeedSet
 import app.memix.core.domain.project.laneOf
 import app.memix.core.domain.project.lengthAtSpeed
@@ -18,10 +19,13 @@ import app.memix.core.domain.project.moveSpeedPoint
 import app.memix.core.domain.project.removeSpeedPoint
 import app.memix.core.domain.project.resetClipSpeed
 import app.memix.core.domain.project.setClipSoundMode
+import app.memix.core.domain.project.setClipSmoothSlow
 import app.memix.core.domain.project.setClipSpeed
 import app.memix.core.domain.project.shownSpeedCurve
 import app.memix.core.domain.project.speedClip
+import app.memix.core.domain.project.tooLongToSmooth
 import app.memix.core.domain.project.widestGapMiddle
+import app.memix.core.domain.video.CopyFailure
 import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.Project
@@ -39,6 +43,8 @@ import app.memix.feature.videoeditor.timeline.nameOf
  * P3-09's speed). What a speed does to the lanes, the keyframes and the transitions is decided in `:core:domain` (`SpeedEdits`), in the same step.
  */
 internal class SpeedControl(private val host: EditorHost) {
+    private val smoothWait = CopyWait(host, CopyKind.SMOOTH) { it.hasSmoothClips() }
+
     /** The Speed tool of the selected clip: the panel opens, playback left as it was. */
     fun open() {
         val itemId = host.uiState.selectedItemId ?: return
@@ -103,6 +109,23 @@ internal class SpeedControl(private val host: EditorHost) {
         val mode = if (keep) SpeedSound.KEEP else SpeedSound.MUTE
         val recorded = host.commit(VideoEdit.CLIP_SPEED_SOUND, pausesPlayback = false, value = if (keep) VALUE_KEEP else VALUE_MUTE) { it.setClipSoundMode(panel.itemId, mode) }
         if (!recorded) resync()
+    }
+
+    /** Normal or Smooth slow motion (L-59): one step; the choice that is already set changes nothing, and a clip that plays for too long says so. */
+    fun selectSmooth(smooth: Boolean) {
+        val panel = host.uiState.speedPanel ?: return
+        if (smooth && host.currentProject()?.tooLongToSmooth(panel.itemId) == true) return host.showToast(ToastMessage.Explain(Explanation.SMOOTH_LONG))
+        val recorded = host.commit(VideoEdit.CLIP_SMOOTH_SLOW, pausesPlayback = false, value = if (smooth) VALUE_ON else VALUE_OFF) { it.setClipSmoothSlow(panel.itemId, smooth) }
+        if (!recorded) resync()
+    }
+
+    /** What the preview says about smooth copies: how far the slowest is (null when none is being made) and which clips failed; those go back to normal slow motion, with one toast. */
+    fun onPlayback(percent: Int?, failures: List<CopyFailure>) {
+        smoothWait.onPercent(percent)
+        smoothWait.onFailures(failures.filter { it.smooth }) { failure ->
+            val off = host.commit(VideoEdit.CLIP_SMOOTH_SLOW, pausesPlayback = false, loggedAs = emptyList()) { it.setClipSmoothSlow(failure.itemId, false) }
+            if (off) host.showToast(ToastMessage.Explain(if (failure.tooLong) Explanation.SMOOTH_LONG else if (failure.noSpace) Explanation.SMOOTH_NO_SPACE else Explanation.SMOOTH_FAILED))
+        }
     }
 
     /** Reset: 1x, no curve, Keep, one step; with nothing set it only says so. */
@@ -247,6 +270,7 @@ internal class SpeedControl(private val host: EditorHost) {
             minSpeed = project.minSpeedFor(clip.id),
             maxSpeed = project.maxSpeedFor(clip.id),
             keepSound = clip.soundMode == SpeedSound.KEEP,
+            smoothSlow = clip.smoothSlow,
             hasSpeedSet = project.hasSpeedSet(clip.id),
             tab = previous?.tab ?: if (hasCurve) SpeedTab.CURVE else SpeedTab.NORMAL,
             curve = curve,
@@ -277,6 +301,8 @@ internal class SpeedControl(private val host: EditorHost) {
     private companion object {
         const val VALUE_KEEP = "keep"
         const val VALUE_MUTE = "mute"
+        const val VALUE_ON = "on"
+        const val VALUE_OFF = "off"
         const val VALUE_CUSTOM = "custom"
 
         // A layer id for the preview of a drag; the project it makes is only read for its curve and never kept.

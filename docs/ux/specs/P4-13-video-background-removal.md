@@ -255,7 +255,7 @@ Use the debug draft `cutout-video-check` (Requests 6) and a 360 × 640 and a 360
 | Need | Expected model |
 | --- | --- |
 | The setting | `MediaClip.cutOut: VideoCutOut? = null` with `softness` (0 to 1), `edgeSize` (-5 to 5), `steady` (0 to 1), `strokes: List<CutOutStroke>` (the P2-05 vectors with an erase or restore flag), and a `modelVersion` so a newer model rebuilds the cache. One `schemaVersion` bump with an identity migration (null); old-draft check. Applies to main clips and video overlays; photo clips never |
-| The cache | Per source file and source frame in the app cache (like `ReversedCopies`): not in the project, not in `mediaCopyPaths()`; keyed by the file, `modelVersion` and frame time; a bounded size; resumable |
+| The cache | Per source file and source frame in the app cache (like `PreparedCopies`): not in the project, not in `mediaCopyPaths()`; keyed by the file, `modelVersion` and frame time; a bounded size; resumable |
 | Edits | `startClipCutOut`, `setClipCutOutEdges`, `addClipCutOutStroke`, `removeClipCutOut`; pure, one `commit` each; the Export busy rule reads a `cutOutReady` flag from the session |
 | Declarative | `CutOutVideoSpec` constants (limits, ramps, defaults) in `:core:model` and a reference render per setting (rule 5) |
 | Pipeline | The alpha multiplies with the key's alpha at the key step (D4) in both effect chains |

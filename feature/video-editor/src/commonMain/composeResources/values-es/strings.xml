@@ -410,6 +410,14 @@
     <string name="edit_speed">Velocidad</string>
     <string name="edit_speed_sound">Sonido de velocidad</string>
     <string name="edit_speed_reset">Restablecer velocidad</string>
+    <string name="speed_slow">Cámara lenta</string>
+    <string name="speed_slow_smooth">Fluida</string>
+    <string name="speed_slow_hint">Memix dibuja las imágenes intermedias. Tarda un momento.</string>
+    <string name="smooth_preparing">Suavizando %1$d%</string>
+    <string name="a11y_smooth_ready">Cámara lenta fluida lista</string>
+    <string name="explain_smooth_long">La cámara lenta fluida funciona con clips que duran hasta 2 minutos. Divide este primero.</string>
+    <string name="explain_smooth_space">No hay espacio para la cámara lenta fluida. Libera espacio e inténtalo de nuevo.</string>
+    <string name="smooth_failed">No se pudo suavizar este clip. Inténtalo de nuevo.</string>
     <string name="speed_mode_normal">Normal</string>
     <string name="speed_mode_curve">Curva</string>
     <string name="speed_curve_ramp_up">Acelerar</string>

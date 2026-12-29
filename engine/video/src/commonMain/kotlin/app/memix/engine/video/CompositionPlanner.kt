@@ -130,6 +130,7 @@ internal object CompositionPlanner {
         speed = SpeedCatalog.speedOf(this),
         speedCurve = SpeedCatalog.curveOf(this),
         reversed = playsBackward(),
+        smoothSlow = SpeedCatalog.smoothsSlow(this),
         motion = clipMotionOf(animation, id, durationUs, headCutUs = 0, PixelSize(project.canvas.widthPx, project.canvas.heightPx), fillsFrame = true),
         movesWhole = animation != null && project.canvas.background == CanvasBackground.Blur && !isFramed && chromaKey == null && mask == null && cutOut?.keepsBackground != false,
     )
@@ -264,6 +265,7 @@ internal object CompositionPlanner {
             cleanUp = cleanUp,
             speed = speed,
             reversed = backward,
+            smoothSlow = SpeedCatalog.smoothsSlow(this),
             motion = clipMotionOf(animation, id, durationUs, headCutUs, canvas),
             blend = blend,
         )
@@ -296,6 +298,7 @@ internal object CompositionPlanner {
             speed = SpeedCatalog.speedOf(this),
             speedCurve = SpeedCatalog.rebasedCurve(curve, sourceSpanUs, pictureStartUs, pictureEndUs - pictureStartUs),
             reversed = backward,
+            smoothSlow = SpeedCatalog.smoothsSlow(this),
             motion = clipMotionOf(animation, id, durationUs, headCutUs, canvas),
             blend = blend,
         )

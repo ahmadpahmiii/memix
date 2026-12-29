@@ -17,12 +17,12 @@ import app.memix.engine.video.compositor.CompositorAssets
 import app.memix.engine.video.compositor.CompositorFraming
 import app.memix.engine.video.compositor.IOS_VIDEO_DECODER_BUDGET
 import app.memix.engine.video.compositor.SharedCoreImage
-import app.memix.engine.video.reverse.CopyOutcome
-import app.memix.engine.video.reverse.IosReversedCopies
-import app.memix.engine.video.reverse.ReversalKey
-import app.memix.engine.video.reverse.ReversedPiece
-import app.memix.engine.video.reverse.reversalKeys
-import app.memix.engine.video.reverse.withReversedClips
+import app.memix.engine.video.copies.CopyOutcome
+import app.memix.engine.video.copies.IosPreparedCopies
+import app.memix.engine.video.copies.CopyKey
+import app.memix.engine.video.copies.PreparedPiece
+import app.memix.engine.video.copies.copyKeys
+import app.memix.engine.video.copies.withPreparedClips
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.TimeSource
 import kotlinx.cinterop.BetaInteropApi
@@ -107,7 +107,7 @@ internal class IosExporter(
     private val logger: Logger,
     private val gallery: Sharer,
     private val mediaFiles: MediaFiles,
-    private val copies: IosReversedCopies,
+    private val copies: IosPreparedCopies,
     private val watermark: IosWatermark,
     private val assets: CompositorAssets,
 ) {
@@ -191,7 +191,7 @@ internal class IosExporter(
     private suspend fun render(plan: CompositionPlan, settings: ExportSettings, frame: PixelSize, destination: NSURL, onProgress: (Float) -> Unit): Rendered {
         // The file Memix keeps and the copy Photos takes both need room.
         if (mediaFiles.allocatableBytes() < estimatedBytes(plan, settings) * FILES_KEPT) throw Refused(ExportError.STORAGE_FULL)
-        val reversed = prepareReversedClips(plan, onProgress)
+        val reversed = prepareCopies(plan, onProgress)
         if (settings.watermark) watermark.prepare()
         // A free export never goes out without its mark: no mark, no export.
         // Off the main thread: UIKit's image contexts (what the mark is drawn into) may be used from any thread since iOS 4.
@@ -223,18 +223,19 @@ internal class IosExporter(
 
     private class PreparedPlan(val plan: CompositionPlan, val progressShare: Float)
 
-    // Reversed clips wait for their copies first; the Exporting screen's progress covers that time (P4-10).
-    private suspend fun prepareReversedClips(plan: CompositionPlan, onProgress: (Float) -> Unit): PreparedPlan {
-        val keys = plan.reversalKeys().toList()
+    // Reversed and smoothly slowed clips wait for their copies first; the Exporting screen's progress covers that time (P4-10, L-59).
+    private suspend fun prepareCopies(plan: CompositionPlan, onProgress: (Float) -> Unit): PreparedPlan {
+        val keys = plan.copyKeys().toList()
         if (keys.isEmpty()) return PreparedPlan(plan, progressShare = 0f)
-        val pieces = HashMap<ReversalKey, ReversedPiece>()
+        val pieces = HashMap<CopyKey, PreparedPiece>()
         for ((index, key) in keys.withIndex()) {
             when (val outcome = copies.make(key) { onProgress((index + it) / keys.size * COPIES_SHARE) }) {
                 is CopyOutcome.Ready -> pieces[key] = outcome.piece
+                CopyOutcome.NotNeeded -> Unit
                 is CopyOutcome.Failed -> throw Refused(if (outcome.noSpace) ExportError.STORAGE_FULL else ExportError.ENCODER)
             }
         }
-        return PreparedPlan(plan.withReversedClips { pieces[it] }, COPIES_SHARE)
+        return PreparedPlan(plan.withPreparedClips { pieces[it] }, COPIES_SHARE)
     }
 
     private suspend fun write(

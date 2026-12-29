@@ -270,6 +270,8 @@ data class VideoEditorUiState(
     val previewUpdating: Boolean = false,
     /** How far the reversed copy of a clip is, 0 to 100, once it has taken a second (P4-10: "Reversing 40%"); null when nothing is being prepared or it is still quick. */
     val reversePercent: Int? = null,
+    /** The same for smooth slow motion (L-59: "Smoothing 40%"). */
+    val smoothPercent: Int? = null,
     /** The Remove background panel of the selected video clip (P4-13); null when closed. */
     val cutOutPanel: CutOutPanelUi? = null,
     /** How far the background removal is, 0 to 100, once it has taken a second and while its panel is closed ("Removing background 40%"); null otherwise. */
@@ -869,6 +871,11 @@ enum class Explanation {
     REVERSE_NO_SPACE,
     REVERSE_FAILED,
 
+    /** Smooth slow motion on a clip that plays for over 2 minutes; the phone is full; the pictures couldn't be drawn (it is switched off again) (L-59). */
+    SMOOTH_LONG,
+    SMOOTH_NO_SPACE,
+    SMOOTH_FAILED,
+
     /** Freeze frame with the playhead off the selected clip; the frame couldn't be read or saved (P4-10). */
     FREEZE_OUTSIDE,
     FREEZE_FAILED,
@@ -1017,11 +1024,11 @@ sealed interface ToastMessage {
 
     data object CutOutReady : ToastMessage
 
-    /** Spoken only, when a reversed copy is ready (P4-10). */
-    data object ReverseReady : ToastMessage
+    /** Spoken only, when a prepared copy is ready (P4-10, L-59). */
+    data class CopyReady(val kind: CopyKind) : ToastMessage
 
-    /** Spoken only, as the reversed copy passes each quarter (P4-10): "Reversing 50%". */
-    data class ReverseProgress(val percent: Int) : ToastMessage
+    /** Spoken only, as a prepared copy passes each quarter (P4-10, L-59): "Reversing 50%". */
+    data class CopyProgress(val kind: CopyKind, val percent: Int) : ToastMessage
 
     /** A speed change made an overlay overlap its neighbor, so it moved to a free layer (P4-09; 4 s). */
     data object SpeedMovedLane : ToastMessage
@@ -1802,6 +1809,9 @@ sealed interface VideoEditorIntent {
 
     /** The Sound choice: Keep or Mute. */
     data class SpeedSoundSelected(val keep: Boolean) : VideoEditorIntent
+
+    /** Normal or Smooth in the Speed panel of a clip that plays slowly: one step (L-59). */
+    data class SmoothSlowSelected(val smooth: Boolean) : VideoEditorIntent
 
     /** Reset in the Speed panel. */
     data object ResetSpeed : VideoEditorIntent

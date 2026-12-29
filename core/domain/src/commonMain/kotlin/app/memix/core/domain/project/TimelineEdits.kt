@@ -246,7 +246,7 @@ private fun TimelineItem.footageAfterUs(): Long? = when (this) {
 private fun TimelineItem.maxLengthUs(): Long? = when {
     this !is MediaClip -> null
     freeze != null -> FreezeReverseCatalog.FREEZE_MAX_US
-    reversed && source.kind == MediaKind.VIDEO -> SpeedCatalog.timelineLengthOf(FreezeReverseCatalog.MAX_REVERSE_SOURCE_US, slowestSpeed())
+    reversed && source.kind == MediaKind.VIDEO -> SpeedCatalog.timelineLengthOf(FreezeReverseCatalog.MAX_REVERSE_SOURCE_US, SpeedCatalog.slowestSpeedOf(this))
     else -> null
 }
 
@@ -254,7 +254,6 @@ private fun TimelineItem.maxLengthUs(): Long? = when {
 private fun MediaClip.edgeSpeed(atEnd: Boolean): Float = SpeedCatalog.edgeSpeedOf(SpeedCatalog.speedOf(this), SpeedCatalog.curveOf(this), atEnd)
 
 // The reverse cap on a curved clip is the longest it can be: its slowest speed. A trim that goes past 60 s of source anyway makes the engine drop Reverse (P4-10).
-private fun MediaClip.slowestSpeed(): Float = SpeedCatalog.curveOf(this)?.minOf { it.speed } ?: SpeedCatalog.speedOf(this)
 
 private fun MediaRef.remainingAfter(trimOutUs: Long): Long = durationUs?.let { (it - trimOutUs).coerceAtLeast(0) } ?: 0L
 

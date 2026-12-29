@@ -255,9 +255,11 @@ internal data class VisualClip(
     val speedCurve: List<SpeedPoint>? = null,
     /**
      * Plays [trimInUs] to [trimOutUs] from the last frame to the first, the sound too (P4-10). The engine swaps such a clip for a prepared reversed copy
-     * ([withReversedClips]) before it builds the composition, so no builder ever plays one backward itself.
+     * ([withPreparedClips]) before it builds the composition, so no builder ever plays one backward itself.
      */
     val reversed: Boolean = false,
+    /** Where it plays slower than filmed, pictures are drawn between the file's own (L-59): it is swapped for a prepared copy like a [reversed] one. */
+    val smoothSlow: Boolean = false,
     /** How the clip arrives, leaves and moves (L-43), on top of its [transform] or keyframes; null when it has no animation. */
     val motion: ClipMotion? = null,
     /**
@@ -335,6 +337,8 @@ internal data class OverlayClip(
     val speedCurve: List<SpeedPoint>? = null,
     /** Plays backward (P4-10), as [VisualClip.reversed]. */
     val reversed: Boolean = false,
+    /** As [VisualClip.smoothSlow]. */
+    val smoothSlow: Boolean = false,
     /** As [VisualClip.motion]. */
     val motion: ClipMotion? = null,
     /** How it mixes with what is beneath it (P4-03a). */

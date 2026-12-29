@@ -26,10 +26,10 @@ import app.memix.core.domain.video.VideoEngine
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
-import app.memix.engine.video.reverse.ReverseCopyMaker
-import app.memix.engine.video.reverse.ReverseException
-import app.memix.engine.video.reverse.ReversedClips
-import app.memix.engine.video.reverse.ReversedCopies
+import app.memix.engine.video.copies.CopyMaker
+import app.memix.engine.video.copies.CopyException
+import app.memix.engine.video.copies.PreparedClips
+import app.memix.engine.video.copies.PreparedCopies
 import app.memix.core.domain.cutout.CutOutCacheLayout
 import java.io.File
 import java.io.IOException
@@ -59,14 +59,14 @@ internal class Media3VideoEngine(
     private val heldFrameFiles = HeldFrames(context, context.cacheDir)
     private val sourceResolver = MediaSourceResolver(context.filesDir, heldFrameFiles)
     private val transformerExport = TransformerExport(context)
-    private val reversedClips = ReversedClips(ReversedCopies(File(context.cacheDir, "reversed"), ioDispatcher, ReverseCopyMaker(context, transformerExport, logger), logger), heldFrameFiles)
+    private val preparedClips = PreparedClips(PreparedCopies(context, File(context.cacheDir, "reversed"), ioDispatcher, CopyMaker(context, transformerExport, logger), logger), heldFrameFiles)
     private val peaksReader = AudioPeaksReader(context.filesDir, context.cacheDir, ioDispatcher, logger)
     private val decoderBudget = VideoDecoderBudget(logger)
     private val lutTables = LutTables(files, logger)
     private val capabilityScanner = ExportCapabilityScanner(ioDispatcher, GalleryVideoFile.WRITES_STRAIGHT_TO_GALLERY)
 
     override fun createPreview(project: Project): PreviewSession =
-        Media3PreviewSession(context, sourceResolver, captionRenderer, decoderBudget, logger, ioDispatcher, lutTables, reversedClips, project, measureSoundOnsets)
+        Media3PreviewSession(context, sourceResolver, captionRenderer, decoderBudget, logger, ioDispatcher, lutTables, preparedClips, project, measureSoundOnsets)
 
     override fun openThumbnails(): ThumbnailReader = MediaThumbnailReader(context, ioDispatcher, logger)
 
@@ -113,20 +113,20 @@ internal class Media3VideoEngine(
         val resolved = withContext(ioDispatcher) { sourceResolver.resolve(plan) }
         // A clip already missing exports black and silent, as the preview plays it (the sheet said so first).
         if (resolved.missingItemIds.isNotEmpty()) logger.debug(TAG, "Exporting ${resolved.missingItemIds.size} missing clip(s) as black")
-        // Reversed clips wait for their copies first; the Exporting screen's progress covers that time (P4-10).
+        // Reversed and smoothly slowed clips wait for their copies first; the Exporting screen's progress covers that time (P4-10, L-59).
         var preparedCopies = false
-        val reversed = try {
+        val prepared = try {
             // Reads the cache folder and the source frames: off the main thread.
             withContext(ioDispatcher) {
-                reversedClips.forExport(exportOwner, plan, resolved.uriByMedia) { fraction ->
+                preparedClips.forExport(exportOwner, plan, resolved.uriByMedia) { fraction ->
                     preparedCopies = true
                     onProgress(fraction * COPIES_SHARE)
                 }
             }
-        } catch (e: ReverseException) {
+        } catch (e: CopyException) {
             return failed(e)
         }
-        val playable = reversed.plan.withGapsFor(resolved.missingItemIds.toSet())
+        val playable = prepared.plan.withGapsFor(resolved.missingItemIds.toSet())
         val renderProgress: (Float) -> Unit = if (preparedCopies) { fraction -> onProgress(COPIES_SHARE + fraction * (1f - COPIES_SHARE)) } else onProgress
         val output = try {
             withContext(ioDispatcher) { ExportOutput.create(context, settings.destination) }
@@ -135,7 +135,7 @@ internal class Media3VideoEngine(
         } catch (e: SecurityException) {
             return failed(e)
         }
-        return writeFile(playable, reversed.uriByMedia, resolved.heldFrames, resolved.backgroundFile, settings, output, renderProgress)
+        return writeFile(playable, prepared.uriByMedia, resolved.heldFrames, resolved.backgroundFile, settings, output, renderProgress)
     }
 
     private suspend fun writeFile(

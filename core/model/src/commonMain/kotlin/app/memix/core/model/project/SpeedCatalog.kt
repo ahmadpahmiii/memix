@@ -54,6 +54,9 @@ object SpeedCatalog {
     /** A clip may not get longer than 10 minutes on the timeline; the slider stops there. */
     const val MAX_CLIP_LENGTH_US = 600_000_000L
 
+    /** The longest clip, as it plays, that smooth slow motion draws pictures for (L-59): 3,600 of them, about a minute of work and up to 450 MB on a phone. */
+    const val MAX_SMOOTH_LENGTH_US = 120_000_000L
+
     /** The slider's keyboard grid: 0.1 steps up to 2x, 0.5 steps to 10x, then steps of 5 and 10 to 100x. */
     val GRID: List<Float> = (1..20).map { it / 10f } + (5..20).map { it / 2f } +
         listOf(15f, 20f, 25f, 30f, 40f, 50f, 60f, 70f, 80f, 90f, 100f)
@@ -112,6 +115,14 @@ object SpeedCatalog {
 
     /** [speed] kept in range and rounded to two decimals (the slider's resolution). */
     fun cleanSpeed(speed: Float): Float = ((speed.coerceIn(MIN_SPEED, MAX_SPEED)) * DECIMALS_FACTOR).roundToInt() / DECIMALS_FACTOR
+
+    /** The slowest [clip] plays anywhere. */
+    fun slowestSpeedOf(clip: MediaClip): Float = slowestSpeedOf(speedOf(clip), curveOf(clip))
+
+    fun slowestSpeedOf(speed: Float, curve: List<SpeedPoint>?): Float = usableCurve(curve)?.minOf { it.speed } ?: speed
+
+    /** Whether [clip] gets pictures drawn in between (L-59): it is asked to, and some of it plays slower than filmed. */
+    fun smoothsSlow(clip: MediaClip): Boolean = clip.smoothSlow && clip.source.kind == MediaKind.VIDEO && clip.freeze == null && slowestSpeedOf(clip) < NORMAL
 
     /** Whether [clip]'s own sound is off because of its speed: Mute in the Speed panel, or too fast to hear anything in it ([MAX_SOUND_SPEED]). */
     fun silences(clip: MediaClip): Boolean = clip.soundMode == SpeedSound.MUTE || curveOf(clip) == null && speedOf(clip) > MAX_SOUND_SPEED

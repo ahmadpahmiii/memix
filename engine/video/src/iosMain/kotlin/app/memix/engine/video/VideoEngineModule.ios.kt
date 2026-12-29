@@ -24,14 +24,14 @@ import app.memix.core.model.project.Project
 import app.memix.engine.video.compositor.CompositorAssets
 import app.memix.engine.video.compositor.CoreTextCaptionMeasurer
 import app.memix.engine.video.compositor.IosCutOutMasks
-import app.memix.engine.video.reverse.IosReversedCopies
+import app.memix.engine.video.copies.IosPreparedCopies
 import app.memix.engine.video.speech.IosSpeechWriter
 import app.memix.engine.video.steady.IosFilmPictures
 import app.memix.core.ui.scene.SceneCaptions
 import org.koin.dsl.module
 
 actual val videoEngineModule = module {
-    single { IosReversedCopies(get()) }
+    single { IosPreparedCopies(get()) }
     // The mark's font comes from the caption fonts the composition root reads from the design system's resources (CaptionFontSource).
     single { IosWatermark(get(), get()) }
     // The caption fonts, the filters' tables and the cut-out source the compositor reads (P7-04a1b, P7-07a: the masks `:engine:segmentation` writes, in memory).
@@ -56,7 +56,7 @@ actual val videoEngineModule = module {
 private class IosVideoEngine(
     private val logger: Logger,
     private val exporter: IosExporter,
-    private val reversedCopies: IosReversedCopies,
+    private val preparedCopies: IosPreparedCopies,
     private val peaks: IosPeaksReader,
     private val assets: CompositorAssets,
 ) : VideoEngine {
@@ -75,7 +75,7 @@ private class IosVideoEngine(
     override suspend fun discardUnfinishedExports() = exporter.discardAll()
 
     // P7-03a: an AVPlayer over an AVMutableComposition built from the shared CompositionPlan (TECHNICAL_DESIGN -> Video engine, iOS).
-    override fun createPreview(project: Project): PreviewSession = IosPreviewSession(project, logger, reversedCopies = reversedCopies, assets = assets)
+    override fun createPreview(project: Project): PreviewSession = IosPreviewSession(project, logger, preparedCopies = preparedCopies, assets = assets)
 
     // P7-03c: AVAssetImageGenerator frames and ImageIO photos, one square JPEG tile each (TECHNICAL_DESIGN -> Video engine, iOS).
     override fun openThumbnails(): ThumbnailReader = IosThumbnailReader(logger)

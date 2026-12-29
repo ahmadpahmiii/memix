@@ -1,0 +1,25 @@
+// The picture `share` of the way from one picture of the file to the next (L-59): SmoothShaders.BETWEEN, line by line. there and back hold how things moved, as shares of the picture's
+// width and height, on a small picture of the size small; their y counts down, as the rows do, and Core Image's counts up. size is the picture's.
+vec2 inside(vec2 place, vec2 size) { return clamp(place * size, vec2(0.5, 0.5), size - vec2(0.5, 0.5)); }
+float trust(vec2 there, vec2 back, vec2 small)
+{
+  float off = length((there + back) * small) / (@NEAR_PX@ + @NEAR_SHARE@ * length(there * small));
+  return exp(-off * off) + 0.001;
+}
+kernel vec4 memixSmoothBetween(sampler earlier, sampler later, sampler there, sampler back, float share, vec2 size, vec2 small)
+{
+  vec2 down = vec2(1.0, -1.0);
+  vec2 here = destCoord() / size;
+  vec2 a = here;
+  vec2 b = here;
+  for (int i = 0; i < 3; i++) {
+    a = here - share * down * sample(there, samplerTransform(there, inside(a, small))).xy;
+    b = here - (1.0 - share) * down * sample(back, samplerTransform(back, inside(b, small))).xy;
+  }
+  vec2 onward = down * sample(there, samplerTransform(there, inside(a, small))).xy;
+  vec2 homeward = down * sample(back, samplerTransform(back, inside(b, small))).xy;
+  float fromA = (1.0 - share) * trust(onward, down * sample(back, samplerTransform(back, inside(a + onward, small))).xy, small);
+  float fromB = share * trust(homeward, down * sample(there, samplerTransform(there, inside(b + homeward, small))).xy, small);
+  vec3 mixed = sample(earlier, samplerTransform(earlier, inside(a, size))).rgb * fromA + sample(later, samplerTransform(later, inside(b, size))).rgb * fromB;
+  return vec4(mixed / (fromA + fromB), 1.0);
+}

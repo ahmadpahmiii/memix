@@ -1,7 +1,8 @@
-package app.memix.engine.video.reverse
+package app.memix.engine.video.copies
 
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.FreezeReverseCatalog
+import app.memix.core.model.project.SpeedCatalog
 import app.memix.engine.video.AppActivity
 import app.memix.engine.video.FitFillFraming
 import app.memix.engine.video.cfKey
@@ -9,13 +10,14 @@ import app.memix.engine.video.MediaException
 import app.memix.engine.video.MediaProblem
 import app.memix.engine.video.SamplePath
 import app.memix.engine.video.abandon
-import app.memix.engine.video.awaitForeground
+import app.memix.engine.video.awaitReady
 import app.memix.engine.video.cmTimeToMicros
 import app.memix.engine.video.finish
 import app.memix.engine.video.microsToCMTime
 import app.memix.engine.video.problemOf
 import app.memix.engine.video.pumpSamples
 import app.memix.engine.video.shownSize
+import app.memix.engine.video.smooth.SmoothPass
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -28,7 +30,6 @@ import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.coroutineContext
@@ -39,7 +40,6 @@ import platform.AVFoundation.AVAssetReaderVideoCompositionOutput
 import platform.AVFoundation.AVAssetTrack
 import platform.AVFoundation.AVAssetWriter
 import platform.AVFoundation.AVAssetWriterInput
-import platform.AVFoundation.AVAssetWriterStatusFailed
 import platform.AVFAudio.AVEncoderBitRateKey
 import platform.AVFAudio.AVFormatIDKey
 import platform.AVFAudio.AVNumberOfChannelsKey
@@ -65,6 +65,7 @@ import platform.AVFoundation.AVVideoProfileLevelKey
 import platform.AVFoundation.AVVideoWidthKey
 import platform.AVFoundation.addMutableTrackWithMediaType
 import platform.AVFoundation.duration
+import platform.AVFoundation.nominalFrameRate
 import platform.AVFoundation.tracksWithMediaType
 import platform.CoreAudioTypes.kAudioFormatMPEG4AAC
 import platform.CoreFoundation.CFRelease
@@ -85,37 +86,49 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSURL
 
 /**
- * Makes the reversed copy of one range of a video (P4-10), the iOS twin of Android's `ReverseCopyMaker`, with AVFoundation only:
+ * Makes the prepared copy of one range of a video, reversed (P4-10), smooth (L-59) or both, the iOS twin of Android's `CopyMaker`, with AVFoundation only:
  *
- * 1. **Intra pass.** The range is decoded and re-encoded as H.264 in which every frame is a key frame, upright, at most 1080p and 30 fps ([writeIntraFile]).
- * 2. **Turn around.** Every frame of that file stands on its own, so its compressed samples are read back to front in blocks and appended to the new MP4 with
- *    mirrored times ([ReverseMath]), without being decoded or encoded again ([writeReversed]). The sound is read as 16-bit PCM from the original file, each
- *    chunk turned around and the chunks written in reverse order through the writer's AAC encoder, interleaved with the frames.
+ * 1. **Intra pass.** The range is decoded and re-encoded as H.264 in which every frame is a key frame, upright, at most 1080p and 30 fps ([writeIntraFile]). For a smooth copy [SmoothPass]
+ *    writes the pictures the slow clip shows instead of the file's.
+ * 2. **New places.** Every frame of that file stands on its own, so its compressed samples are read in blocks, for a reversed copy back to front, and appended to the new MP4 with
+ *    their new times ([CopyKey.newStartsUs]), without being decoded or encoded again ([writeCopy]). The sound is read as 16-bit PCM from the original file, turned around if need be, and
+ *    written through the writer's AAC encoder, interleaved with the frames ([CopySound]).
  *
  * Memory is one block of compressed samples ([BLOCK_BYTES]) plus the sound as PCM (about 10 MB for 60 s of stereo). The disk holds the intra file next to the
- * copy until the end. Runs on a background thread, stops while the app is not in front and when cancelled. Fails with a [ReverseException].
+ * copy until the end. Runs on a background thread, stops while the app is not in front and when cancelled. Fails with a [CopyException].
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-internal class IosReverseCopyMaker {
+internal class IosCopyMaker {
     /**
-     * Writes the reversed [key] range of [source] to [target], through a ".part.mp4" file next to it that is renamed when whole. [onProgress] gets 0 to 1.
+     * Whether [source] has a picture for every one the slow clip [key] stands for shows, so nothing has to be drawn: slow motion filmed by the phone. A reversed clip needs its copy either way.
+     */
+    fun hasPicturesEnough(key: CopyKey, source: NSURL): Boolean {
+        val smooth = key.smooth?.takeUnless { key.reversed } ?: return false
+        val track = AVURLAsset(source, null).tracksWithMediaType(AVMediaTypeVideo).firstOrNull() as? AVAssetTrack ?: return false
+        val rate = track.nominalFrameRate
+        return rate > 0f && MICROS_PER_SECOND / rate <= smooth.finestGapUs * GAP_SLACK
+    }
+
+    /**
+     * Writes the copy [key] asks for of [source] to [target], through a ".part.mp4" file next to it that is renamed when whole. [onProgress] gets 0 to 1.
      * Cancelling stops at the next frame and leaves no file behind.
      */
-    suspend fun make(key: ReversalKey, source: NSURL, target: NSURL, onProgress: (Float) -> Unit) = withContext(Dispatchers.Default) {
+    suspend fun make(key: CopyKey, source: NSURL, target: NSURL, onProgress: (Float) -> Unit) = withContext(Dispatchers.Default) {
         // The editor refuses a longer range; a longer one here would be a bug or an old draft, and a copy of it would not fit the phone.
-        if (key.spanUs > FreezeReverseCatalog.MAX_REVERSE_SOURCE_US + SLACK_US) throw ReverseException("The range is longer than the 60 s limit: ${key.spanUs} µs", tooLong = true)
-        val path = target.path ?: throw ReverseException("No cache folder")
+        val isTooLong = key.spanUs > FreezeReverseCatalog.MAX_REVERSE_SOURCE_US + SLACK_US || key.workUs > SpeedCatalog.MAX_SMOOTH_LENGTH_US + SLACK_US
+        if (isTooLong) throw CopyException("The range is too long: ${key.spanUs} µs, ${key.workUs} as it plays", tooLong = true)
+        val path = target.path ?: throw CopyException("No cache folder")
         val intra = NSURL.fileURLWithPath("$path.intra.mp4")
         val part = NSURL.fileURLWithPath("$path.part.mp4")
         val files = NSFileManager.defaultManager
         try {
             requireRoomFor(key, path)
             writeIntraFile(key, source, intra) { onProgress(it * INTRA_SHARE) }
-            writeReversed(key, source, intra, part) { onProgress(INTRA_SHARE + it * (1f - INTRA_SHARE)) }
+            writeCopy(key, source, intra, part) { onProgress(INTRA_SHARE + it * (1f - INTRA_SHARE)) }
             files.removeItemAtURL(target, null)
-            if (!files.moveItemAtURL(part, toURL = target, error = null)) throw ReverseException("The copy couldn't be named")
+            if (!files.moveItemAtURL(part, toURL = target, error = null)) throw CopyException("The copy couldn't be named")
         } catch (e: MediaException) {
-            throw ReverseException("The copy couldn't be made: ${e.message}", noSpace = e.problem == MediaProblem.STORAGE_FULL, cause = e)
+            throw CopyException("The copy couldn't be made: ${e.message}", noSpace = e.problem == MediaProblem.STORAGE_FULL, cause = e)
         } finally {
             files.removeItemAtURL(intra, null)
             files.removeItemAtURL(part, null)
@@ -123,13 +136,13 @@ internal class IosReverseCopyMaker {
     }
 
     // About twice the intra file plus a margin, so a full phone says so before half a minute of work, not after it.
-    private fun requireRoomFor(key: ReversalKey, path: String) {
-        val needed = INTRA_BITRATE_BPS * (key.spanUs / MICROS_PER_SECOND.toDouble()) / BITS_PER_BYTE * 2 + MARGIN_BYTES
+    private fun requireRoomFor(key: CopyKey, path: String) {
+        val needed = INTRA_BITRATE_BPS * (key.workUs / MICROS_PER_SECOND.toDouble()) / BITS_PER_BYTE * 2 + MARGIN_BYTES
         val free = (NSFileManager.defaultManager.attributesOfFileSystemForPath(path.substringBeforeLast('/'), null)?.get("NSFileSystemFreeSize") as? Number)?.toLong() ?: return
-        if (free < needed) throw ReverseException("Not enough space: $free of ${needed.toLong()} bytes", noSpace = true)
+        if (free < needed) throw CopyException("Not enough space: $free of ${needed.toLong()} bytes", noSpace = true)
     }
 
-    private suspend fun writeIntraFile(key: ReversalKey, source: NSURL, intra: NSURL, onProgress: (Float) -> Unit) {
+    private suspend fun writeIntraFile(key: CopyKey, source: NSURL, intra: NSURL, onProgress: (Float) -> Unit) {
         val asset = AVURLAsset(source, mapOf(AVURLAssetPreferPreciseDurationAndTimingKey to true))
         val sourceTrack = asset.tracksWithMediaType(AVMediaTypeVideo).firstOrNull() as? AVAssetTrack ?: throw MediaException(MediaProblem.DECODER, "No picture in the file")
         val shown = sourceTrack.shownSize()
@@ -152,6 +165,8 @@ internal class IosReverseCopyMaker {
         val videoComposition = AVMutableVideoComposition()
         videoComposition.setRenderSize(platform.CoreGraphics.CGSizeMake(width.toDouble(), height.toDouble()))
         videoComposition.setFrameDuration(CMTimeMake(1, FRAME_RATE))
+        // A smooth copy picks from every picture there is, so each comes with the time the file gives it.
+        if (key.smooth != null) videoComposition.setSourceTrackIDForFrameTiming(track.trackID)
         videoComposition.setInstructions(listOf(instruction))
 
         val reader = readerOf(composition)
@@ -161,9 +176,14 @@ internal class IosReverseCopyMaker {
         val writer = writerOf(intra)
         val input = AVAssetWriterInput.assetWriterInputWithMediaType(AVMediaTypeVideo, intraVideoSettings(width, height))
         input.setExpectsMediaDataInRealTime(false)
-        writer.addInput(input)
         try {
-            pumpSamples(reader, writer, listOf(SamplePath(output, input, isVideo = true))) { timeUs -> onProgress((timeUs.toFloat() / key.spanUs).coerceIn(0f, 1f)) }
+            if (key.smooth != null) {
+                val filmedUs = key.smooth.filmedUs(key.smooth.startsUs(key.spanUs, NUDGE_US), key.spanUs, key.reversed)
+                SmoothPass(filmedUs, width, height).run(reader, output, writer, input, onProgress)
+            } else {
+                writer.addInput(input)
+                pumpSamples(reader, writer, listOf(SamplePath(output, input, isVideo = true))) { timeUs -> onProgress((timeUs.toFloat() / key.spanUs).coerceIn(0f, 1f)) }
+            }
         } catch (e: Exception) {
             reader.cancelReading()
             writer.abandon()
@@ -187,16 +207,16 @@ internal class IosReverseCopyMaker {
     /** What the scan of the intra file found: each frame's start and compressed size, and the format its samples share. */
     private class Scan(val startsUs: LongArray, val sizes: IntArray, val format: platform.CoreMedia.CMFormatDescriptionRef?)
 
-    private suspend fun writeReversed(key: ReversalKey, source: NSURL, intra: NSURL, output: NSURL, onProgress: (Float) -> Unit) {
+    private suspend fun writeCopy(key: CopyKey, source: NSURL, intra: NSURL, output: NSURL, onProgress: (Float) -> Unit) {
         val intraAsset = AVURLAsset(intra, mapOf(AVURLAssetPreferPreciseDurationAndTimingKey to true))
-        val intraTrack = intraAsset.tracksWithMediaType(AVMediaTypeVideo).firstOrNull() as? AVAssetTrack ?: throw ReverseException("The intra file has no picture")
+        val intraTrack = intraAsset.tracksWithMediaType(AVMediaTypeVideo).firstOrNull() as? AVAssetTrack ?: throw CopyException("The intra file has no picture")
         val scan = scan(intraAsset, intraTrack)
         // From here the scan holds a retained format; every way out lets go of it.
-        var sound: ReversedSound? = null
+        var sound: CopySound? = null
         try {
-            val span = ReverseMath.spanOf(scan.startsUs, FALLBACK_FRAME_US)
-            val reversedStarts = ReverseMath.reversedStartsUs(scan.startsUs, span)
-            sound = ReversedSound.read(source, key, span)
+            val span = if (key.smooth != null) key.spanUs else ReverseMath.spanOf(scan.startsUs, SmoothSlow.PICTURE_US)
+            val newStarts = key.newStartsUs(scan.startsUs, NUDGE_US)
+            sound = CopySound.read(source, key, span)
 
             val writer = writerOf(output)
             val videoInput = AVAssetWriterInput.assetWriterInputWithMediaType(AVMediaTypeVideo, null, sourceFormatHint = scan.format)
@@ -212,7 +232,7 @@ internal class IosReverseCopyMaker {
                 if (!writer.startWriting()) throw MediaException(problemOf(writer.error, reading = false, AppActivity.wasLeftWhileHolding), "The copy couldn't be started: ${writer.error?.code}")
                 writer.startSessionAtSourceTime(microsToCMTime(0L))
                 val soundFeed = sound?.let { SoundFeed(it, checkNotNull(soundInput), writer) }
-                writeBlocks(intraAsset, intraTrack, scan, reversedStarts, span, videoInput, writer, soundFeed, onProgress)
+                writeBlocks(intraAsset, intraTrack, scan, newStarts, key.reversed, span, videoInput, writer, soundFeed, onProgress)
                 videoInput.markAsFinished()
                 soundFeed?.finish()
                 finish(writer)
@@ -228,8 +248,8 @@ internal class IosReverseCopyMaker {
 
     private fun aacSettings(): Map<Any?, Any?> = mapOf(
         AVFormatIDKey to kAudioFormatMPEG4AAC,
-        AVSampleRateKey to ReversedSound.SAMPLE_RATE,
-        AVNumberOfChannelsKey to ReversedSound.CHANNELS,
+        AVSampleRateKey to CopySound.SAMPLE_RATE,
+        AVNumberOfChannelsKey to CopySound.CHANNELS,
         AVEncoderBitRateKey to AAC_BITRATE_BPS,
     )
 
@@ -260,7 +280,7 @@ internal class IosReverseCopyMaker {
                 if (!more) break
             }
             if (reader.status == AVAssetReaderStatusFailed) throw MediaException(problemOf(reader.error, reading = true, leftWhileHolding = false), "The intra file stopped: ${reader.error?.code}")
-            if (starts.isEmpty()) throw ReverseException("The intra file has no frames")
+            if (starts.isEmpty()) throw CopyException("The intra file has no frames")
         } catch (e: Exception) {
             format?.let { CFRelease(it) }
             throw e
@@ -268,12 +288,13 @@ internal class IosReverseCopyMaker {
         return Scan(starts.toLongArray(), sizes.toIntArray(), format)
     }
 
-    // Blocks of frames from the end of the file: each read forward into memory (a reader over just that time range) and written back to front.
+    // Blocks of frames: each read forward into memory (a reader over just that time range), and for a reversed copy taken from the end of the file and written back to front.
     private suspend fun writeBlocks(
         asset: AVURLAsset,
         track: AVAssetTrack,
         scan: Scan,
-        reversedStarts: LongArray,
+        newStarts: LongArray,
+        reversed: Boolean,
         spanUs: Long,
         input: AVAssetWriterInput,
         writer: AVAssetWriter,
@@ -281,19 +302,20 @@ internal class IosReverseCopyMaker {
         onProgress: (Float) -> Unit,
     ) {
         var written = 0
-        for (block in ReverseMath.blocksFromEnd(scan.sizes, BLOCK_BYTES)) {
+        val blocks = ReverseMath.blocksFromEnd(scan.sizes, BLOCK_BYTES).let { if (reversed) it else it.asReversed() }
+        for (block in blocks) {
             coroutineContext.ensureActive()
             val samples = readBlock(asset, track, scan, block)
             try {
-                for (frame in block.reversed()) {
-                    val durationUs = (if (frame + 1 < scan.startsUs.size) scan.startsUs[frame + 1] else spanUs) - scan.startsUs[frame]
-                    awaitReady(input, writer)
+                for (frame in if (reversed) block.reversed() else block) {
+                    val endUs = newStarts.getOrNull(if (reversed) frame - 1 else frame + 1) ?: spanUs
+                    input.awaitReady(writer)
                     autoreleasepool {
-                        val turned = withNewTiming(samples[frame - block.first], reversedStarts[frame], durationUs)
+                        val turned = withNewTiming(samples[frame - block.first], newStarts[frame], endUs - newStarts[frame])
                         val appended = input.appendSampleBuffer(turned)
                         CFRelease(turned)
                         if (!appended) throw MediaException(problemOf(writer.error, reading = false, AppActivity.wasLeftWhileHolding), "The copy stopped: ${writer.error?.code}")
-                        soundFeed?.feedUpTo(reversedStarts[frame] + SOUND_LEAD_US)
+                        soundFeed?.feedUpTo(newStarts[frame] + SOUND_LEAD_US)
                     }
                     written++
                 }
@@ -321,21 +343,12 @@ internal class IosReverseCopyMaker {
                 coroutineContext.ensureActive()
                 samples += output.copyNextSampleBuffer() ?: break
             }
-            if (samples.size != block.count()) throw ReverseException("A block of the intra file came back with ${samples.size} of ${block.count()} frames")
+            if (samples.size != block.count()) throw CopyException("A block of the intra file came back with ${samples.size} of ${block.count()} frames")
             return samples
         } catch (e: Exception) {
             samples.forEach { CFRelease(it) }
             reader.cancelReading()
             throw e
-        }
-    }
-
-    private suspend fun awaitReady(input: AVAssetWriterInput, writer: AVAssetWriter) {
-        while (!input.readyForMoreMediaData) {
-            coroutineContext.ensureActive()
-            awaitForeground()
-            if (writer.status == AVAssetWriterStatusFailed) throw MediaException(problemOf(writer.error, reading = false, AppActivity.wasLeftWhileHolding), "The copy failed: ${writer.error?.code}")
-            delay(WAIT_MS)
         }
     }
 
@@ -347,7 +360,7 @@ internal class IosReverseCopyMaker {
         timing.duration.set(durationUs)
         val out = alloc<CMSampleBufferRefVar>()
         val status = CMSampleBufferCreateCopyWithNewTiming(null, sample, 1, timing.ptr, out.ptr)
-        out.value?.takeIf { status == 0 } ?: throw ReverseException("A frame couldn't be re-timed (status $status)")
+        out.value?.takeIf { status == 0 } ?: throw CopyException("A frame couldn't be re-timed (status $status)")
     }
 
     private fun readerOf(asset: platform.AVFoundation.AVAsset): AVAssetReader = memScoped {
@@ -371,11 +384,15 @@ internal class IosReverseCopyMaker {
         const val INTRA_SHARE = 0.85f
         const val BLOCK_BYTES = 24L * 1024 * 1024
         const val MARGIN_BYTES = 100L * 1024 * 1024
-        const val FALLBACK_FRAME_US = 33_333L
         const val SLACK_US = 1_000L
         const val MICROS_PER_SECOND = 1_000_000L
         const val BITS_PER_BYTE = 8
-        const val WAIT_MS = 4L
+
+        /** AVFoundation shows the picture that starts at or before the time it is asked for, so each picture starts a hair before the clip's step. */
+        const val NUDGE_US = -15L
+
+        /** A file at 29.97 pictures a second counts as one at 30. */
+        const val GAP_SLACK = 1.05f
 
         /** How far ahead of the frame being written the sound is fed, so the writer never waits for one input while the other is full. */
         const val SOUND_LEAD_US = 500_000L

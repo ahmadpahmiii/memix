@@ -52,6 +52,7 @@ private fun CompositionPlan.overlayAsMain(itemId: String): List<MainVideoSegment
                     speed = segment.speed,
                     speedCurve = segment.speedCurve,
                     reversed = segment.reversed,
+                    smoothSlow = segment.smoothSlow,
                 )
                 val rest = (durationUs - startUs - clip.durationUs).coerceAtLeast(0)
                 return listOfNotNull(Gap(startUs).takeIf { startUs > 0 }, clip, Gap(rest).takeIf { rest > 0 })

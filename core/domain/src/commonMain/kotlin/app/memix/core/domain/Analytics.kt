@@ -527,6 +527,9 @@ enum class EditorTool(val eventValue: String?) {
      */
     SPEED("speed"),
     SPEED_SOUND("speed_sound"),
+
+    /** Smooth slow motion in the Speed panel (L-59). */
+    SMOOTH_SLOW("smooth_slow"),
     SPEED_RESET("speed_reset"),
     SPEED_CURVE("speed_curve"),
 

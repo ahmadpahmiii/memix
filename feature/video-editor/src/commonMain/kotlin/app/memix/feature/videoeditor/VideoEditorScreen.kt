@@ -266,6 +266,7 @@ import memix.feature.video_editor.generated.resources.a11y_overlay_opacity
 import memix.feature.video_editor.generated.resources.a11y_quick_caption_added
 import memix.feature.video_editor.generated.resources.a11y_reorder_position
 import memix.feature.video_editor.generated.resources.a11y_reverse_ready
+import memix.feature.video_editor.generated.resources.a11y_smooth_ready
 import memix.feature.video_editor.generated.resources.a11y_sound_added
 import memix.feature.video_editor.generated.resources.a11y_sound_added_unnamed
 import memix.feature.video_editor.generated.resources.a11y_sound_zoom_added
@@ -453,6 +454,8 @@ import memix.feature.video_editor.generated.resources.explain_replace_detached
 import memix.feature.video_editor.generated.resources.explain_replace_too_short
 import memix.feature.video_editor.generated.resources.explain_reverse_long
 import memix.feature.video_editor.generated.resources.explain_reverse_space
+import memix.feature.video_editor.generated.resources.explain_smooth_long
+import memix.feature.video_editor.generated.resources.explain_smooth_space
 import memix.feature.video_editor.generated.resources.explain_sound_unreadable
 import memix.feature.video_editor.generated.resources.explain_speed_points_max
 import memix.feature.video_editor.generated.resources.explain_speed_too_long
@@ -489,6 +492,9 @@ import memix.feature.video_editor.generated.resources.overlay_skipped_toast
 import memix.feature.video_editor.generated.resources.picker_overhang_toast
 import memix.feature.video_editor.generated.resources.reverse_failed
 import memix.feature.video_editor.generated.resources.reverse_preparing
+import memix.feature.video_editor.generated.resources.smooth_failed
+import memix.feature.video_editor.generated.resources.smooth_preparing
+import memix.feature.video_editor.generated.resources.speed_slow
 import memix.feature.video_editor.generated.resources.speed_moved_lane_toast
 import memix.feature.video_editor.generated.resources.speed_nothing_to_reset
 import memix.feature.video_editor.generated.resources.speed_point_end
@@ -1387,11 +1393,16 @@ private fun StageMessages(
             var lastPercent by remember { mutableIntStateOf(0) }
             if (reversing != null) lastPercent = reversing
             FadingToast(if (reversing != null && banner == null && shownToast == null && !updatingShown) ReversingStatus else null) { Toast(stringResource(Res.string.reverse_preparing, lastPercent), announce = false) }
+            // "Smoothing 40%" (L-59), the same way, after Reverse.
+            val smoothing = state.smoothPercent
+            var lastSmoothPercent by remember { mutableIntStateOf(0) }
+            if (smoothing != null) lastSmoothPercent = smoothing
+            FadingToast(if (smoothing != null && banner == null && shownToast == null && !updatingShown && reversing == null) SmoothingStatus else null) { Toast(stringResource(Res.string.smooth_preparing, lastSmoothPercent), announce = false) }
             // "Removing background 40%" (spec P4-13 → Status in the stage's one slot): after a second of work, only while the panel is closed, under the Reverse line; spoken every quarter by the editor.
             val removing = state.cutOutPercent
             var lastRemovedPercent by remember { mutableIntStateOf(0) }
             if (removing != null) lastRemovedPercent = removing
-            val slotFree = banner == null && shownToast == null && !updatingShown && reversing == null
+            val slotFree = banner == null && shownToast == null && !updatingShown && reversing == null && smoothing == null
             FadingToast(if (removing != null && state.cutOutPanel == null && slotFree) CutOutStatus else null) { Toast(stringResource(Res.string.cutout_video_working, lastRemovedPercent), announce = false) }
         }
         // A new node per toast, so the same text twice ("Undo: Trim") is announced twice.
@@ -1441,7 +1452,7 @@ private fun ToastTimer(toast: EditorToast, onTimedOut: (id: Long) -> Unit) {
     val accessibilityManager = LocalAccessibilityManager.current
     LaunchedEffect(toast.id) {
         val baseMillis = when (toast.message) {
-            is ToastMessage.Undone, is ToastMessage.Redone, is ToastMessage.Edited, ToastMessage.FreezeAdded, ToastMessage.ReverseReady, is ToastMessage.ReverseProgress, ToastMessage.CutOutReady, is ToastMessage.CutOutProgress, is ToastMessage.ReorderPosition, is ToastMessage.SoundAdded, is ToastMessage.SoundZoomAdded, ToastMessage.QuickCaptionAdded, is ToastMessage.BeatAdded, is ToastMessage.BeatsAdded,
+            is ToastMessage.Undone, is ToastMessage.Redone, is ToastMessage.Edited, ToastMessage.FreezeAdded, is ToastMessage.CopyReady, is ToastMessage.CopyProgress, ToastMessage.CutOutReady, is ToastMessage.CutOutProgress, is ToastMessage.ReorderPosition, is ToastMessage.SoundAdded, is ToastMessage.SoundZoomAdded, ToastMessage.QuickCaptionAdded, is ToastMessage.BeatAdded, is ToastMessage.BeatsAdded,
             is ToastMessage.MediaAdded, ToastMessage.OverlayAdded, ToastMessage.EffectAdded, is ToastMessage.MomentAdded, is ToastMessage.ChatAdded, is ToastMessage.CountdownAdded, is ToastMessage.LookCopied, is ToastMessage.WordsAdded, ToastMessage.SpotOnFace, ToastMessage.SpotFollowed, ToastMessage.Censored, ToastMessage.CensorFollowed, ToastMessage.Reframed, ToastMessage.LookApplied, is ToastMessage.OverlayOpacity, is ToastMessage.OverlayLayer, ToastMessage.NothingToReset, ToastMessage.CropApplied, ToastMessage.AudioEffectsReset, is ToastMessage.VoiceoverAdded, is ToastMessage.TextAdded, is ToastMessage.StickerAdded, is ToastMessage.TextTransformed, is ToastMessage.TextPositioned, is ToastMessage.MaskStepped, is ToastMessage.KeyframeAdded, is ToastMessage.KeyframePicked, ToastMessage.GreenScreenPicked, ToastMessage.KeyframeRemoved, is ToastMessage.EasingChanged,
             -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.RatioStepped, ToastMessage.ExportStopped, ToastMessage.BackgroundImageSet, ToastMessage.BackgroundImageRemoved -> WHAT_HAPPENED_TOAST_MILLIS
@@ -1484,12 +1495,12 @@ private fun Modifier.spokenAs(text: String?): Modifier = if (text == null) this 
 @Composable
 private fun toastText(message: ToastMessage): String = when (message) {
     ToastMessage.FreezeAdded -> stringResource(Res.string.a11y_freeze_added)
-    ToastMessage.ReverseReady -> stringResource(Res.string.a11y_reverse_ready)
+    is ToastMessage.CopyReady -> stringResource(if (message.kind == CopyKind.REVERSE) Res.string.a11y_reverse_ready else Res.string.a11y_smooth_ready)
     ToastMessage.CutOutReady -> stringResource(Res.string.a11y_cutout_video_ready)
     is ToastMessage.CutOutProgress -> stringResource(Res.string.cutout_video_working, message.percent)
     ToastMessage.CutOutMainHint -> stringResource(Res.string.cutout_video_main_hint)
     ToastMessage.CutOutRedo -> stringResource(Res.string.cutout_video_redo)
-    is ToastMessage.ReverseProgress -> stringResource(Res.string.reverse_preparing, message.percent)
+    is ToastMessage.CopyProgress -> stringResource(if (message.kind == CopyKind.REVERSE) Res.string.reverse_preparing else Res.string.smooth_preparing, message.percent)
     is ToastMessage.Undone -> stringResource(UiRes.string.editor_undo_toast, editName(message.edit))
     is ToastMessage.Redone -> stringResource(UiRes.string.editor_redo_toast, editName(message.edit))
     ToastMessage.MissingMedia -> stringResource(Res.string.editor_missing_media)
@@ -1670,6 +1681,7 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.TRANSITION_REMOVE -> Res.string.edit_transition_remove
         VideoEdit.CLIP_SPEED -> Res.string.edit_speed
         VideoEdit.CLIP_SPEED_SOUND -> Res.string.edit_speed_sound
+        VideoEdit.CLIP_SMOOTH_SLOW -> Res.string.speed_slow
         VideoEdit.CLIP_SPEED_RESET -> Res.string.edit_speed_reset
         VideoEdit.CLIP_SPEED_CURVE -> Res.string.edit_speed_curve
         VideoEdit.CLIP_REVERSE -> Res.string.edit_reverse
@@ -1730,6 +1742,9 @@ private fun explanationResource(explanation: Explanation): StringResource =
         Explanation.REVERSE_LONG -> Res.string.explain_reverse_long
         Explanation.REVERSE_NO_SPACE -> Res.string.explain_reverse_space
         Explanation.REVERSE_FAILED -> Res.string.reverse_failed
+        Explanation.SMOOTH_LONG -> Res.string.explain_smooth_long
+        Explanation.SMOOTH_NO_SPACE -> Res.string.explain_smooth_space
+        Explanation.SMOOTH_FAILED -> Res.string.smooth_failed
         Explanation.FREEZE_OUTSIDE -> Res.string.explain_freeze_outside
         Explanation.FREEZE_FAILED -> Res.string.explain_freeze_failed
         Explanation.DETACHED -> Res.string.explain_detached
@@ -1927,6 +1942,9 @@ private object CutOutStatus
 private object CutOutViewNote
 
 private object ReversingStatus
+
+/** The same for "Smoothing 40%" (L-59). */
+private object SmoothingStatus
 
 /** The timeline's share of the space it splits with the stage (spec P1-04 → Layout). */
 private const val TIMELINE_SHARE = 0.4f

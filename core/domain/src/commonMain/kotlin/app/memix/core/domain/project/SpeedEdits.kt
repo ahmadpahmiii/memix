@@ -59,13 +59,23 @@ fun Project.setClipSpeed(itemId: String, speed: Float, newTrackId: String): Proj
 fun Project.setClipSoundMode(itemId: String, mode: SpeedSound): Project =
     withSpeedChange(itemId, newTrackId = null) { it.copy(soundMode = mode) }
 
+/** Whether clip [itemId] is too long for smooth slow motion (L-59): more than [SpeedCatalog.MAX_SMOOTH_LENGTH_US] as it plays. */
+fun Project.tooLongToSmooth(itemId: String): Boolean = speedClip(itemId)?.let { it.durationUs > SpeedCatalog.MAX_SMOOTH_LENGTH_US } == true
+
+/** Whether any clip plays with pictures drawn in between (L-59). */
+fun Project.hasSmoothClips(): Boolean = video?.tracks.orEmpty().any { track -> track.items.any { it is MediaClip && SpeedCatalog.smoothsSlow(it) } }
+
+/** Draws pictures between clip [itemId]'s own where it plays slowly, or stops doing so (L-59); this project when it is too long to ([tooLongToSmooth]). */
+fun Project.setClipSmoothSlow(itemId: String, on: Boolean): Project =
+    if (on && tooLongToSmooth(itemId)) this else withSpeedChange(itemId, newTrackId = null) { it.copy(smoothSlow = on) }
+
 /** Puts clip [itemId] back to 1x, no curve, sound kept: the Speed panel's Reset, one step. Back to 1x can make an overlay longer, so the layer rule applies. */
 fun Project.resetClipSpeed(itemId: String, newTrackId: String): Project =
-    withSpeedChange(itemId, newTrackId) { it.copy(speed = SpeedCatalog.NORMAL, speedCurve = null, soundMode = SpeedSound.KEEP) }
+    withSpeedChange(itemId, newTrackId) { it.copy(speed = SpeedCatalog.NORMAL, speedCurve = null, soundMode = SpeedSound.KEEP, smoothSlow = false) }
 
 /** Whether Reset would change clip [itemId]: false at 1x, no curve and Keep, where the panel says "Speed is already normal". */
 fun Project.hasSpeedSet(itemId: String): Boolean =
-    speedClip(itemId)?.let { it.speed != SpeedCatalog.NORMAL || it.speedCurve != null || it.soundMode != SpeedSound.KEEP } == true
+    speedClip(itemId)?.let { it.speed != SpeedCatalog.NORMAL || it.speedCurve != null || it.soundMode != SpeedSound.KEEP || it.smoothSlow } == true
 
 /**
  * Whether Detach audio has to refuse clip [itemId] because of its speed (spec P4-09 → Detach audio): the new sound clip can only follow a constant speed from

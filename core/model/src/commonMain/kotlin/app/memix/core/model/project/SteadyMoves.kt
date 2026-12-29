@@ -42,9 +42,9 @@ class SteadyMoves internal constructor(private val path: ShakePath, level: Stead
 
     /**
      * Where the points of the steady picture are in the file's picture shown at [timeUs] of the file: [into] gets a, b, x and y, and the point (u, v) is at (a u - b v + x, b u + a v + y). Both
-     * count from the middle, in shares of the longer side.
+     * count from the middle, in shares of the longer side. With [isInBetween] the picture was drawn between two of the file's (L-59), and so are its numbers.
      */
-    fun at(timeUs: Long, into: FloatArray) {
+    fun at(timeUs: Long, into: FloatArray, isInBetween: Boolean = false) {
         if (count == 0) {
             into[0] = 1f
             into.fill(0f, 1, SIZE)
@@ -53,7 +53,7 @@ class SteadyMoves internal constructor(private val path: ShakePath, level: Stead
         val next = firstAfter(timeUs + CLOCK_US)
         val i = max(0, next - 1)
         // A picture shows until the next one: its own numbers count, not those on the way to the next.
-        val j = if (path.hasEveryPicture) i else min(count - 1, next)
+        val j = if (path.hasEveryPicture && !isInBetween) i else min(count - 1, next)
         val share = if (j > i) ((timeUs - timesUs[i]).toFloat() / (timesUs[j] - timesUs[i])).coerceIn(0f, 1f) else 0f
         fun mixed(row: FloatArray) = row[i] + (row[j] - row[i]) * share
         val angle = mixed(fix[2])

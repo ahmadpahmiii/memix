@@ -5,6 +5,7 @@ import app.memix.core.domain.image.SharpenTaps
 import app.memix.core.model.project.ChromaKeyCatalog
 import app.memix.core.model.project.CutOutVideoCatalog
 import app.memix.engine.video.SharedKernels
+import app.memix.engine.video.smooth.SmoothShading
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.CoreGraphics.CGRect
@@ -47,6 +48,9 @@ internal object PictureKernels {
 
     /** A censor's averaged cells (L-46). */
     val censorAverage: CIKernel? by lazy { general(KernelSources.CENSOR_AVERAGE) }
+
+    /** A picture between two of a file's (L-59), with the numbers the Android shader has. */
+    val smoothBetween: CIKernel? by lazy { general(KernelSources.SMOOTH_BETWEEN.withTokens("NEAR_PX" to SmoothShading.NEAR_PX, "NEAR_SHARE" to SmoothShading.NEAR_SHARE)) }
 
     val cutOut: CIKernel? by lazy { general(KernelSources.CUT_OUT) }
 

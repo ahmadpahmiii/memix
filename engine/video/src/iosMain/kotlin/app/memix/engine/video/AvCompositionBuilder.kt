@@ -47,7 +47,7 @@ private const val MIN_FILL_US = 1_000L
  * - each overlay layer's clips on a track of their own (placed here, drawn by the compositor of P7-04a1a) and their sound;
  * - each audio lane (meme sounds, audio, voiceover) on an audio track of its own, at its trim, speed and start.
  *
- * What it leaves out, each logged in [BuiltComposition.notRendered]: reversed clips with no copy yet (the plan swaps a reversed clip for its copy before it gets here, `IosReversedCopies`; a clip whose copy isn't made plays as black and silence),
+ * What it leaves out, each logged in [BuiltComposition.notRendered]: reversed clips with no copy yet (the plan swaps a reversed clip for its copy before it gets here, `IosPreparedCopies`; a clip whose copy isn't made plays as black and silence),
  * A missing or unreadable file plays as black and silence. The cut of a removed background is drawn by the compositor from the masks `:engine:segmentation` caches (P7-07a).
  *
  * The sound is mixed by an `AVAudioMix` ([BuiltAudio]): each audio track gets a tap that applies its items' volume, fades, pitch, voice, bass, distortion, echo,

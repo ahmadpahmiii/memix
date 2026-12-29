@@ -1,4 +1,4 @@
-package app.memix.engine.video.reverse
+package app.memix.engine.video.copies
 
 /**
  * The arithmetic of making a reversed copy (P4-10), kept apart from the codecs so it can be checked on its own: how the frames of an all-intra file are

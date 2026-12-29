@@ -119,6 +119,8 @@ internal object TransitionPlanner {
             keyframes = emptyList(),
             transitions = emptyList(),
             reversed = false,
+            // shortcut: the footage beside a clip, seen only during the transition, plays as filmed; give it a copy of its own if that shows.
+            smoothSlow = false,
             speed = edgeSpeed,
             speedCurve = null,
         )

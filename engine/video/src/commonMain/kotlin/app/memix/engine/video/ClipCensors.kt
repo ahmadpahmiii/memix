@@ -9,7 +9,7 @@ import kotlin.math.min
 
 /**
  * The part of a clip's original file it plays, [trimInUs] to [trimOutUs], backward when [reversed]. Kept apart from the plan clip's own source and trim because a reversed clip is swapped for
- * a prepared copy of the file ([app.memix.engine.video.reverse.withReversedClips]) while its removed background and its censors live in the original file's time.
+ * a prepared copy of the file ([app.memix.engine.video.copies.withPreparedClips]) while its removed background and its censors live in the original file's time.
  */
 internal data class PlayedSpan(val trimInUs: Long, val trimOutUs: Long, val reversed: Boolean) {
     /** The original file's time shown [offsetUs] after the clip starts, for a clip with [retime]; the same mapping as `MediaClip.sourceTimeAt`. */

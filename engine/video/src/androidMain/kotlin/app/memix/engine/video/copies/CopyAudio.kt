@@ -1,4 +1,4 @@
-package app.memix.engine.video.reverse
+package app.memix.engine.video.copies
 
 import android.content.Context
 import android.media.AudioFormat
@@ -12,23 +12,23 @@ import java.nio.ByteOrder
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.ensureActive
 
-/** The sound of a reversed copy, already AAC-encoded: [samples] in presentation order and the track's [format] for the muxer. */
+/** The sound of a prepared copy, already AAC-encoded: [samples] in presentation order and the track's [format] for the muxer. */
 internal class EncodedAudio(val format: MediaFormat, val samples: List<EncodedSample>)
 
 /** One AAC access unit. */
 internal class EncodedSample(val data: ByteArray, val ptsUs: Long)
 
 /**
- * The sound of a clip's trimmed range played backward (P4-10): decoded to PCM by the phone's own codec, turned around in memory (a clip is at most 60 s, so
+ * The sound of a prepared copy: a clip's part, for a reversed copy (P4-10) played backward: decoded to PCM by the phone's own codec, turned around in memory (a part is at most 60 s, so
  * a stereo PCM is about 11.5 MB), and encoded to AAC. Done from the original file, so the sound is one generation of AAC, like the picture's.
  */
-internal class ReversedAudio(private val context: Context) {
+internal class CopyAudio(private val context: Context) {
 
-    /** The reversed sound of [startUs] to [endUs] of [uri], or null when the file has no sound track (or one this reverser can't carry: more than two channels). */
-    suspend fun reverse(uri: Uri, startUs: Long, endUs: Long): EncodedAudio? {
+    /** The sound of [startUs] to [endUs] of [uri], [backward] or not, or null when the file has no sound track (or one the phone can't mix down to two channels). */
+    suspend fun read(uri: Uri, startUs: Long, endUs: Long, backward: Boolean): EncodedAudio? {
         val pcm = decode(uri, startUs, endUs) ?: return null
         if (pcm.channels !in 1..MAX_CHANNELS) return null
-        ReverseMath.reverseFrames(pcm.samples, pcm.channels, pcm.frameCount)
+        if (backward) ReverseMath.reverseFrames(pcm.samples, pcm.channels, pcm.frameCount)
         return encode(pcm)
     }
 
@@ -43,12 +43,14 @@ internal class ReversedAudio(private val context: Context) {
             val format = extractor.getTrackFormat(track)
             extractor.selectTrack(track)
             extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+            // Surround sound is mixed down by the decoder (AAC, which nearly every such file has).
+            format.setInteger(MediaFormat.KEY_AAC_MAX_OUTPUT_CHANNEL_COUNT, MAX_CHANNELS)
             val decoder = MediaCodec.createDecoderByType(format.mime()).also { codec = it }
             decoder.configure(format, null, null, 0)
             decoder.start()
             return drainDecoder(extractor, decoder, format, startUs, endUs)
         } catch (e: IOException) {
-            throw ReverseException("The sound couldn't be read", cause = e)
+            throw CopyException("The sound couldn't be read", cause = e)
         } finally {
             runCatching { codec?.stop() }
             codec?.release()
@@ -161,7 +163,7 @@ internal class ReversedAudio(private val context: Context) {
             if (!inputDone) {
                 val index = encoder.dequeueInputBuffer(TIMEOUT_US)
                 if (index >= 0) {
-                    val buffer = encoder.getInputBuffer(index) ?: throw ReverseException("No encoder input buffer")
+                    val buffer = encoder.getInputBuffer(index) ?: throw CopyException("No encoder input buffer")
                     buffer.clear()
                     val take = minOf(pcm.frameCount - offsetFrames, buffer.capacity() / (BYTES_PER_SHORT * pcm.channels))
                     val ptsUs = offsetFrames * MICROS_PER_SECOND / pcm.sampleRate
@@ -192,7 +194,7 @@ internal class ReversedAudio(private val context: Context) {
                 }
             }
         }
-        return EncodedAudio(outFormat ?: throw ReverseException("The sound encoder gave no format"), out)
+        return EncodedAudio(outFormat ?: throw CopyException("The sound encoder gave no format"), out)
     }
 
     private fun MediaFormat.mime(): String = getString(MediaFormat.KEY_MIME).orEmpty()

@@ -71,6 +71,9 @@ import memix.feature.video_editor.generated.resources.speed_point_time
 import memix.feature.video_editor.generated.resources.speed_point_time_value
 import memix.feature.video_editor.generated.resources.speed_length
 import memix.feature.video_editor.generated.resources.speed_readout
+import memix.feature.video_editor.generated.resources.speed_slow
+import memix.feature.video_editor.generated.resources.speed_slow_hint
+import memix.feature.video_editor.generated.resources.speed_slow_smooth
 import memix.feature.video_editor.generated.resources.speed_sound
 import memix.feature.video_editor.generated.resources.speed_sound_keep
 import memix.feature.video_editor.generated.resources.speed_sound_mute
@@ -83,7 +86,7 @@ import org.jetbrains.compose.resources.stringResource
  * only moves the readout until it is let go. It takes the place of the timeline and the tool bar ([modifier] sizes it to them) and is shown while
  * [panel] isn't null. P4-09b: Tabs "Normal · Curve" sit pinned under the title; the Curve tab holds the preset tiles, the graph (`SpeedCurveGraph`), the
  * controls of the selected point (previous and next, Time and Speed steppers, Remove and Add) and the same Sound choice. Setting anything in the other tab
- * switches the clip to that mode, in the same step (the domain edits do it).
+ * switches the clip to that mode, in the same step (the domain edits do it). A clip that plays slowly anywhere also has the Slow motion choice (L-59).
  */
 @Composable
 internal fun SpeedPanel(panel: SpeedPanelUi?, onIntent: (VideoEditorIntent) -> Unit, modifier: Modifier = Modifier) {
@@ -108,6 +111,7 @@ internal fun SpeedPanel(panel: SpeedPanelUi?, onIntent: (VideoEditorIntent) -> U
             }
             SpeedTab.CURVE -> CurveTab(shown, onIntent)
         }
+        if (shown.playsSlowly) SlowChoice(shown, onIntent)
         SoundChoice(shown, onIntent)
     }
 }
@@ -223,6 +227,20 @@ private fun SpeedSlider(panel: SpeedPanelUi, onIntent: (VideoEditorIntent) -> Un
     )
 }
 
+// Slower than filmed, the same picture shows more than once: Smooth draws the ones in between (L-59).
+@Composable
+private fun SlowChoice(panel: SpeedPanelUi, onIntent: (VideoEditorIntent) -> Unit) {
+    val groupName = stringResource(Res.string.speed_slow)
+    val normal = stringResource(Res.string.speed_mode_normal)
+    val smooth = stringResource(Res.string.speed_slow_smooth)
+    val segments = remember(normal, smooth) { listOf(Segment(normal), Segment(smooth)) }
+    Column(verticalArrangement = Arrangement.spacedBy(MemixSpacing.space2)) {
+        Text(groupName, MemixTheme.type.bodyStrong, Modifier.semantics { heading() }, color = MemixColors.text)
+        SegmentedChoice(segments, if (panel.smoothSlow) SMOOTH_INDEX else NORMAL_INDEX, { onIntent(VideoEditorIntent.SmoothSlowSelected(it == SMOOTH_INDEX)) }, groupName, Modifier.fillMaxWidth())
+        if (panel.smoothSlow) Text(stringResource(Res.string.speed_slow_hint), MemixTheme.type.label, Modifier.fillMaxWidth(), color = MemixColors.textSecondary)
+    }
+}
+
 @Composable
 private fun SoundChoice(panel: SpeedPanelUi, onIntent: (VideoEditorIntent) -> Unit) {
     val groupName = stringResource(Res.string.speed_sound)
@@ -249,6 +267,8 @@ private const val ARROW_RIGHT = 0f
 private const val PERCENT = 100f
 private const val KEEP_INDEX = 0
 private const val MUTE_INDEX = 1
+private const val NORMAL_INDEX = 0
+private const val SMOOTH_INDEX = 1
 
 /** How close to 1x, as a share of the slider's whole width, the thumb snaps to it: about 4 dp on a phone, with one tick (spec P4-09 → Speed slider). */
 private const val SNAP_DISTANCE_POSITION = 0.012f

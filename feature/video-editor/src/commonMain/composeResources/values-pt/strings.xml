@@ -410,6 +410,14 @@
     <string name="edit_speed">Velocidade</string>
     <string name="edit_speed_sound">Som da velocidade</string>
     <string name="edit_speed_reset">Redefinir velocidade</string>
+    <string name="speed_slow">Câmera lenta</string>
+    <string name="speed_slow_smooth">Suave</string>
+    <string name="speed_slow_hint">O Memix desenha as imagens do meio. Isso leva um momento.</string>
+    <string name="smooth_preparing">Suavizando %1$d%</string>
+    <string name="a11y_smooth_ready">Câmera lenta suave pronta</string>
+    <string name="explain_smooth_long">A câmera lenta suave funciona com clipes que duram até 2 minutos. Divida este primeiro.</string>
+    <string name="explain_smooth_space">Sem espaço para a câmera lenta suave. Libere espaço e tente de novo.</string>
+    <string name="smooth_failed">Não deu para suavizar este clipe. Tente de novo.</string>
     <string name="speed_mode_normal">Normal</string>
     <string name="speed_mode_curve">Curva</string>
     <string name="speed_curve_ramp_up">Acelerar</string>

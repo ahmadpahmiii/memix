@@ -413,6 +413,14 @@
     <string name="edit_speed">Speed</string>
     <string name="edit_speed_sound">Speed sound</string>
     <string name="edit_speed_reset">Reset speed</string>
+    <string name="speed_slow">Slow motion</string>
+    <string name="speed_slow_smooth">Smooth</string>
+    <string name="speed_slow_hint">Memix draws the pictures in between. This takes a moment.</string>
+    <string name="smooth_preparing">Smoothing %1$d%</string>
+    <string name="a11y_smooth_ready">Smooth slow motion ready</string>
+    <string name="explain_smooth_long">Smooth slow motion works on clips that play for up to 2 minutes. Split this one first.</string>
+    <string name="explain_smooth_space">Not enough space for smooth slow motion. Free up space and try again.</string>
+    <string name="smooth_failed">Couldn't smooth this clip. Try again.</string>
     <string name="speed_mode_normal">Normal</string>
     <string name="speed_mode_curve">Curve</string>
     <string name="speed_curve_ramp_up">Ramp up</string>

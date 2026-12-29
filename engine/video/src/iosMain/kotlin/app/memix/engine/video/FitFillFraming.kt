@@ -14,7 +14,7 @@ import platform.CoreGraphics.CGAffineTransformMakeTranslation
 
 /**
  * The built-in fit of a video track into a canvas, for the one place that still draws with AVFoundation's own instructions: the reversed copy's all-intra
- * re-encode (`IosReverseCopyMaker`). The project's preview and export are drawn by the custom compositor (`CompositorFraming`, P7-04a1a), which replaced this
+ * re-encode (`IosCopyMaker`). The project's preview and export are drawn by the custom compositor (`CompositorFraming`, P7-04a1a), which replaced this
  * object's video composition.
  */
 @OptIn(ExperimentalForeignApi::class)

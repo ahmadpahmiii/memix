@@ -1,4 +1,4 @@
-package app.memix.engine.video.reverse
+package app.memix.engine.video.copies
 
 import app.memix.engine.video.AppActivity
 import app.memix.engine.video.MediaException
@@ -55,19 +55,19 @@ import platform.Foundation.NSURL
 import platform.posix.size_tVar
 
 /**
- * The sound of a reversed range, turned around in memory (P4-10): the file's sound as 16-bit interleaved PCM at [SAMPLE_RATE], each chunk the reader returned
- * turned around frame by frame and the chunks kept last first, so playing them in this order is the whole range backward. About 10 MB for 60 s of stereo.
- * A source with more than two channels is mixed down by the reader. The sound is placed to END where the picture ends ([startFrame]): reversed, the file's
+ * The sound of a prepared copy's range in memory: the file's sound as 16-bit interleaved PCM at [SAMPLE_RATE], in the chunks the reader returned. For a reversed copy (P4-10) each is
+ * turned around frame by frame and the chunks are kept last first, so playing them in this order is the whole range backward. About 10 MB for 60 s of stereo.
+ * A source with more than two channels is mixed down by the reader. Reversed, the sound is placed to END where the picture ends ([startFrame]): the file's
  * silent tail (a sound shorter than its picture) becomes a silent lead-in, which is what keeps the lips in step.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-internal class ReversedSound private constructor(private val chunks: List<Chunk>, val format: CMFormatDescriptionRef, val startFrame: Long) {
+internal class CopySound private constructor(private val chunks: List<Chunk>, val format: CMFormatDescriptionRef, val startFrame: Long) {
     private class Chunk(val bytes: ByteArray, val frames: Int)
 
     /** Lets go of the format the sound kept. */
     fun release() = CFRelease(format)
 
-    /** Turned-around PCM, the sound's chunks as writer samples in order; fed to [input] by [SoundFeed]. */
+    /** The sound's chunks as writer samples in order; fed to [input] by [SoundFeed]. */
     internal fun chunkCount(): Int = chunks.size
 
     internal fun sampleOf(index: Int, startFrame: Long): Pair<platform.CoreMedia.CMSampleBufferRef, Int> {
@@ -84,7 +84,7 @@ internal class ReversedSound private constructor(private val chunks: List<Chunk>
         private const val BYTES_PER_FRAME = CHANNELS * BYTES_PER_SAMPLE
 
         /** The sound of [key]'s range in [source], or null when the file has none (the copy is then silent, as the original was). */
-        suspend fun read(source: NSURL, key: ReversalKey, spanUs: Long): ReversedSound? {
+        suspend fun read(source: NSURL, key: CopyKey, spanUs: Long): CopySound? {
             val asset = AVURLAsset(source, mapOf(AVURLAssetPreferPreciseDurationAndTimingKey to true))
             val track = asset.tracksWithMediaType(AVMediaTypeAudio).firstOrNull() as? AVAssetTrack ?: return null
             val reader = memScoped {
@@ -105,7 +105,7 @@ internal class ReversedSound private constructor(private val chunks: List<Chunk>
                         val sample = output.copyNextSampleBuffer() ?: return@autoreleasepool false
                         try {
                             if (format == null) format = CMSampleBufferGetFormatDescription(sample)?.also { CFRetain(it) }
-                            chunkOf(sample)?.let { chunks += it }
+                            chunkOf(sample, backward = key.reversed)?.let { chunks += it }
                         } finally {
                             CFRelease(sample)
                         }
@@ -124,8 +124,9 @@ internal class ReversedSound private constructor(private val chunks: List<Chunk>
             }
             val totalFrames = chunks.sumOf { it.frames.toLong() }
             val spanFrames = (spanUs * SAMPLE_RATE / MICROS_PER_SECOND).toLong()
+            if (!key.reversed) return CopySound(chunks, shared, startFrame = 0L)
             chunks.reverse()
-            return ReversedSound(chunks, shared, startFrame = maxOf(0L, spanFrames - totalFrames))
+            return CopySound(chunks, shared, startFrame = maxOf(0L, spanFrames - totalFrames))
         }
 
         private fun pcmSettings(): Map<Any?, Any?> = mapOf(
@@ -138,8 +139,8 @@ internal class ReversedSound private constructor(private val chunks: List<Chunk>
             AVNumberOfChannelsKey to CHANNELS,
         )
 
-        // The chunk's bytes, copied out of the reader's buffer and turned around frame by frame.
-        private fun chunkOf(sample: platform.CoreMedia.CMSampleBufferRef): Chunk? {
+        // The chunk's bytes, copied out of the reader's buffer and, for a reversed copy, turned around frame by frame.
+        private fun chunkOf(sample: platform.CoreMedia.CMSampleBufferRef, backward: Boolean): Chunk? {
             val frames = CMSampleBufferGetNumSamples(sample).toInt()
             val block = CMSampleBufferGetDataBuffer(sample) ?: return null
             val length = CMBlockBufferGetDataLength(block).toInt()
@@ -147,7 +148,7 @@ internal class ReversedSound private constructor(private val chunks: List<Chunk>
             val bytes = ByteArray(frames * BYTES_PER_FRAME)
             val status = bytes.usePinned { CMBlockBufferCopyDataBytes(block, 0u, bytes.size.toULong(), it.addressOf(0)) }
             if (status != 0) return null
-            reverseFrames(bytes)
+            if (backward) reverseFrames(bytes)
             return Chunk(bytes, frames)
         }
 
@@ -170,7 +171,7 @@ internal class ReversedSound private constructor(private val chunks: List<Chunk>
             val block = alloc<CMBlockBufferRefVar>()
             val blockStatus = CMBlockBufferCreateWithMemoryBlock(null, null, bytes.size.toULong(), null, null, 0u, bytes.size.toULong(), kCMBlockBufferAssureMemoryNowFlag, block.ptr)
             val data = block.value
-            if (blockStatus != 0 || data == null) throw ReverseException("The sound's memory couldn't be allocated (status $blockStatus)", noSpace = true)
+            if (blockStatus != 0 || data == null) throw CopyException("The sound's memory couldn't be allocated (status $blockStatus)", noSpace = true)
             try {
                 bytes.usePinned { CMBlockBufferReplaceDataBytes(it.addressOf(0), data, 0u, bytes.size.toULong()) }
                 val timing = alloc<CMSampleTimingInfo>()
@@ -181,7 +182,7 @@ internal class ReversedSound private constructor(private val chunks: List<Chunk>
                 frameSize.value = BYTES_PER_FRAME.toULong()
                 val out = alloc<CMSampleBufferRefVar>()
                 val status = CMSampleBufferCreate(null, data, true, null, null, format, frames.toLong(), 1, timing.ptr, 1, frameSize.ptr, out.ptr)
-                out.value?.takeIf { status == 0 } ?: throw ReverseException("A piece of sound couldn't be made (status $status)")
+                out.value?.takeIf { status == 0 } ?: throw CopyException("A piece of sound couldn't be made (status $status)")
             } finally {
                 CFRelease(data)
             }
@@ -190,16 +191,16 @@ internal class ReversedSound private constructor(private val chunks: List<Chunk>
 }
 
 /**
- * Feeds a [ReversedSound] to its writer input alongside the frames: [feedUpTo] sends the chunks that start before a time, as far as the input takes them
+ * Feeds a [CopySound] to its writer input alongside the frames: [feedUpTo] sends the chunks that start before a time, as far as the input takes them
  * (it never waits), and [finish] sends the rest and closes the input. The writer wants both inputs fed in step with time; the frames call this after each one.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-internal class SoundFeed(private val sound: ReversedSound, private val input: AVAssetWriterInput, private val writer: AVAssetWriter) {
+internal class SoundFeed(private val sound: CopySound, private val input: AVAssetWriterInput, private val writer: AVAssetWriter) {
     private var next = 0
     private var framesFed = sound.startFrame
 
     fun feedUpTo(untilUs: Long) {
-        while (next < sound.chunkCount() && framesFed * MICROS_PER_SECOND / ReversedSound.SAMPLE_RATE.toLong() <= untilUs && input.readyForMoreMediaData) append()
+        while (next < sound.chunkCount() && framesFed * MICROS_PER_SECOND / CopySound.SAMPLE_RATE.toLong() <= untilUs && input.readyForMoreMediaData) append()
     }
 
     suspend fun finish() {

@@ -82,7 +82,7 @@ fun Project.replaceClipMedia(itemId: String, media: MediaRef): Project {
     val track = mainTrack() ?: return this
     val clip = mainClip(itemId) ?: return this
     // A photo has no speed, curve, Sound choice, direction or freeze: they go, so a later swap back to a video starts at 1x.
-    val plainSpeed = if (media.kind == MediaKind.VIDEO) clip else clip.copy(speed = 1f, speedCurve = null, soundMode = SpeedSound.KEEP, reversed = false, freeze = null)
+    val plainSpeed = if (media.kind == MediaKind.VIDEO) clip else clip.copy(speed = 1f, speedCurve = null, soundMode = SpeedSound.KEEP, reversed = false, freeze = null, smoothSlow = false)
     val replaced = plainSpeed.copy(
         source = media,
         trimInUs = 0,

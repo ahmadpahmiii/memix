@@ -410,6 +410,14 @@
     <string name="edit_speed">स्पीड</string>
     <string name="edit_speed_sound">स्पीड का साउंड</string>
     <string name="edit_speed_reset">स्पीड रीसेट</string>
+    <string name="speed_slow">स्लो मोशन</string>
+    <string name="speed_slow_smooth">स्मूद</string>
+    <string name="speed_slow_hint">Memix बीच की तस्वीरें बनाता है। इसमें थोड़ा समय लगता है।</string>
+    <string name="smooth_preparing">स्मूद कर रहे हैं %1$d%</string>
+    <string name="a11y_smooth_ready">स्मूद स्लो मोशन तैयार</string>
+    <string name="explain_smooth_long">स्मूद स्लो मोशन 2 मिनट तक चलने वाली क्लिप पर चलता है। पहले इसे स्प्लिट करें।</string>
+    <string name="explain_smooth_space">स्मूद स्लो मोशन की जगह नहीं है। जगह खाली करके फिर कोशिश करें।</string>
+    <string name="smooth_failed">यह क्लिप स्मूद नहीं हो सकी। फिर कोशिश करें।</string>
     <string name="speed_mode_normal">सामान्य</string>
     <string name="speed_mode_curve">कर्व</string>
     <string name="speed_curve_ramp_up">धीरे से तेज़</string>

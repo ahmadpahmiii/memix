@@ -6,7 +6,8 @@ import app.memix.core.model.project.Project
 import app.memix.core.model.project.Retime
 import app.memix.core.model.project.SteadyMoves
 import app.memix.core.model.project.TrackKind
-import app.memix.engine.video.reverse.ReversedPiece
+import app.memix.engine.video.copies.PreparedPiece
+import app.memix.engine.video.copies.SmoothSlow
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -17,20 +18,25 @@ import kotlin.math.floor
 internal data class ClipSteady(
     private val moves: SteadyMoves,
     private val span: PlayedSpan,
-    /** Set when the clip plays a prepared reversed copy. */
-    private val reversedCopy: ReversedPiece.Copy? = null,
+    /** Set when the clip plays a prepared copy. */
+    private val prepared: PreparedPiece? = null,
 ) {
     /** Fills [into] as [SteadyMoves.at] does, for the frame drawn [offsetUs] after the clip starts. */
     fun at(retime: Retime, offsetUs: Long, into: FloatArray) {
         val timeUs = span.sourceTimeAt(retime, offsetUs)
-        moves.at(reversedCopy?.let { filmedTimeIn(it, timeUs) } ?: timeUs, into)
+        when (prepared) {
+            is PreparedPiece.Forward -> moves.at(timeUs, into, isInBetween = true)
+            // Turned around, a picture shows from where the next one was filmed, one picture of the clip later in playing order.
+            is PreparedPiece.Backward -> if (prepared.smooth) moves.at(span.sourceTimeAt(retime, offsetUs + SmoothSlow.PICTURE_US), into, isInBetween = true) else moves.at(filmedTimeIn(prepared, timeUs), into)
+            else -> moves.at(timeUs, into)
+        }
     }
 
     /** One picture, however long it is shown. */
     fun held(sourceTimeUs: Long) = ClipSteady(moves, PlayedSpan.heldAt(sourceTimeUs))
 
     // A copy shows picture i from where the file shows the next one, so the file's time there is the end of the picture, which lasts a thirtieth of a second or longer.
-    private fun filmedTimeIn(copy: ReversedPiece.Copy, timeUs: Long): Long {
+    private fun filmedTimeIn(copy: PreparedPiece.Backward, timeUs: Long): Long {
         // shortcut: of a file with 60 pictures a second the copy keeps every other one, and this may take the one next to it; write the kept times beside the copy if such a clip trembles.
         val gridFromUs = copy.gridFromUs ?: return timeUs + moves.endOfPicturesBefore(copy.copyEndUs) - copy.copyEndUs - COPY_FRAME_US
         // The copy's frames are thirtieths of a second counted from the start of its range; the frame on screen began at or before this time.

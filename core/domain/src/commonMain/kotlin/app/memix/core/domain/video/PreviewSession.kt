@@ -220,16 +220,18 @@ data class PreviewPlayback(
      * clip holds its first frame, silent, so the editor says "Reversing 40%" once it has taken a second ([FreezeReverseCatalog.STATUS_AFTER_MS]).
      */
     val reversePercent: Int? = null,
-    /** The reversed clips whose copy could not be made; the editor switches Reverse off for each and says so once. Empty when none failed. */
-    val reverseFailures: List<ReverseFailure> = emptyList(),
+    /** The same for the copies with pictures drawn in between (L-59: "Smoothing 40%"); meanwhile their clips play as filmed. */
+    val smoothPercent: Int? = null,
+    /** The clips whose copy could not be made; the editor switches Reverse or Smooth off for each and says so once. Empty when none failed. */
+    val copyFailures: List<CopyFailure> = emptyList(),
 ) {
     companion object {
         val Preparing = PreviewPlayback(PreviewStatus.PREPARING, isPlaying = false, firstFrameShown = false, missingMedia = false)
     }
 }
 
-/** A reversed clip the engine could not prepare (P4-10): [noSpace] when the phone is full and [tooLong] when the range is over the 60 s limit, which the editor words as "Free up space". */
-data class ReverseFailure(val itemId: String, val noSpace: Boolean, val tooLong: Boolean = false)
+/** A clip the engine could not prepare a copy of: [smooth] when it was for smooth slow motion (L-59), else for Reverse (P4-10); [noSpace] when the phone is full, [tooLong] when it is over the limit. */
+data class CopyFailure(val itemId: String, val smooth: Boolean, val noSpace: Boolean, val tooLong: Boolean = false)
 
 enum class PreviewStatus {
     /** Reading the media files and building the composition; the first frame isn't ready yet. */

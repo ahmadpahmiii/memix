@@ -94,6 +94,7 @@ private fun MediaClip.asFreezeStill(picture: MediaRef, freezeId: String, sourceT
     speed = 1f,
     speedCurve = null,
     soundMode = SpeedSound.KEEP,
+    smoothSlow = false,
     reversed = false,
     freeze = FreezeSource(sourceTimeUs),
     animation = null,

@@ -71,3 +71,7 @@ The animations of a main clip that fills a 9:16 canvas, drawn on a desktop from 
 ## L-16-erase-object
 
 Erase object on a drawn picture of our own (sky, sea, sand, a lamp post, a ball, a figure; 1200 by 1500). Made on a desktop with the app's own code and the Thick brush. `before.jpg`; `paint.jpg`, what was painted; `after.jpg`, after two erases. A phone's result is made by the same code, so it should look the same.
+
+## L-59-smooth-slow-motion
+
+`between.png`: our own drawn scene, a ball and a figure crossing a patterned wall. Left, two pictures of a file laid over each other; middle, the picture `SmoothEffect` draws half way between them; right, the true picture of that moment. Made with the app's own movement finder and Android shader in a desktop browser's GL, not by a phone; the iPhone kernel, run the same way, gives nearly the same picture. The specks around the ball are the known limit: movement over a fine pattern.

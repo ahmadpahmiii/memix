@@ -300,7 +300,7 @@ Each is decided in the spec as recommended, so the build can go on. Answer in sh
 - *Considerations:* **A. Detach only within 0.5× to 2× with Keep; otherwise explain** (recommended; applied): picture and sound stay in step and the two ranges never clash; cost: a refusal toast at extreme speeds. **B. Widen the sound clip's Speed to 0.1× to 10×:** one range everywhere, but meme sounds become unrecognizable and P3-09 is already built. **C. Detach at 1×:** the sound would drift from the picture.
 - *Reverse:* a rule; no migration.
 
-**3. Smooth slow motion (frame blending) in v1?**
+**3. Smooth slow motion (frame blending) in v1?** Replaced on 29 Dec 2026: L-59 adds Smooth (`L-59-smooth-slow-motion.md`).
 - *Problem:* below 0.5× each frame repeats and motion looks stepped.
 - *Considerations:* **A. No, repeat frames** (recommended; applied): honest and cheap; meme slow-mo is usually a short dip. **B. Blend neighboring frames:** smoother at 0.25×, costs a second texture read per frame in preview and export and time to tune.
 - *Reverse:* an engine addition later; no migration.

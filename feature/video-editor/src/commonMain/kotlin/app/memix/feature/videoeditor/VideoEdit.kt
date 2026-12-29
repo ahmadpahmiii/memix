@@ -115,6 +115,7 @@ enum class VideoEdit(val tool: EditorTool) {
     // A video clip's speed (P4-09a); SPEED above is a sound's (P3-09).
     CLIP_SPEED(EditorTool.SPEED),
     CLIP_SPEED_SOUND(EditorTool.SPEED_SOUND),
+    CLIP_SMOOTH_SLOW(EditorTool.SMOOTH_SLOW),
     CLIP_SPEED_RESET(EditorTool.SPEED_RESET),
     CLIP_SPEED_CURVE(EditorTool.SPEED_CURVE),
     CLIP_REVERSE(EditorTool.REVERSE),
