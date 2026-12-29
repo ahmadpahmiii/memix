@@ -765,15 +765,20 @@
 
     <!-- L-41: tap the words -->
     <string name="tool_words">Kata</string>
-    <string name="tool_words_click">ketuk kata mengikuti suara</string>
-    <string name="edit_words">Ketuk kata</string>
-    <string name="words_title">Ketuk kata</string>
+    <string name="tool_words_click">pasang katamu di suara</string>
     <string name="words_hint">Tempel apa yang diucapkan. Lalu putar video dan ketuk sekali untuk setiap kata.</string>
     <string name="words_example">Hei, kamu lagi apa?</string>
     <string name="words_count">%1$d dari %2$d kata</string>
     <string name="words_too_many">Hanya %1$d kata pertama yang dipakai.</string>
     <string name="words_start">Mulai ketuk</string>
-    <string name="words_remove">Hapus kata yang diketuk</string>
+    <string name="words_voice_hint">Tempel setiap kata yang diucapkan atau dinyanyikan di videomu, termasuk yang diulang. Memix menaruhnya tepat di saatnya, langsung di ponselmu.</string>
+    <string name="words_place">Pasang di suaranya</string>
+    <string name="words_tap_instead">Ketuk sendiri</string>
+    <string name="words_finding">Mencari suara orang di audiomu</string>
+    <string name="words_no_voice">Tidak terdengar suara orang di sana, hanya bunyi lain. Kamu tetap bisa mengetuk sendiri.</string>
+    <string name="words_more_than_sung">Itu lebih banyak dari yang bisa diucapkan dalam waktu ini. Tempel kata yang ada di videomu saja.</string>
+    <string name="words_unread">Suaranya tidak bisa dibaca. Coba lagi, atau ketuk sendiri.</string>
+    <string name="words_remove">Hapus kata-kata ini dari video</string>
     <string name="words_now">Kata %1$d dari %2$d</string>
     <string name="words_play">Ketuk untuk memutar</string>
     <string name="words_cancel">Berhenti tanpa menambahkan kata</string>
@@ -848,16 +853,16 @@
     <string name="captions_words">Satu kata</string>
     <string name="captions_write">Tulis teks</string>
     <string name="captions_download">Unduh dan tulis</string>
-    <string name="captions_tap_instead">Ketuk kata saja</string>
+    <string name="captions_tap_instead">Pakai kataku sendiri</string>
     <string name="captions_remove">Hapus teks otomatis</string>
     <string name="captions_looking">Memeriksa bahasa yang dikenal ponselmu</string>
     <string name="captions_downloading">Mengunduh bahasa ke ponselmu, cukup sekali</string>
     <string name="captions_listening">Mendengarkan apa yang diucapkan</string>
     <string name="captions_cancel">Berhenti</string>
-    <string name="captions_unsupported">Ponsel ini tidak bisa menuliskan ucapan sendiri. Kamu bisa mengetuk kata mengikuti suara.</string>
+    <string name="captions_unsupported">Ponsel ini tidak bisa menuliskan ucapan sendiri. Tempel kata-katanya, Memix memasangnya di suaranya.</string>
     <string name="captions_not_allowed">Memix butuh izin ini untuk menulis teks. Aktifkan di Pengaturan, lalu kembali.</string>
     <string name="captions_no_download">Bahasanya belum ada di ponselmu. Periksa koneksimu dan coba lagi sebentar lagi.</string>
-    <string name="captions_failed">Ponselmu tidak bisa menuliskan ini. Coba lagi, atau ketuk katanya.</string>
+    <string name="captions_failed">Ponselmu tidak bisa menuliskan ini. Coba lagi, atau pakai katamu sendiri.</string>
     <string name="captions_nothing_said">Tidak ada kata yang terdengar. Apakah bahasanya sudah benar?</string>
     <string name="captions_added_cut">%1$d teks pertama sudah ada di video. Satu video tidak bisa memuat lebih banyak.</string>
     <string name="explain_captions_no_sound">Tidak ada suara untuk didengarkan di video ini.</string>

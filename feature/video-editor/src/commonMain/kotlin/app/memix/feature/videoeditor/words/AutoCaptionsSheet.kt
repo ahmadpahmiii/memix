@@ -169,7 +169,7 @@ internal fun Working(doing: String, progress: Float?, onStop: () -> Unit) {
     Button(stringResource(Res.string.captions_cancel), onStop, Modifier.fillMaxWidth())
 }
 
-private val SpokenIn.label
+internal val SpokenIn.label
     get() = when (this) {
         SpokenIn.VIDEO -> Res.string.captions_in_video
         SpokenIn.OVERLAY -> Res.string.captions_in_overlay

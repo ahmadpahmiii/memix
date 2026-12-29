@@ -357,7 +357,6 @@ import memix.feature.video_editor.generated.resources.short_clips_made
 import memix.feature.video_editor.generated.resources.reframed
 import memix.feature.video_editor.generated.resources.explain_reframe_same
 import memix.feature.video_editor.generated.resources.tool_copy_look
-import memix.feature.video_editor.generated.resources.edit_words
 import memix.feature.video_editor.generated.resources.edit_talk
 import memix.feature.video_editor.generated.resources.edit_reset_position
 import memix.feature.video_editor.generated.resources.edit_reverse
@@ -521,6 +520,7 @@ import memix.feature.video_editor.generated.resources.tool_green_screen
 import memix.feature.video_editor.generated.resources.tool_intensity
 import memix.feature.video_editor.generated.resources.tool_mask
 import memix.feature.video_editor.generated.resources.tool_transition
+import memix.feature.video_editor.generated.resources.tool_words
 import memix.feature.video_editor.generated.resources.transition_removed_toast
 import memix.feature.video_editor.generated.resources.transition_shortened_toast
 import memix.feature.video_editor.generated.resources.use_sound_missing_toast
@@ -1632,7 +1632,7 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.REFRAME -> Res.string.tool_reframe
         VideoEdit.STEADY -> Res.string.tool_steady
         VideoEdit.AUTO_CUT -> Res.string.tool_auto_cut
-        VideoEdit.WORDS -> Res.string.edit_words
+        VideoEdit.WORDS -> Res.string.tool_words
         VideoEdit.AUTO_CAPTIONS -> Res.string.tool_auto_captions
         VideoEdit.TRANSLATE -> Res.string.tool_translate
         VideoEdit.EFFECT_SPOT -> Res.string.tool_spot

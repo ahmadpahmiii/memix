@@ -767,17 +767,22 @@
     <string name="explain_countdown_too_few">A countdown needs 3 to 5 clips. Add more first.</string>
     <string name="explain_countdown_too_many">A countdown takes 3 to 5 clips. Delete some first.</string>
 
-    <!-- L-41: tap the words -->
+    <!-- L-41 and L-67: the user's own words, tapped along or put on the voice by Memix. "Voice" is somebody singing or talking. -->
     <string name="tool_words">Words</string>
-    <string name="tool_words_click">tap words along with the voice</string>
-    <string name="edit_words">Tap the words</string>
-    <string name="words_title">Tap the words</string>
+    <string name="tool_words_click">put your words on the voice</string>
     <string name="words_hint">Paste what is said. Then play the video and tap once for every word.</string>
     <string name="words_example">Hey, what are you doing?</string>
     <string name="words_count">%1$d of %2$d words</string>
     <string name="words_too_many">Only the first %1$d words are used.</string>
     <string name="words_start">Start tapping</string>
-    <string name="words_remove">Remove tapped words</string>
+    <string name="words_voice_hint">Paste every word that's said or sung in your video, repeats too. Memix puts each one on its moment, right on your phone.</string>
+    <string name="words_place">Put them on the voice</string>
+    <string name="words_tap_instead">Tap along myself</string>
+    <string name="words_finding">Finding the voice in your sound</string>
+    <string name="words_no_voice">No voice heard there, only other sounds. You can still tap along yourself.</string>
+    <string name="words_more_than_sung">That's more than anyone can say in this time. Paste only the words in your video.</string>
+    <string name="words_unread">The sound couldn't be read. Try again, or tap along yourself.</string>
+    <string name="words_remove">Remove these words from the video</string>
     <string name="words_now">Word %1$d of %2$d</string>
     <string name="words_play">Tap to play</string>
     <string name="words_cancel">Stop without adding the words</string>
@@ -852,16 +857,16 @@
     <string name="captions_words">One word</string>
     <string name="captions_write">Write captions</string>
     <string name="captions_download">Download and write</string>
-    <string name="captions_tap_instead">Tap the words instead</string>
+    <string name="captions_tap_instead">Use my own words</string>
     <string name="captions_remove">Remove auto captions</string>
     <string name="captions_looking">Checking which languages your phone knows</string>
     <string name="captions_downloading">Getting the language onto your phone, just once</string>
     <string name="captions_listening">Listening to what is said</string>
     <string name="captions_cancel">Stop</string>
-    <string name="captions_unsupported">This phone can't write down speech by itself. You can tap the words along with the voice.</string>
+    <string name="captions_unsupported">This phone can't write down speech by itself. Paste the words, and Memix puts them on the voice.</string>
     <string name="captions_not_allowed">Memix needs this permission to write captions. Turn it on in Settings, then come back.</string>
     <string name="captions_no_download">The language isn't on your phone yet. Check your connection and try again in a minute.</string>
-    <string name="captions_failed">Your phone couldn't write this down. Try again, or tap the words.</string>
+    <string name="captions_failed">Your phone couldn't write this down. Try again, or use your own words.</string>
     <string name="captions_nothing_said">No words heard. Is this the right language?</string>
     <string name="captions_added_cut">The first %1$d captions are on the video. One video can't hold more.</string>
     <string name="explain_captions_no_sound">There is no sound to listen to in this video.</string>

@@ -8,10 +8,12 @@ import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
+import app.memix.core.domain.AppError
 import app.memix.core.domain.Logger
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.media.MediaFiles
 import app.memix.core.domain.sound.SoundPlayer
+import app.memix.core.domain.speech.VoiceLoudness
 import app.memix.core.domain.video.AudioPeaks
 import app.memix.core.domain.video.EXPORT_AUDIO_BITRATE_BPS
 import app.memix.core.domain.video.ExportCapabilities
@@ -61,7 +63,8 @@ internal class Media3VideoEngine(
     private val heldFrameFiles = HeldFrames(context, context.cacheDir)
     private val sourceResolver = MediaSourceResolver(context.filesDir, heldFrameFiles)
     private val transformerExport = TransformerExport(context)
-    private val preparedClips = PreparedClips(PreparedCopies(context, File(context.cacheDir, "reversed"), ioDispatcher, CopyMaker(context, transformerExport, logger), VoiceMaker(logger), logger), heldFrameFiles)
+    private val voiceMaker = VoiceMaker(logger)
+    private val preparedClips = PreparedClips(PreparedCopies(context, File(context.cacheDir, "reversed"), ioDispatcher, CopyMaker(context, transformerExport, logger), voiceMaker, logger), heldFrameFiles)
     private val peaksReader = AudioPeaksReader(context.filesDir, context.cacheDir, ioDispatcher, logger)
     private val partCutter = PartCutter(context.filesDir, ioDispatcher)
     private val decoderBudget = VideoDecoderBudget(logger)
@@ -74,6 +77,15 @@ internal class Media3VideoEngine(
     override fun openThumbnails(): ThumbnailReader = MediaThumbnailReader(context, ioDispatcher, logger)
 
     override suspend fun waveform(source: MediaRef): Outcome<AudioPeaks> = peaksReader.read(source)
+
+    override suspend fun voiceLoudness(source: MediaRef, fromUs: Long, untilUs: Long, onProgress: (Float) -> Unit): Outcome<VoiceLoudness> = withContext(ioDispatcher) {
+        val file = source.cachedCopyPath?.let { File(context.filesDir, it) }?.takeIf { it.isFile } ?: return@withContext Outcome.Failure(AppError.NotFound)
+        try {
+            Outcome.Success(voiceMaker.loudness(file, fromUs, untilUs, onProgress))
+        } catch (e: CopyException) {
+            Outcome.Failure(AppError.Unexpected(e))
+        }
+    }
 
     override suspend fun cutPart(source: MediaRef, fromUs: Long, untilUs: Long, destination: String): Outcome<LongRange> = partCutter.cut(source.cachedCopyPath, fromUs, untilUs, destination)
 

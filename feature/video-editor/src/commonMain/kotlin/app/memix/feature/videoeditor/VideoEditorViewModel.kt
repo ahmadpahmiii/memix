@@ -44,6 +44,7 @@ import app.memix.core.domain.project.videoLengthUs
 import app.memix.core.domain.sticker.StickerSheetUseCases
 import app.memix.feature.stickers.StickerSheetAction
 import app.memix.core.domain.template.QuickFills
+import app.memix.core.domain.speech.PlaceWordsUseCase
 import app.memix.core.domain.speech.WriteCaptionsUseCase
 import app.memix.core.domain.translate.TranslateCaptionsUseCase
 import app.memix.core.domain.spot.FindHeadsUseCase
@@ -144,6 +145,7 @@ class VideoEditorViewModel(
     findHeads: FindHeadsUseCase,
     readShake: ReadShakeUseCase,
     writeCaptions: WriteCaptionsUseCase,
+    placeWords: PlaceWordsUseCase,
     translateCaptions: TranslateCaptionsUseCase,
     shortClipTools: EditorShortClips,
 ) : MemixViewModel<VideoEditorUiState, VideoEditorIntent>(VideoEditorUiState(canMakeDebugEdit = debugEdit != null)) {
@@ -209,7 +211,7 @@ class VideoEditorViewModel(
     private val chat = ChatControl(host, sounds) { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
     private val autoCaptions = AutoCaptionControl(host, writeCaptions) { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
     private val translation = TranslateControl(host, translateCaptions) { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
-    private val wordTap = WordTapControl(host) { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
+    private val wordTap = WordTapControl(host, placeWords) { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
     private val countdown = CountdownControl(host, { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }, startThumbnails, decodeDispatcher) {
         requestPick(MediaPickRequest.Countdown)
     }
@@ -510,6 +512,9 @@ class VideoEditorViewModel(
             is VideoEditorIntent.CloseWordsSheet -> wordTap.closeSheet(intent.text)
             is VideoEditorIntent.RemoveTappedWords -> wordTap.removeTapped(intent.text)
             is VideoEditorIntent.StartWordTap -> wordTap.start(intent.text)
+            is VideoEditorIntent.WordsPlace -> wordTap.pickPlace(intent.place)
+            is VideoEditorIntent.WordsInLines -> wordTap.pickLines(intent.inLines)
+            is VideoEditorIntent.PlaceWords -> wordTap.place(intent.text)
             VideoEditorIntent.WordTap -> wordTap.tap()
             VideoEditorIntent.WordTapBack -> wordTap.back()
             VideoEditorIntent.FinishWordTap -> wordTap.finish()

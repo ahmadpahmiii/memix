@@ -29,7 +29,7 @@ fun Project.placesToListen(): List<SpokenIn> {
 }
 
 // A clip that plays backwards says nothing.
-private fun Project.spokenItems(where: SpokenIn): List<TimelineItem> {
+internal fun Project.spokenItems(where: SpokenIn): List<TimelineItem> {
     val kind = when (where) {
         SpokenIn.VIDEO -> TrackKind.MAIN_VIDEO
         SpokenIn.OVERLAY -> TrackKind.OVERLAY

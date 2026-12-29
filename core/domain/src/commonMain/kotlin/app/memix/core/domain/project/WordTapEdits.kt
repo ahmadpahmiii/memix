@@ -42,7 +42,12 @@ fun Project.addWords(words: List<String>, startsUs: List<Long>, sentenceId: Stri
     return begun.replaceTrack(lane.copy(items = lane.items + captions.drop(1)))
 }
 
-/** Every word put on the video by tapping, in this visit or an earlier one. */
+/** Puts the user's own words, found on the voice as [captions] (L-67), on the video in the way of [addWords]; the ones found before go away. [id] is new for every time. */
+fun Project.addSungWords(captions: List<SpokenWord>, id: String, measure: CaptionBlockMeasure, newTrackId: String): Project =
+    wordCaptions().filter { it.id.startsWith(WORD_ID + SUNG) }.fold(this) { project, word -> project.deleteItem(word.id) }
+        .addWords(captions.map { it.text }, captions.map { it.startUs }, SUNG + id, measure, newTrackId, captions.map { it.untilUs })
+
+/** Every word the user wrote and put on the video, by tapping or on the voice (L-67), in this visit or an earlier one. */
 fun Project.tappedWords(): List<TextItem> = wordCaptions().filterNot { it.id.startsWith(WRITTEN_ID) }
 
 /** Without any tapped word: taking them out one by one would be a tap for each. */
@@ -87,4 +92,5 @@ internal const val TRANSLATION_ID = "trans-"
 // A place's name has no "_" or "-", so the ids of one place never begin like another's.
 private const val WRITTEN = "auto_"
 private const val WRITTEN_ID = WORD_ID + WRITTEN
+private const val SUNG = "sung_"
 private const val CENTER = 0.5f

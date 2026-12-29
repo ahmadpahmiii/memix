@@ -16,7 +16,7 @@ Owner, 29 Dec 2026: step 2 of `docs/ux/research/2026-12-29-capcut-all-features.m
 | Spoken language | Only the languages this phone can write down, the user's own first. One that isn't on the phone yet makes the button **Download and write**; it is downloaded once. |
 | Listen to | Video, Overlay, Audio; only shown when there is more than one. A recorded voiceover is picked first. |
 | Show | **Short lines** (a few words, up to 18 characters, never over a breath or the end of a sentence) or **One word**. |
-| Tap the words instead | Opens Tap the words (L-41): for a language the phone doesn't know. |
+| Use my own words | Opens Words (L-41, L-67): for a language the phone doesn't know, and for a song. |
 | Remove auto captions | When there are some. Tapped words stay. |
 
 **Write captions** listens, with a bar and **Stop**. A tap beside the sheet doesn't stop it; Stop and back do, and lead back to the choices. What is chosen stays for this visit.
@@ -48,7 +48,7 @@ The sound is cut into pieces at its pauses (at most 15 seconds each), so silence
 - Some recognizers don't say when each word was said; then the words are spread over the piece by their length.
 
 ## Not in it
-- A second language under the first (L-63), and the words of a song (L-67): a recognizer hears singing badly.
+- A second language under the first (L-63), and the words of a song (L-67, from pasted words): a recognizer hears singing badly.
 - Two languages in one sentence, and who is talking.
 - Blanking out swear words.
 

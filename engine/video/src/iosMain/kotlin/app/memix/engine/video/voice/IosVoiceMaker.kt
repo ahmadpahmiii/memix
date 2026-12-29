@@ -1,5 +1,6 @@
 package app.memix.engine.video.voice
 
+import app.memix.core.domain.speech.VoiceLoudness
 import app.memix.core.model.project.KeptSound
 import app.memix.engine.video.cmTimeToMicros
 import app.memix.engine.video.copies.CopyException
@@ -60,10 +61,17 @@ internal class IosVoiceMaker {
         writeWhole(targetPath) { file -> filter(asset, key, kept, found, rows, file) { onProgress(before + it * (1f - before)) } }
     }
 
+    /** How loud the voice is in a part of [source] (L-67). */
+    suspend fun loudness(source: NSURL, fromUs: Long, untilUs: Long, onProgress: (Float) -> Unit): VoiceLoudness = withContext(Dispatchers.Default) {
+        val asset = AVURLAsset(source, mapOf(AVURLAssetPreferPreciseDurationAndTimingKey to true))
+        finder().loudness(fromUs, untilUs, { stretch, atUs -> read(asset, stretch, atUs) }, onProgress)
+    }
+
+    // Loaded for one sound: it takes about 45 MB while it is there.
+    private suspend fun finder() = VoiceFinder(VoiceNet(Res.readBytes("files/voice_net.bin"), Dispatchers.Default, WORKERS))
+
     private suspend fun find(asset: AVURLAsset, part: CopyKey, file: OpenFile, onProgress: (Float) -> Unit) {
-        // Loaded for this one sound: it takes about 45 MB while it is there.
-        val net = VoiceNet(Res.readBytes("files/voice_net.bin"), Dispatchers.Default, WORKERS)
-        VoiceFinder(net).find(part.startUs, part.endUs, { stretch, fromUs -> read(asset, stretch, fromUs) }, { rows, from, count -> file.write(rows, from, count) }, onProgress)
+        finder().find(part.startUs, part.endUs, { stretch, fromUs -> read(asset, stretch, fromUs) }, { rows, from, count -> file.write(rows, from, count) }, onProgress)
     }
 
     private suspend fun filter(asset: AVURLAsset, key: CopyKey, kept: KeptSound, found: CopyKey, rows: VoiceRows, file: OpenFile, onProgress: (Float) -> Unit) {

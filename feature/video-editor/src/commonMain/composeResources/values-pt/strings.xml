@@ -765,15 +765,20 @@
 
     <!-- L-41: tap the words -->
     <string name="tool_words">Palavras</string>
-    <string name="tool_words_click">tocar nas palavras junto com a voz</string>
-    <string name="edit_words">Toque nas palavras</string>
-    <string name="words_title">Toque nas palavras</string>
+    <string name="tool_words_click">colocar suas palavras na voz</string>
     <string name="words_hint">Cole o que é dito. Depois reproduza o vídeo e toque uma vez para cada palavra.</string>
     <string name="words_example">Ei, o que você está fazendo?</string>
     <string name="words_count">%1$d de %2$d palavras</string>
     <string name="words_too_many">Só as primeiras %1$d palavras são usadas.</string>
     <string name="words_start">Começar a tocar</string>
-    <string name="words_remove">Remover palavras tocadas</string>
+    <string name="words_voice_hint">Cole todas as palavras ditas ou cantadas no seu vídeo, as repetidas também. O Memix coloca cada uma no seu momento, no próprio celular.</string>
+    <string name="words_place">Colocar na voz</string>
+    <string name="words_tap_instead">Tocar nas palavras</string>
+    <string name="words_finding">Procurando a voz no seu som</string>
+    <string name="words_no_voice">Nenhuma voz ouvida ali, só outros sons. Você ainda pode tocar nas palavras.</string>
+    <string name="words_more_than_sung">É mais do que alguém consegue dizer nesse tempo. Cole só as palavras do seu vídeo.</string>
+    <string name="words_unread">Não deu para ler o som. Tente de novo ou toque nas palavras.</string>
+    <string name="words_remove">Remover estas palavras do vídeo</string>
     <string name="words_now">Palavra %1$d de %2$d</string>
     <string name="words_play">Toque para reproduzir</string>
     <string name="words_cancel">Parar sem adicionar as palavras</string>
@@ -848,16 +853,16 @@
     <string name="captions_words">Uma palavra</string>
     <string name="captions_write">Escrever legendas</string>
     <string name="captions_download">Baixar e escrever</string>
-    <string name="captions_tap_instead">Tocar nas palavras</string>
+    <string name="captions_tap_instead">Usar minhas palavras</string>
     <string name="captions_remove">Remover legendas auto</string>
     <string name="captions_looking">Vendo quais idiomas seu celular conhece</string>
     <string name="captions_downloading">Baixando o idioma no seu celular, só uma vez</string>
     <string name="captions_listening">Ouvindo o que é dito</string>
     <string name="captions_cancel">Parar</string>
-    <string name="captions_unsupported">Este celular não consegue escrever a fala sozinho. Você pode tocar nas palavras junto com a voz.</string>
+    <string name="captions_unsupported">Este celular não consegue escrever a fala sozinho. Cole as palavras e o Memix as coloca na voz.</string>
     <string name="captions_not_allowed">O Memix precisa dessa permissão para escrever legendas. Ative nas Configurações e volte.</string>
     <string name="captions_no_download">O idioma ainda não está no seu celular. Verifique sua conexão e tente de novo em um minuto.</string>
-    <string name="captions_failed">Seu celular não conseguiu escrever isto. Tente de novo ou toque nas palavras.</string>
+    <string name="captions_failed">Seu celular não conseguiu escrever isto. Tente de novo ou use suas próprias palavras.</string>
     <string name="captions_nothing_said">Nenhuma palavra ouvida. É o idioma certo?</string>
     <string name="captions_added_cut">As primeiras %1$d legendas estão no vídeo. Não cabem mais em um vídeo.</string>
     <string name="explain_captions_no_sound">Não há som para ouvir neste vídeo.</string>

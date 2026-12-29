@@ -7,6 +7,7 @@ import app.memix.core.domain.mysound.SoundImporter
 import app.memix.core.domain.sound.MediaVolume
 import app.memix.core.domain.sound.SoundPlayer
 import app.memix.core.domain.speech.SpeechWriter
+import app.memix.core.domain.speech.VoiceLoudness
 import app.memix.core.domain.steady.FilmPictures
 import app.memix.core.domain.template.TemplatePreviewPlayers
 import app.memix.core.domain.text.CaptionMeasurer
@@ -25,9 +26,11 @@ import app.memix.core.model.project.Project
 import app.memix.engine.video.compositor.CompositorAssets
 import app.memix.engine.video.compositor.CoreTextCaptionMeasurer
 import app.memix.engine.video.compositor.IosCutOutMasks
+import app.memix.engine.video.copies.CopyException
 import app.memix.engine.video.copies.IosPreparedCopies
 import app.memix.engine.video.speech.IosSpeechWriter
 import app.memix.engine.video.steady.IosFilmPictures
+import app.memix.engine.video.voice.IosVoiceMaker
 import app.memix.core.ui.scene.SceneCaptions
 import org.koin.dsl.module
 
@@ -83,6 +86,15 @@ private class IosVideoEngine(
 
     // P7-06a: AVAssetReader decode into the same 100 peaks a second as Android (PeakAccumulator is shared), cached under Caches/waveforms.
     override suspend fun waveform(source: MediaRef): Outcome<AudioPeaks> = peaks.read(source)
+
+    override suspend fun voiceLoudness(source: MediaRef, fromUs: Long, untilUs: Long, onProgress: (Float) -> Unit): Outcome<VoiceLoudness> {
+        val url = source.cachedCopyPath?.let { IosAppFiles.existingFile(it) } ?: return Outcome.Failure(AppError.NotFound)
+        return try {
+            Outcome.Success(IosVoiceMaker().loudness(url, fromUs, untilUs, onProgress))
+        } catch (e: CopyException) {
+            Outcome.Failure(AppError.Unexpected(e))
+        }
+    }
 
     // Never needed: on iPhone the short clips share the long video's file by a hard link (L-65).
     override suspend fun cutPart(source: MediaRef, fromUs: Long, untilUs: Long, destination: String): Outcome<LongRange> = Outcome.Failure(AppError.NotAllowed)

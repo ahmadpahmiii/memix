@@ -1687,6 +1687,11 @@ sealed interface VideoEditorIntent {
     data class RemoveTappedWords(val text: String) : VideoEditorIntent
     data class StartWordTap(val text: String) : VideoEditorIntent
 
+    /** Words on the voice (L-67): where to listen, short lines or one word at a time, and go. */
+    data class WordsPlace(val place: SpokenIn) : VideoEditorIntent
+    data class WordsInLines(val inLines: Boolean) : VideoEditorIntent
+    data class PlaceWords(val text: String) : VideoEditorIntent
+
     /** The bar: the pad went down, back a little, Done, and Close. */
     data object WordTap : VideoEditorIntent
     data object WordTapBack : VideoEditorIntent

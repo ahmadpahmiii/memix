@@ -765,15 +765,20 @@
 
     <!-- L-41: tap the words -->
     <string name="tool_words">Palabras</string>
-    <string name="tool_words_click">tocar las palabras al ritmo de la voz</string>
-    <string name="edit_words">Toca las palabras</string>
-    <string name="words_title">Toca las palabras</string>
+    <string name="tool_words_click">poner tus palabras sobre la voz</string>
     <string name="words_hint">Pega lo que se dice. Luego reproduce el vídeo y toca una vez por palabra.</string>
     <string name="words_example">Oye, ¿qué estás haciendo?</string>
     <string name="words_count">%1$d de %2$d palabras</string>
     <string name="words_too_many">Solo se usan las primeras %1$d palabras.</string>
     <string name="words_start">Empezar a tocar</string>
-    <string name="words_remove">Quitar las palabras tocadas</string>
+    <string name="words_voice_hint">Pega todas las palabras que se dicen o cantan en tu vídeo, también las repetidas. Memix pone cada una en su momento, en tu propio teléfono.</string>
+    <string name="words_place">Ponerlas sobre la voz</string>
+    <string name="words_tap_instead">Tocar las palabras</string>
+    <string name="words_finding">Buscando la voz en tu sonido</string>
+    <string name="words_no_voice">Ahí no se oye ninguna voz, solo otros sonidos. Aún puedes tocar tú las palabras.</string>
+    <string name="words_more_than_sung">Son más palabras de las que nadie puede decir en este tiempo. Pega solo las de tu vídeo.</string>
+    <string name="words_unread">No se pudo leer el sonido. Inténtalo de nuevo o toca tú las palabras.</string>
+    <string name="words_remove">Quitar estas palabras del vídeo</string>
     <string name="words_now">Palabra %1$d de %2$d</string>
     <string name="words_play">Toca para reproducir</string>
     <string name="words_cancel">Parar sin añadir las palabras</string>
@@ -848,16 +853,16 @@
     <string name="captions_words">Una palabra</string>
     <string name="captions_write">Escribir subtítulos</string>
     <string name="captions_download">Descargar y escribir</string>
-    <string name="captions_tap_instead">Mejor tocar las palabras</string>
+    <string name="captions_tap_instead">Usar mis propias palabras</string>
     <string name="captions_remove">Quitar los subtítulos auto</string>
     <string name="captions_looking">Mirando qué idiomas conoce tu teléfono</string>
     <string name="captions_downloading">Descargando el idioma en tu teléfono, solo una vez</string>
     <string name="captions_listening">Escuchando lo que se dice</string>
     <string name="captions_cancel">Parar</string>
-    <string name="captions_unsupported">Este teléfono no puede escribir lo que se dice por sí solo. Puedes tocar las palabras al ritmo de la voz.</string>
+    <string name="captions_unsupported">Este teléfono no puede escribir lo que se dice por sí solo. Pega las palabras y Memix las pone sobre la voz.</string>
     <string name="captions_not_allowed">Memix necesita este permiso para escribir subtítulos. Actívalo en Configuración y vuelve.</string>
     <string name="captions_no_download">El idioma aún no está en tu teléfono. Revisa tu conexión e inténtalo en un minuto.</string>
-    <string name="captions_failed">Tu teléfono no pudo escribir esto. Inténtalo de nuevo o toca las palabras.</string>
+    <string name="captions_failed">Tu teléfono no pudo escribir esto. Inténtalo de nuevo o usa tus propias palabras.</string>
     <string name="captions_nothing_said">No se oyó ninguna palabra. ¿Es el idioma correcto?</string>
     <string name="captions_added_cut">Los primeros %1$d subtítulos están en el vídeo. En un vídeo no caben más.</string>
     <string name="explain_captions_no_sound">No hay sonido que escuchar en este vídeo.</string>

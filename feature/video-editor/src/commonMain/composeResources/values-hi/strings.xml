@@ -765,15 +765,20 @@
 
     <!-- L-41: tap the words -->
     <string name="tool_words">शब्द</string>
-    <string name="tool_words_click">आवाज़ के साथ शब्दों पर टैप करें</string>
-    <string name="edit_words">शब्दों पर टैप करें</string>
-    <string name="words_title">शब्दों पर टैप करें</string>
+    <string name="tool_words_click">अपने शब्द आवाज़ पर लगाएँ</string>
     <string name="words_hint">जो बोला गया है उसे पेस्ट करें। फिर वीडियो चलाएँ और हर शब्द पर एक बार टैप करें।</string>
     <string name="words_example">अरे, तुम क्या कर रहे हो?</string>
     <string name="words_count">%2$d में से %1$d शब्द</string>
     <string name="words_too_many">सिर्फ़ पहले %1$d शब्द इस्तेमाल होंगे।</string>
     <string name="words_start">टैप करना शुरू करें</string>
-    <string name="words_remove">टैप किए हुए शब्द हटाएँ</string>
+    <string name="words_voice_hint">वीडियो में बोला या गाया गया हर शब्द पेस्ट करें, दोहराए गए भी। Memix हर शब्द को उसके सही पल पर लगाता है, आपके फ़ोन पर ही।</string>
+    <string name="words_place">आवाज़ पर लगाएँ</string>
+    <string name="words_tap_instead">खुद टैप करूँ</string>
+    <string name="words_finding">आपके साउंड में आवाज़ ढूँढ रहे हैं</string>
+    <string name="words_no_voice">वहाँ कोई आवाज़ नहीं सुनाई दी, सिर्फ़ दूसरी ध्वनियाँ हैं। आप खुद भी टैप कर सकते हैं।</string>
+    <string name="words_more_than_sung">इतने समय में इतने शब्द कोई नहीं बोल सकता। सिर्फ़ अपने वीडियो के शब्द पेस्ट करें।</string>
+    <string name="words_unread">साउंड पढ़ा नहीं जा सका। फिर कोशिश करें, या खुद टैप करें।</string>
+    <string name="words_remove">ये शब्द वीडियो से हटाएँ</string>
     <string name="words_now">%2$d में से शब्द %1$d</string>
     <string name="words_play">चलाने के लिए टैप करें</string>
     <string name="words_cancel">शब्द जोड़े बिना रोकें</string>
@@ -848,16 +853,16 @@
     <string name="captions_words">एक-एक शब्द</string>
     <string name="captions_write">कैप्शन लिखें</string>
     <string name="captions_download">डाउनलोड करके लिखें</string>
-    <string name="captions_tap_instead">इसके बजाय शब्दों पर टैप करें</string>
+    <string name="captions_tap_instead">अपने शब्द लिखें</string>
     <string name="captions_remove">ऑटो कैप्शन हटाएँ</string>
     <string name="captions_looking">देख रहे हैं कि आपका फ़ोन कौन-सी भाषाएँ जानता है</string>
     <string name="captions_downloading">भाषा आपके फ़ोन पर आ रही है, बस एक बार</string>
     <string name="captions_listening">जो बोला गया है उसे सुन रहे हैं</string>
     <string name="captions_cancel">रोकें</string>
-    <string name="captions_unsupported">यह फ़ोन अपने आप बोली नहीं लिख सकता। आप आवाज़ के साथ शब्दों पर टैप कर सकते हैं।</string>
+    <string name="captions_unsupported">यह फ़ोन अपने आप बोली नहीं लिख सकता। शब्द पेस्ट करें, Memix उन्हें आवाज़ पर लगा देगा।</string>
     <string name="captions_not_allowed">कैप्शन लिखने के लिए Memix को यह अनुमति चाहिए। सेटिंग में उसे चालू करें, फिर वापस आएं।</string>
     <string name="captions_no_download">भाषा अभी आपके फ़ोन पर नहीं आई है। अपना कनेक्शन देखें और एक मिनट में फिर कोशिश करें।</string>
-    <string name="captions_failed">आपका फ़ोन इसे नहीं लिख सका। फिर कोशिश करें, या शब्दों पर टैप करें।</string>
+    <string name="captions_failed">आपका फ़ोन इसे नहीं लिख सका। फिर कोशिश करें, या अपने शब्द लिखें।</string>
     <string name="captions_nothing_said">कोई शब्द सुनाई नहीं दिया। क्या भाषा सही है?</string>
     <string name="captions_added_cut">पहले %1$d कैप्शन वीडियो पर हैं। एक वीडियो में इससे ज़्यादा नहीं आते।</string>
     <string name="explain_captions_no_sound">इस वीडियो में सुनने के लिए कोई आवाज़ नहीं है।</string>

@@ -2,6 +2,7 @@ package app.memix.core.domain.video
 
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.sound.SoundPlayer
+import app.memix.core.domain.speech.VoiceLoudness
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
@@ -73,6 +74,12 @@ interface VideoEngine {
      * ([app.memix.core.domain.AppError.Unexpected]: no bars, nothing else). Main-safe; cancelling drops the result.
      */
     suspend fun waveform(source: MediaRef): Outcome<AudioPeaks>
+
+    /**
+     * How loud the voice is in the sound of [source] from [fromUs] to [untilUs], without the music around it (L-67). Worked out on the phone, about a quarter of the sound's own length or less;
+     * [onProgress] gets 0 to 1. Fails like [waveform]. Main-safe; cancelling drops the result.
+     */
+    suspend fun voiceLoudness(source: MediaRef, fromUs: Long, untilUs: Long, onProgress: (Float) -> Unit): Outcome<VoiceLoudness>
 
     /**
      * Writes the part of the video [source] from about [fromUs] to about [untilUs] to the app file [destination], picture and sound as they are in the file, nothing encoded again (L-65): quick,

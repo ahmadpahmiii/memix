@@ -90,6 +90,7 @@ import app.memix.core.domain.region.OpenLanguageSettingsUseCase
 import app.memix.core.domain.region.ObserveRegionUseCase
 import app.memix.core.domain.segmentation.RemoveBackgroundUseCase
 import app.memix.core.domain.segmentation.VideoCutOutUseCase
+import app.memix.core.domain.speech.PlaceWordsUseCase
 import app.memix.core.domain.speech.WriteCaptionsUseCase
 import app.memix.core.domain.translate.TranslateCaptionsUseCase
 import app.memix.core.domain.spot.FindFacesUseCase
@@ -331,6 +332,7 @@ private val appModule = module {
     factoryOf(::FindFacesUseCase)
     factory { ReadShakeUseCase(get(), Dispatchers.Default) }
     factoryOf(::WriteCaptionsUseCase)
+    factoryOf(::PlaceWordsUseCase)
     factoryOf(::TranslateCaptionsUseCase)
     factoryOf(::OpenSoundPlayerUseCase)
     factoryOf(::LogSoundEventsUseCase)
@@ -541,6 +543,7 @@ private val appModule = module {
             findHeads = get(),
             readShake = get(),
             writeCaptions = get(),
+            placeWords = get(),
             translateCaptions = get(),
             shortClipTools = get(),
         )
