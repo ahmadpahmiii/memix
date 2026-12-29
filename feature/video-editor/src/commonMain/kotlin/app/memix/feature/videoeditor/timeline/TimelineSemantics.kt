@@ -56,6 +56,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import memix.feature.video_editor.generated.resources.Res
 import memix.core.ui.generated.resources.Res as UiRes
+import memix.core.ui.generated.resources.body_effects
 import memix.core.ui.generated.resources.import_item_photo
 import memix.core.ui.generated.resources.import_item_video
 import app.memix.feature.videoeditor.effects.effectNameOf
@@ -474,7 +475,8 @@ private fun itemDescription(track: TrackUi, item: ItemUi, clipCount: Int): Strin
     val reversed = if (item.reversed) retimed + ". " + stringResource(Res.string.a11y_state_reversed) else retimed
     val frozen = if (item.frozen) reversed + ". " + stringResource(Res.string.a11y_state_frozen) else reversed
     val cutOut = if (item.cutOut) frozen + ". " + stringResource(Res.string.a11y_state_cutout) else frozen
-    val censored = if (item.censors.isEmpty()) cutOut else cutOut + ". " + stringResource(Res.string.a11y_state_censored)
+    val body = if (item.hasBodyEffect) cutOut + ". " + stringResource(UiRes.string.body_effects) else cutOut
+    val censored = if (item.censors.isEmpty()) body else body + ". " + stringResource(Res.string.a11y_state_censored)
     val transition = item.transitionId?.let(::transitionNameOf) ?: return censored
     return censored + ". " + stringResource(Res.string.a11y_state_transition, stringResource(transition))
 }

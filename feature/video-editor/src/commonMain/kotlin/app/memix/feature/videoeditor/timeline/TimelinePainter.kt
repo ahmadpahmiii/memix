@@ -794,7 +794,8 @@ internal class TimelinePainter(
      * on a clip 56 dp wide or more (the retime chip takes the bottom-left). A cue, not a control. 13a draws the icon only; the percent while the work runs is shown by the panel and the stage banner.
      */
     private fun DrawScope.drawCutOutChip(row: LaneRow, item: ItemUi, left: Float, right: Float) {
-        if (!item.cutOut || right - left < retimeMinClipWidthPx) return
+        // A body effect alone (L-54) shows its percent while the person is looked for, and nothing after.
+        if ((!item.cutOut && item.id !in cutOutPercents) || right - left < retimeMinClipWidthPx) return
         // While the cut runs the chip reads its percent instead of the icon (spec P4-13 amendments); the text is measured once per whole percent.
         val label = cutOutPercents[item.id]?.let { percent -> percentLabels.getOrPut(percent) { textMeasurer.measure("$percent%", rulerStyle, softWrap = false, maxLines = 1) } }
         val chipWidth = (label?.size?.width?.toFloat() ?: retimeIconPx) + 2 * badgeInsetPx

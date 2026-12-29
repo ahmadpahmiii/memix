@@ -339,4 +339,12 @@
     <string name="censor_blur">Buram</string>
     <string name="censor_pixelate">Piksel</string>
     <string name="censor_bar">Balok hitam</string>
+    <string name="body_effects">Efek tubuh</string>
+    <string name="body_neon">Neon</string>
+    <string name="body_aura">Aura</string>
+    <string name="body_copies">Salinan</string>
+    <string name="body_shadows">Bayangan</string>
+    <string name="body_gray">Latar abu-abu</string>
+    <string name="body_dark">Latar gelap</string>
+    <string name="body_strength">Kekuatan</string>
 </resources>

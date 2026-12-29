@@ -27,6 +27,7 @@ import memix.core.designsystem.generated.resources.ic_mask
 import memix.core.designsystem.generated.resources.ic_keyframe
 import memix.core.designsystem.generated.resources.ic_audio_effects
 import memix.core.designsystem.generated.resources.ic_blur
+import memix.core.designsystem.generated.resources.ic_body_effects
 import memix.core.designsystem.generated.resources.ic_bubble
 import memix.core.designsystem.generated.resources.ic_check
 import memix.core.designsystem.generated.resources.ic_chevron_right
@@ -151,6 +152,9 @@ object MemixIcons {
     val Draw = Res.drawable.ic_draw
     val Censor = Res.drawable.ic_censor
     val Cutout = Res.drawable.ic_cutout
+
+    /** Something drawn around a cut-out person (L-54). */
+    val BodyEffects = Res.drawable.ic_body_effects
     val Sticker = Res.drawable.ic_sticker
     val Create = Res.drawable.ic_create
     val Delete = Res.drawable.ic_delete

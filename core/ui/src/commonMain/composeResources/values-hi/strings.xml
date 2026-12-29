@@ -340,4 +340,12 @@
     <string name="censor_blur">ब्लर</string>
     <string name="censor_pixelate">पिक्सेल</string>
     <string name="censor_bar">काली पट्टी</string>
+    <string name="body_effects">बॉडी इफ़ेक्ट</string>
+    <string name="body_neon">नियॉन</string>
+    <string name="body_aura">आभा</string>
+    <string name="body_copies">कॉपी</string>
+    <string name="body_shadows">परछाई</string>
+    <string name="body_gray">पीछे ग्रे</string>
+    <string name="body_dark">पीछे अंधेरा</string>
+    <string name="body_strength">ताकत</string>
 </resources>

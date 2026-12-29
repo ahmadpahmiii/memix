@@ -1,0 +1,19 @@
+// Copies of a cut-out person to both sides of them (L-54), the nearer ones in front. person and behind are premultiplied. copies = (step in pixels, how opaque the near ones are, the far ones, 1 for one plain colour).
+kernel vec4 memixSharedBodyCopies(sampler person, sampler behind, vec4 copies, vec3 tint)
+{
+  vec2 pos = destCoord();
+  vec2 step1 = vec2(copies.x, 0.0);
+  vec4 front = sample(person, samplerTransform(person, pos));
+  vec4 a = sample(person, samplerTransform(person, pos - step1)) * copies.y;
+  vec4 b = sample(person, samplerTransform(person, pos + step1)) * copies.y;
+  vec4 c = sample(person, samplerTransform(person, pos - 2.0 * step1)) * copies.z;
+  vec4 e = sample(person, samplerTransform(person, pos + 2.0 * step1)) * copies.z;
+  a = vec4(mix(a.rgb, tint * a.a, copies.w), a.a);
+  b = vec4(mix(b.rgb, tint * b.a, copies.w), b.a);
+  c = vec4(mix(c.rgb, tint * c.a, copies.w), c.a);
+  e = vec4(mix(e.rgb, tint * e.a, copies.w), e.a);
+  vec4 nearer = a + (1.0 - a.a) * b;
+  vec4 farther = c + (1.0 - c.a) * e;
+  vec4 beside = nearer + (1.0 - nearer.a) * farther;
+  return front + (1.0 - front.a) * (beside + (1.0 - beside.a) * sample(behind, samplerTransform(behind, pos)));
+}

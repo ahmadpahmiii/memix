@@ -129,7 +129,7 @@ internal object CompositionPlanner {
         speedCurve = SpeedCatalog.curveOf(this),
         reversed = playsBackward(),
         motion = clipMotionOf(animation, id, durationUs, headCutUs = 0, PixelSize(project.canvas.widthPx, project.canvas.heightPx), fillsFrame = true),
-        movesWhole = animation != null && project.canvas.background == CanvasBackground.Blur && !isFramed && chromaKey == null && mask == null && cutOut == null,
+        movesWhole = animation != null && project.canvas.background == CanvasBackground.Blur && !isFramed && chromaKey == null && mask == null && cutOut?.keepsBackground != false,
     )
 
     // The removed background of a video clip, with the part of the original file the plan clip plays (a reversal swaps the file later, the cut stays in the original's time).

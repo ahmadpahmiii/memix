@@ -9,6 +9,7 @@ import app.memix.core.model.project.ImportedLook
 import app.memix.core.model.project.ImageAdjust
 import app.memix.core.model.ads.WatermarkAdState
 import app.memix.core.model.project.ArgbColor
+import app.memix.core.model.project.BodyEffect
 import app.memix.core.model.project.BoxSize
 import app.memix.core.domain.project.EditPhotoTab
 import app.memix.core.model.project.CutOut
@@ -766,8 +767,8 @@ sealed interface PhotoEditorIntent {
     /** Try again on a status card: runs the check, the download and the segmenter again. */
     data object CutOutRetry : PhotoEditorIntent
 
-    /** The cut-out screen's Apply: the mask, the refine strokes and the softness as one step. */
-    data class CutOutApply(val strokes: List<Stroke>, val softness: Float) : PhotoEditorIntent
+    /** The cut-out screen's Apply: the mask, the refine strokes, the softness and what is drawn around it as one step. */
+    data class CutOutApply(val strokes: List<Stroke>, val softness: Float, val body: BodyEffect?) : PhotoEditorIntent
 
     /** Save as sticker: [png] is the trimmed cut-out as the screen shows it (null when nothing is left, or when it couldn't be made), [key] says which cut-out it is. */
     data class CutOutSaveSticker(val png: ByteArray?, val key: String, val couldNotEncode: Boolean = false) : PhotoEditorIntent

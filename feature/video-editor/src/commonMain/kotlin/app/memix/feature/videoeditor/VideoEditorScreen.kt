@@ -295,7 +295,9 @@ import memix.feature.video_editor.generated.resources.edit_beat_markers
 import memix.feature.video_editor.generated.resources.edit_beat_remove
 import memix.feature.video_editor.generated.resources.edit_canvas_fill
 import memix.feature.video_editor.generated.resources.edit_canvas_fit
+import memix.feature.video_editor.generated.resources.edit_body_effect
 import memix.feature.video_editor.generated.resources.edit_cutout_brush
+import memix.feature.video_editor.generated.resources.edit_remove_body_effect
 import memix.feature.video_editor.generated.resources.edit_cutout_edges
 import memix.feature.video_editor.generated.resources.edit_detach_audio
 import memix.feature.video_editor.generated.resources.edit_effect_add
@@ -545,7 +547,7 @@ fun VideoEditorScreen(
     }
     // A save needs little room; ask for the import's headroom, so the next import fits too (spec P1-04 → Saving).
     val freeUpSpaceForSave = remember(onFreeUpSpace) { { onFreeUpSpace(ImportMediaUseCase.HEADROOM_BYTES) } }
-    val hasCutOut = remember(state.timeline) { state.timeline.tracks.any { track -> track.items.any { it.cutOut } } }
+    val hasCutOut = remember(state.timeline) { state.timeline.tracks.any { track -> track.items.any { it.cutOut || it.hasBodyEffect } } }
     val focusTargets = remember { EditorFocusTargets() }
     val backgroundThumbnails = rememberBackgroundThumbnails(imageSource, state.canvas?.background, onIntent)
     val stickerPictures = remember(imageSource) { StickerPictures(imageSource) }
@@ -613,7 +615,7 @@ fun VideoEditorScreen(
                         if (state.reorder == null && state.keyframeBar == null && !state.beatBarOpen && state.wordTap == null) {
                             state.quickFill?.let { QuickFillRow(it, backgroundThumbnails, { intent -> onIntent(VideoEditorIntent.Quick(intent)) }) }
                         }
-                        ToolBarRegion(state.clipTools, state.toolGroup, state.reorder, state.keyframeBar, state.beatBarOpen, state.findsBeat, state.wordTap, state.preview, state.timeline.isEmpty, hasVideoClip(state), selectedIsMissing(state), selectedIsReversed(state), selectedIsFill(state), selectedIsAnimated(state), selectedIsCutOut(state), selectedTakesSpot(state), selectedIsMouth(state), hasOtherMainClip(state), focusTargets, onIntent)
+                        ToolBarRegion(state.clipTools, state.toolGroup, state.reorder, state.keyframeBar, state.beatBarOpen, state.findsBeat, state.wordTap, state.preview, state.timeline.isEmpty, hasVideoClip(state), selectedIsMissing(state), selectedIsReversed(state), selectedIsFill(state), selectedIsAnimated(state), selectedIsCutOut(state), selectedHasBodyEffect(state), selectedTakesSpot(state), selectedIsMouth(state), hasOtherMainClip(state), focusTargets, onIntent)
                     }
                 },
                 panel = {
@@ -765,6 +767,8 @@ private fun selectedIsMissing(state: VideoEditorUiState): Boolean {
 }
 
 private fun selectedIsCutOut(state: VideoEditorUiState): Boolean = state.selectedItemId?.let { state.timeline.item(it)?.cutOut } == true
+
+private fun selectedHasBodyEffect(state: VideoEditorUiState): Boolean = state.selectedItemId?.let { state.timeline.item(it)?.hasBodyEffect } == true
 
 /** Whether the selected effect can happen at a picked spot (L-30). */
 private fun selectedTakesSpot(state: VideoEditorUiState): Boolean =
@@ -1615,6 +1619,8 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.CLIP_CUTOUT_OFF -> Res.string.edit_remove_cutout
         VideoEdit.CLIP_CUTOUT_EDGES -> Res.string.edit_cutout_edges
         VideoEdit.CLIP_CUTOUT_BRUSH -> Res.string.edit_cutout_brush
+        VideoEdit.BODY_EFFECT -> Res.string.edit_body_effect
+        VideoEdit.BODY_EFFECT_OFF -> Res.string.edit_remove_body_effect
         VideoEdit.GREEN_SCREEN -> Res.string.tool_green_screen
         VideoEdit.GREEN_SCREEN_OFF -> Res.string.edit_green_screen_off
         VideoEdit.MASK, VideoEdit.MASK_ADJUST -> Res.string.tool_mask

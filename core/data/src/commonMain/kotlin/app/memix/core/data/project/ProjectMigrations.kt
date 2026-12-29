@@ -124,4 +124,7 @@ internal val projectMigrations: List<ProjectMigration> = listOf(
 
     // 32 → 33 (L-49): a mask can be one of six more shapes and a clip can play at up to 100x, which an older build can't read or would slow down. Version-32 JSON reads as it is.
     ProjectMigration(fromVersion = 32) { json -> json },
+
+    // 33 → 34 (L-54, L-55): VideoCutOut gained "body" and "keepsBackground", CutOut gained "body" (what is drawn around the person). Version-33 JSON has none and reads as it is.
+    ProjectMigration(fromVersion = 33) { json -> json },
 )

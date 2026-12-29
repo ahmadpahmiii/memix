@@ -221,11 +221,12 @@ internal class FrameRenderer(
         val key = keyOf(clip.itemId, clip.chromaKey)
         val look = lookOf(clip.itemId, clip.look)
         val cutOut = clip.cutOut
+        val hasHoles = cutOut?.leavesHoles == true
         val onOwnPicture = key != null || !look.isNeutral || cutOut != null
         // A clip with a cut, a key or a look is worked on its own picture, after the crop and turns and before Fit or Fill (Android's order); one without goes
         // from the file's picture to the frame in one step.
         // An export (no live edits) enlarges a small clip sharply (L-18), as Android does; one that moves, or has a cut, a key or a mask, keeps the plain stretch.
-        val enlarges = live == null && min(placed.scaleX, placed.scaleY) >= ENLARGING_FROM && key == null && cutOut == null && clip.mask == null && !clip.isFramed
+        val enlarges = live == null && min(placed.scaleX, placed.scaleY) >= ENLARGING_FROM && key == null && !hasHoles && clip.mask == null && !clip.isFramed
         val placedPicture = if (onOwnPicture || enlarges) {
             val own = ownPicture(clip, source, size, upright, standing, shaped, key, look, offsetUs)
             if (enlarges) own.enlargedInto(placed) else own.transformed(placed.map, shaped.height)
@@ -245,7 +246,7 @@ internal class FrameRenderer(
         // A finger that holds the clip sees it solid.
         val moved = if (clip.motion == null || (!fixedFraming && live?.framing?.itemId == clip.itemId)) placedImage else withOpacity(placedImage, clip.fadeAt(offsetUs))
         // A clip with a hole in it (framed, keyed, masked or cut out) has its background behind the whole frame, not as bars (Android's `layeredEffects`).
-        val layered = framed || key != null || clip.mask != null || cutOut != null
+        val layered = framed || key != null || clip.mask != null || hasHoles
         if (!layered && !(sizeKnown && leavesBars)) return moved
         return moved.imageByCompositingOverImage(backdrop(layered, source, size, upright, shaped))
     }

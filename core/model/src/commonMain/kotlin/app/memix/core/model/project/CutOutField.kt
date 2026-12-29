@@ -1,7 +1,7 @@
-package app.memix.core.domain.cutout
+package app.memix.core.model.project
 
-import app.memix.core.model.project.CutOutVideoCatalog
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.min
 
 /**
@@ -45,19 +45,31 @@ object CutOutField {
 
     /**
      * Writes the signed distance field of [alpha] ([width] x [height], 255 where the person is) into [out], one byte per pixel: 128 is on the edge, 255 is
-     * [CutOutVideoCatalog.FIELD_RANGE_TEXELS] or more inside, 0 as far outside. [scratch] holds one float per pixel.
+     * [CutOutVideoCatalog.FIELD_RANGE_TEXELS] or more inside, 0 as far outside. [scratch] holds one float per pixel. A [wide] field (a body effect, L-54) reaches
+     * [CutOutVideoCatalog.FIELD_FAR_TEXELS]: half its values are for the usual range, the outer half, coarser, for the rest.
      *
      * The edge sits where the soft mask crosses one half between two neighbors of different sides, found to a fraction of a pixel (so a soft model answer keeps its
      * sub-pixel position); the distance then spreads outward through each side with a two-pass 3 x 3 chamfer (error under 8%).
      */
-    fun distanceField(alpha: ByteArray, width: Int, height: Int, out: ByteArray, scratch: FloatArray) {
-        seedEdge(alpha, width, height, scratch)
-        spread(alpha, width, height, scratch)
-        encode(alpha, scratch, out)
+    fun distanceField(alpha: ByteArray, width: Int, height: Int, out: ByteArray, scratch: FloatArray, wide: Boolean = false) {
+        measure(alpha, width, height, scratch)
+        encode(alpha, scratch, out, wide)
     }
 
-    /** The distance, in mask pixels (positive inside), an encoded field byte stands for. */
-    fun distanceOf(encoded: Int): Float = (encoded / LEVELS * 2f - 1f) * CutOutVideoCatalog.FIELD_RANGE_TEXELS
+    /** Writes how far each pixel of [alpha] is from the person's edge into [distance], in mask pixels, on both sides alike ([isInside] tells which). [Float.MAX_VALUE] everywhere when there is no edge. */
+    fun measure(alpha: ByteArray, width: Int, height: Int, distance: FloatArray) {
+        seedEdge(alpha, width, height, distance)
+        spread(alpha, width, height, distance)
+    }
+
+    /** Whether a mask pixel of [level] belongs to the person. */
+    fun isInside(level: Byte): Boolean = (level.toInt() and BYTE_MASK) >= HALF
+
+    /** Mask pixels for each step of a decoded field value (-1 to 1): the shaders' slope near the edge, for a [wide] field or the usual one. */
+    fun nearSlopeOf(wide: Boolean): Float = if (wide) 2 * CutOutVideoCatalog.FIELD_RANGE_TEXELS else CutOutVideoCatalog.FIELD_RANGE_TEXELS
+
+    /** What the slope grows by in the outer half of a wide field's values, so they reach [CutOutVideoCatalog.FIELD_FAR_TEXELS]. */
+    const val FAR_SLOPE = 2 * CutOutVideoCatalog.FIELD_FAR_TEXELS - 4 * CutOutVideoCatalog.FIELD_RANGE_TEXELS
 
     /** One mask pixel as a share of the frame's shorter side: the mask has the frame's proportions, so its shorter side is this many pixels across. */
     fun texelShareOf(maskWidth: Int, maskHeight: Int): Float = 1f / min(maskWidth, maskHeight)
@@ -148,16 +160,66 @@ object CutOutField {
         distance[index] = best
     }
 
-    private fun encode(alpha: ByteArray, distance: FloatArray, out: ByteArray) {
+    private fun encode(alpha: ByteArray, distance: FloatArray, out: ByteArray, wide: Boolean) {
         val range = CutOutVideoCatalog.FIELD_RANGE_TEXELS
         for (index in out.indices) {
             val inside = (alpha[index].toInt() and BYTE_MASK) >= HALF
-            val reach = min(distance[index], range)
-            val signed = if (inside) reach else -reach
-            out[index] = ((signed / range * 0.5f + 0.5f) * LEVELS + 0.5f).toInt().coerceIn(0, BYTE_MASK).toByte()
+            val near = min(distance[index], range) / range
+            val value = if (wide) 0.5f * near + 0.5f * ((distance[index] - range) / (CutOutVideoCatalog.FIELD_FAR_TEXELS - range)).coerceIn(0f, 1f) else near
+            val signed = if (inside) value else -value
+            out[index] = ((signed * 0.5f + 0.5f) * LEVELS + 0.5f).toInt().coerceIn(0, BYTE_MASK).toByte()
         }
     }
 
     private const val CHANNELS = 3
     private const val HALF_LIKE = 0.5f
+}
+
+/**
+ * The refine brush's strokes on a mask of [width] x [height] pixels, so that what is drawn around the person (L-54) goes around the strokes, too. The picture itself is cut by the
+ * strokes at its own resolution, not by these.
+ */
+class StrokeMask(val strokes: List<Stroke>, val width: Int, val height: Int) {
+    private val painted = ByteArray(width * height)
+
+    init {
+        val longer = max(width, height).toFloat()
+        for (stroke in strokes) {
+            val state = if (stroke.mode == StrokeMode.ERASE) ERASED else RESTORED
+            fun x(index: Int) = width / 2f + stroke.points[2 * index] * longer / DrawCatalog.UNITS_PER_S
+            fun y(index: Int) = height / 2f + stroke.points[2 * index + 1] * longer / DrawCatalog.UNITS_PER_S
+            for (index in 0 until stroke.pointCount) {
+                val from = max(0, index - 1)
+                paint(x(from), y(from), x(index), y(index), stroke.widthS * longer / 2, state)
+            }
+        }
+    }
+
+    /** Writes the strokes into [alpha], a mask of this size. */
+    fun applyTo(alpha: ByteArray) {
+        for (index in alpha.indices) when (painted[index]) {
+            ERASED -> alpha[index] = 0
+            RESTORED -> alpha[index] = -1
+        }
+    }
+
+    // A round brush of [radius] from one point to the next.
+    private fun paint(fromX: Float, fromY: Float, toX: Float, toY: Float, radius: Float, state: Byte) {
+        val dx = toX - fromX
+        val dy = toY - fromY
+        val span = dx * dx + dy * dy
+        for (y in max(0, (min(fromY, toY) - radius).toInt())..min(height - 1, (max(fromY, toY) + radius).toInt())) {
+            for (x in max(0, (min(fromX, toX) - radius).toInt())..min(width - 1, (max(fromX, toX) + radius).toInt())) {
+                val along = if (span == 0f) 0f else (((x + 0.5f - fromX) * dx + (y + 0.5f - fromY) * dy) / span).coerceIn(0f, 1f)
+                val awayX = x + 0.5f - fromX - along * dx
+                val awayY = y + 0.5f - fromY - along * dy
+                if (awayX * awayX + awayY * awayY <= radius * radius) painted[y * width + x] = state
+            }
+        }
+    }
+
+    private companion object {
+        const val ERASED: Byte = 1
+        const val RESTORED: Byte = 2
+    }
 }

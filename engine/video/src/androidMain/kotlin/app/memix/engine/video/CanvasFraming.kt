@@ -57,7 +57,7 @@ internal class CanvasFraming(
     private val look: List<Effect> = emptyList(),
     /** The clip's framing (P4-16: its move, size and turn), when the clip is drawn framed: it runs after the mask, and the background goes behind the moved frame. */
     private val move: ClipFramingEffect? = null,
-    /** The clip's removed background (P4-13): the first pass after the censors, on the file's own picture before the turns and crop; like a key it leaves transparent pixels, so the background goes behind the whole frame. */
+    /** The clip's removed background (P4-13) or body effect (L-54): the first pass after the censors, on the file's own picture before the turns and crop; a removed background leaves transparent pixels like a key, so the canvas background goes behind the whole frame. */
     private val cutOut: CutOutEffect? = null,
     /** What is hidden in the clip's picture (L-46): before even the cut-out, so nothing downstream sees it. */
     private val censor: CensorEffect? = null,
@@ -69,7 +69,7 @@ internal class CanvasFraming(
         val geometry = listOfNotNull(censor, cutOut) + geometryEffects(clip.geometry)
         // An animated clip over its own blur: the two are drawn first, then moved as one picture over black (L-43).
         if (move != null && clip.movesWhole) return geometry + look + framingEffects() + move + BackdropEffect(BLACK_ARGB, null, move.fade)
-        if (liveKey != null || liveMask != null || move != null || cutOut != null) return geometry + layeredEffects(liveKey, liveMask)
+        if (liveKey != null || liveMask != null || move != null || clip.cutOut?.leavesHoles == true) return geometry + layeredEffects(liveKey, liveMask)
         return geometry + look + listOfNotNull(enlarging()) + framingEffects()
     }
 

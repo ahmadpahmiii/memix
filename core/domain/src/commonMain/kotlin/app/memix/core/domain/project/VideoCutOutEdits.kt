@@ -1,5 +1,7 @@
 package app.memix.core.domain.project
 
+import app.memix.core.model.project.BodyEffect
+import app.memix.core.model.project.BodyEffectCatalog
 import app.memix.core.model.project.CutOutCatalog
 import app.memix.core.model.project.CutOutVideoCatalog
 import app.memix.core.model.project.DrawCatalog
@@ -28,14 +30,35 @@ fun Project.cutOutRefusal(itemId: String): CutOutRefusal? {
     return if (clip.cutOut == null && clip.sourceSpanUs > CutOutVideoCatalog.MAX_SOURCE_US) CutOutRefusal.TOO_LONG else null
 }
 
-/** Gives clip [itemId] a cut-out at the defaults; this project when the clip can't have one, has one already or is too long. */
+/** Takes the background of clip [itemId] away; this project when the clip can't lose it, has lost it already or is too long. A body effect stays, unless it was about the background. */
 fun Project.startClipCutOut(itemId: String): Project {
-    val clip = cutOutClip(itemId) ?: return this
-    if (clip.cutOut != null || cutOutRefusal(itemId) != null) return this
-    return replaceCutOutClip(itemId) { it.copy(cutOut = VideoCutOut()) }
+    val current = (cutOutClip(itemId) ?: return this).cutOut
+    if (current?.keepsBackground == false || cutOutRefusal(itemId) != null) return this
+    val next = current?.copy(keepsBackground = false, body = current.body?.takeUnless { BodyEffectCatalog.needsBackground(it.id) }) ?: VideoCutOut()
+    return replaceCutOutClip(itemId) { it.copy(cutOut = next) }
 }
 
-/** Takes the cut-out off clip [itemId]; this project when it has none. The picture is whole again; the cached cut stays for a later try. */
+/** Gives clip [itemId] its background back; a body effect stays. */
+fun Project.restoreClipBackground(itemId: String): Project {
+    val current = cutOutClip(itemId)?.cutOut?.takeUnless { it.keepsBackground } ?: return this
+    return replaceCutOutClip(itemId) { it.copy(cutOut = if (current.body == null) null else current.copy(keepsBackground = true)) }
+}
+
+/** Draws [effect] around the person in clip [itemId] (L-54), whose background stays as it is, there or gone; this project when the clip can't be cut. */
+fun Project.setBodyEffect(itemId: String, effect: BodyEffect): Project {
+    val current = (cutOutClip(itemId) ?: return this).cutOut
+    if (cutOutRefusal(itemId) != null) return this
+    val next = CutOutVideoCatalog.clean((current ?: VideoCutOut(keepsBackground = true)).copy(body = effect))
+    return if (next == current) this else replaceCutOutClip(itemId) { it.copy(cutOut = next) }
+}
+
+/** Takes the body effect off clip [itemId]; a removed background stays removed. */
+fun Project.removeBodyEffect(itemId: String): Project {
+    val current = cutOutClip(itemId)?.cutOut?.takeIf { it.body != null } ?: return this
+    return replaceCutOutClip(itemId) { it.copy(cutOut = if (current.keepsBackground) null else current.copy(body = null)) }
+}
+
+/** Takes the whole cut-out off clip [itemId], a body effect with it; this project when it has none. The picture is whole again; the cached cut stays for a later try. */
 fun Project.removeClipCutOut(itemId: String): Project {
     if (cutOutClip(itemId)?.cutOut == null) return this
     return replaceCutOutClip(itemId) { it.copy(cutOut = null) }

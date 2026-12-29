@@ -31,6 +31,7 @@ import app.memix.core.model.project.CaptionBox
 import app.memix.core.model.project.CaptionShadow
 import app.memix.core.model.project.ChromaKey
 import app.memix.core.model.project.ClipMask
+import app.memix.core.model.project.BodyEffect
 import app.memix.core.model.project.CutOutCatalog
 import app.memix.core.model.project.EchoLength
 import app.memix.core.model.project.CensorMode
@@ -433,13 +434,14 @@ data class GreenScreenUi(
 
 /**
  * The Remove background panel of video clip [itemId] (P4-13): what the work is doing ([phase]) and which [view] the stage shows. The view is an aid of this visit:
- * never saved, never exported.
+ * never saved, never exported. [isBody]: it is the Body effects panel (L-54) instead, which needs the same cut and always shows the whole video.
  */
 @Immutable
 data class CutOutPanelUi(
     val itemId: String,
     val phase: CutOutPhase,
-    val view: CutOutView = CutOutView.CHECKERBOARD,
+    val isBody: Boolean = false,
+    val view: CutOutView = if (isBody) CutOutView.IN_VIDEO else CutOutView.CHECKERBOARD,
     /** The Edges sliders' values: the clip's settings, moved live while a thumb is down (P4-13b). */
     val settings: VideoCutOut = VideoCutOut(),
     val tab: CutOutTab = CutOutTab.EDGES,
@@ -665,6 +667,7 @@ enum class FocusTarget {
 
     /** The selected clip's Remove BG tool, after its panel closes (P4-13). */
     CUTOUT_TOOL,
+    BODY_TOOL,
 
     /** The selected clip's Mask tool, after its panel closes (P4-03b). */
     MASK_TOOL,
@@ -1839,6 +1842,16 @@ sealed interface VideoEditorIntent {
 
     /** Try again on a failure card. */
     data object CutOutRetry : VideoEditorIntent
+
+    /** Body effects on the selected clip (L-54): the panel, and a white outline to start with. */
+    data object BodyTool : VideoEditorIntent
+
+    /** A tile or a color of the Body effects panel. */
+    data class BodyPicked(val effect: BodyEffect) : VideoEditorIntent
+
+    /** Its Strength slider, on its way and let go. */
+    data class BodyStrengthMoved(val value: Float) : VideoEditorIntent
+    data object BodyStrengthReleased : VideoEditorIntent
 
     /** Cancel on the working panel: stops the cut and takes "Remove background" back (P4-13b). */
     data object CutOutCancel : VideoEditorIntent

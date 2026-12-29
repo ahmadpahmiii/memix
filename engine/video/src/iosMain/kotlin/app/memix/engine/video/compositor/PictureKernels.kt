@@ -4,6 +4,7 @@ import app.memix.core.domain.image.ImagePipelineRules
 import app.memix.core.domain.image.SharpenTaps
 import app.memix.core.model.project.ChromaKeyCatalog
 import app.memix.core.model.project.CutOutVideoCatalog
+import app.memix.engine.video.SharedKernels
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.CoreGraphics.CGRect
@@ -62,6 +63,10 @@ internal object PictureKernels {
         )
     }
 
+    /** A body effect around the cut person (L-54): its line, light and flames, and its copies. Their text is Android's, too. */
+    val bodyLight: CIKernel? by lazy { general(SharedKernels.bodies.getValue("light")) }
+    val bodyCopies: CIKernel? by lazy { general(SharedKernels.bodies.getValue("copies")) }
+
     /** Which of the look's second-pass effects a kernel does. */
     enum class Detail { SHARPEN, VIGNETTE, BOTH }
 
@@ -91,6 +96,8 @@ internal object PictureKernels {
             cutOut
             cutOutStrokes
             cutOutGuided
+            bodyLight
+            bodyCopies
         }
     }
 

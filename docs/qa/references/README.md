@@ -29,6 +29,10 @@ The twelve voices of L-48 on `P3-09b-audio-effects/source-voice.wav`, made on a 
 | `stadium` | 4.00 | -2.3 | +0.7 | 865 |
 | `choir` | 3.22 | -4.5 | -1.0 | 860 |
 
+## L-54-body-effects
+
+`effects.png`: our own drawing of a dancer with the eight body effects at their first color and strength: Outline, Glow, Neon, Aura; Copies, Shadows, Gray behind, Dark behind. Made with the app's own Android shader in a desktop browser's GL, not by a phone; the iOS kernels, run the same way, give the same picture (at most 3 of 255 apart). Aura moves: the picture is one moment of it.
+
 ## L-47-more-looks
 
 Drawn on a desktop from the CPU twins, not by a phone; the app's Android shaders in a browser's GL match them. `scene-a.png` and `scene-b.png` are the two pictures. `effects.png`: the plain picture, then heartbeat, zoom_steps, handheld, speed_lines, neon_edges, comic, sketch, thermal, night_vision, rainbow, double_vision, bulge, pinch, swirl, ripple, kaleidoscope, four_up, nine_up, cinema_bars at 100% and their reference times. `transitions.png`: whip_left, whip_up, split, diagonal, heart, star, checker, dots, crash_zoom, newspaper, shake_cut, tv_off at 0, 20, 35, 49, 52, 70 and 85%. `filters.png`: none, golden, rose, forest, mocha, ice, cyber, instant, horror, moonlight, summer, peach, ink.

@@ -14,7 +14,7 @@ import java.io.File
 /**
  * Turns the Core Image kernel files (`engine/video/kernels/<name>.cikernel`, the single source of truth, which CI's iOS job also compiles) into
  * `internal object KernelSources { const val <NAME> = """...""" }` in iosMain, so the Kotlin/Native code and the CI check read the same text.
- * The `shared_*` files (L-47) are drawn with by both phones: they become `SharedKernels.effects` and `.transitions` (id to text) in commonMain instead.
+ * The `shared_*` files (L-47) are drawn with by both phones: they become `SharedKernels.effects`, `.transitions` and `.bodies` (L-54; id to text) in commonMain instead.
  * Runs on any OS. A file name becomes its constant: `look_sharpen.cikernel` is `LOOK_SHARPEN`. Tokens like `@SPILL_REDUCTION@` stay in the text for Kotlin to fill.
  */
 @CacheableTask
@@ -43,7 +43,7 @@ abstract class GenerateKernelSourcesTask : DefaultTask() {
         val sharedOut = File(sharedOutputDir.get().asFile, "app/memix/engine/video").apply { mkdirs() }
         File(sharedOut, "SharedKernels.kt").writeText(
             "package app.memix.engine.video\n\n" + NOTE + "internal object SharedKernels {\n" +
-                mapOf("effects" to "${SHARED}effect_", "transitions" to "${SHARED}transition_").entries.joinToString("\n\n") { (name, prefix) ->
+                mapOf("effects" to "${SHARED}effect_", "transitions" to "${SHARED}transition_", "bodies" to "${SHARED}body_").entries.joinToString("\n\n") { (name, prefix) ->
                     "    val $name: Map<String, String> = mapOf(\n" +
                         shared.filter { it.name.startsWith(prefix) }.joinToString("") { "        \"${it.nameWithoutExtension.removePrefix(prefix)}\" to ${textOf(it)},\n" } + "    )"
                 } + "\n}\n",

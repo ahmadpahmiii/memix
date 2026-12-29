@@ -87,7 +87,10 @@ import app.memix.core.designsystem.component.ProgressBar
 import app.memix.core.designsystem.component.Segment
 import app.memix.core.designsystem.component.SegmentedChoice
 import app.memix.core.designsystem.component.Slider
+import app.memix.core.model.project.BodyEffect
+import app.memix.core.model.project.BodyEffectCatalog
 import app.memix.core.model.project.CutOutCatalog
+import app.memix.core.ui.panels.BodyEffectRows
 import app.memix.core.ui.scene.SceneBitmap
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -161,19 +164,20 @@ internal fun CutOutOverlay(state: PhotoEditorUiState, bitmaps: SceneBitmaps, onI
 private fun CutOutScreen(session: CutOutSessionUi, path: String, bitmaps: SceneBitmaps, onIntent: (PhotoEditorIntent) -> Unit) {
     // A fresh mask (a retry that succeeded) starts the edits again; a saved cut-out opens on its strokes and softness.
     val edits = remember(session.layerId, session.cutOut?.maskPath, session.cutOut != null) {
-        CutOutEdits(session.cutOut?.strokes.orEmpty(), session.cutOut?.softness ?: CutOutCatalog.DEFAULT_SOFTNESS)
+        CutOutEdits(session.cutOut?.strokes.orEmpty(), session.cutOut?.softness ?: CutOutCatalog.DEFAULT_SOFTNESS, session.cutOut?.body)
     }
     val picture by produceState<SceneBitmap?>(null, path) { value = bitmaps.cutOutSource(path, PREVIEW_LONG_SIDE_PX) }
     val base = session.cutOut
-    val cutPicture by produceState<ImageBitmap?>(null, picture, base?.maskPath, edits.strokes, edits.softness) {
+    val cutPicture by produceState<ImageBitmap?>(null, picture, base?.maskPath, edits.strokes, edits.softness, edits.body) {
         val source = picture
-        value = if (source != null && base != null) bitmaps.cutOutPreview(source, base.copy(strokes = edits.strokes, softness = edits.softness)) else null
+        value = if (source != null && base != null) bitmaps.cutOutPreview(source, base.copy(strokes = edits.strokes, softness = edits.softness, body = edits.body)) else null
     }
     val scope = rememberCoroutineScope()
     var erasing by remember { mutableStateOf(true) }
     var sizeIndex by remember { mutableIntStateOf(CutOutCatalog.DEFAULT_BRUSH_INDEX) }
     // Follows Undo and Redo of a softness step as well as a new set of edits.
     var shownSoftness by remember(edits, edits.softness) { mutableFloatStateOf(edits.softness) }
+    var shownBody by remember(edits, edits.body) { mutableStateOf(edits.body) }
     var notice by remember { mutableStateOf(false) }
     var savingSticker by remember { mutableStateOf(false) }
     LaunchedEffect(notice) {
@@ -210,20 +214,25 @@ private fun CutOutScreen(session: CutOutSessionUi, path: String, bitmaps: SceneB
             softness = shownSoftness,
             onSoftness = { shownSoftness = it },
             onSoftnessFinished = { edits.changeSoftness(shownSoftness) },
+            body = shownBody,
+            onBody = { edits.changeBody(it) },
+            onBodyStrength = { shownBody = shownBody?.copy(strength = it) },
+            onBodyStrengthFinished = { edits.changeBody(shownBody) },
             ready = canFinish,
-            onApply = { onIntent(PhotoEditorIntent.CutOutApply(edits.strokes, edits.softness)) },
+            onApply = { onIntent(PhotoEditorIntent.CutOutApply(edits.strokes, edits.softness, edits.body)) },
             onSaveSticker = {
                 // What the sticker is made from is fixed at the tap, so strokes painted while it is made don't change it or its key.
                 val strokes = edits.strokes
                 val softness = edits.softness
-                val key = "${base?.maskPath}|$softness|${strokes.hashCode()}"
+                val body = edits.body
+                val key = "${base?.maskPath}|$softness|${strokes.hashCode()}|$body"
                 if (!savingSticker) scope.launch {
                     savingSticker = true
                     // The sticker is the cut-out alone, without the layer's crop and color edits. It is cut again from a bigger decode than the
                     // screen's, so a small subject still reaches a sharp sticker (a trimmed 1280 px picture would leave a few hundred pixels).
                     val source = bitmaps.cutOutSource(path, STICKER_SOURCE_LONG_SIDE_PX)
                     val cutOut = base
-                    val cut = if (source != null && cutOut != null) bitmaps.cutOutPreview(source, cutOut.copy(strokes = strokes, softness = softness)) else null
+                    val cut = if (source != null && cutOut != null) bitmaps.cutOutPreview(source, cutOut.copy(strokes = strokes, softness = softness, body = body)) else null
                     val result = if (cut != null) bitmaps.stickerPng(cut) else StickerPng.Failed
                     onIntent(
                         when (result) {
@@ -442,6 +451,10 @@ private fun BottomArea(
     softness: Float,
     onSoftness: (Float) -> Unit,
     onSoftnessFinished: () -> Unit,
+    body: BodyEffect?,
+    onBody: (BodyEffect?) -> Unit,
+    onBodyStrength: (Float) -> Unit,
+    onBodyStrengthFinished: () -> Unit,
     ready: Boolean,
     onApply: () -> Unit,
     onSaveSticker: () -> Unit,
@@ -480,6 +493,7 @@ private fun BottomArea(
                 snapValue = 0f,
                 snapDistance = SOFTNESS_SNAP,
             )
+            BodyEffectRows(body, BodyEffectCatalog.inPhotos, onBody, onBodyStrength, onBodyStrengthFinished, onNone = { onBody(null) })
             if (session.hadCutOut) Button(stringResource(Res.string.cutout_remove), onRemove, variant = ButtonVariant.Quiet)
         }
         Column(Modifier.padding(MemixSpacing.space4), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space3)) {

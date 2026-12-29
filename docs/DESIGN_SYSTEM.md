@@ -190,6 +190,7 @@ Memix draws its own icons (owner's decision, 7 Oct 2026; the proposed Lucide set
   - `copy_look` (L-50): a solid paint roller, its handle bent once and the grip a solid block. Must not read as `duplicate` (two sheets). The Copy look tool.
   - `reframe` (L-51): a tall frame with a person in it (head and body) and a small solid triangle on each side, pointing out. The Auto reframe tool.
   - `auto_cut` (L-52): three clips side by side with a small solid triangle over each cut, pointing down (the beat). The Auto cut tool.
+  - `body_effects` (L-54): a head and shoulders with an open line around them. The Body effects tool.
   - `words` (L-41): a line of three words, the middle one a solid block with a T cut out of it, and a solid triangle pointing up at it: this word, now. Must not read as `beats` (a triangle over a ruler) or `text`. The Words tool.
   - `spot` (L-30): four corner brackets around a solid dot: this place. Must not read as `crop` (two crossing corners, no dot). The Pick a spot and Follow tools.
   - `transition`: a stroked 9 × 14px clip (2px, 1px corners) at the left and a solid 9 × 14px clip (the core) at the right, 4px apart, joined by a 2px stroke with a solid 4px arrowhead pointing right, 1.4px or more of air to the solid clip. Must not read as `split` or `replace`. The Transition tool and the cue on a cut (at `icon-small`).

@@ -451,6 +451,10 @@ enum class EditorTool(val eventValue: String?) {
     /** L-40: the clips got their countdown, or it was made again; `value` is how many clips, never their names. */
     COUNTDOWN("countdown"),
 
+    /** L-54, L-55: something is drawn around the cut-out person, or its color or strength changed; `value` is the effect id. */
+    BODY_EFFECT("body_effect"),
+    BODY_EFFECT_OFF("body_effect_off"),
+
     /** L-52: the clips were cut to the beat; `value` is the pace and what is between the clips, `normal_zoom_through` for example, and each other choice counts again. */
     AUTO_CUT("auto_cut"),
 

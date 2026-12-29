@@ -1,5 +1,7 @@
 # Video background removal for people: tool, progress, preview, refine, export · P4-13 (13a and 13b)
 
+> **Changed 29 Dec 2026 (L-54):** Body effects use the same work, so the texts while it runs, its failures and the notes in Export speak of the person, not of the background: "Finding the person… 40%", "Can't cut out the person right now", "The person is cut out". The string resources are the truth; the tables below keep the first wording.
+
 Eleventh Phase 4 spec (written 18 Nov 2026). It reuses, and does not repeat:
 - `P2-07-background-removal.md`: the photo cut-out (the checkerboard cells, the Erase and Restore brush, the five brush sizes, edge softness 0 to 100% default 30%, stroke quantizing and the 5,000-point cap, the failure cards and their copy, "Remove cut-out", the privacy line, `bg_remove` analytics). The board `design/screens/RemoveBackground.dc.html` is the photo screen; **the video version is a panel, not a screen** (Decision D1).
 - `P4-10-reverse-and-freeze.md`: the "prepared copy with a percent status in the stage's one slot after 1 s" precedent, Undo cancels the work, the full-phone toast. `P4-04-green-screen.md`: the clip pipeline and the alpha-producing step it fixed; the "Blur background shows black under a keyed main clip" limit. `P4-09-speed.md`: the ToolPanel with Tabs (scroll at 640, pinned from 800), the panel budget method.

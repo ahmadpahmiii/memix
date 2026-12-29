@@ -642,7 +642,7 @@
     <string name="edit_position_sticker">जगह</string>
     <!-- P4-13a: video background removal (spec docs/ux/specs/P4-13-video-background-removal.md → Copy). The photo cut-out words are reused as they ship. -->
     <string name="tool_remove_bg">बैकग्राउंड हटाएं</string>
-    <string name="cutout_failed_title">अभी बैकग्राउंड नहीं हटा सकते</string>
+    <string name="cutout_failed_title">अभी व्यक्ति को काट नहीं सकते</string>
     <string name="cutout_failed_body">थोड़ी देर में फिर कोशिश करें।</string>
     <string name="cutout_offline_title">एक बार इंटरनेट से जुड़ें</string>
     <string name="cutout_offline_body">पहली बार Memix को कटआउट टूल डाउनलोड करना होगा। इंटरनेट जोड़कर फिर कोशिश करें। आपकी फ़ोटो आपके फ़ोन पर ही रहती है।</string>
@@ -651,8 +651,8 @@
     <string name="cutout_video_title">बैकग्राउंड हटाएं</string>
     <string name="edit_remove_bg_video">बैकग्राउंड हटाएं</string>
     <string name="tool_remove_bg_video_click">इस क्लिप का बैकग्राउंड हटाएं</string>
-    <string name="cutout_video_working">बैकग्राउंड हटा रहे हैं %1$d%</string>
-    <string name="cutout_video_working_panel">बैकग्राउंड हटा रहे हैं… %1$d%</string>
+    <string name="cutout_video_working">व्यक्ति को ढूंढ रहे हैं %1$d%</string>
+    <string name="cutout_video_working_panel">व्यक्ति को ढूंढ रहे हैं… %1$d%</string>
     <string name="cutout_video_working_hint">आप एडिट करते रह सकते हैं। जो फ़्रेम बाकी हैं वे अपने असली रूप में दिखेंगे।</string>
     <string name="cutout_video_view">दृश्य</string>
     <string name="cutout_video_view_checkerboard">चेकरबोर्ड</string>
@@ -664,12 +664,12 @@
     <string name="cutout_video_none_body">वीडियो में यह सिर्फ़ लोगों पर काम करता है। फ़ोटो में पालतू जानवर और चीज़ें भी कट सकती हैं।</string>
     <string name="cutout_video_memory_title">यह क्लिप अभी कटने के लिए बहुत बड़ी है</string>
     <string name="cutout_video_memory_body">दूसरे ऐप बंद करें या क्लिप छोटी करें।</string>
-    <string name="explain_cutout_video_long">बैकग्राउंड हटाना %1$d सेकंड तक चलता है। पहले क्लिप छोटी करें।</string>
-    <string name="explain_cutout_video_space">बैकग्राउंड हटाने की जगह नहीं है। जगह खाली करके फिर कोशिश करें।</string>
-    <string name="explain_export_cutout_busy">बैकग्राउंड हटने तक रुकें, या उसे रद्द करें।</string>
+    <string name="explain_cutout_video_long">यह %1$d सेकंड तक की क्लिप पर चलता है। पहले क्लिप छोटी करें।</string>
+    <string name="explain_cutout_video_space">व्यक्ति को काटने की जगह नहीं है। जगह खाली करके फिर कोशिश करें।</string>
+    <string name="explain_export_cutout_busy">व्यक्ति मिलने तक रुकें, या उसे रद्द करें।</string>
     <string name="cutout_video_redo">इस क्लिप का कटआउट फिर से बना रहे हैं।</string>
     <string name="cutout_video_cool">फ़ोन ठंडा होने तक रुका है।</string>
-    <string name="a11y_cutout_video_ready">क्लिप का बैकग्राउंड हट गया</string>
+    <string name="a11y_cutout_video_ready">व्यक्ति कट गया</string>
     <string name="a11y_state_cutout">बैकग्राउंड हटा</string>
     <string name="cutout_video_edges">किनारे</string>
     <string name="cutout_video_brush">ब्रश</string>
@@ -686,9 +686,12 @@
     <string name="cutout_video_erase">मिटाएं</string>
     <string name="cutout_video_restore">वापस लाएं</string>
     <string name="cutout_video_full">इस क्लिप की ब्रश सीमा पूरी हो गई है। और ब्रश करने के लिए एक स्ट्रोक पूर्ववत करें।</string>
-    <string name="export_cutout_note">बैकग्राउंड हटी क्लिप को एक्सपोर्ट में ज़्यादा समय लगता है।</string>
+    <string name="export_cutout_note">कटे हुए व्यक्ति वाली क्लिप को एक्सपोर्ट में ज़्यादा समय लगता है।</string>
     <string name="edit_cutout_edges">कटआउट के किनारे</string>
     <string name="edit_cutout_brush">कटआउट ब्रश</string>
+    <string name="tool_body_effects_click">इस क्लिप में व्यक्ति के चारों ओर कुछ बनाएं</string>
+    <string name="edit_body_effect">बॉडी इफ़ेक्ट</string>
+    <string name="edit_remove_body_effect">बॉडी इफ़ेक्ट हटाएं</string>
     <string name="a11y_sound_zoom_added">%1$s और ज़ूम %2$s पर जुड़े</string>
     <string name="a11y_sound_zoom_added_unnamed">साउंड और ज़ूम %1$s पर जुड़े</string>
     <string name="explain_zoom_skipped">साउंड जुड़ गया। यहां पहले से तीन इफ़ेक्ट हैं, इसलिए ज़ूम नहीं जुड़ा।</string>

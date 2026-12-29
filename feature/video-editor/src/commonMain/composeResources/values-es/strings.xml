@@ -642,7 +642,7 @@
     <string name="edit_position_sticker">Posición</string>
     <!-- P4-13a: video background removal (spec docs/ux/specs/P4-13-video-background-removal.md → Copy). The photo cut-out words are reused as they ship. -->
     <string name="tool_remove_bg">Quitar fondo</string>
-    <string name="cutout_failed_title">Ahora no se puede quitar el fondo</string>
+    <string name="cutout_failed_title">Ahora no se puede recortar a la persona</string>
     <string name="cutout_failed_body">Inténtalo de nuevo en un momento.</string>
     <string name="cutout_offline_title">Conéctate a internet una vez</string>
     <string name="cutout_offline_body">Memix debe descargar la herramienta de recorte una vez. Conéctate e inténtalo de nuevo. Tu foto no sale del teléfono.</string>
@@ -651,8 +651,8 @@
     <string name="cutout_video_title">Quitar el fondo</string>
     <string name="edit_remove_bg_video">Quitar el fondo</string>
     <string name="tool_remove_bg_video_click">Quitar el fondo de este clip</string>
-    <string name="cutout_video_working">Quitando el fondo %1$d%</string>
-    <string name="cutout_video_working_panel">Quitando el fondo… %1$d%</string>
+    <string name="cutout_video_working">Buscando a la persona %1$d%</string>
+    <string name="cutout_video_working_panel">Buscando a la persona… %1$d%</string>
     <string name="cutout_video_working_hint">Puedes seguir editando. Los fotogramas pendientes muestran el original.</string>
     <string name="cutout_video_view">Vista</string>
     <string name="cutout_video_view_checkerboard">Cuadros</string>
@@ -664,12 +664,12 @@
     <string name="cutout_video_none_body">En video solo funciona con personas. Las fotos pueden recortar mascotas y objetos.</string>
     <string name="cutout_video_memory_title">Este clip es muy grande para recortarlo ahora</string>
     <string name="cutout_video_memory_body">Cierra otras apps o acorta el clip.</string>
-    <string name="explain_cutout_video_long">Quitar el fondo funciona hasta %1$d segundos. Acorta el clip antes.</string>
-    <string name="explain_cutout_video_space">No hay espacio para quitar el fondo. Libera espacio e inténtalo de nuevo.</string>
-    <string name="explain_export_cutout_busy">Espera a que termine de quitarse el fondo, o cancélalo.</string>
+    <string name="explain_cutout_video_long">Funciona con clips de hasta %1$d segundos. Acorta el clip antes.</string>
+    <string name="explain_cutout_video_space">No hay espacio para recortar a la persona. Libera espacio e inténtalo de nuevo.</string>
+    <string name="explain_export_cutout_busy">Espera a que se encuentre a la persona, o cancélalo.</string>
     <string name="cutout_video_redo">Rehaciendo el recorte de este clip.</string>
     <string name="cutout_video_cool">En pausa mientras el teléfono se enfría.</string>
-    <string name="a11y_cutout_video_ready">Fondo del clip quitado</string>
+    <string name="a11y_cutout_video_ready">La persona está recortada</string>
     <string name="a11y_state_cutout">Sin fondo</string>
     <string name="cutout_video_edges">Bordes</string>
     <string name="cutout_video_brush">Pincel</string>
@@ -686,9 +686,12 @@
     <string name="cutout_video_erase">Borrar</string>
     <string name="cutout_video_restore">Restaurar</string>
     <string name="cutout_video_full">Se alcanzó el límite de trazos de este clip. Deshaz un trazo para pintar más.</string>
-    <string name="export_cutout_note">Los clips sin fondo tardan más en exportarse.</string>
+    <string name="export_cutout_note">Los clips con una persona recortada tardan más en exportarse.</string>
     <string name="edit_cutout_edges">Bordes del recorte</string>
     <string name="edit_cutout_brush">Pincel del recorte</string>
+    <string name="tool_body_effects_click">Dibuja algo alrededor de la persona de este clip</string>
+    <string name="edit_body_effect">Efecto de cuerpo</string>
+    <string name="edit_remove_body_effect">Quitar efecto de cuerpo</string>
     <string name="a11y_sound_zoom_added">%1$s y zoom agregados en %2$s</string>
     <string name="a11y_sound_zoom_added_unnamed">Sonido y zoom agregados en %1$s</string>
     <string name="explain_zoom_skipped">Sonido agregado. Ya hay tres efectos aquí, así que no hay zoom.</string>

@@ -5,22 +5,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.memix.core.model.project.BodyEffect
 import app.memix.core.model.project.CutOutCatalog
 import app.memix.core.model.project.DrawCatalog
 import app.memix.core.model.project.Stroke
 import app.memix.core.model.project.StrokeMode
 
 /**
- * What the cut-out screen has changed so far (spec docs/ux/specs/P2-07-background-removal.md): refine strokes and softness, with the
+ * What the cut-out screen has changed so far (spec docs/ux/specs/P2-07-background-removal.md): refine strokes, softness and the effect around it, with the
  * screen's own undo and redo. Nothing here is in the project until Apply.
  */
 @Stable
-internal class CutOutEdits(initialStrokes: List<Stroke>, initialSoftness: Float) {
-    private data class Snapshot(val strokes: List<Stroke>, val softness: Float)
+internal class CutOutEdits(initialStrokes: List<Stroke>, initialSoftness: Float, initialBody: BodyEffect? = null) {
+    private data class Snapshot(val strokes: List<Stroke>, val softness: Float, val body: BodyEffect?)
 
     var strokes by mutableStateOf(initialStrokes)
         private set
     var softness by mutableStateOf(initialSoftness)
+        private set
+
+    /** What is drawn around the cut-out (L-55), or null. */
+    var body by mutableStateOf(initialBody)
         private set
 
     private val undone = ArrayList<Snapshot>()
@@ -59,24 +64,32 @@ internal class CutOutEdits(initialStrokes: List<Stroke>, initialSoftness: Float)
         softness = value
     }
 
+    fun changeBody(value: BodyEffect?) {
+        if (value == body) return
+        record()
+        body = value
+    }
+
     fun undo() {
         val last = undone.removeLastOrNull() ?: return
-        redone.add(Snapshot(strokes, softness))
+        redone.add(Snapshot(strokes, softness, body))
         strokes = last.strokes
         softness = last.softness
+        body = last.body
         steps++
     }
 
     fun redo() {
         val next = redone.removeLastOrNull() ?: return
-        undone.add(Snapshot(strokes, softness))
+        undone.add(Snapshot(strokes, softness, body))
         strokes = next.strokes
         softness = next.softness
+        body = next.body
         steps++
     }
 
     private fun record() {
-        undone.add(Snapshot(strokes, softness))
+        undone.add(Snapshot(strokes, softness, body))
         redone.clear()
         steps++
     }

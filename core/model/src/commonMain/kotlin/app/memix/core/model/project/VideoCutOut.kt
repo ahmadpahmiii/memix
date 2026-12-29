@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 /**
  * A video clip's removed background (P4-13, spec docs/ux/specs/P4-13-video-background-removal.md → Model needs): only the settings. The cut
  * itself (one mask per source frame) lives in the app cache, never in the project, and is rebuilt when the cache is gone. Null on a
- * [MediaClip] means no cut-out. Video clips only, main clips and overlays alike.
+ * [MediaClip] means no cut-out. Video clips only, main clips and overlays alike. A body effect (L-54) needs the same cut, with or without the background.
  */
 @Serializable
 data class VideoCutOut(
@@ -19,4 +19,8 @@ data class VideoCutOut(
     val strokes: List<Stroke> = emptyList(),
     /** The model that made the cached masks; a newer app version with another model rebuilds the cache instead of reading old masks. */
     val modelVersion: Int = CutOutVideoCatalog.MODEL_VERSION,
+    /** What is drawn around the person (L-54), or null for nothing. */
+    val body: BodyEffect? = null,
+    /** The person is only found, for [body]: the background stays. */
+    val keepsBackground: Boolean = false,
 )

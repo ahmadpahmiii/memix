@@ -343,4 +343,14 @@
     <string name="censor_blur">Blur</string>
     <string name="censor_pixelate">Pixelate</string>
     <string name="censor_bar">Black bar</string>
+
+    <!-- Body effects around a cut-out person (L-54, L-55) -->
+    <string name="body_effects">Body effects</string>
+    <string name="body_neon">Neon</string>
+    <string name="body_aura">Aura</string>
+    <string name="body_copies">Copies</string>
+    <string name="body_shadows">Shadows</string>
+    <string name="body_gray">Gray behind</string>
+    <string name="body_dark">Dark behind</string>
+    <string name="body_strength">Strength</string>
 </resources>

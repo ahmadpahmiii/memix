@@ -340,4 +340,12 @@
     <string name="censor_blur">Desfoque</string>
     <string name="censor_pixelate">Pixelar</string>
     <string name="censor_bar">Barra preta</string>
+    <string name="body_effects">Efeitos de corpo</string>
+    <string name="body_neon">Neon</string>
+    <string name="body_aura">Aura</string>
+    <string name="body_copies">Cópias</string>
+    <string name="body_shadows">Sombras</string>
+    <string name="body_gray">Fundo cinza</string>
+    <string name="body_dark">Fundo escuro</string>
+    <string name="body_strength">Força</string>
 </resources>

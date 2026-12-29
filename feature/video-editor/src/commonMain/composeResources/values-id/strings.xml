@@ -642,7 +642,7 @@
     <string name="edit_position_sticker">Posisi</string>
     <!-- P4-13a: video background removal (spec docs/ux/specs/P4-13-video-background-removal.md → Copy). The photo cut-out words are reused as they ship. -->
     <string name="tool_remove_bg">Hapus latar</string>
-    <string name="cutout_failed_title">Tidak bisa menghapus latar belakang sekarang</string>
+    <string name="cutout_failed_title">Tidak bisa memotong orangnya sekarang</string>
     <string name="cutout_failed_body">Coba lagi sebentar lagi.</string>
     <string name="cutout_offline_title">Hubungkan ke internet sekali saja</string>
     <string name="cutout_offline_body">Memix perlu mengunduh alat potong saat pertama kali. Sambungkan lalu coba lagi. Fotomu tetap di ponselmu.</string>
@@ -651,8 +651,8 @@
     <string name="cutout_video_title">Hapus latar belakang</string>
     <string name="edit_remove_bg_video">Hapus latar belakang</string>
     <string name="tool_remove_bg_video_click">Hapus latar belakang klip ini</string>
-    <string name="cutout_video_working">Menghapus latar %1$d%</string>
-    <string name="cutout_video_working_panel">Menghapus latar belakang… %1$d%</string>
+    <string name="cutout_video_working">Mencari orangnya %1$d%</string>
+    <string name="cutout_video_working_panel">Mencari orangnya… %1$d%</string>
     <string name="cutout_video_working_hint">Kamu bisa terus mengedit. Frame yang belum selesai menampilkan aslinya.</string>
     <string name="cutout_video_view">Tampilan</string>
     <string name="cutout_video_view_checkerboard">Papan catur</string>
@@ -661,15 +661,15 @@
     <string name="cutout_video_privacy">Berfungsi untuk orang. Berjalan di ponsel; videomu tidak pernah diunggah.</string>
     <string name="cutout_video_main_hint">Latar sudah hilang. Taruh video di belakangnya, atau pilih warna di Kanvas.</string>
     <string name="cutout_video_none_title">Kami tidak menemukan orang di klip ini</string>
-    <string name="cutout_video_none_body">Penghapus latar di video hanya untuk orang. Foto bisa memotong hewan dan benda.</string>
+    <string name="cutout_video_none_body">Di video ini hanya untuk orang. Foto bisa memotong hewan dan benda.</string>
     <string name="cutout_video_memory_title">Klip ini terlalu besar untuk dipotong sekarang</string>
     <string name="cutout_video_memory_body">Tutup aplikasi lain, atau persingkat klipnya.</string>
-    <string name="explain_cutout_video_long">Penghapus latar maksimal %1$d detik. Persingkat klip dulu.</string>
-    <string name="explain_cutout_video_space">Ruang tidak cukup untuk menghapus latar. Kosongkan ruang lalu coba lagi.</string>
-    <string name="explain_export_cutout_busy">Tunggu penghapusan latar selesai, atau batalkan.</string>
+    <string name="explain_cutout_video_long">Ini bisa untuk klip maksimal %1$d detik. Persingkat klip dulu.</string>
+    <string name="explain_cutout_video_space">Ruang tidak cukup untuk memotong orangnya. Kosongkan ruang lalu coba lagi.</string>
+    <string name="explain_export_cutout_busy">Tunggu sampai orangnya ditemukan, atau batalkan.</string>
     <string name="cutout_video_redo">Mengulang pemotongan untuk klip ini.</string>
     <string name="cutout_video_cool">Dijeda sampai ponsel dingin.</string>
-    <string name="a11y_cutout_video_ready">Latar klip dihapus</string>
+    <string name="a11y_cutout_video_ready">Orangnya sudah dipotong</string>
     <string name="a11y_state_cutout">Latar dihapus</string>
     <string name="cutout_video_edges">Tepi</string>
     <string name="cutout_video_brush">Kuas</string>
@@ -686,9 +686,12 @@
     <string name="cutout_video_erase">Hapus</string>
     <string name="cutout_video_restore">Pulihkan</string>
     <string name="cutout_video_full">Batas goresan klip ini tercapai. Urungkan satu goresan untuk melukis lagi.</string>
-    <string name="export_cutout_note">Klip dengan latar yang dihapus butuh waktu ekspor lebih lama.</string>
+    <string name="export_cutout_note">Klip dengan potongan orang butuh waktu ekspor lebih lama.</string>
     <string name="edit_cutout_edges">Tepi potongan</string>
     <string name="edit_cutout_brush">Kuas potongan</string>
+    <string name="tool_body_effects_click">Gambar sesuatu di sekitar orang di klip ini</string>
+    <string name="edit_body_effect">Efek tubuh</string>
+    <string name="edit_remove_body_effect">Hapus efek tubuh</string>
     <string name="a11y_sound_zoom_added">%1$s dan zoom ditambahkan di %2$s</string>
     <string name="a11y_sound_zoom_added_unnamed">Suara dan zoom ditambahkan di %1$s</string>
     <string name="explain_zoom_skipped">Suara ditambahkan. Sudah ada tiga efek di sini, jadi tanpa zoom.</string>

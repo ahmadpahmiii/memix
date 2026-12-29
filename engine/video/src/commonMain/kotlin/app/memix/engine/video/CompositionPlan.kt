@@ -460,7 +460,7 @@ internal data class AudioLane(
     val segments: List<AudioSegment>,
 )
 
-/** A clip's removed background as the engine draws it (P4-13). The cut lives in the original file's own time, so [sourcePath] and [span] are the original's (see [PlayedSpan]). */
+/** A clip's removed background or body effect (L-54) as the engine draws it (P4-13). The cut lives in the original file's own time, so [sourcePath] and [span] are the original's (see [PlayedSpan]). */
 internal data class ClipCutOut(
     val itemId: String,
     /** The file's own picture size (before any turn or crop), which the brush strokes' units are relative to; null when unknown (no strokes are drawn). */
@@ -470,6 +470,9 @@ internal data class ClipCutOut(
     val sourcePath: String,
     val span: PlayedSpan,
 ) {
+    /** False while the background stays (a body effect alone): the canvas background is then bars around the clip, as for any clip. */
+    val leavesHoles: Boolean get() = !settings.keepsBackground
+
     /** As [PlayedSpan.sourceTimeAt]. */
     fun sourceTimeAt(retime: Retime, offsetUs: Long): Long = span.sourceTimeAt(retime, offsetUs)
 }

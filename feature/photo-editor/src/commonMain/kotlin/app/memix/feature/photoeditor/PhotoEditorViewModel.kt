@@ -103,6 +103,7 @@ import app.memix.core.domain.template.wordsOf
 import app.memix.core.domain.text.MeasureCaptionUseCase
 import app.memix.core.domain.text.PrepareCaptionsUseCase
 import app.memix.core.model.project.ArgbColor
+import app.memix.core.model.project.BodyEffect
 import app.memix.core.model.project.BoxSize
 import app.memix.core.model.project.BubbleLayer
 import app.memix.core.model.project.BubblePoint
@@ -370,7 +371,7 @@ class PhotoEditorViewModel(
             PhotoEditorIntent.CropClosed -> updateState { it.copy(cropLayerId = null) }
             is PhotoEditorIntent.OpenCutOut -> openCutOut(intent.layerId)
             PhotoEditorIntent.CutOutRetry -> state.value.cutOut?.let { startSegmenting(it.layerId) }
-            is PhotoEditorIntent.CutOutApply -> applyCutOut(intent.strokes, intent.softness)
+            is PhotoEditorIntent.CutOutApply -> applyCutOut(intent.strokes, intent.softness, intent.body)
             PhotoEditorIntent.CutOutRemove -> removeCutOut()
             PhotoEditorIntent.OpenStickers -> openStickers()
             PhotoEditorIntent.OpenStickerPacks -> openStickerPacks()
@@ -1293,14 +1294,16 @@ class PhotoEditorViewModel(
     }
 
     // Apply: the mask, the strokes and the softness are one step "Remove background" (spec → Leaving).
-    private fun applyCutOut(strokes: List<Stroke>, softness: Float) {
+    private fun applyCutOut(strokes: List<Stroke>, softness: Float, body: BodyEffect?) {
         val session = state.value.cutOut ?: return
         val base = session.cutOut
         closeCutOut()
         if (base == null || (base.maskPath == null && strokes.isEmpty())) return
-        val updated = base.copy(strokes = strokes, softness = softness)
-        if (updated == currentProject()?.cutOutOf(session.layerId)) return
-        editLayer(PhotoEdit.REMOVE_BG) { it.setCutOut(session.layerId, updated) }
+        val updated = base.copy(strokes = strokes, softness = softness, body = body)
+        val before = currentProject()?.cutOutOf(session.layerId)
+        if (updated == before) return
+        val loggedAs = listOfNotNull(PhotoEdit.REMOVE_BG.tool, EditorTool.BODY_EFFECT.takeIf { body != null && body != before?.body })
+        editLayer(PhotoEdit.REMOVE_BG, loggedAs = loggedAs) { it.setCutOut(session.layerId, updated) }
     }
 
     // The Stickers sheet (spec docs/ux/specs/P2-14-sticker-picker.md, P4-12) -------------------------------------------------------
