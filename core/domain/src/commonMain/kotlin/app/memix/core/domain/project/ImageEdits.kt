@@ -29,6 +29,13 @@ import app.memix.core.model.project.withEdit
 /** The edit of image layer [layerId], or null when it isn't an image layer or has none. */
 fun Project.imageEditOf(layerId: String): ImageEdit? = (layer(layerId) as? ImageLayer)?.edit
 
+/** Image layer [layerId] shows the picture in the new file [path] of [size] pixels, the same one with something erased (L-16): its crop, colors, cut-out and place stay. */
+fun Project.setPicture(layerId: String, path: String, size: PixelSize): LayerEdit {
+    val old = layer(layerId) as? ImageLayer ?: return LayerEdit.Edited(this)
+    if (old.locked) return LayerEdit.Refused(LayerRefusal.LOCKED)
+    return LayerEdit.Edited(replaceLayer(layerId) { old.copy(source = old.source.copy(cachedCopyPath = path, pixelSize = size)) })
+}
+
 /**
  * Replaces image layer [layerId]'s edit with [edit] (null or a neutral edit removes it). Refused while it's locked; anything
  * but an image layer is left as it is. The layer keeps its transform; its size is recomputed from the new picture shape

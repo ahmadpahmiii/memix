@@ -38,8 +38,10 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The pictures of the open scene, decoded once per file at the size they are drawn at (spec P2-01 → Performance): one
@@ -109,6 +111,15 @@ internal class SceneBitmaps(private val source: SceneImageSource, private val to
         val prepared = preparedOf(cutOut) ?: return null
         return cutOutPicture(picture, prepared, tools)?.image
     }
+
+    /** The Erase object screen's start on the picture of [path] (L-16), or null when it can't be read. */
+    suspend fun eraserEdits(path: String): EraserEdits? {
+        // shortcut: a photo bigger than this gets smaller when something is erased, so it fits in an older phone's memory; raise it if the export shows it.
+        val picture = source.decode(path, ERASER_LONG_SIDE_PX, SceneImageUse.OFFSCREEN)?.image ?: return null
+        return withContext(Dispatchers.Default) { EraserEdits(picture, tools::bitmapOf) }
+    }
+
+    suspend fun encodePng(picture: ImageBitmap): ByteArray? = tools.encodePng(picture)
 
     /** [cut] (from [cutOutPreview]) as a trimmed sticker PNG, at most [CutOutCatalog.STICKER_LONG_SIDE_PX] on its long side. */
     suspend fun stickerPng(cut: ImageBitmap): StickerPng = stickerPng(cut, CutOutCatalog.STICKER_LONG_SIDE_PX, tools)
@@ -199,6 +210,7 @@ internal class SceneBitmaps(private val source: SceneImageSource, private val to
 
     private companion object {
         const val MIN_DECODE_PX = 64
+        const val ERASER_LONG_SIDE_PX = 2048
         const val GROW_LIMIT = 1.25f
         const val SHRINK_LIMIT = 0.8f
     }

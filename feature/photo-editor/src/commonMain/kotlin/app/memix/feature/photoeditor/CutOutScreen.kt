@@ -8,11 +8,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculateCentroid
-import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,9 +51,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke as DrawStroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -296,37 +288,10 @@ private fun Stage(
             .background(MemixColors.stage)
             .clip(MemixShapes.radiusMd)
             .onSizeChanged { view.stage = it }
-            // Keyed on the picture's size, not the picture: a cut picture arriving mid-stroke must not restart the gesture and strand the stroke.
-            .pointerInput(paintingEnabled, pictureWidth, pictureHeight) {
-                if (!paintingEnabled || pictureWidth == 0) return@pointerInput
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    view.begin(down.position, pictureWidth, pictureHeight, currentErasing, currentSize)
-                    var transforming = false
-                    do {
-                        val event = awaitPointerEvent(PointerEventPass.Main)
-                        val pressed = event.changes.count { it.pressed }
-                        if (pressed >= 2) {
-                            // Two fingers pinch and pan and never paint; the stroke so far is dropped (spec → Gestures).
-                            if (!transforming) view.cancelStroke()
-                            transforming = true
-                            view.transform(event.calculateZoom(), event.calculatePan(), event.calculateCentroid(), pictureWidth, pictureHeight)
-                            event.changes.forEach { it.consume() }
-                        } else if (!transforming && pressed == 1) {
-                            event.changes.firstOrNull { it.pressed }?.let { change ->
-                                view.extend(change.position, pictureWidth, pictureHeight)
-                                if (change.positionChange() != Offset.Zero) change.consume()
-                            }
-                        }
-                    } while (event.changes.any { it.pressed })
-                    if (!transforming) {
-                        view.finish()?.let { done ->
-                            val added = currentEdits.addPath(done.erasing, done.sizeIndex, done.xs, done.ys, done.count)
-                            if (added != PathAdd.NOTHING) view.hold(done)
-                            if (added != PathAdd.WHOLE) currentFull()
-                        }
-                    }
-                }
+            .paintsOn(view, paintingEnabled, pictureWidth, pictureHeight, isErasing = { currentErasing }, sizeIndex = { currentSize }) { done ->
+                val added = currentEdits.addPath(done.erasing, done.sizeIndex, done.xs, done.ys, done.count)
+                if (added != PathAdd.NOTHING) view.hold(done)
+                if (added != PathAdd.WHOLE) currentFull()
             }
             .drawBehind { drawCheckerboard() },
     ) {
@@ -409,7 +374,7 @@ private fun WorkingLine() {
 }
 
 @Composable
-private fun Pill(text: String, announce: String? = null) {
+internal fun Pill(text: String, announce: String? = null) {
     Text(
         text,
         MemixTheme.type.label,
@@ -507,7 +472,7 @@ private fun BottomArea(
 }
 
 @Composable
-private fun BrushSizes(selectedIndex: Int, onSelect: (Int) -> Unit) {
+internal fun BrushSizes(selectedIndex: Int, onSelect: (Int) -> Unit) {
     val names: List<StringResource> = listOf(Res.string.draw_size_thin, Res.string.draw_size_fine, Res.string.draw_size_medium, Res.string.draw_size_thick, Res.string.draw_size_heavy)
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
@@ -566,7 +531,7 @@ private fun DrawScope.drawPendingStroke(canvas: GraphicsCanvas, stroke: CutOutVi
     }
 }
 
-private fun DrawScope.drawLive(live: CutOutView.Live, rect: Rect, diameter: Float, color: Color, blendMode: BlendMode) {
+internal fun DrawScope.drawLive(live: CutOutView.Live, rect: Rect, diameter: Float, color: Color, blendMode: BlendMode) {
     if (live.count == 0) return
     val first = Offset(rect.center.x + live.xs[0] * max(rect.width, rect.height), rect.center.y + live.ys[0] * max(rect.width, rect.height))
     if (live.count == 1) {

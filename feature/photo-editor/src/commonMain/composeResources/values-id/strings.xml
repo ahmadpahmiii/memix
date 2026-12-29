@@ -244,4 +244,12 @@
     <string name="looks_title">Mulai dari gaya</string>
     <string name="looks_close">Tutup pilihan gaya</string>
     <string name="looks_sample">Teks</string>
+
+    <!-- L-16: Erase object -->
+    <string name="erase_object">Hapus objek</string>
+    <string name="erase_hint">Warnai yang mau dihilangkan. Memix mengisi tempatnya dengan yang ada di sekitarnya.</string>
+    <string name="erase_working">Menghapus…</string>
+    <string name="erase_paint_first">Warnai sesuatu dulu.</string>
+    <string name="erase_failed">Terlalu banyak bagian foto. Sisakan sedikit di sekitarnya.</string>
+    <string name="erase_not_saved">Foto tidak bisa disimpan. Kosongkan ruang, lalu ketuk Terapkan lagi.</string>
 </resources>

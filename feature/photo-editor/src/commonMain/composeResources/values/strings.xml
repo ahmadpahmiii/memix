@@ -246,4 +246,12 @@
     <string name="looks_title">Start with a look</string>
     <string name="looks_close">Close looks</string>
     <string name="looks_sample">Text</string>
+
+    <!-- L-16: Erase object -->
+    <string name="erase_object">Erase object</string>
+    <string name="erase_hint">Paint over what should go. Memix fills the place with what is around it.</string>
+    <string name="erase_working">Erasing…</string>
+    <string name="erase_paint_first">Paint over something first.</string>
+    <string name="erase_failed">That's too much of the picture. Leave some of it around the paint.</string>
+    <string name="erase_not_saved">Couldn't save the picture. Free up some space, then tap Apply again.</string>
 </resources>

@@ -246,4 +246,12 @@
     <string name="looks_title">एक लुक से शुरू करें</string>
     <string name="looks_close">लुक बंद करें</string>
     <string name="looks_sample">टेक्स्ट</string>
+
+    <!-- L-16: Erase object -->
+    <string name="erase_object">चीज़ मिटाएं</string>
+    <string name="erase_hint">जो हटाना है उस पर पेंट करें। Memix उस जगह को आस-पास की चीज़ों से भर देता है।</string>
+    <string name="erase_working">मिटाया जा रहा है…</string>
+    <string name="erase_paint_first">पहले किसी चीज़ पर पेंट करें।</string>
+    <string name="erase_failed">यह फ़ोटो का बहुत बड़ा हिस्सा है। आस-पास कुछ हिस्सा बिना पेंट के छोड़ें।</string>
+    <string name="erase_not_saved">फ़ोटो सेव नहीं हुई। थोड़ी जगह खाली करें, फिर लागू करें पर दोबारा टैप करें।</string>
 </resources>

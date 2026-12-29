@@ -602,6 +602,9 @@ enum class EditorTool(val eventValue: String?) {
     /** P2-07 (PM, 5 Nov 2026): Apply on the cut-out screen, and Remove cut-out. Strokes and softness fire nothing. */
     REMOVE_BG("remove_bg"),
 
+    /** L-16: Apply on the Erase object screen; its strokes and erases fire nothing of their own. */
+    ERASE_OBJECT("erase_object"),
+
     /** P2-14 (PM, 5 Nov 2026): a sticker lands from My stickers; `delete_sticker` when a deletion becomes final (an Undo fires nothing). */
     ADD_STICKER("add_sticker"),
 

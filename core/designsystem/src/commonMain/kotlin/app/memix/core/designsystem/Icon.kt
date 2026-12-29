@@ -12,6 +12,7 @@ import memix.core.designsystem.generated.resources.Res
 import memix.core.designsystem.generated.resources.ic_auto_cut
 import memix.core.designsystem.generated.resources.ic_adjust
 import memix.core.designsystem.generated.resources.ic_animate
+import memix.core.designsystem.generated.resources.ic_erase_object
 import memix.core.designsystem.generated.resources.ic_fewer_beats
 import memix.core.designsystem.generated.resources.ic_find_beat
 import memix.core.designsystem.generated.resources.ic_looks
@@ -153,6 +154,7 @@ object MemixIcons {
     val Draw = Res.drawable.ic_draw
     val Censor = Res.drawable.ic_censor
     val Cutout = Res.drawable.ic_cutout
+    val EraseObject = Res.drawable.ic_erase_object
 
     /** Something drawn around a cut-out person (L-54). */
     val BodyEffects = Res.drawable.ic_body_effects

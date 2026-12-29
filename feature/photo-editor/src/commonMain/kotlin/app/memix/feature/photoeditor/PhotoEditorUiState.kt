@@ -89,6 +89,8 @@ data class PhotoEditorUiState(
     val cropLayerId: String? = null,
     /** The cut-out screen over the editor (a mode, like Crop), or null (spec P2-07). */
     val cutOut: CutOutSessionUi? = null,
+    /** The Erase object screen over the editor (a mode, like Crop), or null (L-16). */
+    val eraser: EraserSessionUi? = null,
     /** The Stickers sheet (spec docs/ux/specs/P2-14-sticker-picker.md, P4-12: the one sheet of `:core:ui`), or null while it is closed. */
     val stickerSheet: StickerSheetUi? = null,
     /** Counts taps on Add from your files: the app opens the system file picker each time it changes (P4-12). */
@@ -191,7 +193,7 @@ data class PhotoEditorUiState(
     val showsQuickFill: Boolean get() = stageRowFits && quickFill != null
 
     private val stageRowFits: Boolean
-        get() = scene != null && panel == null && textEntry == null && draw == null && cropLayerId == null && cutOut == null && stickerSheet == null
+        get() = scene != null && panel == null && textEntry == null && draw == null && cropLayerId == null && cutOut == null && eraser == null && stickerSheet == null
 
     /** A picture's file is missing or can't be read, in a layer, a Panels cell or the background: an export leaves it out. */
     val hasMissingPicture: Boolean get() = missingLayerIds.isNotEmpty() || missingCells.isNotEmpty() || backgroundMissing
@@ -442,6 +444,7 @@ enum class PhotoEdit(val tool: EditorTool) {
     // Apply on the cut-out screen and Remove cut-out (P2-07); strokes and softness are the screen's own and fire nothing.
     REMOVE_BG(EditorTool.REMOVE_BG),
     CLEAR_CUTOUT(EditorTool.CLEAR_CUTOUT),
+    ERASE_OBJECT(EditorTool.ERASE_OBJECT),
     ADD_STICKER(EditorTool.ADD_STICKER),
     // The Edit photo panel (P2-04b): each tap or release is one step; the color tools are all "Adjust".
     FILTER(EditorTool.FILTER),
@@ -791,6 +794,15 @@ sealed interface PhotoEditorIntent {
     /** The cut-out screen's Close, back or Escape: nothing was applied. */
     data object CutOutClosed : PhotoEditorIntent
 
+    /** The Erase object tool (L-16): on [layerId], or with null (the main bar) on the main photo, which it selects. */
+    data class OpenEraser(val layerId: String?) : PhotoEditorIntent
+
+    /** The Erase object screen's Apply: the layer shows this picture from now on, as one step. [png] is null when it couldn't be made. */
+    data class EraserApply(val png: ByteArray?, val size: PixelSize) : PhotoEditorIntent
+
+    /** The Erase object screen's Close, back or Escape: nothing was applied. */
+    data object EraserClosed : PhotoEditorIntent
+
     // Meme formats (P2-02).
     /** A tile of the Formats panel; the active tile does nothing. */
     data class SetFormat(val choice: FormatChoice) : PhotoEditorIntent
@@ -937,6 +949,10 @@ class PhotoCaptionMeasure internal constructor(private val measure: MeasureCapti
     fun blockOf(text: String, style: CaptionStyle, canvasWidthPx: Int, canvasHeightPx: Int, look: CaptionLook = CaptionLook.Text): CaptionBlockSize =
         measure(text, style, canvasWidthPx, canvasHeightPx, look)
 }
+
+/** The Erase object screen's data (L-16): the layer and its picture's file. [failures] counts the times the finished picture couldn't be saved, so each is told. */
+@Immutable
+data class EraserSessionUi(val layerId: String, val path: String, val failures: Int = 0)
 
 /**
  * The cut-out screen's data (spec docs/ux/specs/P2-07-background-removal.md): which layer, what the segmenter is doing, and the

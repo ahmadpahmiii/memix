@@ -246,4 +246,12 @@
     <string name="looks_title">Comece com um estilo</string>
     <string name="looks_close">Fechar os estilos</string>
     <string name="looks_sample">Texto</string>
+
+    <!-- L-16: Erase object -->
+    <string name="erase_object">Apagar objeto</string>
+    <string name="erase_hint">Pinte o que deve sumir. O Memix preenche o lugar com o que está em volta.</string>
+    <string name="erase_working">Apagando…</string>
+    <string name="erase_paint_first">Primeiro pinte alguma coisa.</string>
+    <string name="erase_failed">É uma parte grande demais da foto. Deixe algo sem pintar em volta.</string>
+    <string name="erase_not_saved">Não deu para salvar a foto. Libere espaço e toque em Aplicar de novo.</string>
 </resources>

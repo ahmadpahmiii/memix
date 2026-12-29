@@ -13,6 +13,7 @@ import app.memix.core.domain.drafts.UpdateDraftThumbnailUseCase
 import app.memix.core.domain.image.ManageLooksUseCase
 import app.memix.core.domain.media.ImportMediaUseCase
 import app.memix.core.domain.photo.ExportPhotoUseCase
+import app.memix.core.domain.photo.KeepPictureUseCase
 import app.memix.core.domain.photo.MakeVideoMemeUseCase
 import app.memix.core.domain.photo.PhotoExportSheetFactsUseCase
 import app.memix.core.domain.photo.animatedStickerLayers
@@ -83,6 +84,7 @@ import app.memix.core.domain.project.setPanelsDivider
 import app.memix.core.domain.project.setPanelsLayout
 import app.memix.core.domain.project.setPhotoCanvasRatio
 import app.memix.core.domain.project.setPhotoFormat
+import app.memix.core.domain.project.setPicture
 import app.memix.core.domain.project.setTextLayerStyle
 import app.memix.core.domain.segmentation.CutoutProgress as CutOutProgress
 import app.memix.core.domain.segmentation.CutoutResult as CutOutResult
@@ -130,6 +132,7 @@ import app.memix.core.model.project.PanelLayouts
 import app.memix.core.model.project.PanelsFormat
 import app.memix.core.model.project.PhotoCatalog
 import app.memix.core.model.project.PhotoFormatCatalog
+import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.ProjectType
 import app.memix.core.model.project.RatioTerms
@@ -211,6 +214,7 @@ class PhotoEditorViewModel(
     private val prepareCaptions: PrepareCaptionsUseCase,
     private val measureCaption: MeasureCaptionUseCase,
     private val removeBackground: RemoveBackgroundUseCase,
+    private val keepPicture: KeepPictureUseCase,
     private val analytics: Analytics,
     private val saveSticker: SaveStickerUseCase,
     private val manageLooks: ManageLooksUseCase,
@@ -381,6 +385,9 @@ class PhotoEditorViewModel(
             PhotoEditorIntent.CutOutInertTapped -> explainInertCutOut()
             is PhotoEditorIntent.CutOutSaveSticker -> saveCutOutSticker(intent)
             PhotoEditorIntent.CutOutClosed -> closeCutOut()
+            is PhotoEditorIntent.OpenEraser -> openEraser(intent.layerId)
+            is PhotoEditorIntent.EraserApply -> applyEraser(intent.png, intent.size)
+            PhotoEditorIntent.EraserClosed -> updateState { it.copy(eraser = null) }
             PhotoEditorIntent.LeaveAnyway -> updateState { it.copy(unsavedSheetOpen = false, isClosing = true) }
             PhotoEditorIntent.StayInEditor -> updateState { it.copy(unsavedSheetOpen = false) }
             PhotoEditorIntent.DismissSaveBanner -> dismissSaveBanner()
@@ -588,7 +595,7 @@ class PhotoEditorViewModel(
      */
     private fun openDraw() {
         val current = state.value
-        if (current.draw != null || current.textEntry != null || current.cropLayerId != null || current.cutOut != null) return
+        if (current.draw != null || current.textEntry != null || current.cropLayerId != null || current.cutOut != null || current.eraser != null) return
         val drawing = current.selectedLayer?.takeIf { it.kind == LayerKind.DRAWING }
         if (drawing?.locked == true) return explain(PhotoExplanation.LAYER_LOCKED)
         drawSessionStrokes = 0
@@ -1211,30 +1218,51 @@ class PhotoEditorViewModel(
 
     // The Crop tool (spec P2-04 → Entry and exit): a locked or missing layer explains; from the main bar it selects the main photo.
     private fun openCrop(layerId: String?) {
-        val project = currentProject() ?: return
-        val id = layerId ?: project.layers().mainPhoto()?.id ?: return
-        val layer = layerOf(id)?.takeIf { it.kind == LayerKind.IMAGE } ?: return
-        if (layer.locked) return explain(PhotoExplanation.LAYER_LOCKED)
-        if (id in state.value.missingLayerIds) return explain(PhotoExplanation.LAYER_MISSING)
-        select(id)
-        updateState { it.copy(cropLayerId = id, panel = null) }
+        val id = photoToWorkOn(layerId)?.id ?: return
+        updateState { it.copy(cropLayerId = id) }
     }
 
     // The Remove BG tool (spec P2-07 → D2): a locked or missing layer explains; from the main bar it selects the main photo. A layer that
     // already has a cut-out opens on it; otherwise the segmenter runs at once.
     private fun openCutOut(layerId: String?) {
-        val project = currentProject() ?: return
-        val id = layerId ?: project.layers().mainPhoto()?.id ?: return
-        val layer = layerOf(id)?.takeIf { it.kind == LayerKind.IMAGE } ?: return
-        if (layer.locked) return explain(PhotoExplanation.LAYER_LOCKED)
-        if (id in state.value.missingLayerIds) return explain(PhotoExplanation.LAYER_MISSING)
-        select(id)
-        val saved = project.cutOutOf(id)
-        updateState { it.copy(panel = null, canvasPanel = null) }
+        val id = photoToWorkOn(layerId)?.id ?: return
+        val saved = currentProject()?.cutOutOf(id)
         if (saved != null) {
             updateState { it.copy(cutOut = CutOutSessionUi(id, CutOutPhase.Ready, saved, hadCutOut = true)) }
         } else {
             startSegmenting(id)
+        }
+    }
+
+    // The image layer a full screen of its own opens on, selected and with the panels closed; from the main bar (null) the main photo. A locked or missing one explains.
+    private fun photoToWorkOn(layerId: String?): SceneLayerUi? {
+        val id = layerId ?: currentProject()?.layers()?.mainPhoto()?.id ?: return null
+        val layer = layerOf(id)?.takeIf { it.kind == LayerKind.IMAGE } ?: return null
+        val problem = if (layer.locked) PhotoExplanation.LAYER_LOCKED else PhotoExplanation.LAYER_MISSING.takeIf { id in state.value.missingLayerIds }
+        if (problem != null) {
+            explain(problem)
+            return null
+        }
+        select(id)
+        updateState { it.copy(panel = null, canvasPanel = null) }
+        return layer
+    }
+
+    private fun openEraser(layerId: String?) {
+        val layer = photoToWorkOn(layerId) ?: return
+        val path = layer.path ?: return
+        updateState { it.copy(eraser = EraserSessionUi(layer.id, path)) }
+    }
+
+    // The finished picture becomes a new file, and the layer shows it: one step "Erase object" (L-16). The old file stays, for Undo.
+    private fun applyEraser(png: ByteArray?, size: PixelSize) {
+        val session = state.value.eraser ?: return
+        viewModelScope.launch {
+            val path = png?.let { keepPicture(projectId, it) }
+            if (state.value.eraser?.layerId != session.layerId) return@launch
+            if (path == null) return@launch updateState { it.copy(eraser = it.eraser?.copy(failures = session.failures + 1)) }
+            updateState { it.copy(eraser = null) }
+            editLayer(PhotoEdit.ERASE_OBJECT) { it.setPicture(session.layerId, path, size) }
         }
     }
 
@@ -1663,6 +1691,7 @@ class PhotoEditorViewModel(
             current.stickerSheet != null -> closeStickers()
             // The cut-out screen is a mode too: back discards it (spec P2-07 → Leaving).
             current.cutOut != null -> closeCutOut()
+            current.eraser != null -> updateState { it.copy(eraser = null) }
             // Typing commits and the keyboard closes first (spec P2-03 → Typing → back order).
             current.textEntry != null -> commitEntry()
             // A stroke in progress was cancelled by the stage first; then back leaves Draw mode (spec P2-05 → Back order).

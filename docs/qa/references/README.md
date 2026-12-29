@@ -59,3 +59,7 @@ The animations of a main clip that fills a 9:16 canvas, drawn on a desktop from 
 ## P4-11-text-animations
 
 `in.png`, `out.png` and `loop.png` are the 22 caption animations at their default settings, one row per animation in the Animate panel's order (the last row of In and Out is Typewriter or Erase on a Devanagari line, to show whole clusters), four columns: In at p = 0.25, 0.5, 0.75, 1; Out at q = 0, 0.25, 0.5, 0.75; Loop (Normal) at phase 0, 0.25, 0.5, 0.75. Each cell is a 1080 x 900 band of the 9:16 canvas at 1/4. Drawn on the desktop with Java2D from `TextAnimationFrame` (the same numbers the engine uses), Anton and Teko, so shapes, offsets, scale and reveal are exact but the letter shapes are not Android's: a CPU twin, not the GPU. The device frames at 1080p30 (`<id>-<t>.png` from an export, spec P4-11 -> Measured) are taken after the first passing device build and compared with these by eye.
+
+## L-16-erase-object
+
+Erase object on a drawn picture of our own (sky, sea, sand, a lamp post, a ball, a figure; 1200 by 1500). Made on a desktop with the app's own code and the Thick brush. `before.jpg`; `paint.jpg`, what was painted; `after.jpg`, after two erases. A phone's result is made by the same code, so it should look the same.

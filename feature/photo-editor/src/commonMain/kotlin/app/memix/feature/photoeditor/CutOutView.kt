@@ -1,14 +1,23 @@
 package app.memix.feature.photoeditor
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.max
 import kotlin.math.min
@@ -130,5 +139,35 @@ internal class CutOutView {
     private companion object {
         const val MAX_ZOOM = 5f
         const val INITIAL_POINTS = 64
+    }
+}
+
+/**
+ * One finger paints on the picture of [width] by [height] pixels that [view] shows, two pinch and pan it and never paint. [onPath] gets each finished stroke. Keyed on the
+ * picture's size, not the picture: a new picture arriving mid-stroke must not restart the gesture and strand the stroke.
+ */
+internal fun Modifier.paintsOn(view: CutOutView, enabled: Boolean, width: Int, height: Int, isErasing: () -> Boolean, sizeIndex: () -> Int, onPath: (CutOutView.Live) -> Unit): Modifier = pointerInput(enabled, width, height) {
+    if (!enabled || width == 0) return@pointerInput
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        view.begin(down.position, width, height, isErasing(), sizeIndex())
+        var transforming = false
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Main)
+            val pressed = event.changes.count { it.pressed }
+            if (pressed >= 2) {
+                // The stroke so far is dropped (spec P2-07 → Gestures).
+                if (!transforming) view.cancelStroke()
+                transforming = true
+                view.transform(event.calculateZoom(), event.calculatePan(), event.calculateCentroid(), width, height)
+                event.changes.forEach { it.consume() }
+            } else if (!transforming && pressed == 1) {
+                event.changes.firstOrNull { it.pressed }?.let { change ->
+                    view.extend(change.position, width, height)
+                    if (change.positionChange() != Offset.Zero) change.consume()
+                }
+            }
+        } while (event.changes.any { it.pressed })
+        if (!transforming) view.finish()?.let(onPath)
     }
 }

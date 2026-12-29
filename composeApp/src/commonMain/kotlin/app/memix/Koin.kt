@@ -147,6 +147,7 @@ import app.memix.feature.templates.ShareTemplateViewModel
 import app.memix.feature.videoeditor.EditorVoiceover
 import app.memix.core.domain.video.ExportSheetFactsUseCase
 import app.memix.core.domain.photo.ExportPhotoUseCase
+import app.memix.core.domain.photo.KeepPictureUseCase
 import app.memix.core.domain.photo.MakeVideoMemeUseCase
 import app.memix.core.domain.photo.PhotoExportSheetFactsUseCase
 import app.memix.core.domain.photo.VideoMemeNoteUseCase
@@ -283,6 +284,7 @@ private val appModule = module {
     single(createdAtStart = true) { LeftoverMediaCleaner(get(), get(), get(), get(), get(appScope)) }
     factoryOf(::ImportMediaUseCase)
     factoryOf(::RemoveBackgroundUseCase)
+    factoryOf(::KeepPictureUseCase)
     factoryOf(::SaveStickerUseCase)
     factoryOf(::ListStickersUseCase)
     factoryOf(::PlaceStickerUseCase)
@@ -475,6 +477,7 @@ private val appModule = module {
             prepareCaptions = get(),
             measureCaption = get(),
             removeBackground = get(),
+            keepPicture = get(),
             analytics = get(),
             saveSticker = get(),
             manageLooks = get(),
