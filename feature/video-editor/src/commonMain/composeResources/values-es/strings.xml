@@ -896,4 +896,13 @@
     <string name="reframe_make">Mantener en cuadro</string>
     <string name="reframed">El encuadre ahora lo sigue</string>
     <string name="explain_reframe_same">Este clip tiene la forma del encuadre, así que no se corta nada.</string>
+    <!-- L-52: auto cut -->
+    <string name="tool_auto_cut">Corte automático</string>
+    <string name="tool_auto_cut_click">corta tus clips al ritmo de una canción</string>
+    <string name="auto_cut_made">%1$d clips en %2$s, cortados al ritmo.</string>
+    <string name="auto_cut_even">%1$d clips en %2$s. Esta canción no tiene un ritmo constante, así que todos duran casi lo mismo.</string>
+    <string name="auto_cut_pace">Ritmo</string>
+    <string name="auto_cut_between">Entre clips</string>
+    <string name="auto_cut_own_sound">Sonido de los clips</string>
+    <string name="explain_auto_cut_too_few">El corte automático necesita al menos 2 clips.</string>
 </resources>

@@ -156,6 +156,7 @@ import app.memix.feature.videoeditor.masks.MaskPanel
 import app.memix.feature.videoeditor.masks.MaskStage
 import app.memix.feature.videoeditor.chat.ChatSheet
 import app.memix.feature.videoeditor.copylook.CopyLookSheet
+import app.memix.feature.videoeditor.autocut.AutoCutPanel
 import app.memix.feature.videoeditor.countdown.CountdownSheet
 import app.memix.feature.videoeditor.words.WordsSheet
 import app.memix.feature.videoeditor.moments.MomentsSheet
@@ -327,6 +328,8 @@ import memix.feature.video_editor.generated.resources.edit_chat
 import memix.feature.video_editor.generated.resources.edit_countdown
 import memix.feature.video_editor.generated.resources.look_copied
 import memix.feature.video_editor.generated.resources.tool_reframe
+import memix.feature.video_editor.generated.resources.tool_auto_cut
+import memix.feature.video_editor.generated.resources.explain_auto_cut_too_few
 import memix.feature.video_editor.generated.resources.reframed
 import memix.feature.video_editor.generated.resources.explain_reframe_same
 import memix.feature.video_editor.generated.resources.tool_copy_look
@@ -549,7 +552,7 @@ fun VideoEditorScreen(
     val lookTiles = rememberLookTiles(imageTools)
     val effectTiles = rememberEffectTiles(imageTools)
     val transitionTiles = rememberTransitionTiles(imageTools)
-    val panelOpen = state.volumePanel != null || state.audioEffects != null || state.voiceover != null || state.textPanel != null || state.canvasPanel != null || state.overlayPanel != null || state.clipPosition != null || state.greenScreen != null || state.cutOutPanel != null || state.maskPanel != null || state.lookPanel != null || state.effectPanel != null || state.spotPanel != null || state.transitionPanel != null || state.speedPanel != null || state.animatePanel != null || state.keyframeBar?.easingOpen == true
+    val panelOpen = state.autoCut != null || state.volumePanel != null || state.audioEffects != null || state.voiceover != null || state.textPanel != null || state.canvasPanel != null || state.overlayPanel != null || state.clipPosition != null || state.greenScreen != null || state.cutOutPanel != null || state.maskPanel != null || state.lookPanel != null || state.effectPanel != null || state.spotPanel != null || state.transitionPanel != null || state.speedPanel != null || state.animatePanel != null || state.keyframeBar?.easingOpen == true
     val sheetOpen = state.sounds.isOpen || state.stickerSheet != null || state.effectsSheet != null || state.momentsSheet != null || state.chatSheet != null || state.countdownSheet != null || state.copyLookSheet != null || state.wordsSheet != null || state.looksSheet != null || state.unsavedSheetOpen || state.exportSheet != null || importSheetShown(state.mediaImport)
     ReturnFocus(state.returnFocus, focusTargets)
     // Typing (spec P1-10 → Typing): the field's words live here, so only the field and the stand-in redraw per key.
@@ -633,6 +636,7 @@ fun VideoEditorScreen(
                     AnimatePanel(state.animatePanel, onIntent, Modifier.fillMaxSize())
                     OverlayPanels(state.overlayPanel, state.timeline, imageSource, { timeUs -> selectedOverlayTransform(state, timeUs) }, panelPlayhead, onIntent, Modifier.fillMaxSize())
                     ClipPositionPanel(state.clipPosition, { timeUs -> selectedClipTransform(state, timeUs) }, panelPlayhead, onIntent, Modifier.fillMaxSize())
+                    AutoCutPanel(state.autoCut, onIntent, Modifier.fillMaxSize())
                     CanvasPanel(state.canvasPanel, state.canvas, backgroundThumbnails, onIntent, Modifier.fillMaxSize())
                 },
                 entryBar = entry?.let { { TextEntryBar(it, entryField, onChanged = { text -> onIntent(VideoEditorIntent.TextEntryChanged(text)) }, onDone = { onIntent(VideoEditorIntent.TextEntryDone) }, onNext = { onIntent(VideoEditorIntent.TextEntryNext) }) } },
@@ -1566,6 +1570,7 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.COUNTDOWN -> Res.string.edit_countdown
         VideoEdit.COPY_LOOK -> Res.string.tool_copy_look
         VideoEdit.REFRAME -> Res.string.tool_reframe
+        VideoEdit.AUTO_CUT -> Res.string.tool_auto_cut
         VideoEdit.WORDS -> Res.string.edit_words
         VideoEdit.EFFECT_SPOT -> Res.string.tool_spot
         VideoEdit.FOLLOW -> Res.string.tool_follow
@@ -1719,6 +1724,7 @@ private fun explanationResource(explanation: Explanation): StringResource =
         Explanation.TALK_QUIET -> Res.string.explain_talk_quiet
         Explanation.CHAT_HURRIED -> Res.string.explain_chat_hurried
         Explanation.CHAT_NO_ROOM -> Res.string.explain_chat_no_room
+        Explanation.AUTO_CUT_TOO_FEW -> Res.string.explain_auto_cut_too_few
         Explanation.COUNTDOWN_TOO_FEW -> Res.string.explain_countdown_too_few
         Explanation.COUNTDOWN_TOO_MANY -> Res.string.explain_countdown_too_many
         Explanation.SPOT_STILL -> Res.string.explain_spot_still

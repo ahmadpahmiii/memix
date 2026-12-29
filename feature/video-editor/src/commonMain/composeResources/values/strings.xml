@@ -900,4 +900,13 @@
     <string name="reframe_make">Keep in frame</string>
     <string name="reframed">The frame follows it now</string>
     <string name="explain_reframe_same">This clip has the shape of the frame, so nothing is cut off.</string>
+    <!-- L-52: auto cut -->
+    <string name="tool_auto_cut">Auto cut</string>
+    <string name="tool_auto_cut_click">cut your clips to the beat of a song</string>
+    <string name="auto_cut_made">%1$d clips in %2$s, cut on the beat.</string>
+    <string name="auto_cut_even">%1$d clips in %2$s. This song has no steady beat, so they are all about equally long.</string>
+    <string name="auto_cut_pace">Pace</string>
+    <string name="auto_cut_between">Between clips</string>
+    <string name="auto_cut_own_sound">Sound of the clips</string>
+    <string name="explain_auto_cut_too_few">Auto cut needs at least 2 clips.</string>
 </resources>

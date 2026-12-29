@@ -1146,6 +1146,14 @@ Spec: `docs/ux/specs/L-23-fast-memes.md` → L-27. Built like community sounds: 
 - **Small faces (Android).** BlazeFace sees every picture as 128 x 128, so `MediaPipeFaceFinder` looks at a wide or tall picture in overlapping squares as well (`FaceParts.kt`). In a 16:9 picture that is three squares and the whole. Vision on iOS reads the full picture and needs none of this.
 - No schema change, nothing in the engines. **Checked on a desktop**, on a 15-second video with a walking person and three cuts, with the same face model, from four starting points: the head at most 17% of the frame from the middle, no edge shown, cuts within a frame. **Not checked:** a phone, and how long it takes there.
 
+## Auto cut (L-52)
+
+- **The edit: `Project.autoCut(how, song, newTrackId)`** (`AutoCutEdits.kt`), pure code. Clip after clip: the end goes to the beat nearest to `previous end + CutPace.clipUs`; when the clip's file ends sooner, to the last beat it reaches; when it reaches none (a piece is at least 0.3 s), it plays whole. The beats go on at their middle distance before the first and after the last. `trimItem` does the trimming, half at each end, so speed, reverse and keyframes behave as when trimming by hand. Transitions are set last, when all lengths are known.
+- **The song:** `FindBeatsUseCase.songIn` takes the longest added sound of at least 5 s that keeps time, never a `MediaOrigin.Recording`, and reads its beats over the rest of its file, because Auto cut may make the song longer again.
+- **One step:** `AutoCutControl` keeps the project from before the cut. Each choice in the panel runs the edit on that one again and swaps the last step with `EditorHost.amendLastStep`. The panel closes as soon as the video is not the one it made (`syncedWith`).
+- **Missing things** use what is there: `MediaPickRequest.AutoCut` with `MediaLanding.Added.next` (which also carries Countdown now), and `EditorSoundTools.openSheet`.
+- No schema change, nothing in the engines. **Checked on a desktop** with videos, photos, short, sped and reversed clips: every cut on a beat, the same result after any detour through the other choices, beats found at double speed give about the same video. **Not checked:** a phone.
+
 ## Replay (L-37)
 
 `Project.addReplay` (`ReplayEdits.kt`, numbers in `ReplayCatalog`): splits the main clip at the playhead, puts a copy of its last 2 s after it with `setClipSpeed` at half the clip's speed, and lays a Slow push over it. Ordinary items, so no schema change and nothing new in the engines. A transition into the next clip goes to whichever piece leads into it. `MomentControl.replay` runs it from the Meme moments sheet; nothing is prepared or read first.

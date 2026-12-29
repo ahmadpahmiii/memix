@@ -200,6 +200,7 @@ class VideoEditorViewModel(
         requestPick(MediaPickRequest.Countdown)
     }
     private val copyLook = CopyLookControl(host)
+    private val autoCut = AutoCutControl(host, sounds.findBeats, decodeDispatcher, soundTools) { requestPick(MediaPickRequest.AutoCut) }
     private val clipFrame = ClipFrameControl(host, readClipFrame, decodeDispatcher)
     private val captionBlocks = CaptionBlockMeasure { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
     private val canvasPanel = CanvasPanelControl(host, captionBlocks)
@@ -446,6 +447,9 @@ class VideoEditorViewModel(
             is VideoEditorIntent.ChatSideSwapped -> chat.swapSide(intent.id)
             is VideoEditorIntent.ChatPopsChanged -> chat.setPops(intent.on)
             VideoEditorIntent.MakeChat -> chat.make()
+            VideoEditorIntent.AutoCutTool -> autoCut.start()
+            VideoEditorIntent.CloseAutoCut -> autoCut.close()
+            is VideoEditorIntent.ChooseAutoCut -> autoCut.choose(intent.how)
             VideoEditorIntent.CountdownTool -> countdown.start()
             VideoEditorIntent.CloseCountdownSheet -> countdown.close()
             is VideoEditorIntent.MakeCountdown -> countdown.make(intent.title, intent.names)
@@ -675,6 +679,8 @@ class VideoEditorViewModel(
                 maskPanel = masks.syncedWith(it.maskPanel, project, overlayUis),
                 lookPanel = looks.syncedWith(it.lookPanel, project),
                 effectPanel = effects.syncedWith(it.effectPanel, project),
+                // Follows its own cut only: any other edit, or an undo, closes it.
+                autoCut = autoCut.syncedWith(it.autoCut, project),
                 // Auto reframe shows the clip in a way of its own, so an undo closes it.
                 spotPanel = it.spotPanel?.takeIf { panel -> timeline.item(panel.itemId) != null && !panel.reframes },
                 effectsSheet = effects.sheetSyncedWith(it.effectsSheet, project),
@@ -849,6 +855,7 @@ class VideoEditorViewModel(
             state.value.momentsSheet != null -> moments.close()
             state.value.chatSheet != null -> chat.close()
             state.value.countdownSheet != null -> countdown.close()
+            state.value.autoCut != null -> autoCut.close()
             state.value.copyLookSheet != null -> copyLook.close()
             state.value.effectPanel != null -> effects.closePanel()
             state.value.spotPanel != null -> spots.cancel()
@@ -1051,7 +1058,8 @@ class VideoEditorViewModel(
             when (landing) {
                 is MediaLanding.Added -> {
                     showAddedMedia(landing.clipIds)
-                    if (landing.forCountdown) countdown.open()
+                    if (landing.next == MediaPickRequest.Countdown) countdown.open()
+                    if (landing.next == MediaPickRequest.AutoCut) autoCut.open()
                 }
                 is MediaLanding.Replaced -> showReplacedClip(landing)
                 MediaLanding.Background -> showToast(ToastMessage.BackgroundImageSet, spokenOnly = true)
@@ -1104,6 +1112,7 @@ class VideoEditorViewModel(
             is MediaPickRequest.Overlay -> FocusTarget.OVERLAY_TOOL.takeUnless { overlayLanded }
             is MediaPickRequest.Reaction -> FocusTarget.REACT_TOOL.takeUnless { overlayLanded }
             MediaPickRequest.Countdown -> FocusTarget.COUNTDOWN_TOOL
+            MediaPickRequest.AutoCut -> FocusTarget.AUTO_CUT_TOOL
             // The Canvas panel is still open under the pick: nothing to move focus back to until the shared helper lands (P2-12 known limit).
             MediaPickRequest.Background -> null
             is MediaPickRequest.Replace -> FocusTarget.REPLACE_TOOL
@@ -1458,7 +1467,8 @@ internal fun VideoEditorUiState.withSelection(itemId: String?, project: Project?
     val tools = clipToolsFor(track.kind, mediaKind, frozen = timeline.item(itemId)?.frozen == true)
     // An open tool group belongs to its item, too, and to what the item is: undo can turn a video clip back into a photo.
     val group = toolGroup?.takeIf { itemId == selectedItemId && tools == clipTools }
-    return copy(selectedItemId = itemId, clipTools = tools, toolGroup = group, trimRanges = ranges, textPanel = panel, overlayPanel = overlay, clipPosition = clipPositionOpen, greenScreen = green, cutOutPanel = cutOutOpen, maskPanel = maskOpen, lookPanel = lookOpen, effectPanel = effectOpen, spotPanel = spotOpen, transitionPanel = transitionOpen, speedPanel = speedOpen, animatePanel = animateOpen, looksSheet = looksOpen, keyframeBar = keyframes)
+    // Auto cut is about every clip: picking one closes its panel, so that clip's tools can be reached.
+    return copy(autoCut = null, selectedItemId = itemId, clipTools = tools, toolGroup = group, trimRanges = ranges, textPanel = panel, overlayPanel = overlay, clipPosition = clipPositionOpen, greenScreen = green, cutOutPanel = cutOutOpen, maskPanel = maskOpen, lookPanel = lookOpen, effectPanel = effectOpen, spotPanel = spotOpen, transitionPanel = transitionOpen, speedPanel = speedOpen, animatePanel = animateOpen, looksSheet = looksOpen, keyframeBar = keyframes)
 }
 
 /** The selected item when it is a main clip (the one the stage can move), else null. */

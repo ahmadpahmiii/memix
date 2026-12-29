@@ -67,6 +67,8 @@ import memix.feature.video_editor.generated.resources.tool_chat
 import memix.feature.video_editor.generated.resources.tool_chat_click
 import memix.feature.video_editor.generated.resources.tool_copy_look
 import memix.feature.video_editor.generated.resources.tool_copy_look_click
+import memix.feature.video_editor.generated.resources.tool_auto_cut
+import memix.feature.video_editor.generated.resources.tool_auto_cut_click
 import memix.feature.video_editor.generated.resources.tool_countdown
 import memix.feature.video_editor.generated.resources.tool_reframe
 import memix.feature.video_editor.generated.resources.tool_reframe_click
@@ -333,17 +335,20 @@ private fun rememberMainTools(isEmpty: Boolean, hasVideoClip: Boolean, focus: Ed
     val speedClickLabel = stringResource(Res.string.tool_speed_click)
     val chat = stringResource(Res.string.tool_chat)
     val chatClickLabel = stringResource(Res.string.tool_chat_click)
+    val autoCut = stringResource(Res.string.tool_auto_cut)
+    val autoCutClickLabel = stringResource(Res.string.tool_auto_cut_click)
     val countdown = stringResource(Res.string.tool_countdown)
     val countdownClickLabel = stringResource(Res.string.tool_countdown_click)
     val words = stringResource(Res.string.tool_words)
     val wordsClickLabel = stringResource(Res.string.tool_words_click)
-    return remember(words, wordsClickLabel, countdown, countdownClickLabel, chat, chatClickLabel, talk, talkClickLabel, react, reactClickLabel, quickCaption, quickCaptionClickLabel, beats, beatsClickLabel, isEmpty, hasVideoClip, cutOut, cutOutClickLabel, edit, memeSounds, moments, momentsClickLabel, text, addMedia, voiceover, overlay, overlayClickLabel, stickers, stickersClickLabel, filters, filtersClickLabel, effects, effectsClickLabel, speed, speedClickLabel, focus, onIntent) {
+    return remember(words, wordsClickLabel, autoCut, autoCutClickLabel, countdown, countdownClickLabel, chat, chatClickLabel, talk, talkClickLabel, react, reactClickLabel, quickCaption, quickCaptionClickLabel, beats, beatsClickLabel, isEmpty, hasVideoClip, cutOut, cutOutClickLabel, edit, memeSounds, moments, momentsClickLabel, text, addMedia, voiceover, overlay, overlayClickLabel, stickers, stickersClickLabel, filters, filtersClickLabel, effects, effectsClickLabel, speed, speedClickLabel, focus, onIntent) {
         val addMediaTool = ToolBarItem(addMedia, MemixIcons.Create, { onIntent(VideoEditorIntent.AddMediaTool) }, focusRequester = focus.addMediaTool)
         if (isEmpty) return@remember persistentListOf(addMediaTool)
         listOfNotNull(
             ToolBarItem(edit, MemixIcons.Edit, { onIntent(VideoEditorIntent.EditTool) }),
             ToolBarItem(memeSounds, MemixIcons.Sounds, { onIntent(VideoEditorIntent.MemeSoundsTool) }, ToolTone.MemeSound, focusRequester = focus.memeSoundsTool),
             ToolBarItem(moments, MemixIcons.Moments, { onIntent(VideoEditorIntent.MomentsTool) }, clickLabel = momentsClickLabel, focusRequester = focus.momentsTool),
+            ToolBarItem(autoCut, MemixIcons.AutoCut, { onIntent(VideoEditorIntent.AutoCutTool) }, clickLabel = autoCutClickLabel, focusRequester = focus.autoCutTool),
             ToolBarItem(text, MemixIcons.Text, { onIntent(VideoEditorIntent.TextTool) }, focusRequester = focus.textTool),
             ToolBarItem(words, MemixIcons.Words, { onIntent(VideoEditorIntent.WordsTool) }, clickLabel = wordsClickLabel, focusRequester = focus.wordsTool),
             ToolBarItem(react, MemixIcons.React, { onIntent(VideoEditorIntent.ReactTool) }, clickLabel = reactClickLabel, focusRequester = focus.reactTool),
@@ -649,6 +654,7 @@ internal class EditorFocusTargets {
     val reactTool = FocusRequester()
     val talkTool = FocusRequester()
     val chatTool = FocusRequester()
+    val autoCutTool = FocusRequester()
     val countdownTool = FocusRequester()
     val copyLookTool = FocusRequester()
     val reframeTool = FocusRequester()
@@ -701,6 +707,7 @@ internal class EditorFocusTargets {
             FocusTarget.REACT_TOOL -> reactTool
             FocusTarget.TALK_TOOL -> talkTool
             FocusTarget.CHAT_TOOL -> chatTool
+            FocusTarget.AUTO_CUT_TOOL -> autoCutTool
             FocusTarget.COUNTDOWN_TOOL -> countdownTool
             FocusTarget.COPY_LOOK_TOOL -> copyLookTool
             FocusTarget.REFRAME_TOOL -> reframeTool

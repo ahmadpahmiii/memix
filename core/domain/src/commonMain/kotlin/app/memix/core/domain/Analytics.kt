@@ -451,6 +451,9 @@ enum class EditorTool(val eventValue: String?) {
     /** L-40: the clips got their countdown, or it was made again; `value` is how many clips, never their names. */
     COUNTDOWN("countdown"),
 
+    /** L-52: the clips were cut to the beat; `value` is the pace and what is between the clips, `normal_zoom_through` for example, and each other choice counts again. */
+    AUTO_CUT("auto_cut"),
+
     /** L-51: a clip fills the frame and moves to keep someone in it; `value` is `face` or `square`, never where. */
     REFRAME("reframe"),
 

@@ -34,7 +34,7 @@ internal class CanvasPanelControl(private val host: EditorHost, private val meas
         val canvas = host.currentProject()?.canvas ?: return
         // Focus goes to the panel's title, not where a surface just closed asked for it (typing commits to its caption).
         host.updateUiState {
-            it.copy(canvasPanel = CanvasPanelUi(customTerms = customTermsOf(canvas)), volumePanel = null, textPanel = null, returnFocus = null)
+            it.copy(canvasPanel = CanvasPanelUi(customTerms = customTermsOf(canvas)), volumePanel = null, textPanel = null, autoCut = null, returnFocus = null)
         }
     }
 

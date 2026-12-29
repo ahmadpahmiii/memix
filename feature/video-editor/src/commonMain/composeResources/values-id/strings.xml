@@ -896,4 +896,13 @@
     <string name="reframe_make">Jaga di bingkai</string>
     <string name="reframed">Bingkai sekarang mengikutinya</string>
     <string name="explain_reframe_same">Bentuk klip ini sama dengan bingkainya, jadi tidak ada yang terpotong.</string>
+    <!-- L-52: auto cut -->
+    <string name="tool_auto_cut">Potong otomatis</string>
+    <string name="tool_auto_cut_click">potong klipmu mengikuti ketukan lagu</string>
+    <string name="auto_cut_made">%1$d klip dalam %2$s, dipotong pas di ketukan.</string>
+    <string name="auto_cut_even">%1$d klip dalam %2$s. Lagu ini tidak punya ketukan tetap, jadi panjang semua klip kira-kira sama.</string>
+    <string name="auto_cut_pace">Tempo</string>
+    <string name="auto_cut_between">Di antara klip</string>
+    <string name="auto_cut_own_sound">Suara asli klip</string>
+    <string name="explain_auto_cut_too_few">Potong otomatis butuh minimal 2 klip.</string>
 </resources>

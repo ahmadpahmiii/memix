@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
+import app.memix.core.domain.project.AutoCut
 import app.memix.core.domain.project.BrushUnits
 import app.memix.core.domain.project.EditPhotoTab
 import app.memix.core.domain.project.LaneTarget
@@ -189,6 +190,9 @@ data class VideoEditorUiState(
     val momentsSheet: MomentsSheetUi? = null,
     /** The Chat story sheet (L-39), or null when it is closed. */
     val chatSheet: ChatSheetUi? = null,
+    /** The Auto cut panel (L-52), or null when it is closed. */
+    val autoCut: AutoCutUi? = null,
+
     /** The Countdown sheet (L-40), or null when it is closed. */
     val countdownSheet: CountdownSheetUi? = null,
     /** The Copy look sheet (L-50), or null when it is closed. */
@@ -592,6 +596,9 @@ sealed interface MediaPickRequest {
     /** One video or photo that answers the main clip at [atUs] (L-36): where the playhead was when React was tapped. */
     data class Reaction(val atUs: Long) : MediaPickRequest
 
+    /** The clips to cut to the beat (L-52), landing at the end of the main track. */
+    data object AutoCut : MediaPickRequest
+
     /** The clips of a countdown (L-40), landing at the end of the main track. */
     data object Countdown : MediaPickRequest
 }
@@ -692,6 +699,7 @@ enum class FocusTarget {
     COUNTDOWN_TOOL,
     COPY_LOOK_TOOL,
     REFRAME_TOOL,
+    AUTO_CUT_TOOL,
     WORDS_TOOL,
     LAYOUT_TOOL,
     SPOT_TOOL,
@@ -860,6 +868,9 @@ enum class Explanation {
     /** A chat story in a video too short to read it in, and in one too short for it at all (L-39). */
     CHAT_HURRIED,
     CHAT_NO_ROOM,
+
+    /** An Auto cut needs at least two clips (L-52). */
+    AUTO_CUT_TOO_FEW,
 
     /** A countdown takes 3 to 5 clips (L-40). */
     COUNTDOWN_TOO_FEW,
@@ -1509,6 +1520,11 @@ sealed interface VideoEditorIntent {
     data class ChatSideSwapped(val id: Long) : VideoEditorIntent
     data class ChatPopsChanged(val on: Boolean) : VideoEditorIntent
     data object MakeChat : VideoEditorIntent
+
+    /** The Auto cut tool (L-52), its panel's Done or Back, and a choice in it. */
+    data object AutoCutTool : VideoEditorIntent
+    data object CloseAutoCut : VideoEditorIntent
+    data class ChooseAutoCut(val how: AutoCut) : VideoEditorIntent
 
     /** The Countdown tool (L-40). */
     data object CountdownTool : VideoEditorIntent

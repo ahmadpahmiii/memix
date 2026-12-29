@@ -896,4 +896,13 @@
     <string name="reframe_make">फ़्रेम में रखें</string>
     <string name="reframed">फ़्रेम अब उसके साथ चलता है</string>
     <string name="explain_reframe_same">इस क्लिप का आकार फ़्रेम जैसा ही है, इसलिए कुछ नहीं कटता।</string>
+    <!-- L-52: auto cut -->
+    <string name="tool_auto_cut">ऑटो कट</string>
+    <string name="tool_auto_cut_click">अपने क्लिप गाने की बीट पर काटें</string>
+    <string name="auto_cut_made">%2$s में %1$d क्लिप, बीट पर कटे हुए।</string>
+    <string name="auto_cut_even">%2$s में %1$d क्लिप। इस गाने में एक जैसी बीट नहीं है, इसलिए सभी लगभग बराबर लंबे हैं।</string>
+    <string name="auto_cut_pace">रफ़्तार</string>
+    <string name="auto_cut_between">क्लिप के बीच</string>
+    <string name="auto_cut_own_sound">क्लिप की अपनी आवाज़</string>
+    <string name="explain_auto_cut_too_few">ऑटो कट के लिए कम से कम 2 क्लिप चाहिए।</string>
 </resources>

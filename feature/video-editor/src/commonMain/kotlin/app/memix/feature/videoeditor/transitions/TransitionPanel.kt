@@ -139,7 +139,7 @@ private fun DurationRow(panel: TransitionPanelUi, onIntent: (VideoEditorIntent) 
 }
 
 // "0.5": whole tenths of a second, with a point whatever the language (a timecode-like readout in `timecode`).
-private fun secondsText(durationUs: Long): String {
+internal fun secondsText(durationUs: Long): String {
     val tenths = (durationUs + TransitionCatalog.DURATION_STEP_US / 2) / TransitionCatalog.DURATION_STEP_US
     return "${tenths / TENTHS}.${tenths % TENTHS}"
 }

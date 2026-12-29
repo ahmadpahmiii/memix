@@ -7,6 +7,7 @@ import app.memix.core.domain.video.VideoEngine
 import app.memix.core.domain.video.findBeats
 import app.memix.core.model.project.AudioClip
 import app.memix.core.model.project.MediaClip
+import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.MemeShortcutCatalog
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.SpeedCatalog
@@ -30,6 +31,17 @@ class FindBeatsUseCase(private val videoEngine: VideoEngine) {
         return beatsOf(project, added.map { it.second }).ifEmpty { beatsOf(project, others.map { it.second }) }
     }
 
+    /** The sound to cut to (L-52): the longest song that keeps time, else the longest one, without beats; [soundId]: that one. Null when no sound is long enough to be a song. Heavy, too. */
+    suspend fun songIn(project: Project, soundId: String? = null): CutSong? {
+        // All of the file from where it is trimmed in: Auto cut may make the song longer again.
+        val songs = project.songs(soundId).map { it.copy(startUs = 0L, trimOutUs = maxOf(it.trimOutUs, it.source.durationUs ?: 0L)) }.sortedByDescending { it.durationUs }
+        for (song in songs) {
+            val peaks = (videoEngine.waveform(song.source) as? Outcome.Success)?.value ?: continue
+            song.beatTimes(peaks).takeIf { it.isNotEmpty() }?.let { return CutSong(song.id, it) }
+        }
+        return songs.firstOrNull()?.let { CutSong(it.id, emptyList()) }
+    }
+
     private suspend fun beatsOf(project: Project, sounds: List<TimelineItem>): List<FoundBeats> {
         val found = ArrayList<FoundBeats>()
         for (sound in sounds.sortedByDescending { it.durationUs }) {
@@ -42,6 +54,15 @@ class FindBeatsUseCase(private val videoEngine: VideoEngine) {
         return found
     }
 }
+
+/** Whether a sound on the timeline is long enough to be the song an Auto cut goes by. */
+fun Project.hasSong(): Boolean = songs(soundId = null).isNotEmpty()
+
+// Added sounds, never the user's own recordings; a chosen one counts whatever its length.
+private fun Project.songs(soundId: String?): List<AudioClip> = tracks().flatMap { it.items }.filterIsInstance<AudioClip>()
+    .filter { if (soundId != null) it.id == soundId else it.durationUs >= SHORTEST_SONG_US && it.source.origin != MediaOrigin.Recording }
+
+private const val SHORTEST_SONG_US = 5_000_000L
 
 // Also a sound turned all the way down: a song to cut to, which the app it is posted in will add.
 private fun Project.soundItems(): List<Pair<TrackKind, TimelineItem>> = tracks().flatMap { track -> track.items.map { track.kind to it } }.filter { (_, item) ->
