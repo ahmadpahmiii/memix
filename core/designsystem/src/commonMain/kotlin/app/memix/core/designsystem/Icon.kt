@@ -11,6 +11,8 @@ import androidx.compose.ui.unit.dp
 import memix.core.designsystem.generated.resources.Res
 import memix.core.designsystem.generated.resources.ic_adjust
 import memix.core.designsystem.generated.resources.ic_animate
+import memix.core.designsystem.generated.resources.ic_fewer_beats
+import memix.core.designsystem.generated.resources.ic_find_beat
 import memix.core.designsystem.generated.resources.ic_looks
 import memix.core.designsystem.generated.resources.ic_arrow
 import memix.core.designsystem.generated.resources.ic_arrow_back
@@ -127,6 +129,8 @@ object MemixIcons {
     val Keyframe = Res.drawable.ic_keyframe
     val CaptionBars = Res.drawable.ic_caption_bars
     val Beats = Res.drawable.ic_beats
+    val FindBeat = Res.drawable.ic_find_beat
+    val FewerBeats = Res.drawable.ic_fewer_beats
     val GreenScreen = Res.drawable.ic_green_screen
     val Mask = Res.drawable.ic_mask
     val Compare = Res.drawable.ic_compare

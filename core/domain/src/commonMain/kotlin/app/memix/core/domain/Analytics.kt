@@ -469,6 +469,10 @@ enum class EditorTool(val eventValue: String?) {
     BEAT_REMOVE("beat_remove"),
     BEAT_CLEAR("beat_clear"),
 
+    /** L-45: the beat of the music was found and marked, `value` = `found` and `count` = the markers added, or `value` = `none` when nothing kept time; and every second marker went. */
+    BEAT_FIND("beat_find"),
+    BEAT_FEWER("beat_fewer"),
+
     /**
      * P4-08: transitions between main clips (spec docs/ux/specs/P4-08-transitions.md → Analytics), once per committed step, `editor: "video"`.
      * `transition` is a tile that changes the cut and sends `value` = the transition id (a fixed catalog id); `transition_remove` is the None

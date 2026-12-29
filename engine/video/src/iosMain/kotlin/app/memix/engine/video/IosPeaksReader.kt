@@ -60,7 +60,7 @@ import platform.posix.memcpy
  * Reads the peaks of a sound for the timeline's waveform (P3-09, [app.memix.core.domain.video.VideoEngine.waveform]), the iOS twin of Android's
  * `AudioPeaksReader`: decodes the file's audio once with `AVAssetReader` to 16-bit stereo PCM and feeds the shared [PeakAccumulator], which makes the same
  * 100 peaks a second, scaled to the loudest, as Android does. The peaks are kept in `Caches/waveforms/` (the system may clear it: they are then read again);
- * the file's size and time are in the cache name, and the file format is Android's: a tag, the peaks per second, then one byte per peak.
+ * the file's size and time are in the cache name, and the file format is Android's: a tag, the peaks per second, then one byte per peak and one per strike.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal class IosPeaksReader(private val logger: Logger) {
@@ -154,7 +154,7 @@ internal class IosPeaksReader(private val logger: Logger) {
         val bytes = ByteArray(length)
         bytes.usePinned { memcpy(it.addressOf(0), data.bytes, data.length) }
         if (intAt(bytes, 0) != CACHE_TAG) return null
-        return AudioPeaks(intAt(bytes, Int.SIZE_BYTES), bytes.copyOfRange(HEADER_BYTES, length))
+        return AudioPeaks.fromBytes(intAt(bytes, Int.SIZE_BYTES), bytes, HEADER_BYTES)
     }
 
     // Written to a temporary name and moved, so a process killed mid-write never leaves half a file to be read.
@@ -163,7 +163,7 @@ internal class IosPeaksReader(private val logger: Logger) {
         val files = NSFileManager.defaultManager
         files.createDirectoryAtPath(folder, withIntermediateDirectories = true, attributes = null, error = null)
         pruneCache(folder)
-        val levels = peaks.levelBytes()
+        val levels = peaks.bytes()
         val bytes = ByteArray(HEADER_BYTES + levels.size)
         putInt(bytes, 0, CACHE_TAG)
         putInt(bytes, Int.SIZE_BYTES, peaks.peaksPerSecond)
@@ -205,7 +205,7 @@ internal class IosPeaksReader(private val logger: Logger) {
         const val BYTES_PER_SAMPLE = 2
         const val INITIAL_SAMPLES = 32_768
         const val HEADER_BYTES = 8
-        const val CACHE_TAG = 0x4D585031 // "MXP1", as Android's cache
+        const val CACHE_TAG = 0x4D585032 // "MXP2", as Android's cache
         const val HEX = 16
         const val BYTE = 0xFF
         const val MAX_CACHE_BYTES = 5L * 1024 * 1024

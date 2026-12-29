@@ -164,6 +164,7 @@ internal fun ToolBarRegion(
     reorder: ReorderUi?,
     keyframeBar: KeyframeBarUi?,
     beatBarOpen: Boolean,
+    findsBeat: Boolean,
     wordTap: WordTapUi?,
     preview: EditorPreview?,
     isEmpty: Boolean,
@@ -228,7 +229,7 @@ internal fun ToolBarRegion(
                 }
                 // The bar reads the newest state, so the markers and the playhead answer stay current while it fades.
                 ToolBarMode.Keyframes -> keyframeBar?.let { KeyframeBar(it, clipTools, preview, focusTargets, onIntent) }
-                ToolBarMode.Beats -> BeatBar(onIntent)
+                ToolBarMode.Beats -> BeatBar(findsBeat, onIntent)
                 ToolBarMode.Words -> wordTap?.let { WordTapBar(it, onIntent) }
                 ToolBarMode.Reorder -> {
                     ReorderBar(onIntent, moveEarlierFocus)

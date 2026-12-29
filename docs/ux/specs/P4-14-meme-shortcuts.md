@@ -27,7 +27,7 @@ Three one-minute meme moves the PRD calls "meme shortcuts": **Sound + zoom** (a 
 - **D2. The switch is remembered for the editor visit, not forever.** Off every time the editor opens: a user who tried it once never gets zooms on sounds they did not ask for. While on, it shows in the open sheet's title row and the landing announces it.
 - **D3. The zoom is synced to the sound's own start** (its first hit; meme sounds put the hit at the start), placed with the effect's own defaults (600 ms, 70%), and editable like any effect item (Intensity, Change effect, Move).
 - **D4. Top and bottom text spans the clip under the playhead**, not 3 s from the playhead: a top-and-bottom caption is a title for a shot (Question 2).
-- **D5. Beat markers are project-wide marks on the timeline, fixed in time, tapped in or placed at the playhead; no automatic beat detection in v1** (PRD: "Beat-sync and auto-captions are not in v1"). They are snap targets, jump targets and nothing else.
+- **D5. Beat markers are project-wide marks on the timeline, fixed in time, tapped in or placed at the playhead; no automatic beat detection in v1** (since 29 Dec 2026 there is: Find beat, `L-45-find-the-beat.md`) (PRD: "Beat-sync and auto-captions are not in v1"). They are snap targets, jump targets and nothing else.
 
 ## 1 · Sound + zoom
 
@@ -96,7 +96,7 @@ Three one-minute meme moves the PRD calls "meme shortcuts": **Sound + zoom** (a 
 
 ### What a beat marker is
 A **project-wide mark at a time** on the ruler, put there by tapping along to the music or at the playhead. Markers are **snap targets** (an item's edges, a trim handle, the playhead while scrubbing and the Move here target all snap to them, one SegmentTick per engagement, within `space-2` on screen, exactly like snapping to the playhead and neighbors, P1-05) and **jump targets** (Previous, Next). Nothing else: no automatic cuts, no "place sounds on every marker" (Later, no ticket).
-- **Markers do not move with edits** (P1-06's rule for sounds: nothing follows a main-track ripple): they stay at their times. If the user moves the music, they Clear and tap again.
+- **Markers do not move with edits** (P1-06's rule for sounds: nothing follows a main-track ripple): they stay at their times. If the user moves the music, they Clear and tap again, or tap Find beat (L-45).
 - **Limits:** at most **500** markers (`beatMarkers.max`: about four minutes at 120 BPM); two markers can't be closer than **100 ms** (a tap that close to an existing marker is ignored with no message: it is a double tap). At 500, a tap explains (`explain_beat_max`).
 
 ### The Beats tool and the beat bar
@@ -109,13 +109,14 @@ A **project-wide mark at a time** on the ruler, put there by tapping along to th
 | 1 | **Tap beat** (the wide pad, 120 dp × 56 dp, `surface-raised`, `radius-md`, the `beats` icon over the label; pressed `hairline`) | `beats` | A marker at the playhead **at touch-down**. While the video plays this is the tap-along; while paused it adds one at the playhead. A marker within 100 ms of this time is not added again |
 | 2 | **Previous** | `arrow_left` | Playhead to the previous marker (scrolled into view), which becomes the **selected** marker. None before: explains |
 | 3 | **Next** | `arrow` | The mirror |
+| L-45 | **Find beat** (after the pad) and **Fewer** (after Next) | `find_beat`, `fewer_beats` | See `L-45-find-the-beat.md` |
 | 4 | **Remove** | `minus` | Removes the **selected** marker (or the one within half a frame of the playhead); none: explains (`explain_beat_remove_none`) |
 | 5 | **Clear all** | `delete` in `text-secondary` | Removes every marker, one step; not `danger` (undoable; the word is "Clear") |
 
 - **What shows at 360 dp:** Close 48 + divider + Tap beat 120 + Previous 64 + Next 64 = about 300; Remove is half visible, Clear all one swipe away. The pad sits at the bottom edge so the thumb can tap steadily.
 - **Tap along (the main use):** the user plays (the transport's play button, as ever) and taps the pad on each beat. **The marker time is the playhead time at touch-down**, not at release (a rhythm tap must not drift by the finger's hold). Each tap gives a `SegmentTick` haptic (a drum pad's light feedback) and the pad brightens for 120 ms. Hundreds of taps are fine; the session is one undo step (below). **Tap offset** (a constant, `beatMarkers.tapOffsetMs`, default 0): a fixed shift to earlier markers for display and touch latency; QA measures it on the owner's phone and tunes it (Measured). Assumption: people tap slightly early or late; the constant keeps the choice out of the interface.
 - **Undo:** a **tap-along session** (taps while playing, ending when playback pauses, the bar closes, or 3 s pass without a tap) is **one undo step "Beat markers"**; paused adds are one step each; Remove and Clear all one each.
-- **First time per editor visit**, the bar shows a 4 s hint in the stage's slot: "Play the video and tap on every beat." (`beat_hint_first`).
+- **First time per editor visit**, the bar shows a 4 s hint in the stage's slot: "Tap Find beat, or play the video and tap along." (`beat_hint_first`; changed by L-45).
 
 ### On the timeline
 - **The ruler:** each marker is a **solid triangle pointing down**, `beat-marker-size` (8 dp wide, 6 dp tall, new token) in `text-secondary` (5.7:1 on `canvas`), standing on the ruler's baseline; the **selected** marker (after Previous, Next, or a tap on it) is `beat-marker-size-selected` (12 dp, 9 dp tall) in `selection` white (17.2:1). Size also changes, so selection is never color alone. Markers outside the viewport are not drawn.

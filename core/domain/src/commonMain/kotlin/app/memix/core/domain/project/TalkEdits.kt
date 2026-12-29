@@ -56,14 +56,17 @@ fun Project.soundFileOf(soundItemId: String): MediaRef? = when (val item = findI
     else -> null
 }
 
+/** Which moment of its file this item plays at an offset from its start; null when it plays no sound. */
+internal fun TimelineItem.soundTimes(): ((Long) -> Long)? = when (this) {
+    is AudioClip -> { offsetUs -> trimInUs + effects.sourceSpanOf(offsetUs) }
+    is MediaClip -> ::sourceTimeAt
+    else -> null
+}
+
 /** How far a mouth is open while sound [soundItemId] plays, from its file's [peaks]; null for silence. See [MouthTrack.opening]. */
 fun Project.mouthOpening(soundItemId: String, peaks: AudioPeaks): String? {
     val item = findItem(soundItemId)?.item ?: return null
-    val sourceAt: (Long) -> Long = when (item) {
-        is AudioClip -> { offsetUs -> item.trimInUs + item.effects.sourceSpanOf(offsetUs) }
-        is MediaClip -> item::sourceTimeAt
-        else -> return null
-    }
+    val sourceAt = item.soundTimes() ?: return null
     val steps = (item.durationUs / MouthTrack.STEP_US).toInt() + 1
     val loudness = FloatArray(steps) { step ->
         val from = sourceAt(step * MouthTrack.STEP_US)

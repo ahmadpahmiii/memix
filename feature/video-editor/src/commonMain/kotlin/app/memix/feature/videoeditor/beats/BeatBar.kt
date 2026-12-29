@@ -50,12 +50,18 @@ import app.memix.core.designsystem.Text
 import app.memix.core.designsystem.component.ToolBar
 import app.memix.core.designsystem.component.ToolBarClose
 import app.memix.core.designsystem.component.ToolBarItem
+import app.memix.core.designsystem.component.ToolTone
 import app.memix.core.designsystem.focusRing
 import app.memix.feature.videoeditor.VideoEditorIntent
 import kotlinx.collections.immutable.persistentListOf
 import memix.feature.video_editor.generated.resources.Res
 import memix.feature.video_editor.generated.resources.beat_clear
 import memix.feature.video_editor.generated.resources.beat_close_a11y
+import memix.feature.video_editor.generated.resources.beat_fewer
+import memix.feature.video_editor.generated.resources.beat_fewer_click
+import memix.feature.video_editor.generated.resources.beat_find
+import memix.feature.video_editor.generated.resources.beat_find_click
+import memix.feature.video_editor.generated.resources.beat_finding
 import memix.feature.video_editor.generated.resources.beat_next
 import memix.feature.video_editor.generated.resources.beat_previous
 import memix.feature.video_editor.generated.resources.beat_remove
@@ -64,19 +70,25 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The beat bar (spec P4-14 → The Beats tool and the beat bar): it replaces the tool bar like the keyframe bar, so the timeline, stage and transport stay live.
- * Close, the wide Tap beat pad, Previous, Next, Remove and Clear all; the row scrolls sideways when it overflows.
+ * Close, the wide Tap beat pad, Find beat (L-45; it says so while it [finds]), Previous, Next, Fewer, Remove and Clear all; the row scrolls sideways when it overflows.
  */
 @Composable
-internal fun BeatBar(onIntent: (VideoEditorIntent) -> Unit, modifier: Modifier = Modifier) {
+internal fun BeatBar(finds: Boolean, onIntent: (VideoEditorIntent) -> Unit, modifier: Modifier = Modifier) {
+    val find = stringResource(if (finds) Res.string.beat_finding else Res.string.beat_find)
+    val findClick = stringResource(Res.string.beat_find_click)
+    val fewer = stringResource(Res.string.beat_fewer)
+    val fewerClick = stringResource(Res.string.beat_fewer_click)
     val previous = stringResource(Res.string.beat_previous)
     val next = stringResource(Res.string.beat_next)
     val remove = stringResource(Res.string.beat_remove)
     val clear = stringResource(Res.string.beat_clear)
     val closeLabel = stringResource(Res.string.beat_close_a11y)
-    val tools = remember(previous, next, remove, clear, onIntent) {
+    val tools = remember(finds, find, findClick, fewer, fewerClick, previous, next, remove, clear, onIntent) {
         persistentListOf(
+            ToolBarItem(find, MemixIcons.FindBeat, { onIntent(VideoEditorIntent.BeatFind) }, if (finds) ToolTone.Active else ToolTone.Default, clickLabel = findClick),
             ToolBarItem(previous, MemixIcons.ArrowLeft, { onIntent(VideoEditorIntent.BeatPrevious) }),
             ToolBarItem(next, MemixIcons.Arrow, { onIntent(VideoEditorIntent.BeatNext) }),
+            ToolBarItem(fewer, MemixIcons.FewerBeats, { onIntent(VideoEditorIntent.BeatFewer) }, clickLabel = fewerClick),
             ToolBarItem(remove, MemixIcons.Minus, { onIntent(VideoEditorIntent.BeatRemove) }),
             ToolBarItem(clear, MemixIcons.Delete, { onIntent(VideoEditorIntent.BeatClear) }),
         )

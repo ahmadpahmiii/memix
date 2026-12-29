@@ -221,6 +221,8 @@ data class VideoEditorUiState(
     val keyframeBar: KeyframeBarUi? = null,
     /** The beat bar (P4-14) is open: it replaces the tool bar, and the timeline draws a line behind the items at every marker. */
     val beatBarOpen: Boolean = false,
+    /** Find beat is listening to the sounds (L-45). */
+    val findsBeat: Boolean = false,
     /** The selected beat marker (P4-14): Remove acts on it, the ruler draws it larger and white. A time in [Project.beatMarkersUs], or null. */
     val selectedBeatUs: Long? = null,
     /** The thumbnail tiles of the timeline's strips, once the draft has opened. Compared by identity. */
@@ -867,6 +869,11 @@ enum class Explanation {
     BEAT_REMOVE_NONE,
     BEAT_MAX,
 
+    /** Find beat (L-45): there is no sound to listen to, nothing in it keeps time, and Fewer with less than two markers. */
+    BEAT_NO_SOUND,
+    BEAT_NOT_FOUND,
+    BEAT_FEWER_NONE,
+
     /** The first time the beat bar opens in a visit (P4-14): how to use it. */
     BEAT_HINT,
 
@@ -1391,6 +1398,12 @@ sealed interface VideoEditorIntent {
     data object BeatRemove : VideoEditorIntent
 
     data object BeatClear : VideoEditorIntent
+
+    /** Marks the beat of the music by itself (L-45). */
+    data object BeatFind : VideoEditorIntent
+
+    /** Every second marker goes. */
+    data object BeatFewer : VideoEditorIntent
 
     /** A tap on a marker's triangle on the ruler, or its Select action: selects it and moves the playhead to it. */
     data class BeatSelect(val timeUs: Long) : VideoEditorIntent

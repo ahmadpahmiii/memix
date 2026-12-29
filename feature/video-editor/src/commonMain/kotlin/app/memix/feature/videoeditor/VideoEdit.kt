@@ -41,6 +41,8 @@ enum class VideoEdit(val tool: EditorTool) {
     BEAT_MARKERS(EditorTool.BEAT_MARKER),
     BEAT_REMOVE(EditorTool.BEAT_REMOVE),
     BEAT_CLEAR(EditorTool.BEAT_CLEAR),
+    BEAT_FIND(EditorTool.BEAT_FIND),
+    BEAT_FEWER(EditorTool.BEAT_FEWER),
     ADD_MEDIA(EditorTool.ADD_MEDIA),
     REPLACE(EditorTool.REPLACE_CLIP),
     MUTE_ORIGINAL(EditorTool.MUTE_ORIGINAL),

@@ -272,6 +272,7 @@ import memix.feature.video_editor.generated.resources.a11y_text_added
 import memix.feature.video_editor.generated.resources.a11y_voiceover_added
 import memix.feature.video_editor.generated.resources.anim_nothing_to_clear
 import memix.feature.video_editor.generated.resources.anim_too_short
+import memix.feature.video_editor.generated.resources.beat_find
 import memix.feature.video_editor.generated.resources.beat_hint_first
 import memix.feature.video_editor.generated.resources.canvas_layers_moved
 import memix.feature.video_editor.generated.resources.cutout_video_full
@@ -287,6 +288,7 @@ import memix.feature.video_editor.generated.resources.edit_animation_clear
 import memix.feature.video_editor.generated.resources.edit_animation_length
 import memix.feature.video_editor.generated.resources.edit_animation_speed
 import memix.feature.video_editor.generated.resources.edit_beat_clear
+import memix.feature.video_editor.generated.resources.edit_beat_fewer
 import memix.feature.video_editor.generated.resources.edit_beat_markers
 import memix.feature.video_editor.generated.resources.edit_beat_remove
 import memix.feature.video_editor.generated.resources.edit_canvas_fill
@@ -354,9 +356,12 @@ import memix.feature.video_editor.generated.resources.editor_preview_error_body
 import memix.feature.video_editor.generated.resources.editor_preview_retry
 import memix.feature.video_editor.generated.resources.editor_preview_updating
 import memix.feature.video_editor.generated.resources.effects_change_title
+import memix.feature.video_editor.generated.resources.explain_beat_fewer_none
 import memix.feature.video_editor.generated.resources.explain_beat_max
+import memix.feature.video_editor.generated.resources.explain_beat_no_sound
 import memix.feature.video_editor.generated.resources.explain_beat_none_next
 import memix.feature.video_editor.generated.resources.explain_beat_none_prev
+import memix.feature.video_editor.generated.resources.explain_beat_not_found
 import memix.feature.video_editor.generated.resources.explain_beat_remove_none
 import memix.feature.video_editor.generated.resources.explain_canvas_reorder
 import memix.feature.video_editor.generated.resources.explain_clip_edge
@@ -594,7 +599,7 @@ fun VideoEditorScreen(
                         if (state.reorder == null && state.keyframeBar == null && !state.beatBarOpen && state.wordTap == null) {
                             state.quickFill?.let { QuickFillRow(it, backgroundThumbnails, { intent -> onIntent(VideoEditorIntent.Quick(intent)) }) }
                         }
-                        ToolBarRegion(state.clipTools, state.toolGroup, state.reorder, state.keyframeBar, state.beatBarOpen, state.wordTap, state.preview, state.timeline.isEmpty, hasVideoClip(state), selectedIsMissing(state), selectedIsReversed(state), selectedIsFill(state), selectedIsAnimated(state), selectedIsCutOut(state), selectedTakesSpot(state), selectedIsMouth(state), focusTargets, onIntent)
+                        ToolBarRegion(state.clipTools, state.toolGroup, state.reorder, state.keyframeBar, state.beatBarOpen, state.findsBeat, state.wordTap, state.preview, state.timeline.isEmpty, hasVideoClip(state), selectedIsMissing(state), selectedIsReversed(state), selectedIsFill(state), selectedIsAnimated(state), selectedIsCutOut(state), selectedTakesSpot(state), selectedIsMouth(state), focusTargets, onIntent)
                     }
                 },
                 panel = {
@@ -1547,6 +1552,8 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.BEAT_MARKERS -> Res.string.edit_beat_markers
         VideoEdit.BEAT_REMOVE -> Res.string.edit_beat_remove
         VideoEdit.BEAT_CLEAR -> Res.string.edit_beat_clear
+        VideoEdit.BEAT_FIND -> Res.string.beat_find
+        VideoEdit.BEAT_FEWER -> Res.string.edit_beat_fewer
         VideoEdit.ADD_MEDIA -> Res.string.edit_add_media
         VideoEdit.REPLACE -> Res.string.edit_replace
         VideoEdit.MUTE_ORIGINAL -> Res.string.edit_mute_original
@@ -1698,6 +1705,9 @@ private fun explanationResource(explanation: Explanation): StringResource =
         Explanation.BEAT_NONE_NEXT -> Res.string.explain_beat_none_next
         Explanation.BEAT_REMOVE_NONE -> Res.string.explain_beat_remove_none
         Explanation.BEAT_MAX -> Res.string.explain_beat_max
+        Explanation.BEAT_NO_SOUND -> Res.string.explain_beat_no_sound
+        Explanation.BEAT_NOT_FOUND -> Res.string.explain_beat_not_found
+        Explanation.BEAT_FEWER_NONE -> Res.string.explain_beat_fewer_none
         Explanation.BEAT_HINT -> Res.string.beat_hint_first
         Explanation.EFFECT_FLASH -> Res.string.explain_effect_flash
         Explanation.TRANSITION_LAST -> Res.string.explain_transition_last

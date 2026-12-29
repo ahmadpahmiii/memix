@@ -154,14 +154,14 @@ internal class AudioPeaksReader(
         return false
     }
 
-    // Header: a tag, the peaks per second, then one byte per peak.
+    // Header: a tag, the peaks per second, then one byte per peak and one per strike.
     private fun readCached(file: File): AudioPeaks? {
         if (!file.isFile) return null
         return try {
             val bytes = file.readBytes()
             val header = ByteBuffer.wrap(bytes)
             if (bytes.size < HEADER_BYTES || header.int != CACHE_TAG) return null
-            AudioPeaks(header.int, bytes.copyOfRange(HEADER_BYTES, bytes.size))
+            AudioPeaks.fromBytes(header.int, bytes, HEADER_BYTES)
         } catch (e: IOException) {
             logger.debug(TAG, "Waveform cache unreadable (${e::class.simpleName}); decoding again")
             null
@@ -173,7 +173,7 @@ internal class AudioPeaksReader(
         try {
             peaksDir.mkdirs()
             val temporary = File(peaksDir, "${file.name}.tmp")
-            val levels = peaks.levelBytes()
+            val levels = peaks.bytes()
             pruneCache()
             temporary.writeBytes(ByteBuffer.allocate(HEADER_BYTES + levels.size).putInt(CACHE_TAG).putInt(peaks.peaksPerSecond).put(levels).array())
             Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
@@ -205,7 +205,7 @@ internal class AudioPeaksReader(
         const val DEQUEUE_TIMEOUT_US = 10_000L
         const val DEFAULT_SAMPLE_RATE = 44_100
         const val HEADER_BYTES = 8
-        const val CACHE_TAG = 0x4D585031 // "MXP1"
+        const val CACHE_TAG = 0x4D585032 // "MXP2": MXP1 had no strikes, so it is read again
         const val HEX = 16
         const val MAX_CACHE_BYTES = 5L * 1024 * 1024
         const val MAX_IDLE_OUTPUTS = 500

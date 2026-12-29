@@ -75,6 +75,7 @@ import app.memix.core.domain.media.SaveGalleryProjectUseCase
 import app.memix.core.domain.project.CreatePhotoProjectUseCase
 import app.memix.core.domain.project.CreateVideoProjectUseCase
 import app.memix.core.domain.project.DeleteProjectUseCase
+import app.memix.core.domain.project.FindBeatsUseCase
 import app.memix.core.domain.project.GetProjectUseCase
 import app.memix.core.domain.project.ObserveProjectSummariesUseCase
 import app.memix.core.domain.project.OpenPhotoDraftUseCase
@@ -274,6 +275,7 @@ private val appModule = module {
     factoryOf(::StartPreviewUseCase)
     factoryOf(::StartThumbnailsUseCase)
     factoryOf(::ReadWaveformUseCase)
+    factoryOf(::FindBeatsUseCase)
     factoryOf(::ReadFreezePictureUseCase)
     factoryOf(::ReadClipFrameUseCase)
     factory { StartEditSessionUseCase(get(), get(), get(), get(appScope)) }

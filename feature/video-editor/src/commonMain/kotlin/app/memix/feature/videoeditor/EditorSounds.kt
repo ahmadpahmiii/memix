@@ -2,6 +2,7 @@ package app.memix.feature.videoeditor
 
 import app.memix.core.domain.catalog.LoadSoundTitlesUseCase
 import app.memix.core.domain.moment.PrepareMomentUseCase
+import app.memix.core.domain.project.FindBeatsUseCase
 import app.memix.core.domain.sound.LoadStarterSoundsUseCase
 import app.memix.core.domain.sound.LogSoundEventsUseCase
 import app.memix.core.domain.sound.PlaceSoundInProjectUseCase
@@ -20,6 +21,7 @@ class EditorSounds(
     val logEvents: LogSoundEventsUseCase,
     val recordRecent: RecordRecentSoundUseCase,
     val readWaveform: ReadWaveformUseCase,
+    val findBeats: FindBeatsUseCase,
     val prepareMoment: PrepareMomentUseCase,
     val prepareSound: PrepareSoundUseCase,
 )
