@@ -250,6 +250,13 @@ internal data class VisualClip(
      * ([withReversedClips]) before it builds the composition, so no builder ever plays one backward itself.
      */
     val reversed: Boolean = false,
+    /** How the clip arrives, leaves and moves (L-43), on top of its [transform] or keyframes; null when it has no animation. */
+    val motion: ClipMotion? = null,
+    /**
+     * An animated clip at its standard place over its own blurred copy: the two move as one picture over black. Drawn like other framed clips it would lose its
+     * blur (see [isFramed]), and the bars would turn black the moment an animation is picked.
+     */
+    val movesWhole: Boolean = false,
 ) : MainVideoSegment {
     /** How the picture maps to the timeline (constant or curve), the same mapping the project's clip uses. */
     val retime: Retime by lazy { SpeedCatalog.retimeOf(speed, speedCurve, trimOutUs - trimInUs) }
@@ -257,14 +264,20 @@ internal data class VisualClip(
     override val durationUs: Long get() = retime.timelineLengthUs
 
     /**
-     * True when the clip is drawn with a framing pass over the whole-frame background: it is [movable], its fixed [transform] isn't standard, or its keyframes
-     * move, size or turn it.
+     * True when the clip is drawn with a framing pass over the whole-frame background: it is [movable], its fixed [transform] isn't standard, its keyframes
+     * move, size or turn it, or it is animated.
      */
     val isFramed: Boolean
-        get() = movable || if (keyframes.isEmpty()) !ClipFrameCatalog.isStandard(transform) else keyframes.any { !ClipFrameCatalog.isStandard(it.look.transform) }
+        get() = movable || motion != null || if (keyframes.isEmpty()) !ClipFrameCatalog.isStandard(transform) else keyframes.any { !ClipFrameCatalog.isStandard(it.look.transform) }
 
-    /** The framing [relativeUs] after the clip starts: the keyframes' look, or [transform]. The one function the preview and the export both draw by. */
-    fun framingAt(relativeUs: Long): Transform = interpolatedLook(keyframes, relativeUs)?.transform ?: transform
+    /** The framing [relativeUs] after the clip starts: the keyframes' look, or [transform], and the animations over it. The one function the preview and the export both draw by. */
+    fun framingAt(relativeUs: Long): Transform {
+        val placed = interpolatedLook(keyframes, relativeUs)?.transform ?: transform
+        return motion?.moved(placed, relativeUs) ?: placed
+    }
+
+    /** How solid the clip is over the background [relativeUs] after it starts (L-43): 1 unless an animation fades it. */
+    fun fadeAt(relativeUs: Long): Float = motion?.alphaAt(relativeUs) ?: 1f
 
     /** The speed at the clip's first or last ([atEnd]) frame, which footage beside the clip plays at. */
     fun edgeSpeed(atEnd: Boolean): Float = SpeedCatalog.edgeSpeedOf(speed, speedCurve, atEnd)
@@ -308,15 +321,22 @@ internal data class OverlayClip(
     val speedCurve: List<SpeedPoint>? = null,
     /** Plays backward (P4-10), as [VisualClip.reversed]. */
     val reversed: Boolean = false,
+    /** As [VisualClip.motion]. */
+    val motion: ClipMotion? = null,
 ) : OverlaySegment {
     /** As [VisualClip.retime]. */
     val retime: Retime by lazy { SpeedCatalog.retimeOf(speed, speedCurve, trimOutUs - trimInUs) }
 
     override val durationUs: Long get() = retime.timelineLengthUs
 
-    /** How the overlay looks [relativeUs] after it starts showing: the keyframes' look, or [transform] and [opacity]. */
-    fun lookAt(relativeUs: Long): ItemLook =
-        interpolatedLook(keyframes, relativeUs) ?: ItemLook(transform.centerX, transform.centerY, transform.scale, transform.rotationDegrees, opacity)
+    /** Whether [lookAt] changes over time, so the overlay is placed frame by frame. */
+    val moves: Boolean get() = keyframes.isNotEmpty() || motion != null
+
+    /** How the overlay looks [relativeUs] after it starts showing: the keyframes' look, or [transform] and [opacity], and the animations over it. */
+    fun lookAt(relativeUs: Long): ItemLook {
+        val placed = interpolatedLook(keyframes, relativeUs) ?: ItemLook(transform.centerX, transform.centerY, transform.scale, transform.rotationDegrees, opacity)
+        return motion?.moved(placed, relativeUs) ?: placed
+    }
 
     /** A photo: shown for [durationUs] instead of being trimmed. */
     val isStill: Boolean get() = source.kind == MediaKind.IMAGE
@@ -413,6 +433,8 @@ internal data class StickerClip(
     val keyframes: List<Keyframe> = emptyList(),
     /** The sound a mouth says (L-38); it takes over the loop. */
     val mouth: MouthTrack? = null,
+    /** As [VisualClip.motion]. */
+    val motion: ClipMotion? = null,
 ) {
     /** Whether it shows at composition time [timeUs]. */
     fun isShownAt(timeUs: Long): Boolean = timeUs >= startUs && timeUs < endUs
@@ -421,7 +443,10 @@ internal data class StickerClip(
     inline fun frameAt(timeUs: Long, looping: () -> Int): Int = mouth?.frameAt(timeUs, startUs, trimInUs) ?: looping()
 
     /** Where, how big, how turned and how solid the sticker is at composition time [timeUs]. */
-    fun lookAt(timeUs: Long): ItemLook = interpolatedLook(keyframes, timeUs - startUs) ?: ItemLook(transform.centerX, transform.centerY, transform.scale, transform.rotationDegrees, opacity)
+    fun lookAt(timeUs: Long): ItemLook {
+        val placed = interpolatedLook(keyframes, timeUs - startUs) ?: ItemLook(transform.centerX, transform.centerY, transform.scale, transform.rotationDegrees, opacity)
+        return motion?.moved(placed, timeUs - startUs) ?: placed
+    }
 }
 
 /** Sounds that play one after another, from one meme sound or audio track. */

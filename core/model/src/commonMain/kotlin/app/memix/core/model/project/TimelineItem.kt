@@ -87,6 +87,8 @@ data class MediaClip(
      * main track and overlays; Split and Duplicate copy it, Replace drops it (the cut belongs to the old file).
      */
     val cutOut: VideoCutOut? = null,
+    /** How the clip arrives, leaves and moves (L-43, schema 29), on top of its place and keyframes, on the main track and as an overlay; null is none. Counted in timeline time. */
+    val animation: TextAnimationSet? = null,
 ) : TimelineItem {
     /** How much of the source plays, µs: the part between the trim points. */
     val sourceSpanUs: Long get() = trimOutUs - trimInUs
@@ -187,6 +189,8 @@ data class StickerItem(
     val trimInUs: Long = 0L,
     /** The sound this mouth says (L-38): its picture follows the loudness instead of the loop. Null for every other sticker. */
     val mouth: MouthTrack? = null,
+    /** How the sticker arrives, leaves and moves (L-43, schema 29), on top of its place and keyframes; null is none. */
+    val animation: TextAnimationSet? = null,
 ) : TimelineItem {
     /** Whether the picture moves: the file has more than one frame. */
     val isAnimated: Boolean get() = source.animation != null

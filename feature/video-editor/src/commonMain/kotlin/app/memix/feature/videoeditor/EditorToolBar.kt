@@ -486,29 +486,29 @@ private fun rememberClipTools(
                 // Crop after Reverse, with the picture tools (spec P4-09 → Final bars, P4-16); a missing file has nothing to crop.
                 val rest = listOf(splitTool, volumeTool, speedTool, reverseTool, cropTool, keyframesTool, layerOrderTool, moveHereTool, duplicateTool, detachTool).filterNot { isMissing && (it === keyframesTool || it === speedTool || it === reverseTool || it === cropTool) }
                 // Layout (L-36), then Green screen: the common overlay job is a character on green (spec P4-04 → The tool in the bars); a missing file has no picture to key.
-                (if (isMissing) listOf(deleteTool) + rest else listOf(positionTool, opacityTool, deleteTool, layoutTool, greenScreenTool, cutOutTool, maskTool, filtersTool) + rest).toImmutableList()
+                (if (isMissing) listOf(deleteTool) + rest else listOf(positionTool, opacityTool, deleteTool, layoutTool, animateTool, greenScreenTool, cutOutTool, maskTool, filtersTool) + rest).toImmutableList()
             }
             ClipTools.PHOTO_OVERLAY -> {
                 val rest = listOf(splitTool, cropTool, keyframesTool, layerOrderTool, moveHereTool, duplicateTool).filterNot { isMissing && (it === keyframesTool || it === cropTool) }
-                (if (isMissing) listOf(deleteTool) + rest else listOf(positionTool, opacityTool, deleteTool, layoutTool, greenScreenTool, maskTool, filtersTool) + rest).toImmutableList()
+                (if (isMissing) listOf(deleteTool) + rest else listOf(positionTool, opacityTool, deleteTool, layoutTool, animateTool, greenScreenTool, maskTool, filtersTool) + rest).toImmutableList()
             }
             // Volume second, because lowering the original under a meme sound is the next most common job; Detach audio
             // with the rare tools (spec P1-06 → Clip tool bar). A clip with no sound keeps both; they explain on tap.
             ClipTools.VIDEO_CLIP -> {
                 val detachTool = ToolBarItem(detach, MemixIcons.DetachAudio, { onIntent(VideoEditorIntent.DetachAudioSelected(fileMissing = isMissing)) })
-                // The final order (spec P4-09 → Final bars): the time tools, then the picture tools Crop, Fill or Fit, Position, Filters, Green screen, Mask, Keyframes;
+                // The final order (spec P4-09 → Final bars): the time tools, then the picture tools Crop, Fill or Fit, Position, Animate (L-43), Filters, Green screen, Mask, Keyframes;
                 // a clip whose file is missing has nothing to crop, fit, move, filter, key, mask or animate (spec P4-16 → Tool bars).
-                val usual = listOfNotNull(splitTool, volumeTool, deleteTool, speedTool.takeUnless { isMissing }, freezeTool.takeUnless { isMissing }, reverseTool.takeUnless { isMissing }, cropTool.takeUnless { isMissing }, fillFitTool.takeUnless { isMissing }, clipPositionTool.takeUnless { isMissing }, filtersTool.takeUnless { isMissing }, greenScreenTool.takeUnless { isMissing }, cutOutTool.takeUnless { isMissing }, maskTool.takeUnless { isMissing }, keyframesTool.takeUnless { isMissing }, transitionTool.takeUnless { isMissing }, duplicateTool, detachTool, reorderTool)
+                val usual = listOfNotNull(splitTool, volumeTool, deleteTool, speedTool.takeUnless { isMissing }, freezeTool.takeUnless { isMissing }, reverseTool.takeUnless { isMissing }, cropTool.takeUnless { isMissing }, fillFitTool.takeUnless { isMissing }, clipPositionTool.takeUnless { isMissing }, animateTool.takeUnless { isMissing }, filtersTool.takeUnless { isMissing }, greenScreenTool.takeUnless { isMissing }, cutOutTool.takeUnless { isMissing }, maskTool.takeUnless { isMissing }, keyframesTool.takeUnless { isMissing }, transitionTool.takeUnless { isMissing }, duplicateTool, detachTool, reorderTool)
                 (if (isMissing) listOf(replaceTool) + usual else usual + replaceTool).toImmutableList()
             }
             ClipTools.PHOTO_CLIP -> {
                 // A photo's framing can be keyed since P4-16, so Keyframes joins the picture tools.
-                val usual = listOfNotNull(splitTool, deleteTool, cropTool.takeUnless { isMissing }, fillFitTool.takeUnless { isMissing }, clipPositionTool.takeUnless { isMissing }, filtersTool.takeUnless { isMissing }, greenScreenTool.takeUnless { isMissing }, maskTool.takeUnless { isMissing }, keyframesTool.takeUnless { isMissing }, transitionTool.takeUnless { isMissing }, duplicateTool, reorderTool)
+                val usual = listOfNotNull(splitTool, deleteTool, cropTool.takeUnless { isMissing }, fillFitTool.takeUnless { isMissing }, clipPositionTool.takeUnless { isMissing }, animateTool.takeUnless { isMissing }, filtersTool.takeUnless { isMissing }, greenScreenTool.takeUnless { isMissing }, maskTool.takeUnless { isMissing }, keyframesTool.takeUnless { isMissing }, transitionTool.takeUnless { isMissing }, duplicateTool, reorderTool)
                 (if (isMissing) listOf(replaceTool) + usual else usual + replaceTool).toImmutableList()
             }
             // A frozen frame is a photo clip without Replace (spec P4-10 → The freeze clip's bar): its picture is a copy of a frame, so there is no file to swap.
             ClipTools.FREEZE_CLIP -> {
-                listOfNotNull(splitTool, deleteTool, cropTool, fillFitTool, clipPositionTool, filtersTool, greenScreenTool, maskTool, keyframesTool, transitionTool, duplicateTool, reorderTool).toImmutableList()
+                listOfNotNull(splitTool, deleteTool, cropTool, fillFitTool, clipPositionTool, animateTool, filtersTool, greenScreenTool, maskTool, keyframesTool, transitionTool, duplicateTool, reorderTool).toImmutableList()
             }
             // Audio effects fourth, so it shows without scrolling at 360 dp (spec P3-09 → Entry and exit).
             ClipTools.SOUND -> persistentListOf(
@@ -528,7 +528,7 @@ private fun rememberClipTools(
                 val replaceStickerTool = ToolBarItem(replace, MemixIcons.Replace, { onIntent(VideoEditorIntent.ReplaceSelected) }, clickLabel = replaceStickerClick, focusRequester = focus.replaceTool)
                 // A mouth's first tool is what it says (L-38).
                 val talkTool = ToolBarItem(talkLabel, MemixIcons.Talk, { onIntent(VideoEditorIntent.OpenOverlayPanel(OverlayPanel.TALK)) }, clickLabel = talkClick, focusRequester = focus.talkTool)
-                listOfNotNull(talkTool.takeIf { isMouth }, positionTool, spotTool, deleteTool, opacityTool, splitTool, keyframesTool, moveHereTool, duplicateTool, replaceStickerTool).toImmutableList()
+                listOfNotNull(talkTool.takeIf { isMouth }, positionTool, spotTool, deleteTool, animateTool, opacityTool, splitTool, keyframesTool, moveHereTool, duplicateTool, replaceStickerTool).toImmutableList()
             }
         }
         // The three groups (L-14). Speed and Cut out take the active look while a switch inside them is on.

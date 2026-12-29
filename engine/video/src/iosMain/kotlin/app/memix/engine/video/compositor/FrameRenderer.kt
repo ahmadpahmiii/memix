@@ -234,8 +234,12 @@ internal class FrameRenderer(
 
         val framing = framingOf(clip, offsetUs, fixedFraming)
         val framed = framing != null
-        val moved = if (framing == null) clipImage else clipImage.imageByApplyingTransform(FrameGeometry.framing(frame, framing).flipped(frameHeight, frameHeight).toCg())
         val leavesBars = placed.width < frame.widthPx || placed.height < frame.heightPx
+        // An animated clip over its own blur: the two are drawn first, then moved as one picture over black (L-43).
+        val whole = if (framed && clip.movesWhole && sizeKnown && leavesBars) clipImage.imageByCompositingOverImage(backdrop(false, source, size, upright, shaped)) else clipImage
+        val placedImage = if (framing == null) whole else whole.imageByApplyingTransform(FrameGeometry.framing(frame, framing).flipped(frameHeight, frameHeight).toCg())
+        // A finger that holds the clip sees it solid.
+        val moved = if (clip.motion == null || (!fixedFraming && live?.framing?.itemId == clip.itemId)) placedImage else withOpacity(placedImage, clip.fadeAt(offsetUs))
         // A clip with a hole in it (framed, keyed, masked or cut out) has its background behind the whole frame, not as bars (Android's `layeredEffects`).
         val layered = framed || key != null || clip.mask != null || cutOut != null
         if (!layered && !(sizeKnown && leavesBars)) return moved
@@ -378,7 +382,7 @@ internal class FrameRenderer(
 
     private fun overlayPlacementOf(draw: OverlayDraw, timeUs: Long): OverlayPlacement {
         val clip = draw.clip
-        var placement = if (clip.keyframes.isEmpty()) draw.placement else draw.placement.withLook(clip.lookAt(timeUs - draw.startUs))
+        var placement = if (!clip.moves) draw.placement else draw.placement.withLook(clip.lookAt(timeUs - draw.startUs))
         val liveOpacity = live?.opacity
         if (liveOpacity != null && liveOpacity.itemId == clip.itemId) placement = placement.copy(alpha = liveOpacity.opacity)
         return placement

@@ -510,8 +510,8 @@
     <string name="tool_looks_click">Pick a ready-made caption look</string>
     <string name="looks_title">Text looks</string>
     <string name="tool_animate">Animate</string>
-    <string name="tool_animate_click">Animate how this text appears</string>
-    <string name="tool_animate_click_on">Change how this text is animated</string>
+    <string name="tool_animate_click">Animate how this appears</string>
+    <string name="tool_animate_click_on">Change this animation</string>
     <string name="anim_tab_in">In</string>
     <string name="anim_tab_out">Out</string>
     <string name="anim_tab_loop">Loop</string>
@@ -521,10 +521,11 @@
     <string name="anim_speed_slow">Slow</string>
     <string name="anim_speed_normal">Normal</string>
     <string name="anim_speed_fast">Fast</string>
-    <string name="anim_hint_in">How the text arrives.</string>
-    <string name="anim_hint_out">How the text leaves.</string>
-    <string name="anim_hint_loop">A motion that repeats while the text is on screen.</string>
+    <string name="anim_hint_in">How it arrives.</string>
+    <string name="anim_hint_out">How it leaves.</string>
+    <string name="anim_hint_loop">A motion that repeats while it is on screen.</string>
     <string name="anim_shake_fixed">Shake has a fixed speed.</string>
+    <string name="anim_hint_transition">The transition at this cut plays instead.</string>
     <string name="anim_clear">Clear</string>
     <string name="anim_name_fade">Fade</string>
     <string name="anim_name_slide_up">Slide up</string>
@@ -543,8 +544,10 @@
     <string name="anim_name_bounce">Bounce</string>
     <string name="anim_name_float">Float</string>
     <string name="anim_name_blink">Blink</string>
-    <string name="anim_too_short">This text is too short for more animation. Make it longer first.</string>
-    <string name="anim_nothing_to_clear">This text has no animation.</string>
+    <string name="anim_name_zoom">Zoom</string>
+    <string name="anim_name_spin">Spin</string>
+    <string name="anim_too_short">Too short for more animation. Make it longer first.</string>
+    <string name="anim_nothing_to_clear">There is no animation here.</string>
     <string name="a11y_look_applied">Look applied</string>
     <string name="a11y_text_anim_state">Animated: in %1$s, out %2$s, loop %3$s</string>
     <string name="a11y_look_tile">%1$s, with animation, %2$d of %3$d</string>
@@ -552,7 +555,7 @@
     <string name="a11y_look_tile_selected">%1$s, selected, %2$d of %3$d</string>
     <string name="a11y_anim_tile">%1$s, %2$d of %3$d</string>
     <string name="edit_look">Look</string>
-    <string name="edit_text_animation">Text animation</string>
+    <string name="edit_text_animation">Animation</string>
     <string name="edit_animation_length">Animation length</string>
     <string name="edit_animation_speed">Animation speed</string>
     <string name="edit_animation_clear">Clear animation</string>

@@ -465,8 +465,8 @@ private fun itemDescription(track: TrackUi, item: ItemUi, clipCount: Int): Strin
     val filtered = lookDescription(item)?.let { keyed + ". " + it } ?: keyed
     val masked = item.masked?.let { filtered + ". " + stringResource(Res.string.a11y_state_masked, stringResource(maskShapeName(it))) } ?: filtered
     val keyframed = if (item.keyframeCount == 0) masked else masked + ". " + stringResource(Res.string.a11y_state_keyframed, item.keyframeCount)
-    // A caption's animations follow its keyframes and come before "starts at" (spec P4-11 → Accessibility).
-    val animated = item.textAnimation?.let { keyframed + ". " + animationDescription(it) } ?: keyframed
+    // An item's animations follow its keyframes and come before "starts at" (spec P4-11 → Accessibility).
+    val animated = item.animation?.let { keyframed + ". " + animationDescription(it) } ?: keyframed
     // Speed and Reversed (P4-09, P4-10) go before the transition, which is always last (spec P4-08 → Accessibility).
     val retimed = when {
         item.retime != null -> animated + ". " + stringResource(Res.string.a11y_state_speed_curve)

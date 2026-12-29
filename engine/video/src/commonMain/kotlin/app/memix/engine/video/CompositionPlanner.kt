@@ -6,6 +6,7 @@ import app.memix.core.model.project.Keyframe
 import app.memix.core.model.text.graphemeCount
 import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.geometry
+import app.memix.core.model.project.isFramed
 import app.memix.core.model.project.look
 import app.memix.core.model.project.shownSize
 import app.memix.core.model.project.MediaKind
@@ -67,11 +68,12 @@ internal object CompositionPlanner {
 
         // Sorted by start and not overlapping, so the last clip ends last.
         val durationUs = mainClips.last().endUs
-        val visuals = mainClips.associateWith { it.toVisualClip(mainTrack.muted, keepSilentItems) }
+        val canvas = PixelSize(project.canvas.widthPx, project.canvas.heightPx)
+        val visuals = mainClips.associateWith { it.toVisualClip(mainTrack.muted, keepSilentItems, project) }
         val transitions = TransitionPlanner.plan(mainClips, { visuals.getValue(it) }, durationUs)
         // A transition's partner sequence holds one more video decoder while a window plays.
         val decoderBudget = if (transitions.layer != null) videoDecoderBudget - 1 else videoDecoderBudget
-        val overlays = overlayLayers(tracks, mainClips, durationUs, decoderBudget, keepSilentItems)
+        val overlays = overlayLayers(tracks, canvas, mainClips, durationUs, decoderBudget, keepSilentItems)
         val plan = CompositionPlan(
             canvasWidthPx = project.canvas.widthPx,
             canvasHeightPx = project.canvas.heightPx,
@@ -81,12 +83,12 @@ internal object CompositionPlanner {
                 is CanvasBackground.Image -> PlanBackground.Image(background.source)
             },
             durationUs = durationUs,
-            mainVideo = backToBack(mainClips, ::Gap) { clip -> visuals.getValue(clip).copy(transitions = transitions.windowsByClipId[clip.id].orEmpty()) },
+            mainVideo = backToBack(mainClips, ::Gap) { clip -> visuals.getValue(clip).withTransitions(transitions.windowsByClipId[clip.id].orEmpty(), clip.startUs) },
             transitionLayer = transitions.layer,
             overlays = overlays.layers,
             audioLanes = tracks.filter { it.kind.carriesSound() && !it.muted }.flatMap { audioLanes(it, durationUs, keepSilentItems) },
             captions = captions(tracks, durationUs),
-            stickers = stickerClipsOf(tracks, durationUs),
+            stickers = stickerClipsOf(tracks, durationUs, canvas),
             effects = effectSpansOf(project),
             skippedOverlayIds = overlays.skippedIds,
             notRendered = notRendered(tracks) + unbuiltEffectLines(project) + overlays.skippedLines,
@@ -103,7 +105,11 @@ internal object CompositionPlanner {
         return null
     }
 
-    private fun MediaClip.toVisualClip(trackMuted: Boolean, keepSilent: Boolean) = VisualClip(
+    // At a cut with a transition the transition brings the clip in or takes it out, so the clip's own In or Out doesn't play there (L-43).
+    private fun VisualClip.withTransitions(windows: List<TransitionWindow>, startUs: Long): VisualClip =
+        copy(transitions = windows, motion = motion?.without(animIn = windows.any { it.startUs < startUs }, animOut = windows.any { it.startUs >= startUs }))
+
+    private fun MediaClip.toVisualClip(trackMuted: Boolean, keepSilent: Boolean, project: Project) = VisualClip(
         itemId = id,
         source = source,
         trimInUs = trimInUs,
@@ -122,6 +128,8 @@ internal object CompositionPlanner {
         speed = SpeedCatalog.speedOf(this),
         speedCurve = SpeedCatalog.curveOf(this),
         reversed = playsBackward(),
+        motion = clipMotionOf(animation, id, durationUs, headCutUs = 0, PixelSize(project.canvas.widthPx, project.canvas.heightPx), fillsFrame = true),
+        movesWhole = animation != null && project.canvas.background == CanvasBackground.Blur && !isFramed && chromaKey == null && mask == null && cutOut == null,
     )
 
     // The removed background of a video clip, with the part of the original file the plan clip plays (a reversal swaps the file later, the cut stays in the original's time).
@@ -169,12 +177,12 @@ internal object CompositionPlanner {
     /** What [overlayLayers] found: the layers to draw, and the overlay clips left out with a log line each. */
     private class OverlayLayers(val layers: List<OverlayLayer>, val skippedIds: List<String>, val skippedLines: List<String>)
 
-    private fun overlayLayers(tracks: List<Track>, mainClips: List<MediaClip>, durationUs: Long, videoDecoderBudget: Int, keepSilent: Boolean): OverlayLayers {
+    private fun overlayLayers(tracks: List<Track>, canvas: PixelSize, mainClips: List<MediaClip>, durationUs: Long, videoDecoderBudget: Int, keepSilent: Boolean): OverlayLayers {
         val skipped = mutableListOf<Pair<String, String>>() // item id to its log line
         // The first overlay track is the lowest layer.
         val overlayTracks = tracks.filter { it.kind == TrackKind.OVERLAY }
         val cutByLayer = overlayTracks.map { track ->
-            cutOverlays(track, durationUs, keepSilent) { clip, reason -> skipped += clip.id to "Not rendered: overlay ${clip.id} ($reason)" }
+            cutOverlays(track, canvas, durationUs, keepSilent) { clip, reason -> skipped += clip.id to "Not rendered: overlay ${clip.id} ($reason)" }
         }
         val admitted = admittedVideos(cutByLayer, mainClips, videoDecoderBudget)
         val layers = overlayTracks.zip(cutByLayer).mapNotNull { (track, cuts) ->
@@ -200,7 +208,7 @@ internal object CompositionPlanner {
     private class CutOverlay(val clip: OverlayClip, val startUs: Long)
 
     // The clips of one overlay track that can be drawn: cut to 0..durationUs, in time order, none overlapping the one before.
-    private fun cutOverlays(track: Track, durationUs: Long, keepSilent: Boolean, skip: (MediaClip, String) -> Unit): List<CutOverlay> {
+    private fun cutOverlays(track: Track, canvas: PixelSize, durationUs: Long, keepSilent: Boolean, skip: (MediaClip, String) -> Unit): List<CutOverlay> {
         val cuts = mutableListOf<CutOverlay>()
         var cursorUs = 0L
         for (clip in track.items.filterIsInstance<MediaClip>().sortedBy { it.startUs }) {
@@ -210,7 +218,7 @@ internal object CompositionPlanner {
                 skip(clip, "its picture size isn't known")
                 continue
             }
-            val cut = clip.cutTo(durationUs, pixelSize, plays = clip.playsOwnSound(track.muted, keepSilent)) ?: continue
+            val cut = clip.cutTo(durationUs, pixelSize, canvas, plays = clip.playsOwnSound(track.muted, keepSilent)) ?: continue
             if (cut.startUs < cursorUs) {
                 skip(clip, "it overlaps the clip before it on its layer")
                 continue
@@ -222,7 +230,7 @@ internal object CompositionPlanner {
     }
 
     // The part of the clip that lies between 0 and the end of the video; a photo only has a length, so it is cut from 0 as well.
-    private fun MediaClip.cutTo(timelineEndUs: Long, pixelSize: PixelSize, plays: Boolean): CutOverlay? {
+    private fun MediaClip.cutTo(timelineEndUs: Long, pixelSize: PixelSize, canvas: PixelSize, plays: Boolean): CutOverlay? {
         val headCutUs = (-startUs).coerceAtLeast(0)
         val cutStartUs = startUs + headCutUs
         val lengthUs = minOf(durationUs - headCutUs, timelineEndUs - cutStartUs)
@@ -231,7 +239,7 @@ internal object CompositionPlanner {
         // The cuts are timeline time; the clip's speed turns them into the source span that plays (a photo has none).
         val speed = SpeedCatalog.speedOf(this)
         val curve = SpeedCatalog.curveOf(this)
-        if (curve != null) return cutCurvedTo(curve, headCutUs, lengthUs, cutStartUs, pixelSize, plays)
+        if (curve != null) return cutCurvedTo(curve, headCutUs, lengthUs, cutStartUs, pixelSize, canvas, plays)
         // A reversed clip's start is the end of its source range, so a cut at its head takes source off the end and the kept part counts back from there (P4-10).
         val backward = playsBackward()
         val keptStartUs = if (backward) trimOutUs - SpeedCatalog.sourceSpanOf(headCutUs, speed) else trimInUs + SpeedCatalog.sourceSpanOf(headCutUs, speed)
@@ -249,13 +257,14 @@ internal object CompositionPlanner {
             cutOut = cutOutPlan(cutTrimInUs, cutTrimOutUs, backward),
             speed = speed,
             reversed = backward,
+            motion = clipMotionOf(animation, id, durationUs, headCutUs, canvas),
         )
         return CutOverlay(clip, cutStartUs)
     }
 
     // A curved overlay cut by the video's start or end (P4-09b): the curve decides how much picture the cut keeps, and the kept part gets its own curve so every place
     // keeps its speed. The picture counts in playing order, so a reversed clip's kept part counts down from its trim-out.
-    private fun MediaClip.cutCurvedTo(curve: List<SpeedPoint>, headCutUs: Long, lengthUs: Long, cutStartUs: Long, pixelSize: PixelSize, plays: Boolean): CutOverlay {
+    private fun MediaClip.cutCurvedTo(curve: List<SpeedPoint>, headCutUs: Long, lengthUs: Long, cutStartUs: Long, pixelSize: PixelSize, canvas: PixelSize, plays: Boolean): CutOverlay {
         val pictureStartUs = retime.sourceOf(headCutUs)
         val pictureEndUs = keptPictureEnd(curve, pictureStartUs, retime.sourceOf(headCutUs + lengthUs), lengthUs)
         val backward = playsBackward()
@@ -277,6 +286,7 @@ internal object CompositionPlanner {
             speed = SpeedCatalog.speedOf(this),
             speedCurve = SpeedCatalog.rebasedCurve(curve, sourceSpanUs, pictureStartUs, pictureEndUs - pictureStartUs),
             reversed = backward,
+            motion = clipMotionOf(animation, id, durationUs, headCutUs, canvas),
         )
         return CutOverlay(clip, cutStartUs)
     }

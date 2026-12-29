@@ -727,7 +727,7 @@ private fun ReturnFocus(returnFocus: ReturnFocus?, focusTargets: EditorFocusTarg
 }
 
 /** The selected caption has an animation: its Animate tool takes the active look (P4-11). */
-private fun selectedIsAnimated(state: VideoEditorUiState): Boolean = state.selectedItemId?.let { state.timeline.item(it)?.textAnimation } != null
+private fun selectedIsAnimated(state: VideoEditorUiState): Boolean = state.selectedItemId?.let { state.timeline.item(it)?.animation } != null
 
 /** The selected main clip's file is missing (its thumbnails couldn't find it), so Replace comes first. */
 @Composable
@@ -1592,10 +1592,10 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.KEYFRAME_EASING -> Res.string.keyframe_easing
         VideoEdit.KEYFRAME_CLEAR -> Res.string.edit_keyframe_clear
         VideoEdit.TEXT_LOOK -> Res.string.edit_look
-        VideoEdit.TEXT_ANIMATION -> Res.string.edit_text_animation
-        VideoEdit.TEXT_ANIMATION_LENGTH -> Res.string.edit_animation_length
-        VideoEdit.TEXT_ANIMATION_SPEED -> Res.string.edit_animation_speed
-        VideoEdit.TEXT_ANIMATION_CLEAR -> Res.string.edit_animation_clear
+        VideoEdit.TEXT_ANIMATION, VideoEdit.CLIP_ANIMATION -> Res.string.edit_text_animation
+        VideoEdit.TEXT_ANIMATION_LENGTH, VideoEdit.CLIP_ANIMATION_LENGTH -> Res.string.edit_animation_length
+        VideoEdit.TEXT_ANIMATION_SPEED, VideoEdit.CLIP_ANIMATION_SPEED -> Res.string.edit_animation_speed
+        VideoEdit.TEXT_ANIMATION_CLEAR, VideoEdit.CLIP_ANIMATION_CLEAR -> Res.string.edit_animation_clear
         VideoEdit.TRANSITION -> Res.string.tool_transition
         VideoEdit.TRANSITION_DURATION -> Res.string.edit_transition_duration
         VideoEdit.TRANSITION_REMOVE -> Res.string.edit_transition_remove

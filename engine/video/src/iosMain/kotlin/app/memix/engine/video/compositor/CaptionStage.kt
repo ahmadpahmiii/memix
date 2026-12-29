@@ -183,12 +183,16 @@ internal class CaptionStage(
         return picture.imageByApplyingFilter("CIColorMatrix", mapOf<Any?, Any?>("inputAVector" to CIVector.vectorWithX(0.0, 0.0, 0.0, opacity)))
     }
 
-    // Canvas-to-frame pixels the caption's picture must be sharp at: its scale, and the most an animation takes it to (Pop overshoots, Pulse peaks), so the picture is
+    // Canvas-to-frame pixels the caption's picture must be sharp at: its scale, and the most an animation takes it to (Zoom starts big, Pop overshoots, Pulse peaks), so the picture is
     // made once for the whole animation and the hysteresis below never repaints as it moves.
     private fun pixelsPerUnitOf(clip: CaptionClip, scale: Float): Double = toFrame * scale * peakAnimationScale(clip)
 
     private fun peakAnimationScale(clip: CaptionClip): Double {
-        val pop = if (clip.animIn?.id == TextAnimationCatalog.IN_POP) TextAnimationCatalog.POP_OVERSHOOT else 1f
+        val pop = when {
+            clip.animIn?.id == TextAnimationCatalog.IN_ZOOM || clip.animOut?.id == TextAnimationCatalog.OUT_ZOOM -> TextAnimationCatalog.ZOOM_SCALE
+            clip.animIn?.id == TextAnimationCatalog.IN_POP -> TextAnimationCatalog.POP_OVERSHOOT
+            else -> 1f
+        }
         val pulse = if (clip.animLoop?.id == TextAnimationCatalog.LOOP_PULSE) 1f + 2f * TextAnimationCatalog.PULSE_AMPLITUDE else 1f
         return (pop * pulse).toDouble()
     }

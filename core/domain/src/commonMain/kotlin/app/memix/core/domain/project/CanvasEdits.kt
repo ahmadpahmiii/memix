@@ -124,9 +124,9 @@ fun Project.sharedClipsFit(): FrameFit? {
 fun Project.backgroundShows(): Boolean {
     val canvasSize = PixelSize(canvas.widthPx, canvas.heightPx)
     return mainTrack()?.items.orEmpty().filterIsInstance<MediaClip>().any { clip ->
-        // A moved, sized or turned clip may leave room anywhere, so it counts as showing the background (spec P4-16 → The Canvas panel).
+        // A moved, sized, turned or animated clip may leave room anywhere, so it counts as showing the background (spec P4-16 → The Canvas panel).
         val clipSize = clip.shownSize
-        clip.isFramed || (clip.fit == FrameFit.FIT && (clipSize == null || !hasSameShape(clipSize, canvasSize)))
+        clip.isFramed || clip.animation != null || (clip.fit == FrameFit.FIT && (clipSize == null || !hasSameShape(clipSize, canvasSize)))
     }
 }
 

@@ -27,6 +27,8 @@ object TextAnimationCatalog {
     const val IN_SLIDE_LEFT = "in_slide_left"
     const val IN_SLIDE_RIGHT = "in_slide_right"
     const val IN_DROP = "in_drop"
+    const val IN_ZOOM = "in_zoom"
+    const val IN_SPIN = "in_spin"
     const val IN_TYPEWRITER = "in_typewriter"
     const val OUT_FADE = "out_fade"
     const val OUT_SHRINK = "out_shrink"
@@ -35,6 +37,8 @@ object TextAnimationCatalog {
     const val OUT_SLIDE_LEFT = "out_slide_left"
     const val OUT_SLIDE_RIGHT = "out_slide_right"
     const val OUT_FALL = "out_fall"
+    const val OUT_ZOOM = "out_zoom"
+    const val OUT_SPIN = "out_spin"
     const val OUT_ERASE = "out_erase"
     const val LOOP_PULSE = "loop_pulse"
     const val LOOP_WOBBLE = "loop_wobble"
@@ -42,10 +46,11 @@ object TextAnimationCatalog {
     const val LOOP_BOUNCE = "loop_bounce"
     const val LOOP_FLOAT = "loop_float"
     const val LOOP_BLINK = "loop_blink"
+    const val LOOP_SPIN = "loop_spin"
 
-    val inIds: List<String> = listOf(IN_FADE, IN_POP, IN_SLIDE_UP, IN_SLIDE_DOWN, IN_SLIDE_LEFT, IN_SLIDE_RIGHT, IN_DROP, IN_TYPEWRITER)
-    val outIds: List<String> = listOf(OUT_FADE, OUT_SHRINK, OUT_SLIDE_UP, OUT_SLIDE_DOWN, OUT_SLIDE_LEFT, OUT_SLIDE_RIGHT, OUT_FALL, OUT_ERASE)
-    val loopIds: List<String> = listOf(LOOP_PULSE, LOOP_WOBBLE, LOOP_SHAKE, LOOP_BOUNCE, LOOP_FLOAT, LOOP_BLINK)
+    val inIds: List<String> = listOf(IN_FADE, IN_POP, IN_SLIDE_UP, IN_SLIDE_DOWN, IN_SLIDE_LEFT, IN_SLIDE_RIGHT, IN_DROP, IN_ZOOM, IN_SPIN, IN_TYPEWRITER)
+    val outIds: List<String> = listOf(OUT_FADE, OUT_SHRINK, OUT_SLIDE_UP, OUT_SLIDE_DOWN, OUT_SLIDE_LEFT, OUT_SLIDE_RIGHT, OUT_FALL, OUT_ZOOM, OUT_SPIN, OUT_ERASE)
+    val loopIds: List<String> = listOf(LOOP_PULSE, LOOP_WOBBLE, LOOP_SHAKE, LOOP_BOUNCE, LOOP_FLOAT, LOOP_SPIN, LOOP_BLINK)
 
     /** The ids of [kind]'s tab, in tile order (None is the tab's first tile and isn't an id). */
     fun idsOf(kind: TextAnimKind): List<String> = when (kind) {
@@ -90,6 +95,10 @@ object TextAnimationCatalog {
     const val DROP_FADE_SHARE = 0.15f
     /** Fall starts fading at this share of its progress. */
     const val FALL_FADE_FROM = 0.6f
+    /** Zoom starts (or ends) this many times bigger, and Spin half a turn away (L-43). */
+    const val ZOOM_SCALE = 1.6f
+    const val ZOOM_FADE_SHARE = 0.3f
+    const val SPIN_DEGREES = 180f
     const val PULSE_AMPLITUDE = 0.04f
     const val WOBBLE_DEGREES = 4f
     const val BLINK_DEPTH = 0.7f
@@ -115,8 +124,14 @@ object TextAnimationCatalog {
     fun revealsLetters(id: String): Boolean = id == IN_TYPEWRITER || id == OUT_ERASE
 }
 
-/** The three animation slots together: what "last style used" remembers beside the [CaptionStyle], and what a [TextLook] sets. */
-data class TextAnimationSet(val animIn: TextAnim? = null, val animOut: TextAnim? = null, val animLoop: TextAnim? = null) {
+/**
+ * The three animation slots together: what "last style used" remembers beside the [CaptionStyle], what a [TextLook] sets, and, saved, how a clip, an overlay or
+ * a sticker moves (L-43, schema 29). [loopOffsetUs] is where in its cycle the loop is at the item's first frame ([TextItem.loopOffsetUs]).
+ */
+@Serializable
+data class TextAnimationSet(val animIn: TextAnim? = null, val animOut: TextAnim? = null, val animLoop: TextAnim? = null, val loopOffsetUs: Long = 0L) {
+    val isEmpty: Boolean get() = animIn == null && animOut == null && animLoop == null
+
     companion object {
         val None = TextAnimationSet()
     }

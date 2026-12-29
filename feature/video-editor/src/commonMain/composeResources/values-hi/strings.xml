@@ -507,8 +507,8 @@
     <string name="tool_looks_click">तैयार टेक्स्ट लुक चुनें</string>
     <string name="looks_title">टेक्स्ट लुक</string>
     <string name="tool_animate">एनिमेट</string>
-    <string name="tool_animate_click">इस टेक्स्ट की एनिमेशन चुनें</string>
-    <string name="tool_animate_click_on">इस टेक्स्ट की एनिमेशन बदलें</string>
+    <string name="tool_animate_click">यह कैसे आए, चुनें</string>
+    <string name="tool_animate_click_on">यह एनिमेशन बदलें</string>
     <string name="anim_tab_in">आना</string>
     <string name="anim_tab_out">जाना</string>
     <string name="anim_tab_loop">दोहराव</string>
@@ -518,10 +518,11 @@
     <string name="anim_speed_slow">धीमी</string>
     <string name="anim_speed_normal">सामान्य</string>
     <string name="anim_speed_fast">तेज़</string>
-    <string name="anim_hint_in">टेक्स्ट कैसे आता है।</string>
-    <string name="anim_hint_out">टेक्स्ट कैसे जाता है।</string>
-    <string name="anim_hint_loop">टेक्स्ट दिखने तक दोहराई जाने वाली गति।</string>
+    <string name="anim_hint_in">यह कैसे आता है।</string>
+    <string name="anim_hint_out">यह कैसे जाता है।</string>
+    <string name="anim_hint_loop">दिखने तक दोहराई जाने वाली गति।</string>
     <string name="anim_shake_fixed">कंपन की स्पीड तय है।</string>
+    <string name="anim_hint_transition">इसकी जगह इस कट का ट्रांज़िशन चलता है।</string>
     <string name="anim_clear">हटाएं</string>
     <string name="anim_name_fade">फ़ेड</string>
     <string name="anim_name_slide_up">ऊपर सरकें</string>
@@ -540,8 +541,10 @@
     <string name="anim_name_bounce">उछाल</string>
     <string name="anim_name_float">तैरना</string>
     <string name="anim_name_blink">झपकना</string>
-    <string name="anim_too_short">इस टेक्स्ट में और एनिमेशन के लिए जगह नहीं है। पहले इसे लंबा करें।</string>
-    <string name="anim_nothing_to_clear">इस टेक्स्ट में एनिमेशन नहीं है।</string>
+    <string name="anim_name_zoom">ज़ूम</string>
+    <string name="anim_name_spin">घूमना</string>
+    <string name="anim_too_short">और एनिमेशन के लिए जगह नहीं है। पहले इसे लंबा करें।</string>
+    <string name="anim_nothing_to_clear">यहां कोई एनिमेशन नहीं है।</string>
     <string name="a11y_look_applied">लुक लगाया गया</string>
     <string name="a11y_text_anim_state">एनिमेशन: आना %1$s, जाना %2$s, दोहराव %3$s</string>
     <string name="a11y_look_tile">%1$s, एनिमेशन के साथ, %2$d / %3$d</string>
@@ -549,7 +552,7 @@
     <string name="a11y_look_tile_selected">%1$s, चुना गया, %2$d / %3$d</string>
     <string name="a11y_anim_tile">%1$s, %2$d / %3$d</string>
     <string name="edit_look">लुक</string>
-    <string name="edit_text_animation">टेक्स्ट एनिमेशन</string>
+    <string name="edit_text_animation">एनिमेशन</string>
     <string name="edit_animation_length">एनिमेशन की अवधि</string>
     <string name="edit_animation_speed">एनिमेशन की स्पीड</string>
     <string name="edit_animation_clear">एनिमेशन हटाएं</string>

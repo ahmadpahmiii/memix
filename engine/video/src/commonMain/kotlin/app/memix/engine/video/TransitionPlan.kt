@@ -109,11 +109,13 @@ internal object TransitionPlanner {
     // fixed framing: the look at the clip's edge the piece continues (its start for the incoming clip, its end for the outgoing one), so the partner's picture
     // matches the main clip's at the cut (P4-16). A framed clip's partner is drawn framed too, so the background behind it doesn't change at the cut.
     // A curved clip's spare footage lies outside its curve, so it plays at the speed of the end it continues (P4-09b).
+    // An animated clip's partner is held at rest or where its loop is (L-43): the transition is what brings it in or takes it out.
     private fun VisualClip.asPartner(edgeSpeed: Float, atEnd: Boolean): VisualClip =
         copy(
             playsOwnAudio = false,
-            transform = framingAt(if (atEnd) durationUs else 0L),
-            movable = isFramed,
+            transform = copy(motion = motion?.without(animIn = true, animOut = true)).framingAt(if (atEnd) durationUs else 0L),
+            movable = isFramed && !movesWhole,
+            motion = null,
             keyframes = emptyList(),
             transitions = emptyList(),
             reversed = false,

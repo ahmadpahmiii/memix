@@ -3,7 +3,9 @@ package app.memix.core.domain.project
 import app.memix.core.model.project.EffectCatalog
 import app.memix.core.model.project.EffectItem
 import app.memix.core.model.project.EffectSpot
+import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.Project
+import app.memix.core.model.project.TextAnimationCatalog
 import app.memix.core.model.project.TrackKind
 
 /*
@@ -81,15 +83,23 @@ fun Project.exceedsEffectOverlap(): Boolean {
 
 /**
  * True when more than [EffectCatalog.MAX_FLASHES_PER_SECOND] flash events fall within any one second (spec P4-06 → Photosensitivity; WCAG 2.3.1). The events are
- * the start of each Flash item and the flashes of transitions ([transitionFlashTimesUs]: one for each Dip to white, three for each Glitch cut), so the two
- * kinds count together.
+ * the start of each Flash item, the flashes of transitions ([transitionFlashTimesUs]: one for each Dip to white, three for each Glitch cut) and the dark
+ * moments of a big picture that blinks (L-43), so all of them count together.
  */
 fun Project.exceedsFlashRate(): Boolean {
-    val starts = (effectItemsInLaneOrder().filter { it.effectId == EffectCatalog.FLASH_ID }.map { it.startUs } + transitionFlashTimesUs()).sorted()
+    val starts = (effectItemsInLaneOrder().filter { it.effectId == EffectCatalog.FLASH_ID }.map { it.startUs } + transitionFlashTimesUs() + blinkTimesUs()).distinct().sorted()
     val limit = EffectCatalog.MAX_FLASHES_PER_SECOND
     return (0..starts.size - limit - 1).any { starts[it + limit] - starts[it] < FLASH_WINDOW_US }
 }
 
+/** The darkest moment of each blink of a main clip, or of an overlay at least half as wide as the canvas; a smaller one doesn't light up the screen. */
+private fun Project.blinkTimesUs(): List<Long> = video?.tracks.orEmpty().flatMap { track -> track.items.filterIsInstance<MediaClip>().filter { track.kind == TrackKind.MAIN_VIDEO || it.transform.scale >= BIG_OVERLAY_SCALE } }.flatMap { clip ->
+    val loop = clip.animation?.animLoop?.takeIf { it.id == TextAnimationCatalog.LOOP_BLINK && it.durationUs > 0 } ?: return@flatMap emptyList()
+    val offsetUs = clip.animation?.loopOffsetUs ?: 0L
+    generateSequence(loop.durationUs / 2 - offsetUs % loop.durationUs) { it + loop.durationUs }.dropWhile { it < 0 }.takeWhile { it < clip.durationUs }.map { clip.startUs + it }.toList()
+}
+
+private const val BIG_OVERLAY_SCALE = 0.5f
 private const val FLASH_WINDOW_US = 1_000_000L
 
 /** Why an edit is refused by the stacking rules: three effects at once, three flashes a second (P4-06), or a fifth moving sticker at once (P4-12). */

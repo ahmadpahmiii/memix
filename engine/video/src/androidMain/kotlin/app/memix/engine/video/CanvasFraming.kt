@@ -65,6 +65,8 @@ internal class CanvasFraming(
     // The turns, mirrors and crop come first, before the key (spec P4-16 → How it draws); the picture's size the rest works on is the one after them.
     fun effects(): List<Effect> {
         val geometry = listOfNotNull(cutOut) + geometryEffects(clip.geometry)
+        // An animated clip over its own blur: the two are drawn first, then moved as one picture over black (L-43).
+        if (move != null && clip.movesWhole) return geometry + look + framingEffects() + move + BackdropEffect(BLACK_ARGB, null, move.fade)
         if (liveKey != null || liveMask != null || move != null || cutOut != null) return geometry + layeredEffects(liveKey, liveMask)
         return geometry + look + listOfNotNull(enlarging()) + framingEffects()
     }
@@ -108,10 +110,10 @@ internal class CanvasFraming(
             else -> presentation(frame, Presentation.LAYOUT_SCALE_TO_FIT)
         }
         val backdrop = when (background) {
-            is PlanBackground.Color -> BackdropEffect(background.argb, null)
-            is PlanBackground.Image -> BackdropEffect(BLACK_ARGB, pictureBars?.whole())
-            PlanBackground.Blur -> BackdropEffect(BLACK_ARGB, null)
-            PlanBackground.Checkerboard -> BackdropEffect(BLACK_ARGB, CheckerboardPicture.of(frame))
+            is PlanBackground.Color -> BackdropEffect(background.argb, null, move?.fade)
+            is PlanBackground.Image -> BackdropEffect(BLACK_ARGB, pictureBars?.whole(), move?.fade)
+            PlanBackground.Blur -> BackdropEffect(BLACK_ARGB, null, move?.fade)
+            PlanBackground.Checkerboard -> BackdropEffect(BLACK_ARGB, CheckerboardPicture.of(frame), move?.fade)
         }
         return listOfNotNull(key?.let(::ChromaKeyEffect)) + look + listOfNotNull(framing, mask?.let { MaskEffect(it, maskBoxPicture(picture)) }, move, backdrop)
     }

@@ -484,6 +484,9 @@ enum class EditorTool(val eventValue: String?) {
     TEXT_ANIMATION_SPEED("text_animation_speed"),
     TEXT_ANIMATION_CLEAR("text_animation_clear"),
 
+    /** L-43: the Animate panel of a clip, an overlay or a sticker. `value` = the animation id (`in_pop`, `in_none`), `length_in`, `length_out`, `speed_slow`, `speed_normal`, `speed_fast` or `clear`. */
+    CLIP_ANIMATION("clip_animation"),
+
     /**
      * P4-09a: the Speed panel (spec docs/ux/specs/P4-09-speed.md → Analytics), once per committed step, `editor: "video"`, never while dragging. `speed` sends
      * `value` = the rounded multiplier ("0.5", "2"); `speed_sound` sends `keep` or `mute`; `speed_reset` has none. P4-09b adds `speed_curve`.

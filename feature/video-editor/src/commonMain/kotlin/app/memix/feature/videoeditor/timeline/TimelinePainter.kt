@@ -329,7 +329,7 @@ internal class TimelinePainter(
                 // The label is cut before the badge (spec P4-02b).
                 // and before the animation cue, which sits left of the badge (spec P4-11 → Tokens and icons).
                 val badgeLeft = if (item.keyframeCount > 0 && right - left >= badgeMinClipWidthPx) right - 2 * (markerSizePx + 2 * markerLinePx) * HALF_DIAGONAL - badgeInsetPx else right
-                val hasCue = item.textAnimation != null && right - left >= animationCueMinWidthPx
+                val hasCue = item.animation != null && right - left >= animationCueMinWidthPx
                 val labelRight = if (hasCue) badgeLeft - cueIconPx - 2 * badgeInsetPx else badgeLeft
                 labelOf(item)?.let { drawItemLabel(item.id, it, row, left, labelRight, place.endX, MemixColors.onTrack) }
                 if (hasCue) drawAnimationCue(row, badgeLeft)
@@ -814,7 +814,7 @@ internal class TimelinePainter(
     var cutOutPercents: Map<String, Int> = emptyMap()
     private val percentLabels = HashMap<Int, TextLayoutResult>()
 
-    /** The cue on an animated caption (spec P4-11): the `animate` glyph in `on-track`, centered in the item's height, ending [rightEdge] minus a gap. Output only. */
+    /** The cue on an animated caption or sticker (spec P4-11, L-43): the `animate` glyph in `on-track`, centered in the item's height, ending [rightEdge] minus a gap. Output only. */
     private fun DrawScope.drawAnimationCue(row: LaneRow, rightEdge: Float) {
         translate(rightEdge - badgeInsetPx - cueIconPx, row.itemTopPx + (row.itemHeightPx - cueIconPx) / 2) {
             with(animateIcon) { draw(Size(cueIconPx, cueIconPx), colorFilter = animationCueTint) }

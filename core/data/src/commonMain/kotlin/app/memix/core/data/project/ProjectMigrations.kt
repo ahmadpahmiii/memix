@@ -109,4 +109,7 @@ internal val projectMigrations: List<ProjectMigration> = listOf(
 
     // 27 → 28 (L-38): StickerItem gained the nullable "mouth" (the sound a mouth says). Version-27 JSON has none and reads as it is.
     ProjectMigration(fromVersion = 27) { json -> json },
+
+    // 28 → 29 (L-43): MediaClip and StickerItem gained the nullable "animation" (how it arrives, leaves and moves). Version-28 JSON has none and reads as it is.
+    ProjectMigration(fromVersion = 28) { json -> json },
 )

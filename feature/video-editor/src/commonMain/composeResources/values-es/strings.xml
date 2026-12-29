@@ -507,8 +507,8 @@
     <string name="tool_looks_click">Elige un look de texto listo</string>
     <string name="looks_title">Looks de texto</string>
     <string name="tool_animate">Animar</string>
-    <string name="tool_animate_click">Anima cómo aparece este texto</string>
-    <string name="tool_animate_click_on">Cambia la animación de este texto</string>
+    <string name="tool_animate_click">Anima cómo aparece</string>
+    <string name="tool_animate_click_on">Cambia esta animación</string>
     <string name="anim_tab_in">Entrada</string>
     <string name="anim_tab_out">Salida</string>
     <string name="anim_tab_loop">Bucle</string>
@@ -518,10 +518,11 @@
     <string name="anim_speed_slow">Lenta</string>
     <string name="anim_speed_normal">Normal</string>
     <string name="anim_speed_fast">Rápida</string>
-    <string name="anim_hint_in">Cómo aparece el texto.</string>
-    <string name="anim_hint_out">Cómo se va el texto.</string>
-    <string name="anim_hint_loop">Un movimiento que se repite mientras se ve el texto.</string>
+    <string name="anim_hint_in">Cómo aparece.</string>
+    <string name="anim_hint_out">Cómo se va.</string>
+    <string name="anim_hint_loop">Un movimiento que se repite mientras se ve.</string>
     <string name="anim_shake_fixed">El temblor tiene velocidad fija.</string>
+    <string name="anim_hint_transition">En su lugar se ve la transición de este corte.</string>
     <string name="anim_clear">Quitar</string>
     <string name="anim_name_fade">Fundido</string>
     <string name="anim_name_slide_up">Subir</string>
@@ -540,8 +541,10 @@
     <string name="anim_name_bounce">Rebote</string>
     <string name="anim_name_float">Flotar</string>
     <string name="anim_name_blink">Parpadeo</string>
-    <string name="anim_too_short">Este texto es demasiado corto para más animación. Alárgalo primero.</string>
-    <string name="anim_nothing_to_clear">Este texto no tiene animación.</string>
+    <string name="anim_name_zoom">Zoom</string>
+    <string name="anim_name_spin">Girar</string>
+    <string name="anim_too_short">Demasiado corto para más animación. Alárgalo primero.</string>
+    <string name="anim_nothing_to_clear">No hay ninguna animación.</string>
     <string name="a11y_look_applied">Look aplicado</string>
     <string name="a11y_text_anim_state">Animado: entrada %1$s, salida %2$s, bucle %3$s</string>
     <string name="a11y_look_tile">%1$s, con animación, %2$d de %3$d</string>
@@ -549,7 +552,7 @@
     <string name="a11y_look_tile_selected">%1$s, seleccionado, %2$d de %3$d</string>
     <string name="a11y_anim_tile">%1$s, %2$d de %3$d</string>
     <string name="edit_look">Look</string>
-    <string name="edit_text_animation">Animación de texto</string>
+    <string name="edit_text_animation">Animación</string>
     <string name="edit_animation_length">Duración de animación</string>
     <string name="edit_animation_speed">Velocidad de animación</string>
     <string name="edit_animation_clear">Quitar animación</string>

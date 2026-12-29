@@ -4,13 +4,17 @@ import app.memix.core.domain.Outcome
 import app.memix.core.domain.project.TextAnimationFrame
 import app.memix.core.domain.project.animationOf
 import app.memix.core.domain.project.applyTextLook
-import app.memix.core.domain.project.clearTextAnimations
+import app.memix.core.domain.project.animatedItem
+import app.memix.core.domain.project.animationSet
+import app.memix.core.domain.project.clearAnimations
 import app.memix.core.domain.project.currentLookIn
+import app.memix.core.domain.project.hasTransitionAfter
+import app.memix.core.domain.project.hasTransitionBefore
 import app.memix.core.domain.project.mainLookClips
-import app.memix.core.domain.project.maxTextAnimationUs
-import app.memix.core.domain.project.setTextAnimation
-import app.memix.core.domain.project.setTextAnimationLength
-import app.memix.core.domain.project.setTextAnimationSpeed
+import app.memix.core.domain.project.maxAnimationUs
+import app.memix.core.domain.project.setAnimation
+import app.memix.core.domain.project.setAnimationLength
+import app.memix.core.domain.project.setAnimationSpeed
 import app.memix.core.domain.project.sourceTimeOf
 import app.memix.core.domain.project.textItem
 import app.memix.core.domain.video.StartThumbnailsUseCase
@@ -24,6 +28,7 @@ import app.memix.core.model.project.TextAnimationCatalog
 import app.memix.core.model.project.TextAnimationSet
 import app.memix.core.model.project.TextItem
 import app.memix.core.model.project.TextLookCatalog
+import app.memix.core.model.project.TimelineItem
 import app.memix.core.model.project.animations
 import app.memix.core.model.project.geometry
 import app.memix.core.model.text.graphemeEnds
@@ -36,7 +41,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.decodeToImageBitmap
 
 /**
- * The Looks and Animate tools of a caption (spec docs/ux/specs/P4-11-text-animations-and-looks.md). A look tile, an animation tile, a Duration release, a loop speed and Clear
+ * The Looks tool of a caption and the Animate tool of a caption, a clip, an overlay or a sticker (spec docs/ux/specs/P4-11-text-animations-and-looks.md, L-43-clip-animations.md). A look tile, an animation tile, a Duration release, a loop speed and Clear
  * are one undo step each ("Look", "Text animation", "Animation length", "Animation speed", "Clear animation"); what each does, and what fits, is decided in `:core:domain`
  * (`TextAnimationEdits`): this only asks. Every change of animation plays on the stage once ([playWindow]); the last style used ([CaptionControl]) takes the look and the animations.
  *
@@ -99,17 +104,17 @@ internal class TextAnimationControl(
 
     // ---- Animate --------------------------------------------------------------------------------------------------------------
 
-    /** The Animate tool of the selected caption: the panel opens on the first tab that has an animation, else In. */
+    /** The Animate tool of the selected item: the panel opens on the first tab that has an animation, else In. */
     fun openAnimate() {
-        val item = selectedText() ?: return
+        val project = host.currentProject() ?: return
+        val item = host.uiState.selectedItemId?.let(project::animatedItem) ?: return
         host.preview?.pause()
         showAtPlayhead(item)
-        val project = host.currentProject() ?: return
         val first = TextAnimKind.entries.firstOrNull { item.animationOf(it) != null } ?: TextAnimKind.IN
         host.updateUiState { it.copy(animatePanel = panelOf(project, item, first)) }
     }
 
-    /** Done, system back or Escape: the panel closes, the animations stay, the caption stays selected. */
+    /** Done, system back or Escape: the panel closes, the animations stay, the item stays selected. */
     fun closeAnimate() {
         if (host.uiState.animatePanel == null) return
         windowPlayer.stop()
@@ -126,19 +131,19 @@ internal class TextAnimationControl(
     fun pick(kind: TextAnimKind, id: String?) {
         val panel = host.uiState.animatePanel ?: return
         val project = host.currentProject() ?: return
-        val item = project.textItem(panel.itemId) ?: return
+        val item = project.animatedItem(panel.itemId) ?: return
         val current = item.animationOf(kind)
         if (current?.id == id) {
             if (id != null) playWindow(item, kind)
             return
         }
-        if (id != null && kind != TextAnimKind.LOOP && project.maxTextAnimationUs(item.id, kind) < TextAnimationCatalog.MIN_DURATION_US) {
+        if (id != null && kind != TextAnimKind.LOOP && project.maxAnimationUs(item.id, kind) < TextAnimationCatalog.MIN_DURATION_US) {
             return host.showToast(ToastMessage.Explain(Explanation.ANIM_TOO_SHORT))
         }
         val value = id ?: "${kind.name.lowercase()}_none"
-        if (!host.commit(VideoEdit.TEXT_ANIMATION, value = value) { it.setTextAnimation(item.id, kind, id) }) return
+        if (!host.commit(if (panel.hasLetters) VideoEdit.TEXT_ANIMATION else VideoEdit.CLIP_ANIMATION, value = value) { it.setAnimation(item.id, kind, id) }) return
         remember(item.id)
-        if (id != null) host.currentProject()?.textItem(item.id)?.let { playWindow(it, kind) }
+        if (id != null) host.currentProject()?.animatedItem(item.id)?.let { playWindow(it, kind) }
     }
 
     /** The Duration slider moved: the readout follows (on the 0.1 s grid, up to what fits); nothing is committed yet. */
@@ -156,9 +161,10 @@ internal class TextAnimationControl(
         val panel = host.uiState.animatePanel ?: return
         val live = panel.animationOf(kind) ?: return
         val value = if (kind == TextAnimKind.IN) "in" else "out"
-        if (!host.commit(VideoEdit.TEXT_ANIMATION_LENGTH, value = value) { it.setTextAnimationLength(panel.itemId, kind, live.durationUs) }) return
+        val (edit, logged) = if (panel.hasLetters) VideoEdit.TEXT_ANIMATION_LENGTH to value else VideoEdit.CLIP_ANIMATION_LENGTH to "length_$value"
+        if (!host.commit(edit, value = logged) { it.setAnimationLength(panel.itemId, kind, live.durationUs) }) return
         remember(panel.itemId)
-        host.currentProject()?.textItem(panel.itemId)?.let { playWindow(it, kind) }
+        host.currentProject()?.animatedItem(panel.itemId)?.let { playWindow(it, kind) }
     }
 
     /** A loop speed segment: one "Animation speed" step, then the stage plays two cycles. */
@@ -169,24 +175,26 @@ internal class TextAnimationControl(
             TextAnimationCatalog.CYCLE_FAST_US -> "fast"
             else -> "normal"
         }
-        if (!host.commit(VideoEdit.TEXT_ANIMATION_SPEED, value = value) { it.setTextAnimationSpeed(panel.itemId, cycleUs) }) return
+        val (edit, logged) = if (panel.hasLetters) VideoEdit.TEXT_ANIMATION_SPEED to value else VideoEdit.CLIP_ANIMATION_SPEED to "speed_$value"
+        if (!host.commit(edit, value = logged) { it.setAnimationSpeed(panel.itemId, cycleUs) }) return
         remember(panel.itemId)
-        host.currentProject()?.textItem(panel.itemId)?.let { playWindow(it, TextAnimKind.LOOP) }
+        host.currentProject()?.animatedItem(panel.itemId)?.let { playWindow(it, TextAnimKind.LOOP) }
     }
 
     /** Clear: all three animations in one step, or a toast when there is nothing to clear. */
     fun clear() {
         val panel = host.uiState.animatePanel ?: return
-        val item = host.currentProject()?.textItem(panel.itemId) ?: return
-        if (!item.hasAnimation) return host.showToast(ToastMessage.Explain(Explanation.ANIM_NOTHING_TO_CLEAR))
-        if (!host.commit(VideoEdit.TEXT_ANIMATION_CLEAR) { it.clearTextAnimations(item.id) }) return
+        val item = host.currentProject()?.animatedItem(panel.itemId) ?: return
+        if (item.animationSet()?.isEmpty == true) return host.showToast(ToastMessage.Explain(Explanation.ANIM_NOTHING_TO_CLEAR))
+        val (edit, logged) = if (panel.hasLetters) VideoEdit.TEXT_ANIMATION_CLEAR to null else VideoEdit.CLIP_ANIMATION_CLEAR to "clear"
+        if (!host.commit(edit, value = logged) { it.clearAnimations(item.id) }) return
         remember(item.id)
     }
 
-    /** The project changed (an edit, undo or redo): the panel follows its caption, and closes when it is gone. */
+    /** The project changed (an edit, undo or redo): the panel follows its item, and closes when it is gone. */
     fun animateSyncedWith(panel: AnimatePanelUi?, project: Project): AnimatePanelUi? {
         val shown = panel ?: return null
-        val item = project.textItem(shown.itemId) ?: return null
+        val item = project.animatedItem(shown.itemId) ?: return null
         return panelOf(project, item, shown.tab)
     }
 
@@ -202,14 +210,17 @@ internal class TextAnimationControl(
 
     // ---- Shared ---------------------------------------------------------------------------------------------------------------
 
-    private fun panelOf(project: Project, item: TextItem, tab: TextAnimKind) = AnimatePanelUi(
+    private fun panelOf(project: Project, item: TimelineItem, tab: TextAnimKind) = AnimatePanelUi(
         itemId = item.id,
         tab = tab,
-        animIn = item.animIn?.takeIf { TextAnimationCatalog.isKnown(TextAnimKind.IN, it.id) },
-        animOut = item.animOut?.takeIf { TextAnimationCatalog.isKnown(TextAnimKind.OUT, it.id) },
-        animLoop = item.animLoop?.takeIf { TextAnimationCatalog.isKnown(TextAnimKind.LOOP, it.id) },
-        maxInUs = project.maxTextAnimationUs(item.id, TextAnimKind.IN),
-        maxOutUs = project.maxTextAnimationUs(item.id, TextAnimKind.OUT),
+        animIn = item.animationOf(TextAnimKind.IN)?.takeIf { TextAnimationCatalog.isKnown(TextAnimKind.IN, it.id) },
+        animOut = item.animationOf(TextAnimKind.OUT)?.takeIf { TextAnimationCatalog.isKnown(TextAnimKind.OUT, it.id) },
+        animLoop = item.animationOf(TextAnimKind.LOOP)?.takeIf { TextAnimationCatalog.isKnown(TextAnimKind.LOOP, it.id) },
+        maxInUs = project.maxAnimationUs(item.id, TextAnimKind.IN),
+        maxOutUs = project.maxAnimationUs(item.id, TextAnimKind.OUT),
+        hasLetters = item is TextItem,
+        transitionIn = project.hasTransitionBefore(item.id),
+        transitionOut = project.hasTransitionAfter(item.id),
     )
 
     private fun AnimatePanelUi.withAnimation(kind: TextAnimKind, anim: TextAnim): AnimatePanelUi = when (kind) {
@@ -231,7 +242,7 @@ internal class TextAnimationControl(
         return if (ends.size <= SAMPLE_CLUSTERS) oneLine else oneLine.substring(0, ends[SAMPLE_CLUSTERS - 1]) + ELLIPSIS
     }
 
-    private fun showAtPlayhead(item: TextItem) {
+    private fun showAtPlayhead(item: TimelineItem) {
         val atUs = host.currentPositionUs()
         if (atUs >= item.startUs && atUs < item.startUs + item.durationUs) return
         host.preview?.seekTo(item.startUs)
@@ -243,17 +254,18 @@ internal class TextAnimationControl(
     }
 
     /**
-     * Plays the part of the caption that shows [kind]'s animation once, then pauses (spec → Interactions): In from the caption's start to 0.5 s past the In, Out from 0.5 s
-     * before the Out to the caption's end, Loop two cycles from the start (4 s at most). A tap on the stage (pause) or the limit ends it sooner.
+     * Plays the part of the item that shows [kind]'s animation once, then pauses (spec → Interactions): In from the item's start to 0.5 s past the In, Out from 0.5 s
+     * before the Out to the item's end, Loop two cycles from the start (4 s at most). A tap on the stage (pause) or the limit ends it sooner.
      */
-    private fun playWindow(item: TextItem, kind: TextAnimKind) {
+    private fun playWindow(item: TimelineItem, kind: TextAnimKind) {
+        val set = item.animationSet() ?: return
         val endUs = item.startUs + item.durationUs
-        val inUs = TextAnimationFrame.effectiveInUs(item.animIn, item.animOut, item.durationUs)
-        val outUs = TextAnimationFrame.effectiveOutUs(item.animIn, item.animOut, item.durationUs)
+        val inUs = TextAnimationFrame.effectiveInUs(set.animIn, set.animOut, item.durationUs)
+        val outUs = TextAnimationFrame.effectiveOutUs(set.animIn, set.animOut, item.durationUs)
         val (fromUs, toUs) = when (kind) {
             TextAnimKind.IN -> item.startUs to minOf(item.startUs + inUs + AFTER_US, endUs)
             TextAnimKind.OUT -> maxOf(endUs - outUs - BEFORE_US, item.startUs) to endUs
-            TextAnimKind.LOOP -> item.startUs to minOf(item.startUs + loopWindowUs(item.animLoop), endUs)
+            TextAnimKind.LOOP -> item.startUs to minOf(item.startUs + loopWindowUs(set.animLoop), endUs)
         }
         windowPlayer.play(fromUs, toUs)
     }

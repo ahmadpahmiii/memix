@@ -90,7 +90,7 @@ internal class OverlayCompositorSettings(
             val liveOpacity = if (live != null && itemIds[found] == live.itemId) live.opacity else null
             val clip = clips[found]
             // A moving overlay is placed from the same look function as the export's frames, at this frame's time within the clip.
-            if (clip.keyframes.isNotEmpty()) {
+            if (clip.moves) {
                 val placement = placements[found].withLook(clip.lookAt(timeUs - startsUs[found]))
                 return settingsOf(if (liveOpacity != null) placement.copy(alpha = liveOpacity) else placement)
             }

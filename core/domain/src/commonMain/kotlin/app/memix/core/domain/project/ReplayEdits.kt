@@ -67,9 +67,9 @@ fun Project.addReplay(atUs: Long, newId: () -> String): ReplayLanding? {
 
 private val MediaClip.isPlayedVideo: Boolean get() = source.kind == MediaKind.VIDEO && freeze == null
 
-// [tail] as clip [copyId] right after clip [clipId]. A transition leads into the next clip, so it goes with the copy.
+// [tail] as clip [copyId] right after clip [clipId]. A transition and an Out animation lead into the next clip, so they go with the copy; it doesn't arrive a second time.
 private fun Project.withCopyAfter(clipId: String, tail: MediaClip, copyId: String): Project {
     val track = mainTrack() ?: return this
-    val items = mainClipsInOrder(track).flatMap { if (it.id == clipId && it is MediaClip) listOf(it.copy(transitionOut = null), tail.copy(id = copyId, transitionOut = it.transitionOut)) else listOf(it) }
+    val items = mainClipsInOrder(track).flatMap { if (it.id == clipId && it is MediaClip) listOf(it.copy(transitionOut = null).withoutAnimationOut(), tail.copy(id = copyId, transitionOut = it.transitionOut).withoutAnimationIn(loopedBy = 0)) else listOf(it) }
     return replaceTrack(track.copy(items = repacked(items)))
 }
