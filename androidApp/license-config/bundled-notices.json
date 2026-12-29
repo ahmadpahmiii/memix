@@ -36,6 +36,14 @@
       "file": "face_landmarker.task"
     },
     {
+      "id": "spleeter-voice-model",
+      "name": "Spleeter two-stem model (deezer/spleeter), voice half, made smaller for Memix",
+      "version": "2.1.0",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2019-present, Deezer SA.",
+      "file": "voice_net.bin"
+    },
+    {
       "id": "noto-animated-emoji",
       "name": "Noto animated emoji, made smaller for Memix (googlefonts.github.io/noto-emoji-files)",
       "version": "2026-12-27",

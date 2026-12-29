@@ -10,9 +10,9 @@ import kotlin.math.sin
  * The short stretches a sound is taken apart into for cleaning it up (L-53): how long they are, how they fade in and out, and which pitches are in them. [SoundMeter] listens by them and
  * [SoundCleaner] works by them, so the noise the one measured is the noise the other takes away, at any sample rate.
  */
-internal class SoundFrames(sampleRate: Int) {
-    /** About 20 ms: long enough to tell a voice from a hum, short enough not to smear a word. */
-    val size: Int = generateSequence(MIN_SIZE) { it * 2 }.first { it * 3 / 2 >= sampleRate * LENGTH_S }
+internal class SoundFrames(sampleRate: Int, lengthS: Float = LENGTH_S) {
+    /** Usually about 20 ms: long enough to tell a voice from a hum, short enough not to smear a word. */
+    val size: Int = generateSequence(MIN_SIZE) { it * 2 }.first { it * 3 / 2 >= sampleRate * lengthS }
 
     /** Each stretch starts half a stretch after the last one. */
     val hop: Int = size / 2

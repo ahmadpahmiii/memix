@@ -10,6 +10,6 @@ internal interface HeldSound {
     /** The frames still held back at the end of the stream, into [out] (room for [delayFrames]); returns how many. */
     fun drain(out: FloatArray): Int
 
-    /** Forgets the sound held (a seek). */
-    fun reset()
+    /** Forgets the sound held (a seek); the next frame is number [atFrame] of the stream. */
+    fun reset(atFrame: Long = 0)
 }

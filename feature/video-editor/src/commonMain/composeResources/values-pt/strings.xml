@@ -811,8 +811,19 @@
 
     <!-- Clean up sound (L-53) -->
     <string name="tool_clean_up">Limpar</string>
-    <string name="tool_clean_up_click">tirar o ruído e igualar o volume</string>
+    <string name="tool_clean_up_click">deixar só a voz ou a música, tirar o ruído e igualar o volume</string>
     <string name="clean_up_title">Limpar som</string>
+    <string name="clean_up_keep">O que toca</string>
+    <string name="clean_up_keep_all">Tudo</string>
+    <string name="clean_up_keep_all_hint">O som inteiro toca.</string>
+    <string name="clean_up_keep_voice">Só voz</string>
+    <string name="clean_up_keep_voice_hint">A música atrás da voz some. Funciona melhor com uma pessoa só falando ou cantando.</string>
+    <string name="clean_up_keep_music">Só música</string>
+    <string name="clean_up_keep_music_hint">Falas e canto somem. Pode sobrar um pouco de uma voz alta.</string>
+    <string name="voice_preparing">Procurando a voz %1$d%</string>
+    <string name="a11y_voice_ready">Voz encontrada</string>
+    <string name="voice_failed">Não deu para achar a voz neste som. Tudo toca de novo.</string>
+    <string name="explain_voice_space">Sem espaço para separar a voz. Libere espaço e tente de novo.</string>
     <string name="clean_up_noise">Menos ruído</string>
     <string name="clean_up_noise_hint">Para um som constante atrás de uma voz, como um ventilador. Música e barulhos repentinos ficam.</string>
     <string name="clean_up_even">Volume igual</string>

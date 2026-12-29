@@ -25,6 +25,7 @@ import app.memix.core.model.project.SpeedCatalog
 import app.memix.core.model.project.SpeedPoint
 import app.memix.core.model.project.TrackKind
 import app.memix.core.model.project.Transform
+import app.memix.engine.video.voice.VoiceChoice
 
 /**
  * A project laid out the way both platform engines build it: one main video sequence, overlay layers drawn over it and audio-only
@@ -244,6 +245,8 @@ internal data class VisualClip(
     val steady: ClipSteady? = null,
     /** How the clip's own sound is cleaned up (L-53), before its volume; null is as recorded. */
     val cleanUp: SoundCleanUp? = null,
+    /** Which part of the clip's own sound plays (L-61), before its cleaning; null is all of it, or a clip whose sound doesn't play. */
+    val voice: VoiceChoice? = null,
     /** The transitions this clip is drawn through (P4-08): the one at its end (as the outgoing picture) and the one at its start (as the incoming), in composition time. */
     val transitions: List<TransitionWindow> = emptyList(),
     /**
@@ -331,6 +334,8 @@ internal data class OverlayClip(
     val steady: ClipSteady? = null,
     /** As [VisualClip.cleanUp]. */
     val cleanUp: SoundCleanUp? = null,
+    /** As [VisualClip.voice]. */
+    val voice: VoiceChoice? = null,
     /** How fast the clip plays (P4-09a), as [VisualClip.speed]; 1 for a photo. */
     val speed: Float = 1f,
     /** The speed curve (P4-09b), as [VisualClip.speedCurve]. */
@@ -395,6 +400,8 @@ internal data class SoundClip(
     val keyframes: List<Keyframe> = emptyList(),
     /** How the sound is cleaned up (L-53), before its [effects]; null is as recorded. */
     val cleanUp: SoundCleanUp? = null,
+    /** Which part of the sound plays (L-61), before its cleaning; null is all of it. */
+    val voice: VoiceChoice? = null,
 ) : AudioSegment {
     // Timeline length: the part of the source that plays, at the effects' speed, plus the tail that rings after it.
     override val durationUs: Long get() = effects.timelineLengthOf(trimOutUs - trimInUs) + tailUs

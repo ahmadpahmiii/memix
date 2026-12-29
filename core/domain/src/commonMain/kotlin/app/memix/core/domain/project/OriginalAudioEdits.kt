@@ -76,8 +76,9 @@ fun Project.detachAudio(itemId: String, audioClipId: String, newTrackId: String)
         // The volume ramp goes with the sound; the clip's own motion stays on the picture.
         keyframes = clip.keyframes.map { it.copy(look = ItemLook(volume = if (track.muted) 0f else it.look.volume)) },
         cleanUp = clip.cleanUp,
+        keptSound = clip.keptSound,
     )
-    val detached = replaceTrack(track.copy(items = track.items.map { if (it.id == itemId) clip.copy(audioDetached = true, cleanUp = null) else it }))
+    val detached = replaceTrack(track.copy(items = track.items.map { if (it.id == itemId) clip.copy(audioDetached = true, cleanUp = null, keptSound = null) else it }))
     return detached.withItemOnFreeLane(audio, TrackKind.AUDIO, detached.tracks().filter { it.kind == TrackKind.AUDIO }, newTrackId)
 }
 

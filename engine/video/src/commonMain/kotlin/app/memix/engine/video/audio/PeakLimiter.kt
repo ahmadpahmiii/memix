@@ -68,8 +68,7 @@ internal class PeakLimiter(sampleRate: Int, private val channelCount: Int, priva
         return written
     }
 
-    /** Forgets the sound held (a seek). */
-    override fun reset() {
+    override fun reset(atFrame: Long) {
         waiting.fill(0f)
         recentGains.fill(1f)
         recentGainSum = delayFrames.toDouble()

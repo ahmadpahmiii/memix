@@ -6,6 +6,7 @@ import android.media.MediaFormat
 import android.net.Uri
 import app.memix.core.domain.Logger
 import app.memix.core.model.project.MediaRef
+import app.memix.engine.video.voice.VoiceMaker
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
@@ -25,7 +26,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Where one prepared copy stands (P4-10, L-59). */
+/** Where one prepared copy stands (P4-10, L-59, L-61). */
 internal sealed interface CopyState {
     /** The copy is on disk: [file] is what [range] asks for, the part it holds included. */
     data class Ready(val file: File, val range: CopyKey) : CopyState
@@ -36,12 +37,12 @@ internal sealed interface CopyState {
     /** The file has pictures enough for the slow clip as it is, so no copy is made (L-59). */
     data object NotNeeded : CopyState
 
-    /** Making it failed; the clip plays without it until the user turns Reverse or Smooth off ([noSpace]: the phone is full). */
+    /** Making it failed; the clip plays without it until the editor switches what it was for off ([noSpace]: the phone is full). */
     data class Failed(val noSpace: Boolean, val tooLong: Boolean = false) : CopyState
 }
 
 /**
- * The prepared copies of the app (reversed P4-10, smooth L-59): a cache folder of finished copies with stable names, and the one background worker that makes the missing ones.
+ * The prepared copies of the app (reversed P4-10, smooth L-59) and the files that say where the voice is in a sound (L-61): a cache folder of finished copies with stable names, and the one background worker that makes the missing ones.
  * The preview and the export both ask through [request]; a copy no one asks for any more is cancelled at once (switching it off, Undo, closing the editor), a
  * finished one is kept for a week or until the folder passes [CACHE_LIMIT_BYTES]. Copies are made one at a time: each holds a decoder, an encoder and GL.
  */
@@ -50,6 +51,7 @@ internal class PreparedCopies(
     private val folder: File,
     ioDispatcher: CoroutineDispatcher,
     private val maker: CopyMaker,
+    private val voiceMaker: VoiceMaker,
     private val logger: Logger,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
@@ -123,7 +125,7 @@ internal class PreparedCopies(
     // A finished copy of the same source and kind whose range holds [key]'s: trimming a reversed clip down reuses its copy.
     private fun readyFor(key: CopyKey): CopyState.Ready? {
         val prefix = sourcePrefix(key.source)
-        val files = folder.listFiles { file -> file.name.startsWith(prefix) && file.name.endsWith(COPY_SUFFIX) }.orEmpty()
+        val files = folder.listFiles { file -> file.name.startsWith(prefix) }.orEmpty()
         for (file in files) {
             val held = keyOf(file.name, key) ?: continue
             if (held.serves(key)) {
@@ -152,7 +154,7 @@ internal class PreparedCopies(
                 logger.error(TAG, "A copy failed: ${e.message}", e)
                 failures[key] = CopyState.Failed(e.noSpace, e.tooLong)
             } catch (e: Exception) {
-                // A codec or file error of any kind: the clip plays without its copy and the editor turns Reverse or Smooth off.
+                // A codec or file error of any kind: the clip plays without its copy and the editor switches what it was for off.
                 logger.error(TAG, "A copy failed", e)
                 failures[key] = CopyState.Failed(noSpace = false)
             } finally {
@@ -171,7 +173,7 @@ internal class PreparedCopies(
     private suspend fun make(key: CopyKey, uri: Uri) {
         val target = File(folder, copyName(key))
         var lastPercent = 0
-        maker.make(key, uri, target) { fraction ->
+        val onProgress = { fraction: Float ->
             val percent = (fraction * FULL_PERCENT).toInt().coerceIn(0, FULL_PERCENT)
             if (percent != lastPercent) {
                 lastPercent = percent
@@ -179,6 +181,7 @@ internal class PreparedCopies(
                 mutableChanges.tryEmit(Unit)
             }
         }
+        if (key.sound != null) voiceMaker.make(key, uri, target, onProgress) else maker.make(key, uri, target, onProgress)
         logger.debug(TAG, "Prepared ${key.spanUs / MICROS_PER_MS} ms into ${target.name} (${target.length() / BYTES_PER_KB} KB)")
         trimCache()
     }
@@ -201,7 +204,7 @@ internal class PreparedCopies(
         val files = folder.listFiles().orEmpty()
         files.filter { it.name.endsWith(TEMP_SUFFIX) }.forEach { it.delete() }
         val now = System.currentTimeMillis()
-        val copies = files.filter { it.name.endsWith(COPY_SUFFIX) }
+        val copies = files.filter(::isCopy)
         copies.filter { now - it.lastModified() > MAX_AGE_MS }.forEach { it.delete() }
         trimCache()
     }
@@ -209,7 +212,7 @@ internal class PreparedCopies(
     // Oldest copies go until the folder fits; a copy a currently requested range reads from never does.
     private fun trimCache() {
         val inUse = synchronized(lock) { wanted.values.flatMap { it.keys } }
-        val copies = folder.listFiles { file -> file.name.endsWith(COPY_SUFFIX) }.orEmpty()
+        val copies = folder.listFiles(::isCopy).orEmpty()
         var total = copies.sumOf { it.length() }
         for (file in copies.sortedBy { it.lastModified() }) {
             if (total <= CACHE_LIMIT_BYTES) break
@@ -220,10 +223,15 @@ internal class PreparedCopies(
         }
     }
 
+    private fun isCopy(file: File) = file.name.endsWith(COPY_SUFFIX) || file.name.endsWith(VOICE_SUFFIX)
+
+    // One file says where the voice is, for only the voice and for only the rest, forward and backward.
+    private fun suffixOf(key: CopyKey) = if (key.sound != null) VOICE_SUFFIX else COPY_SUFFIX
+
     private fun servedBy(file: File, key: CopyKey): Boolean = file.name.startsWith(sourcePrefix(key.source)) && keyOf(file.name, key)?.serves(key) == true
 
     // A name that is the same on every launch: a hash of the source file, then the range it holds and what else it is.
-    private fun copyName(key: CopyKey): String = "${sourcePrefix(key.source)}${key.startUs}_${key.endUs}${if (key.tag.isEmpty()) "" else "_${key.tag}"}$COPY_SUFFIX"
+    private fun copyName(key: CopyKey): String = "${sourcePrefix(key.source)}${key.startUs}_${key.endUs}${if (key.tag.isEmpty()) "" else "_${key.tag}"}${suffixOf(key)}"
 
     private fun sourcePrefix(source: MediaRef): String {
         val digest = MessageDigest.getInstance("SHA-1").digest("${source.cachedCopyPath ?: source.origin}".toByteArray())
@@ -232,7 +240,8 @@ internal class PreparedCopies(
 
     // What the copy called [name] is, given that it is of [wanted]'s source; null when it is of another kind or no copy at all.
     private fun keyOf(name: String, wanted: CopyKey): CopyKey? {
-        val parts = name.removeSuffix(COPY_SUFFIX).split('_')
+        if (!name.endsWith(suffixOf(wanted))) return null
+        val parts = name.removeSuffix(suffixOf(wanted)).split('_')
         if (parts.size < 3 || parts.getOrElse(3) { "" } != wanted.tag) return null
         return wanted.copy(startUs = parts[1].toLongOrNull() ?: return null, endUs = parts[2].toLongOrNull() ?: return null)
     }
@@ -263,6 +272,7 @@ internal class PreparedCopies(
         const val PICTURES_LOOKED_AT = 60
         const val NEARLY_ENOUGH = 1.05
         const val COPY_SUFFIX = ".mp4"
+        const val VOICE_SUFFIX = ".voice"
         const val TEMP_SUFFIX = ".tmp"
         const val HASH_BYTES = 10
         const val FULL_PERCENT = 100

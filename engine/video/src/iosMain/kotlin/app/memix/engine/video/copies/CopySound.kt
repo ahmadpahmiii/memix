@@ -8,6 +8,7 @@ import app.memix.engine.video.problemOf
 import kotlin.coroutines.coroutineContext
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.ObjCObjectVar
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.autoreleasepool
 import kotlinx.cinterop.alloc
@@ -24,6 +25,7 @@ import platform.AVFAudio.AVLinearPCMIsFloatKey
 import platform.AVFAudio.AVLinearPCMIsNonInterleavedKey
 import platform.AVFAudio.AVNumberOfChannelsKey
 import platform.AVFAudio.AVSampleRateKey
+import platform.AVFoundation.AVAssetReader
 import platform.AVFoundation.AVAssetReaderTrackOutput
 import platform.AVFoundation.AVAssetTrack
 import platform.AVFoundation.AVAssetWriter
@@ -46,11 +48,13 @@ import platform.CoreMedia.CMSampleBufferCreate
 import platform.CoreMedia.CMSampleBufferGetDataBuffer
 import platform.CoreMedia.CMSampleBufferGetFormatDescription
 import platform.CoreMedia.CMSampleBufferGetNumSamples
+import platform.CoreMedia.CMSampleBufferRef
 import platform.CoreMedia.CMSampleBufferRefVar
 import platform.CoreMedia.CMSampleTimingInfo
 import platform.CoreMedia.CMTimeRangeMake
 import platform.CoreMedia.kCMBlockBufferAssureMemoryNowFlag
 import platform.CoreMedia.kCMTimeFlags_Valid
+import platform.Foundation.NSError
 import platform.Foundation.NSURL
 import platform.posix.size_tVar
 
@@ -70,7 +74,7 @@ internal class CopySound private constructor(private val chunks: List<Chunk>, va
     /** The sound's chunks as writer samples in order; fed to [input] by [SoundFeed]. */
     internal fun chunkCount(): Int = chunks.size
 
-    internal fun sampleOf(index: Int, startFrame: Long): Pair<platform.CoreMedia.CMSampleBufferRef, Int> {
+    internal fun sampleOf(index: Int, startFrame: Long): Pair<CMSampleBufferRef, Int> {
         val chunk = chunks[index]
         return pcmSample(chunk.bytes, chunk.frames, startFrame, format) to chunk.frames
     }
@@ -80,38 +84,18 @@ internal class CopySound private constructor(private val chunks: List<Chunk>, va
         private const val MICROS_PER_SECOND = 1_000_000L
         const val CHANNELS = 2
         private const val BYTES_PER_SAMPLE = 2
-        private const val BITS_PER_SAMPLE = 16
         private const val BYTES_PER_FRAME = CHANNELS * BYTES_PER_SAMPLE
 
         /** The sound of [key]'s range in [source], or null when the file has none (the copy is then silent, as the original was). */
         suspend fun read(source: NSURL, key: CopyKey, spanUs: Long): CopySound? {
             val asset = AVURLAsset(source, mapOf(AVURLAssetPreferPreciseDurationAndTimingKey to true))
-            val track = asset.tracksWithMediaType(AVMediaTypeAudio).firstOrNull() as? AVAssetTrack ?: return null
-            val reader = memScoped {
-                val error = alloc<kotlinx.cinterop.ObjCObjectVar<platform.Foundation.NSError?>>()
-                platform.AVFoundation.AVAssetReader(asset, error.ptr) ?: throw MediaException(problemOf(error.value, reading = true, leftWhileHolding = false), "No sound reader")
-            }
-            reader.setTimeRange(CMTimeRangeMake(microsToCMTime(key.startUs), microsToCMTime(key.spanUs)))
-            val output = AVAssetReaderTrackOutput(track, pcmSettings())
-            output.setAlwaysCopiesSampleData(false)
-            reader.addOutput(output)
-            if (!reader.startReading()) throw MediaException(problemOf(reader.error, reading = true, leftWhileHolding = false), "The sound couldn't be read: ${reader.error?.code}")
             val chunks = ArrayList<Chunk>()
             var format: CMFormatDescriptionRef? = null
             try {
-                while (true) {
-                    coroutineContext.ensureActive()
-                    val more = autoreleasepool {
-                        val sample = output.copyNextSampleBuffer() ?: return@autoreleasepool false
-                        try {
-                            if (format == null) format = CMSampleBufferGetFormatDescription(sample)?.also { CFRetain(it) }
-                            chunkOf(sample, backward = key.reversed)?.let { chunks += it }
-                        } finally {
-                            CFRelease(sample)
-                        }
-                        true
-                    }
-                    if (!more) break
+                readPcm(asset, key.startUs, key.spanUs) { sample ->
+                    if (format == null) format = CMSampleBufferGetFormatDescription(sample)?.also { CFRetain(it) }
+                    chunkOf(sample, backward = key.reversed)?.let { chunks += it }
+                    true
                 }
             } catch (e: Exception) {
                 format?.let { CFRelease(it) }
@@ -129,18 +113,8 @@ internal class CopySound private constructor(private val chunks: List<Chunk>, va
             return CopySound(chunks, shared, startFrame = maxOf(0L, spanFrames - totalFrames))
         }
 
-        private fun pcmSettings(): Map<Any?, Any?> = mapOf(
-            AVFormatIDKey to kAudioFormatLinearPCM,
-            AVLinearPCMBitDepthKey to BITS_PER_SAMPLE,
-            AVLinearPCMIsFloatKey to false,
-            AVLinearPCMIsBigEndianKey to false,
-            AVLinearPCMIsNonInterleavedKey to false,
-            AVSampleRateKey to SAMPLE_RATE,
-            AVNumberOfChannelsKey to CHANNELS,
-        )
-
         // The chunk's bytes, copied out of the reader's buffer and, for a reversed copy, turned around frame by frame.
-        private fun chunkOf(sample: platform.CoreMedia.CMSampleBufferRef, backward: Boolean): Chunk? {
+        private fun chunkOf(sample: CMSampleBufferRef, backward: Boolean): Chunk? {
             val frames = CMSampleBufferGetNumSamples(sample).toInt()
             val block = CMSampleBufferGetDataBuffer(sample) ?: return null
             val length = CMBlockBufferGetDataLength(block).toInt()
@@ -167,7 +141,7 @@ internal class CopySound private constructor(private val chunks: List<Chunk>, va
         }
 
         // PCM bytes as a sample buffer the writer's encoder takes: [frames] frames starting [startFrame] frames into the file.
-        private fun pcmSample(bytes: ByteArray, frames: Int, startFrame: Long, format: CMFormatDescriptionRef): platform.CoreMedia.CMSampleBufferRef = memScoped {
+        private fun pcmSample(bytes: ByteArray, frames: Int, startFrame: Long, format: CMFormatDescriptionRef): CMSampleBufferRef = memScoped {
             val block = alloc<CMBlockBufferRefVar>()
             val blockStatus = CMBlockBufferCreateWithMemoryBlock(null, null, bytes.size.toULong(), null, null, 0u, bytes.size.toULong(), kCMBlockBufferAssureMemoryNowFlag, block.ptr)
             val data = block.value
@@ -189,6 +163,46 @@ internal class CopySound private constructor(private val chunks: List<Chunk>, va
         }
     }
 }
+
+/**
+ * Hands [onBuffer] the sound of [asset] from [startUs] on, [spanUs] of it, as 16-bit interleaved PCM at [CopySound.SAMPLE_RATE] in [CopySound.CHANNELS] channels, until it answers false.
+ * Returns false when the file has no sound. A source with more channels is mixed down by the reader.
+ */
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+internal suspend fun readPcm(asset: AVURLAsset, startUs: Long, spanUs: Long, onBuffer: (CMSampleBufferRef) -> Boolean): Boolean {
+    val track = asset.tracksWithMediaType(AVMediaTypeAudio).firstOrNull() as? AVAssetTrack ?: return false
+    val reader = memScoped {
+        val error = alloc<ObjCObjectVar<NSError?>>()
+        AVAssetReader(asset, error.ptr) ?: throw MediaException(problemOf(error.value, reading = true, leftWhileHolding = false), "No sound reader")
+    }
+    reader.setTimeRange(CMTimeRangeMake(microsToCMTime(startUs), microsToCMTime(spanUs)))
+    val output = AVAssetReaderTrackOutput(track, PCM_SETTINGS)
+    output.setAlwaysCopiesSampleData(false)
+    reader.addOutput(output)
+    if (!reader.startReading()) throw MediaException(problemOf(reader.error, reading = true, leftWhileHolding = false), "The sound couldn't be read: ${reader.error?.code}")
+    while (true) {
+        coroutineContext.ensureActive()
+        val more = autoreleasepool {
+            val sample = output.copyNextSampleBuffer() ?: return@autoreleasepool false
+            try {
+                onBuffer(sample)
+            } finally {
+                CFRelease(sample)
+            }
+        }
+        if (!more) return true
+    }
+}
+
+private val PCM_SETTINGS: Map<Any?, Any?> = mapOf(
+    AVFormatIDKey to kAudioFormatLinearPCM,
+    AVLinearPCMBitDepthKey to 16,
+    AVLinearPCMIsFloatKey to false,
+    AVLinearPCMIsBigEndianKey to false,
+    AVLinearPCMIsNonInterleavedKey to false,
+    AVSampleRateKey to CopySound.SAMPLE_RATE,
+    AVNumberOfChannelsKey to CopySound.CHANNELS,
+)
 
 /**
  * Feeds a [CopySound] to its writer input alongside the frames: [feedUpTo] sends the chunks that start before a time, as far as the input takes them

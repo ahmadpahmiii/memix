@@ -97,6 +97,7 @@ import app.memix.core.designsystem.component.Toast
 import app.memix.core.designsystem.component.ToastAction
 import app.memix.core.designsystem.component.coveredByModal
 import app.memix.core.domain.media.ImportMediaUseCase
+import app.memix.core.domain.video.CopyKind
 import app.memix.core.domain.video.PreviewSession
 import app.memix.core.model.catalog.LocalizedText
 import app.memix.core.model.project.CutOutVideoCatalog
@@ -267,6 +268,7 @@ import memix.feature.video_editor.generated.resources.a11y_quick_caption_added
 import memix.feature.video_editor.generated.resources.a11y_reorder_position
 import memix.feature.video_editor.generated.resources.a11y_reverse_ready
 import memix.feature.video_editor.generated.resources.a11y_smooth_ready
+import memix.feature.video_editor.generated.resources.a11y_voice_ready
 import memix.feature.video_editor.generated.resources.a11y_sound_added
 import memix.feature.video_editor.generated.resources.a11y_sound_added_unnamed
 import memix.feature.video_editor.generated.resources.a11y_sound_zoom_added
@@ -389,6 +391,7 @@ import memix.feature.video_editor.generated.resources.explain_steady_failed
 import memix.feature.video_editor.generated.resources.explain_steady_long
 import memix.feature.video_editor.generated.resources.explain_steady_part
 import memix.feature.video_editor.generated.resources.explain_clean_up_unheard
+import memix.feature.video_editor.generated.resources.explain_voice_space
 import memix.feature.video_editor.generated.resources.explain_clip_edge
 import memix.feature.video_editor.generated.resources.explain_clip_fit_same
 import memix.feature.video_editor.generated.resources.explain_crop_frame_failed
@@ -494,6 +497,8 @@ import memix.feature.video_editor.generated.resources.reverse_failed
 import memix.feature.video_editor.generated.resources.reverse_preparing
 import memix.feature.video_editor.generated.resources.smooth_failed
 import memix.feature.video_editor.generated.resources.smooth_preparing
+import memix.feature.video_editor.generated.resources.voice_failed
+import memix.feature.video_editor.generated.resources.voice_preparing
 import memix.feature.video_editor.generated.resources.speed_slow
 import memix.feature.video_editor.generated.resources.speed_moved_lane_toast
 import memix.feature.video_editor.generated.resources.speed_nothing_to_reset
@@ -1387,22 +1392,17 @@ private fun StageMessages(
             // The Green screen panel's own line (spec P4-04 → States): how to pick, a miss, or "nothing to remove"; the one stage slot, under any toast.
             FadingToast(state.greenScreen?.hint?.takeIf { banner == null && shownToast == null }) { hint -> Toast(greenScreenHintText(hint)) }
             FadingToast(if (updatingShown) PreviewUpdating else null) { Toast(stringResource(Res.string.editor_preview_updating), announce = false) }
-            // "Reversing 40%" (spec P4-10 → Preparing the reversed picture): after a second, in the same one slot, under every other message; its percent is announced by the
-            // spoken-only toasts every 25%, so the line itself is silent.
-            val reversing = state.reversePercent
+            // "Reversing 40%" (spec P4-10 → Preparing the reversed picture), "Smoothing 40%" (L-59) or "Finding the voice 40%" (L-61): after a second, in the same one slot, under every other
+            // message; its percent is announced by the spoken-only toasts every 25%, so the line itself is silent.
+            val preparing = CopyKind.entries.firstOrNull { it in state.copyPercents }
             var lastPercent by remember { mutableIntStateOf(0) }
-            if (reversing != null) lastPercent = reversing
-            FadingToast(if (reversing != null && banner == null && shownToast == null && !updatingShown) ReversingStatus else null) { Toast(stringResource(Res.string.reverse_preparing, lastPercent), announce = false) }
-            // "Smoothing 40%" (L-59), the same way, after Reverse.
-            val smoothing = state.smoothPercent
-            var lastSmoothPercent by remember { mutableIntStateOf(0) }
-            if (smoothing != null) lastSmoothPercent = smoothing
-            FadingToast(if (smoothing != null && banner == null && shownToast == null && !updatingShown && reversing == null) SmoothingStatus else null) { Toast(stringResource(Res.string.smooth_preparing, lastSmoothPercent), announce = false) }
+            if (preparing != null) lastPercent = state.copyPercents.getValue(preparing)
+            FadingToast(preparing?.takeIf { banner == null && shownToast == null && !updatingShown }) { kind -> Toast(stringResource(preparingText(kind), lastPercent), announce = false) }
             // "Removing background 40%" (spec P4-13 → Status in the stage's one slot): after a second of work, only while the panel is closed, under the Reverse line; spoken every quarter by the editor.
             val removing = state.cutOutPercent
             var lastRemovedPercent by remember { mutableIntStateOf(0) }
             if (removing != null) lastRemovedPercent = removing
-            val slotFree = banner == null && shownToast == null && !updatingShown && reversing == null && smoothing == null
+            val slotFree = banner == null && shownToast == null && !updatingShown && preparing == null
             FadingToast(if (removing != null && state.cutOutPanel == null && slotFree) CutOutStatus else null) { Toast(stringResource(Res.string.cutout_video_working, lastRemovedPercent), announce = false) }
         }
         // A new node per toast, so the same text twice ("Undo: Trim") is announced twice.
@@ -1492,15 +1492,27 @@ private fun soundZoomAddedText(title: LocalizedText?, atUs: Long): String {
 
 private fun Modifier.spokenAs(text: String?): Modifier = if (text == null) this else semantics { contentDescription = text }
 
+private fun preparingText(kind: CopyKind): StringResource = when (kind) {
+    CopyKind.REVERSE -> Res.string.reverse_preparing
+    CopyKind.SMOOTH -> Res.string.smooth_preparing
+    CopyKind.VOICE -> Res.string.voice_preparing
+}
+
 @Composable
 private fun toastText(message: ToastMessage): String = when (message) {
     ToastMessage.FreezeAdded -> stringResource(Res.string.a11y_freeze_added)
-    is ToastMessage.CopyReady -> stringResource(if (message.kind == CopyKind.REVERSE) Res.string.a11y_reverse_ready else Res.string.a11y_smooth_ready)
+    is ToastMessage.CopyReady -> stringResource(
+        when (message.kind) {
+            CopyKind.REVERSE -> Res.string.a11y_reverse_ready
+            CopyKind.SMOOTH -> Res.string.a11y_smooth_ready
+            CopyKind.VOICE -> Res.string.a11y_voice_ready
+        },
+    )
     ToastMessage.CutOutReady -> stringResource(Res.string.a11y_cutout_video_ready)
     is ToastMessage.CutOutProgress -> stringResource(Res.string.cutout_video_working, message.percent)
     ToastMessage.CutOutMainHint -> stringResource(Res.string.cutout_video_main_hint)
     ToastMessage.CutOutRedo -> stringResource(Res.string.cutout_video_redo)
-    is ToastMessage.CopyProgress -> stringResource(if (message.kind == CopyKind.REVERSE) Res.string.reverse_preparing else Res.string.smooth_preparing, message.percent)
+    is ToastMessage.CopyProgress -> stringResource(preparingText(message.kind), message.percent)
     is ToastMessage.Undone -> stringResource(UiRes.string.editor_undo_toast, editName(message.edit))
     is ToastMessage.Redone -> stringResource(UiRes.string.editor_redo_toast, editName(message.edit))
     ToastMessage.MissingMedia -> stringResource(Res.string.editor_missing_media)
@@ -1780,6 +1792,8 @@ private fun explanationResource(explanation: Explanation): StringResource =
         Explanation.STEADY_PART -> Res.string.explain_steady_part
         Explanation.CLEAN_UP_UNHEARD -> Res.string.explain_clean_up_unheard
         Explanation.CLEAN_UP_EVERY -> Res.string.explain_clean_up_every
+        Explanation.VOICE_NO_SPACE -> Res.string.explain_voice_space
+        Explanation.VOICE_FAILED -> Res.string.voice_failed
         Explanation.BEAT_NONE_PREVIOUS -> Res.string.explain_beat_none_prev
         Explanation.BEAT_NONE_NEXT -> Res.string.explain_beat_none_next
         Explanation.BEAT_REMOVE_NONE -> Res.string.explain_beat_remove_none
@@ -1940,11 +1954,6 @@ private object PreviewUpdating
 private object CutOutStatus
 
 private object CutOutViewNote
-
-private object ReversingStatus
-
-/** The same for "Smoothing 40%" (L-59). */
-private object SmoothingStatus
 
 /** The timeline's share of the space it splits with the stage (spec P1-04 → Layout). */
 private const val TIMELINE_SHARE = 0.4f

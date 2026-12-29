@@ -811,8 +811,19 @@
 
     <!-- Clean up sound (L-53) -->
     <string name="tool_clean_up">Jernihkan</string>
-    <string name="tool_clean_up_click">kurangi bising dan ratakan volumenya</string>
+    <string name="tool_clean_up_click">sisakan vokal atau musiknya saja, kurangi bising, dan ratakan volumenya</string>
     <string name="clean_up_title">Jernihkan suara</string>
+    <string name="clean_up_keep">Yang diputar</string>
+    <string name="clean_up_keep_all">Semua</string>
+    <string name="clean_up_keep_all_hint">Seluruh suara diputar.</string>
+    <string name="clean_up_keep_voice">Vokal saja</string>
+    <string name="clean_up_keep_voice_hint">Musik di belakang vokal hilang. Paling bagus kalau hanya satu orang yang bicara atau bernyanyi.</string>
+    <string name="clean_up_keep_music">Musik saja</string>
+    <string name="clean_up_keep_music_hint">Suara orang bicara dan bernyanyi hilang. Vokal yang keras bisa tersisa sedikit.</string>
+    <string name="voice_preparing">Mencari vokal %1$d%</string>
+    <string name="a11y_voice_ready">Vokal ditemukan</string>
+    <string name="voice_failed">Tidak bisa menemukan vokal di suara ini. Semuanya diputar lagi.</string>
+    <string name="explain_voice_space">Ruang tidak cukup untuk memisahkan vokal. Kosongkan ruang lalu coba lagi.</string>
     <string name="clean_up_noise">Kurangi bising</string>
     <string name="clean_up_noise_hint">Untuk bunyi yang terus ada di belakang suara, seperti kipas. Musik dan bunyi mendadak tetap ada.</string>
     <string name="clean_up_even">Ratakan volume</string>

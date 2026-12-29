@@ -2,6 +2,7 @@ package app.memix.engine.video
 
 import app.memix.core.domain.Logger
 import app.memix.core.domain.video.CopyFailure
+import app.memix.core.domain.video.CopyKind
 import app.memix.core.domain.video.PreviewPlayback
 import app.memix.core.domain.video.PreviewSession
 import app.memix.core.domain.project.videoLengthUs
@@ -470,7 +471,8 @@ internal class IosPreviewSession(
         }
     }
 
-    // A reversed clip plays black and silent until its copy is made (spec P4-10 shows its first frame on Android; photos and stills are drawn by P7-04a1 here), a smooth one plays the file (L-59),
+    // A reversed clip plays black and silent until its copy is made (spec P4-10 shows its first frame on Android; photos and stills are drawn by P7-04a1 here), a smooth one plays the file (L-59), one that keeps only its voice or only the rest
+    // plays all of its sound (L-61),
     // and the preview is rebuilt when the copies are ready. Copies are made one at a time, off the main thread; the ones already being made keep going
     // through an edit that doesn't change which ranges are needed.
     private fun makeMissingCopies(missing: Set<CopyKey>, items: List<Pair<String, CopyKey>>) {
@@ -488,7 +490,7 @@ internal class IosPreviewSession(
         copyJob = scope.launch {
             val keys = wanted.toList()
             for ((index, key) in keys.withIndex()) {
-                val outcome = preparedCopies.make(key) { fraction -> publishPercent(((index + fraction) / keys.size * PERCENT).toInt(), smooth = key.smooth != null) }
+                val outcome = preparedCopies.make(key) { fraction -> publishPercent(((index + fraction) / keys.size * PERCENT).toInt(), key.kind) }
                 if (outcome !is CopyOutcome.Ready) settledWithoutCopy[key] = outcome
             }
             copyingKeys = emptySet()
@@ -499,11 +501,11 @@ internal class IosPreviewSession(
     }
 
     private fun publishCopiesSettled(items: List<Pair<String, CopyKey>>) {
-        val failures = items.mapNotNull { (itemId, key) -> (settledWithoutCopy[key] as? CopyOutcome.Failed)?.let { CopyFailure(itemId, key.smooth != null, it.noSpace, it.tooLong) } }
-        publish { it.copy(reversePercent = null, smoothPercent = null, copyFailures = failures) }
+        val failures = items.mapNotNull { (itemId, key) -> (settledWithoutCopy[key] as? CopyOutcome.Failed)?.let { CopyFailure(itemId, key.kind, it.noSpace, it.tooLong) } }
+        publish { it.copy(copyPercents = emptyMap(), copyFailures = failures) }
     }
 
-    private fun publishPercent(percent: Int, smooth: Boolean) = publish { it.copy(reversePercent = percent.takeUnless { smooth }, smoothPercent = percent.takeIf { smooth }) }
+    private fun publishPercent(percent: Int, kind: CopyKind) = publish { it.copy(copyPercents = mapOf(kind to percent)) }
 
     // Runs on a background thread: reads the media files.
     private suspend fun prepare(project: Project, previousPlan: CompositionPlan?, onlyClipId: String?): Prepared = try {

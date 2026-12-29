@@ -187,13 +187,6 @@ internal class CopyMaker(private val context: Context, private val transformerEx
         }
     }
 
-    private fun isLowOnSpace(file: File): Boolean =
-        try {
-            StatFs((file.parentFile ?: file).path).availableBytes < LOW_SPACE_BYTES
-        } catch (e: IllegalArgumentException) {
-            false
-        }
-
     // One walk over the file without reading any picture data: every frame's start and size, and the check that every one is a key frame.
     private suspend fun scan(extractor: MediaExtractor): Scan {
         val starts = ArrayList<Long>()
@@ -282,6 +275,14 @@ internal class CopyMaker(private val context: Context, private val transformerEx
 
         // Media3 leaves out a frame that comes a µs before its step (`shouldDropFrameToMaintainTargetFrameRate`), and an MP4's own clock is 11 µs coarse.
         private const val NUDGE_US = 15L
+
+        /** Whether the phone has no room left where [file] is. */
+        fun isLowOnSpace(file: File): Boolean =
+            try {
+                StatFs((file.parentFile ?: file).path).availableBytes < LOW_SPACE_BYTES
+            } catch (e: IllegalArgumentException) {
+                false
+            }
         private const val LOWER_BITRATE_BPS = 15_000_000
         private const val SHORT_INTERVAL_SECONDS = 1f / FRAME_RATE
         private const val BITS_PER_BYTE = 8

@@ -37,17 +37,18 @@ internal abstract class EndOfStreamProcessor : BaseAudioProcessor() {
 
     final override fun isEnded(): Boolean = super.isEnded() && !finalOutput.hasRemaining()
 
-    protected abstract fun clearState()
+    /** Forgets the sound so far; the next frame is number [positionFrames] of the item. */
+    protected abstract fun clearState(positionFrames: Long)
 
     final override fun onReset() {
         finalOutput = AudioProcessor.EMPTY_BUFFER
         finalBuilt = false
-        clearState()
+        clearState(0)
     }
 
     final override fun onFlush(streamMetadata: StreamMetadata) {
         finalOutput = AudioProcessor.EMPTY_BUFFER
         finalBuilt = false
-        clearState()
+        clearState(streamMetadata.positionOffsetUs * inputAudioFormat.sampleRate / 1_000_000)
     }
 }

@@ -46,6 +46,10 @@ Clean up sound on a made-up recording: `P3-09b-audio-effects/source-voice.wav` t
 | `recorded.wav` | -38.7 | -25.9 | -34.6 | -8.5 |
 | `less-noise.wav` (100%) | -59.1 | -26.2 | -37.4 | -9.1 |
 | `even-loudness.wav` (100%) | -30.0 | -18.9 | -19.2 | -1.0 |
+
+## L-61-voice-or-music
+
+`P3-09b-audio-effects/source-voice.wav` three times over a small tune made for this, both equally loud. Made on a desktop by the app's `VoiceFinder` and `VoiceFilter`: `everything.wav`, `only-voice.wav`, `only-music.wav`; `spectrum.png` shows them side by side. The voice comes out 14 dB cleaner; between the words the tune goes from -22 to -53 dB. Compare a phone's export with these by ear.
 | `both.wav` (70% each) | -49.0 | -21.3 | -26.7 | -1.3 |
 
 ## L-54-body-effects

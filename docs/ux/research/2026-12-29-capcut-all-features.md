@@ -88,7 +88,7 @@ So three of CapCut's eight most used tools are missing, and two are thin.
 | Voice filters ([page](https://www.capcut.com/tools/voice-filters)) | Partly: five voices | Yes | S | 1 |
 | Auto beats: marks on the beat ([guide](https://www.capcut.com/resource/music-editor-app)) | **Missing**; marks by hand only | Yes, our own code | M | 1 |
 | Reduce noise, even loudness | **Missing** | Yes: [RNNoise](https://klibs.io/project/Enaium/rnnoise-kmp) or our own; license to check | M | 2 |
-| Keep only the voice, or only the music ? | **Missing** | Yes, but a big download | L | 3 |
+| Keep only the voice, or only the music ? | **Built** (L-61), 7 MB more to download with the app | Yes | L | 3 |
 | Music library | Partly: meme sounds only | Needs licensed music (owner) | M | Leave out for now |
 
 ### Photos

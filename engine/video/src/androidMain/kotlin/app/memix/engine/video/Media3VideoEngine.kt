@@ -30,6 +30,7 @@ import app.memix.engine.video.copies.CopyMaker
 import app.memix.engine.video.copies.CopyException
 import app.memix.engine.video.copies.PreparedClips
 import app.memix.engine.video.copies.PreparedCopies
+import app.memix.engine.video.voice.VoiceMaker
 import app.memix.core.domain.cutout.CutOutCacheLayout
 import java.io.File
 import java.io.IOException
@@ -59,7 +60,7 @@ internal class Media3VideoEngine(
     private val heldFrameFiles = HeldFrames(context, context.cacheDir)
     private val sourceResolver = MediaSourceResolver(context.filesDir, heldFrameFiles)
     private val transformerExport = TransformerExport(context)
-    private val preparedClips = PreparedClips(PreparedCopies(context, File(context.cacheDir, "reversed"), ioDispatcher, CopyMaker(context, transformerExport, logger), logger), heldFrameFiles)
+    private val preparedClips = PreparedClips(PreparedCopies(context, File(context.cacheDir, "reversed"), ioDispatcher, CopyMaker(context, transformerExport, logger), VoiceMaker(logger), logger), heldFrameFiles)
     private val peaksReader = AudioPeaksReader(context.filesDir, context.cacheDir, ioDispatcher, logger)
     private val decoderBudget = VideoDecoderBudget(logger)
     private val lutTables = LutTables(files, logger)
@@ -113,7 +114,7 @@ internal class Media3VideoEngine(
         val resolved = withContext(ioDispatcher) { sourceResolver.resolve(plan) }
         // A clip already missing exports black and silent, as the preview plays it (the sheet said so first).
         if (resolved.missingItemIds.isNotEmpty()) logger.debug(TAG, "Exporting ${resolved.missingItemIds.size} missing clip(s) as black")
-        // Reversed and smoothly slowed clips wait for their copies first; the Exporting screen's progress covers that time (P4-10, L-59).
+        // Reversed and smoothly slowed clips, and sounds of which only a part plays, wait for their copies first; the Exporting screen's progress covers that time (P4-10, L-59, L-61).
         var preparedCopies = false
         val prepared = try {
             // Reads the cache folder and the source frames: off the main thread.

@@ -12,7 +12,7 @@ Owner, 29 Dec 2026: step 2 of `docs/ux/research/2026-12-29-capcut-all-features.m
 A clip with no sound, or whose sound is on its own track, says so, as Volume does. A clip whose file is missing doesn't have the tool; a sound whose file is missing says so.
 
 ## The panel
-"Listening…" while Memix hears the file once (a sound on the timeline was heard already, so there it is instant). Then two sliders, both at 0% until something is saved:
+Since L-61 the panel starts with Everything, Only voice or Only music (`L-61-only-the-voice.md`). Below it: "Listening…" while Memix hears the file once (a sound on the timeline was heard already, so there it is instant). Then two sliders, both at 0% until something is saved:
 
 | Slider | What it does |
 | --- | --- |
@@ -31,7 +31,7 @@ A file shorter than about half a second, or silent: "This sound is too short or 
 - The timeline's waveform shows the file as recorded.
 
 ## Not in it
-- Barking, a passing motorbike, music behind a voice: those are not there all the time. Keeping only the voice is L-61.
+- Barking, a passing motorbike, music behind a voice: those are not there all the time. For music, use Only voice above the sliders (L-61).
 - Echo of a room and wind on the microphone.
 - A button that sets both sliders at once.
 

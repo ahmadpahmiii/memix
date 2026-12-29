@@ -16,6 +16,7 @@ import app.memix.core.domain.project.MediaPlace
 import app.memix.core.domain.project.TrimEdge
 import app.memix.core.domain.sound.PickedSound
 import app.memix.core.domain.speech.SpokenIn
+import app.memix.core.domain.video.CopyKind
 import app.memix.core.domain.video.ExportChoice
 import app.memix.core.domain.video.ExportEstimate
 import app.memix.core.domain.video.PostingAdvice
@@ -46,6 +47,7 @@ import app.memix.core.model.project.MaskShape
 import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.RatioTerms
 import app.memix.core.model.project.ReactLayout
+import app.memix.core.model.project.KeptSound
 import app.memix.core.model.project.SoundCleanUp
 import app.memix.core.model.project.SteadyLevel
 import app.memix.core.model.project.SpeedPreset
@@ -268,10 +270,8 @@ data class VideoEditorUiState(
      * P1-06 → Preview catching up). Shown only when the save banner and toasts leave the slot free.
      */
     val previewUpdating: Boolean = false,
-    /** How far the reversed copy of a clip is, 0 to 100, once it has taken a second (P4-10: "Reversing 40%"); null when nothing is being prepared or it is still quick. */
-    val reversePercent: Int? = null,
-    /** The same for smooth slow motion (L-59: "Smoothing 40%"). */
-    val smoothPercent: Int? = null,
+    /** How far what the engine prepares for a clip is, 0 to 100, by kind, once it has taken a second ("Reversing 40%"); empty when nothing is being prepared or it is still quick. */
+    val copyPercents: ImmutableMap<CopyKind, Int> = persistentMapOf(),
     /** The Remove background panel of the selected video clip (P4-13); null when closed. */
     val cutOutPanel: CutOutPanelUi? = null,
     /** How far the background removal is, 0 to 100, once it has taken a second and while its panel is closed ("Removing background 40%"); null otherwise. */
@@ -431,11 +431,12 @@ data class VolumePanelUi(
 )
 
 /**
- * The Clean up panel of the sound of [itemId] (L-53): [setting] follows the sliders while they move and is null while the file is being heard. [othersDiffer]: the recording was cut into
+ * The Clean up panel of the sound of [itemId] (L-53): [setting] follows the sliders while they move and is null while the file is being heard. [kept]: the one part that plays (L-61), null
+ * for all of it. [othersDiffer]: the recording was cut into
  * parts and not all of them are cleaned up like this one.
  */
 @Immutable
-data class CleanUpUi(val itemId: String, val setting: SoundCleanUp?, val othersDiffer: Boolean)
+data class CleanUpUi(val itemId: String, val setting: SoundCleanUp?, val kept: KeptSound?, val othersDiffer: Boolean)
 
 /** The Steady panel of the video clip [itemId] (L-58): [level] is null for Off; [progress], 0 to 1, while the shake is being measured. */
 @Immutable
@@ -935,6 +936,8 @@ enum class Explanation {
     /** Clean up sound (L-53): the file is too short or too silent to tell its noise; every part of the recording has the setting now. */
     CLEAN_UP_UNHEARD,
     CLEAN_UP_EVERY,
+    VOICE_NO_SPACE,
+    VOICE_FAILED,
 
     /** What a censor hid (L-46) couldn't be followed any further than the playhead, which moved there. */
     CENSOR_LOST,
@@ -1396,6 +1399,9 @@ sealed interface VideoEditorIntent {
 
     /** The slider of [part] was let go (or stepped): one step, none if it's where it began. */
     data class CleanUpReleased(val part: CleanUpPart) : VideoEditorIntent
+
+    /** Clean up → Everything (null), Only voice or Only music (L-61). */
+    data class KeepSound(val kept: KeptSound?) : VideoEditorIntent
 
     /** The setting goes to every part this recording was cut into: one step. */
     data object CleanUpEveryPart : VideoEditorIntent

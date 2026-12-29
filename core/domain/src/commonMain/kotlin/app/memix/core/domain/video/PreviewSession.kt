@@ -216,13 +216,11 @@ data class PreviewPlayback(
      */
     val shownCanvasSize: PixelSize? = null,
     /**
-     * How far the slowest reversed copy is, 0 to 100 (P4-10), while the preview prepares reversed clips; null when none is being made. Until a copy is ready its
-     * clip holds its first frame, silent, so the editor says "Reversing 40%" once it has taken a second ([FreezeReverseCatalog.STATUS_AFTER_MS]).
+     * How far the slowest prepared copy of each kind is, 0 to 100; a kind of which none is being made isn't in it. The editor says so ("Reversing 40%") once it has taken a second
+     * ([FreezeReverseCatalog.STATUS_AFTER_MS]).
      */
-    val reversePercent: Int? = null,
-    /** The same for the copies with pictures drawn in between (L-59: "Smoothing 40%"); meanwhile their clips play as filmed. */
-    val smoothPercent: Int? = null,
-    /** The clips whose copy could not be made; the editor switches Reverse or Smooth off for each and says so once. Empty when none failed. */
+    val copyPercents: Map<CopyKind, Int> = emptyMap(),
+    /** The clips whose copy could not be made; the editor switches what it was for off for each and says so once. Empty when none failed. */
     val copyFailures: List<CopyFailure> = emptyList(),
 ) {
     companion object {
@@ -230,8 +228,20 @@ data class PreviewPlayback(
     }
 }
 
-/** A clip the engine could not prepare a copy of: [smooth] when it was for smooth slow motion (L-59), else for Reverse (P4-10); [noSpace] when the phone is full, [tooLong] when it is over the limit. */
-data class CopyFailure(val itemId: String, val smooth: Boolean, val noSpace: Boolean, val tooLong: Boolean = false)
+/** What the engine prepares for a clip before it can play as asked. */
+enum class CopyKind {
+    /** The clip backward (P4-10); until it is ready the clip holds its first frame, silent. */
+    REVERSE,
+
+    /** Pictures drawn between the file's own for smooth slow motion (L-59); meanwhile the clip plays as filmed. */
+    SMOOTH,
+
+    /** Where the voice is in the clip's sound (L-61); meanwhile all of its sound plays. */
+    VOICE,
+}
+
+/** A clip the engine could not prepare something for; [noSpace] when the phone is full, [tooLong] when it is over the limit. */
+data class CopyFailure(val itemId: String, val kind: CopyKind, val noSpace: Boolean, val tooLong: Boolean = false)
 
 enum class PreviewStatus {
     /** Reading the media files and building the composition; the first frame isn't ready yet. */

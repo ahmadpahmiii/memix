@@ -815,8 +815,19 @@
 
     <!-- Clean up sound (L-53) -->
     <string name="tool_clean_up">Clean up</string>
-    <string name="tool_clean_up_click">take away noise and even out the loudness</string>
+    <string name="tool_clean_up_click">keep only the voice or the music, take away noise and even out the loudness</string>
     <string name="clean_up_title">Clean up sound</string>
+    <string name="clean_up_keep">What plays</string>
+    <string name="clean_up_keep_all">Everything</string>
+    <string name="clean_up_keep_all_hint">The whole sound plays.</string>
+    <string name="clean_up_keep_voice">Only voice</string>
+    <string name="clean_up_keep_voice_hint">The music behind the voice goes. Works best when one person speaks or sings.</string>
+    <string name="clean_up_keep_music">Only music</string>
+    <string name="clean_up_keep_music_hint">Speaking and singing go. A trace of a loud voice can stay.</string>
+    <string name="voice_preparing">Finding the voice %1$d%</string>
+    <string name="a11y_voice_ready">Voice found</string>
+    <string name="voice_failed">Couldn't find the voice in this sound. All of it plays again.</string>
+    <string name="explain_voice_space">Not enough space to pick out the voice. Free up space and try again.</string>
     <string name="clean_up_noise">Less noise</string>
     <string name="clean_up_noise_hint">For a steady sound behind a voice, like a fan. Music and sudden noises stay.</string>
     <string name="clean_up_even">Even loudness</string>

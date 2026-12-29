@@ -223,7 +223,7 @@ internal class IosExporter(
 
     private class PreparedPlan(val plan: CompositionPlan, val progressShare: Float)
 
-    // Reversed and smoothly slowed clips wait for their copies first; the Exporting screen's progress covers that time (P4-10, L-59).
+    // Reversed and smoothly slowed clips and sounds that keep only their voice or only the rest wait for their copies first; the Exporting screen's progress covers that time (P4-10, L-59, L-61).
     private suspend fun prepareCopies(plan: CompositionPlan, onProgress: (Float) -> Unit): PreparedPlan {
         val keys = plan.copyKeys().toList()
         if (keys.isEmpty()) return PreparedPlan(plan, progressShare = 0f)

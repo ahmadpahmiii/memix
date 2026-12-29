@@ -811,8 +811,19 @@
 
     <!-- Clean up sound (L-53) -->
     <string name="tool_clean_up">साफ़ करें</string>
-    <string name="tool_clean_up_click">शोर कम करें और आवाज़ एक जैसी करें</string>
+    <string name="tool_clean_up_click">सिर्फ़ आवाज़ या संगीत रखें, शोर कम करें और आवाज़ एक जैसी करें</string>
     <string name="clean_up_title">साउंड साफ़ करें</string>
+    <string name="clean_up_keep">क्या चले</string>
+    <string name="clean_up_keep_all">सब कुछ</string>
+    <string name="clean_up_keep_all_hint">पूरा साउंड चलता है।</string>
+    <string name="clean_up_keep_voice">सिर्फ़ आवाज़</string>
+    <string name="clean_up_keep_voice_hint">आवाज़ के पीछे का संगीत हट जाता है। एक ही व्यक्ति बोले या गाए तो सबसे अच्छा चलता है।</string>
+    <string name="clean_up_keep_music">सिर्फ़ संगीत</string>
+    <string name="clean_up_keep_music_hint">बोलना और गाना हट जाता है। तेज़ आवाज़ की हल्की झलक रह सकती है।</string>
+    <string name="voice_preparing">आवाज़ ढूँढ रहे हैं %1$d%</string>
+    <string name="a11y_voice_ready">आवाज़ मिल गई</string>
+    <string name="voice_failed">इस साउंड में आवाज़ नहीं मिली। अब फिर पूरा साउंड चलता है।</string>
+    <string name="explain_voice_space">आवाज़ अलग करने की जगह नहीं है। जगह खाली करके फिर कोशिश करें।</string>
     <string name="clean_up_noise">कम शोर</string>
     <string name="clean_up_noise_hint">आवाज़ के पीछे लगातार चलने वाले शोर के लिए, जैसे पंखा। संगीत और अचानक आई आवाज़ें रहती हैं।</string>
     <string name="clean_up_even">एक जैसी आवाज़</string>

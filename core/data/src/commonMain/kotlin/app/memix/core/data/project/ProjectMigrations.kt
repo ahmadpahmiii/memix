@@ -145,4 +145,7 @@ internal val projectMigrations: List<ProjectMigration> = listOf(
 
     // 39 → 40 (L-17, L-60): ImageEdit gained "faces" (the changed faces of a photo, with their lines). Version-39 JSON has none and reads as it is.
     ProjectMigration(fromVersion = 39) { json -> json },
+
+    // 40 → 41 (L-61): MediaClip and AudioClip gained the nullable "keptSound" (only the voice or only the rest plays). Version-40 JSON has none and reads as it is.
+    ProjectMigration(fromVersion = 40) { json -> json },
 )

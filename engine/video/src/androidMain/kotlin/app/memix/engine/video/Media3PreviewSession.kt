@@ -28,7 +28,7 @@ import app.memix.engine.video.copies.CopyState
 import app.memix.engine.video.copies.CopyKey
 import app.memix.engine.video.copies.PreparedClips
 import app.memix.engine.video.copies.PreparedPlan
-import app.memix.engine.video.copies.percentOf
+import app.memix.engine.video.copies.percents
 import app.memix.core.domain.voiceover.ClockSample
 import app.memix.core.model.project.ChromaKey
 import app.memix.core.model.project.ClipLook
@@ -241,15 +241,15 @@ internal class Media3PreviewSession(
         scope.launch { preparedClips.changes.collect { onCopiesChanged() } }
     }
 
-    // A prepared copy moved on (P4-10, L-59): a new percent is published as it is; a copy that finished or failed needs a new composition, which plays it (or goes on
-    // without it and lets the editor switch Reverse or Smooth off).
+    // A prepared copy moved on (P4-10, L-59, L-61): a new percent is published as it is; a copy that finished or failed needs a new composition, which plays it (or goes on
+    // without it and lets the editor switch what it was for off).
     private suspend fun onCopiesChanged() {
         val shown = shownCopies
         if (shown.isEmpty()) return
         val now = withContext(ioDispatcher) { preparedClips.statesOf(shown.keys) }
         val settled = now.any { (key, state) -> shown[key].settledKind() != state.settledKind() }
         if (settled) return startLookRebuild()
-        publish { it.copy(reversePercent = now.percentOf(smooth = false), smoothPercent = now.percentOf(smooth = true)) }
+        publish { it.copy(copyPercents = now.percents()) }
     }
 
     // What a copy's state means for the composition: only a change between these asks for a new one.
@@ -687,8 +687,7 @@ internal class Media3PreviewSession(
                 missingMedia = prepared.missingMedia,
                 onlyOverlaysMissing = prepared.onlyOverlaysMissing,
                 skippedOverlayIds = prepared.skippedOverlayIds,
-                reversePercent = prepared.copies.percentOf(smooth = false),
-                smoothPercent = prepared.copies.percentOf(smooth = true),
+                copyPercents = prepared.copies.percents(),
                 copyFailures = prepared.copyFailures,
             )
         }

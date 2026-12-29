@@ -19,6 +19,7 @@ import app.memix.core.model.project.TimelineItem
 import app.memix.core.model.project.Track
 import app.memix.core.model.project.TrackKind
 import app.memix.core.model.project.peakVolume
+import app.memix.engine.video.voice.VoiceChoice
 
 /** What [CompositionPlanner.plan] returns. */
 internal sealed interface PlanResult {
@@ -127,6 +128,7 @@ internal object CompositionPlanner {
         censors = censorsPlan(trimInUs, trimOutUs, playsBackward()),
         steady = ClipSteady.of(project, this, trimInUs, trimOutUs, playsBackward()),
         cleanUp = cleanUp,
+        voice = if (playsOwnSound(trackMuted, keepSilent)) voicePlan(trimInUs, trimOutUs, playsBackward()) else null,
         speed = SpeedCatalog.speedOf(this),
         speedCurve = SpeedCatalog.curveOf(this),
         reversed = playsBackward(),
@@ -144,6 +146,9 @@ internal object CompositionPlanner {
 
     private fun MediaClip.censorsPlan(playedInUs: Long, playedOutUs: Long, backward: Boolean): ClipCensors? =
         if (censors.isEmpty()) null else ClipCensors(censors, PlayedSpan(playedInUs, playedOutUs, backward))
+
+    private fun MediaClip.voicePlan(playedInUs: Long, playedOutUs: Long, backward: Boolean): VoiceChoice? =
+        keptSound?.let { VoiceChoice(it, source, PlayedSpan(playedInUs, playedOutUs, backward)) }
 
     // Only a video file plays backward; a photo and a frozen frame have no direction.
     private fun MediaClip.playsBackward(): Boolean = reversed && source.kind == MediaKind.VIDEO && freeze == null
@@ -263,6 +268,7 @@ internal object CompositionPlanner {
             cutOut = cutOutPlan(cutTrimInUs, cutTrimOutUs, backward),
             censors = censorsPlan(cutTrimInUs, cutTrimOutUs, backward),
             cleanUp = cleanUp,
+            voice = if (plays) voicePlan(cutTrimInUs, cutTrimOutUs, backward) else null,
             speed = speed,
             reversed = backward,
             smoothSlow = SpeedCatalog.smoothsSlow(this),
@@ -295,6 +301,7 @@ internal object CompositionPlanner {
             cutOut = cutOutPlan(keptInUs, keptOutUs, backward),
             censors = censorsPlan(keptInUs, keptOutUs, backward),
             cleanUp = cleanUp,
+            voice = if (plays) voicePlan(keptInUs, keptOutUs, backward) else null,
             speed = SpeedCatalog.speedOf(this),
             speedCurve = SpeedCatalog.rebasedCurve(curve, sourceSpanUs, pictureStartUs, pictureEndUs - pictureStartUs),
             reversed = backward,
@@ -364,6 +371,7 @@ internal object CompositionPlanner {
             tailUs = tailUs,
             keyframes = clip.keyframes,
             cleanUp = clip.cleanUp,
+            voice = clip.keptSound?.let { VoiceChoice(it, clip.source, PlayedSpan(clip.trimInUs, clip.trimOutUs, reversed = false)) },
         )
     }
 

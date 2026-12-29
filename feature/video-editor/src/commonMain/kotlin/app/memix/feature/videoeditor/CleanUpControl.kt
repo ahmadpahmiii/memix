@@ -4,12 +4,18 @@ import app.memix.core.domain.AppError
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.project.OriginalSound
 import app.memix.core.domain.project.cleanUpOf
+import app.memix.core.domain.project.keepsPartOfSound
+import app.memix.core.domain.project.keptSoundOf
 import app.memix.core.domain.project.originalSoundOf
 import app.memix.core.domain.project.partsOfRecording
 import app.memix.core.domain.project.setCleanUp
+import app.memix.core.domain.project.setKeptSound
 import app.memix.core.domain.project.soundFileOf
+import app.memix.core.domain.video.CopyKind
+import app.memix.core.domain.video.PreviewPlayback
 import app.memix.core.domain.video.ReadWaveformUseCase
 import app.memix.core.model.project.AudioEffectsCatalog
+import app.memix.core.model.project.KeptSound
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.SoundCleanUp
 import app.memix.feature.videoeditor.timeline.nameOf
@@ -18,10 +24,17 @@ import kotlinx.coroutines.launch
 
 /**
  * Clean up sound (L-53, spec docs/ux/specs/L-53-clean-up-sound.md): on an added sound, a voiceover or a video's own sound. The file is listened to once when the panel opens, and what was
- * heard is saved with the first change. Playback keeps going, so each release is heard at once; each release is one step.
+ * heard is saved with the first change. Playback keeps going, so each release is heard at once; each release is one step. Only its voice or only the music (L-61) is heard once the engine
+ * has found the voice; until then all of the sound plays ([CopyWait] shows that wait).
  */
 internal class CleanUpControl(private val host: EditorHost, private val listen: ReadWaveformUseCase) {
     private var listening: Job? = null
+    private val wait = CopyWait(host, CopyKind.VOICE, isWanted = { it.keepsPartOfSound() }) { failure ->
+        val off = host.commit(VideoEdit.CLEAN_UP, pausesPlayback = false, loggedAs = emptyList()) { it.setKeptSound(setOf(failure.itemId), null) }
+        if (off) host.showToast(ToastMessage.Explain(if (failure.noSpace) Explanation.VOICE_NO_SPACE else Explanation.VOICE_FAILED))
+    }
+
+    fun onPlayback(playback: PreviewPlayback) = wait.onPlayback(playback)
 
     fun open() {
         val itemId = host.uiState.selectedItemId ?: return
@@ -69,7 +82,18 @@ internal class CleanUpControl(private val host: EditorHost, private val listen: 
     fun release(part: CleanUpPart) {
         val panel = host.uiState.cleanUp ?: return
         val setting = panel.setting ?: return
-        if (commit(setOf(panel.itemId), setting, part.eventValue)) host.announce(VideoEdit.CLEAN_UP, host.uiState.timeline.nameOf(panel.itemId))
+        if (host.commit(VideoEdit.CLEAN_UP, pausesPlayback = false, value = part.eventValue) { it.setCleanUp(setOf(panel.itemId), setting) }) host.announce(VideoEdit.CLEAN_UP, host.uiState.timeline.nameOf(panel.itemId))
+    }
+
+    /** Everything, only the voice or only the music: one step. */
+    fun keep(kept: KeptSound?) {
+        val panel = host.uiState.cleanUp ?: return
+        val value = when (kept) {
+            KeptSound.VOICE -> "voice"
+            KeptSound.MUSIC -> "music"
+            null -> "everything"
+        }
+        host.commit(VideoEdit.CLEAN_UP, pausesPlayback = false, value = value) { it.setKeptSound(setOf(panel.itemId), kept) }
     }
 
     /** The other parts this recording was cut into get the same setting: the noise in them is the same. */
@@ -77,16 +101,15 @@ internal class CleanUpControl(private val host: EditorHost, private val listen: 
         val panel = host.uiState.cleanUp ?: return
         val setting = panel.setting ?: return
         val parts = host.currentProject()?.partsOfRecording(panel.itemId) ?: return
-        if (commit(parts, setting, "every")) host.showToast(ToastMessage.Explain(Explanation.CLEAN_UP_EVERY))
+        val isDone = host.commit(VideoEdit.CLEAN_UP, pausesPlayback = false, value = "every") { it.setCleanUp(parts, setting).setKeptSound(parts, panel.kept) }
+        if (isDone) host.showToast(ToastMessage.Explain(Explanation.CLEAN_UP_EVERY))
     }
-
-    private fun commit(itemIds: Set<String>, setting: SoundCleanUp, value: String): Boolean =
-        host.commit(VideoEdit.CLEAN_UP, pausesPlayback = false, value = value) { it.setCleanUp(itemIds, setting) }
 
     // [known]: the setting on the panel now, for what was heard in the file when the project holds none.
     private fun panelOf(itemId: String, project: Project, known: SoundCleanUp?): CleanUpUi {
         val saved = project.cleanUpOf(itemId)
-        val others = project.partsOfRecording(itemId).any { project.cleanUpOf(it) != saved }
-        return CleanUpUi(itemId, saved ?: known?.copy(lessNoise = 0f, evenLoudness = 0f), othersDiffer = others)
+        val kept = project.keptSoundOf(itemId)
+        val others = project.partsOfRecording(itemId).any { project.cleanUpOf(it) != saved || project.keptSoundOf(it) != kept }
+        return CleanUpUi(itemId, saved ?: known?.copy(lessNoise = 0f, evenLoudness = 0f), kept, othersDiffer = others)
     }
 }

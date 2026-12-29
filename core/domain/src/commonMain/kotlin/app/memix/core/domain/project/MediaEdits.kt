@@ -90,10 +90,11 @@ fun Project.replaceClipMedia(itemId: String, media: MediaRef): Project {
         trimOutUs = if (media.kind == MediaKind.VIDEO) clip.videoSpanUs() else clip.durationUs,
         audioDetached = false,
         volume = if (clip.audioDetached) 0f else clip.volume,
-        // The removed background was cut from the old file (P4-13), what the censors hid was in it (L-46), and so were the noise (L-53) and the shake (L-58).
+        // The removed background was cut from the old file (P4-13), what the censors hid was in it (L-46), and so were the noise (L-53), the voice (L-61) and the shake (L-58).
         cutOut = null,
         censors = emptyList(),
         cleanUp = null,
+        keptSound = null,
         steady = null,
     // The crop, turns and mirrors described the old picture (spec P4-16 D6); Fit or Fill, framing and the color look stay.
     ).withGeometry(ClipGeometry.NONE)

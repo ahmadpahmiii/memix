@@ -2,6 +2,7 @@ package app.memix.engine.video.copies
 
 import android.net.Uri
 import app.memix.core.domain.video.CopyFailure
+import app.memix.core.domain.video.CopyKind
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.MediaRef
@@ -20,13 +21,14 @@ internal class PreparedPlan(
     val states: Map<CopyKey, CopyState?> = emptyMap(),
 )
 
-/** How far the slowest running copy is, 0 to 100, of the ones for smooth slow motion or of the rest; null when none is being made. */
-internal fun Map<CopyKey, CopyState?>.percentOf(smooth: Boolean): Int? =
-    filterKeys { (it.smooth != null) == smooth }.values.filterIsInstance<CopyState.Preparing>().minOfOrNull { it.percent }
+/** How far the slowest running copy of each kind is, 0 to 100; a kind with none running isn't in it. */
+internal fun Map<CopyKey, CopyState?>.percents(): Map<CopyKind, Int> = buildMap {
+    for ((key, state) in this@percents) if (state is CopyState.Preparing) put(key.kind, minOf(state.percent, get(key.kind) ?: state.percent))
+}
 
 /**
  * Makes a plan with clips that need a prepared copy playable: asks [copies] for each and swaps in the finished one. Until it is ready a reversed clip (P4-10) holds its
- * first frame as a silent still ([HeldFrames]), and one that is only smooth (L-59) plays the file itself. The preview calls [forPreview] on every build and again when a copy finishes; the export calls [forExport], which
+ * first frame as a silent still ([HeldFrames]), one that is only smooth (L-59) plays the file itself, and one that keeps only its voice or only the rest (L-61) plays all of its sound. The preview calls [forPreview] on every build and again when a copy finishes; the export calls [forExport], which
  * waits. Reads files: call off the main thread.
  */
 internal class PreparedClips(private val copies: PreparedCopies, private val heldFrames: HeldFrames) {
@@ -65,15 +67,15 @@ internal class PreparedClips(private val copies: PreparedCopies, private val hel
         val uris = uriByMedia.toMutableMap()
         val pieces = states.mapValues { (key, state) -> pieceOf(key, state, uriByMedia, uris) }
         val swappedPlan = plan.withPreparedClips { key -> pieces[key] }
-        val failures = items.mapNotNull { (itemId, key) -> (states[key] as? CopyState.Failed)?.let { CopyFailure(itemId, key.smooth != null, it.noSpace, it.tooLong) } }
+        val failures = items.mapNotNull { (itemId, key) -> (states[key] as? CopyState.Failed)?.let { CopyFailure(itemId, key.kind, it.noSpace, it.tooLong) } }
         return PreparedPlan(swappedPlan, uris, failures, states)
     }
 
     private fun pieceOf(key: CopyKey, state: CopyState, uriByMedia: Map<MediaRef, Uri>, uris: MutableMap<MediaRef, Uri>): PreparedPiece? = when (state) {
-        is CopyState.Ready -> playing(state, uris)
+        is CopyState.Ready -> if (key.sound != null) PreparedPiece.Sound(state.file.path, state.range) else playing(state, uris)
         is CopyState.NotNeeded -> null
         is CopyState.Preparing, is CopyState.Failed -> when {
-            !key.reversed -> null
+            !key.reversed || key.sound != null -> null
             // Slow and backward: the plain reversed copy if there is one, else the clip's first frame, which is the last frame of the range, held and silent.
             else -> (key.smooth?.let { copies.stateOf(key.copy(smooth = null)) } as? CopyState.Ready)?.let { playing(it, uris) } ?: firstFrame(key, uriByMedia, uris)
         }

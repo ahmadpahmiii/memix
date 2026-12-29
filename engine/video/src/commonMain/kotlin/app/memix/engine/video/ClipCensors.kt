@@ -13,8 +13,10 @@ import kotlin.math.min
  */
 internal data class PlayedSpan(val trimInUs: Long, val trimOutUs: Long, val reversed: Boolean) {
     /** The original file's time shown [offsetUs] after the clip starts, for a clip with [retime]; the same mapping as `MediaClip.sourceTimeAt`. */
-    fun sourceTimeAt(retime: Retime, offsetUs: Long): Long {
-        val span = retime.sourceOf(offsetUs.coerceAtLeast(0))
+    fun sourceTimeAt(retime: Retime, offsetUs: Long): Long = sourceTimeOf(retime.sourceOf(offsetUs.coerceAtLeast(0)))
+
+    /** The original file's time once [span] of the part has played. */
+    fun sourceTimeOf(span: Long): Long {
         val at = if (reversed) trimOutUs - span else trimInUs + span
         // A reversed clip's first frame is the range's end, which is one past its last frame: held inside the range.
         return at.coerceIn(trimInUs, maxOf(trimInUs, trimOutUs - 1))

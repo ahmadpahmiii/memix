@@ -29,12 +29,15 @@ import app.memix.engine.video.audio.RingModulationProcessor
 import app.memix.engine.video.audio.SoundCleaner
 import app.memix.engine.video.audio.TailProcessor
 import app.memix.engine.video.audio.WobbleProcessor
+import app.memix.engine.video.voice.MappedVoiceRows
+import app.memix.engine.video.voice.VoiceChoice
+import app.memix.engine.video.voice.VoiceFilter
 import kotlin.math.ceil
 import kotlin.math.pow
 
 /**
  * The audio processors of one item with sound, in the order they run (spec docs/ux/specs/P3-09-audio-effects.md → rule 1):
- * its cleaning ([SoundCleanUp], L-53), the Audio effects of its clip ([AudioEffects]: speed and pitch, voice, bass and distortion, echo, fades, then the peak limiter),
+ * only its voice or only the rest ([VoiceChoice], L-61), its cleaning ([SoundCleanUp], L-53), the Audio effects of its clip ([AudioEffects]: speed and pitch, voice, bass and distortion, echo, fades, then the peak limiter),
  * then its volume, then the preview's live gain. [Media3CompositionBuilder] calls it for every item of a composition,
  * and the preview and the export both build their composition with that builder, so the two play the same chain. Nothing here
  * knows which of them it is; the preview's live gain is the one extra, and it changes nothing at 1.
@@ -47,11 +50,22 @@ internal object AudioChain {
      * sliders (null in an export, which builds a stage only when its effect is set).
      */
     fun forSound(clip: SoundClip, liveGain: LiveGainProcessor?, liveFades: LiveFades? = null, liveBass: LiveBass? = null): List<AudioProcessor> =
-        cleaning(clip.cleanUp) + effects(clip.effects, clip.clipLengthUs, clip.tailUs, liveFades, liveBass) + volume(clip.volume, clip.keyframes, liveGain, clip.tailUs)
+        keptSound(clip.voice) { it } + cleaning(clip.cleanUp) + effects(clip.effects, clip.clipLengthUs, clip.tailUs, liveFades, liveBass) + volume(clip.volume, clip.keyframes, liveGain, clip.tailUs)
 
-    /** The chain of a video clip's own sound: its cleaning (L-53), the joins of its speed curve, its volume. */
-    fun forClip(cleanUp: SoundCleanUp?, retime: Retime, volume: Float, keyframes: List<Keyframe>, liveGain: LiveGainProcessor?): List<AudioProcessor> =
-        cleaning(cleanUp) + curveSmoothing(retime) + volume(volume, keyframes, liveGain)
+    /** The chain of a video clip's own sound: only its voice or only the rest (L-61), its cleaning (L-53), the joins of its speed curve, its volume. */
+    fun forClip(voice: VoiceChoice?, cleanUp: SoundCleanUp?, retime: Retime, volume: Float, keyframes: List<Keyframe>, liveGain: LiveGainProcessor?): List<AudioProcessor> =
+        keptSound(voice, retime::sourceOf) + cleaning(cleanUp) + curveSmoothing(retime) + volume(volume, keyframes, liveGain)
+
+    // Media3 has changed a clip's speed before its chain and changes a sound's within it: [playedUs] says how much of the file has played at a time of the stream.
+    private fun keptSound(choice: VoiceChoice?, playedUs: (Long) -> Long): List<AudioProcessor> {
+        val prepared = choice?.prepared ?: return emptyList()
+        val rows = MappedVoiceRows(prepared.path)
+        return listOf(
+            HeldSoundProcessor { sampleRate, channelCount ->
+                VoiceFilter(choice.kept, rows, sampleRate, channelCount) { frame -> choice.span.sourceTimeOf(playedUs(frame * MICROS_PER_SECOND / sampleRate)) - prepared.range.startUs }
+            },
+        )
+    }
 
     private fun cleaning(cleanUp: SoundCleanUp?): List<AudioProcessor> =
         listOfNotNull(cleanUp?.let { HeldSoundProcessor { sampleRate, channelCount -> SoundCleaner(it, sampleRate, channelCount) } })
@@ -181,6 +195,7 @@ internal object AudioChain {
         FloatArray(channelCount * channelCount) { index -> if (index % (channelCount + 1) == 0) scale else 0f }
 
     private const val SEMITONES_PER_OCTAVE = 12f
+    private const val MICROS_PER_SECOND = 1_000_000L
 
     /** dB to a linear level: 10^(dB / 20). */
     private const val DB_PER_AMPLITUDE_DECADE = 20f

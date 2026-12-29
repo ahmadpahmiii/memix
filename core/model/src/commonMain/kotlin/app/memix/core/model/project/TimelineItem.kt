@@ -99,6 +99,8 @@ data class MediaClip(
     val steady: SteadyVideo? = null,
     /** Where the clip plays slower than filmed, pictures are drawn between the file's own so it moves evenly (L-59, schema 39). [SpeedCatalog.smoothsSlow] says whether that does anything. */
     val smoothSlow: Boolean = false,
+    /** Which part of the clip's own sound plays, only the voice or only the rest (L-61, schema 41); null is all of it. Split and Duplicate copy it, Detach audio moves it to the new sound, Replace drops it. */
+    val keptSound: KeptSound? = null,
 ) : TimelineItem {
     /** How much of the source plays, µs: the part between the trim points. */
     val sourceSpanUs: Long get() = trimOutUs - trimInUs
@@ -146,6 +148,8 @@ data class AudioClip(
     val keyframes: List<Keyframe> = emptyList(),
     /** How the sound is cleaned up (L-53, schema 35), before its [effects]; null is as recorded. */
     val cleanUp: SoundCleanUp? = null,
+    /** Which part of the sound plays, only the voice or only the rest (L-61, schema 41), before everything else; null is all of it. */
+    val keptSound: KeptSound? = null,
 ) : TimelineItem {
     /** How much of the source plays, µs. */
     val sourceSpanUs: Long get() = trimOutUs - trimInUs

@@ -5,7 +5,8 @@ import app.memix.core.domain.project.hasReversedClips
 import app.memix.core.domain.project.reversibleClip
 import app.memix.core.domain.project.reverseRefusal
 import app.memix.core.domain.project.setClipReversed
-import app.memix.core.domain.video.CopyFailure
+import app.memix.core.domain.video.CopyKind
+import app.memix.core.domain.video.PreviewPlayback
 
 /**
  * The Reverse tool (spec docs/ux/specs/P4-10-reverse-and-freeze.md): a switch on a video clip of the main track or an overlay layer. A tap is one undo step and never
@@ -13,7 +14,11 @@ import app.memix.core.domain.video.CopyFailure
  * copy could not be made.
  */
 internal class ReverseControl(private val host: EditorHost) {
-    private val wait = CopyWait(host, CopyKind.REVERSE) { it.hasReversedClips() }
+    // A clip the engine could not reverse goes back to forward: one toast, and the edit is undone as one step that logs nothing (spec P4-10 → States).
+    private val wait = CopyWait(host, CopyKind.REVERSE, isWanted = { it.hasReversedClips() }) { failure ->
+        val off = host.commit(VideoEdit.CLIP_REVERSE, pausesPlayback = false, loggedAs = emptyList()) { it.setClipReversed(failure.itemId, false) }
+        if (off) host.showToast(ToastMessage.Explain(if (failure.tooLong) Explanation.REVERSE_LONG else if (failure.noSpace) Explanation.REVERSE_NO_SPACE else Explanation.REVERSE_FAILED))
+    }
 
     /** The Reverse tool of the selected clip: on becomes off and the other way round; a clip over 60 s explains and changes nothing. */
     fun toggle() {
@@ -26,15 +31,7 @@ internal class ReverseControl(private val host: EditorHost) {
         host.commit(VideoEdit.CLIP_REVERSE, pausesPlayback = false, value = if (on) VALUE_ON else VALUE_OFF) { it.setClipReversed(itemId, on) }
     }
 
-    /** What the preview says about reversed copies: how far the slowest is (null when none is being made) and which clips failed. */
-    fun onPlayback(percent: Int?, failures: List<CopyFailure>) {
-        wait.onPercent(percent)
-        // A clip the engine could not reverse goes back to forward: one toast, and the edit is undone as one step that logs nothing (spec P4-10 → States).
-        wait.onFailures(failures.filterNot { it.smooth }) { failure ->
-            val off = host.commit(VideoEdit.CLIP_REVERSE, pausesPlayback = false, loggedAs = emptyList()) { it.setClipReversed(failure.itemId, false) }
-            if (off) host.showToast(ToastMessage.Explain(if (failure.tooLong) Explanation.REVERSE_LONG else if (failure.noSpace) Explanation.REVERSE_NO_SPACE else Explanation.REVERSE_FAILED))
-        }
-    }
+    fun onPlayback(playback: PreviewPlayback) = wait.onPlayback(playback)
 
     private companion object {
         const val VALUE_ON = "on"

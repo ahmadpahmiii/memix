@@ -8,7 +8,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * Runs a [HeldSound] on a clip's sound: the peak limiter at the end of the effects (spec P3-09 rule 7) and the cleaning at their start (L-53). It holds a few ms of
+ * Runs a [HeldSound] on a clip's sound: the peak limiter at the end of the effects (spec P3-09 rule 7), and the voice filter (L-61) and the cleaning (L-53) at their start. It holds some ms of
  * sound back, so the output of a buffer is shorter than its input; the held sound comes out at the end of the stream and the sound is as long as it was.
  */
 @OptIn(UnstableApi::class)
@@ -22,8 +22,8 @@ internal class HeldSoundProcessor(private val create: (sampleRate: Int, channelC
         return inputAudioFormat
     }
 
-    override fun clearState() {
-        sound?.reset()
+    override fun clearState(positionFrames: Long) {
+        sound?.reset(positionFrames)
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {

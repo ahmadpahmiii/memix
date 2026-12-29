@@ -1,5 +1,7 @@
 package app.memix.engine.video.copies
 
+import app.memix.core.domain.video.CopyKind
+import app.memix.core.model.project.KeptSound
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.SpeedCatalog
 import app.memix.core.model.project.SpeedPoint
@@ -10,15 +12,20 @@ import app.memix.engine.video.MainVideoSegment
 import app.memix.engine.video.OverlayClip
 import app.memix.engine.video.OverlaySegment
 import app.memix.engine.video.PlayedSpan
+import app.memix.engine.video.SoundClip
 import app.memix.engine.video.VisualClip
+import app.memix.engine.video.voice.VoiceChoice
 import kotlin.math.roundToInt
 
 /**
  * One prepared copy of a part of a source file, for a clip that can't be played from the file itself: the part from [startUs] to [endUs] of [source], played from the end to the start when
  * [reversed] (P4-10), with pictures drawn between the file's own when [smooth] is set (L-59). A copy serves every clip whose part lies inside it, one with a speed curve only its own.
+ * With [sound] it is no copy of the picture but what the phone needs to play only that part of the sound (L-61).
  */
-internal data class CopyKey(val source: MediaRef, val startUs: Long, val endUs: Long, val reversed: Boolean, val smooth: SmoothSlow? = null) {
+internal data class CopyKey(val source: MediaRef, val startUs: Long, val endUs: Long, val reversed: Boolean, val smooth: SmoothSlow? = null, val sound: KeptSound? = null) {
     val spanUs: Long get() = endUs - startUs
+
+    val kind: CopyKind get() = if (sound != null) CopyKind.VOICE else if (smooth != null) CopyKind.SMOOTH else CopyKind.REVERSE
 
     /** How many µs of pictures at the usual rate have to be written for it: what the copy's size and the time it takes go by. */
     val workUs: Long get() = if (smooth == null) spanUs else SpeedCatalog.retimeOf(smooth.speed, smooth.curve, spanUs).timelineLengthUs
@@ -41,7 +48,7 @@ internal data class CopyKey(val source: MediaRef, val startUs: Long, val endUs: 
 
     /** Whether the copy made for this key can play what [other] needs. */
     fun serves(other: CopyKey): Boolean =
-        source == other.source && reversed == other.reversed && smooth == other.smooth &&
+        source == other.source && reversed == other.reversed && smooth == other.smooth && sound == other.sound &&
             if (smooth?.curve != null) startUs == other.startUs && endUs == other.endUs else startUs <= other.startUs && endUs >= other.endUs
 }
 
@@ -88,16 +95,22 @@ internal sealed interface PreparedPiece {
 
     /** The reversed copy isn't ready: the clip holds [picture], its first frame, as a silent still. */
     data class Still(val picture: MediaRef) : PreparedPiece
+
+    /** What plays only a part of the sound (L-61): the file at [path], made for [range]. On Android it says where the voice is, on iOS it is the sound itself. */
+    data class Sound(val path: String, val range: CopyKey) : PreparedPiece
 }
 
 private fun VisualClip.copyKey(): CopyKey? = if (reversed || smoothSlow) CopyKey(source, trimInUs, trimOutUs, reversed, if (smoothSlow) SmoothSlow(speed, speedCurve) else null) else null
 
 private fun OverlayClip.copyKey(): CopyKey? = if (reversed || smoothSlow) CopyKey(source, trimInUs, trimOutUs, reversed, if (smoothSlow) SmoothSlow(speed, speedCurve) else null) else null
 
-/** Every clip of the plan that needs a copy, main video and overlays alike, with the copy it needs: (item id, key). */
+private fun VoiceChoice.copyKey() = CopyKey(source, span.trimInUs, span.trimOutUs, span.reversed, sound = kept)
+
+/** Every item of the plan that needs a copy, with the copies it needs: (item id, key). */
 internal fun CompositionPlan.preparedItems(): List<Pair<String, CopyKey>> =
-    mainVideo.filterIsInstance<VisualClip>().mapNotNull { clip -> clip.copyKey()?.let { clip.itemId to it } } +
-        overlays.flatMap { it.segments }.filterIsInstance<OverlayClip>().mapNotNull { clip -> clip.copyKey()?.let { clip.itemId to it } }
+    mainVideo.filterIsInstance<VisualClip>().flatMap { clip -> listOfNotNull(clip.copyKey(), clip.voice?.copyKey()).map { clip.itemId to it } } +
+        overlays.flatMap { it.segments }.filterIsInstance<OverlayClip>().flatMap { clip -> listOfNotNull(clip.copyKey(), clip.voice?.copyKey()).map { clip.itemId to it } } +
+        audioLanes.flatMap { it.segments }.filterIsInstance<SoundClip>().mapNotNull { sound -> sound.voice?.let { sound.itemId to it.copyKey() } }
 
 /** The copies the plan's clips need. */
 internal fun CompositionPlan.copyKeys(): Set<CopyKey> = preparedItems().map { it.second }.toSet()
@@ -105,19 +118,21 @@ internal fun CompositionPlan.copyKeys(): Set<CopyKey> = preparedItems().map { it
 /**
  * This plan with every clip that needs a copy swapped for what [pieceOf] gives for it, so the builders only ever play a file forward: a clip with a copy
  * plays it over the same part and keeps everything else (speed, volume, framing); one with a [PreparedPiece.Still] becomes a silent photo of the
- * same length. With no piece a reversed clip becomes a gap (not even a first frame could be read), and one that is only smooth plays the file itself.
+ * same length. With no piece a reversed clip becomes a gap (not even a first frame could be read), one that is only smooth plays the file itself, and one that keeps
+ * only its voice (or only the rest) plays all of its sound.
  */
 internal fun CompositionPlan.withPreparedClips(pieceOf: (CopyKey) -> PreparedPiece?): CompositionPlan {
     if (copyKeys().isEmpty()) return this
     // The still is the clip's first frame, so what hides something stays where it is on that frame.
     fun ClipCensors.held() = copy(span = PlayedSpan.heldAt(span.trimOutUs - 1))
+    fun VoiceChoice.swapped() = copy(prepared = pieceOf(copyKey()) as? PreparedPiece.Sound)
     fun MainVideoSegment.swapped(): MainVideoSegment {
         val key = (this as? VisualClip)?.copyKey() ?: return this
         return when (val piece = pieceOf(key)) {
             is PreparedPiece.Backward -> copy(source = piece.copy, trimInUs = piece.copyEndUs - trimOutUs, trimOutUs = piece.copyEndUs - trimInUs, reversed = false, smoothSlow = false, steady = steady?.copy(prepared = piece))
             is PreparedPiece.Forward -> copy(source = piece.copy, trimInUs = trimInUs - piece.copyStartUs, trimOutUs = trimOutUs - piece.copyStartUs, smoothSlow = false, steady = steady?.copy(prepared = piece))
             is PreparedPiece.Still -> copy(source = piece.picture, trimInUs = 0, trimOutUs = durationUs, speed = 1f, speedCurve = null, playsOwnAudio = false, reversed = false, smoothSlow = false, censors = censors?.held(), steady = steady?.held(trimOutUs - 1))
-            null -> if (reversed) Gap(durationUs) else copy(smoothSlow = false)
+            is PreparedPiece.Sound, null -> if (reversed) Gap(durationUs) else copy(smoothSlow = false)
         }
     }
     fun OverlaySegment.swapped(): OverlaySegment {
@@ -126,11 +141,12 @@ internal fun CompositionPlan.withPreparedClips(pieceOf: (CopyKey) -> PreparedPie
             is PreparedPiece.Backward -> copy(source = piece.copy, trimInUs = piece.copyEndUs - trimOutUs, trimOutUs = piece.copyEndUs - trimInUs, reversed = false, smoothSlow = false, steady = steady?.copy(prepared = piece))
             is PreparedPiece.Forward -> copy(source = piece.copy, trimInUs = trimInUs - piece.copyStartUs, trimOutUs = trimOutUs - piece.copyStartUs, smoothSlow = false, steady = steady?.copy(prepared = piece))
             is PreparedPiece.Still -> copy(source = piece.picture, trimInUs = 0, trimOutUs = durationUs, speed = 1f, speedCurve = null, playsOwnAudio = false, reversed = false, smoothSlow = false, censors = censors?.held(), steady = steady?.held(trimOutUs - 1))
-            null -> if (reversed) Gap(durationUs) else copy(smoothSlow = false)
+            is PreparedPiece.Sound, null -> if (reversed) Gap(durationUs) else copy(smoothSlow = false)
         }
     }
     return copy(
-        mainVideo = mainVideo.map { it.swapped() },
-        overlays = overlays.map { layer -> layer.copy(segments = layer.segments.map { it.swapped() }) },
+        mainVideo = mainVideo.map { segment -> segment.swapped().let { if (it is VisualClip) it.copy(voice = it.voice?.swapped()) else it } },
+        overlays = overlays.map { layer -> layer.copy(segments = layer.segments.map { segment -> segment.swapped().let { if (it is OverlayClip) it.copy(voice = it.voice?.swapped()) else it } }) },
+        audioLanes = audioLanes.map { lane -> lane.copy(segments = lane.segments.map { if (it is SoundClip) it.copy(voice = it.voice?.swapped()) else it }) },
     )
 }
