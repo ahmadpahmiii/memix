@@ -114,6 +114,7 @@
     <string name="templates_share_picture_a11y">Your template</string>
     <string name="templates_share_body_photo">Others get this picture without your words, so they also see what is under them. They write their own.</string>
     <string name="templates_share_body_video">Others get the timing, words, meme sounds and effects, and add their own clips. Your clips and your own sounds stay on your phone.</string>
+    <string name="templates_share_words">All the words others get</string>
     <string name="templates_share_name">Name</string>
     <string name="templates_share_needs_name">Give your template a name.</string>
     <string name="templates_share_agree">I made it, or I'm allowed to share it</string>
