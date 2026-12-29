@@ -75,3 +75,7 @@ Erase object on a drawn picture of our own (sky, sea, sand, a lamp post, a ball,
 ## L-59-smooth-slow-motion
 
 `between.png`: our own drawn scene, a ball and a figure crossing a patterned wall. Left, two pictures of a file laid over each other; middle, the picture `SmoothEffect` draws half way between them; right, the true picture of that moment. Made with the app's own movement finder and Android shader in a desktop browser's GL, not by a phone; the iPhone kernel, run the same way, gives nearly the same picture. The specks around the ball are the known limit: movement over a fine pattern.
+
+## L-60-faces
+
+`funny.png`: a face we drew, then the 14 ready-made faces at full strength. `retouch.png`: the same face before and after Smooth skin 60, Bright eyes 60 and White teeth 100. Drawn on a desktop by `ImagePipeline`, the code both phones run, with the points we drew the face from. No real person's face is used for these pictures, and none should be.

@@ -175,7 +175,7 @@ private fun AddTile(onClick: () -> Unit) {
 
 // 72 dp square with the user's picture and the filter on, the name under it; a white ring when selected (spec → Filters tab).
 @Composable
-internal fun FilterTile(name: String, tile: ImageBitmap?, selected: Boolean, position: String, onClick: () -> Unit) {
+fun FilterTile(name: String, tile: ImageBitmap?, selected: Boolean, position: String, onClick: () -> Unit) {
     Column(
         Modifier
             .width(MemixSize.filterTileSize)

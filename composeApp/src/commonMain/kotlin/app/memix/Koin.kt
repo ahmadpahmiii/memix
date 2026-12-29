@@ -89,6 +89,7 @@ import app.memix.core.domain.region.ObserveRegionUseCase
 import app.memix.core.domain.segmentation.RemoveBackgroundUseCase
 import app.memix.core.domain.segmentation.VideoCutOutUseCase
 import app.memix.core.domain.speech.WriteCaptionsUseCase
+import app.memix.core.domain.spot.FindFacesUseCase
 import app.memix.core.domain.spot.FindHeadsUseCase
 import app.memix.core.domain.steady.ReadShakeUseCase
 import app.memix.core.domain.sticker.DeleteStickerUseCase
@@ -319,6 +320,7 @@ private val appModule = module {
     factoryOf(::PrepareMomentUseCase)
     factoryOf(::StartChatStoryUseCase)
     factoryOf(::FindHeadsUseCase)
+    factoryOf(::FindFacesUseCase)
     factory { ReadShakeUseCase(get(), Dispatchers.Default) }
     factoryOf(::WriteCaptionsUseCase)
     factoryOf(::OpenSoundPlayerUseCase)
@@ -493,6 +495,7 @@ private val appModule = module {
             makeVideoMeme = get(),
             quickFills = get(),
             findHeads = get(),
+            findFaces = get(),
         )
     }
     viewModel { params ->

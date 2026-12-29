@@ -142,15 +142,33 @@ fun ColorTabs(selected: Int, changed: Set<Int>, onSelect: (Int) -> Unit, extra: 
 @Composable
 fun AdjustTools(adjust: ImageAdjust, onChange: (ImageAdjust) -> Unit, onEnd: () -> Unit, canAuto: Boolean, onAuto: () -> Unit) {
     var part by remember { mutableStateOf(AdjustPart.BRIGHTNESS) }
-    ToolSlider(stringResource(part.label), adjust.valueOf(part), part.range, { onChange(adjust.with(part, it)) }, onEnd)
-    Row(Modifier.fillMaxWidth().bleedPastPanelPadding().horizontalScroll(rememberScrollState()).padding(horizontal = MemixSpacing.space4), Arrangement.spacedBy(MemixSpacing.space2), Alignment.CenterVertically) {
+    PartTools(AdjustPart.entries, part, { part = it }, { it.label }, { it.range }, adjust::valueOf, { onChange(adjust.with(part, it)) }, onEnd) {
         Button(stringResource(Res.string.adjust_auto), onAuto, busy = !canAuto, singleLineLabel = true)
+    }
+}
+
+/** One slider, for [part], over a row of chips, one for each of [parts] with the value it has when it isn't 0; [first] stands before the chips. */
+@Composable
+fun <T> PartTools(
+    parts: List<T>,
+    part: T,
+    onPart: (T) -> Unit,
+    label: (T) -> StringResource,
+    range: (T) -> ClosedFloatingPointRange<Float>,
+    valueOf: (T) -> Float,
+    onChange: (Float) -> Unit,
+    onEnd: () -> Unit,
+    first: @Composable () -> Unit = {},
+) {
+    ToolSlider(stringResource(label(part)), valueOf(part), range(part), onChange, onEnd)
+    Row(Modifier.fillMaxWidth().bleedPastPanelPadding().horizontalScroll(rememberScrollState()).padding(horizontal = MemixSpacing.space4), Arrangement.spacedBy(MemixSpacing.space2), Alignment.CenterVertically) {
+        first()
         Row(Modifier.selectableGroup(), Arrangement.spacedBy(MemixSpacing.space2)) {
-            for (tool in AdjustPart.entries) {
-                val name = stringResource(tool.label)
-                val value = adjust.valueOf(tool)
-                val shown = if (value == 0f || tool == part) name else "$name ${signedText(value, bipolar = tool.range.start < 0f)}"
-                Chip(shown, tool == part, { part = tool })
+            for (tool in parts) {
+                val name = stringResource(label(tool))
+                val value = valueOf(tool)
+                val shown = if (value == 0f || tool == part) name else "$name ${signedText(value, bipolar = range(tool).start < 0f)}"
+                Chip(shown, tool == part, { onPart(tool) })
             }
         }
     }
@@ -413,8 +431,9 @@ fun CompareButton(on: Boolean, onCompare: (Boolean) -> Unit) {
     }
 }
 
+/** A slider from -100 or 0 to 100 that rests at 0. */
 @Composable
-private fun ToolSlider(label: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit, onEnd: () -> Unit) {
+fun ToolSlider(label: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit, onEnd: () -> Unit) {
     val bipolar = range.start < 0f
     Slider(
         label = label,

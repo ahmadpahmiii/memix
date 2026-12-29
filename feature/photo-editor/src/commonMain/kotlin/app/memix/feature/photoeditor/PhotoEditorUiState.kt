@@ -14,6 +14,8 @@ import app.memix.core.model.project.BodyEffect
 import app.memix.core.model.project.BoxSize
 import app.memix.core.domain.project.EditPhotoTab
 import app.memix.core.model.project.CutOut
+import app.memix.core.model.project.FaceEdit
+import app.memix.core.model.project.FaceShape
 import app.memix.core.model.project.ImageEdit
 import app.memix.core.model.project.editOrNull
 import app.memix.core.model.project.pictureZoom
@@ -33,6 +35,8 @@ import app.memix.core.model.project.CaptionShadow
 import app.memix.core.model.project.bubbleBox
 import app.memix.core.model.project.tipIn
 import app.memix.core.domain.project.bodyOn
+import app.memix.core.domain.project.facesWith
+import app.memix.core.domain.project.showsFace
 import app.memix.core.model.project.Canvas
 import app.memix.core.model.project.CaptionStyle
 import app.memix.core.model.project.stickerSizeAtScaleOne
@@ -96,6 +100,10 @@ data class PhotoEditorUiState(
     val stickerSheet: StickerSheetUi? = null,
     /** Counts taps on Add from your files: the app opens the system file picker each time it changes (P4-12). */
     val stickerPickRequest: Int = 0,
+    /** The faces the phone found in the photo the Face panel was opened on last, or null until it has looked (L-60). */
+    val foundFaces: FoundFaces? = null,
+    /** Which of the photo's faces the Face panel changes, or null for all of them. */
+    val chosenFace: Int? = null,
     /** The looks the user brought in (L-21), first on the Filters strip. */
     val importedLooks: ImmutableList<ImportedLook> = persistentListOf(),
     /** How many WhatsApp packs exist, or null where packs can't be made (the sheet's packs row is not shown) or until it is read (P2-09). */
@@ -372,7 +380,17 @@ internal fun Layer.toUi(canvasSize: PixelSize, measure: (text: String, style: Ca
 }
 
 /** The tool panels over the tool bar. They never stack: opening one closes another. */
-enum class PhotoPanel { LAYERS, OPACITY, POSITION, CANVAS, STYLE, FORMATS, LAYOUT, DIVIDER, CELL_POSITION, EDIT_PHOTO, EFFECTS, CENSOR }
+enum class PhotoPanel { LAYERS, OPACITY, POSITION, CANVAS, STYLE, FORMATS, LAYOUT, DIVIDER, CELL_POSITION, EDIT_PHOTO, EFFECTS, FACE, CENSOR }
+
+/** The [shapes] of the faces in the photo [path] turned by [quarterTurns]; none when there are none. */
+data class FoundFaces(val path: String, val quarterTurns: Int, val shapes: List<FaceShape>)
+
+/** The faces of [layer]'s photo with what [edit], its edit now, changes on them; null while the phone still looks for them. */
+internal fun PhotoEditorUiState.facesOf(layer: SceneLayerUi, edit: ImageEdit): List<FaceEdit>? {
+    val picture = layer.pictureSize ?: return null
+    val found = foundFaces?.takeIf { it.path == layer.path && it.quarterTurns == edit.quarterTurns }
+    return edit.facesWith(found?.shapes.orEmpty().filter { edit.showsFace(it, picture) }).takeIf { found != null || it.isNotEmpty() }
+}
 
 /** The six tiles of the Formats panel, in the spec's order; [PLAIN] is no format (null in the model). */
 enum class FormatChoice(val edit: PhotoEdit) {
@@ -454,6 +472,8 @@ enum class PhotoEdit(val tool: EditorTool) {
     EDIT_RESET(EditorTool.EDIT_PHOTO_RESET),
     // The Effects panel (L-62): one undo name for the effect, its intensity, its place and None (the events logged are the parts).
     EFFECT(EditorTool.EFFECT_ADD),
+    // The Face panel (L-17, L-60): one undo name for all of it.
+    FACE(EditorTool.FACE),
     TRANSFORM_TEXT(EditorTool.TRANSFORM_TEXT),
     POSITION_TEXT(EditorTool.POSITION_TEXT),
 
@@ -775,6 +795,18 @@ sealed interface PhotoEditorIntent {
 
     /** The Effects panel has the [picture] of [layerId] as it is shown, encoded: an effect with a middle lands on the biggest head in it. */
     class LookForHead(val layerId: String, val picture: ByteArray, val size: PixelSize) : PhotoEditorIntent
+
+    /** The Face tool (L-17, L-60): on [layerId], or with null (the main bar) on the main photo, which it selects. */
+    data class OpenFaces(val layerId: String?) : PhotoEditorIntent
+
+    /** The Face panel has the whole photo [path] turned by [quarterTurns], encoded: the phone looks for its faces. Null when it can't be read. */
+    class LookForFaces(val path: String, val quarterTurns: Int, val picture: ByteArray?) : PhotoEditorIntent
+
+    /** The Face panel changes face number [face] now, or all of them for null. */
+    data class ChooseFace(val face: Int?) : PhotoEditorIntent
+
+    /** A ready-made face, a slider's release or Reset: the photo's [faces] as they are now; [what] is logged. */
+    data class SetFaces(val faces: List<FaceEdit>, val what: String) : PhotoEditorIntent
 
     /** The header's Reset on [tab]. */
     data class ResetEditTab(val tab: EditPhotoTab) : PhotoEditorIntent

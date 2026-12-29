@@ -5,15 +5,18 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.graphics.ImageBitmap
 import app.memix.core.model.project.FilterRef
 import app.memix.core.model.project.EffectCatalog
+import app.memix.core.model.project.FunnyFace
 import app.memix.core.model.project.ImageEdit
 import app.memix.core.model.project.ImageEffect
 import app.memix.core.model.project.ImportedLook
 import app.memix.core.model.project.PixelSize
+import app.memix.core.model.project.pictureZoom
 import app.memix.core.ui.scene.ImageToolRenderer
 import app.memix.core.ui.scene.SceneBitmap
 import app.memix.core.ui.scene.SceneImageSource
 import app.memix.core.ui.scene.SceneImageUse
 import app.memix.core.ui.scene.renderEditedPicture
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -37,6 +40,15 @@ class FilterThumbnails(private val source: SceneImageSource?, private val tools:
     /** The tile of effect [id] (L-62), or of None for null. */
     fun effectTileOf(id: String?): ImageBitmap? = tileOf(id?.let { EFFECT_PREFIX + it })
 
+    /** The tile of the ready-made [face] (L-17), or of the face as it is for null. */
+    fun faceTileOf(face: FunnyFace?): ImageBitmap? = tileOf(face?.let { FACE_PREFIX + it.id })
+
+    /** The whole picture [path] of [sourceSize] turned by [quarterTurns], encoded, for the finder of a face's lines (L-60); null when it can't be read. */
+    suspend fun wholePicture(path: String, sourceSize: PixelSize, quarterTurns: Int): ByteArray? {
+        val picture = source?.decode(path, FACES_LONG_SIDE_PX, SceneImageUse.OFFSCREEN)?.copy(sourceSize) ?: return null
+        return renderEditedPicture(picture, ImageEdit(quarterTurns = quarterTurns), FACES_LONG_SIDE_PX, tools)?.let { tools.encodePng(it) }
+    }
+
     /** The None tile as an encoded picture, for the face finder; null until it is made. */
     suspend fun encodedPicture(): ByteArray? = tileOf(null)?.let { tools.encodePng(it) }
 
@@ -53,6 +65,12 @@ class FilterThumbnails(private val source: SceneImageSource?, private val tools:
     fun showEffects(path: String, sourceSize: PixelSize, geometry: ImageEdit?, effects: List<String>) {
         val shape = (geometry ?: ImageEdit.NONE).geometryOnly
         start(path to shape, listOf<String?>(null) + effects.map { EFFECT_PREFIX + it }) { source?.decode(path, RAW_LONG_SIDE_PX, SceneImageUse.OFFSCREEN)?.copy(sourceSize) to shape }
+    }
+
+    /** As [show], with the ready-made funny faces (L-17) on the one face [around] has, cropped to it. */
+    fun showFaces(path: String, sourceSize: PixelSize, around: ImageEdit) {
+        val longSide = (TILE_LONG_SIDE_PX * around.pictureZoom(sourceSize)).roundToInt().coerceIn(RAW_LONG_SIDE_PX, MOST_RAW_LONG_SIDE_PX)
+        start(path to around, listOf<String?>(null) + FunnyFace.entries.map { FACE_PREFIX + it.id }) { source?.decode(path, longSide, SceneImageUse.OFFSCREEN)?.copy(sourceSize) to around }
     }
 
     /**
@@ -93,6 +111,7 @@ class FilterThumbnails(private val source: SceneImageSource?, private val tools:
     private fun ImageEdit.withLook(id: String?): ImageEdit = when {
         id == null -> this
         id.startsWith(EFFECT_PREFIX) -> id.removePrefix(EFFECT_PREFIX).let { copy(effect = ImageEffect(it, EffectCatalog.of(it)?.defaultIntensity ?: 1f)) }
+        id.startsWith(FACE_PREFIX) -> FunnyFace.entries.first { FACE_PREFIX + it.id == id }.let { funny -> copy(faces = faces.map { it.copy(amounts = funny.amounts) }) }
         else -> copy(filter = FilterRef(id))
     }
 
@@ -101,7 +120,14 @@ class FilterThumbnails(private val source: SceneImageSource?, private val tools:
     private companion object {
         const val NONE_KEY = "none"
         const val EFFECT_PREFIX = "effect:"
+        const val FACE_PREFIX = "face:"
         const val RAW_LONG_SIDE_PX = 512
+
+        /** A face far away in a big photo. */
+        const val MOST_RAW_LONG_SIDE_PX = 2048
+
+        /** Every face in a group photo is big enough for its lines here. */
+        const val FACES_LONG_SIDE_PX = 1280
         const val TILE_LONG_SIDE_PX = 320
     }
 }

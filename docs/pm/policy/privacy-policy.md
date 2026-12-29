@@ -37,9 +37,11 @@ When you export, Memix saves the finished video or picture to your phone's galle
 
 **Auto captions.** When you tap Write captions, your phone's own speech recognition (Google's on Android, Apple's on iPhone) writes down what is said in your video. This happens on your phone: the sound is not sent to us, to Google or to Apple. The words are saved in your draft like captions you type.
 
+**Faces.** When you open the Face tool on a photo, blur a face, or pick a spot on a face, your phone works out where the face and its parts are, such as the eyes and the mouth. This happens on your phone and nothing about it is sent to us or to anyone else. If you change a face with the Face tool, the positions of its lines are saved in that draft, so you can change it again; they go when you delete the draft. Memix does not work out who a person is and does not compare faces.
+
 **Notifications.** Memix asks once, when you first export a video, so it can show export progress.
 
-**Your device backup.** If your phone backs up app data to your Google account, Android may include some Memix data in that backup: your drafts (including captions), the stickers and sticker packs you made, your settings and your privacy choices. The copies of your imported photos, videos and voice recordings, and the sounds you downloaded or imported, are excluded. This backup belongs to your Google account; we can't see it.
+**Your device backup.** If your phone backs up app data to your Google account, Android may include some Memix data in that backup: your drafts (including captions and the lines of faces you changed), the stickers and sticker packs you made, your settings and your privacy choices. The copies of your imported photos, videos and voice recordings, and the sounds you downloaded or imported, are excluded. This backup belongs to your Google account; we can't see it.
 
 ## 2. What leaves your phone
 

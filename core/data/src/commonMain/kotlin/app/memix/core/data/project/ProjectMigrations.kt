@@ -142,4 +142,7 @@ internal val projectMigrations: List<ProjectMigration> = listOf(
 
     // 38 → 39 (L-59): MediaClip gained "smoothSlow" (pictures drawn in between where it plays slowly), off by default. Version-38 JSON has none and reads as it is.
     ProjectMigration(fromVersion = 38) { json -> json },
+
+    // 39 → 40 (L-17, L-60): ImageEdit gained "faces" (the changed faces of a photo, with their lines). Version-39 JSON has none and reads as it is.
+    ProjectMigration(fromVersion = 39) { json -> json },
 )

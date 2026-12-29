@@ -28,12 +28,12 @@
       "file": "selfie_segmenter.tflite"
     },
     {
-      "id": "mediapipe-blaze-face-model",
-      "name": "MediaPipe BlazeFace model (short range)",
+      "id": "mediapipe-face-landmarker-model",
+      "name": "MediaPipe BlazeFace (short range) and Face Mesh V2 models, without the expression model",
       "version": "float16",
       "license": "Apache-2.0",
       "copyright": "The MediaPipe Authors (Google)",
-      "file": "blaze_face_short_range.tflite"
+      "file": "face_landmarker.task"
     },
     {
       "id": "noto-animated-emoji",

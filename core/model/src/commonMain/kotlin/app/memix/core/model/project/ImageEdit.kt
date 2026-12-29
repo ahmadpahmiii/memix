@@ -31,6 +31,8 @@ data class ImageEdit(
     val deepFry: Float = 0f,
     /** One of the video effects, still (L-62); it is drawn last, over every color tool. */
     val effect: ImageEffect? = null,
+    /** The changed faces (L-17, L-60), each with at least one amount that isn't 0; they are drawn first, before every color tool. */
+    val faces: List<FaceEdit> = emptyList(),
 ) {
     /** True when this edit changes nothing, so the layer can drop it (and not show "Edited"). */
     val isNeutral: Boolean get() = this == NONE
@@ -39,13 +41,13 @@ data class ImageEdit(
     val changesGeometry: Boolean
         get() = quarterTurns != 0 || flipH || flipV || straighten != 0f || crop != CropRect.Full
 
-    /** True when the picture's pixels change (adjustments, filter, deep-fry, effect), not only its geometry. */
+    /** True when the picture's pixels change (adjustments, filter, deep-fry, effect, faces), not only its geometry. */
     val hasPixelEdits: Boolean get() = this != geometryOnly
 
     /** The turn, mirrors, straighten and crop alone. */
-    val geometryOnly: ImageEdit get() = copy(adjust = ImageAdjust(), filter = null, deepFry = 0f, effect = null)
+    val geometryOnly: ImageEdit get() = copy(adjust = ImageAdjust(), filter = null, deepFry = 0f, effect = null, faces = emptyList())
 
-    /** Everything but the turn, mirrors, straighten and crop. */
+    /** The look alone, for another picture: no turn, mirrors, straighten and crop, and no faces, which are this picture's own. */
     val pixelsOnly: ImageEdit get() = ImageEdit(adjust = adjust, filter = filter, deepFry = deepFry, effect = effect)
 
     companion object {

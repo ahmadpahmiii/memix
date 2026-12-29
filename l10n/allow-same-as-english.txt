@@ -175,6 +175,8 @@ id Helium
 id Monster
 id Trailer
 id Alien
+es Alien
+pt Alien
 id Walkie-talkie
 es Walkie-talkie
 pt Trailer

@@ -76,6 +76,7 @@ import app.memix.core.domain.project.setCensorSize
 import app.memix.core.domain.project.setCensorStrength
 import app.memix.core.domain.project.setCutOut
 import app.memix.core.domain.project.setImageEdit
+import app.memix.core.domain.project.withFaces
 import app.memix.core.domain.project.setLayerHidden
 import app.memix.core.domain.project.setLayerLocked
 import app.memix.core.domain.project.setLayerOpacity
@@ -88,6 +89,7 @@ import app.memix.core.domain.project.setPicture
 import app.memix.core.domain.project.insideCanvas
 import app.memix.core.domain.project.spotIn
 import app.memix.core.domain.project.withSpotKept
+import app.memix.core.domain.spot.FindFacesUseCase
 import app.memix.core.domain.spot.FindHeadsUseCase
 import app.memix.core.domain.project.setTextLayerStyle
 import app.memix.core.domain.segmentation.CutoutProgress as CutOutProgress
@@ -233,6 +235,7 @@ class PhotoEditorViewModel(
     makeVideoMeme: MakeVideoMemeUseCase,
     private val quickFills: QuickFills,
     private val findHeads: FindHeadsUseCase,
+    private val findFaces: FindFacesUseCase,
 ) : MemixViewModel<PhotoEditorUiState, PhotoEditorIntent>(PhotoEditorUiState()) {
     // A picked photo's copy, its sheet and its landing (spec P2-12); P2-13 adds Add photo to the same pick.
     private val pick = ProjectPickImport(importMedia, viewModelScope, projectId, PickLanding())
@@ -385,6 +388,10 @@ class PhotoEditorViewModel(
             is PhotoEditorIntent.SetEffectIntensity -> restyleImage(PhotoEdit.EFFECT) { it.copy(effect = it.effect?.copy(intensity = intent.intensity.coerceIn(0f, 1f))) }
             is PhotoEditorIntent.SetEffectSpot -> restyleImage(PhotoEdit.EFFECT) { it.copy(effect = it.effect?.copy(spot = intent.spot)) }
             is PhotoEditorIntent.LookForHead -> lookForHead(intent)
+            is PhotoEditorIntent.OpenFaces -> openEditPhoto(intent.layerId, PhotoPanel.FACE)
+            is PhotoEditorIntent.LookForFaces -> lookForFaces(intent)
+            is PhotoEditorIntent.ChooseFace -> updateState { it.copy(chosenFace = intent.face) }
+            is PhotoEditorIntent.SetFaces -> restyleImage(PhotoEdit.FACE, what = intent.what) { it.withFaces(intent.faces) }
             PhotoEditorIntent.CropClosed -> updateState { it.copy(cropLayerId = null) }
             is PhotoEditorIntent.OpenCutOut -> openCutOut(intent.layerId)
             PhotoEditorIntent.CutOutRetry -> state.value.cutOut?.let { startSegmenting(it.layerId) }
@@ -1455,6 +1462,13 @@ class PhotoEditorViewModel(
         viewModelScope.launch { heads[intent.layerId] = findHeads(intent.picture).firstOrNull()?.spotIn(intent.size)?.insideCanvas() }
     }
 
+    private fun lookForFaces(intent: PhotoEditorIntent.LookForFaces) {
+        viewModelScope.launch {
+            val shapes = intent.picture?.let { findFaces(it, intent.quarterTurns) }.orEmpty()
+            updateState { it.copy(foundFaces = FoundFaces(intent.path, intent.quarterTurns, shapes), chosenFace = null) }
+        }
+    }
+
     // A tile of effect [id]: at its own strength, and where the effect [before] was, else on the head, else around the photo's middle.
     private fun effectOf(id: String, before: ImageEffect?): ImageEffect = ImageEffect(
         id,
@@ -1463,7 +1477,7 @@ class PhotoEditorViewModel(
     )
 
     // A filter tap, a slider release, a Deep-fry release: one step on the selected image layer, or nothing when it changed nothing.
-    private fun restyleImage(edit: PhotoEdit, filter: String? = null, isAuto: Boolean = false, change: (ImageEdit) -> ImageEdit) {
+    private fun restyleImage(edit: PhotoEdit, filter: String? = null, isAuto: Boolean = false, what: String? = null, change: (ImageEdit) -> ImageEdit) {
         val layer = state.value.selectedLayer?.takeIf { it.kind == LayerKind.IMAGE } ?: return
         if (layer.locked) return explain(PhotoExplanation.LAYER_LOCKED)
         val before = currentProject()?.imageEditOf(layer.id) ?: ImageEdit.NONE
@@ -1471,7 +1485,7 @@ class PhotoEditorViewModel(
         if (after == before) return
         val logged = filterParam(before, after, filter)
         val tools = if (isAuto) listOf(EditorTool.ADJUST_AUTO) else changedColorTools(before, after)
-        editLayer(edit, value = after.effect?.id.takeIf { EditorTool.EFFECT_ADD in tools }, filter = logged, loggedAs = tools) { it.setImageEdit(layer.id, after) }
+        editLayer(edit, value = what ?: after.effect?.id.takeIf { EditorTool.EFFECT_ADD in tools }, filter = logged, loggedAs = tools) { it.setImageEdit(layer.id, after) }
     }
 
     // Add a look (L-21): the picked `.cube` file goes on the strip and on the layer at once; a file that isn't one is explained.
@@ -1834,7 +1848,7 @@ class PhotoEditorViewModel(
         CanvasLimit.MAX -> PhotoExplanation.CANVAS_MAX
     }
 
-    private val PhotoPanel.needsSelection: Boolean get() = this == PhotoPanel.OPACITY || this == PhotoPanel.POSITION || this == PhotoPanel.STYLE || this == PhotoPanel.EDIT_PHOTO || this == PhotoPanel.EFFECTS
+    private val PhotoPanel.needsSelection: Boolean get() = this == PhotoPanel.OPACITY || this == PhotoPanel.POSITION || this == PhotoPanel.STYLE || this == PhotoPanel.EDIT_PHOTO || this == PhotoPanel.EFFECTS || this == PhotoPanel.FACE
 
     private val PhotoPanel.isPanelsPanel: Boolean get() = this == PhotoPanel.DIVIDER || this == PhotoPanel.CELL_POSITION
 
