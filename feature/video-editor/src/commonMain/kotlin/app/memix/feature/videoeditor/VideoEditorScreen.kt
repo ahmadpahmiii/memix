@@ -160,6 +160,7 @@ import app.memix.feature.videoeditor.copylook.CopyLookSheet
 import app.memix.feature.videoeditor.autocut.AutoCutPanel
 import app.memix.feature.videoeditor.countdown.CountdownSheet
 import app.memix.feature.videoeditor.words.AutoCaptionsSheet
+import app.memix.feature.videoeditor.words.TranslateSheet
 import app.memix.feature.videoeditor.words.WordsSheet
 import app.memix.feature.videoeditor.moments.MomentsSheet
 import app.memix.feature.videoeditor.moments.momentNameOf
@@ -338,6 +339,10 @@ import memix.feature.video_editor.generated.resources.tool_blend
 import memix.feature.video_editor.generated.resources.tool_reframe
 import memix.feature.video_editor.generated.resources.tool_steady
 import memix.feature.video_editor.generated.resources.tool_auto_captions
+import memix.feature.video_editor.generated.resources.tool_translate
+import memix.feature.video_editor.generated.resources.translate_done
+import memix.feature.video_editor.generated.resources.translate_done_google
+import memix.feature.video_editor.generated.resources.explain_translate_no_captions
 import memix.feature.video_editor.generated.resources.captions_added
 import memix.feature.video_editor.generated.resources.captions_added_cut
 import memix.feature.video_editor.generated.resources.explain_captions_no_sound
@@ -559,7 +564,7 @@ fun VideoEditorScreen(
         onBackCompleted = { onIntent(VideoEditorIntent.Back) },
     )
     // The sounds sheet, the import sheet and the Volume panel take back and Escape themselves while they're open.
-    val ownsEscape = !state.unsavedSheetOpen && !state.sounds.isOpen && state.effectsSheet == null && state.momentsSheet == null && state.chatSheet == null && state.countdownSheet == null && state.copyLookSheet == null && state.autoCaptions == null && state.wordsSheet == null && state.looksSheet == null && !state.isImporting && state.exportSheet == null && state.stickerSheet == null
+    val ownsEscape = !state.unsavedSheetOpen && !state.sounds.isOpen && state.effectsSheet == null && state.momentsSheet == null && state.chatSheet == null && state.countdownSheet == null && state.copyLookSheet == null && state.autoCaptions == null && state.translate == null && state.wordsSheet == null && state.looksSheet == null && !state.isImporting && state.exportSheet == null && state.stickerSheet == null
     LifecycleEventEffect(Lifecycle.Event.ON_START) { onIntent(VideoEditorIntent.AppStarted) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { onIntent(VideoEditorIntent.AppStopped) }
     // Back from Settings (or the dialog) the permission may have changed; the panel answers without starting a take.
@@ -579,7 +584,7 @@ fun VideoEditorScreen(
     val effectTiles = rememberEffectTiles(imageTools)
     val transitionTiles = rememberTransitionTiles(imageTools)
     val panelOpen = state.autoCut != null || state.volumePanel != null || state.audioEffects != null || state.cleanUp != null || state.steadyPanel != null || state.voiceover != null || state.textPanel != null || state.canvasPanel != null || state.overlayPanel != null || state.clipPosition != null || state.greenScreen != null || state.cutOutPanel != null || state.maskPanel != null || state.lookPanel != null || state.effectPanel != null || state.spotPanel != null || state.transitionPanel != null || state.speedPanel != null || state.animatePanel != null || state.keyframeBar?.easingOpen == true
-    val sheetOpen = state.sounds.isOpen || state.stickerSheet != null || state.effectsSheet != null || state.momentsSheet != null || state.chatSheet != null || state.countdownSheet != null || state.copyLookSheet != null || state.autoCaptions != null || state.wordsSheet != null || state.looksSheet != null || state.unsavedSheetOpen || state.exportSheet != null || importSheetShown(state.mediaImport)
+    val sheetOpen = state.sounds.isOpen || state.stickerSheet != null || state.effectsSheet != null || state.momentsSheet != null || state.chatSheet != null || state.countdownSheet != null || state.copyLookSheet != null || state.autoCaptions != null || state.translate != null || state.wordsSheet != null || state.looksSheet != null || state.unsavedSheetOpen || state.exportSheet != null || importSheetShown(state.mediaImport)
     ReturnFocus(state.returnFocus, focusTargets)
     // Typing (spec P1-10 → Typing): the field's words live here, so only the field and the stand-in redraw per key.
     val entry = state.textEntry
@@ -682,6 +687,7 @@ fun VideoEditorScreen(
         CountdownSheet(state.countdownSheet, onIntent)
         CopyLookSheet(state.copyLookSheet, onIntent)
         AutoCaptionsSheet(state.autoCaptions, microphone, onIntent)
+        TranslateSheet(state.translate, onIntent)
         WordsSheet(state.wordsSheet, onIntent)
         StickerSheet(state.stickerSheet, { onIntent(VideoEditorIntent.StickerSheet(it)) }, imageSource)
         LooksSheet(state.looksSheet, captions, onIntent)
@@ -1457,7 +1463,7 @@ private fun ToastTimer(toast: EditorToast, onTimedOut: (id: Long) -> Unit) {
             -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.RatioStepped, ToastMessage.ExportStopped, ToastMessage.BackgroundImageSet, ToastMessage.BackgroundImageRemoved -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.TransitionSettled -> TRANSITION_TOAST_MILLIS
-            is ToastMessage.CaptionsWritten, ToastMessage.LookNotRead, is ToastMessage.ExportFrameRateLowered, is ToastMessage.ExportResolutionLowered, is ToastMessage.ExportCantDo,
+            is ToastMessage.CaptionsWritten, is ToastMessage.CaptionsTranslated, ToastMessage.LookNotRead, is ToastMessage.ExportFrameRateLowered, is ToastMessage.ExportResolutionLowered, is ToastMessage.ExportCantDo,
             is ToastMessage.ExportShapeCantDo,
             -> EXPLANATION_TOAST_MILLIS
             // An unexpected move, so it stays as long as an explanation.
@@ -1525,6 +1531,7 @@ private fun toastText(message: ToastMessage): String = when (message) {
     is ToastMessage.LookCopied -> pluralStringResource(Res.plurals.look_copied, message.count, message.count)
     is ToastMessage.CountdownAdded -> stringResource(Res.string.a11y_countdown_added, message.count)
     is ToastMessage.CaptionsWritten -> if (message.isCut) stringResource(Res.string.captions_added_cut, message.count) else pluralStringResource(Res.plurals.captions_added, message.count, message.count)
+    is ToastMessage.CaptionsTranslated -> stringResource(if (message.isGoogle) Res.string.translate_done_google else Res.string.translate_done)
     is ToastMessage.WordsAdded -> stringResource(Res.string.a11y_words_added, message.count, spokenTime(message.atUs))
     ToastMessage.SpotOnFace -> stringResource(Res.string.spot_face_found)
     ToastMessage.SpotFollowed -> stringResource(Res.string.a11y_spot_followed)
@@ -1619,6 +1626,7 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.AUTO_CUT -> Res.string.tool_auto_cut
         VideoEdit.WORDS -> Res.string.edit_words
         VideoEdit.AUTO_CAPTIONS -> Res.string.tool_auto_captions
+        VideoEdit.TRANSLATE -> Res.string.tool_translate
         VideoEdit.EFFECT_SPOT -> Res.string.tool_spot
         VideoEdit.FOLLOW -> Res.string.tool_follow
         VideoEdit.CENSOR -> UiRes.string.tool_censor
@@ -1779,6 +1787,7 @@ private fun explanationResource(explanation: Explanation): StringResource =
         Explanation.CHAT_HURRIED -> Res.string.explain_chat_hurried
         Explanation.CHAT_NO_ROOM -> Res.string.explain_chat_no_room
         Explanation.CAPTIONS_NO_SOUND -> Res.string.explain_captions_no_sound
+        Explanation.TRANSLATE_NO_CAPTIONS -> Res.string.explain_translate_no_captions
         Explanation.AUTO_CUT_TOO_FEW -> Res.string.explain_auto_cut_too_few
         Explanation.COUNTDOWN_TOO_FEW -> Res.string.explain_countdown_too_few
         Explanation.COUNTDOWN_TOO_MANY -> Res.string.explain_countdown_too_many

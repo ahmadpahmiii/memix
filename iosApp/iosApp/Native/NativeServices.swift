@@ -2,7 +2,7 @@ import ComposeApp
 import FirebaseCore
 import Foundation
 
-/// Hands the Swift-only SDKs (Firebase, Google Mobile Ads, Google's User Messaging Platform) to Kotlin (P7-08a2).
+/// Hands the Swift-only SDKs (Firebase, Google Mobile Ads, Google's User Messaging Platform, Apple's Translation) to Kotlin (P7-08a2, L-63).
 ///
 /// Kotlin cannot call Swift packages, so each SDK is wrapped by a small class in this folder that implements an interface declared in
 /// `platform/services/src/iosMain/.../IosNativeBridges.kt`. The classes only forward to the SDK: every rule (consent order, ad limits, analytics
@@ -15,6 +15,7 @@ import Foundation
 enum NativeServices {
     static func install() {
         let services = IosNativeServices.shared
+        services.translation = SystemTranslationBridge()
 
         if Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil {
             FirebaseApp.configure()

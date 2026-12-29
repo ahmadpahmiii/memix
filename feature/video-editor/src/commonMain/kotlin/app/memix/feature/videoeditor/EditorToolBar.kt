@@ -72,6 +72,8 @@ import memix.feature.video_editor.generated.resources.tool_copy_look
 import memix.feature.video_editor.generated.resources.tool_copy_look_click
 import memix.feature.video_editor.generated.resources.tool_auto_captions
 import memix.feature.video_editor.generated.resources.tool_auto_captions_click
+import memix.feature.video_editor.generated.resources.tool_translate
+import memix.feature.video_editor.generated.resources.tool_translate_click
 import memix.feature.video_editor.generated.resources.tool_auto_cut
 import memix.feature.video_editor.generated.resources.tool_auto_cut_click
 import memix.feature.video_editor.generated.resources.tool_countdown
@@ -352,9 +354,11 @@ private fun rememberMainTools(isEmpty: Boolean, hasVideoClip: Boolean, focus: Ed
     val countdownClickLabel = stringResource(Res.string.tool_countdown_click)
     val autoCaptions = stringResource(Res.string.tool_auto_captions)
     val autoCaptionsClickLabel = stringResource(Res.string.tool_auto_captions_click)
+    val translate = stringResource(Res.string.tool_translate)
+    val translateClickLabel = stringResource(Res.string.tool_translate_click)
     val words = stringResource(Res.string.tool_words)
     val wordsClickLabel = stringResource(Res.string.tool_words_click)
-    return remember(autoCaptions, autoCaptionsClickLabel, words, wordsClickLabel, autoCut, autoCutClickLabel, countdown, countdownClickLabel, chat, chatClickLabel, talk, talkClickLabel, react, reactClickLabel, quickCaption, quickCaptionClickLabel, beats, beatsClickLabel, isEmpty, hasVideoClip, cutOut, cutOutClickLabel, edit, memeSounds, moments, momentsClickLabel, text, addMedia, voiceover, overlay, overlayClickLabel, stickers, stickersClickLabel, filters, filtersClickLabel, effects, effectsClickLabel, speed, speedClickLabel, focus, onIntent) {
+    return remember(translate, translateClickLabel, autoCaptions, autoCaptionsClickLabel, words, wordsClickLabel, autoCut, autoCutClickLabel, countdown, countdownClickLabel, chat, chatClickLabel, talk, talkClickLabel, react, reactClickLabel, quickCaption, quickCaptionClickLabel, beats, beatsClickLabel, isEmpty, hasVideoClip, cutOut, cutOutClickLabel, edit, memeSounds, moments, momentsClickLabel, text, addMedia, voiceover, overlay, overlayClickLabel, stickers, stickersClickLabel, filters, filtersClickLabel, effects, effectsClickLabel, speed, speedClickLabel, focus, onIntent) {
         val addMediaTool = ToolBarItem(addMedia, MemixIcons.Create, { onIntent(VideoEditorIntent.AddMediaTool) }, focusRequester = focus.addMediaTool)
         if (isEmpty) return@remember persistentListOf(addMediaTool)
         listOfNotNull(
@@ -364,6 +368,7 @@ private fun rememberMainTools(isEmpty: Boolean, hasVideoClip: Boolean, focus: Ed
             ToolBarItem(autoCut, MemixIcons.AutoCut, { onIntent(VideoEditorIntent.AutoCutTool) }, clickLabel = autoCutClickLabel, focusRequester = focus.autoCutTool),
             ToolBarItem(text, MemixIcons.Text, { onIntent(VideoEditorIntent.TextTool) }, focusRequester = focus.textTool),
             ToolBarItem(autoCaptions, MemixIcons.AutoCaptions, { onIntent(VideoEditorIntent.AutoCaptionsTool) }, clickLabel = autoCaptionsClickLabel, focusRequester = focus.autoCaptionsTool),
+            ToolBarItem(translate, MemixIcons.Translate, { onIntent(VideoEditorIntent.TranslateTool) }, clickLabel = translateClickLabel, focusRequester = focus.translateTool),
             ToolBarItem(words, MemixIcons.Words, { onIntent(VideoEditorIntent.WordsTool) }, clickLabel = wordsClickLabel, focusRequester = focus.wordsTool),
             ToolBarItem(react, MemixIcons.React, { onIntent(VideoEditorIntent.ReactTool) }, clickLabel = reactClickLabel, focusRequester = focus.reactTool),
             ToolBarItem(talk, MemixIcons.Talk, { onIntent(VideoEditorIntent.TalkTool) }, clickLabel = talkClickLabel, focusRequester = focus.talkTool),
@@ -692,6 +697,7 @@ internal class EditorFocusTargets {
     val steadyTool = FocusRequester()
     val wordsTool = FocusRequester()
     val autoCaptionsTool = FocusRequester()
+    val translateTool = FocusRequester()
     val layoutTool = FocusRequester()
     val blendTool = FocusRequester()
     val spotTool = FocusRequester()
@@ -750,6 +756,7 @@ internal class EditorFocusTargets {
             FocusTarget.CLEAN_UP_TOOL -> cleanUpTool
             FocusTarget.WORDS_TOOL -> wordsTool
             FocusTarget.AUTO_CAPTIONS_TOOL -> autoCaptionsTool
+            FocusTarget.TRANSLATE_TOOL -> translateTool
             FocusTarget.LAYOUT_TOOL -> layoutTool
             FocusTarget.BLEND_TOOL -> blendTool
             FocusTarget.SPOT_TOOL -> spotTool

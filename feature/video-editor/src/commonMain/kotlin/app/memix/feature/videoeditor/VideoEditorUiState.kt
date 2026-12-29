@@ -208,6 +208,8 @@ data class VideoEditorUiState(
     val countdownSheet: CountdownSheetUi? = null,
     /** The Auto captions sheet (L-56), or null when it is closed. */
     val autoCaptions: AutoCaptionsUi? = null,
+    /** The Translate sheet (L-63), or null when it is closed. */
+    val translate: TranslateUi? = null,
     /** The Copy look sheet (L-50), or null when it is closed. */
     val copyLookSheet: CopyLookSheetUi? = null,
     /** Tap the words (L-41): its sheet, then the bar the words are tapped on in place of the tools; null when closed. */
@@ -736,6 +738,7 @@ enum class FocusTarget {
     AUTO_CUT_TOOL,
     WORDS_TOOL,
     AUTO_CAPTIONS_TOOL,
+    TRANSLATE_TOOL,
     LAYOUT_TOOL,
     BLEND_TOOL,
     SPOT_TOOL,
@@ -912,6 +915,7 @@ enum class Explanation {
 
     /** Auto captions (L-56) with only photos and silent clips: there is nothing to listen to. */
     CAPTIONS_NO_SOUND,
+    TRANSLATE_NO_CAPTIONS,
 
     /** An Auto cut needs at least two clips (L-52). */
     AUTO_CUT_TOO_FEW,
@@ -1059,6 +1063,9 @@ sealed interface ToastMessage {
 
     /** [count] captions were written down (L-56), and where to change one; [isCut]: there was more talking than one video holds captions for. */
     data class CaptionsWritten(val count: Int, val isCut: Boolean) : ToastMessage
+
+    /** The captions have their translation (L-63): by whom, as Google asks to be named, and how to change a line. */
+    data class CaptionsTranslated(val isGoogle: Boolean) : ToastMessage
 
     /** Spoken only (L-30): the square moved to a face Memix found, and a sticker or caption follows its spot now. */
     data object SpotOnFace : ToastMessage
@@ -1624,6 +1631,14 @@ sealed interface VideoEditorIntent {
     data object CopyLookTool : VideoEditorIntent
     data object CloseCopyLook : VideoEditorIntent
     data class CopyLook(val parts: Set<LookPart>) : VideoEditorIntent
+
+    data object TranslateTool : VideoEditorIntent
+    data class TranslateFrom(val tag: String) : VideoEditorIntent
+    data class TranslateTo(val tag: String) : VideoEditorIntent
+    data class TranslateUnder(val isUnder: Boolean) : VideoEditorIntent
+    data object Translate : VideoEditorIntent
+    data object CloseTranslate : VideoEditorIntent
+    data object RemoveTranslations : VideoEditorIntent
 
     /** Tap the words (L-41): the tool, and what the sheet's text was when it closed, was cleared of tapped words, or started. */
     data object AutoCaptionsTool : VideoEditorIntent

@@ -37,6 +37,8 @@ When you export, Memix saves the finished video or picture to your phone's galle
 
 **Auto captions.** When you tap Write captions, your phone's own speech recognition (Google's on Android, Apple's on iPhone) writes down what is said in your video. This happens on your phone: the sound is not sent to us, to Google or to Apple. The words are saved in your draft like captions you type.
 
+**Translate.** When you translate the captions of a video, your phone's own translator (Google's ML Kit on Android, Apple's on iPhone) does it. This happens on your phone: the words are not sent to us, to Google or to Apple. A language may be downloaded from Google or Apple the first time you use it.
+
 **Faces.** When you open the Face tool on a photo, blur a face, or pick a spot on a face, your phone works out where the face and its parts are, such as the eyes and the mouth. This happens on your phone and nothing about it is sent to us or to anyone else. If you change a face with the Face tool, the positions of its lines are saved in that draft, so you can change it again; they go when you delete the draft. Memix does not work out who a person is and does not compare faces.
 
 **Notifications.** Memix asks once, when you first export a video, so it can show export progress.
@@ -88,6 +90,8 @@ Memix uses these Google services. Each receives information directly from your p
 **Approximate location.** Memix never asks for or reads your device's location. Google's services may estimate your approximate location, such as your country or city, from your network address, for usage statistics and ads (unverified, per Google's disclosures). The region you confirm in Memix is a setting, sent only as described in section 2.1 and with the two region events of our usage statistics.
 
 **Auto captions (ML Kit speech recognition, Android).** The sound is processed on your phone and is not sent to Google. A language may be downloaded from Google the first time you use it. ML Kit may send Google technical performance and usage metrics about the feature (unverified: per Google's ML Kit disclosure).
+
+**Translate (ML Kit translation, Android).** The words are translated on your phone and are not sent to Google. A language is downloaded from Google the first time you use it. ML Kit may send Google technical performance and usage metrics about the feature (unverified: per Google's ML Kit disclosure).
 
 **Photo background removal (ML Kit).** The picture is processed on your phone and is not sent to Google. The first time you use it, Google Play services downloads the model. ML Kit may send Google technical performance and usage metrics about the feature (unverified: per Google's ML Kit disclosure). Removing the background of people in a video uses a model built into the app and works entirely on your phone.
 

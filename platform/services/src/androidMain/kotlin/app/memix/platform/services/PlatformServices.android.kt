@@ -33,6 +33,7 @@ import app.memix.core.domain.sound.NetworkStatus
 import app.memix.core.domain.sound.SoundLibrary
 import app.memix.core.domain.sticker.CatalogStickerSource
 import app.memix.core.domain.template.ReadyTemplates
+import app.memix.core.domain.translate.TextTranslator
 import app.memix.core.domain.stickerpack.WhatsAppStickers
 import app.memix.core.domain.video.AppExitReasons
 import app.memix.core.domain.video.ExportForeground
@@ -77,6 +78,7 @@ actual val platformServicesModule = module {
     single<LocalCalendar> { AndroidLocalCalendar() }
     single<MediaVolume> { AndroidMediaVolume(androidContext()) }
     single<NetworkStatus> { AndroidNetworkStatus(androidContext()) }
+    single<TextTranslator> { AndroidTextTranslator(androidContext(), get(), Dispatchers.IO, get()) }
     single<WhatsAppStickers> { AndroidWhatsAppStickers(androidContext(), Dispatchers.IO, get()) }
     // The Fonts and Open-source software lists of the Credits screen (P5-07), written by the Android build.
     single<LicenseNotices> { androidLicenseNotices(androidContext(), get()) }
@@ -254,9 +256,14 @@ private class FirebaseAppConfig(private val context: Context) : AppConfig {
     }
 }
 
-private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { continuation ->
+internal suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { continuation ->
     addOnCompleteListener { task ->
         val error = task.exception
-        if (error == null) continuation.resume(task.result) else continuation.resumeWithException(error)
+        when {
+            // A cancelled task has no exception and throws when its result is read.
+            task.isCanceled -> continuation.cancel()
+            error == null -> continuation.resume(task.result)
+            else -> continuation.resumeWithException(error)
+        }
     }
 }

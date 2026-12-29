@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -33,7 +35,6 @@ import app.memix.core.domain.speech.SpeechLanguage
 import app.memix.core.domain.speech.SpokenIn
 import app.memix.feature.videoeditor.AutoCaptionsUi
 import app.memix.feature.videoeditor.CaptionProblem
-import app.memix.feature.videoeditor.CaptionWork
 import app.memix.feature.videoeditor.MicrophoneHooks
 import app.memix.feature.videoeditor.VideoEditorIntent
 import kotlin.math.roundToInt
@@ -76,9 +77,10 @@ internal fun AutoCaptionsSheet(sheet: AutoCaptionsUi?, microphone: MicrophoneHoo
     // A tap beside the sheet doesn't throw a long listen away; Cancel, back and the close button stop it.
     Sheet(visible = sheet != null, onDismiss = { onIntent(VideoEditorIntent.CloseAutoCaptions) }, title = stringResource(Res.string.tool_auto_captions), blocking = sheet?.work != null) {
         val languages = shown?.languages
+        val work = shown?.work
         when {
             shown == null -> Unit
-            shown.work != null -> Working(shown.work, onIntent)
+            work != null -> Working(stringResource(if (work.isDownload) Res.string.captions_downloading else Res.string.captions_listening), work.progress) { onIntent(VideoEditorIntent.CloseAutoCaptions) }
             languages == null -> {
                 val looking = stringResource(Res.string.captions_looking)
                 Text(looking, MemixTheme.type.body, color = MemixColors.textSecondary)
@@ -98,12 +100,8 @@ private fun ColumnScope.Choosing(sheet: AutoCaptionsUi, languages: ImmutableList
     val language = sheet.language ?: return
     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space3)) {
         Text(stringResource(Res.string.captions_hint), MemixTheme.type.caption, color = MemixColors.textSecondary)
-        val spokenLanguage = stringResource(Res.string.captions_language)
         Column(verticalArrangement = Arrangement.spacedBy(MemixSpacing.space2)) {
-            Text(spokenLanguage, MemixTheme.type.bodyStrong, Modifier.semantics { heading() }, color = MemixColors.text)
-            LazyRow(Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = spokenLanguage }, horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space2)) {
-                items(languages, key = { it.tag }) { Chip(it.name, it.tag == language.tag, { onIntent(VideoEditorIntent.CaptionLanguage(it.tag)) }) }
-            }
+            LanguageRow(stringResource(Res.string.captions_language), languages, language, { it.tag }, { it.name }) { onIntent(VideoEditorIntent.CaptionLanguage(it.tag)) }
             if (language.asksMicrophone) Text(stringResource(Res.string.captions_microphone), MemixTheme.type.caption, color = MemixColors.textSecondary)
         }
         if (sheet.places.size > 1) {
@@ -129,8 +127,22 @@ private fun ColumnScope.Choosing(sheet: AutoCaptionsUi, languages: ImmutableList
     )
 }
 
+/** A row of languages to pick one from. The picked one is brought into sight when it isn't: the phone may have found it far down the row. */
 @Composable
-private fun Choice(name: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+internal fun <T> LanguageRow(name: String, languages: ImmutableList<T>, picked: T, tagOf: (T) -> String, nameOf: (T) -> String, onPick: (T) -> Unit) {
+    val at = languages.indexOf(picked).coerceAtLeast(0)
+    val row = rememberLazyListState(at)
+    LaunchedEffect(at) { if (row.layoutInfo.visibleItemsInfo.none { it.index == at }) row.scrollToItem(at) }
+    Column(verticalArrangement = Arrangement.spacedBy(MemixSpacing.space2)) {
+        Text(name, MemixTheme.type.bodyStrong, Modifier.semantics { heading() }, color = MemixColors.text)
+        LazyRow(Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = name }, row, horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space2)) {
+            items(languages, key = tagOf) { Chip(nameOf(it), it == picked, { onPick(it) }) }
+        }
+    }
+}
+
+@Composable
+internal fun Choice(name: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(MemixSpacing.space2)) {
         Text(name, MemixTheme.type.bodyStrong, Modifier.semantics { heading() }, color = MemixColors.text)
         SegmentedChoice(options.map { Segment(it) }, selected, onSelect, name, Modifier.fillMaxWidth())
@@ -150,13 +162,11 @@ private fun Problem(problem: CaptionProblem, microphone: MicrophoneHooks) {
 }
 
 @Composable
-private fun Working(work: CaptionWork, onIntent: (VideoEditorIntent) -> Unit) {
-    val doing = stringResource(if (work.isDownload) Res.string.captions_downloading else Res.string.captions_listening)
+internal fun Working(doing: String, progress: Float?, onStop: () -> Unit) {
     // Said once; the bar tells how far it is.
     Text(doing, MemixTheme.type.body, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MemixColors.textSecondary)
-    val progress = work.progress
     if (progress == null) IndeterminateProgressBar(doing) else ProgressBar(progress, "${(progress * PERCENT).roundToInt()}%")
-    Button(stringResource(Res.string.captions_cancel), { onIntent(VideoEditorIntent.CloseAutoCaptions) }, Modifier.fillMaxWidth())
+    Button(stringResource(Res.string.captions_cancel), onStop, Modifier.fillMaxWidth())
 }
 
 private val SpokenIn.label

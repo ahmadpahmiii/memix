@@ -57,13 +57,19 @@ fun Project.withoutWrittenCaptions(where: SpokenIn? = null): Project = writtenCa
 fun Project.addWrittenCaptions(captions: List<SpokenWord>, where: SpokenIn, id: String, measure: CaptionBlockMeasure, newTrackId: String): Project =
     withoutWrittenCaptions(where).addWords(captions.map { it.text }, captions.map { it.startUs }, "$WRITTEN${where.name}_$id", measure, newTrackId, captions.map { it.untilUs })
 
-private fun Project.wordCaptions(): List<TextItem> = tracks().filter { it.kind == TrackKind.TEXT }.flatMap { it.items }.filterIsInstance<TextItem>().filter { it.id.startsWith(WORD_ID) }
+private fun Project.wordCaptions(): List<TextItem> = captions().filter { it.id.startsWith(WORD_ID) }
 
-/** [item] with the other words of its sentence, or alone when it wasn't tapped or written down. */
+internal fun Project.captions(): List<TextItem> = tracks().filter { it.kind == TrackKind.TEXT }.flatMap { it.items }.filterIsInstance<TextItem>()
+
+/** The id that the words or lines of one sentence share, those of a translation (L-63) too; null for every other caption. */
+internal fun TextItem.sentenceId(): String? = if (id.startsWith(WORD_ID) || isTranslation()) id.substringBeforeLast('-') else null
+
+internal fun TextItem.isTranslation(): Boolean = id.startsWith(TRANSLATION_ID)
+
+/** [item] with the other words of its sentence, or alone when it wasn't tapped, written down or translated. */
 internal fun Project.sentenceOf(item: TextItem): List<TextItem> {
-    if (!item.id.startsWith(WORD_ID)) return listOf(item)
-    val sentence = item.id.substringBeforeLast('-')
-    return wordCaptions().filter { it.id.substringBeforeLast('-') == sentence }
+    val sentence = item.sentenceId() ?: return listOf(item)
+    return captions().filter { it.sentenceId() == sentence }
 }
 
 private fun Project.wordCaption(id: String, word: String, startUs: Long, durationUs: Long, measure: CaptionBlockMeasure): TextItem {
@@ -76,6 +82,7 @@ private fun Project.wordCaption(id: String, word: String, startUs: Long, duratio
 }
 
 private const val WORD_ID = "word-"
+internal const val TRANSLATION_ID = "trans-"
 
 // A place's name has no "_" or "-", so the ids of one place never begin like another's.
 private const val WRITTEN = "auto_"

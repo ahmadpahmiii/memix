@@ -24,6 +24,8 @@ kotlin {
         // AdMob and the consent forms (P5-01). Nothing in them runs until the consent gate asks.
         implementation(libs.play.services.ads)
         implementation(libs.user.messaging.platform)
+        // Captions in a second language (L-63), on the phone.
+        implementation(libs.mlkit.translate)
     }
 }
 

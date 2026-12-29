@@ -453,6 +453,9 @@ enum class EditorTool(val eventValue: String?) {
     /** L-56: captions the phone wrote down landed; `value` is the language's tag and `lines` or `words`, and `remove` when they were taken out. Never what was said. */
     AUTO_CAPTIONS("auto_captions"),
 
+    /** L-63: the captions were translated; `value` is the two languages' tags and `under` or `instead`, `id_en_under` for example, and `remove` when the translation was taken out. Never the words. */
+    TRANSLATE("translate_captions"),
+
     /** L-40: the clips got their countdown, or it was made again; `value` is how many clips, never their names. */
     COUNTDOWN("countdown"),
 

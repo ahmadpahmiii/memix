@@ -110,6 +110,7 @@ import memix.core.designsystem.generated.resources.ic_text
 import memix.core.designsystem.generated.resources.ic_undo
 import memix.core.designsystem.generated.resources.ic_video
 import memix.core.designsystem.generated.resources.ic_volume
+import memix.core.designsystem.generated.resources.ic_translate
 import memix.core.designsystem.generated.resources.ic_words
 import memix.core.designsystem.generated.resources.ic_volume_off
 import org.jetbrains.compose.resources.DrawableResource
@@ -130,6 +131,7 @@ object MemixIcons {
     val Steady = Res.drawable.ic_steady
     val Face = Res.drawable.ic_face
     val AutoCaptions = Res.drawable.ic_auto_captions
+    val Translate = Res.drawable.ic_translate
     val AutoCut = Res.drawable.ic_auto_cut
     val Words = Res.drawable.ic_words
     val Spot = Res.drawable.ic_spot

@@ -895,4 +895,22 @@
     <string name="explain_steady_failed">यह वीडियो स्थिर नहीं हो सकता। कुछ नहीं बदला।</string>
     <string name="explain_steady_part">अब इस क्लिप का कुछ हिस्सा ही स्थिर है। बाकी के लिए "स्थिर करें" खोलें।</string>
     <string name="a11y_state_steady">स्थिर किया गया</string>
+    <string name="tool_translate">अनुवाद</string>
+    <string name="tool_translate_click">अपने कैप्शन दूसरी भाषा में डालें</string>
+    <string name="translate_hint">आपका फ़ोन वीडियो पर लिखे शब्दों का अनुवाद खुद करता है। वे कहीं नहीं भेजे जाते।</string>
+    <string name="translate_from">इस भाषा से</string>
+    <string name="translate_to">इस भाषा में</string>
+    <string name="translate_place">कहाँ दिखाएँ</string>
+    <string name="translate_under">कैप्शन के नीचे</string>
+    <string name="translate_instead">उसकी जगह</string>
+    <string name="translate_new_language">नई भाषा Google से करीब 30 MB की होती है, सिर्फ़ एक बार।</string>
+    <string name="translate_with_google">Google से अनुवाद करें</string>
+    <string name="translate_working">आपके कैप्शन का अनुवाद हो रहा है</string>
+    <string name="translate_remove">अनुवाद हटाएँ</string>
+    <string name="translate_unsupported">अनुवाद के लिए iOS 18 या नया चाहिए। आप सेटिंग में अपना iPhone अपडेट कर सकते हैं।</string>
+    <string name="translate_no_room">आपके फ़ोन में इस भाषा के लिए जगह नहीं है। थोड़ी जगह खाली करें, फिर कोशिश करें।</string>
+    <string name="translate_failed">आपका फ़ोन इसका अनुवाद नहीं कर सका। क्या पहली भाषा सही है?</string>
+    <string name="translate_done">अनुवाद हो गया। शब्द बदलने के लिए किसी लाइन पर टैप करें।</string>
+    <string name="translate_done_google">Google ने अनुवाद किया। शब्द बदलने के लिए किसी लाइन पर टैप करें।</string>
+    <string name="explain_translate_no_captions">इस वीडियो पर अभी कोई शब्द नहीं हैं। कुछ जोड़ें, फिर अनुवाद करें।</string>
 </resources>

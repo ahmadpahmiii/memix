@@ -33,7 +33,7 @@ data class Heard(val words: List<String>, val startsUs: List<Long> = emptyList()
 fun List<SpeechLanguage>.sortedForUser(phoneTags: List<String>): List<SpeechLanguage> {
     fun place(tag: String, sameAs: (String, String) -> Boolean) = phoneTags.indexOfFirst { sameAs(it, tag) }.let { if (it < 0) phoneTags.size else it }
     return sortedWith(
-        compareBy<SpeechLanguage> { place(it.tag) { a, b -> a.languageOf() == b.languageOf() } }
+        compareBy<SpeechLanguage> { place(it.tag) { a, b -> a.mainLanguage() == b.mainLanguage() } }
             .thenBy { place(it.tag) { a, b -> a.equals(b, ignoreCase = true) } }
             .thenBy { !it.isReady }
             .thenBy { it.name },
@@ -41,7 +41,7 @@ fun List<SpeechLanguage>.sortedForUser(phoneTags: List<String>): List<SpeechLang
 }
 
 // Android still says "in" for Indonesian here and there, and Mandarin is "zh" on a phone and "cmn" to the recognizers.
-private fun String.languageOf(): String = when (val language = substringBefore('-').lowercase()) {
+internal fun String.mainLanguage(): String = when (val language = substringBefore('-').lowercase()) {
     "in" -> "id"
     "cmn" -> "zh"
     else -> language

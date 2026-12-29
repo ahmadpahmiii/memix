@@ -15,6 +15,7 @@ import app.memix.core.domain.photo.PictureClipboard
 import app.memix.core.domain.region.AppLanguageSwitch
 import app.memix.core.domain.share.Sharer
 import app.memix.core.domain.sound.NetworkStatus
+import app.memix.core.domain.translate.TextTranslator
 import app.memix.core.domain.sound.SoundLibrary
 import app.memix.core.domain.sticker.CatalogStickerSource
 import app.memix.core.domain.template.ReadyTemplates
@@ -54,6 +55,7 @@ actual val platformServicesModule = module {
     single<AppExitReasons> { NoAppExitReasons() }
     single<LocalCalendar> { IosLocalCalendar() }
     single<NetworkStatus> { IosNetworkStatus() }
+    single<TextTranslator> { IosTextTranslator(IosNativeServices.translation) }
     single<WhatsAppStickers> { IosWhatsAppStickers() }
     single<LicenseNotices> { iosLicenseNotices(get()) }
 }

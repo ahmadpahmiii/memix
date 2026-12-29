@@ -895,4 +895,22 @@
     <string name="explain_steady_failed">Video ini tidak bisa distabilkan. Tidak ada yang berubah.</string>
     <string name="explain_steady_part">Baru sebagian klip ini yang stabil. Buka Stabil untuk sisanya.</string>
     <string name="a11y_state_steady">Distabilkan</string>
+    <string name="tool_translate">Terjemahkan</string>
+    <string name="tool_translate_click">tampilkan teksmu dalam bahasa lain</string>
+    <string name="translate_hint">Ponselmu menerjemahkan teks di videomu sendiri. Teksnya tidak pernah dikirim ke mana pun.</string>
+    <string name="translate_from">Dari</string>
+    <string name="translate_to">Ke</string>
+    <string name="translate_place">Tampilkan</string>
+    <string name="translate_under">Di bawah teks</string>
+    <string name="translate_instead">Ganti teksnya</string>
+    <string name="translate_new_language">Bahasa baru sekitar 30 MB dari Google, cukup sekali.</string>
+    <string name="translate_with_google">Terjemahkan dengan Google</string>
+    <string name="translate_working">Menerjemahkan teksmu</string>
+    <string name="translate_remove">Hapus terjemahan</string>
+    <string name="translate_unsupported">Terjemahan butuh iOS 18 atau lebih baru. Kamu bisa memperbarui iPhone di Pengaturan.</string>
+    <string name="translate_no_room">Tidak ada ruang untuk bahasa ini di ponselmu. Kosongkan sebagian penyimpanan, lalu coba lagi.</string>
+    <string name="translate_failed">Ponselmu tidak bisa menerjemahkan ini. Apakah bahasa pertamanya benar?</string>
+    <string name="translate_done">Sudah diterjemahkan. Ketuk satu baris untuk mengubah katanya.</string>
+    <string name="translate_done_google">Diterjemahkan oleh Google. Ketuk satu baris untuk mengubah katanya.</string>
+    <string name="explain_translate_no_captions">Belum ada teks di video ini. Tambahkan dulu, lalu terjemahkan.</string>
 </resources>

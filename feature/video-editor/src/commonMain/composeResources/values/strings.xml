@@ -899,4 +899,24 @@
     <string name="explain_steady_failed">This video can't be steadied. Nothing changed.</string>
     <string name="explain_steady_part">Only part of this clip is steady now. Open Steady to do the rest.</string>
     <string name="a11y_state_steady">Steadied</string>
+    <!-- L-63: captions in a second language -->
+    <string name="tool_translate">Translate</string>
+    <string name="tool_translate_click">put your captions in another language</string>
+    <string name="translate_hint">Your phone translates the words on your video by itself. They are never sent anywhere.</string>
+    <string name="translate_from">From</string>
+    <string name="translate_to">To</string>
+    <string name="translate_place">Show translation</string>
+    <string name="translate_under">Under captions</string>
+    <string name="translate_instead">Instead of them</string>
+    <string name="translate_new_language">A new language is about 30 MB from Google, just once.</string>
+    <string name="translate_with_google">Translate with Google</string>
+    <string name="translate_credit" translatable="false">Powered by Google Translate</string>
+    <string name="translate_working">Translating your captions</string>
+    <string name="translate_remove">Remove translation</string>
+    <string name="translate_unsupported">Translating needs iOS 18 or newer. You can update your iPhone in Settings.</string>
+    <string name="translate_no_room">There is no room for this language on your phone. Free up some space, then try again.</string>
+    <string name="translate_failed">Your phone couldn't translate this. Is the first language right?</string>
+    <string name="translate_done">Translated. Tap a line to change its words.</string>
+    <string name="translate_done_google">Translated by Google. Tap a line to change its words.</string>
+    <string name="explain_translate_no_captions">There are no words on this video yet. Add some, then translate them.</string>
 </resources>

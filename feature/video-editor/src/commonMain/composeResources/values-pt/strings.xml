@@ -895,4 +895,22 @@
     <string name="explain_steady_failed">Não dá para estabilizar este vídeo. Nada mudou.</string>
     <string name="explain_steady_part">Agora só uma parte deste clipe está estável. Abra Estabilizar para fazer o resto.</string>
     <string name="a11y_state_steady">Estabilizado</string>
+    <string name="tool_translate">Traduzir</string>
+    <string name="tool_translate_click">colocar suas legendas em outro idioma</string>
+    <string name="translate_hint">Seu celular traduz sozinho as palavras do seu vídeo. Elas nunca são enviadas para nenhum lugar.</string>
+    <string name="translate_from">De</string>
+    <string name="translate_to">Para</string>
+    <string name="translate_place">Mostrar</string>
+    <string name="translate_under">Abaixo da legenda</string>
+    <string name="translate_instead">No lugar dela</string>
+    <string name="translate_new_language">Um idioma novo tem cerca de 30 MB do Google, só uma vez.</string>
+    <string name="translate_with_google">Traduzir com o Google</string>
+    <string name="translate_working">Traduzindo suas legendas</string>
+    <string name="translate_remove">Remover a tradução</string>
+    <string name="translate_unsupported">Para traduzir, você precisa do iOS 18 ou mais recente. Atualize seu iPhone em Ajustes.</string>
+    <string name="translate_no_room">Não há espaço para este idioma no seu celular. Libere espaço e tente de novo.</string>
+    <string name="translate_failed">Seu celular não conseguiu traduzir isto. O primeiro idioma está certo?</string>
+    <string name="translate_done">Traduzido. Toque em uma linha para mudar as palavras.</string>
+    <string name="translate_done_google">Traduzido pelo Google. Toque em uma linha para mudar as palavras.</string>
+    <string name="explain_translate_no_captions">Ainda não há palavras neste vídeo. Adicione algumas e depois traduza.</string>
 </resources>

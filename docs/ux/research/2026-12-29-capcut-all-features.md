@@ -76,7 +76,7 @@ So three of CapCut's eight most used tools are missing, and two are thin.
 | Text styles, with curved text ([guide](https://www.capcut.com/resource/create-curved-text)) | Partly: see above | Yes | M | 1 |
 | Text animations and text templates | Have: 22 animations, 10 looks | | | |
 | Auto captions ([page](https://capcut.com/tools/auto-caption-app)) | **Missing** | Maybe: see "Three that need a test" | L | 2 |
-| Captions in a second language | **Missing** | Yes, after auto captions (ML Kit translation) | M | 3 |
+| Captions in a second language | **Built** (L-63), about 7 MB more to download with the app | Yes, after auto captions (ML Kit translation) | M | 3 |
 | Auto lyrics ([help](https://www.capcut.com/sv-se/help/entrance-to-auto-lyrics)) | **Missing** | Weak on singing, and lyrics have owners (Assumption) | L | Leave out |
 | Text-to-speech | **Missing** | Maybe: see below | M | 2 |
 

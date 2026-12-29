@@ -109,6 +109,8 @@ The app uses encryption only through the operating system and the Google SDKs fo
 > **Microphone.** Used only while recording a voiceover, asked at the first tap on Record.
 > **Speech recognition.** Used only when the user taps Write captions, to write down what is said in their own video. On the device only (`requiresOnDeviceRecognition`).
 >
+> **Translation.** Used only when the user taps Translate, for the captions of their own video, with Apple's Translation framework, on the device.
+>
 > **Notifications.** Asked once, at the first export, to report progress if the app is in the background.
 >
 > **Uploads.** The person's photos, videos and audio never leave the device, with three exceptions: they can offer a short sound, with a name and a picture, to the Community list, a sticker of their own (a picture or an animation, with a name), and a photo meme as a template (its picture without the words; of a video meme only the timing, words and effects are sent). We check each one before anyone else can see it, every sound, sticker and template can be reported in the app, and the sender confirms first that they may share it. The app downloads the sound and template catalog (and posters) from our servers. The only text sent from the person is an optional sound, sticker or template search, an optional note on a sound report and the name of a sound, sticker or template they share, with its words.

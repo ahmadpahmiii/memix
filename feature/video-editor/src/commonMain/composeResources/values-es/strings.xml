@@ -895,4 +895,22 @@
     <string name="explain_steady_failed">Este video no se puede estabilizar. No cambió nada.</string>
     <string name="explain_steady_part">Ahora solo una parte de este clip está estable. Abre Estabilizar para hacer el resto.</string>
     <string name="a11y_state_steady">Estabilizado</string>
+    <string name="tool_translate">Traducir</string>
+    <string name="tool_translate_click">poner tus textos en otro idioma</string>
+    <string name="translate_hint">Tu teléfono traduce por sí solo las palabras de tu video. Nunca se envían a ningún lado.</string>
+    <string name="translate_from">De</string>
+    <string name="translate_to">A</string>
+    <string name="translate_place">Mostrarla</string>
+    <string name="translate_under">Debajo del texto</string>
+    <string name="translate_instead">En su lugar</string>
+    <string name="translate_new_language">Un idioma nuevo son unos 30 MB de Google, solo una vez.</string>
+    <string name="translate_with_google">Traducir con Google</string>
+    <string name="translate_working">Traduciendo tus textos</string>
+    <string name="translate_remove">Quitar la traducción</string>
+    <string name="translate_unsupported">Para traducir necesitas iOS 18 o posterior. Puedes actualizar tu iPhone en Ajustes.</string>
+    <string name="translate_no_room">No hay espacio para este idioma en tu teléfono. Libera espacio e inténtalo de nuevo.</string>
+    <string name="translate_failed">Tu teléfono no pudo traducir esto. ¿El primer idioma es correcto?</string>
+    <string name="translate_done">Traducido. Toca una línea para cambiar sus palabras.</string>
+    <string name="translate_done_google">Traducido por Google. Toca una línea para cambiar sus palabras.</string>
+    <string name="explain_translate_no_captions">Todavía no hay palabras en este video. Agrega algunas y luego tradúcelas.</string>
 </resources>
