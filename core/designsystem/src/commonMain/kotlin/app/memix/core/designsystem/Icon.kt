@@ -65,6 +65,7 @@ import memix.core.designsystem.generated.resources.ic_eye
 import memix.core.designsystem.generated.resources.ic_eye_contact
 import memix.core.designsystem.generated.resources.ic_eye_off
 import memix.core.designsystem.generated.resources.ic_lamp
+import memix.core.designsystem.generated.resources.ic_make_hd
 import memix.core.designsystem.generated.resources.ic_layers
 import memix.core.designsystem.generated.resources.ic_lock
 import memix.core.designsystem.generated.resources.ic_opacity
@@ -179,6 +180,7 @@ object MemixIcons {
     val Censor = Res.drawable.ic_censor
     val Cutout = Res.drawable.ic_cutout
     val EraseObject = Res.drawable.ic_erase_object
+    val MakeHd = Res.drawable.ic_make_hd
 
     /** Something drawn around a cut-out person (L-54). */
     val BodyEffects = Res.drawable.ic_body_effects

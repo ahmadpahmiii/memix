@@ -1,5 +1,6 @@
 package app.memix.engine.video
 
+import app.memix.core.domain.image.PictureSharpener
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Logger
 import app.memix.core.domain.Outcome
@@ -31,6 +32,7 @@ import app.memix.engine.video.copies.IosPreparedCopies
 import app.memix.engine.video.speech.IosSpeechWriter
 import app.memix.engine.video.steady.IosFilmPictures
 import app.memix.engine.video.voice.IosVoiceMaker
+import app.memix.engine.video.sharp.NetPictureSharpener
 import app.memix.core.ui.scene.SceneCaptions
 import org.koin.dsl.module
 
@@ -52,6 +54,8 @@ actual val videoEngineModule = module {
     single<SpeechWriter> { IosSpeechWriter(get()) }
     // Steady video (L-58): goes through a file's pictures to measure the camera's shake.
     single<FilmPictures> { IosFilmPictures(get()) }
+    // Make HD (L-69): makes a small photo big and sharp.
+    single<PictureSharpener> { NetPictureSharpener() }
     // P7-09a: photo text layers (and the free export's mark) are drawn with the same Core Text layout and painter as the compositor's captions.
     single<SceneCaptions> { IosSceneCaptions(get<CompositorAssets>().typefaces, get()) }
 }

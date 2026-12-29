@@ -47,6 +47,10 @@ Clean up sound on a made-up recording: `P3-09b-audio-effects/source-voice.wav` t
 | `less-noise.wav` (100%) | -59.1 | -26.2 | -37.4 | -9.1 |
 | `even-loudness.wav` (100%) | -30.0 | -18.9 | -19.2 | -1.0 |
 
+## L-69-make-hd
+
+`make-hd.png`: Memix's own drawings with words on them. Left the small picture (saved as a JPEG) enlarged the plain way, middle what the app's own code makes of it on a desktop, right the picture it was made from.
+
 ## L-68-eye-contact
 
 `eyes.jpg`: a drawn face, no real person, in five pictures of a ten-second video. Left as filmed, middle what the app makes of it, right the same face drawn while really looking into the camera. From the top: reading beside the camera, with the head turned to one side and to the other, a blink (left alone), a far look (left almost alone). Made with the app's own numbers and Android shader in a desktop browser's GL, not by a phone.

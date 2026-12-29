@@ -254,6 +254,12 @@
     <string name="erase_paint_first">Warnai sesuatu dulu.</string>
     <string name="erase_failed">Terlalu banyak bagian foto. Sisakan sedikit di sekitarnya.</string>
     <string name="erase_not_saved">Foto tidak bisa disimpan. Kosongkan ruang, lalu ketuk Terapkan lagi.</string>
+    <string name="make_hd">Jadikan HD</string>
+    <string name="hd_working">Mempertajam gambar</string>
+    <string name="hd_done">%1$d × %2$d kini menjadi %3$d × %4$d</string>
+    <string name="hd_compare">Tampilkan gambar lama</string>
+    <string name="explain_hd_already">Foto ini sudah cukup besar. Jadikan HD hanya untuk gambar kecil.</string>
+    <string name="explain_hd_failed">Gambar ini tidak bisa dipertajam. Tidak ada yang berubah.</string>
     <string name="tool_face">Wajah</string>
     <string name="face_tab_funny">Lucu</string>
     <string name="face_tab_reshape">Ubah bentuk</string>

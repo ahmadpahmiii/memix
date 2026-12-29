@@ -9,6 +9,7 @@ import app.memix.core.domain.community.MakeTemplateUseCase
 import app.memix.core.domain.community.ObserveTemplateSharingUseCase
 import app.memix.core.domain.community.ShareStickerUseCase
 import app.memix.core.domain.community.ShareTemplateUseCase
+import app.memix.core.domain.image.MakeHdUseCase
 import app.memix.core.domain.image.ManageLooksUseCase
 import app.memix.core.domain.RefreshAppConfigUseCase
 import app.memix.core.domain.catalog.CheckRemovedSoundsUseCase
@@ -298,6 +299,7 @@ private val appModule = module {
     factoryOf(::ImportMediaUseCase)
     factoryOf(::RemoveBackgroundUseCase)
     factoryOf(::KeepPictureUseCase)
+    factoryOf(::MakeHdUseCase)
     factoryOf(::SaveStickerUseCase)
     factoryOf(::ListStickersUseCase)
     factoryOf(::PlaceStickerUseCase)

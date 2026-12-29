@@ -313,3 +313,4 @@ Start the Apple Developer enrollment during phase 5 so it's ready when this phas
 | L-66 | **Built 29 Dec 2026** (owner, CapCut step 4; spec `docs/ux/specs/L-66-light.md`): relight a photo of a person | A soft light is moved around a face | L | P2-06 |
 | L-67 | **Built 29 Dec 2026** (owner, CapCut step 4; spec `docs/ux/specs/L-67-words-on-the-voice.md`): words of a song as captions (only for a song the user has the words of) | Pasted words land on the voice | L | L-56 |
 | L-68 | **Built 29 Dec 2026** (owner, CapCut step 4; spec `docs/ux/specs/L-68-eye-contact.md`): eye contact for one person in a video, on the phone | A person who reads beside the camera looks into it; blinks stay | L | L-58, L-60 |
+| L-69 | **Built 29 Dec 2026** (owner: every CapCut tool that can run on the phone; spec `docs/ux/specs/L-69-make-hd.md`): Make HD, a small blurry photo made bigger and sharper, on the phone | A tiny, often saved meme is readable and clean again | L | L-16 |

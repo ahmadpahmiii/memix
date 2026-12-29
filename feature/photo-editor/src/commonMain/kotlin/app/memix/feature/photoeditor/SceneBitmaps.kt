@@ -17,6 +17,7 @@ import app.memix.core.model.project.pictureRect
 import app.memix.core.model.project.coveredImageSize
 import app.memix.core.model.project.size
 import app.memix.core.ui.scene.SceneBitmap
+import app.memix.core.domain.image.MakeHdUseCase
 import app.memix.core.domain.segmentation.SegmentationLimits
 import app.memix.core.model.project.CutOut
 import app.memix.core.model.project.CutOutCatalog
@@ -117,6 +118,12 @@ internal class SceneBitmaps(private val source: SceneImageSource, private val to
         // shortcut: a photo bigger than this gets smaller when something is erased, so it fits in an older phone's memory; raise it if the export shows it.
         val picture = source.decode(path, ERASER_LONG_SIDE_PX, SceneImageUse.OFFSCREEN)?.image ?: return null
         return withContext(Dispatchers.Default) { EraserEdits(picture, tools::bitmapOf) }
+    }
+
+    /** [picture] (from [cutOutSource], at most [MakeHdUseCase.MOST_LONG_SIDE_PX] long) big and sharp (L-69), or null when it can't be done. */
+    suspend fun hdPicture(picture: ImageBitmap, makeHd: MakeHdUseCase, onProgress: (Float) -> Unit): ImageBitmap? {
+        val pixels = withContext(Dispatchers.Default) { IntArray(picture.width * picture.height).also { picture.readPixels(it, 0, 0, picture.width, picture.height, 0, picture.width) } }
+        return makeHd(pixels, picture.width, picture.height, onProgress)?.let { tools.bitmapOf(it.pixels, it.width, it.height) }
     }
 
     suspend fun encodePng(picture: ImageBitmap): ByteArray? = tools.encodePng(picture)

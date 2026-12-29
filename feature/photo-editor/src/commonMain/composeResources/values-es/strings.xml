@@ -256,6 +256,12 @@
     <string name="erase_paint_first">Primero pinta algo.</string>
     <string name="erase_failed">Es demasiada parte de la foto. Deja algo sin pintar alrededor.</string>
     <string name="erase_not_saved">No se pudo guardar la foto. Libera espacio y toca Aplicar otra vez.</string>
+    <string name="make_hd">Pasar a HD</string>
+    <string name="hd_working">Mejorando la nitidez</string>
+    <string name="hd_done">%1$d × %2$d ahora es %3$d × %4$d</string>
+    <string name="hd_compare">Mostrar la imagen anterior</string>
+    <string name="explain_hd_already">Esta foto ya es bastante grande. Pasar a HD es para imágenes pequeñas.</string>
+    <string name="explain_hd_failed">No se puede mejorar esta imagen. No cambió nada.</string>
     <string name="tool_face">Cara</string>
     <string name="face_tab_funny">Divertido</string>
     <string name="face_tab_reshape">Forma</string>

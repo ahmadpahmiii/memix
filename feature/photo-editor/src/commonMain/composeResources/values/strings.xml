@@ -256,6 +256,12 @@
     <string name="erase_paint_first">Paint over something first.</string>
     <string name="erase_failed">That's too much of the picture. Leave some of it around the paint.</string>
     <string name="erase_not_saved">Couldn't save the picture. Free up some space, then tap Apply again.</string>
+    <string name="make_hd">Make HD</string>
+    <string name="hd_working">Making it sharper</string>
+    <string name="hd_done">%1$d × %2$d is now %3$d × %4$d</string>
+    <string name="hd_compare">Show the old picture</string>
+    <string name="explain_hd_already">This photo is big enough already. Make HD is for small pictures.</string>
+    <string name="explain_hd_failed">This picture can't be made sharper. Nothing changed.</string>
     <string name="tool_face">Face</string>
     <string name="face_tab_funny">Funny</string>
     <string name="face_tab_reshape">Reshape</string>

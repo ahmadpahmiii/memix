@@ -197,6 +197,7 @@ Memix draws its own icons (owner's decision, 7 Oct 2026; the proposed Lucide set
   - `lamp` (L-66): a lampshade with three rays under it. The Light tool. Must not read as `light` (the bolt of the camera's lamp).
   - `body_effects` (L-54): a head and shoulders with an open line around them. The Body effects tool.
   - `clean_up` (L-53): one line that starts jagged and ends as a calm wave. Must not read as `audio_effects` (a wave with a dot). The Clean up tool.
+  - `make_hd` (L-69): the letters HD in a rounded frame. The Make HD tool in the photo editor.
   - `erase_object` (L-16): a tilted eraser, its lower half solid, over a line it has rubbed a gap in. Must not read as `draw` (a pencil). The Erase object tool in the photo editor.
   - `auto_captions` (L-56): a filled screen with two broken lines of writing cut out of it, the sign for subtitles. Must not read as `caption_bars` (Top & bottom, two whole bars). The Auto captions tool of the video editor.
   - `camera` (L-64): a photo camera with a filled lens: film inside Memix (the editor's Camera tool and the Create sheet). `video` stays the sign of a video meme.

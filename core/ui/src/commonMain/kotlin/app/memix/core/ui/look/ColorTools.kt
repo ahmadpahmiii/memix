@@ -393,8 +393,7 @@ private fun bandToward(shift: WheelShift): ColorBand {
  * because an edit and closing the panel end it too.
  */
 @Composable
-fun CompareButton(on: Boolean, onCompare: (Boolean) -> Unit) {
-    val name = stringResource(Res.string.color_compare)
+fun CompareButton(on: Boolean, name: String = stringResource(Res.string.color_compare), onCompare: (Boolean) -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
     val currentOnCompare by rememberUpdatedState(onCompare)
     Box(

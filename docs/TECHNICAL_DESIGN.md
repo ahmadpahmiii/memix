@@ -1200,6 +1200,14 @@ Spec: `docs/ux/specs/L-61-only-the-voice.md`. Schema 41 (identity migration): `k
 - **Apply:** `KeepPictureUseCase` writes the PNG into the draft's media folder; `Project.setPicture` puts it on the layer (`cachedCopyPath`, `pixelSize`). Crop, cut-out and place are fractions, so they stay. No schema change. The old file stays for Undo until the launch cleanup finds it unused.
 - **Checked on a desktop:** 18 steps of the screen's undo, redo, paint beside the photo, everything painted and many big erases; 16 odd shapes and sizes. Half a second for a thing in a 640 px photo, one to two seconds in a 1500 px one, up to five when almost everything is painted. **Not checked:** a phone.
 
+## Make HD (L-69)
+
+- **The network (`SharpNet`, `:engine:video` common, plain Kotlin, the same on both phones).** Ten layers of 32 pictures and a last one with 48 outputs, all 3 by 3: for each pixel what to add to get the 4 by 4 pixels it should have been. 100,000 weights of one byte (`files/sharp_net.bin`, `engine/video/licenses/sharp_net.md`). Twice the size is four times, halved. The picture is done in tiles of 128 px with a margin of 11, four at a time, so it takes about 35 MB for every size; the inner loop is `addWeighted`, shared with `VoiceNet`.
+- **What it learned (`scripts/media/make_sharp_net.py`).** Pairs of a sharp piece and the same piece after a meme's life: blurred, made small, saved as a JPEG, sometimes twice, with words and drawings on it. The loss is the difference in color plus the difference in edges; there is no second network that judges whether it looks real, which is what makes others invent faces.
+- **`MakeHdUseCase` (`:core:domain` `image/`)** chooses 4 or 2 (made picture at most 2560 long), gives clear pixels the color of their neighbors first, so a cut-out gets no dark line, and stretches the alpha smoothly by itself.
+- **Screen:** `HdScreen`, in `PictureToolOverlay` beside `EraserScreen` (`PictureToolUi.tool`). **Apply** is the eraser's: `KeepPictureUseCase` and `Project.setPicture`. No schema change.
+- **Checked on a desktop with the app's own code:** the same picture as in the training program (at most 6 of 255 apart, 0.2 on average, from storing the weights in bytes); sizes from 1 by 1 to 1280 by 9; see-through stickers without a dark rim; a failure and Close halfway. A picture of 500 by 500 takes 3 to 4 seconds there on four cores, the biggest (1280 by 960) 15. **Not checked:** a phone.
+
 ## Auto captions (L-56)
 
 - **Interface:** `SpeechWriter` (`:core:domain` `speech/`): `languages()`, `download(language)`, `write(source, piece, language)`. It only gets a stretch of a file and gives back words, with their times where the phone tells them. `WriteCaptionsUseCase` does the rest and changes nothing in the project.

@@ -58,6 +58,7 @@ import app.memix.core.designsystem.Text
 import app.memix.core.designsystem.component.Button
 import app.memix.core.designsystem.component.ButtonVariant
 import app.memix.core.designsystem.component.IconButton
+import app.memix.core.domain.image.MakeHdUseCase
 import app.memix.core.model.project.CutOutCatalog
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Stroke
@@ -84,33 +85,35 @@ import memix.feature.photo_editor.generated.resources.erase_working
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-// The Erase object screen over the editor (L-16, spec docs/ux/specs/L-16-erase-object.md): a mode like the cut-out screen, with its motion. Back, Close and Escape discard; Apply commits.
+// The Erase object (L-16, spec docs/ux/specs/L-16-erase-object.md) or Make HD (L-69) screen over the editor: a mode like the cut-out screen, with its motion. Back, Close and Escape discard;
+// Apply commits.
 @Composable
-internal fun EraserOverlay(state: PhotoEditorUiState, bitmaps: SceneBitmaps, onIntent: (PhotoEditorIntent) -> Unit) {
+internal fun PictureToolOverlay(state: PhotoEditorUiState, bitmaps: SceneBitmaps, makeHd: MakeHdUseCase, onIntent: (PhotoEditorIntent) -> Unit) {
     val reduceMotion = MemixTheme.reduceMotion
     // Kept for the slide-out, once the session is gone.
-    val last = remember { arrayOfNulls<EraserSessionUi>(1) }
-    state.eraser?.let { last[0] = it }
+    val last = remember { arrayOfNulls<PictureToolUi>(1) }
+    state.pictureTool?.let { last[0] = it }
     AnimatedVisibility(
-        state.eraser != null,
+        state.pictureTool != null,
         enter = if (reduceMotion) fadeIn(tween(MemixMotion.durationPress)) else slideInVertically(tween(MemixMotion.durationSheet)) { it },
         exit = if (reduceMotion) fadeOut(tween(MemixMotion.durationPress)) else slideOutVertically(tween(MemixMotion.durationSheet)) { it },
     ) {
-        last[0]?.let { EraserScreen(it, bitmaps, onIntent) }
+        val session = last[0] ?: return@AnimatedVisibility
+        if (session.tool == PhotoEdit.MAKE_HD) HdScreen(session, bitmaps, makeHd, onIntent) else EraserScreen(session, bitmaps, onIntent)
     }
 }
 
 @Composable
-private fun EraserScreen(session: EraserSessionUi, bitmaps: SceneBitmaps, onIntent: (PhotoEditorIntent) -> Unit) {
+private fun EraserScreen(session: PictureToolUi, bitmaps: SceneBitmaps, onIntent: (PhotoEditorIntent) -> Unit) {
     val edits by produceState<EraserEdits?>(null, session.path) { value = bitmaps.eraserEdits(session.path) }
     EraserContent(session, edits, onApply = { made ->
         val png = bitmaps.encodePng(made.picture)
-        onIntent(PhotoEditorIntent.EraserApply(png, PixelSize(made.picture.width, made.picture.height)))
+        onIntent(PhotoEditorIntent.PictureToolApply(png, PixelSize(made.picture.width, made.picture.height)))
     }, onIntent)
 }
 
 @Composable
-internal fun EraserContent(session: EraserSessionUi, edits: EraserEdits?, onApply: suspend (EraserEdits) -> Unit, onIntent: (PhotoEditorIntent) -> Unit) {
+internal fun EraserContent(session: PictureToolUi, edits: EraserEdits?, onApply: suspend (EraserEdits) -> Unit, onIntent: (PhotoEditorIntent) -> Unit) {
     val scope = rememberCoroutineScope()
     val view = remember { CutOutView() }
     var sizeIndex by remember { mutableIntStateOf(CutOutCatalog.DEFAULT_BRUSH_INDEX) }
@@ -125,7 +128,7 @@ internal fun EraserContent(session: EraserSessionUi, edits: EraserEdits?, onAppl
     val isBusy = edits == null || edits.isBusy || isApplying
     Column(Modifier.fillMaxSize().background(MemixColors.canvas).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(MemixSpacing.space1), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(MemixIcons.Close, stringResource(Res.string.cutout_cancel_a11y), { onIntent(PhotoEditorIntent.EraserClosed) })
+            IconButton(MemixIcons.Close, stringResource(Res.string.cutout_cancel_a11y), { onIntent(PhotoEditorIntent.PictureToolClosed) })
             Text(stringResource(Res.string.erase_object), MemixTheme.type.title, Modifier.weight(1f).padding(horizontal = MemixSpacing.space2).semantics { heading() })
             IconButton(MemixIcons.Undo, stringResource(UiRes.string.editor_undo), { scope.launch { edits?.undo() } }, enabled = !isBusy && edits.canUndo)
             IconButton(MemixIcons.Redo, stringResource(UiRes.string.editor_redo), { scope.launch { edits?.redo() } }, enabled = !isBusy && edits.canRedo)

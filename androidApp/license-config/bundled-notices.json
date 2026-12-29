@@ -44,6 +44,14 @@
       "file": "voice_net.bin"
     },
     {
+      "id": "memix-make-hd-model",
+      "name": "Photos the Make HD model learned from (Open Images V7, validation set)",
+      "version": "7",
+      "license": "CC-BY-2.0",
+      "copyright": "The photographers listed in Memix's source code (sharp_net_photos.csv)",
+      "file": "sharp_net.bin"
+    },
+    {
       "id": "noto-animated-emoji",
       "name": "Noto animated emoji, made smaller for Memix (googlefonts.github.io/noto-emoji-files)",
       "version": "2026-12-27",

@@ -13,6 +13,7 @@ import app.memix.core.domain.drafts.UpdateDraftThumbnailUseCase
 import app.memix.core.domain.image.ManageLooksUseCase
 import app.memix.core.domain.media.ImportMediaUseCase
 import app.memix.core.domain.photo.ExportPhotoUseCase
+import app.memix.core.domain.image.MakeHdUseCase
 import app.memix.core.domain.photo.KeepPictureUseCase
 import app.memix.core.domain.photo.MakeVideoMemeUseCase
 import app.memix.core.domain.photo.PhotoExportSheetFactsUseCase
@@ -193,6 +194,7 @@ import app.memix.feature.mediaimport.ImportUiState
 import app.memix.feature.mediaimport.LandingResult
 import app.memix.feature.mediaimport.ProjectImportUi
 import app.memix.feature.mediaimport.ProjectPickImport
+import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
@@ -411,9 +413,13 @@ class PhotoEditorViewModel(
             PhotoEditorIntent.CutOutInertTapped -> explainInertCutOut()
             is PhotoEditorIntent.CutOutSaveSticker -> saveCutOutSticker(intent)
             PhotoEditorIntent.CutOutClosed -> closeCutOut()
-            is PhotoEditorIntent.OpenEraser -> openEraser(intent.layerId)
-            is PhotoEditorIntent.EraserApply -> applyEraser(intent.png, intent.size)
-            PhotoEditorIntent.EraserClosed -> updateState { it.copy(eraser = null) }
+            is PhotoEditorIntent.OpenPictureTool -> openPictureTool(intent.tool, intent.layerId)
+            is PhotoEditorIntent.PictureToolApply -> applyPictureTool(intent.png, intent.size)
+            PhotoEditorIntent.PictureToolClosed -> updateState { it.copy(pictureTool = null) }
+            PhotoEditorIntent.MakeHdFailed -> {
+                updateState { it.copy(pictureTool = null) }
+                explain(PhotoExplanation.HD_FAILED)
+            }
             PhotoEditorIntent.LeaveAnyway -> updateState { it.copy(unsavedSheetOpen = false, isClosing = true) }
             PhotoEditorIntent.StayInEditor -> updateState { it.copy(unsavedSheetOpen = false) }
             PhotoEditorIntent.DismissSaveBanner -> dismissSaveBanner()
@@ -621,7 +627,7 @@ class PhotoEditorViewModel(
      */
     private fun openDraw() {
         val current = state.value
-        if (current.draw != null || current.textEntry != null || current.cropLayerId != null || current.cutOut != null || current.eraser != null) return
+        if (current.draw != null || current.textEntry != null || current.cropLayerId != null || current.cutOut != null || current.pictureTool != null) return
         val drawing = current.selectedLayer?.takeIf { it.kind == LayerKind.DRAWING }
         if (drawing?.locked == true) return explain(PhotoExplanation.LAYER_LOCKED)
         drawSessionStrokes = 0
@@ -1274,21 +1280,23 @@ class PhotoEditorViewModel(
         return layer
     }
 
-    private fun openEraser(layerId: String?) {
+    private fun openPictureTool(tool: PhotoEdit, layerId: String?) {
         val layer = photoToWorkOn(layerId) ?: return
         val path = layer.path ?: return
-        updateState { it.copy(eraser = EraserSessionUi(layer.id, path)) }
+        val size = (currentProject()?.layer(layer.id) as? ImageLayer)?.source?.pixelSize
+        if (tool == PhotoEdit.MAKE_HD && size != null && max(size.widthPx, size.heightPx) > MakeHdUseCase.MOST_LONG_SIDE_PX) return explain(PhotoExplanation.HD_ALREADY)
+        updateState { it.copy(pictureTool = PictureToolUi(tool, layer.id, path)) }
     }
 
-    // The finished picture becomes a new file, and the layer shows it: one step "Erase object" (L-16). The old file stays, for Undo.
-    private fun applyEraser(png: ByteArray?, size: PixelSize) {
-        val session = state.value.eraser ?: return
+    // The finished picture becomes a new file, and the layer shows it: one step "Erase object" (L-16) or "Make HD" (L-69). The old file stays, for Undo.
+    private fun applyPictureTool(png: ByteArray?, size: PixelSize) {
+        val session = state.value.pictureTool ?: return
         viewModelScope.launch {
             val path = png?.let { keepPicture(projectId, it) }
-            if (state.value.eraser?.layerId != session.layerId) return@launch
-            if (path == null) return@launch updateState { it.copy(eraser = it.eraser?.copy(failures = session.failures + 1)) }
-            updateState { it.copy(eraser = null) }
-            editLayer(PhotoEdit.ERASE_OBJECT) { it.setPicture(session.layerId, path, size) }
+            if (state.value.pictureTool?.layerId != session.layerId) return@launch
+            if (path == null) return@launch updateState { it.copy(pictureTool = it.pictureTool?.copy(failures = session.failures + 1)) }
+            updateState { it.copy(pictureTool = null) }
+            editLayer(session.tool) { it.setPicture(session.layerId, path, size) }
         }
     }
 
@@ -1739,7 +1747,7 @@ class PhotoEditorViewModel(
             current.stickerSheet != null -> closeStickers()
             // The cut-out screen is a mode too: back discards it (spec P2-07 → Leaving).
             current.cutOut != null -> closeCutOut()
-            current.eraser != null -> updateState { it.copy(eraser = null) }
+            current.pictureTool != null -> updateState { it.copy(pictureTool = null) }
             // Typing commits and the keyboard closes first (spec P2-03 → Typing → back order).
             current.textEntry != null -> commitEntry()
             // A stroke in progress was cancelled by the stage first; then back leaves Draw mode (spec P2-05 → Back order).

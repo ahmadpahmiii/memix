@@ -95,8 +95,8 @@ data class PhotoEditorUiState(
     val cropLayerId: String? = null,
     /** The cut-out screen over the editor (a mode, like Crop), or null (spec P2-07). */
     val cutOut: CutOutSessionUi? = null,
-    /** The Erase object screen over the editor (a mode, like Crop), or null (L-16). */
-    val eraser: EraserSessionUi? = null,
+    /** The screen over the editor that makes a new picture (a mode, like Crop): Erase object (L-16) or Make HD (L-69), or null. */
+    val pictureTool: PictureToolUi? = null,
     /** The Stickers sheet (spec docs/ux/specs/P2-14-sticker-picker.md, P4-12: the one sheet of `:core:ui`), or null while it is closed. */
     val stickerSheet: StickerSheetUi? = null,
     /** Counts taps on Add from your files: the app opens the system file picker each time it changes (P4-12). */
@@ -205,7 +205,7 @@ data class PhotoEditorUiState(
     val showsQuickFill: Boolean get() = stageRowFits && quickFill != null
 
     private val stageRowFits: Boolean
-        get() = scene != null && panel == null && textEntry == null && draw == null && cropLayerId == null && cutOut == null && eraser == null && stickerSheet == null
+        get() = scene != null && panel == null && textEntry == null && draw == null && cropLayerId == null && cutOut == null && pictureTool == null && stickerSheet == null
 
     /** A picture's file is missing or can't be read, in a layer, a Panels cell or the background: an export leaves it out. */
     val hasMissingPicture: Boolean get() = missingLayerIds.isNotEmpty() || missingCells.isNotEmpty() || backgroundMissing
@@ -467,6 +467,7 @@ enum class PhotoEdit(val tool: EditorTool) {
     REMOVE_BG(EditorTool.REMOVE_BG),
     CLEAR_CUTOUT(EditorTool.CLEAR_CUTOUT),
     ERASE_OBJECT(EditorTool.ERASE_OBJECT),
+    MAKE_HD(EditorTool.MAKE_HD),
     ADD_STICKER(EditorTool.ADD_STICKER),
     // The Edit photo panel (P2-04b): each tap or release is one step; the color tools are all "Adjust".
     FILTER(EditorTool.FILTER),
@@ -542,6 +543,8 @@ enum class PhotoExplanation {
     MAKE_VIDEO_FAILED,
     MAKE_VIDEO_NO_SPACE,
     LOOK_NOT_READ,
+    HD_ALREADY,
+    HD_FAILED,
 }
 
 /** A toast on the stage; a new [id] restarts its timer. [isSpokenOnly] when the save banner holds the slot. */
@@ -858,14 +861,17 @@ sealed interface PhotoEditorIntent {
     /** The cut-out screen's Close, back or Escape: nothing was applied. */
     data object CutOutClosed : PhotoEditorIntent
 
-    /** The Erase object tool (L-16): on [layerId], or with null (the main bar) on the main photo, which it selects. */
-    data class OpenEraser(val layerId: String?) : PhotoEditorIntent
+    /** Erase object (L-16) or Make HD (L-69), by the step it makes: on [layerId], or with null (the main bar) on the main photo, which it selects. */
+    data class OpenPictureTool(val tool: PhotoEdit, val layerId: String?) : PhotoEditorIntent
 
-    /** The Erase object screen's Apply: the layer shows this picture from now on, as one step. [png] is null when it couldn't be made. */
-    data class EraserApply(val png: ByteArray?, val size: PixelSize) : PhotoEditorIntent
+    /** That screen's Apply: the layer shows this picture from now on, as one step. [png] is null when it couldn't be made. */
+    data class PictureToolApply(val png: ByteArray?, val size: PixelSize) : PhotoEditorIntent
 
-    /** The Erase object screen's Close, back or Escape: nothing was applied. */
-    data object EraserClosed : PhotoEditorIntent
+    /** That screen's Close, back or Escape: nothing was applied. */
+    data object PictureToolClosed : PhotoEditorIntent
+
+    /** Make HD couldn't be done on this picture: the screen closes and the stage says so. */
+    data object MakeHdFailed : PhotoEditorIntent
 
     // Meme formats (P2-02).
     /** A tile of the Formats panel; the active tile does nothing. */
@@ -1014,9 +1020,9 @@ class PhotoCaptionMeasure internal constructor(private val measure: MeasureCapti
         measure(text, style, canvasWidthPx, canvasHeightPx, look)
 }
 
-/** The Erase object screen's data (L-16): the layer and its picture's file. [failures] counts the times the finished picture couldn't be saved, so each is told. */
+/** What the Erase object (L-16) and Make HD (L-69) screens work on: [tool] is the step Apply makes, then the layer and its picture's file. [failures] counts the times the finished picture couldn't be saved, so each is told. */
 @Immutable
-data class EraserSessionUi(val layerId: String, val path: String, val failures: Int = 0)
+data class PictureToolUi(val tool: PhotoEdit, val layerId: String, val path: String, val failures: Int = 0)
 
 /**
  * The cut-out screen's data (spec docs/ux/specs/P2-07-background-removal.md): which layer, what the segmenter is doing, and the

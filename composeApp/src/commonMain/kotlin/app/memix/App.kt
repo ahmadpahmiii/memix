@@ -1134,6 +1134,7 @@ private fun PhotoEditorDestination(
         imageSource = imageSource,
         imageTools = imageTools,
         captions = captions,
+        makeHd = koinInject(),
         onAddLook = { lookPicker.launch() },
         // When no storage screen opens, the editor hides the button (spec P1-04 → Saving).
         onFreeUpSpace = { requestedBytes ->

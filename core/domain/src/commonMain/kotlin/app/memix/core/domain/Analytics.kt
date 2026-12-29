@@ -634,6 +634,9 @@ enum class EditorTool(val eventValue: String?) {
     /** L-16: Apply on the Erase object screen; its strokes and erases fire nothing of their own. */
     ERASE_OBJECT("erase_object"),
 
+    /** L-69: Apply on the Make HD screen. */
+    MAKE_HD("make_hd"),
+
     /** P2-14 (PM, 5 Nov 2026): a sticker lands from My stickers; `delete_sticker` when a deletion becomes final (an Undo fires nothing). */
     ADD_STICKER("add_sticker"),
 
