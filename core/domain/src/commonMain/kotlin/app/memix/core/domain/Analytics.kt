@@ -300,6 +300,9 @@ enum class EditorTool(val eventValue: String?) {
 
     /** One pick added from the editor, however many items went in (P1-16). */
     ADD_MEDIA("add_media"),
+
+    /** L-64: a clip from Memix's own camera went to the import (`value` "clip"); `add_media` follows once it lands. */
+    CAMERA("camera"),
     REPLACE_CLIP("replace_clip"),
     REPLACE_PHOTO("replace_photo"),
 

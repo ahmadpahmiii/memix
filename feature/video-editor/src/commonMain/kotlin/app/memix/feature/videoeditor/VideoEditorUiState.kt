@@ -131,6 +131,8 @@ data class VideoEditorUiState(
     val watermarkAd: WatermarkAdState = WatermarkAdState.Available,
     /** An export just started: the app opens the Exporting screen, then sends [VideoEditorIntent.ExportScreenOpened]. */
     val openExportScreen: Boolean = false,
+    /** The app opens the camera (L-64), then sends [VideoEditorIntent.CameraOpened]. */
+    val openCamera: Boolean = false,
     /** At least one clip's media file is missing (the preview plays it black); the Export sheet says so. */
     val missingMedia: Boolean = false,
     /**
@@ -1469,6 +1471,15 @@ sealed interface VideoEditorIntent {
 
     /** The Add media tool: the pick lands after the main clip under the playhead (spec P1-06 → Add media). */
     data object AddMediaTool : VideoEditorIntent
+
+    /** The Camera tool on the main bar (L-64). */
+    data object CameraTool : VideoEditorIntent
+
+    /** The app opened the camera for [VideoEditorUiState.openCamera]. */
+    data object CameraOpened : VideoEditorIntent
+
+    /** The camera's clip at [location], a `file:` address, for after the clip the playhead was on. */
+    data class CameraClip(val location: String) : VideoEditorIntent
 
     /** The Add media tile at the end of the main track: the pick lands at the end. */
     data object AddMediaTile : VideoEditorIntent

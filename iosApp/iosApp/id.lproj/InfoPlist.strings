@@ -1,5 +1,6 @@
 /* Permission purpose strings (spec P7-ios-adaptations §2). checkTranslations reads this file. */
 "NSPhotoLibraryAddUsageDescription" = "Memix menyimpan meme dan video jadimu ke Foto.";
-"NSMicrophoneUsageDescription" = "Memix memakai mikrofon hanya saat kamu merekam voiceover.";
+"NSMicrophoneUsageDescription" = "Memix memakai mikrofon hanya saat kamu merekam voiceover atau klip.";
+"NSCameraUsageDescription" = "Memix memakai kamera untuk merekam klip bagi videomu. Klip tetap ada di iPhone kamu.";
 "NSSpeechRecognitionUsageDescription" = "Memix menuliskan ucapan di videomu untuk membuat teks, hanya di iPhone-mu.";
 "NSUserTrackingUsageDescription" = "Memix memakai ID iklanmu untuk menampilkan iklan yang lebih cocok. Memix tetap berfungsi sama jika kamu menolak.";

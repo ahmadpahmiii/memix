@@ -2,6 +2,7 @@
 
 package app.memix.platform.services
 
+import app.memix.core.domain.media.MediaPaths
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,14 +24,13 @@ import platform.Foundation.timeIntervalSinceNow
  * deleted at the next pick, long after any import has finished with it.
  */
 internal object StagedPicks {
-    private const val FOLDER = "memix-picks"
     private const val KEEP_SECONDS = 24 * 60 * 60.0
 
     // A process-lifetime scope for this one fire-and-forget job: no screen or ViewModel owns it.
     private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val fileManager: NSFileManager get() = NSFileManager.defaultManager
-    private val folderPath: String get() = NSTemporaryDirectory().trimEnd('/') + "/" + FOLDER
+    private val folderPath: String get() = NSTemporaryDirectory().trimEnd('/') + "/" + MediaPaths.PICKS_FOLDER
 
     /** Moves the file at [source] here, keeping its extension, and returns its `file://` URL, or null when it can't be moved. */
     fun stage(source: NSURL): String? = stagedFile(source)?.absoluteString

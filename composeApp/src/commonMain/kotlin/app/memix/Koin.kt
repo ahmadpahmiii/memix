@@ -159,7 +159,11 @@ import app.memix.core.domain.video.ExportVideoUseCase
 import app.memix.feature.export.PhotoExportedViewModel
 import app.memix.feature.export.ThumbnailViewModel
 import app.memix.core.domain.video.GetExportCapabilitiesUseCase
+import app.memix.core.domain.camera.DiscardTakeUseCase
+import app.memix.core.domain.camera.LoadTeleprompterUseCase
+import app.memix.core.domain.camera.SaveTeleprompterUseCase
 import app.memix.core.domain.video.OpenResultPlayerUseCase
+import app.memix.feature.camera.CameraViewModel
 import app.memix.core.domain.video.RecoverUnfinishedExportUseCase
 import app.memix.core.domain.video.StartPreviewUseCase
 import app.memix.core.domain.video.ReadClipFrameUseCase
@@ -420,6 +424,10 @@ private val appModule = module {
     factoryOf(::ExportNotificationPermissionUseCase)
     factoryOf(::RecoverUnfinishedExportUseCase)
     factoryOf(::OpenResultPlayerUseCase)
+    factoryOf(::LoadTeleprompterUseCase)
+    factoryOf(::SaveTeleprompterUseCase)
+    factoryOf(::DiscardTakeUseCase)
+    viewModelOf(::CameraViewModel)
     factoryOf(::ListShareOptionsUseCase)
     factoryOf(::ShareToTargetUseCase)
     factoryOf(::ShowQualityTipUseCase)

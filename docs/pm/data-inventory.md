@@ -244,7 +244,8 @@ Source: the merged release manifest (see top). Lines are `M:<line>`. Memix remov
 | `ACCESS_NETWORK_STATE` (M:27) | Memix, ML Kit, Firebase | Offline look of the Sounds screen; check before the model download | none |
 | `POST_NOTIFICATIONS` (M:17) | Memix | Export progress and done notifications | Asked once, at the first tap on "Export video" (`NotificationPermission.android.kt:21-28`, `SettingsExportPreferences.kt:66`) |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `FOREGROUND_SERVICE_MEDIA_PROCESSING` (M:14-16) | Memix | Export keeps running when the user leaves; service type `dataSync\|mediaProcessing` (M:228-231) | none |
-| `RECORD_AUDIO` (M:22) | Memix | Voiceover tool; not required to install (`uses-feature microphone required=false`, M:24-26) | Asked at the first Record tap (`MicrophoneAccess.android.kt:28-33`), or at Write captions for a language of the phone's own recognizer (2.9a) |
+| `RECORD_AUDIO` (M:22) | Memix | Voiceover tool, sound of a clip from the camera (L-64); not required to install (`uses-feature microphone required=false`, M:24-26) | Asked at the first Record tap (`PermissionAccess.android.kt`), or at Write captions for a language of the phone's own recognizer (2.9a) |
+| `CAMERA` | Memix | The camera screen (L-64); not required to install (`uses-feature camera.any required=false`) | Asked when the camera screen opens |
 | `com.google.android.gms.permission.AD_ID` (M:86) | Google Mobile Ads | Lets the ad SDK read the advertising ID. Memix has no `tools:node="remove"` for it. | none |
 | `ACCESS_ADSERVICES_AD_ID` (M:87) | Ads / Privacy Sandbox library | Advertising ID through Android AdServices (Android 13+) | none |
 | `ACCESS_ADSERVICES_ATTRIBUTION` (M:88) | same | Ad attribution | none |
@@ -253,7 +254,7 @@ Source: the merged release manifest (see top). Lines are `M:<line>`. Memix remov
 | `com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE` (M:91) | Firebase Analytics | Reads the Play install referrer | none |
 | `app.memix.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (M:97, signature) | AndroidX | Internal | none |
 
-**Not in the manifest:** `READ_MEDIA_*`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `CAMERA`, location, contacts, phone state, `QUERY_ALL_PACKAGES`. Photos and videos come from the system photo picker (Play services backport on Android 10, `ModuleDependencies` M:118-129), or `ACTION_OPEN_DOCUMENT` where it is missing, so the user's choice is the grant (`MediaPickerLauncher.android.kt:23,38-53`, `DocumentPickerLauncher.android.kt`). Imported sounds and color looks use the document picker the same way. `minSdk 29`, `targetSdk 36` (M:8-9).
+**Not in the manifest:** `READ_MEDIA_*`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, location, contacts, phone state, `QUERY_ALL_PACKAGES`. Photos and videos come from the system photo picker (Play services backport on Android 10, `ModuleDependencies` M:118-129), or `ACTION_OPEN_DOCUMENT` where it is missing, so the user's choice is the grant (`MediaPickerLauncher.android.kt:23,38-53`, `DocumentPickerLauncher.android.kt`). Imported sounds and color looks use the document picker the same way. `minSdk 29`, `targetSdk 36` (M:8-9).
 
 **Package visibility (`<queries>`, M:32-83):** the six share-target packages above, plus the SEND intents for `video/*` and `image/*`.
 
@@ -317,7 +318,7 @@ All of it lives in the app's private storage unless marked otherwise.
 
 ### 6.4 Files (`files/`)
 
-`media/<project id>/` copies of imported photos, videos and voiceovers, freeze-frame pictures and thumbnails (`MediaPaths.kt:16,27`); `sounds/` downloaded library sounds (`SoundDownloads.kt:76`); `mysounds/` imported sounds (`MySound.kt:46`); `stickers/` (`StickerStore.kt:17`); `stickerpacks/` WhatsApp packs (`StickerPackStore.kt:12`); `templates/` downloaded template files (`TemplateAssets.kt:46`); `starter-sounds` the bundled pack written out (`BundledSoundLibrary.kt:120`).
+`media/<project id>/` copies of imported photos, videos and voiceovers, freeze-frame pictures and thumbnails (`MediaPaths.kt:16,27`); `sounds/` downloaded library sounds (`SoundDownloads.kt:76`); `mysounds/` imported sounds (`MySound.kt:46`); `stickers/` (`StickerStore.kt:17`); `stickerpacks/` WhatsApp packs (`StickerPackStore.kt:12`); `templates/` downloaded template files (`TemplateAssets.kt:46`); `cache/memix-picks` clips from the camera that aren't in a draft yet, deleted after a day (L-64); `starter-sounds` the bundled pack written out (`BundledSoundLibrary.kt:120`).
 
 ### 6.5 Cache (`cache/` and the temporary directory; the system may clear it)
 
@@ -420,12 +421,13 @@ Firebase 13.3.0 (Analytics through `FirebaseAnalyticsCore`, which carries no IDF
 | Key | Asked when | Notes |
 | --- | --- | --- |
 | `NSPhotoLibraryAddUsageDescription` | At the first export, add-only | No photo-read key: the picker (PHPicker) runs out of process |
-| `NSMicrophoneUsageDescription` | First tap on Record (voiceover) | |
+| `NSMicrophoneUsageDescription` | First tap on Record (voiceover), or when the camera screen opens (L-64) | |
+| `NSCameraUsageDescription` | When the camera screen opens (L-64) | Clips stay on the phone |
 | `NSSpeechRecognitionUsageDescription` | First Write captions (L-56) | Always on the device; the microphone isn't used |
 | `NSUserTrackingUsageDescription` | Once, after the Region sheet (decision 4A) | Reviewed in P7-10a; no pre-prompt screen |
 | Notifications | Once, at the first export | Not a plist key |
 
-No location, contacts or camera permission.
+No location or contacts permission.
 
 ### 12.3 Identifiers on iOS
 

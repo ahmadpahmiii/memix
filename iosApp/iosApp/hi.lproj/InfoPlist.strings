@@ -1,5 +1,6 @@
 /* Permission purpose strings (spec P7-ios-adaptations §2). checkTranslations reads this file. */
 "NSPhotoLibraryAddUsageDescription" = "Memix आपके तैयार मीम और वीडियो को फ़ोटो में सेव करता है।";
-"NSMicrophoneUsageDescription" = "Memix माइक का इस्तेमाल सिर्फ़ तब करता है जब आप वॉइसओवर रिकॉर्ड करते हैं।";
+"NSMicrophoneUsageDescription" = "Memix माइक का इस्तेमाल सिर्फ़ तब करता है जब आप वॉइसओवर या क्लिप रिकॉर्ड करते हैं।";
+"NSCameraUsageDescription" = "Memix आपके वीडियो के लिए क्लिप रिकॉर्ड करने को कैमरा चलाता है। क्लिप आपके iPhone पर ही रहती है।";
 "NSSpeechRecognitionUsageDescription" = "Memix आपके वीडियो में बोली गई बातें लिखकर कैप्शन बनाता है, सिर्फ़ आपके iPhone पर।";
 "NSUserTrackingUsageDescription" = "Memix आपकी विज्ञापन आईडी से आपको ज़्यादा काम के विज्ञापन दिखाता है। मना करने पर भी Memix पहले जैसा ही चलता है।";

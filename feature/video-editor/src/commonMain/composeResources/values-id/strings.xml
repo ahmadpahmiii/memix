@@ -79,6 +79,8 @@
     <string name="sounds_title">Suara meme</string>
     <!-- P1-16: Add media and Replace (spec P1-06 -> Add media, Replace; P1-05 -> Trailing area) -->
     <string name="tool_add_media">Tambah media</string>
+    <string name="tool_camera">Kamera</string>
+    <string name="tool_camera_click">Rekam klip</string>
     <string name="edit_add_media">Tambah media</string>
     <string name="edit_replace">Ganti</string>
     <string name="explain_replace_too_short">Video itu lebih pendek dari klip ini (%1$s). Pilih yang lebih panjang, atau persingkat klip ini dulu.</string>

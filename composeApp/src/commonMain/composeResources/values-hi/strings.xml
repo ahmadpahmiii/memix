@@ -14,5 +14,6 @@
     <string name="create_photo_body_shared">अपनी फ़ोटो पर टेक्स्ट और स्टिकर लगाएं</string>
     <string name="create_template">टेम्पलेट से शुरू करें</string>
     <string name="create_chat">चैट कहानी बनाएँ</string>
+    <string name="create_camera">कैमरे से रिकॉर्ड करें</string>
     <string name="create_blank">खाली कैनवास से शुरू करें</string>
 </resources>

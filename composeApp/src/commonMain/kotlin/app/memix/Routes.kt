@@ -40,6 +40,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class TemplateRoute(val templateId: String)
 /** The picture search inside Memix (L-35), pushed over the tabs. [words]: what to search for, never empty (a route can't carry an empty text). */
 @Serializable data class BrowseRoute(val words: String)
+/** The camera inside Memix (L-64), over the video editor ([forEditor]: the clip lands in it) or over the tabs (the clip starts a new video meme). */
+@Serializable data class CameraRoute(val forEditor: Boolean)
 /** Share as a template (L-27) for one saved meme, pushed over the tabs or an Exported screen. */
 @Serializable data class ShareTemplateRoute(val projectId: String)
 /** Credits and licenses (P5-07): the index of five sections, pushed from the About sheet. */

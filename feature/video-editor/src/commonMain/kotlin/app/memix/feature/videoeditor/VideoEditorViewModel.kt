@@ -157,6 +157,9 @@ class VideoEditorViewModel(
     private val skippedOverlayNotice = SkippedOverlayNotice()
     // A pick for an overlay that landed one; without it the pick's end sends focus back to the Overlay tool.
     private var overlayLanded = false
+
+    /** Where the playhead was when the camera opened (L-64): its clip lands after the clip there. */
+    private var cameraAtUs: Long? = null
     private var backgroundMissingShown = false
     // The background picture's file that couldn't be read, so a replaced picture isn't called missing.
     private var missingBackgroundPath: String? = null
@@ -383,6 +386,9 @@ class VideoEditorViewModel(
             VideoEditorIntent.MoveCancelled -> Unit
             // The tool adds after the clip under the playhead; the tile at the end appends (spec P1-06 → Add media).
             VideoEditorIntent.AddMediaTool -> requestPick(MediaPickRequest.Add(MediaPlace.AfterClipAt(currentPositionUs())))
+            VideoEditorIntent.CameraTool -> openCamera()
+            VideoEditorIntent.CameraOpened -> updateState { it.copy(openCamera = false) }
+            is VideoEditorIntent.CameraClip -> landCameraClip(intent.location)
             VideoEditorIntent.AddMediaTile -> requestPick(MediaPickRequest.Add(MediaPlace.End))
             VideoEditorIntent.ReplaceSelected -> state.value.selectedItemId?.let { if (stickers.selectedSticker() != null) stickerSheet.open(replacing = it) else requestPick(MediaPickRequest.Replace(it)) }
             VideoEditorIntent.PickerOpened -> updateState { it.copy(mediaPicker = null) }
@@ -1078,6 +1084,19 @@ class VideoEditorViewModel(
         preview?.pause()
         overlayLanded = false
         updateState { it.copy(isImporting = true, mediaPicker = request, importWording = importWordingOf(request)) }
+    }
+
+    // The camera (L-64) is a screen of its own over the editor; its clip comes back through the same import as a pick.
+    private fun openCamera() {
+        if (state.value.isImporting || editSession == null) return
+        preview?.pause()
+        cameraAtUs = currentPositionUs()
+        updateState { it.copy(openCamera = true) }
+    }
+
+    private fun landCameraClip(location: String) {
+        editSession?.logRun(EditorTool.CAMERA, "clip", count = 1)
+        onMediaPicked(MediaPickRequest.Add(MediaPlace.AfterClipAt(cameraAtUs ?: currentPositionUs())), listOf(MediaOrigin.GalleryUri(location)))
     }
 
     private fun importWordingOf(request: MediaPickRequest): ImportWording =

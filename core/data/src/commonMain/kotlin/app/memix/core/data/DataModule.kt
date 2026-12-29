@@ -39,7 +39,9 @@ import app.memix.core.data.settings.SettingsQualityTipPreferences
 import app.memix.core.data.settings.SettingsRegionPreferences
 import app.memix.core.data.settings.SettingsUsageStatistics
 import app.memix.core.data.settings.SettingsVideoMemeNotePreferences
+import app.memix.core.data.settings.SettingsTeleprompterStore
 import app.memix.core.data.settings.SettingsVoiceoverPreferences
+import app.memix.core.domain.camera.TeleprompterStore
 import app.memix.core.domain.community.CommunityTemplates
 import app.memix.core.domain.image.ImportedLooks
 import app.memix.core.domain.AppConfig
@@ -88,6 +90,7 @@ val dataModule = module {
     single<PhotoExportPreferences> { SettingsPhotoExportPreferences(get(), Dispatchers.IO) }
     single<VideoMemeNotePreferences> { SettingsVideoMemeNotePreferences(get(), Dispatchers.IO) }
     single<VoiceoverPreferences> { SettingsVoiceoverPreferences(get(), Dispatchers.IO) }
+    single<TeleprompterStore> { SettingsTeleprompterStore(get(), Dispatchers.IO) }
     single<RegionPreferences> { SettingsRegionPreferences(get(), Dispatchers.IO) }
     single<UsageStatistics> { SettingsUsageStatistics(get(), Dispatchers.IO) }
     single<StickerPackRepository> { FileStickerPackRepository(get(), get()) }

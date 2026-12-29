@@ -79,6 +79,8 @@
     <string name="sounds_title">Sonidos de memes</string>
     <!-- P1-16: Add media and Replace (spec P1-06 -> Add media, Replace; P1-05 -> Trailing area) -->
     <string name="tool_add_media">Agregar multimedia</string>
+    <string name="tool_camera">Cámara</string>
+    <string name="tool_camera_click">Grabar un clip</string>
     <string name="edit_add_media">Agregar multimedia</string>
     <string name="edit_replace">Reemplazar</string>
     <string name="explain_replace_too_short">Ese video es más corto que este clip (%1$s). Elige uno más largo o acorta primero este clip.</string>

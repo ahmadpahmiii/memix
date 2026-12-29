@@ -50,7 +50,7 @@ val generateIosBundledNotices = tasks.register<app.memix.licenses.GenerateBundle
 // shared library is harmless; the Swift packages (Firebase, Google Mobile Ads, UMP) come from `generateIosSwiftPackageNotices` below.
 val androidOnlyLibraryGroups = listOf(
     "androidx.media3", "androidx.appcompat", "androidx.fragment", "androidx.emoji2", "androidx.privacysandbox", "androidx.customview", "androidx.profileinstaller",
-    "androidx.startup", "androidx.work", "androidx.activity", "com.google.mlkit", "com.google.mediapipe", "com.google.android.", "com.google.firebase",
+    "androidx.startup", "androidx.work", "androidx.activity", "androidx.camera", "com.google.mlkit", "com.google.mediapipe", "com.google.android.", "com.google.firebase",
     "com.google.guava", "com.squareup.okhttp3", "io.ktor:ktor-client-okhttp",
 )
 val generateIosAboutLibraries = tasks.register("generateIosAboutLibraries") {

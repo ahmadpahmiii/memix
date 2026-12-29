@@ -79,6 +79,8 @@
     <string name="sounds_title">मीम साउंड</string>
     <!-- P1-16: Add media and Replace (spec P1-06 -> Add media, Replace; P1-05 -> Trailing area) -->
     <string name="tool_add_media">मीडिया जोड़ें</string>
+    <string name="tool_camera">कैमरा</string>
+    <string name="tool_camera_click">क्लिप रिकॉर्ड करें</string>
     <string name="edit_add_media">मीडिया जोड़ें</string>
     <string name="edit_replace">रिप्लेस</string>
     <string name="explain_replace_too_short">वह वीडियो इस क्लिप से छोटा है (%1$s)। कोई लंबा वीडियो चुनें, या पहले यह क्लिप ट्रिम करें।</string>

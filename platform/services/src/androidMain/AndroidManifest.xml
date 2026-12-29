@@ -13,6 +13,11 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
+    <!-- The camera inside Memix (L-64): asked when the user opens it, with Android's own dialog. It films only between the two taps on the
+         record button, on the screen. A phone or tablet without a camera still installs Memix. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+
     <!-- Whether the phone is online, for the offline look of the Sounds screen (P3-04). A normal permission: no prompt. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 

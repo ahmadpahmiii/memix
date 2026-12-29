@@ -33,7 +33,9 @@ When you export, Memix saves the finished video or picture to your phone's galle
 
 **Picking media.** Memix uses Android's own photo picker or file picker. Memix only sees the items you pick; it does not ask for permission to read all your photos.
 
-**Microphone.** Memix records only when you tap Record to add a voiceover, and only while you record. The recording stays on your phone. For some languages an Android phone also asks for the microphone before Auto captions; Memix then gives the phone the sound of your video, not what is said around you.
+**Camera.** Memix asks for the camera only when you open its camera to record a clip. It records only between your two taps on the record button. The clip stays on your phone; one you don't use is deleted.
+
+**Microphone.** Memix records only when you tap Record to add a voiceover or to film a clip, and only while you record. The recording stays on your phone. For some languages an Android phone also asks for the microphone before Auto captions; Memix then gives the phone the sound of your video, not what is said around you.
 
 **Auto captions.** When you tap Write captions, your phone's own speech recognition (Google's on Android, Apple's on iPhone) writes down what is said in your video. This happens on your phone: the sound is not sent to us, to Google or to Apple. The words are saved in your draft like captions you type.
 

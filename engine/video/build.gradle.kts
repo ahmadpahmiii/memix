@@ -36,6 +36,10 @@ kotlin {
         implementation(libs.media3.inspector)
         // Auto captions (L-56): a thin client; the recognizer and its languages live in Google's speech app on the phone.
         implementation(libs.mlkit.speech.recognition)
+        // The camera inside Memix (L-64).
+        implementation(libs.androidx.camera.camera2)
+        implementation(libs.androidx.camera.video)
+        implementation(libs.androidx.camera.view)
         implementation(libs.kotlinx.coroutines.android)
         implementation(libs.koin.android)
     }

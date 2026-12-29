@@ -13,7 +13,7 @@ import java.io.File
  * 4. A value uses the same format arguments as English (there are none today; the rule keeps a future one honest).
  */
 internal object InfoPlistStringsCheck {
-    val REQUIRED_KEYS = listOf("NSPhotoLibraryAddUsageDescription", "NSMicrophoneUsageDescription", "NSSpeechRecognitionUsageDescription", "NSUserTrackingUsageDescription")
+    val REQUIRED_KEYS = listOf("NSPhotoLibraryAddUsageDescription", "NSMicrophoneUsageDescription", "NSCameraUsageDescription", "NSSpeechRecognitionUsageDescription", "NSUserTrackingUsageDescription")
     const val MAX_LENGTH = 120
     private val LANGUAGES = listOf("en", "id", "es", "pt", "hi")
     private val FORMAT_ARGUMENT = Regex("""%(\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?[a-zA-Z@]""")

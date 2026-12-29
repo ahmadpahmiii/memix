@@ -36,6 +36,7 @@ kotlin {
         implementation(projects.feature.mediaImport)
         implementation(projects.feature.export)
         implementation(projects.feature.credits)
+        implementation(projects.feature.camera)
         implementation(libs.jetbrains.navigation.compose)
         implementation(libs.jetbrains.lifecycle.runtime.compose)
         implementation(libs.kotlinx.collections.immutable)

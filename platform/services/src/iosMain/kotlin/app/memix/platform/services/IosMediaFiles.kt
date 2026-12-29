@@ -70,6 +70,10 @@ internal class IosMediaFiles(
             if (picked != null) copyPicked(origin, picked, destination, onBytesCopied) else copyStaged(origin.stagedPath(), destination, onBytesCopied)
         }
 
+    override suspend fun deletePicked(origin: MediaOrigin) {
+        withContext(ioDispatcher) { origin.stagedPath()?.let(StagedPicks::deleteIfStaged) }
+    }
+
     override suspend fun write(bytes: ByteArray, destination: String): CopyResult = withContext(ioDispatcher) {
         if (!AppFileSystem.prepareFolderFor(destination)) return@withContext CopyResult.UNREADABLE
         val target = AppFileSystem.absolutePath(destination)

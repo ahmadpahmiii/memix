@@ -16,7 +16,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 
 @Composable
-actual fun rememberMicrophoneAccess(): MicrophoneAccess {
+actual fun rememberMicrophoneAccess(): PermissionAccess = rememberPermissionAccess(Manifest.permission.RECORD_AUDIO)
+
+@Composable
+actual fun rememberCameraAccess(): PermissionAccess = rememberPermissionAccess(Manifest.permission.CAMERA)
+
+@Composable
+private fun rememberPermissionAccess(permission: String): PermissionAccess {
     val context = LocalContext.current
     val pending = remember { arrayOfNulls<(Boolean) -> Unit>(1) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -24,13 +30,13 @@ actual fun rememberMicrophoneAccess(): MicrophoneAccess {
         pending[0] = null
     }
     return remember(context, launcher) {
-        object : MicrophoneAccess {
-            override fun isGranted() = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        object : PermissionAccess {
+            override fun isGranted() = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
             override fun request(onAnswer: (Boolean) -> Unit) {
                 if (isGranted()) return onAnswer(true)
                 pending[0] = onAnswer
-                launcher.launch(Manifest.permission.RECORD_AUDIO)
+                launcher.launch(permission)
             }
 
             override fun openSettings() = openAppSettings(context)

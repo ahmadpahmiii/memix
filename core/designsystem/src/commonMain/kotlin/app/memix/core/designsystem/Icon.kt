@@ -112,6 +112,10 @@ import memix.core.designsystem.generated.resources.ic_video
 import memix.core.designsystem.generated.resources.ic_volume
 import memix.core.designsystem.generated.resources.ic_translate
 import memix.core.designsystem.generated.resources.ic_words
+import memix.core.designsystem.generated.resources.ic_camera
+import memix.core.designsystem.generated.resources.ic_light
+import memix.core.designsystem.generated.resources.ic_timer
+import memix.core.designsystem.generated.resources.ic_teleprompter
 import memix.core.designsystem.generated.resources.ic_volume_off
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -132,6 +136,10 @@ object MemixIcons {
     val Face = Res.drawable.ic_face
     val AutoCaptions = Res.drawable.ic_auto_captions
     val Translate = Res.drawable.ic_translate
+    val Camera = Res.drawable.ic_camera
+    val Light = Res.drawable.ic_light
+    val Timer = Res.drawable.ic_timer
+    val Teleprompter = Res.drawable.ic_teleprompter
     val AutoCut = Res.drawable.ic_auto_cut
     val Words = Res.drawable.ic_words
     val Spot = Res.drawable.ic_spot

@@ -14,5 +14,6 @@
     <string name="create_photo_body_shared">Tambah teks dan stiker ke fotomu</string>
     <string name="create_template">Mulai dari template</string>
     <string name="create_chat">Buat cerita chat</string>
+    <string name="create_camera">Rekam dengan kamera</string>
     <string name="create_blank">Mulai dengan kanvas kosong</string>
 </resources>

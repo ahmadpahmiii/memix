@@ -1,5 +1,6 @@
 /* Permission purpose strings (spec P7-ios-adaptations §2). checkTranslations reads this file. */
 "NSPhotoLibraryAddUsageDescription" = "Memix saves your finished memes and videos to your Photos.";
-"NSMicrophoneUsageDescription" = "Memix uses the microphone only while you record a voiceover.";
+"NSMicrophoneUsageDescription" = "Memix uses the microphone only while you record a voiceover or a clip.";
+"NSCameraUsageDescription" = "Memix uses the camera to record a clip for your video. The clip stays on your iPhone.";
 "NSSpeechRecognitionUsageDescription" = "Memix writes down what is said in your video to make captions, on your iPhone only.";
 "NSUserTrackingUsageDescription" = "Memix uses your advertising ID to show ads that fit you better. Memix works the same if you say no.";

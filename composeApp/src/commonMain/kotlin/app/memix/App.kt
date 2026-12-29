@@ -76,6 +76,12 @@ import app.memix.debug.openDebugEditorProject
 import app.memix.engine.video.CaptionStandIn
 import app.memix.engine.video.VideoPreviewSurface
 import app.memix.engine.video.VideoResultSurface
+import app.memix.engine.video.camera.CameraView
+import app.memix.feature.camera.CameraAccess
+import app.memix.feature.camera.CameraPermissions
+import app.memix.feature.camera.CameraScreen
+import app.memix.feature.camera.CameraStage
+import app.memix.feature.camera.CameraViewModel
 import app.memix.feature.export.ExportExit
 import app.memix.feature.export.ExportIntent
 import app.memix.feature.export.ExportPhase
@@ -136,6 +142,7 @@ import app.memix.platform.services.WebPageControl
 import app.memix.platform.services.WebPageEvent
 import app.memix.platform.services.DocumentKind
 import app.memix.platform.services.PickerMedia
+import app.memix.platform.services.rememberCameraAccess
 import app.memix.platform.services.rememberDocumentPickerLauncher
 import app.memix.platform.services.rememberMediaPickerLauncher
 import app.memix.platform.services.rememberWhatsAppPackLauncher
@@ -238,6 +245,8 @@ fun App(
             sharedPhoto = null
             createSheetOpen = true
         }
+        // A clip from the camera (L-64) on its way back to the editor under it.
+        var cameraClip by rememberSaveable { mutableStateOf<String?>(null) }
         // Goes up each time an editor couldn't open its draft; the drafts toast says so (spec P1-14 → States).
         var editorCouldntOpenCount by rememberSaveable { mutableStateOf(0L) }
         // Registered here, outside the navigation, so a picker result after Android restarted the app still lands.
@@ -293,6 +302,7 @@ fun App(
                         sharedPhoto = sharedPhoto?.let(MediaOrigin::GalleryUri),
                         videoMemeImport = videoMemeImport,
                         photoMemeImport = photoMemeImport,
+                        onOpenCamera = { navController.navigate(CameraRoute(forEditor = false)) { launchSingleTop = true } },
                         onOpenBlankCanvas = { navController.navigate(PhotoEditorRoute(Uuid.random().toString(), blank = true)) },
                         onOpenChatStory = { projectId -> navController.navigate(VideoEditorRoute(projectId, asChat = true)) { launchSingleTop = true } },
                         onOpenCatalog = { navController.navigate(CatalogRoute) },
@@ -327,6 +337,22 @@ fun App(
                         onClose = { navController.popBackStack() },
                         onCouldntOpen = { editorCouldntOpenCount++ },
                         onOpenExport = { navController.navigate(ExportRoute) },
+                        onOpenCamera = { navController.navigate(CameraRoute(forEditor = true)) { launchSingleTop = true } },
+                        cameraClip = cameraClip,
+                        onCameraClipTaken = { cameraClip = null },
+                    )
+                }
+                fullScreen<CameraRoute>(reduceMotion) { entry ->
+                    val forEditor = entry.toRoute<CameraRoute>().forEditor
+                    CameraDestination(
+                        onUse = { location ->
+                            // A second tap while the screen slides away does nothing.
+                            if (navController.currentDestination?.hasRoute(CameraRoute::class) == true) {
+                                navController.popBackStack()
+                                if (forEditor) cameraClip = location else videoMemeImport.startWithShared(listOf(MediaOrigin.GalleryUri(location)), fromCreateSheet = false)
+                            }
+                        },
+                        onClose = { navController.popBackStack() },
                     )
                 }
                 fullScreen<TemplateRoute>(reduceMotion) { entry ->
@@ -467,6 +493,7 @@ private fun MainShell(
     sharedPhoto: MediaOrigin?,
     videoMemeImport: MemeImport,
     photoMemeImport: MemeImport,
+    onOpenCamera: () -> Unit,
     onOpenBlankCanvas: () -> Unit,
     onOpenChatStory: (projectId: String) -> Unit,
     onOpenCatalog: () -> Unit,
@@ -634,6 +661,10 @@ private fun MainShell(
             hasSharedPhoto = sharedPhoto != null,
             onVideoMeme = { videoMemeImport.startFromCreateSheet(sharedPhoto) },
             onPhotoMeme = { photoMemeImport.startFromCreateSheet(sharedPhoto) },
+            onCamera = {
+                onCreateSheetOpenChange(false)
+                onOpenCamera()
+            },
             onBlankCanvas = {
                 onCreateSheetOpenChange(false)
                 onOpenBlankCanvas()
@@ -855,6 +886,35 @@ private fun BrowseDestination(words: String, onClose: () -> Unit, onOpenEditor: 
     }
 }
 
+/** The camera inside Memix (L-64) with the phone's camera, dialogs and settings plugged in. */
+@Composable
+private fun CameraDestination(onUse: (location: String) -> Unit, onClose: () -> Unit) {
+    val viewModel = koinViewModel<CameraViewModel>()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val cameraAccess = rememberCameraAccess()
+    val microphoneAccess = rememberMicrophoneAccess()
+    val permissions = remember(cameraAccess, microphoneAccess) {
+        CameraPermissions(
+            read = { CameraAccess(cameraAccess.isGranted(), microphoneAccess.isGranted()) },
+            // The microphone is only worth asking for once there is a picture.
+            ask = { onAnswered -> cameraAccess.request { granted -> if (granted) microphoneAccess.request { onAnswered() } else onAnswered() } },
+            openSettings = cameraAccess::openSettings,
+        )
+    }
+    LockPortraitOnPhones()
+    // Nobody touches the phone while they talk to it.
+    KeepScreenOn(state.stage !is CameraStage.Review)
+    CameraScreen(
+        state = state,
+        permissions = permissions,
+        onIntent = viewModel::onIntent,
+        onUse = onUse,
+        onClose = onClose,
+        camera = { shown, onEvent, modifier -> CameraView(shown.isFront, shown.lightOn, shown.isFilming, withSound = shown.access?.microphone == true, onEvent, modifier) },
+        clipSurface = { player, modifier -> VideoResultSurface(player, modifier) },
+    )
+}
+
 /** Share as a template (L-27) for one saved meme. */
 @Composable
 private fun ShareTemplateDestination(projectId: String, onClose: () -> Unit) {
@@ -868,7 +928,7 @@ private fun ShareTemplateDestination(projectId: String, onClose: () -> Unit) {
  * and Replace (P1-16) plugged in.
  */
 @Composable
-private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, startingSound: StartingSound, fromTemplate: Boolean, asChat: Boolean, closeFor: SharedMedia?, onClose: () -> Unit, onCouldntOpen: () -> Unit, onOpenExport: () -> Unit) {
+private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, startingSound: StartingSound, fromTemplate: Boolean, asChat: Boolean, closeFor: SharedMedia?, onClose: () -> Unit, onCouldntOpen: () -> Unit, onOpenExport: () -> Unit, onOpenCamera: () -> Unit, cameraClip: String?, onCameraClipTaken: () -> Unit) {
     val viewModel = koinViewModel<VideoEditorViewModel> { parametersOf(projectId) }
     // The engine's caption renderer, which its stand-in draws with (P1-10).
     val captionMeasurer = koinInject<CaptionMeasurer>()
@@ -917,6 +977,18 @@ private fun VideoEditorDestination(projectId: String, madeFromPhoto: Boolean, st
         if (!state.openExportScreen) return@LaunchedEffect
         currentOnOpenExport()
         viewModel.onIntent(VideoEditorIntent.ExportScreenOpened)
+    }
+    val currentOnOpenCamera by rememberUpdatedState(onOpenCamera)
+    LaunchedEffect(state.openCamera) {
+        if (!state.openCamera) return@LaunchedEffect
+        currentOnOpenCamera()
+        viewModel.onIntent(VideoEditorIntent.CameraOpened)
+    }
+    val isOpen = state.stage != StageContent.OPENING
+    LaunchedEffect(cameraClip, isOpen) {
+        if (cameraClip == null || !isOpen) return@LaunchedEffect
+        viewModel.onIntent(VideoEditorIntent.CameraClip(cameraClip))
+        onCameraClipTaken()
     }
     VideoEditorScreen(
         state = state,

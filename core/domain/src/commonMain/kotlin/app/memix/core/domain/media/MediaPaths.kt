@@ -12,6 +12,9 @@ object MediaPaths {
     /** The suffix of a file still being written; the launch cleanup deletes any such file (a copy, a converted sound or a voiceover take cut short). */
     const val UNFINISHED_SUFFIX = ".part"
 
+    /** The folder, in the phone's temporary files, where a picked file (iOS) or a clip from Memix's camera (L-64) waits until the import takes it. */
+    const val PICKS_FOLDER = "memix-picks"
+
     /** Excluded from cloud backup (Android's 25 MB backup quota); see androidApp's data_extraction_rules.xml. */
     const val ROOT = "media"
 
