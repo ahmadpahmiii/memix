@@ -199,6 +199,7 @@ class VideoEditorViewModel(
     private val countdown = CountdownControl(host, { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }, startThumbnails, decodeDispatcher) {
         requestPick(MediaPickRequest.Countdown)
     }
+    private val copyLook = CopyLookControl(host)
     private val clipFrame = ClipFrameControl(host, readClipFrame, decodeDispatcher)
     private val captionBlocks = CaptionBlockMeasure { text, style, widthPx, heightPx, look -> captionRendering.measure(text, style, widthPx, heightPx, look) }
     private val canvasPanel = CanvasPanelControl(host, captionBlocks)
@@ -446,6 +447,9 @@ class VideoEditorViewModel(
             VideoEditorIntent.CountdownTool -> countdown.start()
             VideoEditorIntent.CloseCountdownSheet -> countdown.close()
             is VideoEditorIntent.MakeCountdown -> countdown.make(intent.title, intent.names)
+            VideoEditorIntent.CopyLookTool -> copyLook.open()
+            VideoEditorIntent.CloseCopyLook -> copyLook.close()
+            is VideoEditorIntent.CopyLook -> copyLook.copy(intent.parts)
             VideoEditorIntent.WordsTool -> wordTap.open()
             is VideoEditorIntent.CloseWordsSheet -> wordTap.closeSheet(intent.text)
             is VideoEditorIntent.RemoveTappedWords -> wordTap.removeTapped(intent.text)
@@ -841,6 +845,7 @@ class VideoEditorViewModel(
             state.value.momentsSheet != null -> moments.close()
             state.value.chatSheet != null -> chat.close()
             state.value.countdownSheet != null -> countdown.close()
+            state.value.copyLookSheet != null -> copyLook.close()
             state.value.effectPanel != null -> effects.closePanel()
             state.value.spotPanel != null -> spots.cancel()
             state.value.overlayPanel != null -> if (stickers.selectedSticker() != null) stickers.closePanel() else overlays.closePanel()

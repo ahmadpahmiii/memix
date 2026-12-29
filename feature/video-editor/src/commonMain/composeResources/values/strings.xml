@@ -879,4 +879,18 @@
     <string name="words_back">Back a little</string>
     <string name="words_done">Done, add the words tapped so far</string>
     <string name="a11y_words_added">%1$d words added from %2$s</string>
+    <!-- L-50: copy a look to the other clips -->
+    <string name="tool_copy_look">Copy look</string>
+    <string name="tool_copy_look_click">copy this look to your other clips</string>
+    <string name="copy_look_hint">Your other clips get what is on. The rest of them stays as it is.</string>
+    <string name="copy_look_color_detail">Filter and color tools</string>
+    <string name="copy_look_animation_detail">In, out and loop</string>
+    <string name="copy_look_frame_detail">Crop, fit, place and size</string>
+    <string name="copy_look_keyed">Crop, fit, place and size. Clips with keyframes keep their own place.</string>
+    <string name="copy_look_animation">Animation</string>
+    <string name="copy_look_make">Copy to all clips</string>
+    <plurals name="look_copied">
+        <item quantity="one">Look copied to %1$d clip</item>
+        <item quantity="other">Look copied to %1$d clips</item>
+    </plurals>
 </resources>

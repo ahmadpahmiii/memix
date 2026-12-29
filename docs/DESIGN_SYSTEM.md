@@ -187,6 +187,7 @@ Memix draws its own icons (owner's decision, 7 Oct 2026; the proposed Lucide set
   - `react` (L-36): a tall frame with a line across its middle, a head (solid dot) in the upper half and a play triangle in the lower one: someone watching. Must not read as `caption_bars`. The React and Layout tools.
   - `talk` (L-38): a grin, wide at the top with its row of teeth cut out. Must not read as a pocket or a bowl. The Talk tool.
   - `countdown` (L-40): a solid podium, second place left, first place in the middle with a 1 cut out of it, third place right. Must not read as a bar chart or `beats`. The Countdown tool.
+  - `copy_look` (L-50): a solid paint roller, its handle bent once and the grip a solid block. Must not read as `duplicate` (two sheets). The Copy look tool.
   - `words` (L-41): a line of three words, the middle one a solid block with a T cut out of it, and a solid triangle pointing up at it: this word, now. Must not read as `beats` (a triangle over a ruler) or `text`. The Words tool.
   - `spot` (L-30): four corner brackets around a solid dot: this place. Must not read as `crop` (two crossing corners, no dot). The Pick a spot and Follow tools.
   - `transition`: a stroked 9 × 14px clip (2px, 1px corners) at the left and a solid 9 × 14px clip (the core) at the right, 4px apart, joined by a 2px stroke with a solid 4px arrowhead pointing right, 1.4px or more of air to the solid clip. Must not read as `split` or `replace`. The Transition tool and the cue on a cut (at `icon-small`).

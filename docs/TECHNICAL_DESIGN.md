@@ -1129,6 +1129,13 @@ Spec: `docs/ux/specs/L-23-fast-memes.md` → L-27. Built like community sounds: 
 - **Known limit:** both engines read every frame of a fast clip and then drop most of them. A minute at 100x costs as much as reading that whole minute. If the preview can't keep up on a phone, the way out is a small copy with only the frames that show, made like Reverse's.
 - **Checked on a desktop:** the Android shader and the kernel's text in a browser's WebGL 1, ten shapes, two frames, four settings, against `MaskMath`: a mean difference of at most 0.015 steps of 255 and never more than 7 (at the tips). The outline lies on the edge within 0.0001 px. Every speed with two decimals survives the slider there and back; edits, limits and an old draft at 10x. **Not checked:** a phone, any run on iOS, preview and export at 100x.
 
+## Copy look (L-50)
+
+- **`Project.copyLook(itemId, parts, atUs)`** (`CopyLookEdits.kt`) puts `LookPart.COLOR` (`ClipLook`), `FRAME` (`ClipGeometry`, `fit`, `transform`) and `ANIMATION` of one main clip on every other main clip, and returns the same project when nothing changes. No schema change and nothing in the engines.
+- **Keyframes.** The copied clip gives the place it has at the playhead. A clip with `hasFramingKeyframes` takes only the geometry. Keys that carry nothing but the volume get the new place written into them, because a keyed clip's own `transform` isn't read.
+- **Animations** are cut to a shorter clip by the caption looks' own `fitToLength`.
+- `lookPartsOf` says which switches start on. **Checked on a desktop:** 12 checks on a five-clip project (a short, a moving and a volume-keyed clip, an overlay). **Not checked:** a phone.
+
 ## Replay (L-37)
 
 `Project.addReplay` (`ReplayEdits.kt`, numbers in `ReplayCatalog`): splits the main clip at the playhead, puts a copy of its last 2 s after it with `setClipSpeed` at half the clip's speed, and lays a Slow push over it. Ordinary items, so no schema change and nothing new in the engines. A transition into the next clip goes to whichever piece leads into it. `MomentControl.replay` runs it from the Meme moments sheet; nothing is prepared or read first.

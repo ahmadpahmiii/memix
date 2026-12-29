@@ -155,6 +155,7 @@ import app.memix.feature.videoeditor.looks.LookPanel
 import app.memix.feature.videoeditor.masks.MaskPanel
 import app.memix.feature.videoeditor.masks.MaskStage
 import app.memix.feature.videoeditor.chat.ChatSheet
+import app.memix.feature.videoeditor.copylook.CopyLookSheet
 import app.memix.feature.videoeditor.countdown.CountdownSheet
 import app.memix.feature.videoeditor.words.WordsSheet
 import app.memix.feature.videoeditor.moments.MomentsSheet
@@ -324,6 +325,8 @@ import memix.feature.video_editor.generated.resources.edit_replace
 import memix.feature.video_editor.generated.resources.edit_replace_sticker
 import memix.feature.video_editor.generated.resources.edit_chat
 import memix.feature.video_editor.generated.resources.edit_countdown
+import memix.feature.video_editor.generated.resources.look_copied
+import memix.feature.video_editor.generated.resources.tool_copy_look
 import memix.feature.video_editor.generated.resources.edit_words
 import memix.feature.video_editor.generated.resources.edit_talk
 import memix.feature.video_editor.generated.resources.edit_reset_position
@@ -524,7 +527,7 @@ fun VideoEditorScreen(
         onBackCompleted = { onIntent(VideoEditorIntent.Back) },
     )
     // The sounds sheet, the import sheet and the Volume panel take back and Escape themselves while they're open.
-    val ownsEscape = !state.unsavedSheetOpen && !state.sounds.isOpen && state.effectsSheet == null && state.momentsSheet == null && state.chatSheet == null && state.countdownSheet == null && state.wordsSheet == null && state.looksSheet == null && !state.isImporting && state.exportSheet == null && state.stickerSheet == null
+    val ownsEscape = !state.unsavedSheetOpen && !state.sounds.isOpen && state.effectsSheet == null && state.momentsSheet == null && state.chatSheet == null && state.countdownSheet == null && state.copyLookSheet == null && state.wordsSheet == null && state.looksSheet == null && !state.isImporting && state.exportSheet == null && state.stickerSheet == null
     LifecycleEventEffect(Lifecycle.Event.ON_START) { onIntent(VideoEditorIntent.AppStarted) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { onIntent(VideoEditorIntent.AppStopped) }
     // Back from Settings (or the dialog) the permission may have changed; the panel answers without starting a take.
@@ -544,7 +547,7 @@ fun VideoEditorScreen(
     val effectTiles = rememberEffectTiles(imageTools)
     val transitionTiles = rememberTransitionTiles(imageTools)
     val panelOpen = state.volumePanel != null || state.audioEffects != null || state.voiceover != null || state.textPanel != null || state.canvasPanel != null || state.overlayPanel != null || state.clipPosition != null || state.greenScreen != null || state.cutOutPanel != null || state.maskPanel != null || state.lookPanel != null || state.effectPanel != null || state.spotPanel != null || state.transitionPanel != null || state.speedPanel != null || state.animatePanel != null || state.keyframeBar?.easingOpen == true
-    val sheetOpen = state.sounds.isOpen || state.stickerSheet != null || state.effectsSheet != null || state.momentsSheet != null || state.chatSheet != null || state.countdownSheet != null || state.wordsSheet != null || state.looksSheet != null || state.unsavedSheetOpen || state.exportSheet != null || importSheetShown(state.mediaImport)
+    val sheetOpen = state.sounds.isOpen || state.stickerSheet != null || state.effectsSheet != null || state.momentsSheet != null || state.chatSheet != null || state.countdownSheet != null || state.copyLookSheet != null || state.wordsSheet != null || state.looksSheet != null || state.unsavedSheetOpen || state.exportSheet != null || importSheetShown(state.mediaImport)
     ReturnFocus(state.returnFocus, focusTargets)
     // Typing (spec P1-10 → Typing): the field's words live here, so only the field and the stand-in redraw per key.
     val entry = state.textEntry
@@ -604,7 +607,7 @@ fun VideoEditorScreen(
                         if (state.reorder == null && state.keyframeBar == null && !state.beatBarOpen && state.wordTap == null) {
                             state.quickFill?.let { QuickFillRow(it, backgroundThumbnails, { intent -> onIntent(VideoEditorIntent.Quick(intent)) }) }
                         }
-                        ToolBarRegion(state.clipTools, state.toolGroup, state.reorder, state.keyframeBar, state.beatBarOpen, state.findsBeat, state.wordTap, state.preview, state.timeline.isEmpty, hasVideoClip(state), selectedIsMissing(state), selectedIsReversed(state), selectedIsFill(state), selectedIsAnimated(state), selectedIsCutOut(state), selectedTakesSpot(state), selectedIsMouth(state), focusTargets, onIntent)
+                        ToolBarRegion(state.clipTools, state.toolGroup, state.reorder, state.keyframeBar, state.beatBarOpen, state.findsBeat, state.wordTap, state.preview, state.timeline.isEmpty, hasVideoClip(state), selectedIsMissing(state), selectedIsReversed(state), selectedIsFill(state), selectedIsAnimated(state), selectedIsCutOut(state), selectedTakesSpot(state), selectedIsMouth(state), hasOtherMainClip(state), focusTargets, onIntent)
                     }
                 },
                 panel = {
@@ -642,6 +645,7 @@ fun VideoEditorScreen(
         MomentsSheet(state.momentsSheet, imageSource, onIntent)
         ChatSheet(state.chatSheet, onIntent)
         CountdownSheet(state.countdownSheet, onIntent)
+        CopyLookSheet(state.copyLookSheet, onIntent)
         WordsSheet(state.wordsSheet, onIntent)
         StickerSheet(state.stickerSheet, { onIntent(VideoEditorIntent.StickerSheet(it)) }, imageSource)
         LooksSheet(state.looksSheet, captions, onIntent)
@@ -742,6 +746,9 @@ private fun ReturnFocus(returnFocus: ReturnFocus?, focusTargets: EditorFocusTarg
 
 /** The selected caption has an animation: its Animate tool takes the active look (P4-11). */
 private fun selectedIsAnimated(state: VideoEditorUiState): Boolean = state.selectedItemId?.let { state.timeline.item(it)?.animation } != null
+
+/** Copy look needs a clip to copy to (L-50). */
+private fun hasOtherMainClip(state: VideoEditorUiState): Boolean = state.timeline.tracks.any { it.kind == TrackKind.MAIN_VIDEO && it.items.size > 1 }
 
 /** The selected main clip's file is missing (its thumbnails couldn't find it), so Replace comes first. */
 @Composable
@@ -1408,7 +1415,7 @@ private fun ToastTimer(toast: EditorToast, onTimedOut: (id: Long) -> Unit) {
     LaunchedEffect(toast.id) {
         val baseMillis = when (toast.message) {
             is ToastMessage.Undone, is ToastMessage.Redone, is ToastMessage.Edited, ToastMessage.FreezeAdded, ToastMessage.ReverseReady, is ToastMessage.ReverseProgress, ToastMessage.CutOutReady, is ToastMessage.CutOutProgress, is ToastMessage.ReorderPosition, is ToastMessage.SoundAdded, is ToastMessage.SoundZoomAdded, ToastMessage.QuickCaptionAdded, is ToastMessage.BeatAdded, is ToastMessage.BeatsAdded,
-            is ToastMessage.MediaAdded, ToastMessage.OverlayAdded, ToastMessage.EffectAdded, is ToastMessage.MomentAdded, is ToastMessage.ChatAdded, is ToastMessage.CountdownAdded, is ToastMessage.WordsAdded, ToastMessage.SpotOnFace, ToastMessage.SpotFollowed, ToastMessage.Censored, ToastMessage.CensorFollowed, ToastMessage.LookApplied, is ToastMessage.OverlayOpacity, is ToastMessage.OverlayLayer, ToastMessage.NothingToReset, ToastMessage.CropApplied, ToastMessage.AudioEffectsReset, is ToastMessage.VoiceoverAdded, is ToastMessage.TextAdded, is ToastMessage.StickerAdded, is ToastMessage.TextTransformed, is ToastMessage.TextPositioned, is ToastMessage.MaskStepped, is ToastMessage.KeyframeAdded, is ToastMessage.KeyframePicked, ToastMessage.GreenScreenPicked, ToastMessage.KeyframeRemoved, is ToastMessage.EasingChanged,
+            is ToastMessage.MediaAdded, ToastMessage.OverlayAdded, ToastMessage.EffectAdded, is ToastMessage.MomentAdded, is ToastMessage.ChatAdded, is ToastMessage.CountdownAdded, is ToastMessage.LookCopied, is ToastMessage.WordsAdded, ToastMessage.SpotOnFace, ToastMessage.SpotFollowed, ToastMessage.Censored, ToastMessage.CensorFollowed, ToastMessage.LookApplied, is ToastMessage.OverlayOpacity, is ToastMessage.OverlayLayer, ToastMessage.NothingToReset, ToastMessage.CropApplied, ToastMessage.AudioEffectsReset, is ToastMessage.VoiceoverAdded, is ToastMessage.TextAdded, is ToastMessage.StickerAdded, is ToastMessage.TextTransformed, is ToastMessage.TextPositioned, is ToastMessage.MaskStepped, is ToastMessage.KeyframeAdded, is ToastMessage.KeyframePicked, ToastMessage.GreenScreenPicked, ToastMessage.KeyframeRemoved, is ToastMessage.EasingChanged,
             -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.RatioStepped, ToastMessage.ExportStopped, ToastMessage.BackgroundImageSet, ToastMessage.BackgroundImageRemoved -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.TransitionSettled -> TRANSITION_TOAST_MILLIS
@@ -1465,6 +1472,7 @@ private fun toastText(message: ToastMessage): String = when (message) {
     ToastMessage.EffectAdded -> stringResource(Res.string.a11y_effect_added)
     is ToastMessage.MomentAdded -> stringResource(Res.string.a11y_sound_added, momentNameOf(message.momentId)?.let { stringResource(it) }.orEmpty(), spokenTime(message.atUs))
     is ToastMessage.ChatAdded -> stringResource(Res.string.a11y_chat_added, message.count, spokenTime(message.atUs))
+    is ToastMessage.LookCopied -> pluralStringResource(Res.plurals.look_copied, message.count, message.count)
     is ToastMessage.CountdownAdded -> stringResource(Res.string.a11y_countdown_added, message.count)
     is ToastMessage.WordsAdded -> stringResource(Res.string.a11y_words_added, message.count, spokenTime(message.atUs))
     ToastMessage.SpotOnFace -> stringResource(Res.string.spot_face_found)
@@ -1552,6 +1560,7 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.TALK -> Res.string.edit_talk
         VideoEdit.CHAT -> Res.string.edit_chat
         VideoEdit.COUNTDOWN -> Res.string.edit_countdown
+        VideoEdit.COPY_LOOK -> Res.string.tool_copy_look
         VideoEdit.WORDS -> Res.string.edit_words
         VideoEdit.EFFECT_SPOT -> Res.string.tool_spot
         VideoEdit.FOLLOW -> Res.string.tool_follow

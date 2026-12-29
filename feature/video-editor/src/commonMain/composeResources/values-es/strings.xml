@@ -875,4 +875,18 @@
     <string name="words_back">Retroceder un poco</string>
     <string name="words_done">Listo, añadir las palabras tocadas</string>
     <string name="a11y_words_added">%1$d palabras añadidas desde %2$s</string>
+    <!-- L-50: copy a look to the other clips -->
+    <string name="tool_copy_look">Copiar estilo</string>
+    <string name="tool_copy_look_click">copia este estilo a tus otros clips</string>
+    <string name="copy_look_hint">Tus otros clips reciben lo que esté activado. Lo demás no cambia.</string>
+    <string name="copy_look_color_detail">Filtro y herramientas de color</string>
+    <string name="copy_look_animation_detail">Entrada, salida y bucle</string>
+    <string name="copy_look_frame_detail">Recorte, ajuste, lugar y tamaño</string>
+    <string name="copy_look_keyed">Recorte, ajuste, lugar y tamaño. Los clips con fotogramas clave conservan su lugar.</string>
+    <string name="copy_look_animation">Animación</string>
+    <string name="copy_look_make">Copiar a todos los clips</string>
+    <plurals name="look_copied">
+        <item quantity="one">Estilo copiado a %1$d clip</item>
+        <item quantity="other">Estilo copiado a %1$d clips</item>
+    </plurals>
 </resources>

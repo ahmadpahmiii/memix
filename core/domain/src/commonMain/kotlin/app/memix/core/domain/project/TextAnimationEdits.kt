@@ -127,7 +127,7 @@ fun TextLook.animationsFor(item: TextItem): TextAnimationSet {
 }
 
 // In and Out both cut by the same share when together they are longer than the caption, on the 0.1 s grid (the math would cut them anyway, but the slider's maximum counts stored values).
-private fun fitToLength(animIn: TextAnim?, animOut: TextAnim?, lengthUs: Long): Pair<TextAnim?, TextAnim?> {
+internal fun fitToLength(animIn: TextAnim?, animOut: TextAnim?, lengthUs: Long): Pair<TextAnim?, TextAnim?> {
     val total = (animIn?.durationUs ?: 0L) + (animOut?.durationUs ?: 0L)
     if (total <= lengthUs) return animIn to animOut
     val step = TextAnimationCatalog.DURATION_STEP_US

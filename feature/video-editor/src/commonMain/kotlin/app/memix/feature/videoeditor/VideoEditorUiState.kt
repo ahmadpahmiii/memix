@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import app.memix.core.domain.project.BrushUnits
 import app.memix.core.domain.project.EditPhotoTab
 import app.memix.core.domain.project.LaneTarget
+import app.memix.core.domain.project.LookPart
 import app.memix.core.domain.project.MaskStep
 import app.memix.core.domain.project.MediaPlace
 import app.memix.core.domain.project.TrimEdge
@@ -190,6 +191,8 @@ data class VideoEditorUiState(
     val chatSheet: ChatSheetUi? = null,
     /** The Countdown sheet (L-40), or null when it is closed. */
     val countdownSheet: CountdownSheetUi? = null,
+    /** The Copy look sheet (L-50), or null when it is closed. */
+    val copyLookSheet: CopyLookSheetUi? = null,
     /** Tap the words (L-41): its sheet, then the bar the words are tapped on in place of the tools; null when closed. */
     val wordsSheet: WordsSheetUi? = null,
     val wordTap: WordTapUi? = null,
@@ -687,6 +690,7 @@ enum class FocusTarget {
     TALK_TOOL,
     CHAT_TOOL,
     COUNTDOWN_TOOL,
+    COPY_LOOK_TOOL,
     WORDS_TOOL,
     LAYOUT_TOOL,
     SPOT_TOOL,
@@ -976,6 +980,9 @@ sealed interface ToastMessage {
 
     /** Spoken only: [count] clips have their numbers (L-40). */
     data class CountdownAdded(val count: Int) : ToastMessage
+
+    /** The look of one clip is on [count] others (L-50): shown, since the others aren't on the stage. */
+    data class LookCopied(val count: Int) : ToastMessage
 
     /** Spoken only: [count] tapped words landed from [atUs] on (L-41). */
     data class WordsAdded(val count: Int, val atUs: Long) : ToastMessage
@@ -1504,6 +1511,11 @@ sealed interface VideoEditorIntent {
 
     /** Add countdown: the words as they are in the fields, [names] in play order. */
     data class MakeCountdown(val title: String, val names: List<String>) : VideoEditorIntent
+
+    /** Copy look on a main clip (L-50), and its sheet: [CopyLook] puts [CopyLook.parts] of it on every other main clip. */
+    data object CopyLookTool : VideoEditorIntent
+    data object CloseCopyLook : VideoEditorIntent
+    data class CopyLook(val parts: Set<LookPart>) : VideoEditorIntent
 
     /** Tap the words (L-41): the tool, and what the sheet's text was when it closed, was cleared of tapped words, or started. */
     data object WordsTool : VideoEditorIntent

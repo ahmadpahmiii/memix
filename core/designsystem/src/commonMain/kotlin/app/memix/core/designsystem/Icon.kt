@@ -37,6 +37,7 @@ import memix.core.designsystem.generated.resources.ic_sticker
 import memix.core.designsystem.generated.resources.ic_crop
 import memix.core.designsystem.generated.resources.ic_draw
 import memix.core.designsystem.generated.resources.ic_compare
+import memix.core.designsystem.generated.resources.ic_copy_look
 import memix.core.designsystem.generated.resources.ic_countdown
 import memix.core.designsystem.generated.resources.ic_create
 import memix.core.designsystem.generated.resources.ic_delete
@@ -115,6 +116,7 @@ object MemixIcons {
     val React = Res.drawable.ic_react
     val Talk = Res.drawable.ic_talk
     val Countdown = Res.drawable.ic_countdown
+    val CopyLook = Res.drawable.ic_copy_look
     val Words = Res.drawable.ic_words
     val Spot = Res.drawable.ic_spot
     val Transition = Res.drawable.ic_transition

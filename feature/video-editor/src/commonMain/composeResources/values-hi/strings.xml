@@ -875,4 +875,18 @@
     <string name="words_back">थोड़ा पीछे जाएँ</string>
     <string name="words_done">हो गया, अब तक के शब्द जोड़ें</string>
     <string name="a11y_words_added">%2$s से %1$d शब्द जोड़े गए</string>
+    <!-- L-50: copy a look to the other clips -->
+    <string name="tool_copy_look">स्टाइल कॉपी</string>
+    <string name="tool_copy_look_click">इस क्लिप का स्टाइल बाकी क्लिप पर लगाएं</string>
+    <string name="copy_look_hint">बाकी क्लिप को वही मिलेगा जो चालू है। उनका बाकी सब वैसा ही रहेगा।</string>
+    <string name="copy_look_color_detail">फ़िल्टर और रंग के टूल</string>
+    <string name="copy_look_animation_detail">आना, जाना और दोहराव</string>
+    <string name="copy_look_frame_detail">क्रॉप, फ़िट, जगह और साइज़</string>
+    <string name="copy_look_keyed">क्रॉप, फ़िट, जगह और साइज़। कीफ़्रेम वाली क्लिप अपनी जगह पर रहेंगी।</string>
+    <string name="copy_look_animation">एनिमेशन</string>
+    <string name="copy_look_make">सभी क्लिप पर कॉपी करें</string>
+    <plurals name="look_copied">
+        <item quantity="one">%1$d क्लिप पर स्टाइल कॉपी हुआ</item>
+        <item quantity="other">%1$d क्लिप पर स्टाइल कॉपी हुआ</item>
+    </plurals>
 </resources>

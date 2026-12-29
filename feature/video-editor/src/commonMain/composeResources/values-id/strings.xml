@@ -875,4 +875,18 @@
     <string name="words_back">Mundur sedikit</string>
     <string name="words_done">Selesai, tambahkan kata yang sudah diketuk</string>
     <string name="a11y_words_added">%1$d kata ditambahkan mulai %2$s</string>
+    <!-- L-50: copy a look to the other clips -->
+    <string name="tool_copy_look">Salin gaya</string>
+    <string name="tool_copy_look_click">salin gaya klip ini ke klip lain</string>
+    <string name="copy_look_hint">Klip lain mendapat yang aktif. Bagian lainnya tetap sama.</string>
+    <string name="copy_look_color_detail">Filter dan alat warna</string>
+    <string name="copy_look_animation_detail">Masuk, keluar, dan ulang</string>
+    <string name="copy_look_frame_detail">Pangkasan, isi layar, letak, dan ukuran</string>
+    <string name="copy_look_keyed">Pangkasan, isi layar, letak, dan ukuran. Klip dengan keyframe tetap di tempatnya.</string>
+    <string name="copy_look_animation">Animasi</string>
+    <string name="copy_look_make">Salin ke semua klip</string>
+    <plurals name="look_copied">
+        <item quantity="one">Gaya disalin ke %1$d klip</item>
+        <item quantity="other">Gaya disalin ke %1$d klip</item>
+    </plurals>
 </resources>
