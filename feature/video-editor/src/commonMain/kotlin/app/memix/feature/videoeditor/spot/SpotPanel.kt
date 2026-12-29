@@ -45,6 +45,8 @@ import memix.feature.video_editor.generated.resources.censor_hint_still
 import memix.feature.video_editor.generated.resources.censor_new
 import memix.feature.video_editor.generated.resources.censor_number
 import memix.feature.video_editor.generated.resources.censor_still
+import memix.feature.video_editor.generated.resources.reframe_hint
+import memix.feature.video_editor.generated.resources.reframe_make
 import memix.feature.video_editor.generated.resources.spot_face_found
 import memix.feature.video_editor.generated.resources.spot_following
 import memix.feature.video_editor.generated.resources.spot_hint
@@ -52,6 +54,7 @@ import memix.feature.video_editor.generated.resources.spot_hint_follow
 import memix.feature.video_editor.generated.resources.spot_next_face
 import memix.feature.video_editor.generated.resources.spot_whole
 import memix.feature.video_editor.generated.resources.tool_follow
+import memix.feature.video_editor.generated.resources.tool_reframe
 import memix.feature.video_editor.generated.resources.tool_spot
 import org.jetbrains.compose.resources.stringResource
 import memix.core.ui.generated.resources.Res as UiRes
@@ -71,12 +74,13 @@ internal fun SpotPanel(panel: SpotUi?, censors: List<CensorUi>, onIntent: (Video
     val isFollowing = shown?.progress != null
     val doneLabel = when {
         isFollowing -> stringResource(UiRes.string.import_cancel)
+        shown?.reframes == true -> stringResource(Res.string.reframe_make)
         follows -> stringResource(Res.string.tool_follow)
         else -> stringResource(UiRes.string.panel_done)
     }
     ToolPanel(
         visible = panel != null,
-        title = stringResource(if (censor != null) UiRes.string.tool_censor else if (follows) Res.string.tool_follow else Res.string.tool_spot),
+        title = stringResource(if (shown?.reframes == true) Res.string.tool_reframe else if (censor != null) UiRes.string.tool_censor else if (follows) Res.string.tool_follow else Res.string.tool_spot),
         doneLabel = doneLabel,
         onDone = { onIntent(if (isFollowing) VideoEditorIntent.CloseSpot else VideoEditorIntent.SpotDone) },
         modifier = modifier,
@@ -99,6 +103,7 @@ private fun SpotContent(panel: SpotUi, censors: List<CensorUi>, onIntent: (Video
     val censor = panel.censor
     val hint = when {
         panel.isOnHead -> Res.string.spot_face_found
+        panel.reframes -> Res.string.reframe_hint
         censor != null -> if (censor.isStill) Res.string.censor_hint_still else Res.string.censor_hint
         panel.follows -> Res.string.spot_hint_follow
         else -> Res.string.spot_hint
@@ -110,7 +115,7 @@ private fun SpotContent(panel: SpotUi, censors: List<CensorUi>, onIntent: (Video
         if (panel.heads.size > 1 || (panel.heads.isNotEmpty() && !panel.isOnHead)) Button(stringResource(Res.string.spot_next_face), { onIntent(VideoEditorIntent.SpotNextFace) })
         if (censor?.isStill == false) Button(stringResource(Res.string.censor_still), { onIntent(VideoEditorIntent.KeepCensorStill) })
         if (censor?.chosenId != null) Button(stringResource(UiRes.string.tool_delete), { onIntent(VideoEditorIntent.DeleteCensor) })
-        if (panel.follows || censor != null) {
+        if (panel.follows || panel.reframes || censor != null) {
             Button(stringResource(UiRes.string.import_cancel), { onIntent(VideoEditorIntent.CloseSpot) })
         } else {
             Button(stringResource(Res.string.spot_whole), { onIntent(VideoEditorIntent.SpotWholePicture) })

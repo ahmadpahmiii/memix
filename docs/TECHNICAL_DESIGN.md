@@ -1136,6 +1136,16 @@ Spec: `docs/ux/specs/L-23-fast-memes.md` → L-27. Built like community sounds: 
 - **Animations** are cut to a shorter clip by the caption looks' own `fitToLength`.
 - `lookPartsOf` says which switches start on. **Checked on a desktop:** 12 checks on a five-clip project (a short, a moving and a volume-keyed clip, an overlay). **Not checked:** a phone.
 
+## Auto reframe (L-51)
+
+- **Following: `followSubject`** (`:core:domain`, `spot/SubjectPath.kt`) is pure code over a `look(timeUs, withHeads)` function, so it also runs on a desktop. It looks five times a second (at most 600 times a clip) with `SpotTracker`, forward from the square and then back, and returns `Shot`s: a start time and the places its subject was seen at.
+- **Cuts.** Two looks are compared by the correlation of 16 x 9 average levels. Under 0.6 the gap is halved until two neighboring frames are left; only when these are unlike too is it a cut. So a head that swings past the camera isn't one. In the test video, cuts gave at most 0.17 and the same shot at least 0.79.
+- **Moving: `Project.reframe(itemId, shots)`** (`ReframeEdits.kt`) sets Fill and writes keyframes. In each direction the frame has a leash of 10% of the canvas, walked from both ends and averaged so it doesn't lag, then softened (Gaussian, 0.35 s) within the shot. All shots are thinned together to at most 50 keyframes; the last one of a shot holds, so the frame jumps at the cut. No keyframes when one place is enough. Volume keyframes keep their times and volumes.
+- These keyframes can lie outside `KeyframeCatalog.CENTER_RANGE`, because the edge of a wide clip is farther out in a tall frame. Moving one by hand brings it inside that range, as before.
+- **While picking**, the stage shows `Project.showingWhole(itemId)`, never the draft; `VideoEditorViewModel` puts the draft back however the panel closes.
+- **Small faces (Android).** BlazeFace sees every picture as 128 x 128, so `MediaPipeFaceFinder` looks at a wide or tall picture in overlapping squares as well (`FaceParts.kt`). In a 16:9 picture that is three squares and the whole. Vision on iOS reads the full picture and needs none of this.
+- No schema change, nothing in the engines. **Checked on a desktop**, on a 15-second video with a walking person and three cuts, with the same face model, from four starting points: the head at most 17% of the frame from the middle, no edge shown, cuts within a frame. **Not checked:** a phone, and how long it takes there.
+
 ## Replay (L-37)
 
 `Project.addReplay` (`ReplayEdits.kt`, numbers in `ReplayCatalog`): splits the main clip at the playhead, puts a copy of its last 2 s after it with `setClipSpeed` at half the clip's speed, and lays a Slow push over it. Ordinary items, so no schema change and nothing new in the engines. A transition into the next clip goes to whichever piece leads into it. `MomentControl.replay` runs it from the Meme moments sheet; nothing is prepared or read first.

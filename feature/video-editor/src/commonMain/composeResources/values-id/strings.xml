@@ -889,4 +889,11 @@
         <item quantity="one">Gaya disalin ke %1$d klip</item>
         <item quantity="other">Gaya disalin ke %1$d klip</item>
     </plurals>
+    <!-- L-51: auto reframe -->
+    <string name="tool_reframe">Bingkai otomatis</string>
+    <string name="tool_reframe_click">jaga orangnya tetap di dalam bingkai</string>
+    <string name="reframe_hint">Letakkan kotak pada orang yang harus tetap terlihat.</string>
+    <string name="reframe_make">Jaga di bingkai</string>
+    <string name="reframed">Bingkai sekarang mengikutinya</string>
+    <string name="explain_reframe_same">Bentuk klip ini sama dengan bingkainya, jadi tidak ada yang terpotong.</string>
 </resources>

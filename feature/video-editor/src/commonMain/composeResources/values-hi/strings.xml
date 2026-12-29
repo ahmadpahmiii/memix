@@ -889,4 +889,11 @@
         <item quantity="one">%1$d क्लिप पर स्टाइल कॉपी हुआ</item>
         <item quantity="other">%1$d क्लिप पर स्टाइल कॉपी हुआ</item>
     </plurals>
+    <!-- L-51: auto reframe -->
+    <string name="tool_reframe">ऑटो रीफ़्रेम</string>
+    <string name="tool_reframe_click">किसी को फ़्रेम के अंदर बनाए रखें</string>
+    <string name="reframe_hint">चौकोर को उस पर रखें जिसे फ़्रेम में रहना है।</string>
+    <string name="reframe_make">फ़्रेम में रखें</string>
+    <string name="reframed">फ़्रेम अब उसके साथ चलता है</string>
+    <string name="explain_reframe_same">इस क्लिप का आकार फ़्रेम जैसा ही है, इसलिए कुछ नहीं कटता।</string>
 </resources>

@@ -3,6 +3,7 @@ package app.memix.engine.segmentation
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.RectF
 import app.memix.core.domain.Logger
 import app.memix.core.domain.spot.FaceFinder
 import app.memix.core.domain.spot.PictureBox
@@ -15,7 +16,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
 /**
- * Faces with MediaPipe's BlazeFace short-range model (L-30; Apache-2.0, 229,746 bytes, 128 x 128 input): people within about two meters, looking more or less at the camera. The model is a
+ * Faces with MediaPipe's BlazeFace short-range model (L-30; Apache-2.0, 229,746 bytes, 128 x 128 input): people within about two meters, looking more or less at the camera, and farther
+ * in a wide or tall picture, which is looked at in square parts too ([squarePartsOf]). The model is a
  * Java resource of this module, so nothing is downloaded. The detector is made on first use and kept: making it costs more than using it, and it holds a few megabytes.
  */
 internal class MediaPipeFaceFinder(private val context: Context, workDispatcher: CoroutineDispatcher, private val logger: Logger) : FaceFinder {
@@ -50,12 +52,21 @@ internal class MediaPipeFaceFinder(private val context: Context, workDispatcher:
     }
 
     private fun detect(picture: Bitmap): List<PictureBox> {
+        val width = picture.width.toFloat()
+        val height = picture.height.toFloat()
+        val inParts = squarePartsOf(picture.width, picture.height).flatMap { part ->
+            boxesIn(Bitmap.createBitmap(picture, part.left, part.top, part.side, part.side)).map { it.apply { offset(part.left.toFloat(), part.top.toFloat()) } }
+        }
+        // The whole picture last: looking at it gives it back to the system.
+        val found = inParts + boxesIn(picture)
+        return eachOnce(found.map { PictureBox(it.centerX() / width, it.centerY() / height, it.width() / width, it.height() / height) })
+    }
+
+    // The faces in [picture] in its own pixels; it can't be used afterwards.
+    private fun boxesIn(picture: Bitmap): List<RectF> {
         val input = BitmapImageBuilder(picture).build()
-        try {
-            return detector.detect(input).detections().map { found ->
-                val box = found.boundingBox()
-                PictureBox(box.centerX() / picture.width, box.centerY() / picture.height, box.width() / picture.width, box.height() / picture.height)
-            }.sortedByDescending { it.width * it.height }
+        return try {
+            detector.detect(input).detections().map { RectF(it.boundingBox()) }
         } finally {
             input.close()
         }

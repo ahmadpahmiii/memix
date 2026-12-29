@@ -295,7 +295,7 @@ Start the Apple Developer enrollment during phase 5 so it's ready when this phas
 | L-48 | **Built 29 Dec 2026** (owner, CapCut step 1; spec `docs/ux/specs/L-48-more-voices.md`): twelve more voices | A recorded sentence is changed by each new voice, the same in the file | S | P3-09 |
 | L-49 | **Built 29 Dec 2026** (owner, CapCut step 1; spec `docs/ux/specs/L-49-more-masks-and-speed.md`): heart, star and four more masks; speed up to 100x | A clip is cut to a heart; a minute runs in under a second | S | P4-10, P4-09 |
 | L-50 | **Built 29 Dec 2026** (owner, CapCut step 1; spec `docs/ux/specs/L-50-copy-look.md`): copy a look to other clips | One clip's colors, filter, frame and animation land on all the others in one step | S | L-18, L-43 |
-| L-51 | **Before launch (owner, 29 Dec 2026; CapCut step 2):** auto reframe: the person stays in the picture when a wide video becomes tall | A person who walks across a wide video stays in a 9:16 frame | M | L-30 |
+| L-51 | **Built 29 Dec 2026** (owner, CapCut step 2; spec `docs/ux/specs/L-51-auto-reframe.md`): auto reframe: the person stays in the picture when a wide video becomes tall | A person who walks across a wide video stays in a 9:16 frame | M | L-30 |
 | L-52 | **Before launch (owner, 29 Dec 2026; CapCut step 2):** AutoCut: pick clips and a sound, get a finished cut | Six clips and a song become a video cut on the beat in one step | M | L-45 |
 | L-53 | **Before launch (owner, 29 Dec 2026; CapCut step 2):** clean up sound: less background noise, even loudness | A voice recorded next to a fan is clear | M | P3-08 |
 | L-54 | **Before launch (owner, 29 Dec 2026; CapCut step 2):** body effects: a glow, an outline or copies around a person | The effect follows the person's shape | M | P4-13 |

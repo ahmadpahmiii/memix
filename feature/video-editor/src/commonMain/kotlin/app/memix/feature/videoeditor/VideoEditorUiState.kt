@@ -383,7 +383,7 @@ enum class ToolGroup {
     /** Speed, Freeze frame, Reverse. */
     SPEED,
 
-    /** Crop, Fill or Fit, Position. */
+    /** Crop, Fill or Fit, Position, Auto reframe. */
     FRAME,
 
     /** Green screen, Remove BG, Mask. */
@@ -691,6 +691,7 @@ enum class FocusTarget {
     CHAT_TOOL,
     COUNTDOWN_TOOL,
     COPY_LOOK_TOOL,
+    REFRAME_TOOL,
     WORDS_TOOL,
     LAYOUT_TOOL,
     SPOT_TOOL,
@@ -869,6 +870,9 @@ enum class Explanation {
     SPOT_PLAIN,
     SPOT_LOST,
 
+    /** Auto reframe (L-51): the clip has the canvas's shape, so nothing of it is hidden. */
+    REFRAME_SAME,
+
     /** What a censor hid (L-46) couldn't be followed any further than the playhead, which moved there. */
     CENSOR_LOST,
 
@@ -994,6 +998,7 @@ sealed interface ToastMessage {
     /** The clip hides what is in the square now (L-46): spoken only for one that stands still; one that follows asks to watch it before sharing, since no tracker is right every time. */
     data object Censored : ToastMessage
     data object CensorFollowed : ToastMessage
+    data object Reframed : ToastMessage
 
     /** Spoken only, after a text look was applied and its sheet closed (P4-11). */
     data object LookApplied : ToastMessage
@@ -1652,6 +1657,9 @@ sealed interface VideoEditorIntent {
 
     /** Pick a spot on a Motion effect, Follow on a sticker or caption (L-30); Done, Whole picture, and back, Escape or Cancel on its panel. */
     data object SpotTool : VideoEditorIntent
+
+    /** Auto reframe on a main video clip (L-51): the square is what stays in the frame. */
+    data object ReframeTool : VideoEditorIntent
     data object SpotDone : VideoEditorIntent
     data object SpotWholePicture : VideoEditorIntent
     data object CloseSpot : VideoEditorIntent

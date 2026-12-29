@@ -109,10 +109,16 @@ internal fun smoothed(path: List<SpotAt>): List<SpotAt> = path.mapIndexed { inde
 internal fun thinned(path: List<SpotAt>, most: Int): List<SpotAt> {
     var tolerance = FIRST_TOLERANCE
     while (true) {
-        val kept = BooleanArray(path.size).also { keepBends(path, 0, path.lastIndex, tolerance, it) }
-        if (kept.count { it } <= most) return path.filterIndexed { index, _ -> kept[index] }
+        val kept = bendsOf(path, tolerance)
+        if (kept.size <= most) return kept
         tolerance *= TOLERANCE_GROWTH
     }
+}
+
+/** The first and last place of [path] and those between whose straight lines would otherwise leave it by more than [tolerance]. */
+internal fun bendsOf(path: List<SpotAt>, tolerance: Float): List<SpotAt> {
+    val kept = BooleanArray(path.size).also { keepBends(path, 0, path.lastIndex, tolerance, it) }
+    return path.filterIndexed { index, _ -> kept[index] }
 }
 
 private fun keepBends(path: List<SpotAt>, first: Int, last: Int, tolerance: Float, kept: BooleanArray) {

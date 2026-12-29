@@ -5,6 +5,7 @@ import app.memix.core.domain.Outcome
 import app.memix.core.domain.project.SpotAt
 import app.memix.core.domain.project.addCensor
 import app.memix.core.domain.project.boxIn
+import app.memix.core.domain.project.canReframe
 import app.memix.core.domain.project.canvasSpotOf
 import app.memix.core.domain.project.canvasSpotOfCensor
 import app.memix.core.domain.project.censorSpotOf
@@ -13,19 +14,24 @@ import app.memix.core.domain.project.followSpot
 import app.memix.core.domain.project.insideCanvas
 import app.memix.core.domain.project.isMoving
 import app.memix.core.domain.project.keyableClip
+import app.memix.core.domain.project.mainClip
 import app.memix.core.domain.project.mainClipAt
 import app.memix.core.domain.project.moveCensor
 import app.memix.core.domain.project.pictureBoxOf
 import app.memix.core.domain.project.projectTimeOf
+import app.memix.core.domain.project.reframe
 import app.memix.core.domain.project.removeCensor
 import app.memix.core.domain.project.setClipCensorMode
 import app.memix.core.domain.project.setEffectSpot
+import app.memix.core.domain.project.showingWhole
 import app.memix.core.domain.project.sourceTimeOf
 import app.memix.core.domain.project.spotIn
 import app.memix.core.domain.spot.FindHeadsUseCase
 import app.memix.core.domain.spot.GrayPicture
 import app.memix.core.domain.spot.PictureBox
+import app.memix.core.domain.spot.Sight
 import app.memix.core.domain.spot.SpotTracker
+import app.memix.core.domain.spot.followSubject
 import app.memix.core.domain.video.StartThumbnailsUseCase
 import app.memix.core.domain.video.ThumbnailReader
 import app.memix.core.model.project.CensorMode
@@ -80,6 +86,18 @@ internal class SpotControl(
         if (effect != null) host.preview?.previewEffectIntensity(item.id, 0f)
         host.updateUiState { it.copy(spotPanel = SpotUi(item.id, follows = effect == null, spot = effect?.spot ?: EffectSpot())) }
         proposeHeads(project, atUs, mayMove = effect?.spot == null)
+    }
+
+    /** Auto reframe on a main video clip (L-51): its whole picture shows while the square is put on who must stay in the frame. */
+    fun openReframe() {
+        val project = host.currentProject() ?: return
+        val item = host.uiState.selectedItemId?.let(host.uiState.timeline::item) ?: return
+        if (!project.canReframe(item.id)) return host.showToast(ToastMessage.Explain(Explanation.REFRAME_SAME))
+        val atUs = pauseInside(item)
+        val whole = project.showingWhole(item.id)
+        host.preview?.update(whole)
+        host.updateUiState { it.copy(spotPanel = SpotUi(item.id, follows = false, spot = EffectSpot(), reframes = true)) }
+        proposeHeads(whole, atUs, mayMove = true, whole.mainClip(item.id))
     }
 
     // The square goes on a frame in which the item shows.
@@ -150,6 +168,7 @@ internal class SpotControl(
         when {
             panel.censor?.isStill == true -> keepCensorStill()
             panel.censor != null -> followHidden(panel, panel.censor)
+            panel.reframes -> reframe(panel)
             panel.follows -> follow(panel)
             else -> land(panel.spot)
         }
@@ -168,7 +187,7 @@ internal class SpotControl(
         heldFrom = null
         host.currentProject()?.effectItem(panel.itemId)?.let { host.preview?.previewEffectIntensity(it.id, it.intensity) }
         host.updateUiState { it.copy(spotPanel = null) }
-        host.returnFocusTo(FocusTarget.SPOT_TOOL)
+        host.returnFocusTo(if (panel.reframes) FocusTarget.REFRAME_TOOL else FocusTarget.SPOT_TOOL)
     }
 
     private fun land(spot: EffectSpot?) {
@@ -214,6 +233,34 @@ internal class SpotControl(
         }
     }
 
+    // The clip fills the frame and goes along with what is in the square, from cut to cut.
+    private fun reframe(panel: SpotUi) {
+        val whole = host.currentProject()?.showingWhole(panel.itemId) ?: return
+        val clip = whole.mainClip(panel.itemId) ?: return
+        val atUs = positionIn(clip)
+        val box = whole.pictureBoxOf(clip, atUs, panel.spot) ?: return tellNothingToFollow()
+        host.updateUiState { it.copy(spotPanel = panel.copy(progress = 0f)) }
+        following = host.scope.launch {
+            val reader = startThumbnails()
+            val shots = try {
+                withContext(decodeDispatcher) {
+                    followSubject(box, atUs, clip.startUs until clip.startUs + clip.durationUs, { timeUs, withHeads -> reader.look(clip.source, sourceTimeOf(clip, timeUs), clip.geometry, withHeads) }) { progress ->
+                        host.updateUiState { it.copy(spotPanel = it.spotPanel?.copy(progress = progress)) }
+                        host.uiState.spotPanel != null
+                    }
+                }
+            } finally {
+                reader.close()
+            }
+            if (host.uiState.spotPanel?.itemId != panel.itemId) return@launch
+            if (shots == null) return@launch tellNothingToFollow()
+            host.commit(VideoEdit.REFRAME, value = if (panel.isOnHead) "face" else "square") { it.reframe(panel.itemId, shots) }
+            close(panel)
+            host.showToast(ToastMessage.Reframed, spokenOnly = true)
+            show(clip.startUs, clip.startUs + clip.durationUs)
+        }
+    }
+
     private fun tellNothingToFollow() {
         host.updateUiState { it.copy(spotPanel = it.spotPanel?.copy(progress = null)) }
         host.showToast(ToastMessage.Explain(Explanation.SPOT_PLAIN))
@@ -222,7 +269,7 @@ internal class SpotControl(
     // shortcut: every picture is sought and decoded on its own, slow on a phone for a long clip; read the clip in one pass, as the person cut-out does, if following takes too long there.
     // Where what is in [box] at [atUs] was at each time of [range], in time order: one run through the pictures from [atUs] to the end, then back to the start, at most [most] of them. Null when
     // there is nothing to hold on to.
-    private suspend fun followed(box: PictureBox, atUs: Long, range: LongRange, most: Int, look: suspend (timeUs: Long, withHeads: Boolean) -> Seen?): List<Pair<Long, PictureBox>>? {
+    private suspend fun followed(box: PictureBox, atUs: Long, range: LongRange, most: Int, look: suspend (timeUs: Long, withHeads: Boolean) -> Sight?): List<Pair<Long, PictureBox>>? {
         val stepUs = maxOf(STEP_US, (range.last - range.first) / most)
         val after = (atUs + stepUs..range.last step stepUs).toList()
         val before = (atUs - stepUs downTo range.first step stepUs).toList()
@@ -371,17 +418,15 @@ internal class SpotControl(
         return abs(spot.centerX - square.centerX) * canvas.widthPx < half && abs(spot.centerY - square.centerY) * canvas.heightPx < half
     }
 
-    private class Seen(val picture: GrayPicture, val heads: List<PictureBox>)
-
     // The picture of [source] at its own time [timeUs], cropped and turned as [geometry] says, small, with the heads in it; null when it can't be read.
-    private suspend fun ThumbnailReader.look(source: MediaRef, timeUs: Long, geometry: ClipGeometry, withHeads: Boolean): Seen? {
+    private suspend fun ThumbnailReader.look(source: MediaRef, timeUs: Long, geometry: ClipGeometry, withHeads: Boolean): Sight? {
         val read = frame(source, timeUs, PICTURE_LONG_SIDE_PX, geometry) as? Outcome.Success ?: return null
         val bytes = read.value.jpegBytes
         val heads = if (withHeads) findHeads(bytes) else emptyList()
         return try {
             withContext(decodeDispatcher) {
                 val image = bytes.decodeToImageBitmap()
-                Seen(GrayPicture(image.width, image.height, IntArray(image.width * image.height).also { image.readPixels(it) }), heads)
+                Sight(GrayPicture(image.width, image.height, IntArray(image.width * image.height).also { image.readPixels(it) }), heads)
             }
         } catch (e: CancellationException) {
             throw e

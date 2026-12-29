@@ -36,6 +36,20 @@ class GrayPicture(val width: Int, val height: Int, argb: IntArray) {
         return upper * (1 - shareY) + lower * shareY
     }
 
+    /** The average level of each cell of a [columns] by [rows] grid, less the average of the whole picture. */
+    internal fun averages(columns: Int, rows: Int): FloatArray {
+        val cellWidth = width.toFloat() / columns
+        val cellHeight = height.toFloat() / rows
+        val whole = sumTo(width.toFloat(), height.toFloat()) / (width * height)
+        return FloatArray(columns * rows) {
+            val left = it % columns * cellWidth
+            val top = it / columns * cellHeight
+            val right = left + cellWidth
+            val bottom = top + cellHeight
+            ((sumTo(right, bottom) - sumTo(left, bottom) - sumTo(right, top) + sumTo(left, top)) / (cellWidth * cellHeight) - whole).toFloat()
+        }
+    }
+
     private companion object {
         const val BYTE = 0xFF
         const val LUMA_R = 0.2126

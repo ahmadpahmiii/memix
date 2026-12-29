@@ -68,6 +68,8 @@ import memix.feature.video_editor.generated.resources.tool_chat_click
 import memix.feature.video_editor.generated.resources.tool_copy_look
 import memix.feature.video_editor.generated.resources.tool_copy_look_click
 import memix.feature.video_editor.generated.resources.tool_countdown
+import memix.feature.video_editor.generated.resources.tool_reframe
+import memix.feature.video_editor.generated.resources.tool_reframe_click
 import memix.feature.video_editor.generated.resources.tool_countdown_click
 import memix.feature.video_editor.generated.resources.tool_words
 import memix.feature.video_editor.generated.resources.tool_words_click
@@ -407,6 +409,8 @@ private fun rememberClipTools(
     val opacity = stringResource(UiRes.string.tool_layer_opacity)
     val layerOrder = stringResource(Res.string.tool_layer_order)
     val layoutLabel = stringResource(Res.string.tool_layout)
+    val reframeLabel = stringResource(Res.string.tool_reframe)
+    val reframeClick = stringResource(Res.string.tool_reframe_click)
     val copyLookLabel = stringResource(Res.string.tool_copy_look)
     val copyLookClick = stringResource(Res.string.tool_copy_look_click)
     val layoutClick = stringResource(Res.string.tool_layout_click)
@@ -449,7 +453,7 @@ private fun rememberClipTools(
     val cutOutGroupClick = stringResource(Res.string.tool_group_cut_out_click)
     val reversedState = stringResource(Res.string.a11y_state_reversed)
     val cutOutState = stringResource(Res.string.a11y_state_cutout)
-    return remember(clipTools, group, copyLookLabel, copyLookClick, canCopyLook, layoutLabel, layoutClick, spotLabel, spotClick, censorLabel, censorClick, takesSpot, isMouth, talkLabel, talkClick, frameLabel, frameClick, speedGroupClick, cutOutGroupLabel, cutOutGroupClick, reversedState, cutOutState, replaceStickerClick, isReversed, isFill, isAnimated, looksLabel, looksClick, animateLabel, animateClick, cropLabel, fillFitLabel, fillFitClick, reverseLabel, reverseClick, freezeLabel, freezeClick, speedLabel, speedClick, transitionLabel, transitionClick, intensityLabel, changeEffectLabel, changeEffectClick, isMissing, isCutOut, greenScreenLabel, greenScreenClick, cutOutLabel, cutOutClick, maskLabel, maskClick, filtersLabel, filtersClick, split, delete, duplicate, reorder, volume, audioEffects, moveHere, moveHereClickLabel, replace, detach, textTools, position, opacity, layerOrder, keyframesLabel, keyframesClick, onIntent, reorderFocus, focus) {
+    return remember(clipTools, group, reframeLabel, reframeClick, copyLookLabel, copyLookClick, canCopyLook, layoutLabel, layoutClick, spotLabel, spotClick, censorLabel, censorClick, takesSpot, isMouth, talkLabel, talkClick, frameLabel, frameClick, speedGroupClick, cutOutGroupLabel, cutOutGroupClick, reversedState, cutOutState, replaceStickerClick, isReversed, isFill, isAnimated, looksLabel, looksClick, animateLabel, animateClick, cropLabel, fillFitLabel, fillFitClick, reverseLabel, reverseClick, freezeLabel, freezeClick, speedLabel, speedClick, transitionLabel, transitionClick, intensityLabel, changeEffectLabel, changeEffectClick, isMissing, isCutOut, greenScreenLabel, greenScreenClick, cutOutLabel, cutOutClick, maskLabel, maskClick, filtersLabel, filtersClick, split, delete, duplicate, reorder, volume, audioEffects, moveHere, moveHereClickLabel, replace, detach, textTools, position, opacity, layerOrder, keyframesLabel, keyframesClick, onIntent, reorderFocus, focus) {
         val splitTool = ToolBarItem(split, MemixIcons.Split, { onIntent(VideoEditorIntent.SplitSelected) })
         val deleteTool = ToolBarItem(delete, MemixIcons.Delete, { onIntent(VideoEditorIntent.DeleteSelected) }, ToolTone.Danger)
         val duplicateTool = ToolBarItem(duplicate, MemixIcons.Duplicate, { onIntent(VideoEditorIntent.DuplicateSelected) })
@@ -487,6 +491,7 @@ private fun rememberClipTools(
         val intensityTool = ToolBarItem(intensityLabel, MemixIcons.Adjust, { onIntent(VideoEditorIntent.IntensityTool) }, focusRequester = focus.intensityTool)
         val changeEffectTool = ToolBarItem(changeEffectLabel, MemixIcons.Replace, { onIntent(VideoEditorIntent.ChangeEffectTool) }, clickLabel = changeEffectClick, focusRequester = focus.changeEffectTool)
         val spotTool = ToolBarItem(spotLabel, MemixIcons.Spot, { onIntent(VideoEditorIntent.SpotTool) }, clickLabel = spotClick, focusRequester = focus.spotTool)
+        val reframeTool = ToolBarItem(reframeLabel, MemixIcons.Reframe, { onIntent(VideoEditorIntent.ReframeTool) }, clickLabel = reframeClick, focusRequester = focus.reframeTool)
         // No bar has both, so the two share where the focus goes back to.
         val censorTool = ToolBarItem(censorLabel, MemixIcons.Censor, { onIntent(VideoEditorIntent.CensorTool) }, clickLabel = censorClick, focusRequester = focus.spotTool)
         val tools: ImmutableList<ToolBarItem> = when (clipTools) {
@@ -513,7 +518,7 @@ private fun rememberClipTools(
                 val detachTool = ToolBarItem(detach, MemixIcons.DetachAudio, { onIntent(VideoEditorIntent.DetachAudioSelected(fileMissing = isMissing)) })
                 // The final order (spec P4-09 → Final bars): the time tools, then the picture tools Crop, Fill or Fit, Position, Animate (L-43), Filters, Green screen, Mask, Keyframes;
                 // a clip whose file is missing has nothing to crop, fit, move, filter, key, mask or animate (spec P4-16 → Tool bars).
-                val usual = listOfNotNull(splitTool, volumeTool, deleteTool, speedTool.takeUnless { isMissing }, freezeTool.takeUnless { isMissing }, reverseTool.takeUnless { isMissing }, cropTool.takeUnless { isMissing }, fillFitTool.takeUnless { isMissing }, clipPositionTool.takeUnless { isMissing }, animateTool.takeUnless { isMissing }, filtersTool.takeUnless { isMissing }, copyLookTool.takeIf { canCopyLook && !isMissing }, censorTool.takeUnless { isMissing }, greenScreenTool.takeUnless { isMissing }, cutOutTool.takeUnless { isMissing }, maskTool.takeUnless { isMissing }, keyframesTool.takeUnless { isMissing }, transitionTool.takeUnless { isMissing }, duplicateTool, detachTool, reorderTool)
+                val usual = listOfNotNull(splitTool, volumeTool, deleteTool, speedTool.takeUnless { isMissing }, freezeTool.takeUnless { isMissing }, reverseTool.takeUnless { isMissing }, cropTool.takeUnless { isMissing }, fillFitTool.takeUnless { isMissing }, clipPositionTool.takeUnless { isMissing }, reframeTool.takeUnless { isMissing }, animateTool.takeUnless { isMissing }, filtersTool.takeUnless { isMissing }, copyLookTool.takeIf { canCopyLook && !isMissing }, censorTool.takeUnless { isMissing }, greenScreenTool.takeUnless { isMissing }, cutOutTool.takeUnless { isMissing }, maskTool.takeUnless { isMissing }, keyframesTool.takeUnless { isMissing }, transitionTool.takeUnless { isMissing }, duplicateTool, detachTool, reorderTool)
                 (if (isMissing) listOf(replaceTool) + usual else usual + replaceTool).toImmutableList()
             }
             ClipTools.PHOTO_CLIP -> {
@@ -556,7 +561,7 @@ private fun rememberClipTools(
             GroupedTools(
                 ToolGroup.FRAME,
                 ToolBarItem(frameLabel, MemixIcons.Crop, { onIntent(VideoEditorIntent.OpenToolGroup(ToolGroup.FRAME)) }, clickLabel = frameClick, focusRequester = focus.frameGroup),
-                setOf(cropTool, fillFitTool, clipPositionTool),
+                setOf(cropTool, fillFitTool, clipPositionTool, reframeTool),
             ),
             // Named after Remove BG, so it needs it: a photo keeps Green screen and Mask in the bar.
             GroupedTools(
@@ -646,6 +651,7 @@ internal class EditorFocusTargets {
     val chatTool = FocusRequester()
     val countdownTool = FocusRequester()
     val copyLookTool = FocusRequester()
+    val reframeTool = FocusRequester()
     val wordsTool = FocusRequester()
     val layoutTool = FocusRequester()
     val spotTool = FocusRequester()
@@ -697,6 +703,7 @@ internal class EditorFocusTargets {
             FocusTarget.CHAT_TOOL -> chatTool
             FocusTarget.COUNTDOWN_TOOL -> countdownTool
             FocusTarget.COPY_LOOK_TOOL -> copyLookTool
+            FocusTarget.REFRAME_TOOL -> reframeTool
             FocusTarget.WORDS_TOOL -> wordsTool
             FocusTarget.LAYOUT_TOOL -> layoutTool
             FocusTarget.SPOT_TOOL -> spotTool

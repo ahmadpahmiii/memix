@@ -889,4 +889,11 @@
         <item quantity="one">Estilo copiado para %1$d clipe</item>
         <item quantity="other">Estilo copiado para %1$d clipes</item>
     </plurals>
+    <!-- L-51: auto reframe -->
+    <string name="tool_reframe">Reenquadre automático</string>
+    <string name="tool_reframe_click">mantenha alguém dentro do quadro</string>
+    <string name="reframe_hint">Coloque o quadrado em quem deve ficar no quadro.</string>
+    <string name="reframe_make">Manter no quadro</string>
+    <string name="reframed">O quadro agora acompanha</string>
+    <string name="explain_reframe_same">Este clipe tem o formato do quadro, então nada é cortado.</string>
 </resources>

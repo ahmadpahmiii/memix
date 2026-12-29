@@ -224,6 +224,8 @@ class VideoEditorViewModel(
         viewModelScope.launch { state.map { it.lookPanel == null }.distinctUntilChanged().collect { gone -> if (gone) looks.release() } }
         // However the Remove background panel closes (Done, back, a selection that moved), the stage shows the whole composition again.
         viewModelScope.launch { state.map { it.cutOutPanel == null }.distinctUntilChanged().collect { gone -> if (gone) preview?.showOnlyClip(null) } }
+        // Auto reframe shows the whole picture while its panel is open (L-51); however that closes, the stage shows the draft as it is again.
+        viewModelScope.launch { state.map { it.spotPanel?.reframes == true }.distinctUntilChanged().collect { shown -> if (!shown) currentProject()?.takeUnless { it.hasNoClips() }?.let { preview?.update(it) } } }
         // The selected main clip is built movable, so its first drag on the stage is drawn live (P4-16).
         viewModelScope.launch { state.map { it.selectedMainClipId() }.distinctUntilChanged().collect { preview?.armClipFraming(it) } }
         viewModelScope.launch { manageLooks.observe().collect { saved -> updateState { it.copy(importedLooks = saved.toImmutableList()) } } }
@@ -529,6 +531,7 @@ class VideoEditorViewModel(
             is VideoEditorIntent.EffectIntensityChanged -> effects.intensityChanged(intent.intensity)
             VideoEditorIntent.EffectIntensityReleased -> effects.intensityReleased()
             VideoEditorIntent.SpotTool -> spots.open()
+            VideoEditorIntent.ReframeTool -> spots.openReframe()
             VideoEditorIntent.SpotDone -> spots.done()
             VideoEditorIntent.SpotWholePicture -> spots.useWholePicture()
             VideoEditorIntent.CloseSpot -> spots.cancel()
@@ -672,7 +675,8 @@ class VideoEditorViewModel(
                 maskPanel = masks.syncedWith(it.maskPanel, project, overlayUis),
                 lookPanel = looks.syncedWith(it.lookPanel, project),
                 effectPanel = effects.syncedWith(it.effectPanel, project),
-                spotPanel = it.spotPanel?.takeIf { panel -> timeline.item(panel.itemId) != null },
+                // Auto reframe shows the clip in a way of its own, so an undo closes it.
+                spotPanel = it.spotPanel?.takeIf { panel -> timeline.item(panel.itemId) != null && !panel.reframes },
                 effectsSheet = effects.sheetSyncedWith(it.effectsSheet, project),
                 // Follows its cut through edits and undo; closes with its clip, or when the cut can no longer have one.
                 transitionPanel = transitions.syncedWith(it.transitionPanel, project),

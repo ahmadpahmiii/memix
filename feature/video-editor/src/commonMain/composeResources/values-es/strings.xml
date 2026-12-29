@@ -889,4 +889,11 @@
         <item quantity="one">Estilo copiado a %1$d clip</item>
         <item quantity="other">Estilo copiado a %1$d clips</item>
     </plurals>
+    <!-- L-51: auto reframe -->
+    <string name="tool_reframe">Reencuadre automático</string>
+    <string name="tool_reframe_click">mantén a alguien dentro del encuadre</string>
+    <string name="reframe_hint">Pon el cuadro sobre quien debe quedar dentro del encuadre.</string>
+    <string name="reframe_make">Mantener en cuadro</string>
+    <string name="reframed">El encuadre ahora lo sigue</string>
+    <string name="explain_reframe_same">Este clip tiene la forma del encuadre, así que no se corta nada.</string>
 </resources>
