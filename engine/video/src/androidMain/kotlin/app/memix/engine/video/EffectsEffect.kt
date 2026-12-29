@@ -16,6 +16,7 @@ import app.memix.core.domain.image.EffectNoise
 import app.memix.core.domain.image.GlitchMath
 import app.memix.core.domain.image.ImagePipeline
 import app.memix.core.domain.image.RetroMath
+import app.memix.core.domain.image.SharedEffects
 import app.memix.core.domain.image.VideoLookMath
 import app.memix.core.domain.project.effectStrength
 import app.memix.core.model.project.EffectSpot
@@ -79,6 +80,9 @@ private class EffectsProgram(private val live: LiveEffects, useHdr: Boolean) : B
     private val activeSpots = arrayOfNulls<EffectSpot>(MAX_ACTIVE)
     private val pose = EffectMath.MotionPose()
     private val matrix = FloatArray(MATRIX_FLOATS)
+    private val numbers = FloatArray(SharedEffects.NUMBERS)
+    private val numbersA = FloatArray(NUMBERS_EACH)
+    private val numbersB = FloatArray(NUMBERS_EACH)
     private val poseUniform = FloatArray(4)
     private val shiftUniform = FloatArray(2)
     private val sizeUniform = FloatArray(2)
@@ -172,8 +176,22 @@ private class EffectsProgram(private val live: LiveEffects, useHdr: Boolean) : B
             effectId == "sun_leak" -> drawSunLeak(strength, tau, source, destination)
             effectId == "glow" -> drawGlow(strength, source, destination)
             effectId == "deep_fry" -> drawDeepFry(strength, source, destination)
+            SharedEffects.numbers(effectId, strength, tau, width, height, spot, numbers) -> drawShared(effectId, source, destination)
             else -> drawSecondBatch(effectId, strength, tau, source, destination)
         }
+    }
+
+    // The effects of L-47 with a drawing of their own: one pass of a text both phones share, with the eight numbers just filled.
+    private fun drawShared(effectId: String, source: Int, destination: Target?) {
+        val name = SharedEffects.drawnBy(effectId).orEmpty()
+        val program = program(SHARED + name) { SharedShaders.effect(name) ?: EffectShaders.PASSTHROUGH }
+        numbers.copyInto(numbersA, 0, 0, NUMBERS_EACH)
+        numbers.copyInto(numbersB, 0, NUMBERS_EACH, SharedEffects.NUMBERS)
+        // Most texts don't read all of them, and a shader forgets what it doesn't read.
+        program.setFloatsUniformIfPresent("uSize", sizeUniform)
+        program.setFloatsUniformIfPresent("uNumbersA", numbersA)
+        program.setFloatsUniformIfPresent("uNumbersB", numbersB)
+        drawPass(program, source, destination)
     }
 
     // The effects of P4-06b.
@@ -541,6 +559,8 @@ private class EffectsProgram(private val live: LiveEffects, useHdr: Boolean) : B
         const val VHS = "vhs"
         const val OLD_SCREEN = "oldScreen"
         const val FISHEYE = "fisheye"
+        const val SHARED = "shared_"
+        const val NUMBERS_EACH = 4
         const val MIRROR = "mirror"
         val SLICE_NAMES = Array(GlitchMath.MAX_SLICES) { "uSlice$it" }
     }

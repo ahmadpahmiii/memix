@@ -71,9 +71,9 @@ The video editor ships the core toolset of common mobile editors in v1, plus mem
 | Keyframes | Position, scale, rotation, opacity and volume, with easing |
 | Text | Meme fonts including Anton, outline, shadow, background box, in / out / loop animations, text presets |
 | Stickers | Static and animated (GIF, WebP) from catalog packs or the user's own files |
-| Effects | About 30, placed on the timeline with intensity: zoom punch, shake, glitch, flash, RGB split, VHS, blur, deep-fry and more |
-| Color | About 20 filters and the user's own `.cube` looks; Auto, brightness, contrast, highlights, shadows, whites, blacks, saturation, vibrance, warmth, tint, fade, sharpen, vignette; color mix (change one color), curve, color wheels; hold to compare. The same in the photo editor (L-19 to L-21, owner 27 Dec 2026) |
-| Transitions | About 20 between clips |
+| Effects | 50 (L-47), placed on the timeline with intensity: zoom punch, shake, glitch, flash, RGB split, VHS, blur, deep-fry, bulge, comic and more |
+| Color | 32 filters and the user's own `.cube` looks; Auto, brightness, contrast, highlights, shadows, whites, blacks, saturation, vibrance, warmth, tint, fade, sharpen, vignette; color mix (change one color), curve, color wheels; hold to compare. The same in the photo editor (L-19 to L-21, owner 27 Dec 2026) |
+| Transitions | 32 between clips (L-47) |
 | Audio | Multi-track; original audio volume, mute or detach; meme sounds; imported audio; voiceover from the microphone; volume, fade in/out, pitch, speed, echo, bass boost / distortion, voice-changer presets; waveforms on the timeline |
 | Meme shortcuts | **Sound + zoom** (drop a sound with a synced zoom punch), quick top/bottom caption, beat markers (tapped by hand, or found in the music since L-45) |
 | Censor (L-46) | Blur, pixelate or black bar over a face, a plate or anything else in a clip; it follows what it hides |
@@ -89,7 +89,7 @@ The photo editor is a separate editor tuned for still images. It shares the text
 | Area | v1 features |
 | --- | --- |
 | Meme formats | Classic (top and bottom text), Caption bar (white bar above the image), Panels (2 to 6 cells; grid, side by side or stacked; draggable dividers), Demotivational frame, Speech bubbles |
-| Image tools | Crop, rotate, flip, straighten; the same color tools as the video editor (Color, above); about 20 filters; deep-fry |
+| Image tools | Crop, rotate, flip, straighten; the same color tools as the video editor (Color, above); 32 filters; deep-fry |
 | Layers | Text, stickers, images, cut-outs, drawings; reorder, lock, hide, opacity |
 | Draw | Brush sizes and colors, eraser |
 | Censor | Blur, pixelate, black bar |

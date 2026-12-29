@@ -1,12 +1,13 @@
 package app.memix.engine.video.compositor
 
 import app.memix.core.domain.image.TransitionMath
+import app.memix.engine.video.SharedKernels
 import kotlin.math.PI
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.CoreImage.CIKernel
 
 /**
- * The Core Image kernels of the 20 transitions (P4-08; the twins of `TransitionShaders`, which `TransitionMath` feeds with every constant: the same constants are filled
+ * The Core Image kernels of the 20 transitions of P4-08 (L-47's 12 are `SharedKernels`; the twins of `TransitionShaders`, which `TransitionMath` feeds with every constant: the same constants are filled
  * into the kernel files here). Source is in `engine/video/kernels/transition_<id>.cikernel`; the rules are those of [PictureKernels] (each made once on first use, a
  * refusal is null and the transition then draws the main picture untouched, said once). One kernel per transition (no branch on a run-time value), in two shapes:
  *
@@ -44,7 +45,8 @@ internal object TransitionKernels {
     )
 
     // One lazy per id: made on first use (on the building thread by [prepare], else on the render queue), a refusal is kept as null.
-    private val kernels: Map<String, Lazy<CIKernel?>> = sources.mapValues { (_, source) -> lazy { PictureKernels.general(source.withTokens(*TOKENS)) } }
+    private val kernels: Map<String, Lazy<CIKernel?>> =
+        (sources + SharedKernels.transitions).mapValues { (_, source) -> lazy { PictureKernels.general(source.withTokens(*TOKENS)) } }
 
     /** The kernel of transition [id]; null for an id this build doesn't draw, or when Core Image refused the kernel. */
     fun of(id: String): CIKernel? = kernels[id]?.value

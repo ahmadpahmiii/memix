@@ -1,0 +1,17 @@
+// Comic: flat colours under slanted ink dots that grow where the picture is dark. a = (mix, a dot's square in pixels).
+// L-47: one text for both engines (SharedEffects gives the numbers and is the CPU twin). Rows count from the top.
+kernel vec4 memixSharedComic(sampler image, vec2 size, vec4 a, vec4 b)
+{
+  vec2 pos = destCoord();
+  vec2 p = vec2(pos.x, size.y - pos.y);
+  vec3 src = sample(image, samplerTransform(image, vec2(p.x, size.y - p.y))).rgb;
+  vec2 turned = vec2(p.x + p.y, p.y - p.x) * 0.70710678 / a.y;
+  vec2 cell = floor(turned) + 0.5;
+  vec2 q = vec2(cell.x - cell.y, cell.x + cell.y) * 0.70710678 * a.y;
+  float light = clamp(dot(sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+  float reach = 0.62 * sqrt(1.0 - light);
+  float soft = 0.7 / a.y;
+  float ink = 1.0 - smoothstep(reach - soft, reach + soft, length(turned - cell));
+  vec3 even = clamp(floor(src * 4.0 + 0.5) / 4.0 * 1.12 + 0.04, 0.0, 1.0);
+  return vec4(mix(src, mix(even, even * 0.32, ink), a.x), 1.0);
+}

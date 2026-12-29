@@ -3,14 +3,17 @@ plugins {
     id("memix.kmp.compose")
 }
 
-// The Core Image kernels of the iOS compositor live as files (engine/video/kernels, which CI's iOS job compiles too) and become a Kotlin object for iosMain.
+// The Core Image kernels of the iOS compositor live as files (engine/video/kernels, which CI's iOS job compiles too) and become a Kotlin object for iosMain; the shared_* ones are
+// drawn with on Android too and become one for commonMain.
 val generateKernelSources = tasks.register<app.memix.kernels.GenerateKernelSourcesTask>("generateKernelSources") {
     kernelDirectory.set(layout.projectDirectory.dir("kernels"))
     outputDir.set(layout.buildDirectory.dir("generated/kernelSources"))
+    sharedOutputDir.set(layout.buildDirectory.dir("generated/sharedKernels"))
 }
 
 kotlin {
     sourceSets.iosMain.get().kotlin.srcDir(generateKernelSources.flatMap { it.outputDir })
+    sourceSets.commonMain.get().kotlin.srcDir(generateKernelSources.flatMap { it.sharedOutputDir })
     sourceSets.commonMain.dependencies {
         implementation(projects.core.domain)
         // The scene-captions interface the photo editor draws text through (P2-03); this engine implements it.

@@ -166,3 +166,7 @@ id Top %1$d
 es Top %1$d
 pt Top %1$d
 id Thumbnail
+# The Diagonal transition (L-47): the same word in all three.
+id Diagonal
+es Diagonal
+pt Diagonal

@@ -1,0 +1,15 @@
+// Kaleidoscope: six wedges, each the mirror of its neighbour. a = (turn, where the wedge is read, share of the way out it reads, mix).
+// L-47: one text for both engines (SharedEffects gives the numbers and is the CPU twin). Rows count from the top.
+kernel vec4 memixSharedKaleidoscope(sampler image, vec2 size, vec4 a, vec4 b)
+{
+  vec2 pos = destCoord();
+  vec2 p = vec2(pos.x, size.y - pos.y);
+  vec2 middle = size * 0.5 + vec2(0.01, 0.01);
+  vec2 d = p - middle;
+  float r = length(d) * a.z;
+  float angle = atan(d.y, d.x) + a.x;
+  float wedge = 1.0471976;
+  float folded = abs(mod(angle, 2.0 * wedge) - wedge) - 0.5 * wedge + a.y;
+  vec2 q = middle + r * vec2(cos(folded), sin(folded));
+  return vec4(mix(sample(image, samplerTransform(image, vec2(p.x, size.y - p.y))).rgb, sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb, a.w), 1.0);
+}

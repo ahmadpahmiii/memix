@@ -49,7 +49,7 @@ Video editor
 - Move things over time with keyframes.
 - Add text in meme fonts, with outlines, shadows, boxes, ready-made looks and animations.
 - Add stickers, including animated GIF and WebP stickers.
-- About 30 effects (zoom punch, shake, glitch, flash, VHS, deep-fry and more), about 20 filters and about 20 transitions.
+- 50 effects (zoom punch, shake, glitch, flash, VHS, deep-fry, big head and more), 32 filters and 32 transitions.
 - Remove the background from people in a video.
 - Add top and bottom text quickly, and mark beats on the timeline.
 - Choose 9:16, 1:1, 4:5, 3:4, 16:9 or a custom canvas, with a color, blur or picture behind your clips.
@@ -95,7 +95,7 @@ Honesty check, line by line against the PRD and STATUS:
 | Speed 0.1x to 10x, curves | P4-09a/b |
 | Overlays, opacity, shape masks, green screen | P4-01, P4-03b, P4-04 (blend modes not claimed) |
 | Keyframes, text fonts, looks, animations, stickers incl. animated | P4-02, P1-10, P4-11, P4-12 |
-| About 30 effects, about 20 filters, about 20 transitions | P4-06, P4-07, P4-08 |
+| 50 effects, 32 filters, 32 transitions | P4-06, P4-07, P4-08, L-47 |
 | People background removal in video; people, pets and objects in photo; cut-out as sticker | P4-13, P2-06, P2-07 |
 | Top and bottom text, beat markers | P4-14 (manual markers; auto beat-sync is not claimed) |
 | Ratios, color, blur or picture behind clips | P1-11, P2-12, P4-16 |

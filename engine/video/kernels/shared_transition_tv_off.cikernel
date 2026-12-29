@@ -1,0 +1,35 @@
+// TV off: the outgoing picture shrinks to a bright line and a dot, as an old television does; the incoming one opens the same way.
+// L-47: one text for both engines (SharedTransitions is the CPU twin). placeAt: where the outgoing (side 0) or incoming (side 1) picture is read for the pixel px, tap k (-1 to 1) of a smear;
+// lightAt: how much white is laid over it (where there is a picture); weightAt: how much of the incoming picture shows. state = (progress, eased progress). Rows count from the top. Android adds its own last step to these.
+float inside(vec2 at, vec2 size)
+{
+  vec2 uv = at / size;
+  return step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0);
+}
+vec2 placeAt(vec2 px, vec2 size, vec2 state, float side, float k)
+{
+  float shut = 1.0 - abs(2.0 * state.x - 1.0);
+  vec2 open = vec2(mix(1.0, 0.01, smoothstep(0.7, 1.0, shut)), mix(1.0, 0.006, smoothstep(0.0, 0.7, shut)));
+  return size * 0.5 + (px - size * 0.5) / open;
+}
+float lightAt(vec2 px, vec2 size, vec2 state)
+{
+  return smoothstep(0.35, 0.75, 1.0 - abs(2.0 * state.x - 1.0));
+}
+float weightAt(vec2 px, vec2 size, vec2 state)
+{
+  return step(0.5, state.x);
+}
+kernel vec4 memixSharedTvOff(sampler outgoing, sampler incoming, vec2 size, vec2 state)
+{
+  vec2 pos = destCoord();
+  vec2 px = vec2(pos.x, size.y - pos.y);
+  vec2 at = px;
+  at = placeAt(px, size, state, 0.0, 0.0000000);
+  vec3 a = sample(outgoing, samplerTransform(outgoing, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  a = mix(a, vec3(inside(at, size)), lightAt(px, size, state));
+  at = placeAt(px, size, state, 1.0, 0.0000000);
+  vec3 b = sample(incoming, samplerTransform(incoming, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  b = mix(b, vec3(inside(at, size)), lightAt(px, size, state));
+  return vec4(mix(a, b, weightAt(px, size, state)), 1.0);
+}

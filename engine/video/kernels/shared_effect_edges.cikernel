@@ -1,0 +1,33 @@
+// Pencil (a.z = 0) and Neon edges (a.z = 1): the picture's outlines, found by comparing the eight places around a pixel. a = (mix, how far apart they are in pixels, which).
+// L-47: one text for both engines (SharedEffects gives the numbers and is the CPU twin). Rows count from the top.
+kernel vec4 memixSharedEdges(sampler image, vec2 size, vec4 a, vec4 b)
+{
+  vec2 pos = destCoord();
+  vec2 p = vec2(pos.x, size.y - pos.y);
+  float apart = a.y;
+  vec2 q = p;
+  q = p + vec2(-1.0, -1.0) * apart;
+  float nw = dot(sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb, vec3(0.2126, 0.7152, 0.0722));
+  q = p + vec2(0.0, -1.0) * apart;
+  float n = dot(sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb, vec3(0.2126, 0.7152, 0.0722));
+  q = p + vec2(1.0, -1.0) * apart;
+  float ne = dot(sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb, vec3(0.2126, 0.7152, 0.0722));
+  q = p + vec2(-1.0, 0.0) * apart;
+  float w = dot(sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb, vec3(0.2126, 0.7152, 0.0722));
+  q = p + vec2(1.0, 0.0) * apart;
+  float e = dot(sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb, vec3(0.2126, 0.7152, 0.0722));
+  q = p + vec2(-1.0, 1.0) * apart;
+  float sw = dot(sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb, vec3(0.2126, 0.7152, 0.0722));
+  q = p + vec2(0.0, 1.0) * apart;
+  float s = dot(sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb, vec3(0.2126, 0.7152, 0.0722));
+  q = p + vec2(1.0, 1.0) * apart;
+  float se = dot(sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb, vec3(0.2126, 0.7152, 0.0722));
+  vec2 slope = vec2(ne + 2.0 * e + se - nw - 2.0 * w - sw, sw + 2.0 * s + se - nw - 2.0 * n - ne);
+  float line = clamp(length(slope) * 1.6 - 0.12, 0.0, 1.0);
+  vec3 src = sample(image, samplerTransform(image, vec2(p.x, size.y - p.y))).rgb;
+  float light = dot(src, vec3(0.2126, 0.7152, 0.0722));
+  vec3 pencil = vec3(0.96, 0.95, 0.92) * (1.0 - 0.9 * line) * (0.72 + 0.28 * smoothstep(0.05, 0.6, light));
+  float most = max(max(src.r, src.g), max(src.b, 0.08));
+  vec3 neon = src * 0.14 + src / most * line * 1.15;
+  return vec4(clamp(mix(src, mix(pencil, neon, a.z), a.x), 0.0, 1.0), 1.0);
+}

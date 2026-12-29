@@ -2,6 +2,7 @@ package app.memix.engine.video.compositor
 
 import app.memix.core.domain.image.EffectMath
 import app.memix.core.domain.image.ImagePipeline
+import app.memix.core.domain.image.SharedEffects
 import app.memix.core.domain.image.VideoLookMath
 import app.memix.core.domain.project.effectStrength
 import app.memix.core.model.project.EffectSpot
@@ -41,6 +42,7 @@ internal class EffectStage(frame: PixelSize, private val once: OnceLog) {
     private val activeSpots = arrayOfNulls<EffectSpot>(MAX_ACTIVE)
     private val pose = EffectMath.MotionPose()
     private val matrix = FloatArray(MATRIX_FLOATS)
+    private val numbers = FloatArray(SharedEffects.NUMBERS)
     private val sunColour = vector3(rgbShare(EffectMath.SUN_RGB shr RED_SHIFT), rgbShare(EffectMath.SUN_RGB shr GREEN_SHIFT), rgbShare(EffectMath.SUN_RGB))
 
     // Made on first use and kept for the frame size.
@@ -93,7 +95,17 @@ internal class EffectStage(frame: PixelSize, private val once: OnceLog) {
         effectId == "sun_leak" -> sunLeak(strength, tau, source)
         effectId == "glow" -> glow(strength, source)
         effectId == "deep_fry" -> deepFry(strength, source)
+        SharedEffects.numbers(effectId, strength, tau, run.width, run.height, spot, numbers) -> shared(effectId, source)
         else -> drawSecondBatch(effectId, strength, tau, source, timeUs)
+    }
+
+    // The effects of L-47 with a drawing of their own: one text both phones share, with the eight numbers just filled.
+    private fun shared(effectId: String, source: CIImage): CIImage {
+        val name = SharedEffects.drawnBy(effectId).orEmpty()
+        return run.reading(
+            EffectKernels.sharedOf(name), name, source, run.size,
+            vector4(numbers[0], numbers[1], numbers[2], numbers[3]), vector4(numbers[4], numbers[5], numbers[6], numbers[7]),
+        )
     }
 
     // The effects of P4-06b.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the 20 Memix filter LUTs (spec docs/ux/specs/P2-04-image-tools.md, "The 20 filters").
+"""Writes the 32 Memix filter LUTs (spec docs/ux/specs/P2-04-image-tools.md, "The 20 filters", and L-47-more-looks.md).
 
 Original work: each look is a short recipe of ordinary color operations written for Memix, not derived from any third-party
 preset or LUT pack. Needs Python 3 and numpy. Run from anywhere:
@@ -89,6 +89,19 @@ RECIPES = {
     "chrome": lambda c: highlights(sat(contrast(c, 0.30), 0.70), b=0.06),
     "dusk": lambda c: sat(lift(mult(gamma(c, 1.15), r=0.95, g=0.90, b=1.12), 0.03), 0.85),
     "bleach": lambda c: contrast(sat(c, 0.55), 0.28),
+    # L-47.
+    "golden": lambda c: highlights(gamma(mult(sat(c, 1.10), r=1.06, g=1.0, b=0.72), 0.92), r=0.06, g=0.04, b=-0.04),
+    "rose": lambda c: lift(highlights(mult(sat(c, 0.85), r=1.08, g=0.92, b=1.0), r=0.06, b=0.05), 0.04) + np.array([0.02, 0.0, 0.02]),
+    "forest": lambda c: shadows(contrast(mult(sat(c, 0.90), r=0.84, g=1.06, b=0.78), 0.10), g=0.05, b=0.02),
+    "mocha": lambda c: lift(mult(sat(c, 0.42), r=1.05, g=0.90, b=0.74), 0.05),
+    "ice": lambda c: highlights(gamma(mult(sat(c, 0.50), r=0.90, g=1.02, b=1.10), 0.80), g=0.03, b=0.08),
+    "cyber": lambda c: contrast(highlights(shadows(mult(sat(c, 1.20), r=0.95, g=0.74, b=1.18), r=0.08, g=-0.02, b=0.20), r=-0.10, g=0.18, b=0.06), 0.08),
+    "instant": lambda c: gain(highlights(shadows(lift(sat(c, 0.80), 0.07), r=0.02, g=0.06, b=0.08), r=0.05, g=0.02, b=-0.12), -0.03),
+    "horror": lambda c: contrast(gamma(mult(sat(c, 0.38), r=0.86, g=1.0, b=0.80), 1.35), 0.22),
+    "moonlight": lambda c: shadows(mult(sat(gamma(c, 1.25), 0.45), r=0.62, g=0.80, b=1.12), b=0.07),
+    "summer": lambda c: highlights(gamma(mult(sat(c, 1.40), r=1.02, g=1.04, b=1.0), 0.84), r=0.06, g=0.05, b=-0.06),
+    "peach": lambda c: lift(gamma(mult(sat(c, 0.92), r=1.10, g=0.97, b=0.88), 0.86), 0.05),
+    "ink": lambda c: s_curve(contrast(np.repeat(luma(c), 3, axis=-1), 1.6), 0.6),
 }
 
 

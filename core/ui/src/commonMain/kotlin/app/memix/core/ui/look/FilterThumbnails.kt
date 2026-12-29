@@ -18,7 +18,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * The Filters tab's tiles (None, the user's own looks and the 20 filters; spec docs/ux/specs/P2-04-image-tools.md → Filters tab; P4-07 for the video editor's, made from a frame): the layer's picture, its geometry edits included
+ * The Filters tab's tiles (None, the user's own looks and the 32 filters; spec docs/ux/specs/P2-04-image-tools.md → Filters tab; P4-07 for the video editor's, made from a frame): the layer's picture, its geometry edits included
  * and its other color edits not, with each filter on at 100%. Made on demand from a small decode of the picture (never the original at
  * full size), one tile at a time in strip order so the first visible ones come first, and kept for the panel's visit.
  * A tile not made yet is absent: the strip shows a `surface-raised` square.

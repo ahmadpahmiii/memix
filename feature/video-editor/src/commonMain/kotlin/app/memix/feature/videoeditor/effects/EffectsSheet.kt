@@ -127,8 +127,8 @@ private fun EffectTile(def: EffectDef, position: Int, count: Int, tiles: EffectT
                 .then(if (ringed) Modifier.border(MemixStroke.strokeSelection, MemixColors.selection, MemixShapes.radiusMd) else Modifier),
         ) {
             val picture = tiles.tileOf(def.id)
-            // The sun leak drifts along the top edge, so its tile keeps the top of the frame; the others are centered.
-            if (picture != null) Image(picture, null, Modifier.fillMaxWidth().aspectRatio(1f), alignment = if (def.id == "sun_leak") Alignment.TopCenter else Alignment.Center, contentScale = ContentScale.Crop)
+            // The sun leak drifts along the top edge, so its tile keeps the top of the frame, and Cinema bars shows the whole frame, bars included; the others are centered.
+            if (picture != null) Image(picture, null, Modifier.fillMaxWidth().aspectRatio(1f), alignment = if (def.id == "sun_leak") Alignment.TopCenter else Alignment.Center, contentScale = if (def.id == "cinema_bars") ContentScale.Fit else ContentScale.Crop)
         }
         Text(
             name,

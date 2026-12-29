@@ -19,7 +19,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * The 20 transitions of P4-08 (spec docs/ux/specs/P4-08-transitions.md → The list) as numbers and as a CPU twin of the shaders (`TransitionShaders`
+ * The 20 transitions of P4-08 (L-47's 12 are in [SharedTransitions]; spec docs/ux/specs/P4-08-transitions.md → The list) as numbers and as a CPU twin of the shaders (`TransitionShaders`
  * in `:engine:video`, which take every constant from here). Every transition is one formula, `mix(A'(x, y), B'(x, y), m(x, y))`: A' is made from
  * the outgoing picture alone, B' from the incoming picture alone, and m is how much of B' shows. That is what lets the engine draw it with two
  * layers that never see each other: the compositor blends the TOP layer over the BOTTOM one as `top * a + bottom * (1 - a)`, so the layer drawn on
@@ -109,6 +109,9 @@ object TransitionMath {
         }
     }
 
+    /** How many places transition [id] reads its picture at for one pixel: more than one when it smears (L-47). */
+    fun smearTapsOf(id: String): Int = SharedTransitions.tapsOf(id)
+
     /** A soft edge's position at eased progress [q]: -[soft] (nothing shown) to 1 + [soft] (everything), so the first and last frames are plain. */
     fun sweep(q: Float, soft: Float): Float = q * (1f + 2f * soft) - soft
 
@@ -179,7 +182,7 @@ object TransitionMath {
                 val edge = sweep(q, SOFT_EDGE)
                 1f - smoothstep(edge - SOFT_EDGE, edge + SOFT_EDGE, band - floor(band))
             }
-            else -> 0f
+            else -> SharedTransitions.weightAt(id, x, y, width, height, p, q) ?: 0f
         }
     }
 
@@ -187,6 +190,7 @@ object TransitionMath {
     private class Frame(val source: IntArray, val width: Int, val height: Int, val p: Float, val q: Float, val durationUs: Long) {
         private val short = min(width, height).toFloat()
         private val tmp = FloatArray(3)
+        private val place = FloatArray(2)
         private val slices = FloatArray(GLITCH_SLICES * GLITCH_SLICE_FLOATS).also { glitchSlices(glitchBurstAt(p, durationUs), width, height, it) }
         private val burst = glitchBurstAt(p, durationUs)
 
@@ -215,7 +219,7 @@ object TransitionMath {
                 "flip" -> flipped(x, y, out, incoming)
                 "glitch_cut" -> glitched(x, y, out)
                 "pixel_swap" -> pixelated(x, y, PIXEL_CELL * short * away, out)
-                else -> at(x, y, out)
+                else -> shared(id, incoming, x, y, out)
             }
         }
 
@@ -226,6 +230,20 @@ object TransitionMath {
                 return
             }
             bilinear(source, width, height, x, y, out)
+        }
+
+        private fun shared(id: String, incoming: Boolean, x: Float, y: Float, out: FloatArray) {
+            val taps = SharedTransitions.tapsOf(id)
+            out.fill(0f)
+            for (tap in 0 until taps) {
+                val k = if (taps == 1) 0f else (2 * tap - (taps - 1)) / (taps - 1f)
+                SharedTransitions.placeAt(id, x, y, width, height, p, q, incoming, k, place)
+                at(place[0], place[1], tmp)
+                for (c in 0..2) out[c] += tmp[c] / taps
+            }
+            val light = SharedTransitions.lightAt(id, p)
+            val white = if (place[0] >= 0f && place[1] >= 0f && place[0] <= width && place[1] <= height) 1f else 0f
+            for (c in 0..2) out[c] = mix(out[c], white, light)
         }
 
         private fun blur(x: Float, y: Float, sigmaPx: Float, out: FloatArray) {

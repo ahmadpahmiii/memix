@@ -54,6 +54,18 @@ import app.memix.core.ui.panels.bleedPastPanelPadding
 import memix.core.ui.generated.resources.Res
 import memix.core.ui.generated.resources.filter_aqua
 import memix.core.ui.generated.resources.filter_bleach
+import memix.core.ui.generated.resources.filter_golden
+import memix.core.ui.generated.resources.filter_rose
+import memix.core.ui.generated.resources.filter_forest
+import memix.core.ui.generated.resources.filter_mocha
+import memix.core.ui.generated.resources.filter_ice
+import memix.core.ui.generated.resources.filter_cyber
+import memix.core.ui.generated.resources.filter_instant
+import memix.core.ui.generated.resources.filter_horror
+import memix.core.ui.generated.resources.filter_moonlight
+import memix.core.ui.generated.resources.filter_summer
+import memix.core.ui.generated.resources.filter_peach
+import memix.core.ui.generated.resources.filter_ink
 import memix.core.ui.generated.resources.filter_chrome
 import memix.core.ui.generated.resources.filter_cinema
 import memix.core.ui.generated.resources.filter_cool
@@ -86,7 +98,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 
 /**
- * The Filters tab: None, the user's own looks ([imported], L-21) and the 20 filters as tiles of the user's picture ([tiles]), with Add a LUT
+ * The Filters tab: None, the user's own looks ([imported], L-21) and the 32 filters as tiles of the user's picture ([tiles]), with Add a LUT
  * at the end, then Intensity while a filter is on. With [mixed] (video clips with different looks) no tile is selected and there is no
  * Intensity row. An own look that is on can be taken off the strip ([onRemove]).
  */
@@ -208,6 +220,8 @@ fun filterNames(): Map<String, StringResource> = remember {
         "sepia" to Res.string.filter_sepia, "cinema" to Res.string.filter_cinema, "pastel" to Res.string.filter_pastel, "punch" to Res.string.filter_punch,
         "drama" to Res.string.filter_drama, "sunset" to Res.string.filter_sunset, "neon" to Res.string.filter_neon, "aqua" to Res.string.filter_aqua,
         "matte" to Res.string.filter_matte, "chrome" to Res.string.filter_chrome, "dusk" to Res.string.filter_dusk, "bleach" to Res.string.filter_bleach,
+        "golden" to Res.string.filter_golden, "rose" to Res.string.filter_rose, "forest" to Res.string.filter_forest, "mocha" to Res.string.filter_mocha, "ice" to Res.string.filter_ice, "cyber" to Res.string.filter_cyber,
+        "instant" to Res.string.filter_instant, "horror" to Res.string.filter_horror, "moonlight" to Res.string.filter_moonlight, "summer" to Res.string.filter_summer, "peach" to Res.string.filter_peach, "ink" to Res.string.filter_ink,
     )
 }
 

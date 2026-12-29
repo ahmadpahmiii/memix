@@ -70,11 +70,50 @@ import memix.feature.video_editor.generated.resources.fx_name_fisheye
 import memix.feature.video_editor.generated.resources.fx_desc_fisheye
 import memix.feature.video_editor.generated.resources.fx_name_mirror
 import memix.feature.video_editor.generated.resources.fx_desc_mirror
+import memix.feature.video_editor.generated.resources.fx_name_heartbeat
+import memix.feature.video_editor.generated.resources.fx_desc_heartbeat
+import memix.feature.video_editor.generated.resources.fx_name_zoom_steps
+import memix.feature.video_editor.generated.resources.fx_desc_zoom_steps
+import memix.feature.video_editor.generated.resources.fx_name_handheld
+import memix.feature.video_editor.generated.resources.fx_desc_handheld
+import memix.feature.video_editor.generated.resources.fx_name_speed_lines
+import memix.feature.video_editor.generated.resources.fx_desc_speed_lines
+import memix.feature.video_editor.generated.resources.fx_name_neon_edges
+import memix.feature.video_editor.generated.resources.fx_desc_neon_edges
+import memix.feature.video_editor.generated.resources.fx_name_comic
+import memix.feature.video_editor.generated.resources.fx_desc_comic
+import memix.feature.video_editor.generated.resources.fx_name_sketch
+import memix.feature.video_editor.generated.resources.fx_desc_sketch
+import memix.feature.video_editor.generated.resources.fx_name_thermal
+import memix.feature.video_editor.generated.resources.fx_desc_thermal
+import memix.feature.video_editor.generated.resources.fx_name_night_vision
+import memix.feature.video_editor.generated.resources.fx_desc_night_vision
+import memix.feature.video_editor.generated.resources.fx_name_rainbow
+import memix.feature.video_editor.generated.resources.fx_desc_rainbow
+import memix.feature.video_editor.generated.resources.fx_name_double_vision
+import memix.feature.video_editor.generated.resources.fx_desc_double_vision
+import memix.feature.video_editor.generated.resources.fx_name_bulge
+import memix.feature.video_editor.generated.resources.fx_desc_bulge
+import memix.feature.video_editor.generated.resources.fx_name_pinch
+import memix.feature.video_editor.generated.resources.fx_desc_pinch
+import memix.feature.video_editor.generated.resources.fx_name_swirl
+import memix.feature.video_editor.generated.resources.fx_desc_swirl
+import memix.feature.video_editor.generated.resources.fx_name_ripple
+import memix.feature.video_editor.generated.resources.fx_desc_ripple
+import memix.feature.video_editor.generated.resources.fx_name_kaleidoscope
+import memix.feature.video_editor.generated.resources.fx_desc_kaleidoscope
+import memix.feature.video_editor.generated.resources.fx_name_four_up
+import memix.feature.video_editor.generated.resources.fx_desc_four_up
+import memix.feature.video_editor.generated.resources.fx_name_nine_up
+import memix.feature.video_editor.generated.resources.fx_desc_nine_up
+import memix.feature.video_editor.generated.resources.fx_name_cinema_bars
+import memix.feature.video_editor.generated.resources.fx_desc_cinema_bars
+import memix.feature.video_editor.generated.resources.fx_tab_warp
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The words of the effects the catalog builds (all 30 since P4-06b), by effect id. */
+/** The words of the effects the catalog builds (all 50 since L-47), by effect id. */
 private val EFFECT_NAMES: Map<String, StringResource> = mapOf(
     "zoom_punch" to Res.string.fx_name_zoom_punch,
     "zoom_pulse" to Res.string.fx_name_zoom_pulse,
@@ -107,6 +146,25 @@ private val EFFECT_NAMES: Map<String, StringResource> = mapOf(
     "film_grain" to Res.string.fx_name_film_grain,
     "fisheye" to Res.string.fx_name_fisheye,
     "mirror" to Res.string.fx_name_mirror,
+    "heartbeat" to Res.string.fx_name_heartbeat,
+    "zoom_steps" to Res.string.fx_name_zoom_steps,
+    "handheld" to Res.string.fx_name_handheld,
+    "speed_lines" to Res.string.fx_name_speed_lines,
+    "neon_edges" to Res.string.fx_name_neon_edges,
+    "comic" to Res.string.fx_name_comic,
+    "sketch" to Res.string.fx_name_sketch,
+    "thermal" to Res.string.fx_name_thermal,
+    "night_vision" to Res.string.fx_name_night_vision,
+    "rainbow" to Res.string.fx_name_rainbow,
+    "double_vision" to Res.string.fx_name_double_vision,
+    "bulge" to Res.string.fx_name_bulge,
+    "pinch" to Res.string.fx_name_pinch,
+    "swirl" to Res.string.fx_name_swirl,
+    "ripple" to Res.string.fx_name_ripple,
+    "kaleidoscope" to Res.string.fx_name_kaleidoscope,
+    "four_up" to Res.string.fx_name_four_up,
+    "nine_up" to Res.string.fx_name_nine_up,
+    "cinema_bars" to Res.string.fx_name_cinema_bars,
 )
 
 private val EFFECT_DESCRIPTIONS: Map<String, StringResource> = mapOf(
@@ -141,6 +199,25 @@ private val EFFECT_DESCRIPTIONS: Map<String, StringResource> = mapOf(
     "film_grain" to Res.string.fx_desc_film_grain,
     "fisheye" to Res.string.fx_desc_fisheye,
     "mirror" to Res.string.fx_desc_mirror,
+    "heartbeat" to Res.string.fx_desc_heartbeat,
+    "zoom_steps" to Res.string.fx_desc_zoom_steps,
+    "handheld" to Res.string.fx_desc_handheld,
+    "speed_lines" to Res.string.fx_desc_speed_lines,
+    "neon_edges" to Res.string.fx_desc_neon_edges,
+    "comic" to Res.string.fx_desc_comic,
+    "sketch" to Res.string.fx_desc_sketch,
+    "thermal" to Res.string.fx_desc_thermal,
+    "night_vision" to Res.string.fx_desc_night_vision,
+    "rainbow" to Res.string.fx_desc_rainbow,
+    "double_vision" to Res.string.fx_desc_double_vision,
+    "bulge" to Res.string.fx_desc_bulge,
+    "pinch" to Res.string.fx_desc_pinch,
+    "swirl" to Res.string.fx_desc_swirl,
+    "ripple" to Res.string.fx_desc_ripple,
+    "kaleidoscope" to Res.string.fx_desc_kaleidoscope,
+    "four_up" to Res.string.fx_desc_four_up,
+    "nine_up" to Res.string.fx_desc_nine_up,
+    "cinema_bars" to Res.string.fx_desc_cinema_bars,
 )
 
 /** The name under a tile, on the timeline item and in the panel's title; null for an id this build has no words for. */
@@ -155,6 +232,7 @@ internal fun tabNameOf(tab: EffectTab): StringResource = when (tab) {
     EffectTab.LIGHT -> Res.string.fx_tab_light
     EffectTab.COLOR -> Res.string.fx_tab_color
     EffectTab.BLUR -> Res.string.fx_tab_blur
+    EffectTab.WARP -> Res.string.fx_tab_warp
     EffectTab.RETRO -> Res.string.fx_tab_retro
 }
 

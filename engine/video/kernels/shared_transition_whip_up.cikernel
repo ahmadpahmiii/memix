@@ -1,0 +1,105 @@
+// Whip up: as Whip left, upward.
+// L-47: one text for both engines (SharedTransitions is the CPU twin). placeAt: where the outgoing (side 0) or incoming (side 1) picture is read for the pixel px, tap k (-1 to 1) of a smear;
+// lightAt: how much white is laid over it (where there is a picture); weightAt: how much of the incoming picture shows. state = (progress, eased progress). Rows count from the top. Android adds its own last step to these.
+float inside(vec2 at, vec2 size)
+{
+  vec2 uv = at / size;
+  return step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0);
+}
+vec2 mirrored(vec2 at, vec2 size)
+{
+  return size * (vec2(1.0) - abs(mod(at / size, 2.0) - vec2(1.0)));
+}
+vec2 placeAt(vec2 px, vec2 size, vec2 state, float side, float k)
+{
+  float gone = min(2.0 * state.x, 1.0);
+  float left = max(2.0 - 2.0 * state.x, 0.0);
+  float way = mix(gone * gone * gone, -left * left * left, side);
+  float smear = 0.12 * k * mix(gone * gone, left * left, side);
+  return mirrored(px + vec2(0.0, size.y) * (1.2 * way + smear), size);
+}
+float lightAt(vec2 px, vec2 size, vec2 state)
+{
+  return 0.0;
+}
+float weightAt(vec2 px, vec2 size, vec2 state)
+{
+  return step(0.5, state.x);
+}
+kernel vec4 memixSharedWhipUp(sampler outgoing, sampler incoming, vec2 size, vec2 state)
+{
+  vec2 pos = destCoord();
+  vec2 px = vec2(pos.x, size.y - pos.y);
+  vec2 at = px;
+  vec3 a = vec3(0.0);
+  at = placeAt(px, size, state, 0.0, -1.0000000);
+  a = a + sample(outgoing, samplerTransform(outgoing, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 0.0, -0.8666667);
+  a = a + sample(outgoing, samplerTransform(outgoing, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 0.0, -0.7333333);
+  a = a + sample(outgoing, samplerTransform(outgoing, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 0.0, -0.6000000);
+  a = a + sample(outgoing, samplerTransform(outgoing, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 0.0, -0.4666667);
+  a = a + sample(outgoing, samplerTransform(outgoing, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 0.0, -0.3333333);
+  a = a + sample(outgoing, samplerTransform(outgoing, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 0.0, -0.2000000);
+  a = a + sample(outgoing, samplerTransform(outgoing, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 0.0, -0.0666667);
+  a = a + sample(outgoing, samplerTransform(outgoing, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 0.0, 0.0666667);
+  a = a + sample(outgoing, samplerTransform(outgoing, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 0.0, 0.2000000);
+  a = a + sample(outgoing, samplerTransform(outgoing, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 0.0, 0.3333333);
+  a = a + sample(outgoing, samplerTransform(outgoing, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 0.0, 0.4666667);
+  a = a + sample(outgoing, samplerTransform(outgoing, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 0.0, 0.6000000);
+  a = a + sample(outgoing, samplerTransform(outgoing, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 0.0, 0.7333333);
+  a = a + sample(outgoing, samplerTransform(outgoing, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 0.0, 0.8666667);
+  a = a + sample(outgoing, samplerTransform(outgoing, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 0.0, 1.0000000);
+  a = a + sample(outgoing, samplerTransform(outgoing, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  a = a / 16.0;
+  a = mix(a, vec3(inside(at, size)), lightAt(px, size, state));
+  vec3 b = vec3(0.0);
+  at = placeAt(px, size, state, 1.0, -1.0000000);
+  b = b + sample(incoming, samplerTransform(incoming, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 1.0, -0.8666667);
+  b = b + sample(incoming, samplerTransform(incoming, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 1.0, -0.7333333);
+  b = b + sample(incoming, samplerTransform(incoming, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 1.0, -0.6000000);
+  b = b + sample(incoming, samplerTransform(incoming, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 1.0, -0.4666667);
+  b = b + sample(incoming, samplerTransform(incoming, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 1.0, -0.3333333);
+  b = b + sample(incoming, samplerTransform(incoming, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 1.0, -0.2000000);
+  b = b + sample(incoming, samplerTransform(incoming, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 1.0, -0.0666667);
+  b = b + sample(incoming, samplerTransform(incoming, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 1.0, 0.0666667);
+  b = b + sample(incoming, samplerTransform(incoming, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 1.0, 0.2000000);
+  b = b + sample(incoming, samplerTransform(incoming, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 1.0, 0.3333333);
+  b = b + sample(incoming, samplerTransform(incoming, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 1.0, 0.4666667);
+  b = b + sample(incoming, samplerTransform(incoming, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 1.0, 0.6000000);
+  b = b + sample(incoming, samplerTransform(incoming, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 1.0, 0.7333333);
+  b = b + sample(incoming, samplerTransform(incoming, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 1.0, 0.8666667);
+  b = b + sample(incoming, samplerTransform(incoming, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  at = placeAt(px, size, state, 1.0, 1.0000000);
+  b = b + sample(incoming, samplerTransform(incoming, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  b = b / 16.0;
+  b = mix(b, vec3(inside(at, size)), lightAt(px, size, state));
+  return vec4(mix(a, b, weightAt(px, size, state)), 1.0);
+}

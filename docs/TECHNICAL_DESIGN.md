@@ -1104,6 +1104,15 @@ Spec: `docs/ux/specs/L-23-fast-memes.md` → L-27. Built like community sounds: 
 - **Drawing.** The very first pass of a clip, before the cut-out, crop, key, look and the blurred background. Android: `CensorEffect` (average 8 x 8 taps a cell into a 22 px texture, blur it, enlarge inside a scissor). iOS: `CensorStage` with `censor_average.cikernel` and Core Image's own Gaussian; the clip is stood upright first. **A kernel that can't be made draws a black square**: it fails closed.
 - **Checked on a desktop:** 1,440 random clips (crop, turns, mirrors, fit, framing, overlays) map there and back, and agree with the eyedropper; the Android shaders, run in a browser's GL, are within one color step of the sums on the CPU. **Not checked:** a phone, any run on iOS, and how much slower the preview gets.
 
+## More looks (L-47)
+
+- **One text for both phones.** The 15 new drawn effects (12 texts) and 12 transitions are written once, as Core Image kernels (`engine/video/kernels/shared_*.cikernel`). `GenerateKernelSourcesTask` puts them in `SharedKernels` in commonMain. iOS compiles them as they are. On Android `SharedShaders` puts a few `#define`s and a `main` around them (Core Image's `sample`, `samplerTransform` and `destCoord` in terms of `texture2D`), so the two can't drift apart. The first 30 effects and 20 transitions keep their separate texts.
+- **Numbers.** `SharedEffects.numbers` (`:core:domain`) fills eight numbers for a frame (id, strength, time, size, spot); a transition gets its side, whether it is on top, the progress and the eased progress. `SharedEffects.apply` and `SharedTransitions` are the CPU twins that draw the sheet's tiles. Heartbeat, Zoom steps and Handheld are poses in `EffectMath.motionPose`; Rainbow is a color matrix.
+- **Whips and the crash zoom** take 16 readings along the movement; in the Core Image text they are written out.
+- **No schema change:** ids only. A draft with a new id opened in an older build keeps it and shows the clip plain.
+- **Filters** are 12 more tables from `core/ui/lut-tools/gen_filter_luts.py` (+1.3 MB in the app before compression). The first 20 are the same bytes.
+- **Checked on a desktop:** the Android texts in a browser's WebGL 1, two frame shapes, 70 effect frames and 192 transition frames against the CPU twins: the mean difference is under 0.03 color steps, a few pixels on hard edges differ more. 200,000 random moments: no number that isn't finite, no empty edge. Every transition starts and ends on the plain pictures. **Not checked:** a phone, Core Image (it compiles the texts for the first time in a PR's CI), and how fast three of them play at once.
+
 ## Replay (L-37)
 
 `Project.addReplay` (`ReplayEdits.kt`, numbers in `ReplayCatalog`): splits the main clip at the playhead, puts a copy of its last 2 s after it with `setClipSpeed` at half the clip's speed, and lays a Slow push over it. Ordinary items, so no schema change and nothing new in the engines. A transition into the next clip goes to whichever piece leads into it. `MomentControl.replay` runs it from the Meme moments sheet; nothing is prepared or read first.

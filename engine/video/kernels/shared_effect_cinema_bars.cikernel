@@ -1,0 +1,9 @@
+// Cinema bars: black above and below, a.x pixels each.
+// L-47: one text for both engines (SharedEffects gives the numbers and is the CPU twin). Rows count from the top.
+kernel vec4 memixSharedCinemaBars(sampler image, vec2 size, vec4 a, vec4 b)
+{
+  vec2 pos = destCoord();
+  vec2 p = vec2(pos.x, size.y - pos.y);
+  float open = clamp(p.y - a.x + 0.5, 0.0, 1.0) * clamp(size.y - a.x - p.y + 0.5, 0.0, 1.0);
+  return vec4(sample(image, samplerTransform(image, vec2(p.x, size.y - p.y))).rgb * open, 1.0);
+}

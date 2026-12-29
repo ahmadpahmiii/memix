@@ -19,10 +19,12 @@ object ImageToolCatalog {
     /** The colors in a LUT: [LUT_SIZE] cubed, sampled trilinearly, the same data in every engine. */
     const val LUT_SIZE = 33
 
-    /** The 20 filters, in the strip's order after "None". Ids are saved in drafts and never renamed. */
+    /** The 32 filters (12 more since L-47), in the strip's order after "None". Ids are saved in drafts and never renamed. */
     val filters: List<FilterSpec> = listOf(
         "vivid", "warm", "cool", "mono", "noir", "fade", "vintage", "film", "sepia", "cinema",
         "pastel", "punch", "drama", "sunset", "neon", "aqua", "matte", "chrome", "dusk", "bleach",
+        "golden", "rose", "forest", "mocha", "ice", "cyber", "instant", "horror",
+        "moonlight", "summer", "peach", "ink",
     ).map(::FilterSpec)
 
     /** [id]'s filter, or null when this build doesn't have it (a newer build's draft). */

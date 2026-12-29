@@ -1,0 +1,12 @@
+// Ripple: rings running out from the middle. a = (centre x, y, height in pixels, ring length in pixels), b.x = how far the rings have run, in radians.
+// L-47: one text for both engines (SharedEffects gives the numbers and is the CPU twin). Rows count from the top.
+kernel vec4 memixSharedRipple(sampler image, vec2 size, vec4 a, vec4 b)
+{
+  vec2 pos = destCoord();
+  vec2 p = vec2(pos.x, size.y - pos.y);
+  vec2 d = p - a.xy;
+  float r = max(length(d), 1.0);
+  float wave = a.z * smoothstep(0.0, a.w, r) * sin(6.2831853 * r / a.w - b.x);
+  vec2 q = p + d / r * wave;
+  return vec4(sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb, 1.0);
+}

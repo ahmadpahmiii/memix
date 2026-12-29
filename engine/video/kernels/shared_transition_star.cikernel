@@ -1,0 +1,40 @@
+// Star wipe: the incoming picture in a growing, turning star.
+// L-47: one text for both engines (SharedTransitions is the CPU twin). placeAt: where the outgoing (side 0) or incoming (side 1) picture is read for the pixel px, tap k (-1 to 1) of a smear;
+// lightAt: how much white is laid over it (where there is a picture); weightAt: how much of the incoming picture shows. state = (progress, eased progress). Rows count from the top. Android adds its own last step to these.
+float inside(vec2 at, vec2 size)
+{
+  vec2 uv = at / size;
+  return step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0);
+}
+vec2 placeAt(vec2 px, vec2 size, vec2 state, float side, float k)
+{
+  return px;
+}
+float lightAt(vec2 px, vec2 size, vec2 state)
+{
+  return 0.0;
+}
+float weightAt(vec2 px, vec2 size, vec2 state)
+{
+  float grown = max(1.5 * length(size) * state.y, 0.01);
+  vec2 d = (px - size * 0.5 + vec2(0.01, 0.01)) / grown;
+  float around = atan(d.x, -d.y) + 1.2566371 * state.y;
+  float folded = abs(mod(around + 0.6283185, 1.2566371) - 0.6283185);
+  vec2 s = length(d) * vec2(cos(folded), sin(folded));
+  float soft = 0.006 * min(size.x, size.y) * clamp(state.y * 6.0, 0.02, 1.0);
+  float away = dot(s - vec2(1.0, 0.0), vec2(0.35023, 0.93666)) * grown;
+  return 1.0 - smoothstep(-soft, soft, away);
+}
+kernel vec4 memixSharedStar(sampler outgoing, sampler incoming, vec2 size, vec2 state)
+{
+  vec2 pos = destCoord();
+  vec2 px = vec2(pos.x, size.y - pos.y);
+  vec2 at = px;
+  at = placeAt(px, size, state, 0.0, 0.0000000);
+  vec3 a = sample(outgoing, samplerTransform(outgoing, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  a = mix(a, vec3(inside(at, size)), lightAt(px, size, state));
+  at = placeAt(px, size, state, 1.0, 0.0000000);
+  vec3 b = sample(incoming, samplerTransform(incoming, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  b = mix(b, vec3(inside(at, size)), lightAt(px, size, state));
+  return vec4(mix(a, b, weightAt(px, size, state)), 1.0);
+}

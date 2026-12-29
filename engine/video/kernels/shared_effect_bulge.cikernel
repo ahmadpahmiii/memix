@@ -1,0 +1,11 @@
+// Bulge and Pinch: the middle of a circle pulled out (a.w above 0) or in (below 0). a = (centre x, y, radius, amount).
+// L-47: one text for both engines (SharedEffects gives the numbers and is the CPU twin). Rows count from the top.
+kernel vec4 memixSharedBulge(sampler image, vec2 size, vec4 a, vec4 b)
+{
+  vec2 pos = destCoord();
+  vec2 p = vec2(pos.x, size.y - pos.y);
+  vec2 d = p - a.xy;
+  float t = clamp(1.0 - length(d) / a.z, 0.0, 1.0);
+  vec2 q = a.xy + d * (1.0 - a.w * t * t);
+  return vec4(sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb, 1.0);
+}
