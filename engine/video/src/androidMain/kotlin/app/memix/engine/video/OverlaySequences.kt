@@ -112,7 +112,7 @@ internal class OverlaySequences(
             .setFrameRate(frameRate)
             .setClipSpeed(clip.speed, clip.retime)
             // The look and the mask come after the scaling: its numbers are fractions of the box, so it costs a pass over the drawn size, not the video's.
-            .setEffects(Effects(audioProcessors, censorEffects(clip, startUs) + cutOutEffects(clip, startUs) + geometryEffects(clip.geometry) + keyEffects(clip) + scaled + lookEffects(clip) + maskEffects(clip) + blendEffects(clip, startUs)))
+            .setEffects(Effects(audioProcessors, censorEffects(clip, startUs) + cutOutEffects(clip, startUs) + steadyEffects(clip, startUs) + geometryEffects(clip.geometry) + keyEffects(clip) + scaled + lookEffects(clip) + maskEffects(clip) + blendEffects(clip, startUs)))
         if (!clip.isStill) item.setSourceDuration(clip.source, clip.trimOutUs)
         return item.build()
     }
@@ -131,6 +131,9 @@ internal class OverlaySequences(
     // The removed background (P4-13) runs next, on the file's own picture, before the turns and crop.
     private fun cutOutEffects(clip: OverlayClip, startUs: Long): List<Effect> =
         clip.cutOut?.let { cutOutEffectOf(it, clip.retime, startUs, cutOutMasks) }?.let(::listOf).orEmpty()
+
+    // The camera's shake taken out (L-58), last on the file's own picture.
+    private fun steadyEffects(clip: OverlayClip, startUs: Long): List<Effect> = listOfNotNull(clip.steady?.let { SteadyEffect(it, clip.retime, startUs) })
 
     private fun maskEffects(clip: OverlayClip): List<Effect> =
         clip.mask?.let { listOf(MaskEffect(liveMasks[clip.itemId] ?: LiveMask(it))) }.orEmpty()

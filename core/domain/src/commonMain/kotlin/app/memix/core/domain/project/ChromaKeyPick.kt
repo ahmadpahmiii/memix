@@ -34,7 +34,7 @@ fun Project.picturePointAt(itemId: String, atUs: Long, canvasFx: Float, canvasFy
     val onOverlay = findItem(itemId)?.track?.kind == TrackKind.OVERLAY
     val point = if (onOverlay) overlayPicturePoint(clip, atUs, canvasSize, x, y) else mainPicturePoint(picture, canvasSize, x, y, lookOf(clip.id, atUs)?.transform ?: clip.transform, clip.fit)
     // The point is in the picture the clip draws (turned, mirrored and cropped); the frame the editor reads colors from is the file's own.
-    return point?.takeIf { it.u in 0f..1f && it.v in 0f..1f }?.let { clip.geometry.toSourcePoint(it) }
+    return point?.takeIf { it.u in 0f..1f && it.v in 0f..1f }?.let { clip.geometry.toSourcePoint(SteadyPlace.of(this, clip, atUs)?.toFilmed(it) ?: it) }
 }
 
 /**
@@ -54,7 +54,7 @@ fun Project.brushPointAt(itemId: String, atUs: Long, alone: Boolean, canvasFx: F
         onOverlay -> overlayPicturePoint(clip, atUs, canvasSize, x, y)
         else -> mainPicturePoint(picture, canvasSize, x, y, lookOf(clip.id, atUs)?.transform ?: clip.transform, clip.fit)
     }
-    return point?.takeIf { it.u in -BRUSH_MARGIN..1f + BRUSH_MARGIN && it.v in -BRUSH_MARGIN..1f + BRUSH_MARGIN }?.let { clip.geometry.toSourcePoint(it) }
+    return point?.takeIf { it.u in -BRUSH_MARGIN..1f + BRUSH_MARGIN && it.v in -BRUSH_MARGIN..1f + BRUSH_MARGIN }?.let { clip.geometry.toSourcePoint(SteadyPlace.of(this, clip, atUs)?.toFilmed(it) ?: it) }
 }
 
 /** The point [shown] (in the cropped, mirrored and turned picture) back in the file's own picture: the crop, the mirrors and the turns undone in reverse order. */

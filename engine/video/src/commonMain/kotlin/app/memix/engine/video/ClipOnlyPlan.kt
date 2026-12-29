@@ -48,6 +48,7 @@ private fun CompositionPlan.overlayAsMain(itemId: String): List<MainVideoSegment
                     look = segment.look,
                     cutOut = segment.cutOut,
                     censors = segment.censors,
+                    steady = segment.steady,
                     speed = segment.speed,
                     speedCurve = segment.speedCurve,
                     reversed = segment.reversed,

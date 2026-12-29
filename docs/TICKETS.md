@@ -302,7 +302,7 @@ Start the Apple Developer enrollment during phase 5 so it's ready when this phas
 | L-55 | **Built 29 Dec 2026** with L-54 (owner, CapCut step 2; same spec): an outline around a cut-out, in photos and video | A cut-out person gets a white edge like a sticker | S | P2-06, P4-13 |
 | L-56 | **Built 29 Dec 2026** (owner, CapCut step 2; spec `docs/ux/specs/L-56-auto-captions.md`): auto captions, on the phone, only in the languages the phone knows | A spoken sentence becomes captions word by word, offline | L | L-41 |
 | L-57 | **Before launch (owner, 29 Dec 2026; CapCut step 2):** read aloud: a caption becomes a voice, once the terms of the phone's voices are clear | A caption is spoken and lands as a sound | M | P3-08 |
-| L-58 | **Before launch (owner, 29 Dec 2026; CapCut step 3):** steady video | A video filmed while walking shakes visibly less | L | a phone test |
+| L-58 | **Built 29 Dec 2026** (owner, CapCut step 3; spec `docs/ux/specs/L-58-steady-video.md`): steady video. Off, Light, Medium or Strong on any video clip; the shake is measured once on the phone, then every level is one tap | A video filmed while walking shakes visibly less | L | a phone test |
 | L-59 | **Before launch (owner, 29 Dec 2026; CapCut step 3):** smooth slow motion | A half-speed clip has no visible stutter | L | a phone test |
 | L-60 | **Before launch (owner, 29 Dec 2026; CapCut step 3):** retouch: smoother skin, brighter eyes and teeth, reshape; photos first (with L-17) | Skin is smoother and the eyes, mouth and hair stay sharp | L | P2-06 |
 | L-61 | **Before launch (owner, 29 Dec 2026; CapCut step 3):** keep only the voice, or only the music | The song is gone and the words are still clear | L | L-53 |

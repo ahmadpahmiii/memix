@@ -76,6 +76,7 @@ internal class IosReversedCopies(private val logger: Logger) {
             hasAudio = key.source.hasAudio,
         ),
         copyEndUs = key.endUs,
+        gridFromUs = key.startUs,
     )
 
     // A name that stays the same for the same file and range, so the preview's copy serves the export. The 64-bit FNV-1a of the path keeps names short and

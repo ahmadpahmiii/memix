@@ -90,6 +90,7 @@ import app.memix.core.domain.segmentation.RemoveBackgroundUseCase
 import app.memix.core.domain.segmentation.VideoCutOutUseCase
 import app.memix.core.domain.speech.WriteCaptionsUseCase
 import app.memix.core.domain.spot.FindHeadsUseCase
+import app.memix.core.domain.steady.ReadShakeUseCase
 import app.memix.core.domain.sticker.DeleteStickerUseCase
 import app.memix.core.domain.sticker.CatalogStickerFileUseCase
 import app.memix.core.domain.sticker.ImportStickerFileUseCase
@@ -318,6 +319,7 @@ private val appModule = module {
     factoryOf(::PrepareMomentUseCase)
     factoryOf(::StartChatStoryUseCase)
     factoryOf(::FindHeadsUseCase)
+    factory { ReadShakeUseCase(get(), Dispatchers.Default) }
     factoryOf(::WriteCaptionsUseCase)
     factoryOf(::OpenSoundPlayerUseCase)
     factoryOf(::LogSoundEventsUseCase)
@@ -518,6 +520,7 @@ private val appModule = module {
             debugEdit = getOrNull(),
             quickFills = get(),
             findHeads = get(),
+            readShake = get(),
             writeCaptions = get(),
         )
     }

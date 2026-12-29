@@ -868,4 +868,16 @@
     <string name="blend_texture_hint">Gray goes away. For paper, grain and scratches.</string>
     <string name="blend_exclusion">Exclusion</string>
     <string name="blend_exclusion_hint">Black goes away, white flips the colors beneath it.</string>
+    <string name="tool_steady">Steady</string>
+    <string name="tool_steady_click">take the camera's shake out</string>
+    <string name="steady_off">Off</string>
+    <string name="steady_light">Light</string>
+    <string name="steady_medium">Medium</string>
+    <string name="steady_strong">Strong</string>
+    <string name="steady_hint">The picture is enlarged a little to hide its moving edges. The steadier, the more is cut off.</string>
+    <string name="steady_measuring">Finding out how the camera moved</string>
+    <string name="explain_steady_long">Steady works on clips up to 3 minutes. Split this one first.</string>
+    <string name="explain_steady_failed">This video can't be steadied. Nothing changed.</string>
+    <string name="explain_steady_part">Only part of this clip is steady now. Open Steady to do the rest.</string>
+    <string name="a11y_state_steady">Steadied</string>
 </resources>

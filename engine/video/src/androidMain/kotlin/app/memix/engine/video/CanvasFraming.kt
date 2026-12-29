@@ -61,12 +61,14 @@ internal class CanvasFraming(
     private val cutOut: CutOutEffect? = null,
     /** What is hidden in the clip's picture (L-46): before even the cut-out, so nothing downstream sees it. */
     private val censor: CensorEffect? = null,
+    /** The camera's shake taken out (L-58): the last pass on the file's own picture, so everything after it works on one that stands still. */
+    private val steady: SteadyEffect? = null,
     /** An export: a small clip is enlarged sharply (L-18), which costs more than a preview frame has time for. */
     private val sharpEnlarging: Boolean = false,
 ) {
     // The turns, mirrors and crop come first, before the key (spec P4-16 → How it draws); the picture's size the rest works on is the one after them.
     fun effects(): List<Effect> {
-        val geometry = listOfNotNull(censor, cutOut) + geometryEffects(clip.geometry)
+        val geometry = listOfNotNull(censor, cutOut, steady) + geometryEffects(clip.geometry)
         // An animated clip over its own blur: the two are drawn first, then moved as one picture over black (L-43).
         if (move != null && clip.movesWhole) return geometry + look + framingEffects() + move + BackdropEffect(BLACK_ARGB, null, move.fade)
         if (liveKey != null || liveMask != null || move != null || clip.cutOut?.leavesHoles == true) return geometry + layeredEffects(liveKey, liveMask)

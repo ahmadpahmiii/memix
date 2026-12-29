@@ -189,6 +189,7 @@ Memix draws its own icons (owner's decision, 7 Oct 2026; the proposed Lucide set
   - `countdown` (L-40): a solid podium, second place left, first place in the middle with a 1 cut out of it, third place right. Must not read as a bar chart or `beats`. The Countdown tool.
   - `copy_look` (L-50): a solid paint roller, its handle bent once and the grip a solid block. Must not read as `duplicate` (two sheets). The Copy look tool.
   - `reframe` (L-51): a tall frame with a person in it (head and body) and a small solid triangle on each side, pointing out. The Auto reframe tool.
+  - `steady` (L-58): a tilted outline around a small solid upright frame: the camera shakes, the picture stands. The Steady tool.
   - `auto_cut` (L-52): three clips side by side with a small solid triangle over each cut, pointing down (the beat). The Auto cut tool.
   - `body_effects` (L-54): a head and shoulders with an open line around them. The Body effects tool.
   - `clean_up` (L-53): one line that starts jagged and ends as a calm wave. Must not read as `audio_effects` (a wave with a dot). The Clean up tool.

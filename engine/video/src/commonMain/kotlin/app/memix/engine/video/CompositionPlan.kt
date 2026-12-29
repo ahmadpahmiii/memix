@@ -240,6 +240,8 @@ internal data class VisualClip(
     val cutOut: ClipCutOut? = null,
     /** What is hidden in the clip's picture (L-46): drawn first of all, on the file's own picture. Null is nothing. */
     val censors: ClipCensors? = null,
+    /** The camera's shake taken out (L-58): after the censors and the removed background, before the crop and turns. Null is as filmed. */
+    val steady: ClipSteady? = null,
     /** How the clip's own sound is cleaned up (L-53), before its volume; null is as recorded. */
     val cleanUp: SoundCleanUp? = null,
     /** The transitions this clip is drawn through (P4-08): the one at its end (as the outgoing picture) and the one at its start (as the incoming), in composition time. */
@@ -323,6 +325,8 @@ internal data class OverlayClip(
     val cutOut: ClipCutOut? = null,
     /** As [VisualClip.censors]. */
     val censors: ClipCensors? = null,
+    /** As [VisualClip.steady]. */
+    val steady: ClipSteady? = null,
     /** As [VisualClip.cleanUp]. */
     val cleanUp: SoundCleanUp? = null,
     /** How fast the clip plays (P4-09a), as [VisualClip.speed]; 1 for a photo. */

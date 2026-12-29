@@ -123,12 +123,12 @@ internal object TransitionPlanner {
             speedCurve = null,
         )
 
-    // A piece plays other footage than its clip, and a censor (L-46) goes by the file's time.
+    // A piece plays other footage than its clip, and a censor (L-46) and the steadying (L-58) go by the file's time.
     private fun VisualClip.playing(fromUs: Long, toUs: Long): VisualClip =
-        copy(trimInUs = fromUs, trimOutUs = toUs, censors = censors?.copy(span = PlayedSpan(fromUs, toUs, reversed = false)))
+        copy(trimInUs = fromUs, trimOutUs = toUs, censors = censors?.copy(span = PlayedSpan(fromUs, toUs, reversed = false)), steady = steady?.copy(span = PlayedSpan(fromUs, toUs, reversed = false)))
 
     private fun VisualClip.held(atUs: Long, durationUs: Long, window: TransitionWindow) =
-        PartnerHold(copy(speed = 1f, speedCurve = null, censors = censors?.copy(span = PlayedSpan.heldAt(atUs))), atUs, durationUs, window)
+        PartnerHold(copy(speed = 1f, speedCurve = null, censors = censors?.copy(span = PlayedSpan.heldAt(atUs)), steady = steady?.held(atUs)), atUs, durationUs, window)
 
     // The pieces of each window in time order, with a gap before each and one after the last up to the end of the video.
     private fun layerSegments(pieces: List<Pair<Long, List<PartnerSegment>>>, durationUs: Long): List<PartnerSegment> = buildList {

@@ -2,12 +2,14 @@ package app.memix.engine.video
 
 import app.memix.core.domain.mysound.SoundImporter
 import app.memix.core.domain.speech.SpeechWriter
+import app.memix.core.domain.steady.FilmPictures
 import app.memix.core.domain.template.TemplatePreviewPlayers
 import app.memix.core.domain.text.CaptionMeasurer
 import app.memix.core.domain.video.VideoEngine
 import app.memix.core.domain.voiceover.VoiceRecorder
 import app.memix.core.ui.scene.SceneCaptions
 import app.memix.engine.video.speech.AndroidSpeechWriter
+import app.memix.engine.video.steady.AndroidFilmPictures
 import kotlinx.coroutines.Dispatchers
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
@@ -30,6 +32,8 @@ actual val videoEngineModule = module {
     single<VoiceRecorder> { AndroidVoiceRecorder(androidContext(), ioDispatcher = Dispatchers.IO, logger = get(), logDetails = getProperty(HAND_CHECKS_PROPERTY, false)) }
     // Auto captions (L-56): writes down what is said, on the phone itself.
     single<SpeechWriter> { AndroidSpeechWriter(androidContext(), ioDispatcher = Dispatchers.IO, logger = get()) }
+    // Steady video (L-58): goes through a file's pictures to measure the camera's shake.
+    single<FilmPictures> { AndroidFilmPictures(androidContext(), logger = get()) }
     // One renderer for the editor's caption measures and stand-in and the engine's overlays (P1-10).
     single { AndroidCaptionRenderer(fontSource = get(), ioDispatcher = Dispatchers.IO, logger = get()) }
     single<CaptionMeasurer> { get<AndroidCaptionRenderer>() }

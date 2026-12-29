@@ -47,7 +47,7 @@ So three of CapCut's eight most used tools are missing, and two are thin.
 | Copy one clip's look to the others ? | Partly: filters only | Yes | S | 1 |
 | Crop, rotate, flip, shape of the video, blurred background | Have | | | |
 | Auto reframe: keeps the person in the picture. **Paid only** ([CapCut help](https://www.capcut.com/help/why-do-i-have-to-pay-for-auto-reframe)) | **Missing** | Yes: our face finder and follow tool do the hard part | M | 2 |
-| Stabilize | **Missing** | Yes, our own code; needs a phone test | L | 3 |
+| Stabilize | **Built 29 Dec** (L-58) | Yes, our own code; needs a phone test | L | 3 |
 | Smooth slow motion | **Missing** | Yes, heavy; needs a phone test | L | 3 |
 
 ### Picture

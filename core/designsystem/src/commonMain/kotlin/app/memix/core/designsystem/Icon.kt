@@ -101,6 +101,7 @@ import memix.core.designsystem.generated.resources.ic_share
 import memix.core.designsystem.generated.resources.ic_sounds
 import memix.core.designsystem.generated.resources.ic_split
 import memix.core.designsystem.generated.resources.ic_spot
+import memix.core.designsystem.generated.resources.ic_steady
 import memix.core.designsystem.generated.resources.ic_stop
 import memix.core.designsystem.generated.resources.ic_style
 import memix.core.designsystem.generated.resources.ic_templates
@@ -125,6 +126,7 @@ object MemixIcons {
     val Countdown = Res.drawable.ic_countdown
     val CopyLook = Res.drawable.ic_copy_look
     val Reframe = Res.drawable.ic_reframe
+    val Steady = Res.drawable.ic_steady
     val AutoCaptions = Res.drawable.ic_auto_captions
     val AutoCut = Res.drawable.ic_auto_cut
     val Words = Res.drawable.ic_words

@@ -39,8 +39,9 @@ fun Project.reframe(itemId: String, shots: List<Shot>): Project = withClip(itemI
     // shortcut: a clip with more shots than keyframes stays at the last ones' place from there on; split such a clip at its cuts if people reframe whole films.
     val moves = shots.take(KeyframeCatalog.MAX_PER_ITEM).map { shot ->
         val times = shot.places.map { it.timeUs }
-        val x = across.follow(times, shot.places.map { it.x })
-        val y = down.follow(times, shot.places.map { it.y })
+        val places = shot.places.map { at -> PicturePoint(at.x, at.y).let { SteadyPlace.of(this, clip, at.timeUs)?.toDrawn(it) ?: it } }
+        val x = across.follow(times, places.map { it.u })
+        val y = down.follow(times, places.map { it.v })
         times.indices.map { SpotAt(times[it], EffectSpot(x[it], y[it])) }.let { listOf(it.first().copy(timeUs = shot.fromUs)) + it.dropWhile { at -> at.timeUs - shot.fromUs < KeyframeCatalog.MIN_SPACING_US } }
     }
     val sounds = clip.keyframes.map { it.timeUs }.takeIf { clip.keyframes.distinctBy { it.look.volume }.size > 1 }.orEmpty()

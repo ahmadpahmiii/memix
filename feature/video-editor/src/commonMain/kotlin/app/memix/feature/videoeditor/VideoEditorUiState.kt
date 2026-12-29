@@ -47,6 +47,7 @@ import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.RatioTerms
 import app.memix.core.model.project.ReactLayout
 import app.memix.core.model.project.SoundCleanUp
+import app.memix.core.model.project.SteadyLevel
 import app.memix.core.model.project.SpeedPreset
 import app.memix.core.model.project.Transform
 import app.memix.core.model.project.VideoCutOut
@@ -116,6 +117,8 @@ data class VideoEditorUiState(
     val audioEffects: AudioEffectsPanelUi? = null,
     /** The Clean up panel over the timeline and tool bar, or null when it's closed (spec L-53). */
     val cleanUp: CleanUpUi? = null,
+    /** The Steady panel over the timeline and tool bar, or null when it's closed (spec L-58). */
+    val steadyPanel: SteadyUi? = null,
     /** The Voiceover panel over the timeline and tool bar, or null when it's closed (spec P3-08). */
     val voiceover: VoiceoverPanelUi? = null,
     /** The Canvas panel over the timeline and tool bar, or null when it's closed (spec P1-11). */
@@ -432,6 +435,10 @@ data class VolumePanelUi(
 @Immutable
 data class CleanUpUi(val itemId: String, val setting: SoundCleanUp?, val othersDiffer: Boolean)
 
+/** The Steady panel of the video clip [itemId] (L-58): [level] is null for Off; [progress], 0 to 1, while the shake is being measured. */
+@Immutable
+data class SteadyUi(val itemId: String, val level: SteadyLevel?, val progress: Float? = null)
+
 /** The two sliders of the Clean up panel; [eventValue] goes with `tool_use`. */
 enum class CleanUpPart(val eventValue: String) { NOISE("noise"), LOUDNESS("loudness") }
 
@@ -721,6 +728,7 @@ enum class FocusTarget {
     COUNTDOWN_TOOL,
     COPY_LOOK_TOOL,
     REFRAME_TOOL,
+    STEADY_TOOL,
     CLEAN_UP_TOOL,
     AUTO_CUT_TOOL,
     WORDS_TOOL,
@@ -911,6 +919,11 @@ enum class Explanation {
 
     /** Auto reframe (L-51): the clip has the canvas's shape, so nothing of it is hidden. */
     REFRAME_SAME,
+
+    /** Steady video (L-58): the clip is over three minutes, its file can't be gone through, and it was trimmed longer than the part that is steady. */
+    STEADY_LONG,
+    STEADY_FAILED,
+    STEADY_PART,
 
     /** Clean up sound (L-53): the file is too short or too silent to tell its noise; every part of the recording has the setting now. */
     CLEAN_UP_UNHEARD,
@@ -1355,6 +1368,15 @@ sealed interface VideoEditorIntent {
 
     /** Done, system back or Escape on the Volume panel. */
     data object CloseVolumePanel : VideoEditorIntent
+
+    /** The Steady tool of the selected video clip (L-58): opens its panel. */
+    data object SteadyTool : VideoEditorIntent
+
+    /** A chip of the Steady panel; null is Off. */
+    data class ChooseSteady(val level: SteadyLevel?) : VideoEditorIntent
+
+    /** Done, Cancel, system back or Escape on the Steady panel. */
+    data object CloseSteady : VideoEditorIntent
 
     /** The Clean up tool of the selected sound or video clip (L-53): opens its panel, or explains. */
     data object CleanUpTool : VideoEditorIntent

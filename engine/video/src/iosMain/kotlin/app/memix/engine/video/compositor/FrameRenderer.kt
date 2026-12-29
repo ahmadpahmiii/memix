@@ -5,17 +5,20 @@ import app.memix.core.model.project.CanvasCatalog
 import app.memix.core.model.project.ChromaKey
 import app.memix.core.model.project.ClipLook
 import app.memix.core.model.project.ClipBlend
+import app.memix.core.model.project.ClipGeometry
 import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.ItemLook
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Retime
+import app.memix.core.model.project.SteadyMoves
 import app.memix.core.model.project.Transform
 import app.memix.core.model.project.hasSameShape
 import app.memix.core.model.project.stickerSizeAtScaleOne
 import app.memix.engine.video.BLACK_ARGB
 import app.memix.engine.video.ClipCensors
 import app.memix.engine.video.ClipCutOut
+import app.memix.engine.video.ClipSteady
 import app.memix.engine.video.CompositionPlan
 import app.memix.engine.video.OverlayClip
 import app.memix.engine.video.OverlayPlacement
@@ -214,7 +217,7 @@ internal class FrameRenderer(
         // The file's own turn first: the buffer is as the file stores it, the preferred transform says how to stand it up.
         val standing = turn.boundsOf(size.width.toDouble(), size.height.toDouble())
         val upright = turn then Affine.translate(-standing.left, -standing.top)
-        val shaped = FrameGeometry.shape(standing.width, standing.height, clip.geometry)
+        val shaped = shapedSteady(standing, clip.geometry, clip.steady, clip.retime, offsetUs)
         val sizeKnown = clip.pixelSize != null
         val placed = FrameGeometry.place(shaped.width, shaped.height, frame, clip.fit, sizeKnown)
         val toFrame = upright then shaped.map then placed.map
@@ -261,6 +264,14 @@ internal class FrameRenderer(
         val image = picture.image.transformed(upright, picture.size.height.toDouble(), targetHeight = standing.height)
             .imageByCroppingToRect(CGRectMake(0.0, 0.0, standing.width, standing.height))
         return FilePicture(this.censors.apply(image, censors, retime, offsetUs, size.width, size.height), size, Affine.IDENTITY)
+    }
+
+    // The turns, mirrors and crop, with the camera's shake taken out before them (L-58): both are maps, so the picture is still sampled once.
+    private fun shapedSteady(standing: Affine.Bounds, geometry: ClipGeometry, steady: ClipSteady?, retime: Retime, offsetUs: Long): FrameGeometry.Shaped {
+        val shaped = FrameGeometry.shape(standing.width, standing.height, geometry)
+        if (steady == null) return shaped
+        val numbers = FloatArray(SteadyMoves.SIZE).also { steady.at(retime, offsetUs, it) }
+        return FrameGeometry.steadied(shaped, standing.width, standing.height, numbers)
     }
 
     // The clip's own picture, [shaped] big after the crop and turns, with the cut, the key and the look on it; starts at (0, 0), as the kernels expect.
@@ -372,7 +383,7 @@ internal class FrameRenderer(
         val (source, size, turn) = censored(file, clip.censors, clip.retime, timeUs - draw.startUs)
         val standing = turn.boundsOf(size.width.toDouble(), size.height.toDouble())
         val upright = turn then Affine.translate(-standing.left, -standing.top)
-        val shaped = FrameGeometry.shape(standing.width, standing.height, clip.geometry)
+        val shaped = shapedSteady(standing, clip.geometry, clip.steady, clip.retime, timeUs - draw.startUs)
         // Cropped in the picture's own space, before it is moved, so the turn and scale don't cut at an angle.
         var shapedImage = shapedWithCut(source, size, upright, standing, shaped, clip.cutOut, clip.retime, timeUs - draw.startUs)
         clip.chromaKey?.let { shapedImage = keys.apply(shapedImage, keyOf(clip.itemId, it) ?: it) }

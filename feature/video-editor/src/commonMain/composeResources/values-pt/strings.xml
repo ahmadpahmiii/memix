@@ -864,4 +864,16 @@
     <string name="blend_texture_hint">O cinza some. Para papel, granulado e riscos.</string>
     <string name="blend_exclusion">Exclusão</string>
     <string name="blend_exclusion_hint">O preto some e o branco inverte as cores de baixo.</string>
+    <string name="tool_steady">Estabilizar</string>
+    <string name="tool_steady_click">tirar o tremor da câmera</string>
+    <string name="steady_off">Não</string>
+    <string name="steady_light">Leve</string>
+    <string name="steady_medium">Médio</string>
+    <string name="steady_strong">Forte</string>
+    <string name="steady_hint">A imagem é ampliada um pouco para esconder as bordas que se mexem. Quanto mais estável, mais é cortado.</string>
+    <string name="steady_measuring">Descobrindo como a câmera se mexeu</string>
+    <string name="explain_steady_long">Estabilizar funciona com clipes de até 3 minutos. Divida este primeiro.</string>
+    <string name="explain_steady_failed">Não dá para estabilizar este vídeo. Nada mudou.</string>
+    <string name="explain_steady_part">Agora só uma parte deste clipe está estável. Abra Estabilizar para fazer o resto.</string>
+    <string name="a11y_state_steady">Estabilizado</string>
 </resources>

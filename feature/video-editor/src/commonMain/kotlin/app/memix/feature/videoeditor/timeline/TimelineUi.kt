@@ -133,6 +133,8 @@ data class ItemUi(
     val reversed: Boolean = false,
     /** A video clip with a removed background (P4-13): its Remove BG tool shows on, and it says so when read aloud. */
     val cutOut: Boolean = false,
+    /** A video clip that plays without the camera's shake (L-58): it says so when read aloud. */
+    val steady: Boolean = false,
     /** Something is drawn around the person in it (L-54), with or without the background. */
     val hasBodyEffect: Boolean = false,
     /** What is hidden in a clip's picture (L-46), in the order it was added: it says so when read aloud, and the Censor panel lists it. */
@@ -218,7 +220,7 @@ private fun trackUiOf(track: Track, soundTitles: Map<String, LocalizedText>): Tr
     var clipNumber = 0
     val items = sorted.map { item ->
         if (track.kind == TrackKind.MAIN_VIDEO) clipNumber++
-        itemUiOf(item, track.kind, if (track.kind == TrackKind.MAIN_VIDEO) clipNumber else 0, soundTitles).copy(keyframeCount = item.keyframeList().size, keyed = (item as? MediaClip)?.chromaKey != null, masked = (item as? MediaClip)?.mask?.shape, blend = (item as? MediaClip)?.blend ?: ClipBlend.NORMAL, transitionId = (item as? MediaClip)?.takeIf { track.kind == TrackKind.MAIN_VIDEO }?.transitionOut?.id?.takeIf(TransitionCatalog::isBuilt), speed = (item as? MediaClip)?.let(SpeedCatalog::speedOf) ?: 1f, retime = (item as? MediaClip)?.takeIf { SpeedCatalog.curveOf(it) != null }?.retime, speedCurve = (item as? MediaClip)?.let(SpeedCatalog::curveOf), reversed = (item as? MediaClip)?.let { it.reversed && it.source.kind == MediaKind.VIDEO } == true, frozen = (item as? MediaClip)?.freeze != null, cutOut = (item as? MediaClip)?.cutOut?.keepsBackground == false, hasBodyEffect = (item as? MediaClip)?.cutOut?.body != null, censors = (item as? MediaClip)?.censors.orEmpty().map { CensorUi(it.id, it.mode) }.toImmutableList(), geometry = (item as? MediaClip)?.geometry ?: ClipGeometry.NONE, repositioned = (item as? MediaClip)?.takeIf { track.kind == TrackKind.MAIN_VIDEO }?.isFramed == true, animation = animationIdsOf(item)).withLookOf(item)
+        itemUiOf(item, track.kind, if (track.kind == TrackKind.MAIN_VIDEO) clipNumber else 0, soundTitles).copy(keyframeCount = item.keyframeList().size, keyed = (item as? MediaClip)?.chromaKey != null, masked = (item as? MediaClip)?.mask?.shape, blend = (item as? MediaClip)?.blend ?: ClipBlend.NORMAL, transitionId = (item as? MediaClip)?.takeIf { track.kind == TrackKind.MAIN_VIDEO }?.transitionOut?.id?.takeIf(TransitionCatalog::isBuilt), speed = (item as? MediaClip)?.let(SpeedCatalog::speedOf) ?: 1f, retime = (item as? MediaClip)?.takeIf { SpeedCatalog.curveOf(it) != null }?.retime, speedCurve = (item as? MediaClip)?.let(SpeedCatalog::curveOf), reversed = (item as? MediaClip)?.let { it.reversed && it.source.kind == MediaKind.VIDEO } == true, frozen = (item as? MediaClip)?.freeze != null, cutOut = (item as? MediaClip)?.cutOut?.keepsBackground == false, steady = (item as? MediaClip)?.steady != null, hasBodyEffect = (item as? MediaClip)?.cutOut?.body != null, censors = (item as? MediaClip)?.censors.orEmpty().map { CensorUi(it.id, it.mode) }.toImmutableList(), geometry = (item as? MediaClip)?.geometry ?: ClipGeometry.NONE, repositioned = (item as? MediaClip)?.takeIf { track.kind == TrackKind.MAIN_VIDEO }?.isFramed == true, animation = animationIdsOf(item)).withLookOf(item)
     }
     return TrackUi(track.id, track.kind, items.toImmutableList(), track.muted)
 }

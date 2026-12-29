@@ -95,6 +95,8 @@ data class MediaClip(
     val cleanUp: SoundCleanUp? = null,
     /** How an overlay mixes with what is beneath it (P4-03a, schema 36). A main clip has nothing beneath and ignores it. Split and Duplicate copy it, Replace keeps it. */
     val blend: ClipBlend = ClipBlend.NORMAL,
+    /** The clip played without the camera's shake (L-58, schema 38); null is as filmed. Split, Duplicate and a frozen frame copy it, Replace drops it (the shake is the old file's). */
+    val steady: SteadyVideo? = null,
 ) : TimelineItem {
     /** How much of the source plays, µs: the part between the trim points. */
     val sourceSpanUs: Long get() = trimOutUs - trimInUs

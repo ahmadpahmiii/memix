@@ -136,4 +136,6 @@ internal val projectMigrations: List<ProjectMigration> = listOf(
 
     // 36 → 37 (L-62): ImageEdit gained the nullable "effect" (a video effect on a photo). Version-36 JSON has none and reads as it is.
     ProjectMigration(fromVersion = 36) { json -> json },
+    // 37 → 38 (L-58): MediaClip gained the nullable "steady" (played without the camera's shake) and Project "shakes" (the measured shake). Version-37 JSON has neither and reads as it is.
+    ProjectMigration(fromVersion = 37) { json -> json },
 )

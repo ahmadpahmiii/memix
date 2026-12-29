@@ -1211,6 +1211,18 @@ Spec: `docs/ux/specs/L-23-fast-memes.md` → L-27. Built like community sounds: 
 - **The ring.** `EffectSpotStage` (`:feature:photo-editor`) turns fingers into shares of the picture through `LayerBox` (`LayerGeometry`), so it is right on a turned or scaled layer. The face comes from `FindHeadsUseCase` on the strip's own 72 dp picture. `ImageEdit.withSpotKept` moves the spot with crop, quarter turns and mirrors.
 - **Names.** `EffectNames.kt` and its strings moved from `:feature:video-editor` to `:core:ui` (`look/`), beside `EffectsStrip`.
 
+## Steady video (L-58)
+
+Spec: `docs/ux/specs/L-58-steady-video.md`. Schema 38: `Project.shakes` (id to `ShakePath`) and `MediaClip.steady` (`SteadyVideo`: level and shake id). Clips cut from one recording share one path; `SaveProjectUseCase` drops the paths no clip goes by.
+
+1. **Pictures.** `FilmPictures` (`:core:domain` `steady/`; `AndroidFilmPictures`, `IosFilmPictures` in `:engine:video` `steady/`) goes through the file once and gives the brightness of every picture at 240 px on the long side, each small pixel the mean of 16 places (`GrayShrinker`, shared). Android takes the file apart with Media3's `MediaExtractorCompat` (`media3-inspector`) and not the phone's extractor: the times must be the player's.
+2. **Shake.** `ShakeMeter` picks spots with detail in the last picture, finds each again in the new one (small pictures first, then larger) and takes the one move, turn and size change most of them agree on; people walking by disagree and are left out, and a part of the picture that lately went its own way is trusted less. A cut or a dark moment gives null, which counts as standing still. `ReadShakeUseCase` turns that into a `ShakePath`: five 16-bit numbers a picture, base64, 2 seconds more than the trim on each side.
+3. **Smoothing.** `SteadyMoves` (`:core:model`), worked out once per level: a line fitted through the camera's way with Gaussian weights, so a pan stays; one zoom for the clip, the smallest that hides the edges in nearly every picture; where it isn't enough, a shorter smoothing, then a smaller share, eased in and out. No edge can show.
+4. **Drawing.** `ClipSteady` (engine common) knows which picture of the file is on screen for any speed, reversed copy or held frame. Android: `SteadyEffect`, a `GlMatrixTransformation` between the cut-out and the crop, so Media3 folds it into the scaling pass. iPhone: `FrameGeometry.steadied` puts it in the one affine map. No extra pass, no kernel.
+5. **Places.** What the user points at is on the steady picture; what follows something is found in the filmed one. `SteadyPlace` (`SteadyEdits.kt`) goes between the two for spots, Follow, censors, Auto reframe, the green-screen pick and the cut-out brush.
+
+**The rule that matters:** the numbers of the neighbor picture put the whole shake back. Anything that changes which picture is shown when (a new retiming, another prepared copy) must keep `ClipSteady` right to the picture.
+
 ## Replay (L-37)
 
 `Project.addReplay` (`ReplayEdits.kt`, numbers in `ReplayCatalog`): splits the main clip at the playhead, puts a copy of its last 2 s after it with `setClipSpeed` at half the clip's speed, and lays a Slow push over it. Ordinary items, so no schema change and nothing new in the engines. A transition into the next clip goes to whichever piece leads into it. `MomentControl.replay` runs it from the Meme moments sheet; nothing is prepared or read first.

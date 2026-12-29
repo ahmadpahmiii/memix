@@ -22,9 +22,9 @@ internal data class ReversalKey(val source: MediaRef, val startUs: Long, val end
 internal sealed interface ReversedPiece {
     /**
      * The prepared copy, [copy] naming it: it holds [ReversalKey.source]'s range ending at [copyEndUs] (the range's end) played from the end to the start, so
-     * source time t is at `copyEndUs - t` in the copy.
+     * source time t is at `copyEndUs - t` in the copy. Its frames are the file's own; with [gridFromUs] they are thirtieths of a second of the file counted from there.
      */
-    data class Copy(val copy: MediaRef, val copyEndUs: Long) : ReversedPiece
+    data class Copy(val copy: MediaRef, val copyEndUs: Long, val gridFromUs: Long? = null) : ReversedPiece
 
     /** The copy isn't ready: the clip holds [picture], its first frame, as a silent still. */
     data class Still(val picture: MediaRef) : ReversedPiece
@@ -50,16 +50,16 @@ internal fun CompositionPlan.withReversedClips(pieceOf: (ReversalKey) -> Reverse
     fun MainVideoSegment.swapped(): MainVideoSegment {
         if (this !is VisualClip || !reversed) return this
         return when (val piece = pieceOf(ReversalKey(source, trimInUs, trimOutUs))) {
-            is ReversedPiece.Copy -> copy(source = piece.copy, trimInUs = piece.copyEndUs - trimOutUs, trimOutUs = piece.copyEndUs - trimInUs, reversed = false)
-            is ReversedPiece.Still -> copy(source = piece.picture, trimInUs = 0, trimOutUs = durationUs, speed = 1f, speedCurve = null, playsOwnAudio = false, reversed = false, censors = censors?.held())
+            is ReversedPiece.Copy -> copy(source = piece.copy, trimInUs = piece.copyEndUs - trimOutUs, trimOutUs = piece.copyEndUs - trimInUs, reversed = false, steady = steady?.copy(reversedCopy = piece))
+            is ReversedPiece.Still -> copy(source = piece.picture, trimInUs = 0, trimOutUs = durationUs, speed = 1f, speedCurve = null, playsOwnAudio = false, reversed = false, censors = censors?.held(), steady = steady?.held(trimOutUs - 1))
             null -> Gap(durationUs)
         }
     }
     fun OverlaySegment.swapped(): OverlaySegment {
         if (this !is OverlayClip || !reversed) return this
         return when (val piece = pieceOf(ReversalKey(source, trimInUs, trimOutUs))) {
-            is ReversedPiece.Copy -> copy(source = piece.copy, trimInUs = piece.copyEndUs - trimOutUs, trimOutUs = piece.copyEndUs - trimInUs, reversed = false)
-            is ReversedPiece.Still -> copy(source = piece.picture, trimInUs = 0, trimOutUs = durationUs, speed = 1f, speedCurve = null, playsOwnAudio = false, reversed = false, censors = censors?.held())
+            is ReversedPiece.Copy -> copy(source = piece.copy, trimInUs = piece.copyEndUs - trimOutUs, trimOutUs = piece.copyEndUs - trimInUs, reversed = false, steady = steady?.copy(reversedCopy = piece))
+            is ReversedPiece.Still -> copy(source = piece.picture, trimInUs = 0, trimOutUs = durationUs, speed = 1f, speedCurve = null, playsOwnAudio = false, reversed = false, censors = censors?.held(), steady = steady?.held(trimOutUs - 1))
             null -> Gap(durationUs)
         }
     }

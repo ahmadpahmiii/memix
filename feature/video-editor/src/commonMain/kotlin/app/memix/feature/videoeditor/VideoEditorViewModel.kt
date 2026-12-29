@@ -46,6 +46,7 @@ import app.memix.feature.stickers.StickerSheetAction
 import app.memix.core.domain.template.QuickFills
 import app.memix.core.domain.speech.WriteCaptionsUseCase
 import app.memix.core.domain.spot.FindHeadsUseCase
+import app.memix.core.domain.steady.ReadShakeUseCase
 import app.memix.core.domain.video.ExportJobState
 import app.memix.core.domain.video.ExportSettings
 import app.memix.core.domain.video.PreviewPlayback
@@ -140,6 +141,7 @@ class VideoEditorViewModel(
     private val debugEdit: EditorDebugEdit?,
     private val quickFills: QuickFills,
     findHeads: FindHeadsUseCase,
+    readShake: ReadShakeUseCase,
     writeCaptions: WriteCaptionsUseCase,
 ) : MemixViewModel<VideoEditorUiState, VideoEditorIntent>(VideoEditorUiState(canMakeDebugEdit = debugEdit != null)) {
 
@@ -190,6 +192,7 @@ class VideoEditorViewModel(
     private val looks = LookControl(host, manageLooks, startThumbnails, decodeDispatcher)
     private val effects = EffectControl(host, startThumbnails, decodeDispatcher)
     private val spots = SpotControl(host, startThumbnails, findHeads, decodeDispatcher)
+    private val steady = SteadyControl(host, readShake)
     private val transitions = TransitionControl(host, startThumbnails, decodeDispatcher)
     private val speed = SpeedControl(host)
     private val textAnimation = TextAnimationControl(host, captions, startThumbnails, decodeDispatcher)
@@ -562,6 +565,9 @@ class VideoEditorViewModel(
             VideoEditorIntent.EffectIntensityReleased -> effects.intensityReleased()
             VideoEditorIntent.SpotTool -> spots.open()
             VideoEditorIntent.ReframeTool -> spots.openReframe()
+            VideoEditorIntent.SteadyTool -> steady.open()
+            is VideoEditorIntent.ChooseSteady -> steady.choose(intent.level)
+            VideoEditorIntent.CloseSteady -> steady.close()
             VideoEditorIntent.SpotDone -> spots.done()
             VideoEditorIntent.SpotWholePicture -> spots.useWholePicture()
             VideoEditorIntent.CloseSpot -> spots.cancel()
@@ -722,11 +728,13 @@ class VideoEditorViewModel(
                 // Follows the project, so an undo shows in the sliders; closes with its sound.
                 audioEffects = audioEffects.syncedWith(it.audioEffects, project),
                 cleanUp = cleanUp.syncedWith(it.cleanUp, project),
+                steadyPanel = steady.syncedWith(it.steadyPanel, project),
                 originalAudio = if (project.hasOriginalAudio()) OriginalAudioUi(muted = project.isOriginalMuted()) else null,
             ).withSelection(it.selectedItemId, project)
         }
         canvasPanel.onCanvasChanged(project.canvas)
         cutOut.onProject(project)
+        steady.onProject(project)
         textAnimation.onProjectShown()
         overlays.dropStandInOf { itemId -> project.overlayClip(itemId) == null }
         stickers.dropStandInOf { itemId -> project.stickerItem(itemId) == null }
@@ -892,6 +900,7 @@ class VideoEditorViewModel(
             state.value.volumePanel != null -> volumePanel.close()
             state.value.audioEffects != null -> audioEffects.close()
             state.value.cleanUp != null -> cleanUp.close()
+            state.value.steadyPanel != null -> steady.close()
             state.value.voiceover != null -> voiceoverControl.close()
             state.value.canvasPanel != null -> canvasPanel.close()
             state.value.reorder != null -> updateState { it.copy(reorder = null) }

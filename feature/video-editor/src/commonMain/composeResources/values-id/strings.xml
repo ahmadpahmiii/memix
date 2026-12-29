@@ -864,4 +864,16 @@
     <string name="blend_texture_hint">Warna abu-abu hilang. Untuk kertas, bintik, dan goresan.</string>
     <string name="blend_exclusion">Eksklusi</string>
     <string name="blend_exclusion_hint">Warna hitam hilang, warna putih membalik warna di bawahnya.</string>
+    <string name="tool_steady">Stabil</string>
+    <string name="tool_steady_click">hilangkan goyangan kamera</string>
+    <string name="steady_off">Mati</string>
+    <string name="steady_light">Ringan</string>
+    <string name="steady_medium">Sedang</string>
+    <string name="steady_strong">Kuat</string>
+    <string name="steady_hint">Gambar diperbesar sedikit untuk menyembunyikan tepi yang bergerak. Makin stabil, makin banyak yang terpotong.</string>
+    <string name="steady_measuring">Mencari tahu gerakan kamera</string>
+    <string name="explain_steady_long">Stabil hanya untuk klip sampai 3 menit. Pisahkan dulu klip ini.</string>
+    <string name="explain_steady_failed">Video ini tidak bisa distabilkan. Tidak ada yang berubah.</string>
+    <string name="explain_steady_part">Baru sebagian klip ini yang stabil. Buka Stabil untuk sisanya.</string>
+    <string name="a11y_state_steady">Distabilkan</string>
 </resources>

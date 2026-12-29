@@ -864,4 +864,16 @@
     <string name="blend_texture_hint">El gris desaparece. Para papel, grano y rayones.</string>
     <string name="blend_exclusion">Exclusión</string>
     <string name="blend_exclusion_hint">El negro desaparece y el blanco invierte los colores de abajo.</string>
+    <string name="tool_steady">Estabilizar</string>
+    <string name="tool_steady_click">quitar el temblor de la cámara</string>
+    <string name="steady_off">No</string>
+    <string name="steady_light">Suave</string>
+    <string name="steady_medium">Medio</string>
+    <string name="steady_strong">Fuerte</string>
+    <string name="steady_hint">La imagen se amplía un poco para ocultar los bordes que se mueven. Cuanto más estable, más se recorta.</string>
+    <string name="steady_measuring">Averiguando cómo se movió la cámara</string>
+    <string name="explain_steady_long">Estabilizar funciona con clips de hasta 3 minutos. Divide este primero.</string>
+    <string name="explain_steady_failed">Este video no se puede estabilizar. No cambió nada.</string>
+    <string name="explain_steady_part">Ahora solo una parte de este clip está estable. Abre Estabilizar para hacer el resto.</string>
+    <string name="a11y_state_steady">Estabilizado</string>
 </resources>

@@ -33,12 +33,14 @@ fun EffectSpot.insideCanvas(): EffectSpot = EffectSpot(centerX.coerceIn(0f, 1f),
 /** The main clip on screen at [atUs], or null in an empty video or past its end. */
 fun Project.mainClipAt(atUs: Long): MediaClip? = mainLookClips().firstOrNull { atUs >= it.startUs && atUs < it.startUs + it.durationUs }
 
-/** The square on the canvas around [box], a part of the picture [clip] draws at [atUs]; null when the picture's size isn't known. */
+/** The square on the canvas around [box], a part of the picture of [clip] as it was filmed at [atUs]; null when the picture's size isn't known. */
 fun Project.canvasSpotOf(clip: MediaClip, atUs: Long, box: PictureBox): EffectSpot? {
     val place = placeOf(clip, atUs) ?: return null
-    val x = (box.centerX - HALF) * place.width
-    val y = (box.centerY - HALF) * place.height
-    val side = max(box.width * place.width, box.height * place.height)
+    val steady = SteadyPlace.of(this, clip, atUs)
+    val middle = PicturePoint(box.centerX, box.centerY).let { steady?.toDrawn(it) ?: it }
+    val x = (middle.u - HALF) * place.width
+    val y = (middle.v - HALF) * place.height
+    val side = max(box.width * place.width, box.height * place.height) * (steady?.growth ?: 1f)
     return EffectSpot(
         centerX = (place.centerX + x * place.cosine - y * place.sine) / canvas.widthPx,
         centerY = (place.centerY + x * place.sine + y * place.cosine) / canvas.heightPx,
@@ -46,15 +48,18 @@ fun Project.canvasSpotOf(clip: MediaClip, atUs: Long, box: PictureBox): EffectSp
     )
 }
 
-/** The part of the picture [clip] draws at [atUs] under [spot], the inverse of [canvasSpotOf]: it may reach outside the picture. */
+/** The part of the picture of [clip] as filmed at [atUs] that shows under [spot], the inverse of [canvasSpotOf]: it may reach outside the picture. */
 fun Project.pictureBoxOf(clip: MediaClip, atUs: Long, spot: EffectSpot): PictureBox? {
     val place = placeOf(clip, atUs) ?: return null
     val x = spot.centerX * canvas.widthPx - place.centerX
     val y = spot.centerY * canvas.heightPx - place.centerY
-    val side = spot.size * min(canvas.widthPx, canvas.heightPx)
+    val steady = SteadyPlace.of(this, clip, atUs)
+    val side = spot.size * min(canvas.widthPx, canvas.heightPx) / (steady?.growth ?: 1f)
+    val middle = PicturePoint((x * place.cosine + y * place.sine) / place.width + HALF, (-x * place.sine + y * place.cosine) / place.height + HALF)
+    val filmed = steady?.toFilmed(middle) ?: middle
     return PictureBox(
-        centerX = (x * place.cosine + y * place.sine) / place.width + HALF,
-        centerY = (-x * place.sine + y * place.cosine) / place.height + HALF,
+        centerX = filmed.u,
+        centerY = filmed.v,
         width = side / place.width,
         height = side / place.height,
     )
