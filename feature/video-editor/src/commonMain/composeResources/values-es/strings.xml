@@ -703,6 +703,17 @@
     <string name="explain_spot_still">Nada se mueve en una imagen fija. Seguir funciona con videos.</string>
     <string name="explain_spot_plain">Ahí no hay nada que seguir. Pon el cuadro sobre una cara o un objeto.</string>
     <string name="explain_spot_lost">Salió de la imagen, así que deja de seguirlo ahí.</string>
+    <!-- L-46: a censor on a clip that follows what it hides -->
+    <string name="tool_censor_click">ocultar una cara u otra cosa en este clip</string>
+    <string name="censor_hint">Pon el cuadro sobre lo que quieres ocultar. Seguirá oculto aunque se mueva.</string>
+    <string name="censor_hint_still">Pon el cuadro sobre lo que quieres ocultar.</string>
+    <string name="censor_number">Cuadro %1$d</string>
+    <string name="censor_new">Cuadro nuevo</string>
+    <string name="censor_still">Dejarlo quieto</string>
+    <string name="a11y_censored">Ahora está oculto</string>
+    <string name="censor_followed">Oculto. Míralo una vez antes de compartirlo.</string>
+    <string name="a11y_state_censored">Hay algo oculto</string>
+    <string name="explain_censor_lost">Se perdió aquí. Si todavía lo ves, abre Censurar y vuelve a poner el cuadro encima.</string>
     <string name="fx_name_zoom_pulse">Acercar y alejar</string>
     <string name="fx_desc_zoom_pulse">Acerca y aleja una y otra vez, rápido.</string>
 

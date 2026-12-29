@@ -125,6 +125,7 @@ internal object CompositionPlanner {
         mask = mask,
         look = look,
         cutOut = cutOutPlan(trimInUs, trimOutUs, playsBackward()),
+        censors = censorsPlan(trimInUs, trimOutUs, playsBackward()),
         speed = SpeedCatalog.speedOf(this),
         speedCurve = SpeedCatalog.curveOf(this),
         reversed = playsBackward(),
@@ -136,8 +137,11 @@ internal object CompositionPlanner {
     private fun MediaClip.cutOutPlan(playedInUs: Long, playedOutUs: Long, backward: Boolean): ClipCutOut? {
         val settings = cutOut?.takeIf { source.kind == MediaKind.VIDEO && freeze == null } ?: return null
         val path = source.cachedCopyPath ?: return null
-        return ClipCutOut(id, source.pixelSize, settings, path, playedInUs, playedOutUs, backward)
+        return ClipCutOut(id, source.pixelSize, settings, path, PlayedSpan(playedInUs, playedOutUs, backward))
     }
+
+    private fun MediaClip.censorsPlan(playedInUs: Long, playedOutUs: Long, backward: Boolean): ClipCensors? =
+        if (censors.isEmpty()) null else ClipCensors(censors, PlayedSpan(playedInUs, playedOutUs, backward))
 
     // Only a video file plays backward; a photo and a frozen frame have no direction.
     private fun MediaClip.playsBackward(): Boolean = reversed && source.kind == MediaKind.VIDEO && freeze == null
@@ -255,6 +259,7 @@ internal object CompositionPlanner {
             mask = mask,
             look = look,
             cutOut = cutOutPlan(cutTrimInUs, cutTrimOutUs, backward),
+            censors = censorsPlan(cutTrimInUs, cutTrimOutUs, backward),
             speed = speed,
             reversed = backward,
             motion = clipMotionOf(animation, id, durationUs, headCutUs, canvas),
@@ -283,6 +288,7 @@ internal object CompositionPlanner {
             mask = mask,
             look = look,
             cutOut = cutOutPlan(keptInUs, keptOutUs, backward),
+            censors = censorsPlan(keptInUs, keptOutUs, backward),
             speed = SpeedCatalog.speedOf(this),
             speedCurve = SpeedCatalog.rebasedCurve(curve, sourceSpanUs, pictureStartUs, pictureEndUs - pictureStartUs),
             reversed = backward,

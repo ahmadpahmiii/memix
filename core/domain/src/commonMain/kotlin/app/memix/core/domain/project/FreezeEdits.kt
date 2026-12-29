@@ -1,5 +1,6 @@
 package app.memix.core.domain.project
 
+import app.memix.core.model.project.CensorPlace
 import app.memix.core.model.project.FreezeReverseCatalog
 import app.memix.core.model.project.FreezeSource
 import app.memix.core.model.project.MediaClip
@@ -96,6 +97,7 @@ private fun MediaClip.asFreezeStill(picture: MediaRef, freezeId: String, sourceT
     reversed = false,
     freeze = FreezeSource(sourceTimeUs),
     animation = null,
+    censors = censors.map { it.copy(path = listOf(CensorPlace(0, it.spotAt(sourceTimeUs)))) },
 )
 
 /** One frame at 30 fps: the last frame of a range starts this long before its end, so a frame read there is inside the clip. */

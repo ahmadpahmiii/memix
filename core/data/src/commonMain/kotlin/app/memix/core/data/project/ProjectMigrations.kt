@@ -115,4 +115,7 @@ internal val projectMigrations: List<ProjectMigration> = listOf(
 
     // 29 → 30 (L-44): CaptionStyle gained "align", "letterSpacing", "lineSpacing" and "curve", each with the old look as its default, and the shadow edge "glow". Version-29 JSON reads as it is.
     ProjectMigration(fromVersion = 29) { json -> json },
+
+    // 30 → 31 (L-46): MediaClip gained "censors" (the squares that hide something in its picture). Version-30 JSON has none and reads as it is.
+    ProjectMigration(fromVersion = 30) { json -> json },
 )

@@ -136,12 +136,7 @@
     <string name="edit_erase">Hapus</string>
     <string name="draw_eraser_hint">Menghapus gambarmu, bukan fotonya.</string>
     <!-- P2-05 censor. English source, budgets and translator notes: docs/ux/specs/P2-05-draw-and-censor.md -> Copy. -->
-    <string name="tool_censor">Sensor</string>
     <string name="censor_title">Sensor</string>
-    <string name="censor_mode">Mode</string>
-    <string name="censor_blur">Buram</string>
-    <string name="censor_pixelate">Piksel</string>
-    <string name="censor_bar">Balok hitam</string>
     <string name="censor_shape">Bentuk</string>
     <string name="censor_rect">Persegi panjang</string>
     <string name="censor_ellipse">Elips</string>

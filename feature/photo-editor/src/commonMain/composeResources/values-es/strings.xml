@@ -136,12 +136,7 @@
     <string name="edit_erase">Borrar</string>
     <string name="draw_eraser_hint">Borra tu dibujo, no la foto.</string>
     <!-- P2-05 censor. English source, budgets and translator notes: docs/ux/specs/P2-05-draw-and-censor.md -> Copy. -->
-    <string name="tool_censor">Censurar</string>
     <string name="censor_title">Censurar</string>
-    <string name="censor_mode">Modo</string>
-    <string name="censor_blur">Desenfoque</string>
-    <string name="censor_pixelate">Pixelar</string>
-    <string name="censor_bar">Barra negra</string>
     <string name="censor_shape">Forma</string>
     <string name="censor_rect">Rectángulo</string>
     <string name="censor_ellipse">Elipse</string>

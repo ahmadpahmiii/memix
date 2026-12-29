@@ -410,6 +410,10 @@ import memix.feature.video_editor.generated.resources.explain_countdown_too_many
 import memix.feature.video_editor.generated.resources.explain_talk_quiet
 import memix.feature.video_editor.generated.resources.moment_replay
 import memix.feature.video_editor.generated.resources.a11y_spot_followed
+import memix.core.ui.generated.resources.tool_censor
+import memix.feature.video_editor.generated.resources.a11y_censored
+import memix.feature.video_editor.generated.resources.censor_followed
+import memix.feature.video_editor.generated.resources.explain_censor_lost
 import memix.feature.video_editor.generated.resources.explain_spot_lost
 import memix.feature.video_editor.generated.resources.explain_spot_plain
 import memix.feature.video_editor.generated.resources.explain_spot_still
@@ -616,7 +620,7 @@ fun VideoEditorScreen(
                     MaskPanel(state.maskPanel, onIntent, Modifier.fillMaxSize())
                     LookPanel(state.lookPanel, state.importedLooks, lookTiles, onAddLook, onIntent, Modifier.fillMaxSize())
                     EffectPanel(state.effectPanel, onIntent, Modifier.fillMaxSize())
-                    SpotPanel(state.spotPanel, onIntent, Modifier.fillMaxSize())
+                    SpotPanel(state.spotPanel, state.spotPanel?.let { state.timeline.item(it.itemId)?.censors }.orEmpty(), onIntent, Modifier.fillMaxSize())
                     TransitionPanel(state.transitionPanel, transitionTiles, onIntent, Modifier.fillMaxSize())
                     SpeedPanel(state.speedPanel, onIntent, Modifier.fillMaxSize())
                     AnimatePanel(state.animatePanel, onIntent, Modifier.fillMaxSize())
@@ -1403,7 +1407,7 @@ private fun ToastTimer(toast: EditorToast, onTimedOut: (id: Long) -> Unit) {
     LaunchedEffect(toast.id) {
         val baseMillis = when (toast.message) {
             is ToastMessage.Undone, is ToastMessage.Redone, is ToastMessage.Edited, ToastMessage.FreezeAdded, ToastMessage.ReverseReady, is ToastMessage.ReverseProgress, ToastMessage.CutOutReady, is ToastMessage.CutOutProgress, is ToastMessage.ReorderPosition, is ToastMessage.SoundAdded, is ToastMessage.SoundZoomAdded, ToastMessage.QuickCaptionAdded, is ToastMessage.BeatAdded, is ToastMessage.BeatsAdded,
-            is ToastMessage.MediaAdded, ToastMessage.OverlayAdded, ToastMessage.EffectAdded, is ToastMessage.MomentAdded, is ToastMessage.ChatAdded, is ToastMessage.CountdownAdded, is ToastMessage.WordsAdded, ToastMessage.SpotOnFace, ToastMessage.SpotFollowed, ToastMessage.LookApplied, is ToastMessage.OverlayOpacity, is ToastMessage.OverlayLayer, ToastMessage.NothingToReset, ToastMessage.CropApplied, ToastMessage.AudioEffectsReset, is ToastMessage.VoiceoverAdded, is ToastMessage.TextAdded, is ToastMessage.StickerAdded, is ToastMessage.TextTransformed, is ToastMessage.TextPositioned, is ToastMessage.MaskStepped, is ToastMessage.KeyframeAdded, is ToastMessage.KeyframePicked, ToastMessage.GreenScreenPicked, ToastMessage.KeyframeRemoved, is ToastMessage.EasingChanged,
+            is ToastMessage.MediaAdded, ToastMessage.OverlayAdded, ToastMessage.EffectAdded, is ToastMessage.MomentAdded, is ToastMessage.ChatAdded, is ToastMessage.CountdownAdded, is ToastMessage.WordsAdded, ToastMessage.SpotOnFace, ToastMessage.SpotFollowed, ToastMessage.Censored, ToastMessage.CensorFollowed, ToastMessage.LookApplied, is ToastMessage.OverlayOpacity, is ToastMessage.OverlayLayer, ToastMessage.NothingToReset, ToastMessage.CropApplied, ToastMessage.AudioEffectsReset, is ToastMessage.VoiceoverAdded, is ToastMessage.TextAdded, is ToastMessage.StickerAdded, is ToastMessage.TextTransformed, is ToastMessage.TextPositioned, is ToastMessage.MaskStepped, is ToastMessage.KeyframeAdded, is ToastMessage.KeyframePicked, ToastMessage.GreenScreenPicked, ToastMessage.KeyframeRemoved, is ToastMessage.EasingChanged,
             -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.RatioStepped, ToastMessage.ExportStopped, ToastMessage.BackgroundImageSet, ToastMessage.BackgroundImageRemoved -> WHAT_HAPPENED_TOAST_MILLIS
             is ToastMessage.TransitionSettled -> TRANSITION_TOAST_MILLIS
@@ -1464,6 +1468,8 @@ private fun toastText(message: ToastMessage): String = when (message) {
     is ToastMessage.WordsAdded -> stringResource(Res.string.a11y_words_added, message.count, spokenTime(message.atUs))
     ToastMessage.SpotOnFace -> stringResource(Res.string.spot_face_found)
     ToastMessage.SpotFollowed -> stringResource(Res.string.a11y_spot_followed)
+    ToastMessage.Censored -> stringResource(Res.string.a11y_censored)
+    ToastMessage.CensorFollowed -> stringResource(Res.string.censor_followed)
     ToastMessage.LookApplied -> stringResource(Res.string.a11y_look_applied)
     is ToastMessage.OverlayOpacity -> stringResource(Res.string.a11y_overlay_opacity, message.percent)
     is ToastMessage.OverlayLayer -> stringResource(UiRes.string.a11y_layer_order, message.layer, message.count)
@@ -1548,6 +1554,7 @@ private fun editName(edit: VideoEdit): String = stringResource(
         VideoEdit.WORDS -> Res.string.edit_words
         VideoEdit.EFFECT_SPOT -> Res.string.tool_spot
         VideoEdit.FOLLOW -> Res.string.tool_follow
+        VideoEdit.CENSOR -> UiRes.string.tool_censor
         VideoEdit.QUICK_CAPTION -> Res.string.edit_quick_caption
         VideoEdit.BEAT_MARKERS -> Res.string.edit_beat_markers
         VideoEdit.BEAT_REMOVE -> Res.string.edit_beat_remove
@@ -1701,6 +1708,7 @@ private fun explanationResource(explanation: Explanation): StringResource =
         Explanation.SPOT_STILL -> Res.string.explain_spot_still
         Explanation.SPOT_PLAIN -> Res.string.explain_spot_plain
         Explanation.SPOT_LOST -> Res.string.explain_spot_lost
+        Explanation.CENSOR_LOST -> Res.string.explain_censor_lost
         Explanation.BEAT_NONE_PREVIOUS -> Res.string.explain_beat_none_prev
         Explanation.BEAT_NONE_NEXT -> Res.string.explain_beat_none_next
         Explanation.BEAT_REMOVE_NONE -> Res.string.explain_beat_remove_none

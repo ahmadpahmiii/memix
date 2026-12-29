@@ -41,6 +41,9 @@ internal object PictureKernels {
 
     val mask: CIKernel? by lazy { general(KernelSources.MASK) }
 
+    /** A censor's averaged cells (L-46). */
+    val censorAverage: CIKernel? by lazy { general(KernelSources.CENSOR_AVERAGE) }
+
     val cutOut: CIKernel? by lazy { general(KernelSources.CUT_OUT) }
 
     /** The ramp and the Refine brush's strokes (the preview of a clip that has strokes). */
@@ -79,10 +82,11 @@ internal object PictureKernels {
     }
 
     /** Makes the kernels a plan needs, off the render queue, so the first frame doesn't parse source. */
-    fun prepare(keys: Boolean, looks: Boolean, masks: Boolean, cutOuts: Boolean = false) {
+    fun prepare(keys: Boolean, looks: Boolean, masks: Boolean, cutOuts: Boolean = false, censors: Boolean = false) {
         if (keys) chromaKey
         if (looks) lookColour
         if (masks) mask
+        if (censors) censorAverage
         if (cutOuts) {
             cutOut
             cutOutStrokes

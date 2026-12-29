@@ -83,12 +83,12 @@ internal object TransitionPlanner {
     private fun leadOf(next: MediaClip, visual: VisualClip, half: Long, window: TransitionWindow): List<PartnerSegment> {
         val edgeSpeed = visual.edgeSpeed(atEnd = false)
         val still = visual.asPartner(edgeSpeed, atEnd = false)
-        if (next.source.kind == MediaKind.IMAGE) return listOf(PartnerClip(still.copy(trimInUs = 0, trimOutUs = half), window))
+        if (next.source.kind == MediaKind.IMAGE) return listOf(PartnerClip(still.playing(0, half), window))
         // A reversed clip has no spare footage on a side of the cut: its file isn't played backward there, so its edge frame is held instead (P4-10).
         val (spareSourceUs, spareUs) = if (next.reversed) 0L to 0L else spareOf(next.trimInUs, half, edgeSpeed)
         return buildList {
-            if (half - spareUs > 0) add(PartnerHold(still.copy(speed = 1f, speedCurve = null), if (next.reversed) maxOf(next.trimInUs, next.trimOutUs - FRAME_US) else next.trimInUs - spareSourceUs, half - spareUs, window))
-            if (spareUs > 0) add(PartnerClip(still.copy(trimInUs = next.trimInUs - spareSourceUs, trimOutUs = next.trimInUs), window))
+            if (half - spareUs > 0) add(still.held(if (next.reversed) maxOf(next.trimInUs, next.trimOutUs - FRAME_US) else next.trimInUs - spareSourceUs, half - spareUs, window))
+            if (spareUs > 0) add(PartnerClip(still.playing(next.trimInUs - spareSourceUs, next.trimInUs), window))
         }
     }
 
@@ -96,12 +96,12 @@ internal object TransitionPlanner {
     private fun tailOf(clip: MediaClip, visual: VisualClip, half: Long, window: TransitionWindow): List<PartnerSegment> {
         val edgeSpeed = visual.edgeSpeed(atEnd = true)
         val still = visual.asPartner(edgeSpeed, atEnd = true)
-        if (clip.source.kind == MediaKind.IMAGE) return listOf(PartnerClip(still.copy(trimInUs = 0, trimOutUs = half), window))
+        if (clip.source.kind == MediaKind.IMAGE) return listOf(PartnerClip(still.playing(0, half), window))
         val sourceLength = clip.source.durationUs ?: clip.trimOutUs
         val (spareSourceUs, spareUs) = if (clip.reversed) 0L to 0L else spareOf(sourceLength - clip.trimOutUs, half, edgeSpeed)
         return buildList {
-            if (spareUs > 0) add(PartnerClip(still.copy(trimInUs = clip.trimOutUs, trimOutUs = clip.trimOutUs + spareSourceUs), window))
-            if (half - spareUs > 0) add(PartnerHold(still.copy(speed = 1f, speedCurve = null), if (clip.reversed) clip.trimInUs else (clip.trimOutUs + spareSourceUs - FRAME_US).coerceAtLeast(clip.trimInUs), half - spareUs, window))
+            if (spareUs > 0) add(PartnerClip(still.playing(clip.trimOutUs, clip.trimOutUs + spareSourceUs), window))
+            if (half - spareUs > 0) add(still.held(if (clip.reversed) clip.trimInUs else (clip.trimOutUs + spareSourceUs - FRAME_US).coerceAtLeast(clip.trimInUs), half - spareUs, window))
         }
     }
 
@@ -122,6 +122,13 @@ internal object TransitionPlanner {
             speed = edgeSpeed,
             speedCurve = null,
         )
+
+    // A piece plays other footage than its clip, and a censor (L-46) goes by the file's time.
+    private fun VisualClip.playing(fromUs: Long, toUs: Long): VisualClip =
+        copy(trimInUs = fromUs, trimOutUs = toUs, censors = censors?.copy(span = PlayedSpan(fromUs, toUs, reversed = false)))
+
+    private fun VisualClip.held(atUs: Long, durationUs: Long, window: TransitionWindow) =
+        PartnerHold(copy(speed = 1f, speedCurve = null, censors = censors?.copy(span = PlayedSpan.heldAt(atUs))), atUs, durationUs, window)
 
     // The pieces of each window in time order, with a gap before each and one after the last up to the end of the video.
     private fun layerSegments(pieces: List<Pair<Long, List<PartnerSegment>>>, durationUs: Long): List<PartnerSegment> = buildList {

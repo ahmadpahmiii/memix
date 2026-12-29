@@ -128,7 +128,7 @@ import memix.feature.photo_editor.generated.resources.photo_empty_body
 import memix.feature.photo_editor.generated.resources.photo_empty_body_blank
 import memix.feature.photo_editor.generated.resources.photo_empty_title
 import memix.feature.photo_editor.generated.resources.photo_stage_a11y
-import memix.feature.photo_editor.generated.resources.tool_censor
+import memix.core.ui.generated.resources.tool_censor
 import memix.feature.photo_editor.generated.resources.tool_draw
 import memix.feature.photo_editor.generated.resources.tool_hide_layer
 import memix.core.ui.generated.resources.tool_layer_opacity
@@ -710,7 +710,7 @@ internal class LayerActionLabels(
             editText = stringResource(UiRes.string.tool_edit_text),
             style = stringResource(UiRes.string.tool_style),
             draw = stringResource(Res.string.tool_draw),
-            censor = stringResource(Res.string.tool_censor),
+            censor = stringResource(UiRes.string.tool_censor),
         )
     }
 }

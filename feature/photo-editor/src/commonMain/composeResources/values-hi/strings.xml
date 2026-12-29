@@ -136,12 +136,7 @@
     <string name="edit_erase">मिटाएं</string>
     <string name="draw_eraser_hint">आपकी ड्रॉइंग मिटती है, फ़ोटो नहीं।</string>
     <!-- P2-05 censor. English source, budgets and translator notes: docs/ux/specs/P2-05-draw-and-censor.md -> Copy. -->
-    <string name="tool_censor">सेंसर करें</string>
     <string name="censor_title">सेंसर</string>
-    <string name="censor_mode">तरीका</string>
-    <string name="censor_blur">ब्लर</string>
-    <string name="censor_pixelate">पिक्सेल</string>
-    <string name="censor_bar">काली पट्टी</string>
     <string name="censor_shape">आकार</string>
     <string name="censor_rect">आयत</string>
     <string name="censor_ellipse">अंडाकार</string>

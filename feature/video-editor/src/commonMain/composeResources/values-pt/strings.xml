@@ -703,6 +703,17 @@
     <string name="explain_spot_still">Nada se move em uma imagem parada. Seguir funciona em vídeos.</string>
     <string name="explain_spot_plain">Não há nada para seguir ali. Coloque o quadrado em um rosto ou objeto.</string>
     <string name="explain_spot_lost">Saiu da imagem, então para de seguir ali.</string>
+    <!-- L-46: a censor on a clip that follows what it hides -->
+    <string name="tool_censor_click">esconder um rosto ou outra coisa neste clipe</string>
+    <string name="censor_hint">Coloque o quadrado sobre o que você quer esconder. Continua escondido enquanto se move.</string>
+    <string name="censor_hint_still">Coloque o quadrado sobre o que você quer esconder.</string>
+    <string name="censor_number">Quadrado %1$d</string>
+    <string name="censor_new">Novo quadrado</string>
+    <string name="censor_still">Deixar parado</string>
+    <string name="a11y_censored">Agora está escondido</string>
+    <string name="censor_followed">Escondido. Assista uma vez antes de compartilhar.</string>
+    <string name="a11y_state_censored">Há algo escondido</string>
+    <string name="explain_censor_lost">Perdeu de vista aqui. Se você ainda vê, abra Censurar e coloque o quadrado de volta.</string>
     <string name="fx_name_zoom_pulse">Zoom vai e volta</string>
     <string name="fx_desc_zoom_pulse">Aproxima e afasta várias vezes, rápido.</string>
 

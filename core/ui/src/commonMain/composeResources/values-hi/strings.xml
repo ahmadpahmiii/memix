@@ -322,4 +322,10 @@
     <string name="look_name_cartoon">कार्टून</string>
     <string name="look_name_movie_title">फ़िल्म टाइटल</string>
     <string name="look_name_alert">अलर्ट</string>
+    <!-- Censor, in the photo editor (P2-05) and on a video clip (L-46) -->
+    <string name="tool_censor">सेंसर करें</string>
+    <string name="censor_mode">तरीका</string>
+    <string name="censor_blur">ब्लर</string>
+    <string name="censor_pixelate">पिक्सेल</string>
+    <string name="censor_bar">काली पट्टी</string>
 </resources>

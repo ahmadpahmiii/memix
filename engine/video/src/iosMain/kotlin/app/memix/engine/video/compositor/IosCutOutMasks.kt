@@ -131,7 +131,7 @@ internal class IosCutOutMasks(private val logger: Logger?) : CutOutMaskSource {
     private fun lookAheadNow(needs: List<CutOutNeed>) {
         autoreleasepool {
             for (need in needs) {
-                val step = if (need.clip.reversed) -1 else 1
+                val step = if (need.clip.span.reversed) -1 else 1
                 val from = need.centreIndex + step * (need.radius + 1)
                 load(CutOutNeed(need.clip, from + step * (AHEAD_FRAMES / 2), AHEAD_FRAMES / 2))
             }

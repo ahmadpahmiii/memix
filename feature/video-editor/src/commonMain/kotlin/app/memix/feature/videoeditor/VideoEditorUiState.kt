@@ -31,6 +31,7 @@ import app.memix.core.model.project.ChromaKey
 import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.CutOutCatalog
 import app.memix.core.model.project.EchoLength
+import app.memix.core.model.project.CensorMode
 import app.memix.core.model.project.EffectSpot
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.ImageAdjust
@@ -863,6 +864,9 @@ enum class Explanation {
     SPOT_PLAIN,
     SPOT_LOST,
 
+    /** What a censor hid (L-46) couldn't be followed any further than the playhead, which moved there. */
+    CENSOR_LOST,
+
     /** Beat markers (P4-14): Previous and Next with none that way, Remove with nothing selected, the 500 limit. */
     BEAT_NONE_PREVIOUS,
     BEAT_NONE_NEXT,
@@ -978,6 +982,10 @@ sealed interface ToastMessage {
     /** Spoken only (L-30): the square moved to a face Memix found, and a sticker or caption follows its spot now. */
     data object SpotOnFace : ToastMessage
     data object SpotFollowed : ToastMessage
+
+    /** The clip hides what is in the square now (L-46): spoken only for one that stands still; one that follows asks to watch it before sharing, since no tracker is right every time. */
+    data object Censored : ToastMessage
+    data object CensorFollowed : ToastMessage
 
     /** Spoken only, after a text look was applied and its sheet closed (P4-11). */
     data object LookApplied : ToastMessage
@@ -1638,6 +1646,13 @@ sealed interface VideoEditorIntent {
     /** The square was dropped at [spot], moved to the next face, or stepped by a button ([isHeld]: an arrow still down). Nothing is committed yet. */
     data class SpotMoved(val spot: EffectSpot) : VideoEditorIntent
     data object SpotNextFace : VideoEditorIntent
+
+    /** Censor on a clip (L-46); then in its panel: a square the clip has ([id]) or a new one, how it hides, the square kept in one place, and the chosen square deleted. */
+    data object CensorTool : VideoEditorIntent
+    data class ChooseCensor(val id: String?) : VideoEditorIntent
+    data class SetCensorMode(val mode: CensorMode) : VideoEditorIntent
+    data object KeepCensorStill : VideoEditorIntent
+    data object DeleteCensor : VideoEditorIntent
     data class SpotStepped(val step: PositionStep, val repeats: Int, val isHeld: Boolean) : VideoEditorIntent
 
     /** Transition on the selected main clip's bar: the panel for the cut after it opens, or the tool says why it can't (P4-08). */

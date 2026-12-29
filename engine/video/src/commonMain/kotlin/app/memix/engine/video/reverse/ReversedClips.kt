@@ -1,11 +1,13 @@
 package app.memix.engine.video.reverse
 
 import app.memix.core.model.project.MediaRef
+import app.memix.engine.video.ClipCensors
 import app.memix.engine.video.CompositionPlan
 import app.memix.engine.video.Gap
 import app.memix.engine.video.MainVideoSegment
 import app.memix.engine.video.OverlayClip
 import app.memix.engine.video.OverlaySegment
+import app.memix.engine.video.PlayedSpan
 import app.memix.engine.video.VisualClip
 
 /**
@@ -43,11 +45,13 @@ internal fun CompositionPlan.reversalKeys(): Set<ReversalKey> = reversedItems().
  */
 internal fun CompositionPlan.withReversedClips(pieceOf: (ReversalKey) -> ReversedPiece?): CompositionPlan {
     if (reversalKeys().isEmpty()) return this
+    // The still is the clip's first frame, so what hides something stays where it is on that frame.
+    fun ClipCensors.held() = copy(span = PlayedSpan.heldAt(span.trimOutUs - 1))
     fun MainVideoSegment.swapped(): MainVideoSegment {
         if (this !is VisualClip || !reversed) return this
         return when (val piece = pieceOf(ReversalKey(source, trimInUs, trimOutUs))) {
             is ReversedPiece.Copy -> copy(source = piece.copy, trimInUs = piece.copyEndUs - trimOutUs, trimOutUs = piece.copyEndUs - trimInUs, reversed = false)
-            is ReversedPiece.Still -> copy(source = piece.picture, trimInUs = 0, trimOutUs = durationUs, speed = 1f, speedCurve = null, playsOwnAudio = false, reversed = false)
+            is ReversedPiece.Still -> copy(source = piece.picture, trimInUs = 0, trimOutUs = durationUs, speed = 1f, speedCurve = null, playsOwnAudio = false, reversed = false, censors = censors?.held())
             null -> Gap(durationUs)
         }
     }
@@ -55,7 +59,7 @@ internal fun CompositionPlan.withReversedClips(pieceOf: (ReversalKey) -> Reverse
         if (this !is OverlayClip || !reversed) return this
         return when (val piece = pieceOf(ReversalKey(source, trimInUs, trimOutUs))) {
             is ReversedPiece.Copy -> copy(source = piece.copy, trimInUs = piece.copyEndUs - trimOutUs, trimOutUs = piece.copyEndUs - trimInUs, reversed = false)
-            is ReversedPiece.Still -> copy(source = piece.picture, trimInUs = 0, trimOutUs = durationUs, speed = 1f, speedCurve = null, playsOwnAudio = false, reversed = false)
+            is ReversedPiece.Still -> copy(source = piece.picture, trimInUs = 0, trimOutUs = durationUs, speed = 1f, speedCurve = null, playsOwnAudio = false, reversed = false, censors = censors?.held())
             null -> Gap(durationUs)
         }
     }

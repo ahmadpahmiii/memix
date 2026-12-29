@@ -73,6 +73,7 @@ import memix.feature.video_editor.generated.resources.a11y_state_flipped
 import memix.feature.video_editor.generated.resources.a11y_state_turned
 import memix.feature.video_editor.generated.resources.a11y_state_cropped
 import memix.feature.video_editor.generated.resources.a11y_state_frozen
+import memix.feature.video_editor.generated.resources.a11y_state_censored
 import memix.feature.video_editor.generated.resources.a11y_state_cutout
 import memix.feature.video_editor.generated.resources.a11y_state_reversed
 import memix.feature.video_editor.generated.resources.a11y_state_speed
@@ -476,8 +477,9 @@ private fun itemDescription(track: TrackUi, item: ItemUi, clipCount: Int): Strin
     val reversed = if (item.reversed) retimed + ". " + stringResource(Res.string.a11y_state_reversed) else retimed
     val frozen = if (item.frozen) reversed + ". " + stringResource(Res.string.a11y_state_frozen) else reversed
     val cutOut = if (item.cutOut) frozen + ". " + stringResource(Res.string.a11y_state_cutout) else frozen
-    val transition = item.transitionId?.let(::transitionNameOf) ?: return cutOut
-    return cutOut + ". " + stringResource(Res.string.a11y_state_transition, stringResource(transition))
+    val censored = if (item.censors.isEmpty()) cutOut else cutOut + ". " + stringResource(Res.string.a11y_state_censored)
+    val transition = item.transitionId?.let(::transitionNameOf) ?: return censored
+    return censored + ". " + stringResource(Res.string.a11y_state_transition, stringResource(transition))
 }
 
 // "Animated: in Pop, out Fade, loop Pulse"; a slot with none is left out (spec P4-11 → Accessibility). Every language writes the sentence as "Prefix: in X, out Y, loop Z", so an

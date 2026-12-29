@@ -178,7 +178,7 @@ import memix.feature.photo_editor.generated.resources.edit_censor_shape
 import memix.feature.photo_editor.generated.resources.edit_censor_strength
 import memix.feature.photo_editor.generated.resources.explain_censor_max
 import memix.feature.photo_editor.generated.resources.explain_censor_min
-import memix.feature.photo_editor.generated.resources.tool_censor
+import memix.core.ui.generated.resources.tool_censor
 import memix.feature.photo_editor.generated.resources.tool_draw
 import memix.feature.photo_editor.generated.resources.edit_layer_hide
 import memix.core.ui.generated.resources.edit_layer_opacity
@@ -524,7 +524,7 @@ private fun drawTool(onIntent: (PhotoEditorIntent) -> Unit) =
 // A censor lands in the middle and its panel opens (spec P2-05 → Entry and exit).
 @Composable
 private fun censorTool(onIntent: (PhotoEditorIntent) -> Unit) =
-    ToolBarItem(stringResource(Res.string.tool_censor), MemixIcons.Censor, { onIntent(PhotoEditorIntent.AddCensor) })
+    ToolBarItem(stringResource(UiRes.string.tool_censor), MemixIcons.Censor, { onIntent(PhotoEditorIntent.AddCensor) })
 
 // Opens the picker for a new top layer (spec P2-13 → Entry and exit); in its final place just before Layers.
 @Composable
@@ -574,7 +574,7 @@ private fun selectedLayerTools(layer: SceneLayerUi, missing: Boolean, onIntent: 
     val layers = layersTool(onIntent)
     val draw = drawTool(onIntent)
     // Censor · Position · Delete · Duplicate · Lock · Hide · Layers: no Opacity (a see-through censor shows what it hides).
-    val censor = ToolBarItem(stringResource(Res.string.tool_censor), MemixIcons.Censor, {
+    val censor = ToolBarItem(stringResource(UiRes.string.tool_censor), MemixIcons.Censor, {
         if (layer.locked) onIntent(PhotoEditorIntent.LockedLayerTouched(layer.id)) else onIntent(PhotoEditorIntent.OpenPanel(PhotoPanel.CENSOR))
     })
     val isText = layer.kind == LayerKind.TEXT || layer.kind == LayerKind.BUBBLE

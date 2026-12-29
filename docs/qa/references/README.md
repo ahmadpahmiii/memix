@@ -6,6 +6,10 @@ One image per effect, filter, transition, blend mode and mask, rendered on Andro
 
 `make-framing-check.sh` makes the 1920 x 1080 lettered grid clip. The PNGs are the nine reference scenes (identity-fit, identity-fill, crop-square-right-fit, rotate-right-fit, flip-h-fit, all-three-fill, mixed-fit-fill, framing, overlay-crop-flip) at 540 x 960, drawn on the desktop from the planner's own numbers and `FramingMatrix` (a CPU twin, not the GPU). Pinned after the first passing device build.
 
+## L-46-censor
+
+`censor.png`: the same drawn picture without (top) and with (bottom) three censors of half its height: Blur, Pixelate, Black bar; a fourth, a small Blur, sits in the top right corner. Made with the app's own Android shaders in a desktop browser's GL, not by a phone; it matches the same sums on the CPU to within one color step.
+
 ## L-43-clip-animations
 
 The animations of a main clip that fills a 9:16 canvas, drawn on a desktop from the engines' own `ClipMotion` (not by a phone): six moments of each, In and Out every 0.1 s of 0.5 s, Loop every 0.2 s of a 1 s cycle. The canvas color is black.

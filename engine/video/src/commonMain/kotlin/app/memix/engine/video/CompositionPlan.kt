@@ -236,6 +236,8 @@ internal data class VisualClip(
     val look: ClipLook = ClipLook.NONE,
     /** The removed background (P4-13): its mask is read from the cache and multiplied into the clip's alpha first of all, on the file's own picture. Null is none. */
     val cutOut: ClipCutOut? = null,
+    /** What is hidden in the clip's picture (L-46): drawn first of all, on the file's own picture. Null is nothing. */
+    val censors: ClipCensors? = null,
     /** The transitions this clip is drawn through (P4-08): the one at its end (as the outgoing picture) and the one at its start (as the incoming), in composition time. */
     val transitions: List<TransitionWindow> = emptyList(),
     /**
@@ -315,6 +317,8 @@ internal data class OverlayClip(
     val look: ClipLook = ClipLook.NONE,
     /** The removed background (P4-13), as [VisualClip.cutOut]. */
     val cutOut: ClipCutOut? = null,
+    /** As [VisualClip.censors]. */
+    val censors: ClipCensors? = null,
     /** How fast the clip plays (P4-09a), as [VisualClip.speed]; 1 for a photo. */
     val speed: Float = 1f,
     /** The speed curve (P4-09b), as [VisualClip.speedCurve]. */
@@ -456,11 +460,7 @@ internal data class AudioLane(
     val segments: List<AudioSegment>,
 )
 
-/**
- * A clip's removed background as the engine draws it (P4-13). Kept apart from the clip's own source and trim because a reversed clip is swapped for a
- * prepared copy of the file ([withReversedClips]) and the cut lives in the original file's own time: [sourcePath] and the range [trimInUs] to [trimOutUs] are the
- * original's, [reversed] says the clip plays that range backward.
- */
+/** A clip's removed background as the engine draws it (P4-13). The cut lives in the original file's own time, so [sourcePath] and [span] are the original's (see [PlayedSpan]). */
 internal data class ClipCutOut(
     val itemId: String,
     /** The file's own picture size (before any turn or crop), which the brush strokes' units are relative to; null when unknown (no strokes are drawn). */
@@ -468,15 +468,8 @@ internal data class ClipCutOut(
     val settings: VideoCutOut,
     /** The original file, relative to the files directory: the cache's key. */
     val sourcePath: String,
-    val trimInUs: Long,
-    val trimOutUs: Long,
-    val reversed: Boolean,
+    val span: PlayedSpan,
 ) {
-    /** The original file's time shown [offsetUs] after the clip starts, for a clip with [retime]; the same mapping as `MediaClip.sourceTimeAt`. */
-    fun sourceTimeAt(retime: Retime, offsetUs: Long): Long {
-        val span = retime.sourceOf(offsetUs.coerceAtLeast(0))
-        val at = if (reversed) trimOutUs - span else trimInUs + span
-        // A reversed clip's first frame is the range's end, which is one past its last cut frame: held inside the range.
-        return at.coerceIn(trimInUs, maxOf(trimInUs, trimOutUs - 1))
-    }
+    /** As [PlayedSpan.sourceTimeAt]. */
+    fun sourceTimeAt(retime: Retime, offsetUs: Long): Long = span.sourceTimeAt(retime, offsetUs)
 }

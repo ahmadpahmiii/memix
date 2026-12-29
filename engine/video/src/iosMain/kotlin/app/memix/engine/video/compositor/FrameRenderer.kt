@@ -13,6 +13,7 @@ import app.memix.core.model.project.Transform
 import app.memix.core.model.project.hasSameShape
 import app.memix.core.model.project.stickerSizeAtScaleOne
 import app.memix.engine.video.BLACK_ARGB
+import app.memix.engine.video.ClipCensors
 import app.memix.engine.video.ClipCutOut
 import app.memix.engine.video.CompositionPlan
 import app.memix.engine.video.OverlayClip
@@ -59,6 +60,7 @@ internal class FrameRenderer(
     private val keys = KeyStage(once)
     private val masks = MaskStage(once)
     private val looks = LookStage(assets.luts, once)
+    private val censors = CensorStage(once)
     private val cutOuts = CutOutStage(assets.cutOuts, live, once)
     private val cutOutClips: List<ClipCutOut> = plan.mainVideo.filterIsInstance<VisualClip>().mapNotNull { it.cutOut } +
         plan.overlays.flatMap { it.segments }.filterIsInstance<OverlayClip>().mapNotNull { it.cutOut }
@@ -205,7 +207,9 @@ internal class FrameRenderer(
         return FrameGeometry.place(shaped.width, shaped.height, frame, clip.fit, clip.pixelSize != null).scaleX.coerceAtLeast(MIN_DECODE_SCALE)
     }
 
-    private fun drawClip(clip: VisualClip, source: CIImage, size: PictureSize, turn: Affine, offsetUs: Long, opaque: Boolean, fixedFraming: Boolean = false): CIImage {
+    private fun drawClip(clip: VisualClip, file: CIImage, fileSize: PictureSize, fileTurn: Affine, offsetUs: Long, opaque: Boolean, fixedFraming: Boolean = false): CIImage {
+        // Everything below reads the picture with its censors on, the blurred background too.
+        val (source, size, turn) = censored(FilePicture(file, fileSize, fileTurn), clip.censors, clip.retime, offsetUs)
         // The file's own turn first: the buffer is as the file stores it, the preferred transform says how to stand it up.
         val standing = turn.boundsOf(size.width.toDouble(), size.height.toDouble())
         val upright = turn then Affine.translate(-standing.left, -standing.top)
@@ -244,6 +248,17 @@ internal class FrameRenderer(
         val layered = framed || key != null || clip.mask != null || cutOut != null
         if (!layered && !(sizeKnown && leavesBars)) return moved
         return moved.imageByCompositingOverImage(backdrop(layered, source, size, upright, shaped))
+    }
+
+    // The file's picture with what is hidden in it covered (L-46): stood upright first, because the censors are placed on the upright picture. As it is without any.
+    private fun censored(picture: FilePicture, censors: ClipCensors?, retime: Retime, offsetUs: Long): FilePicture {
+        if (censors == null) return picture
+        val standing = picture.turn.boundsOf(picture.size.width.toDouble(), picture.size.height.toDouble())
+        val upright = picture.turn then Affine.translate(-standing.left, -standing.top)
+        val size = PictureSize(standing.width.roundToInt(), standing.height.roundToInt())
+        val image = picture.image.transformed(upright, picture.size.height.toDouble(), targetHeight = standing.height)
+            .imageByCroppingToRect(CGRectMake(0.0, 0.0, standing.width, standing.height))
+        return FilePicture(this.censors.apply(image, censors, retime, offsetUs, size.width, size.height), size, Affine.IDENTITY)
     }
 
     // The clip's own picture, [shaped] big after the crop and turns, with the cut, the key and the look on it; starts at (0, 0), as the kernels expect.
@@ -344,20 +359,17 @@ internal class FrameRenderer(
         val placement = overlayPlacementOf(draw, timeUs)
         if (placement.alpha <= 0f) return null
         val trackId = draw.trackId
-        val source: CIImage
-        val size: PictureSize
-        if (trackId != null) {
+        val file = if (trackId != null) {
             val buffer = request.sourceFrameByTrackID(trackId) ?: return null
-            source = buffer.asImage()
-            size = pictureSizeOf(buffer)
+            FilePicture(buffer.asImage(), pictureSizeOf(buffer), draw.turn)
         } else {
             val path = clip.source.cachedCopyPath ?: return null
             val photo = photos.photo(path, max(frame.widthPx, frame.heightPx)) ?: return null
-            source = photo.image
-            size = PictureSize(photo.widthPx, photo.heightPx)
+            FilePicture(photo.image, PictureSize(photo.widthPx, photo.heightPx), draw.turn)
         }
-        val standing = draw.turn.boundsOf(size.width.toDouble(), size.height.toDouble())
-        val upright = draw.turn then Affine.translate(-standing.left, -standing.top)
+        val (source, size, turn) = censored(file, clip.censors, clip.retime, timeUs - draw.startUs)
+        val standing = turn.boundsOf(size.width.toDouble(), size.height.toDouble())
+        val upright = turn then Affine.translate(-standing.left, -standing.top)
         val shaped = FrameGeometry.shape(standing.width, standing.height, clip.geometry)
         // Cropped in the picture's own space, before it is moved, so the turn and scale don't cut at an angle.
         var shapedImage = shapedWithCut(source, size, upright, standing, shaped, clip.cutOut, clip.retime, timeUs - draw.startUs)
@@ -441,6 +453,9 @@ internal class FrameRenderer(
     }
 
     class PictureSize(val width: Int, val height: Int)
+
+    /** A clip's picture as the file stores it, with the [turn] that stands it up. */
+    private data class FilePicture(val image: CIImage, val size: PictureSize, val turn: Affine)
 
     private companion object {
         const val CUT_OUT_NEEDS_CAPACITY = 3

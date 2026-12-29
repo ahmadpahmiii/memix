@@ -706,6 +706,17 @@
     <string name="explain_spot_still">Nothing moves in a still picture. Follow works on a video.</string>
     <string name="explain_spot_plain">There is nothing to hold on to there. Put the square on a face or an object.</string>
     <string name="explain_spot_lost">It went out of sight, so the following stops there.</string>
+    <!-- L-46: a censor on a clip that follows what it hides -->
+    <string name="tool_censor_click">hide a face or anything else in this clip</string>
+    <string name="censor_hint">Put the square on what you want to hide. It stays hidden while it moves.</string>
+    <string name="censor_hint_still">Put the square on what you want to hide.</string>
+    <string name="censor_number">Square %1$d</string>
+    <string name="censor_new">New square</string>
+    <string name="censor_still">Keep it still</string>
+    <string name="a11y_censored">It's hidden now</string>
+    <string name="censor_followed">Hidden. Watch it once before you share it.</string>
+    <string name="a11y_state_censored">Something is hidden</string>
+    <string name="explain_censor_lost">Lost it here. If you still see it, open Censor and put the square back on it.</string>
     <string name="fx_name_zoom_pulse">Zoom in and out</string>
     <string name="fx_desc_zoom_pulse">Zooms in and out, over and over, fast.</string>
 

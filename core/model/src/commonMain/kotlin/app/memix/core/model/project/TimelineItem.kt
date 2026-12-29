@@ -89,6 +89,8 @@ data class MediaClip(
     val cutOut: VideoCutOut? = null,
     /** How the clip arrives, leaves and moves (L-43, schema 29), on top of its place and keyframes, on the main track and as an overlay; null is none. Counted in timeline time. */
     val animation: TextAnimationSet? = null,
+    /** What is hidden in the clip's picture (L-46, schema 31), first of all that is drawn; at most [ClipCensor.MAX_PER_CLIP]. Split and Duplicate copy them, Replace drops them. */
+    val censors: List<ClipCensor> = emptyList(),
 ) : TimelineItem {
     /** How much of the source plays, µs: the part between the trim points. */
     val sourceSpanUs: Long get() = trimOutUs - trimInUs

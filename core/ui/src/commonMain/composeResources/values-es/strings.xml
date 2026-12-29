@@ -322,4 +322,10 @@
     <string name="look_name_cartoon">Dibujos</string>
     <string name="look_name_movie_title">Título de cine</string>
     <string name="look_name_alert">Alerta</string>
+    <!-- Censor, in the photo editor (P2-05) and on a video clip (L-46) -->
+    <string name="tool_censor">Censurar</string>
+    <string name="censor_mode">Modo</string>
+    <string name="censor_blur">Desenfoque</string>
+    <string name="censor_pixelate">Pixelar</string>
+    <string name="censor_bar">Barra negra</string>
 </resources>

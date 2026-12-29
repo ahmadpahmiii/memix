@@ -703,6 +703,17 @@
     <string name="explain_spot_still">Tidak ada yang bergerak di gambar diam. Ikuti hanya untuk video.</string>
     <string name="explain_spot_plain">Tidak ada yang bisa diikuti di situ. Taruh kotak di wajah atau benda.</string>
     <string name="explain_spot_lost">Objeknya hilang dari gambar, jadi berhenti mengikuti di situ.</string>
+    <!-- L-46: a censor on a clip that follows what it hides -->
+    <string name="tool_censor_click">sembunyikan wajah atau hal lain di klip ini</string>
+    <string name="censor_hint">Taruh kotak di bagian yang mau kamu sembunyikan. Tetap tersembunyi saat bergerak.</string>
+    <string name="censor_hint_still">Taruh kotak di bagian yang mau kamu sembunyikan.</string>
+    <string name="censor_number">Kotak %1$d</string>
+    <string name="censor_new">Kotak baru</string>
+    <string name="censor_still">Biarkan diam</string>
+    <string name="a11y_censored">Sekarang tersembunyi</string>
+    <string name="censor_followed">Tersembunyi. Tonton sekali sebelum kamu bagikan.</string>
+    <string name="a11y_state_censored">Ada yang disembunyikan</string>
+    <string name="explain_censor_lost">Jejaknya hilang di sini. Kalau masih terlihat, buka Sensor dan taruh lagi kotaknya.</string>
     <string name="fx_name_zoom_pulse">Zoom maju mundur</string>
     <string name="fx_desc_zoom_pulse">Zoom maju mundur berulang-ulang dengan cepat.</string>
 

@@ -321,4 +321,10 @@
     <string name="look_name_cartoon">Kartun</string>
     <string name="look_name_movie_title">Judul film</string>
     <string name="look_name_alert">Peringatan</string>
+    <!-- Censor, in the photo editor (P2-05) and on a video clip (L-46) -->
+    <string name="tool_censor">Sensor</string>
+    <string name="censor_mode">Mode</string>
+    <string name="censor_blur">Buram</string>
+    <string name="censor_pixelate">Piksel</string>
+    <string name="censor_bar">Balok hitam</string>
 </resources>

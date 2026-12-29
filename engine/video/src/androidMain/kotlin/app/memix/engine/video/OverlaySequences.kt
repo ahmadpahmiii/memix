@@ -108,7 +108,7 @@ internal class OverlaySequences(
             .setFrameRate(frameRate)
             .setClipSpeed(clip.speed, clip.retime)
             // The look and the mask come after the scaling: its numbers are fractions of the box, so it costs a pass over the drawn size, not the video's.
-            .setEffects(Effects(audioProcessors, cutOutEffects(clip, startUs) + geometryEffects(clip.geometry) + keyEffects(clip) + scaled + lookEffects(clip) + maskEffects(clip)))
+            .setEffects(Effects(audioProcessors, censorEffects(clip, startUs) + cutOutEffects(clip, startUs) + geometryEffects(clip.geometry) + keyEffects(clip) + scaled + lookEffects(clip) + maskEffects(clip)))
         if (!clip.isStill) item.setSourceDuration(clip.source, clip.trimOutUs)
         return item.build()
     }
@@ -121,7 +121,10 @@ internal class OverlaySequences(
         return lookEffectsOf(liveLooks[clip.itemId] ?: LiveLook(clip.look), tables)
     }
 
-    // The removed background (P4-13) runs first, on the file's own picture, before the turns and crop.
+    // What is hidden (L-46) goes before everything, so nothing that follows sees it.
+    private fun censorEffects(clip: OverlayClip, startUs: Long): List<Effect> = listOfNotNull(clip.censors?.let { CensorEffect(it, clip.retime, startUs) })
+
+    // The removed background (P4-13) runs next, on the file's own picture, before the turns and crop.
     private fun cutOutEffects(clip: OverlayClip, startUs: Long): List<Effect> =
         clip.cutOut?.let { cutOutEffectOf(it, clip.retime, startUs, cutOutMasks) }?.let(::listOf).orEmpty()
 

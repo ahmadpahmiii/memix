@@ -72,6 +72,20 @@ fun ClipGeometry.toSourcePoint(shown: PicturePoint): PicturePoint {
     return PicturePoint(u, v)
 }
 
+/** The inverse of [toSourcePoint]: where [source], a point in the file's own picture, is in the turned, mirrored and cropped one (outside 0..1 when the crop cut it away). */
+fun ClipGeometry.toShownPoint(source: PicturePoint): PicturePoint {
+    var u = source.u
+    var v = source.v
+    repeat(quarterTurns.mod(QUARTER_TURNS)) {
+        val turned = 1f - v to u
+        u = turned.first
+        v = turned.second
+    }
+    if (flipH) u = 1f - u
+    if (flipV) v = 1f - v
+    return PicturePoint((u - crop.left) / crop.width, (v - crop.top) / crop.height)
+}
+
 /** The time in [clip]'s source file of the frame shown at project time [atUs] (at the clip's speed and direction, P4-09, P4-10); 0 for a photo. */
 fun sourceTimeOf(clip: MediaClip, atUs: Long): Long =
     if (clip.source.kind == MediaKind.IMAGE) 0L
