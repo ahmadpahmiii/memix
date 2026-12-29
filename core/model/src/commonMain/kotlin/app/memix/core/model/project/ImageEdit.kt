@@ -33,6 +33,8 @@ data class ImageEdit(
     val effect: ImageEffect? = null,
     /** The changed faces (L-17, L-60), each with at least one amount that isn't 0; they are drawn first, before every color tool. */
     val faces: List<FaceEdit> = emptyList(),
+    /** New light on the photo (L-66); it falls on the faces before they are pulled into another shape, and before every color tool. */
+    val light: PhotoLight? = null,
 ) {
     /** True when this edit changes nothing, so the layer can drop it (and not show "Edited"). */
     val isNeutral: Boolean get() = this == NONE
@@ -41,13 +43,13 @@ data class ImageEdit(
     val changesGeometry: Boolean
         get() = quarterTurns != 0 || flipH || flipV || straighten != 0f || crop != CropRect.Full
 
-    /** True when the picture's pixels change (adjustments, filter, deep-fry, effect, faces), not only its geometry. */
+    /** True when the picture's pixels change (adjustments, filter, deep-fry, effect, faces, light), not only its geometry. */
     val hasPixelEdits: Boolean get() = this != geometryOnly
 
     /** The turn, mirrors, straighten and crop alone. */
-    val geometryOnly: ImageEdit get() = copy(adjust = ImageAdjust(), filter = null, deepFry = 0f, effect = null, faces = emptyList())
+    val geometryOnly: ImageEdit get() = copy(adjust = ImageAdjust(), filter = null, deepFry = 0f, effect = null, faces = emptyList(), light = null)
 
-    /** The look alone, for another picture: no turn, mirrors, straighten and crop, and no faces, which are this picture's own. */
+    /** The look alone, for another picture: no turn, mirrors, straighten and crop, and no faces and light, which are this picture's own. */
     val pixelsOnly: ImageEdit get() = ImageEdit(adjust = adjust, filter = filter, deepFry = deepFry, effect = effect)
 
     companion object {

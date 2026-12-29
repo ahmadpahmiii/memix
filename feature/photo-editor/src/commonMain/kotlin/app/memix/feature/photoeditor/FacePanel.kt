@@ -160,12 +160,7 @@ internal fun FacePanel(state: PhotoEditorUiState, live: PhotoLive, thumbnails: F
     ) {
         if (layer == null) return@ToolPanel
         if (layer.hidden) Text(stringResource(Res.string.edit_photo_hidden), MemixTheme.type.label, color = MemixColors.textSecondary)
-        LaunchedEffect(layer.path, edit.quarterTurns) {
-            val path = layer.path
-            val size = layer.pictureSize
-            val isKnown = state.foundFaces.let { it?.path == path && it?.quarterTurns == edit.quarterTurns }
-            if (path != null && size != null && !isKnown) onIntent(PhotoEditorIntent.LookForFaces(path, edit.quarterTurns, thumbnails.wholePicture(path, size, edit.quarterTurns)))
-        }
+        LookForFaces(state, layer, edit, thumbnails, onIntent)
         if (faces.isNullOrEmpty()) {
             Text(stringResource(if (faces == null) Res.string.face_looking else Res.string.face_none), MemixTheme.type.body, color = MemixColors.textSecondary)
             return@ToolPanel
@@ -200,6 +195,15 @@ internal fun FacePanel(state: PhotoEditorUiState, live: PhotoLive, thumbnails: F
         // Last, so the sliders stay in view: the lines on the photo are the first way to pick a face.
         if (faces.size > 1) FaceChips(faces.size, chosen, onIntent)
     }
+}
+
+/** Has the phone look for the faces in [layer]'s photo, once for a photo and turn: the Face and the Light panel. */
+@Composable
+internal fun LookForFaces(state: PhotoEditorUiState, layer: SceneLayerUi, edit: ImageEdit, thumbnails: FilterThumbnails, onIntent: (PhotoEditorIntent) -> Unit) = LaunchedEffect(layer.path, edit.quarterTurns) {
+    val path = layer.path
+    val size = layer.pictureSize
+    val isKnown = state.foundFaces.let { it?.path == path && it?.quarterTurns == edit.quarterTurns }
+    if (path != null && size != null && !isKnown) onIntent(PhotoEditorIntent.LookForFaces(path, edit.quarterTurns, thumbnails.wholePicture(path, size, edit.quarterTurns)))
 }
 
 internal enum class FaceTab(val label: StringResource) {

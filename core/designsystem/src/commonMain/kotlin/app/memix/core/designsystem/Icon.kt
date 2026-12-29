@@ -63,6 +63,7 @@ import memix.core.designsystem.generated.resources.ic_panels
 import memix.core.designsystem.generated.resources.ic_globe
 import memix.core.designsystem.generated.resources.ic_eye
 import memix.core.designsystem.generated.resources.ic_eye_off
+import memix.core.designsystem.generated.resources.ic_lamp
 import memix.core.designsystem.generated.resources.ic_layers
 import memix.core.designsystem.generated.resources.ic_lock
 import memix.core.designsystem.generated.resources.ic_opacity
@@ -135,6 +136,7 @@ object MemixIcons {
     val Reframe = Res.drawable.ic_reframe
     val Steady = Res.drawable.ic_steady
     val Face = Res.drawable.ic_face
+    val Lamp = Res.drawable.ic_lamp
     val AutoCaptions = Res.drawable.ic_auto_captions
     val Translate = Res.drawable.ic_translate
     val Camera = Res.drawable.ic_camera

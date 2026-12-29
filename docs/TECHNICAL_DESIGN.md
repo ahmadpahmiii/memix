@@ -1242,6 +1242,17 @@ Spec: `docs/ux/specs/L-61-only-the-voice.md`. Schema 41 (identity migration): `k
 - A clip with Steady (L-58) keeps its shake in the file's own time, so its file is never cut.
 - Editor: `ShortClipsControl`, `shortclips/ShortClipsPanel.kt`. No undo step, no schema change. **Not checked:** a phone.
 
+## Light on photos (L-66)
+
+Spec: `docs/ux/specs/L-66-light.md`. Schema 42 (identity migration): `ImageEdit.light: PhotoLight?` = one or two `Lamp`s (place in shares of the photo's file, color), `strength`, `reach`, `dark`, and the `FaceShape`s it falls on. Plain Kotlin, no model.
+
+1. **The shape** (`LightMath`, `:core:domain` `image/`). For every place of the picture: which way does it face? A head is an egg inside the face's outline (30% more above for the hair, 15% at the sides), with small hills for the nose, cheeks, lips and chin and hollows for the eyes; its middle moves with the nose when the head looks to the side. Under the chin a round pillar that fades out to the sides. Everything else faces the camera.
+2. **The lamp** stands 0.6 of a face's height in front of the photo (without a face 0.3 of the short side). Light = how much a place faces it, wrapped round a little so no edge is hard, times a soft round falloff (`reach`).
+3. **Onto the photo.** Light is a share for red, green and blue: `(1 - dark)` plus the lamps. It is worked out on a grid of 384 cells along the long side, the same at every size of the picture, and read between the cells, so screen and file match (at most 3 of 255 apart). It multiplies the photo in linear light; more than 1 rises softly to white and never clips. Strength 0 and dark 0 change no pixel.
+4. **No ring.** Beside a head the wall is lit like the rest of the wall: where the head ends is only a guess, and a bright or dark edge there would show it.
+5. **Order.** `FaceMath.retouch`, light, `FaceMath.reshape`, then the colors. Retouch looks at colors, so it needs the photo's own; a funny face bends the light with it.
+6. **Editor.** `LightPanel.kt` with `LampsStage`; `LightEdits.kt` has `lightOf(look, faces, picture)` (`LightLook`, the lamps around the biggest face), `shownPlaceOf`, `withLampAt`. `ImageEdit.toFile` is the way back from `toShown`. The tiles are `FilterThumbnails.showLights`.
+
 ## Blend (P4-03a)
 - **Spec.** `ClipBlend` (`:core:model`, schema 36, `MediaClip.blend`, overlays only): per blend a `rest` (the value that changes nothing) and four factors of `beneath·u + above·v + product·u·v + apart·|u − v|`, held to 0..1, with v the overlay faded towards `rest` by its own alpha times its opacity. sRGB values as they are, no linear light.
 - **Android.** Media3 1.11.1's compositor (`DefaultCompositorGlProgram`, shared by `CompositionPlayer` and `Transformer`) sets one blend per frame, then for every layer, last input first: matrix, `OverlaySettings.getAlphaScale()`, `glDrawArrays`. `LayerBlend` wraps a layer's settings and sets the GL blend in `getAlphaScale()`; with any mixed overlay every layer is wrapped, so each sets its own and the hidden stage, drawn last, puts the usual one back. A project without one is untouched. The compositor's shader scales only alpha by the opacity, so the fade is a pass of its own at the end of the overlay's chain (`BlendEffect`), which reads the opacity at the frame's time (keyframes, animations, the live slider). Lighten and Darken use `GL_MAX` and `GL_MIN`, which need OpenGL ES 3; a driver that refuses them gets Screen and Multiply instead, and the error is taken before Media3 sees it.

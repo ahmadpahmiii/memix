@@ -344,7 +344,9 @@ internal fun PhotoStage(
     val placed = state.selectedLayer?.takeIf { state.panel == PhotoPanel.EFFECTS && !it.locked && !it.hidden && it.edit?.effect?.spot != null }
     // With several faces the Face panel shows a line around each, and a tap picks one (L-60).
     val facesOn = state.selectedLayer?.takeIf { state.panel == PhotoPanel.FACE && !it.locked && !it.hidden }?.let { layer -> state.facesOf(layer, layer.edit ?: ImageEdit.NONE)?.takeIf { it.size > 1 }?.let { layer to it } }
-    val isPlacing = placed != null || facesOn != null
+    // The lamps are dragged on the photo while the Light panel is open (L-66).
+    val litOn = state.selectedLayer?.takeIf { state.panel == PhotoPanel.LIGHT && !it.locked && !it.hidden && it.edit?.light != null }
+    val isPlacing = placed != null || facesOn != null || litOn != null
     BoxWithConstraints(modifier.clipToBounds().background(MemixColors.stage).semantics { isTraversalGroup = true }) {
         val density = LocalDensity.current
         val geometry = scene?.let { StageGeometry(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), it.aspectRatio, with(density) { MemixSpacing.space4.toPx() }) }
@@ -390,6 +392,7 @@ internal fun PhotoStage(
                 CellNodes(state, scene, stage, onIntent)
                 if (placed != null) EffectSpotStage(placed, scene.canvas.widthPx, stage, live, onIntent)
                 if (facesOn != null) FacesStage(facesOn.first, facesOn.second, state.chosenFace, scene.canvas.widthPx, stage, onIntent)
+                if (litOn != null) LampsStage(litOn, state.chosenLamp, scene.canvas.widthPx, stage, live, onIntent)
             }
             if (state.showsEmptyCard && !canvasPanelOpen && entry == null) EmptyCanvasCard(hasHistory = state.emptiedByUser, Modifier.align(Alignment.Center))
             // Over the canvas but above a panel that covers the bottom of the stage.

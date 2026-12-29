@@ -310,6 +310,6 @@ Start the Apple Developer enrollment during phase 5 so it's ready when this phas
 | L-63 | **Built 29 Dec 2026** (owner, CapCut step 3; spec `docs/ux/specs/L-63-second-language.md`): captions in a second language, under the first or instead of it, translated on the phone | Every caption has its translation under it, offline | M | L-56 |
 | L-64 | **Built 29 Dec 2026** (owner, CapCut step 4; spec `docs/ux/specs/L-64-camera.md`): camera inside Memix, with a teleprompter | A clip recorded while reading lands on the timeline | L | none |
 | L-65 | **Built 29 Dec 2026** (owner, CapCut step 4; spec `docs/ux/specs/L-65-short-clips.md`): long video to short clips | A ten-minute video gives a few clips worth keeping | L | L-45, L-56 |
-| L-66 | **Before launch (owner, 29 Dec 2026; CapCut step 4):** relight a photo of a person | A soft light is moved around a face | L | P2-06 |
+| L-66 | **Built 29 Dec 2026** (owner, CapCut step 4; spec `docs/ux/specs/L-66-light.md`): relight a photo of a person | A soft light is moved around a face | L | P2-06 |
 | L-67 | **Before launch (owner, 29 Dec 2026; CapCut step 4):** words of a song as captions (only for a song the user has the words of) | Pasted words land on the voice | L | L-56 |
 | L-68 | **Before launch (owner, 29 Dec 2026; CapCut step 4):** eye contact | Checked first: nothing good and free was found on 29 Dec | L | none |

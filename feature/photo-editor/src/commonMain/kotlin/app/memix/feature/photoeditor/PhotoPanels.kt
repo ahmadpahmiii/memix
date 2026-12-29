@@ -112,6 +112,7 @@ internal fun PhotoPanels(state: PhotoEditorUiState, live: PhotoLive, thumbnails:
     EditPhotoPanel(state, live, filterThumbnails, maxHeight, onAddLook, onIntent, modifier, editPhotoTab)
     EffectsPanel(state, live, filterThumbnails, maxHeight, onIntent, modifier)
     FacePanel(state, live, filterThumbnails, maxHeight, onIntent, modifier)
+    LightPanel(state, live, filterThumbnails, maxHeight, onIntent, modifier)
     CensorPanel(state, live, maxHeight, onIntent, modifier)
     FormatsPanel(state, maxHeight, onIntent, modifier)
     LayoutPanel(state, maxHeight, onIntent, modifier)

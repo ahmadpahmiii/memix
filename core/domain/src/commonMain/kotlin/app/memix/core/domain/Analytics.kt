@@ -540,6 +540,9 @@ enum class EditorTool(val eventValue: String?) {
     /** The Face panel (L-17, L-60): the value is a ready-made face, `none`, the slider, or `reset`. */
     FACE("face"),
 
+    /** The Light panel (L-66): the value is a ready-made light, `none`, the slider (`strength`, `dark`), `color`, `move` or `reach`. */
+    LIGHT("light"),
+
     /** Smooth slow motion in the Speed panel (L-59). */
     SMOOTH_SLOW("smooth_slow"),
     SPEED_RESET("speed_reset"),

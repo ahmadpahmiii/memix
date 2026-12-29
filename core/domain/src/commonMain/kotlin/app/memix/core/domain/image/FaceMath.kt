@@ -18,15 +18,19 @@ import kotlin.math.min
  * pulls can fold the picture over itself.
  */
 internal object FaceMath {
-    /** Draws [faces] on [pixels] ([width] x [height] ARGB, not premultiplied), the picture [edit] shows after its crop and turns, in place. */
-    suspend fun apply(faces: List<FaceEdit>, edit: ImageEdit, pixels: IntArray, width: Int, height: Int, checkCancelled: () -> Unit = {}) {
+    /** The colors of [edit]'s faces on [pixels] ([width] x [height] ARGB, not premultiplied), the picture it shows after its crop and turns, in place. */
+    suspend fun retouch(edit: ImageEdit, pixels: IntArray, width: Int, height: Int, checkCancelled: () -> Unit = {}) =
+        edit.forFaces(width, height, checkCancelled) { face, lines -> FaceRetouch.apply(face, lines, pixels, width, height) }
+
+    /** Their shapes, after [retouch] and the light ([LightMath]): the light bends with the face it falls on. */
+    suspend fun reshape(edit: ImageEdit, pixels: IntArray, width: Int, height: Int, checkCancelled: () -> Unit = {}) =
+        edit.forFaces(width, height, checkCancelled) { face, lines -> pull(pullsOf(face, lines), pixels, width, height) }
+
+    private inline fun ImageEdit.forFaces(width: Int, height: Int, checkCancelled: () -> Unit, draw: (FaceEdit, FaceLines) -> Unit) {
         for (face in faces) {
             checkCancelled()
-            val lines = FaceLines(face.shape, edit, width, height)
-            if (!lines.isUsable) continue
-            FaceRetouch.apply(face, lines, pixels, width, height)
-            checkCancelled()
-            pull(pullsOf(face, lines), pixels, width, height)
+            val lines = FaceLines(face.shape, this, width, height)
+            if (lines.isUsable) draw(face, lines)
         }
     }
 

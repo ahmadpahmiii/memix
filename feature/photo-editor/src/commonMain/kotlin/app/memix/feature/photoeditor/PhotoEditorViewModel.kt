@@ -392,6 +392,12 @@ class PhotoEditorViewModel(
             is PhotoEditorIntent.LookForFaces -> lookForFaces(intent)
             is PhotoEditorIntent.ChooseFace -> updateState { it.copy(chosenFace = intent.face) }
             is PhotoEditorIntent.SetFaces -> restyleImage(PhotoEdit.FACE, what = intent.what) { it.withFaces(intent.faces) }
+            is PhotoEditorIntent.OpenLight -> {
+                updateState { it.copy(chosenLamp = 0) }
+                openEditPhoto(intent.layerId, PhotoPanel.LIGHT)
+            }
+            is PhotoEditorIntent.ChooseLamp -> updateState { it.copy(chosenLamp = intent.lamp) }
+            is PhotoEditorIntent.SetLight -> restyleImage(PhotoEdit.LIGHT, what = intent.what) { it.copy(light = intent.light) }
             PhotoEditorIntent.CropClosed -> updateState { it.copy(cropLayerId = null) }
             is PhotoEditorIntent.OpenCutOut -> openCutOut(intent.layerId)
             PhotoEditorIntent.CutOutRetry -> state.value.cutOut?.let { startSegmenting(it.layerId) }
@@ -1848,7 +1854,7 @@ class PhotoEditorViewModel(
         CanvasLimit.MAX -> PhotoExplanation.CANVAS_MAX
     }
 
-    private val PhotoPanel.needsSelection: Boolean get() = this == PhotoPanel.OPACITY || this == PhotoPanel.POSITION || this == PhotoPanel.STYLE || this == PhotoPanel.EDIT_PHOTO || this == PhotoPanel.EFFECTS || this == PhotoPanel.FACE
+    private val PhotoPanel.needsSelection: Boolean get() = this == PhotoPanel.OPACITY || this == PhotoPanel.POSITION || this == PhotoPanel.STYLE || this == PhotoPanel.EDIT_PHOTO || this == PhotoPanel.EFFECTS || this == PhotoPanel.FACE || this == PhotoPanel.LIGHT
 
     private val PhotoPanel.isPanelsPanel: Boolean get() = this == PhotoPanel.DIVIDER || this == PhotoPanel.CELL_POSITION
 

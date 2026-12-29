@@ -9,6 +9,8 @@ import app.memix.core.model.project.FunnyFace
 import app.memix.core.model.project.ImageEdit
 import app.memix.core.model.project.ImageEffect
 import app.memix.core.model.project.ImportedLook
+import app.memix.core.model.project.LightLook
+import app.memix.core.model.project.PhotoLight
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.pictureZoom
 import app.memix.core.ui.scene.ImageToolRenderer
@@ -33,6 +35,7 @@ class FilterThumbnails(private val source: SceneImageSource?, private val tools:
     private var job: Job? = null
     private var shownFor: Pair<Any, ImageEdit>? = null
     private var ids: List<String?> = emptyList()
+    private var lights = emptyList<PhotoLight>()
 
     /** The tile of filter [id], or of None for null. */
     fun tileOf(id: String?): ImageBitmap? = made[id ?: NONE_KEY]
@@ -42,6 +45,9 @@ class FilterThumbnails(private val source: SceneImageSource?, private val tools:
 
     /** The tile of the ready-made [face] (L-17), or of the face as it is for null. */
     fun faceTileOf(face: FunnyFace?): ImageBitmap? = tileOf(face?.let { FACE_PREFIX + it.id })
+
+    /** The tile of the ready-made light [look] (L-66), or of the photo without one for null. */
+    fun lightTileOf(look: LightLook?): ImageBitmap? = tileOf(look?.let { LIGHT_PREFIX + it.id })
 
     /** The whole picture [path] of [sourceSize] turned by [quarterTurns], encoded, for the finder of a face's lines (L-60); null when it can't be read. */
     suspend fun wholePicture(path: String, sourceSize: PixelSize, quarterTurns: Int): ByteArray? {
@@ -68,9 +74,17 @@ class FilterThumbnails(private val source: SceneImageSource?, private val tools:
     }
 
     /** As [show], with the ready-made funny faces (L-17) on the one face [around] has, cropped to it. */
-    fun showFaces(path: String, sourceSize: PixelSize, around: ImageEdit) {
+    fun showFaces(path: String, sourceSize: PixelSize, around: ImageEdit) = showAround(path, sourceSize, around, FunnyFace.entries.map { FACE_PREFIX + it.id })
+
+    /** As [showFaces], with the ready-made [lights] (L-66). */
+    fun showLights(path: String, sourceSize: PixelSize, around: ImageEdit, lights: List<PhotoLight>) {
+        this.lights = lights
+        showAround(path, sourceSize, around, lights.map { LIGHT_PREFIX + it.id })
+    }
+
+    private fun showAround(path: String, sourceSize: PixelSize, around: ImageEdit, wanted: List<String>) {
         val longSide = (TILE_LONG_SIDE_PX * around.pictureZoom(sourceSize)).roundToInt().coerceIn(RAW_LONG_SIDE_PX, MOST_RAW_LONG_SIDE_PX)
-        start(path to around, listOf<String?>(null) + FunnyFace.entries.map { FACE_PREFIX + it.id }) { source?.decode(path, longSide, SceneImageUse.OFFSCREEN)?.copy(sourceSize) to around }
+        start(path to around, listOf<String?>(null) + wanted) { source?.decode(path, longSide, SceneImageUse.OFFSCREEN)?.copy(sourceSize) to around }
     }
 
     /**
@@ -112,6 +126,7 @@ class FilterThumbnails(private val source: SceneImageSource?, private val tools:
         id == null -> this
         id.startsWith(EFFECT_PREFIX) -> id.removePrefix(EFFECT_PREFIX).let { copy(effect = ImageEffect(it, EffectCatalog.of(it)?.defaultIntensity ?: 1f)) }
         id.startsWith(FACE_PREFIX) -> FunnyFace.entries.first { FACE_PREFIX + it.id == id }.let { funny -> copy(faces = faces.map { it.copy(amounts = funny.amounts) }) }
+        id.startsWith(LIGHT_PREFIX) -> copy(light = lights.first { LIGHT_PREFIX + it.id == id })
         else -> copy(filter = FilterRef(id))
     }
 
@@ -121,6 +136,7 @@ class FilterThumbnails(private val source: SceneImageSource?, private val tools:
         const val NONE_KEY = "none"
         const val EFFECT_PREFIX = "effect:"
         const val FACE_PREFIX = "face:"
+        const val LIGHT_PREFIX = "light:"
         const val RAW_LONG_SIDE_PX = 512
 
         /** A face far away in a big photo. */

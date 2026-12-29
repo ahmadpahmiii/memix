@@ -66,6 +66,7 @@ import app.memix.core.model.project.StickerLayer
 import app.memix.core.model.project.TextLayer
 import app.memix.core.model.project.Transform
 import app.memix.core.model.project.fittedImageSize
+import app.memix.core.model.project.PhotoLight
 import app.memix.core.model.project.PixelSize
 import app.memix.core.ui.editor.SaveProblem
 import app.memix.feature.mediaimport.ImportIntent
@@ -104,6 +105,8 @@ data class PhotoEditorUiState(
     val foundFaces: FoundFaces? = null,
     /** Which of the photo's faces the Face panel changes, or null for all of them. */
     val chosenFace: Int? = null,
+    /** Which of the photo's lamps the Light panel changes (L-66). */
+    val chosenLamp: Int = 0,
     /** The looks the user brought in (L-21), first on the Filters strip. */
     val importedLooks: ImmutableList<ImportedLook> = persistentListOf(),
     /** How many WhatsApp packs exist, or null where packs can't be made (the sheet's packs row is not shown) or until it is read (P2-09). */
@@ -380,7 +383,7 @@ internal fun Layer.toUi(canvasSize: PixelSize, measure: (text: String, style: Ca
 }
 
 /** The tool panels over the tool bar. They never stack: opening one closes another. */
-enum class PhotoPanel { LAYERS, OPACITY, POSITION, CANVAS, STYLE, FORMATS, LAYOUT, DIVIDER, CELL_POSITION, EDIT_PHOTO, EFFECTS, FACE, CENSOR }
+enum class PhotoPanel { LAYERS, OPACITY, POSITION, CANVAS, STYLE, FORMATS, LAYOUT, DIVIDER, CELL_POSITION, EDIT_PHOTO, EFFECTS, FACE, LIGHT, CENSOR }
 
 /** The [shapes] of the faces in the photo [path] turned by [quarterTurns]; none when there are none. */
 data class FoundFaces(val path: String, val quarterTurns: Int, val shapes: List<FaceShape>)
@@ -474,6 +477,8 @@ enum class PhotoEdit(val tool: EditorTool) {
     EFFECT(EditorTool.EFFECT_ADD),
     // The Face panel (L-17, L-60): one undo name for all of it.
     FACE(EditorTool.FACE),
+    // The Light panel (L-66): one undo name for all of it.
+    LIGHT(EditorTool.LIGHT),
     TRANSFORM_TEXT(EditorTool.TRANSFORM_TEXT),
     POSITION_TEXT(EditorTool.POSITION_TEXT),
 
@@ -807,6 +812,15 @@ sealed interface PhotoEditorIntent {
 
     /** A ready-made face, a slider's release or Reset: the photo's [faces] as they are now; [what] is logged. */
     data class SetFaces(val faces: List<FaceEdit>, val what: String) : PhotoEditorIntent
+
+    /** The Light tool (L-66): on [layerId], or with null (the main bar) on the main photo, which it selects. */
+    data class OpenLight(val layerId: String?) : PhotoEditorIntent
+
+    /** The Light panel changes lamp number [lamp] now. */
+    data class ChooseLamp(val lamp: Int) : PhotoEditorIntent
+
+    /** A ready-made light, None (null), a color, or the release of a slider or a lamp: the photo's [light] as it is now; [what] is logged. */
+    data class SetLight(val light: PhotoLight?, val what: String) : PhotoEditorIntent
 
     /** The header's Reset on [tab]. */
     data class ResetEditTab(val tab: EditPhotoTab) : PhotoEditorIntent

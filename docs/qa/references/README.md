@@ -83,3 +83,7 @@ Erase object on a drawn picture of our own (sky, sea, sand, a lamp post, a ball,
 ## L-60-faces
 
 `funny.png`: a face we drew, then the 14 ready-made faces at full strength. `retouch.png`: the same face before and after Smooth skin 60, Bright eyes 60 and White teeth 100. Drawn on a desktop by `ImagePipeline`, the code both phones run, with the points we drew the face from. No real person's face is used for these pictures, and none should be.
+
+## L-66-light
+
+`lights.jpg`: a face we drew, then Soft, Window, Sunset, Scary, Stage, Neon and Police. Drawn on a desktop by `ImagePipeline`, the code both phones run. No real person's face is used for these pictures, and none should be.

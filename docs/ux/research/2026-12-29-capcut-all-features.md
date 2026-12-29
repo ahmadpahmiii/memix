@@ -66,7 +66,7 @@ So three of CapCut's eight most used tools are missing, and two are thin.
 | Things that follow an object | Have, free (Pick a spot) | | | |
 | Blur a face or plate that moves. **Paid**, reviews say | **Missing** in video; photos have Censor | Yes: Censor plus our follow tool | M | 1 |
 | Retouch: smooth skin, reshape, makeup ([guide](https://photography.tutsplus.com/tutorials/how-to-retouch-faces-in-capcut-the-complete-guide--cms-108852)) | **Built 29 Dec** for photos, with funny faces (L-60, L-17); no makeup | Yes; videos are L-32 | L | 3 |
-| Relight. **Paid**, reviews say | **Missing** | Poor on normal phones (Assumption) | L | Leave out |
+| Relight. **Paid**, reviews say | **Built 29 Dec** for photos (L-66) | Yes, on a built-in head shape; what the photo's own light did stays | L | Built 29 Dec |
 | Eye contact ([review](https://filmora.wondershare.com/video-editor-review/capcut-eye-contact-review.html)) | **Missing** | No good free model found | L | Leave out |
 
 ### Words

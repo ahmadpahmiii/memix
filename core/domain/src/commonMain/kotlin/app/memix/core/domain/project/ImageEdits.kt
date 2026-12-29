@@ -137,13 +137,14 @@ fun ImageEdit.resetTab(tab: EditPhotoTab): ImageEdit = when (tab) {
 /** The tabs with something set on them, by index: they carry a dot, so a change on a tab nobody looks at isn't forgotten. */
 fun ImageEdit.changedTabs(): Set<Int> = EditPhotoTab.entries.filter { resetTab(it) != this }.map { it.ordinal }.toSet()
 
-/** The events a tab's Reset logs: one for each part it changed (`filter` with the filter `none`, the `adjust_*` ids, `deep_fry`), and the ones of an effect and of the faces. */
+/** The events a tab's Reset logs: one for each part it changed (`filter` with the filter `none`, the `adjust_*` ids, `deep_fry`), and the ones of an effect, of the faces and of the light. */
 fun changedColorTools(before: ImageEdit, after: ImageEdit): List<EditorTool> = buildList {
     if (before.filter != after.filter) add(EditorTool.FILTER)
     addAll(changedAdjustTools(before.adjust, after.adjust))
     if (before.deepFry != after.deepFry) add(EditorTool.DEEP_FRY)
     changedEffectTool(before.effect, after.effect)?.let { add(it) }
     if (before.faces != after.faces) add(EditorTool.FACE)
+    if (before.light != after.light) add(EditorTool.LIGHT)
 }
 
 private fun changedEffectTool(before: ImageEffect?, after: ImageEffect?): EditorTool? = when {

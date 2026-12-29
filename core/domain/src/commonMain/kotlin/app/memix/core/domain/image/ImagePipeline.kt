@@ -13,19 +13,21 @@ import kotlin.math.sqrt
 /**
  * The image tools' color pipeline (spec docs/ux/specs/P2-04-image-tools.md → How it draws), the one definition every output
  * shares: the editor, the render hook and the export run these same rules on the picture after its geometry. Fixed order:
- * the faces ([FaceMath]), brightness, contrast, saturation, warmth, then the color grade ([ColorGradeMath]), then the filter at its intensity, then deep-fry, then sharpen, then vignette, then the effect ([StillEffect]).
+ * the faces ([FaceMath]), the light ([LightMath]), brightness, contrast, saturation, warmth, then the color grade ([ColorGradeMath]), then the filter at its intensity, then deep-fry, then sharpen, then vignette, then the effect ([StillEffect]).
  * Colors are sRGB gamma space on 8-bit values, clamped after each step. Pure Kotlin on ARGB [IntArray]s, so it runs on any
  * platform and in the desktop harness; the constants are fixed rules saved with every draft's look ([ImagePipelineRules]).
  */
 object ImagePipeline {
     /**
-     * Applies [edit]'s color tools (adjustments, [lut] for its filter, deep-fry), its faces and its effect to [pixels], [width] x [height] ARGB, in place.
+     * Applies [edit]'s color tools (adjustments, [lut] for its filter, deep-fry), its faces, its light and its effect to [pixels], [width] x [height] ARGB, in place.
      * [lut] is the table of [ImageEdit.filter] (null leaves a filter out). [checkCancelled] runs once per row. Alpha is kept, but for an
      * effect that moves the picture.
      */
     suspend fun process(pixels: IntArray, width: Int, height: Int, edit: ImageEdit, lut: Lut?, checkCancelled: () -> Unit = {}) {
         if (!edit.hasPixelEdits || width <= 0 || height <= 0) return
-        if (edit.faces.isNotEmpty()) FaceMath.apply(edit.faces, edit, pixels, width, height, checkCancelled)
+        FaceMath.retouch(edit, pixels, width, height, checkCancelled)
+        edit.light?.let { LightMath.apply(it, edit, pixels, width, height, checkCancelled) }
+        FaceMath.reshape(edit, pixels, width, height, checkCancelled)
         val filter = edit.filter?.takeIf { lut != null && it.intensity > 0f }
         val shortSide = min(width, height).toFloat()
         val fry = edit.deepFry

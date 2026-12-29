@@ -183,6 +183,7 @@ import memix.feature.photo_editor.generated.resources.explain_censor_min
 import memix.core.ui.generated.resources.tool_censor
 import memix.feature.photo_editor.generated.resources.tool_draw
 import memix.feature.photo_editor.generated.resources.tool_face
+import memix.feature.photo_editor.generated.resources.tool_light
 import memix.feature.photo_editor.generated.resources.edit_layer_hide
 import memix.core.ui.generated.resources.edit_layer_opacity
 import memix.feature.photo_editor.generated.resources.edit_layer_show
@@ -460,7 +461,7 @@ private fun ToolBarRegion(state: PhotoEditorUiState, entryField: TextFieldState,
             } else if (layer == null) {
                 // The format's own tool sits right after Formats (spec P2-02 → Main bar).
                 val formatTool = formatSpecificTool(state.format, onIntent)
-                ToolBar(persistentListOf(*listOfNotNull(formatsTool(onIntent), formatTool, textTool(onIntent), stickersTool(onIntent), addPhotoTool(onIntent), drawTool(onIntent), editPhotoTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), effectsTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), faceTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), cropTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), removeBgTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), eraseObjectTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), censorTool(onIntent), layersTool(onIntent)).toTypedArray()))
+                ToolBar(persistentListOf(*listOfNotNull(formatsTool(onIntent), formatTool, textTool(onIntent), stickersTool(onIntent), addPhotoTool(onIntent), drawTool(onIntent), editPhotoTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), effectsTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), faceTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), lightTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), cropTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), removeBgTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), eraseObjectTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), censorTool(onIntent), layersTool(onIntent)).toTypedArray()))
             } else {
                 val closeLabel = stringResource(Res.string.layer_tools_close)
                 ToolBar(
@@ -518,6 +519,11 @@ private fun effectsTool(onIntent: (PhotoEditorIntent) -> Unit, hasImage: Boolean
 @Composable
 private fun faceTool(onIntent: (PhotoEditorIntent) -> Unit, hasImage: Boolean): ToolBarItem? =
     if (hasImage) ToolBarItem(stringResource(Res.string.tool_face), MemixIcons.Face, { onIntent(PhotoEditorIntent.OpenFaces(null)) }) else null
+
+// Light on the main bar, like Face (L-66).
+@Composable
+private fun lightTool(onIntent: (PhotoEditorIntent) -> Unit, hasImage: Boolean): ToolBarItem? =
+    if (hasImage) ToolBarItem(stringResource(Res.string.tool_light), MemixIcons.Lamp, { onIntent(PhotoEditorIntent.OpenLight(null)) }) else null
 
 // Crop on the main bar exists only while the canvas has an image layer; a tap selects the main photo and opens the Crop screen
 // (spec P2-04 → Entry and exit). The final order has Edit photo and Crop after Draw; both join the bar as their tickets land.
@@ -590,6 +596,9 @@ private fun selectedLayerTools(layer: SceneLayerUi, missing: Boolean, onIntent: 
     val face = ToolBarItem(stringResource(Res.string.tool_face), MemixIcons.Face, {
         if (layer.locked) onIntent(PhotoEditorIntent.LockedLayerTouched(layer.id)) else onIntent(PhotoEditorIntent.OpenFaces(layer.id))
     })
+    val light = ToolBarItem(stringResource(Res.string.tool_light), MemixIcons.Lamp, {
+        if (layer.locked) onIntent(PhotoEditorIntent.LockedLayerTouched(layer.id)) else onIntent(PhotoEditorIntent.OpenLight(layer.id))
+    })
     val crop = ToolBarItem(stringResource(UiRes.string.tool_crop), MemixIcons.Crop, {
         if (layer.locked) onIntent(PhotoEditorIntent.LockedLayerTouched(layer.id)) else onIntent(PhotoEditorIntent.OpenCrop(layer.id))
     })
@@ -637,6 +646,7 @@ private fun selectedLayerTools(layer: SceneLayerUi, missing: Boolean, onIntent: 
                 add(editPhoto)
                 add(effects)
                 add(face)
+                add(light)
                 add(crop)
                 add(removeBg)
                 add(eraseObject)
@@ -772,6 +782,7 @@ private fun editName(edit: PhotoEdit): String = stringResource(
         PhotoEdit.DEEP_FRY -> UiRes.string.edit_deep_fry
         PhotoEdit.EFFECT -> UiRes.string.tool_effects
         PhotoEdit.FACE -> Res.string.tool_face
+        PhotoEdit.LIGHT -> Res.string.tool_light
         PhotoEdit.EDIT_RESET -> UiRes.string.edit_photo_reset
         PhotoEdit.FORMAT_PLAIN, PhotoEdit.FORMAT_CLASSIC, PhotoEdit.FORMAT_CAPTION_BAR, PhotoEdit.FORMAT_PANELS,
         PhotoEdit.FORMAT_DEMOTIVATIONAL, PhotoEdit.FORMAT_BUBBLES,
