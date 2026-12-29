@@ -4,8 +4,9 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.graphics.ImageBitmap
 import app.memix.core.model.project.FilterRef
-import app.memix.core.model.project.ImageAdjust
+import app.memix.core.model.project.EffectCatalog
 import app.memix.core.model.project.ImageEdit
+import app.memix.core.model.project.ImageEffect
 import app.memix.core.model.project.ImportedLook
 import app.memix.core.model.project.PixelSize
 import app.memix.core.ui.scene.ImageToolRenderer
@@ -33,13 +34,25 @@ class FilterThumbnails(private val source: SceneImageSource?, private val tools:
     /** The tile of filter [id], or of None for null. */
     fun tileOf(id: String?): ImageBitmap? = made[id ?: NONE_KEY]
 
+    /** The tile of effect [id] (L-62), or of None for null. */
+    fun effectTileOf(id: String?): ImageBitmap? = tileOf(id?.let { EFFECT_PREFIX + it })
+
+    /** The None tile as an encoded picture, for the face finder; null until it is made. */
+    suspend fun encodedPicture(): ByteArray? = tileOf(null)?.let { tools.encodePng(it) }
+
     /** The picture without any filter or color edit as 0xAARRGGBB pixels, for Auto; null until its tile is made. */
     fun picturePixels(): IntArray? = tileOf(null)?.let { tile -> IntArray(tile.width * tile.height).also { tile.readPixels(it) } }
 
     /** Starts making the tiles for [path] of [sourceSize] shaped by [geometry]; a call for the same picture and shape changes nothing. */
     fun show(path: String, sourceSize: PixelSize, geometry: ImageEdit?, imported: List<ImportedLook>) {
-        val shape = (geometry ?: ImageEdit.NONE).copy(adjust = ImageAdjust(), filter = null, deepFry = 0f)
+        val shape = (geometry ?: ImageEdit.NONE).geometryOnly
         start(path to shape, stripIds(imported)) { source?.decode(path, RAW_LONG_SIDE_PX, SceneImageUse.OFFSCREEN)?.copy(sourceSize) to shape }
+    }
+
+    /** As [show], with the [effects] (their ids, L-62) in place of the filters; tiles already made for the same picture and shape are kept. */
+    fun showEffects(path: String, sourceSize: PixelSize, geometry: ImageEdit?, effects: List<String>) {
+        val shape = (geometry ?: ImageEdit.NONE).geometryOnly
+        start(path to shape, listOf<String?>(null) + effects.map { EFFECT_PREFIX + it }) { source?.decode(path, RAW_LONG_SIDE_PX, SceneImageUse.OFFSCREEN)?.copy(sourceSize) to shape }
     }
 
     /**
@@ -47,7 +60,7 @@ class FilterThumbnails(private val source: SceneImageSource?, private val tools:
      * changes nothing, so the tiles stay while the panel is open and are not made again as the playhead moves (spec P4-07 → The panel).
      */
     fun showPicture(key: Any, picture: SceneBitmap, geometry: ImageEdit?, imported: List<ImportedLook>) {
-        val shape = (geometry ?: ImageEdit.NONE).copy(adjust = ImageAdjust(), filter = null, deepFry = 0f)
+        val shape = (geometry ?: ImageEdit.NONE).geometryOnly
         start(key to shape, stripIds(imported)) { picture to shape }
     }
 
@@ -63,7 +76,7 @@ class FilterThumbnails(private val source: SceneImageSource?, private val tools:
             if (picture == null) return@launch
             for (id in wanted) {
                 if ((id ?: NONE_KEY) in made) continue
-                val tile = renderEditedPicture(picture, shape.copy(filter = id?.let { FilterRef(it) }), TILE_LONG_SIDE_PX, tools) ?: continue
+                val tile = renderEditedPicture(picture, shape.withLook(id), TILE_LONG_SIDE_PX, tools) ?: continue
                 made[id ?: NONE_KEY] = tile
             }
         }
@@ -77,10 +90,17 @@ class FilterThumbnails(private val source: SceneImageSource?, private val tools:
         made.clear()
     }
 
+    private fun ImageEdit.withLook(id: String?): ImageEdit = when {
+        id == null -> this
+        id.startsWith(EFFECT_PREFIX) -> id.removePrefix(EFFECT_PREFIX).let { copy(effect = ImageEffect(it, EffectCatalog.of(it)?.defaultIntensity ?: 1f)) }
+        else -> copy(filter = FilterRef(id))
+    }
+
     private fun SceneBitmap.copy(size: PixelSize) = SceneBitmap(image, size)
 
     private companion object {
         const val NONE_KEY = "none"
+        const val EFFECT_PREFIX = "effect:"
         const val RAW_LONG_SIDE_PX = 512
         const val TILE_LONG_SIDE_PX = 320
     }

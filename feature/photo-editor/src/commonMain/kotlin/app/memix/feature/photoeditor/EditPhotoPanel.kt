@@ -82,7 +82,7 @@ internal fun EditPhotoPanel(state: PhotoEditorUiState, live: PhotoLive, thumbnai
             CompareButton(comparing) { before ->
                 comparing = before
                 val saved = layer?.edit
-                if (before && saved != null) live.setEdit(layer.id, saved.copy(adjust = ImageAdjust(), filter = null, deepFry = 0f)) else live.clearEdit()
+                if (before && saved != null) live.setEdit(layer.id, saved.geometryOnly) else live.clearEdit()
             }
             Button(stringResource(UiRes.string.edit_photo_reset), { act(PhotoEditorIntent.ResetEditTab(tab)) }, variant = ButtonVariant.Quiet)
         },
@@ -92,7 +92,7 @@ internal fun EditPhotoPanel(state: PhotoEditorUiState, live: PhotoLive, thumbnai
             if (layer.hidden) Text(stringResource(Res.string.edit_photo_hidden), MemixTheme.type.label, color = MemixColors.textSecondary)
             ColorTabs(tab.ordinal, remember(edit) { edit.changedTabs() }, { tab = EditPhotoTab.entries[it] }, extra = listOf(stringResource(Res.string.edit_photo_tab_deep_fry)))
             // The tiles are made from the picture with its geometry; a crop or turn made it different, so they start again. Auto reads the first one.
-            val geometry = edit.copy(adjust = ImageAdjust(), filter = null, deepFry = 0f)
+            val geometry = edit.geometryOnly
             LaunchedEffect(layer.path, geometry, state.importedLooks) {
                 val path = layer.path
                 val size = layer.pictureSize

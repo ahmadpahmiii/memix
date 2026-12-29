@@ -110,6 +110,7 @@ internal fun PhotoPanels(state: PhotoEditorUiState, live: PhotoLive, thumbnails:
         rowsAfter = { if (bubble != null) BubbleFillRow(bubble.fill) { onIntent(PhotoEditorIntent.SetBubbleFill(it)) } },
     )
     EditPhotoPanel(state, live, filterThumbnails, maxHeight, onAddLook, onIntent, modifier, editPhotoTab)
+    EffectsPanel(state, live, filterThumbnails, maxHeight, onIntent, modifier)
     CensorPanel(state, live, maxHeight, onIntent, modifier)
     FormatsPanel(state, maxHeight, onIntent, modifier)
     LayoutPanel(state, maxHeight, onIntent, modifier)

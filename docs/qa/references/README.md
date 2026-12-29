@@ -6,6 +6,10 @@ One image per effect, filter, transition, blend mode and mask, rendered on Andro
 
 `make-framing-check.sh` makes the 1920 x 1080 lettered grid clip. The PNGs are the nine reference scenes (identity-fit, identity-fill, crop-square-right-fit, rotate-right-fit, flip-h-fit, all-three-fill, mixed-fit-fill, framing, overlay-crop-flip) at 540 x 960, drawn on the desktop from the planner's own numbers and `FramingMatrix` (a CPU twin, not the GPU). Pinned after the first passing device build.
 
+## L-62-effects-on-photos
+
+`photo.png` and `cut-out.png`: the original and the 38 photo effects at full strength, on our own drawn scene and on our own sticker with a see-through background (over blue, to show the edges). Drawn on a desktop by `StillEffect`, the code both phones run. `night_vision`, `static`, `film_grain` and `vhs` have grain, always the same.
+
 ## P4-03a-blend
 
 `blends.png`: the eight blends over one street (180 x 320 each), with four overlays: flames on black, a drawing on white, grainy paper on gray, a soft round picture. All drawn by us on a desktop from `ClipBlend`'s numbers; the graphics chip's fixed blends give the same picture within 1 of 255 in a browser's GL, also at 50% opacity.

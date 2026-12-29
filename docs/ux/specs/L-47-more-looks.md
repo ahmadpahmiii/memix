@@ -24,7 +24,7 @@ The sheet has a seventh tab, **Warp**, between Blur and Retro: the ones that ben
 | Blur | Double vision (`double_vision`) | two pictures that sway apart | 2 s, 70% |
 | Warp | Bulge (`bulge`), Pinch (`pinch`), Swirl (`swirl`) | the big head, the tiny head, the drain | 2 s, 80%, 80%, 60% |
 | | Ripple (`ripple`) | rings of water | 2 s, 60% |
-| | Kaleidoscope (`kaleidoscope`) | six mirrored slices that turn | 3 s, 100% |
+| | Kaleido (`kaleidoscope`; called Kaleidoscope until L-62: the word was wider than its tile) | six mirrored slices that turn | 3 s, 100% |
 | | Four screens (`four_up`), Nine screens (`nine_up`) | the picture 4 or 9 times | 2 s, 100% |
 | Retro | Cinema bars (`cinema_bars`) | the black bars slide in | 3 s, 100% |
 
@@ -53,7 +53,7 @@ Nothing new flashes the whole picture. Speed lines jump 8 times a second but lig
 
 ## Not in it
 - Search or favorites in the Effects sheet: seven tabs still open to a grid without much scrolling.
-- The still effects on photos: L-62.
+- The still effects on photos: L-62 (`L-62-effects-on-photos.md`).
 - Effects that need a cut-out of the body: L-54.
 - CapCut has thousands of looks, many of them copies of each other. More can be added without an app-wide change; which ones get used (`tool_use`, `value` = id) should decide.
 

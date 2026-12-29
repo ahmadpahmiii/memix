@@ -1,6 +1,7 @@
 package app.memix.core.domain.image
 
 import app.memix.core.domain.image.EffectPixels.bilinear
+import app.memix.core.domain.image.EffectPixels.forRows
 import app.memix.core.domain.image.EffectPixels.mix
 import app.memix.core.domain.image.EffectPixels.pack
 import app.memix.core.domain.image.EffectPixels.smoothstep
@@ -130,13 +131,16 @@ object SharedEffects {
     private fun wrapped(turns: Float): Float = turns - floor(turns)
 
     /** Draws [effectId] with the numbers [n] on [pixels] ([width] x [height] ARGB), in place. */
-    internal fun apply(effectId: String, n: FloatArray, pixels: IntArray, width: Int, height: Int) {
-        val look = Look(pixels.copyOf(), width, height, n)
+    internal suspend fun apply(effectId: String, n: FloatArray, pixels: IntArray, width: Int, height: Int) {
+        val source = pixels.copyOf()
         val text = DRAWN_BY[effectId]
-        for (y in 0 until height) for (x in 0 until width) {
-            look.draw(text, x + 0.5f, y + 0.5f)
-            val i = y * width + x
-            pixels[i] = pack(pixels[i], look.r, look.g, look.b)
+        forRows(height) { rows ->
+            val look = Look(source, width, height, n)
+            for (y in rows) for (x in 0 until width) {
+                look.draw(text, x + 0.5f, y + 0.5f)
+                val i = y * width + x
+                pixels[i] = pack(source[i], look.r, look.g, look.b)
+            }
         }
     }
 

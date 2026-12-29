@@ -133,4 +133,7 @@ internal val projectMigrations: List<ProjectMigration> = listOf(
 
     // 35 → 36 (P4-03a): MediaClip gained "blend" (how an overlay mixes with what is beneath it), "normal" by default. Version-35 JSON has none and reads as it is.
     ProjectMigration(fromVersion = 35) { json -> json },
+
+    // 36 → 37 (L-62): ImageEdit gained the nullable "effect" (a video effect on a photo). Version-36 JSON has none and reads as it is.
+    ProjectMigration(fromVersion = 36) { json -> json },
 )

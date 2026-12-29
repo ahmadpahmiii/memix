@@ -297,7 +297,7 @@ object EffectMath {
      * ids this twin doesn't draw change nothing. [frameTimeUs] is the frame's presentation time, which the random effects hash (`EffectNoise`):
      * pass the frame's real time; the default, [tauUs], is what the sheet's tiles and the reference renders use (an item that starts at 0).
      */
-    fun apply(effectId: String, strength: Float, tauUs: Long, pixels: IntArray, width: Int, height: Int, frameTimeUs: Long = tauUs, spot: EffectSpot? = null) {
+    suspend fun apply(effectId: String, strength: Float, tauUs: Long, pixels: IntArray, width: Int, height: Int, frameTimeUs: Long = tauUs, spot: EffectSpot? = null) {
         if (strength <= 0f || width <= 0 || height <= 0 || !draws(effectId)) return
         val tau = tauUs / MICROS_PER_SECOND
         val pose = MotionPose()
@@ -319,7 +319,7 @@ object EffectMath {
     }
 
     // The 15 effects of P4-06b, whose numbers live in GlitchMath, BlurMath and RetroMath.
-    private fun applySecondBatch(effectId: String, strength: Float, tau: Float, pixels: IntArray, width: Int, height: Int, frameTimeUs: Long) {
+    private suspend fun applySecondBatch(effectId: String, strength: Float, tau: Float, pixels: IntArray, width: Int, height: Int, frameTimeUs: Long) {
         val frame = EffectNoise.frameIndex(frameTimeUs)
         when (effectId) {
             "glitch" -> GlitchMath.glitch(pixels, width, height, strength, frame)

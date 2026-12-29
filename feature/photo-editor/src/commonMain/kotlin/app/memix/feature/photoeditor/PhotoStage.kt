@@ -340,6 +340,8 @@ internal fun PhotoStage(
     // Canvas touches do nothing while the Canvas or Formats panel is open (spec P2-02 → Formats panel).
     val panelHoldsCanvas = canvasPanelOpen || state.panel == PhotoPanel.FORMATS
     val entry = state.textEntry
+    // An effect with a middle is placed on the photo while its panel is open (L-62): the ring has the stage's touches then.
+    val placed = state.selectedLayer?.takeIf { state.panel == PhotoPanel.EFFECTS && !it.locked && !it.hidden && it.edit?.effect?.spot != null }
     BoxWithConstraints(modifier.clipToBounds().background(MemixColors.stage).semantics { isTraversalGroup = true }) {
         val density = LocalDensity.current
         val geometry = scene?.let { StageGeometry(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), it.aspectRatio, with(density) { MemixSpacing.space4.toPx() }) }
@@ -369,7 +371,7 @@ internal fun PhotoStage(
             SceneLayer(scene, bitmaps, captions, stage, live, entry, state.bubbleEntry, state.captionMeasure, entryField)
             // The project shows a stroke that was drawn: the stage lets go of the live one (spec P2-05 → Strokes).
             LaunchedEffect(scene.layers) { live.clearStroke() }
-            GestureLayer(state, scene, bitmaps, stage, live, enabled = !panelHoldsCanvas && entry == null && !drawing, onIntent)
+            GestureLayer(state, scene, bitmaps, stage, live, enabled = !panelHoldsCanvas && placed == null && entry == null && !drawing, onIntent)
             FrameEdge({ stage.frame }, visible = canvasPanelOpen || stage.gesture != null)
             if (entry != null) {
                 TypingFrame(entry, state.bubbleEntry, entryField, state.captionMeasure, scene, stage)
@@ -378,11 +380,12 @@ internal fun PhotoStage(
                 DrawGestureLayer(state, stage, live, onIntent)
                 DrawCanvasNode()
             } else {
-                SelectionOverlay(state, scene, stage, live, panelHoldsCanvas, onIntent)
+                SelectionOverlay(state, scene, stage, live, panelHoldsCanvas || placed != null, onIntent)
                 LayerNodes(state, scene, stage, onIntent, interactive = !panelHoldsCanvas)
                 SlotHints(state, stage, onIntent)
                 PanelsOverlay(state, scene, stage, live, onIntent)
                 CellNodes(state, scene, stage, onIntent)
+                if (placed != null) EffectSpotStage(placed, scene.canvas.widthPx, stage, live, onIntent)
             }
             if (state.showsEmptyCard && !canvasPanelOpen && entry == null) EmptyCanvasCard(hasHistory = state.emptiedByUser, Modifier.align(Alignment.Center))
             // Over the canvas but above a panel that covers the bottom of the stage.

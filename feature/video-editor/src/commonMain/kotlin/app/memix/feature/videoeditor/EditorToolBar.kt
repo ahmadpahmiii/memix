@@ -119,7 +119,7 @@ import memix.feature.video_editor.generated.resources.tool_filters_click_all
 import memix.feature.video_editor.generated.resources.tool_filters_click_clip
 import memix.feature.video_editor.generated.resources.effects_change_title
 import memix.feature.video_editor.generated.resources.tool_effect_change_click
-import memix.feature.video_editor.generated.resources.tool_effects
+import memix.core.ui.generated.resources.tool_effects
 import memix.feature.video_editor.generated.resources.tool_effects_click
 import memix.feature.video_editor.generated.resources.tool_intensity
 import memix.feature.video_editor.generated.resources.tool_follow
@@ -336,7 +336,7 @@ private fun rememberMainTools(isEmpty: Boolean, hasVideoClip: Boolean, focus: Ed
     val stickersClickLabel = stringResource(Res.string.tool_stickers_click)
     val filters = stringResource(Res.string.tool_filters)
     val filtersClickLabel = stringResource(Res.string.tool_filters_click_all)
-    val effects = stringResource(Res.string.tool_effects)
+    val effects = stringResource(UiRes.string.tool_effects)
     val effectsClickLabel = stringResource(Res.string.tool_effects_click)
     val cutOut = stringResource(Res.string.tool_remove_bg)
     val cutOutClickLabel = stringResource(Res.string.tool_remove_bg_video_click)

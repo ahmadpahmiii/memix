@@ -29,6 +29,8 @@ data class ImageEdit(
     val filter: FilterRef? = null,
     /** 0 is off, 1 the full fry. */
     val deepFry: Float = 0f,
+    /** One of the video effects, still (L-62); it is drawn last, over every color tool. */
+    val effect: ImageEffect? = null,
 ) {
     /** True when this edit changes nothing, so the layer can drop it (and not show "Edited"). */
     val isNeutral: Boolean get() = this == NONE
@@ -37,8 +39,14 @@ data class ImageEdit(
     val changesGeometry: Boolean
         get() = quarterTurns != 0 || flipH || flipV || straighten != 0f || crop != CropRect.Full
 
-    /** The color tools only (adjustments, filter, deep-fry). */
-    val hasColorEdits: Boolean get() = adjust != ImageAdjust() || filter != null || deepFry != 0f
+    /** True when the picture's pixels change (adjustments, filter, deep-fry, effect), not only its geometry. */
+    val hasPixelEdits: Boolean get() = this != geometryOnly
+
+    /** The turn, mirrors, straighten and crop alone. */
+    val geometryOnly: ImageEdit get() = copy(adjust = ImageAdjust(), filter = null, deepFry = 0f, effect = null)
+
+    /** Everything but the turn, mirrors, straighten and crop. */
+    val pixelsOnly: ImageEdit get() = ImageEdit(adjust = adjust, filter = filter, deepFry = deepFry, effect = effect)
 
     companion object {
         val NONE = ImageEdit()
@@ -75,6 +83,13 @@ data class ImageAdjust(
 /** One of [ImageToolCatalog.filters] at [intensity] (0 to 1). */
 @Serializable
 data class FilterRef(val id: String, val intensity: Float = 1f)
+
+/**
+ * An effect of [EffectCatalog.forStills] at [intensity] (0 to 1), as it looks at the effect's reference time. [spot] is where one with a middle
+ * happens, in shares of the picture as it is shown (turned and cropped); null is the picture's middle.
+ */
+@Serializable
+data class ImageEffect(val id: String, val intensity: Float = 1f, val spot: EffectSpot? = null)
 
 /** [this] layer's edit, or null when none. */
 fun ImageLayer.editOrNull(): ImageEdit? = edit?.takeUnless { it.isNeutral }

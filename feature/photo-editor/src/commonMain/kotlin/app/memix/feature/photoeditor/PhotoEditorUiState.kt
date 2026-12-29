@@ -5,6 +5,7 @@ import androidx.compose.runtime.Stable
 import app.memix.core.domain.EditorTool
 import app.memix.core.domain.text.CaptionBlockSize
 import app.memix.core.domain.text.MeasureCaptionUseCase
+import app.memix.core.model.project.EffectSpot
 import app.memix.core.model.project.ImportedLook
 import app.memix.core.model.project.ImageAdjust
 import app.memix.core.model.ads.WatermarkAdState
@@ -371,7 +372,7 @@ internal fun Layer.toUi(canvasSize: PixelSize, measure: (text: String, style: Ca
 }
 
 /** The tool panels over the tool bar. They never stack: opening one closes another. */
-enum class PhotoPanel { LAYERS, OPACITY, POSITION, CANVAS, STYLE, FORMATS, LAYOUT, DIVIDER, CELL_POSITION, EDIT_PHOTO, CENSOR }
+enum class PhotoPanel { LAYERS, OPACITY, POSITION, CANVAS, STYLE, FORMATS, LAYOUT, DIVIDER, CELL_POSITION, EDIT_PHOTO, EFFECTS, CENSOR }
 
 /** The six tiles of the Formats panel, in the spec's order; [PLAIN] is no format (null in the model). */
 enum class FormatChoice(val edit: PhotoEdit) {
@@ -451,6 +452,8 @@ enum class PhotoEdit(val tool: EditorTool) {
     ADJUST(EditorTool.ADJUST),
     DEEP_FRY(EditorTool.DEEP_FRY),
     EDIT_RESET(EditorTool.EDIT_PHOTO_RESET),
+    // The Effects panel (L-62): one undo name for the effect, its intensity, its place and None (the events logged are the parts).
+    EFFECT(EditorTool.EFFECT_ADD),
     TRANSFORM_TEXT(EditorTool.TRANSFORM_TEXT),
     POSITION_TEXT(EditorTool.POSITION_TEXT),
 
@@ -757,6 +760,21 @@ sealed interface PhotoEditorIntent {
 
     /** The Deep-fry slider's release, 0 to 1. */
     data class SetDeepFry(val amount: Float) : PhotoEditorIntent
+
+    /** The Effects tool (L-62): on [layerId], or with null (the main bar) on the main photo, which it selects. */
+    data class OpenEffects(val layerId: String?) : PhotoEditorIntent
+
+    /** An effect tile, or null for None. */
+    data class SetEffect(val id: String?) : PhotoEditorIntent
+
+    /** The Intensity slider's release, 0 to 1. */
+    data class SetEffectIntensity(val intensity: Float) : PhotoEditorIntent
+
+    /** The ring was let go at [spot], or a step of the panel moved it there. */
+    data class SetEffectSpot(val spot: EffectSpot) : PhotoEditorIntent
+
+    /** The Effects panel has the [picture] of [layerId] as it is shown, encoded: an effect with a middle lands on the biggest head in it. */
+    class LookForHead(val layerId: String, val picture: ByteArray, val size: PixelSize) : PhotoEditorIntent
 
     /** The header's Reset on [tab]. */
     data class ResetEditTab(val tab: EditPhotoTab) : PhotoEditorIntent

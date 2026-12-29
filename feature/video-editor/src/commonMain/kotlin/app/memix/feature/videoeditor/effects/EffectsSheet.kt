@@ -47,13 +47,16 @@ import app.memix.core.designsystem.component.Sheet
 import app.memix.core.designsystem.component.Tabs
 import app.memix.core.model.project.EffectCatalog
 import app.memix.core.model.project.EffectDef
+import app.memix.core.ui.look.effectNameOf
+import app.memix.core.ui.look.effectTabNameOf
 import app.memix.feature.videoeditor.EffectsSheetUi
 import app.memix.feature.videoeditor.VideoEditorIntent
+import memix.core.ui.generated.resources.Res as UiRes
 import memix.feature.video_editor.generated.resources.Res
 import memix.feature.video_editor.generated.resources.a11y_effect_tile
 import memix.feature.video_editor.generated.resources.a11y_effect_tile_selected
 import memix.feature.video_editor.generated.resources.effects_change_title
-import memix.feature.video_editor.generated.resources.tool_effects
+import memix.core.ui.generated.resources.tool_effects
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -72,7 +75,7 @@ internal fun EffectsSheet(sheet: EffectsSheetUi?, tiles: EffectTiles, onIntent: 
     LaunchedEffect(frame?.key, tab) { if (frame != null && tab != null) tiles.show(frame.key, frame.picture, tab) }
     // Keyed on open/closed: the tiles go when the sheet closes.
     DisposableEffect(sheet != null) { onDispose { tiles.release() } }
-    val title = stringResource(if (shown?.replaceItemId != null) Res.string.effects_change_title else Res.string.tool_effects)
+    val title = stringResource(if (shown?.replaceItemId != null) Res.string.effects_change_title else UiRes.string.tool_effects)
     Sheet(visible = sheet != null, onDismiss = { onIntent(VideoEditorIntent.CloseEffectsSheet) }, title = title) {
         if (shown != null) EffectsContent(shown, tiles, onIntent)
     }
@@ -82,7 +85,7 @@ internal fun EffectsSheet(sheet: EffectsSheetUi?, tiles: EffectTiles, onIntent: 
 private fun EffectsContent(sheet: EffectsSheetUi, tiles: EffectTiles, onIntent: (VideoEditorIntent) -> Unit) {
     val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     val shownTabs = EffectCatalog.shownTabs
-    val labels = shownTabs.map { stringResource(tabNameOf(it)) }
+    val labels = shownTabs.map { stringResource(effectTabNameOf(it)) }
     Column(Modifier.fillMaxWidth().heightIn(max = windowHeight * MemixSize.sheetMaxHeightFraction), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space2)) {
         Tabs(labels, shownTabs.indexOf(sheet.tab).coerceAtLeast(0), { onIntent(VideoEditorIntent.EffectsTabSelected(shownTabs[it])) })
         val effects = EffectCatalog.builtIn(sheet.tab)

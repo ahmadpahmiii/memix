@@ -55,13 +55,14 @@ data class LayerBox(val center: Offset, val halfWidth: Float, val halfHeight: Fl
         return Offset(dx * cos(radians) - dy * sin(radians), dx * sin(radians) + dy * cos(radians))
     }
 
-    /** A corner, turned with the box: [signX] and [signY] are -1 or 1 (1, 1 is bottom-right). */
-    fun corner(signX: Int, signY: Int, outset: Float): Offset {
+    /** The inverse of [toLocal]. */
+    fun fromLocal(local: Offset): Offset {
         val radians = rotationDegrees.toRadians()
-        val x = signX * (halfWidth + outset)
-        val y = signY * (halfHeight + outset)
-        return Offset(center.x + x * cos(radians) - y * sin(radians), center.y + x * sin(radians) + y * cos(radians))
+        return Offset(center.x + local.x * cos(radians) - local.y * sin(radians), center.y + local.x * sin(radians) + local.y * cos(radians))
     }
+
+    /** A corner, turned with the box: [signX] and [signY] are -1 or 1 (1, 1 is bottom-right). */
+    fun corner(signX: Int, signY: Int, outset: Float): Offset = fromLocal(Offset(signX * (halfWidth + outset), signY * (halfHeight + outset)))
 
     companion object {
         /**

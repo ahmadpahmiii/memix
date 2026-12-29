@@ -1,6 +1,7 @@
 package app.memix.core.domain.image
 
 import app.memix.core.domain.image.EffectPixels.bilinear
+import app.memix.core.domain.image.EffectPixels.forRows
 import app.memix.core.domain.image.EffectPixels.pack
 import app.memix.core.domain.image.EffectPixels.smoothstep
 import kotlin.math.abs
@@ -58,15 +59,20 @@ object RetroMath {
 
     // ---- The CPU twins -----------------------------------------------------------------------------------------------
 
-    fun vhs(pixels: IntArray, width: Int, height: Int, strength: Float, tauSeconds: Float, frame: Int) {
+    suspend fun vhs(pixels: IntArray, width: Int, height: Int, strength: Float, tauSeconds: Float, frame: Int) {
         val source = pixels.copyOf()
         val band = FloatArray(3).also { vhsBand(tauSeconds, strength, frame, width, height, it) }
+        forRows(height) { rows -> vhsRows(source, pixels, width, height, strength, band, rows) }
+        EffectNoise.addLuma(pixels, width, height, VHS_NOISE * strength, EffectNoise.VHS_SEED, frame)
+    }
+
+    private fun vhsRows(source: IntArray, pixels: IntArray, width: Int, height: Int, strength: Float, band: FloatArray, rows: IntRange) {
         val chroma = VHS_CHROMA * width * strength
         val soft = VHS_SOFT_PX * strength
         val lineHeight = VHS_SCAN_ROW_PX * patternUnitPx(height)
         val rgb = FloatArray(3)
         val other = FloatArray(3)
-        for (y in 0 until height) {
+        for (y in rows) {
             val row = y + 0.5f
             val inBand = abs(row - band[0]) < band[1]
             val dark = if (floor(y / lineHeight).toInt() % 2 == 1) 1f - VHS_SCAN_DARKEN * strength else 1f
@@ -78,7 +84,6 @@ object RetroMath {
                 pixels[y * width + x] = pack(source[y * width + x], r * dark, g * dark, b * dark)
             }
         }
-        EffectNoise.addLuma(pixels, width, height, VHS_NOISE * strength, EffectNoise.VHS_SEED, frame)
     }
 
     // One channel read as the average of two reads [soft] pixels either side.

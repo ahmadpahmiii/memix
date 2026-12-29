@@ -98,7 +98,7 @@ So three of CapCut's eight most used tools are missing, and two are thin.
 | Crop, adjust, filters, text, stickers, layers, draw, blur, collage ([page](https://www.capcut.com/resource/mobile-photo-editor)) | Have, and meme formats, bubbles, deep fry | | | |
 | Remove background | Have | | | |
 | Object eraser ([page](https://www.capcut.com/tools/ai-photo-editing)) | **Missing** (L-16) | Yes: [16 MB, free license](https://huggingface.co/litert-community/MI-GAN-512-Places2-LiteRT) | L | 2 |
-| Effects on photos ([guide](https://www.capcut.com/resource/how-to-add-capcut-overlays) shows the tab in its Effects menu) | **Missing** | Yes, redrawn for photos | M | 3 |
+| Effects on photos ([guide](https://www.capcut.com/resource/how-to-add-capcut-overlays) shows the tab in its Effects menu) | **Built 29 Dec** (L-62; 38) | Yes, redrawn for photos | M | 3 |
 | Make a photo wider with AI, upscale, repair, AI styles | **Missing** | No: paid server | | Leave out |
 
 ### Making it easier, and saving

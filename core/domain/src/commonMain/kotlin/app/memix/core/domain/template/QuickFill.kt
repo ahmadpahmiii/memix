@@ -191,7 +191,7 @@ fun Project.swapPicture(itemId: String, media: MediaRef): Project {
     if (media.kind != MediaKind.IMAGE) return this
     QuickSlot.cellIndexOf(itemId)?.let { return setCellPhoto(it, media) }
     val layer = layers().firstOrNull { it.id == itemId } as? ImageLayer ?: return this
-    val look = layer.edit?.let { ImageEdit(adjust = it.adjust, filter = it.filter, deepFry = it.deepFry) } ?: ImageEdit.NONE
+    val look = layer.edit?.pixelsOnly?.let { it.copy(effect = it.effect?.copy(spot = null)) } ?: ImageEdit.NONE
     val swapped = layer.copy(source = media, cutOut = null).withEdit(look)
     val photo = media.pixelSize ?: return replaceLayer(itemId) { swapped }
     val old = layer.source.pixelSize?.let { layer.shownSize(it) } ?: return replaceLayer(itemId) { swapped }

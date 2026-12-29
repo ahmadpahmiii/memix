@@ -115,6 +115,8 @@
     <string name="tool_edit_photo">Edit foto</string>
     <string name="edit_photo_title">Edit foto</string>
     <string name="edit_photo_tab_deep_fry">Deep-fry</string>
+    <!-- L-62 -->
+    <string name="effect_spot_hint">Geser cincin di foto untuk memilih tempatnya.</string>
     <string name="edit_photo_hidden">Lapisan ini tersembunyi, jadi perubahannya tidak terlihat.</string>
     <string name="deep_fry_amount">Jumlah</string>
     <string name="deep_fry_hint">Renyah, terlalu jenuh, dan berbintik: tampilan meme.</string>

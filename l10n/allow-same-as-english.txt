@@ -185,3 +185,4 @@ pt Aura
 # Blend modes (P4-03a): the names Indonesian editors use.
 id Multiply
 id Screen
+id Kaleido

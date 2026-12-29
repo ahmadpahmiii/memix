@@ -61,7 +61,7 @@ import memix.core.ui.generated.resources.Res as UiRes
 import memix.core.ui.generated.resources.body_effects
 import memix.core.ui.generated.resources.import_item_photo
 import memix.core.ui.generated.resources.import_item_video
-import app.memix.feature.videoeditor.effects.effectNameOf
+import app.memix.core.ui.look.effectNameOf
 import memix.feature.video_editor.generated.resources.a11y_effect_node
 import memix.feature.video_editor.generated.resources.effects_change_title
 import memix.feature.video_editor.generated.resources.tool_intensity

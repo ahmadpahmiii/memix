@@ -13,17 +13,18 @@ import kotlin.math.sqrt
 /**
  * The image tools' color pipeline (spec docs/ux/specs/P2-04-image-tools.md → How it draws), the one definition every output
  * shares: the editor, the render hook and the export run these same rules on the picture after its geometry. Fixed order:
- * brightness, contrast, saturation, warmth, then the color grade ([ColorGradeMath]), then the filter at its intensity, then deep-fry, then sharpen, then vignette.
+ * brightness, contrast, saturation, warmth, then the color grade ([ColorGradeMath]), then the filter at its intensity, then deep-fry, then sharpen, then vignette, then the effect ([StillEffect]).
  * Colors are sRGB gamma space on 8-bit values, clamped after each step. Pure Kotlin on ARGB [IntArray]s, so it runs on any
  * platform and in the desktop harness; the constants are fixed rules saved with every draft's look ([ImagePipelineRules]).
  */
 object ImagePipeline {
     /**
-     * Applies [edit]'s color tools (adjustments, [lut] for its filter, deep-fry) to [pixels], [width] x [height] ARGB, in place.
-     * [lut] is the table of [ImageEdit.filter] (null leaves a filter out). [checkCancelled] runs once per row. Alpha is kept.
+     * Applies [edit]'s color tools (adjustments, [lut] for its filter, deep-fry) and its effect to [pixels], [width] x [height] ARGB, in place.
+     * [lut] is the table of [ImageEdit.filter] (null leaves a filter out). [checkCancelled] runs once per row. Alpha is kept, but for an
+     * effect that moves the picture.
      */
-    fun process(pixels: IntArray, width: Int, height: Int, edit: ImageEdit, lut: Lut?, checkCancelled: () -> Unit = {}) {
-        if (!edit.hasColorEdits || width <= 0 || height <= 0) return
+    suspend fun process(pixels: IntArray, width: Int, height: Int, edit: ImageEdit, lut: Lut?, checkCancelled: () -> Unit = {}) {
+        if (!edit.hasPixelEdits || width <= 0 || height <= 0) return
         val filter = edit.filter?.takeIf { lut != null && it.intensity > 0f }
         val shortSide = min(width, height).toFloat()
         val fry = edit.deepFry
@@ -31,15 +32,19 @@ object ImagePipeline {
         val vignette = edit.adjust.vignette
         val sharpenAmount = edit.adjust.sharpen * ImagePipelineRules.SHARPEN_AMOUNT + fry * ImagePipelineRules.DEEP_FRY_SHARPEN
         val sharpens = sharpenAmount > 0f
-        for (y in 0 until height) {
-            checkCancelled()
-            for (x in 0 until width) {
-                val i = y * width + x
-                pixels[i] = pointwise.apply(pixels[i], x, y)
+        if (edit.adjust != ImageAdjust() || filter != null || fry > 0f) {
+            for (y in 0 until height) {
+                checkCancelled()
+                for (x in 0 until width) {
+                    val i = y * width + x
+                    pixels[i] = pointwise.apply(pixels[i], x, y)
+                }
             }
         }
         if (sharpens) sharpen(pixels, width, height, sharpenAmount, shortSide, checkCancelled)
         if (vignette > 0f) vignette(pixels, width, height, vignette)
+        checkCancelled()
+        edit.effect?.let { StillEffect.apply(it, pixels, width, height) }
     }
 
     // Steps 2 to 4 for one pixel, on floats 0 to 1, clamped after each step.

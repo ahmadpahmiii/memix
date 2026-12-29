@@ -115,6 +115,8 @@
     <string name="tool_edit_photo">Editar foto</string>
     <string name="edit_photo_title">Editar foto</string>
     <string name="edit_photo_tab_deep_fry">Deep-fry</string>
+    <!-- L-62 -->
+    <string name="effect_spot_hint">Arrastra el anillo en la foto para elegir dónde ocurre.</string>
     <string name="edit_photo_hidden">Esta capa está oculta, así que no verás el cambio.</string>
     <string name="deep_fry_amount">Cantidad</string>
     <string name="deep_fry_hint">Crujiente, saturada y con grano: el look de meme.</string>

@@ -306,7 +306,7 @@ Start the Apple Developer enrollment during phase 5 so it's ready when this phas
 | L-59 | **Before launch (owner, 29 Dec 2026; CapCut step 3):** smooth slow motion | A half-speed clip has no visible stutter | L | a phone test |
 | L-60 | **Before launch (owner, 29 Dec 2026; CapCut step 3):** retouch: smoother skin, brighter eyes and teeth, reshape; photos first (with L-17) | Skin is smoother and the eyes, mouth and hair stay sharp | L | P2-06 |
 | L-61 | **Before launch (owner, 29 Dec 2026; CapCut step 3):** keep only the voice, or only the music | The song is gone and the words are still clear | L | L-53 |
-| L-62 | **Before launch (owner, 29 Dec 2026; CapCut step 3):** effects on photos | The still effects of the video editor work on a photo | M | L-47 |
+| L-62 | **Built 29 Dec 2026** (owner, CapCut step 3; spec `docs/ux/specs/L-62-effects-on-photos.md`): effects on photos. 38 of the 50 video effects, one per photo, with intensity; five of them have a middle that starts on the biggest face | The still effects of the video editor work on a photo | M | L-47 |
 | L-63 | **Before launch (owner, 29 Dec 2026; CapCut step 3):** captions in a second language | Every caption has its translation under it, offline | M | L-56 |
 | L-64 | **Before launch (owner, 29 Dec 2026; CapCut step 4):** camera inside Memix, with a teleprompter | A clip recorded while reading lands on the timeline | L | none |
 | L-65 | **Before launch (owner, 29 Dec 2026; CapCut step 4):** long video to short clips | A ten-minute video gives a few clips worth keeping | L | L-45, L-56 |

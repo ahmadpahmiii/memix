@@ -490,6 +490,7 @@ private val appModule = module {
             removeWatermark = get(),
             makeVideoMeme = get(),
             quickFills = get(),
+            findHeads = get(),
         )
     }
     viewModel { params ->

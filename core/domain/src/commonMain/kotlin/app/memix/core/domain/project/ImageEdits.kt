@@ -1,6 +1,9 @@
 package app.memix.core.domain.project
 
 import app.memix.core.domain.EditorTool
+import app.memix.core.model.project.ClipGeometry
+import app.memix.core.model.project.EffectSpot
+import app.memix.core.model.project.ImageEffect
 import app.memix.core.model.project.AdjustPart
 import app.memix.core.model.project.ColorWheels
 import app.memix.core.model.project.CropRect
@@ -139,4 +142,27 @@ fun changedColorTools(before: ImageEdit, after: ImageEdit): List<EditorTool> = b
     if (before.filter != after.filter) add(EditorTool.FILTER)
     addAll(changedAdjustTools(before.adjust, after.adjust))
     if (before.deepFry != after.deepFry) add(EditorTool.DEEP_FRY)
+    changedEffectTool(before.effect, after.effect)?.let { add(it) }
 }
+
+private fun changedEffectTool(before: ImageEffect?, after: ImageEffect?): EditorTool? = when {
+    before == after -> null
+    after == null -> EditorTool.EFFECT_DELETE
+    before?.id != after.id -> EditorTool.EFFECT_ADD
+    before.intensity != after.intensity -> EditorTool.EFFECT_INTENSITY
+    else -> EditorTool.EFFECT_SPOT
+}
+
+/**
+ * [after], a new crop, turn or mirror of this edit of a [picture], with the place of its effect moved along: a bulge stays on the face it was put on (L-62).
+ * shortcut: the straighten angle is left out (a few percent of the picture at most), add it when people straighten after placing an effect.
+ */
+fun ImageEdit.withSpotKept(after: ImageEdit, picture: PixelSize): ImageEdit {
+    val effect = after.effect ?: return after
+    val spot = effect.spot ?: return after
+    val middle = after.frame.toShownPoint(frame.toSourcePoint(PicturePoint(spot.centerX, spot.centerY)))
+    val size = spot.size * shownSize(picture).shortSidePx / after.shownSize(picture).shortSidePx
+    return after.copy(effect = effect.copy(spot = EffectSpot(middle.u, middle.v, size).insideCanvas()))
+}
+
+private val ImageEdit.frame: ClipGeometry get() = ClipGeometry(quarterTurns, flipH, flipV, crop)

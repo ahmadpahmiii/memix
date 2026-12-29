@@ -135,6 +135,12 @@ object EffectCatalog {
     /** The effects the sheet lists under [tab]: the built ones. */
     fun builtIn(tab: EffectTab): List<EffectDef> = all.filter { it.tab == tab && it.isBuilt }
 
+    /**
+     * What a photo can have (L-62): no Motion (of a picture that stands still it is only a crop), no flashes, and no Deep-fry, which the photo editor has as a
+     * tool of its own.
+     */
+    val forStills: List<EffectDef> = all.filter { it.isBuilt && it.tab != EffectTab.MOTION && it.id !in setOf(FLASH_ID, "light_pulse", "deep_fry") }
+
     /** The tabs that have a built effect, in sheet order: a tab sits one place to the left until the tab before it is built. */
     val shownTabs: List<EffectTab> = EffectTab.entries.filter { tab -> all.any { it.tab == tab && it.isBuilt } }
 }

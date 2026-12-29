@@ -17,7 +17,7 @@ import memix.feature.video_editor.generated.resources.track_overlay
 import memix.feature.video_editor.generated.resources.track_sticker
 import memix.feature.video_editor.generated.resources.track_text
 import memix.feature.video_editor.generated.resources.track_video
-import app.memix.feature.videoeditor.effects.effectNameOf
+import app.memix.core.ui.look.effectNameOf
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 

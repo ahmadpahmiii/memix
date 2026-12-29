@@ -86,7 +86,7 @@ private fun Project.withCensors(itemId: String, change: (List<ClipCensor>) -> Li
     return replaceTrack(track.copy(items = track.items.map { if (it.id == itemId) clip.copy(censors = censors) else it }))
 }
 
-private val PixelSize.shortSidePx: Int get() = min(widthPx, heightPx)
+internal val PixelSize.shortSidePx: Int get() = min(widthPx, heightPx)
 
 /** Enough for a minute of someone who never stands still. */
 private const val MAX_PLACES = 200

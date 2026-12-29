@@ -266,7 +266,7 @@ internal fun processRequests(layers: List<SceneLayerUi>, canvas: Canvas, frameWi
         val edit = (if (override?.first == layer.id) override.second else layer.edit) ?: ImageEdit.NONE
         val path = layer.path ?: return@mapNotNull null
         val size = layer.pictureSize ?: return@mapNotNull null
-        if (!edit.hasColorEdits && layer.cutOut == null) return@mapNotNull null
+        if (!edit.hasPixelEdits && layer.cutOut == null) return@mapNotNull null
         val shown = edit.shownSize(size)
         val drawn = editedLongSidePx(max(layer.boxWidthPx, layer.boxHeightPx), layer.transform.scale, canvas.widthPx, frameWidthPx.roundToInt(), shown)
         ProcessRequest(layer.id, path, size, edit, if (live) min(drawn, LIVE_LONG_SIDE_PX) else drawn, layer.cutOut)

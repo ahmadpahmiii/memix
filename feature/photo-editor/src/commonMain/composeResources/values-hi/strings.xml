@@ -115,6 +115,8 @@
     <string name="tool_edit_photo">फ़ोटो एडिट करें</string>
     <string name="edit_photo_title">फ़ोटो एडिट करें</string>
     <string name="edit_photo_tab_deep_fry">डीप-फ्राई</string>
+    <!-- L-62 -->
+    <string name="effect_spot_hint">यह कहाँ हो, यह चुनने के लिए फ़ोटो पर रिंग को खींचें।</string>
     <string name="edit_photo_hidden">यह लेयर छिपी है, इसलिए बदलाव नहीं दिखेगा।</string>
     <string name="deep_fry_amount">मात्रा</string>
     <string name="deep_fry_hint">कुरकुरा, तेज़ रंग और दानेदार: मीम वाला लुक।</string>

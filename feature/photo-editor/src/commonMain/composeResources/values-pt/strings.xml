@@ -115,6 +115,8 @@
     <string name="tool_edit_photo">Editar foto</string>
     <string name="edit_photo_title">Editar foto</string>
     <string name="edit_photo_tab_deep_fry">Deep-fry</string>
+    <!-- L-62 -->
+    <string name="effect_spot_hint">Arraste o anel na foto para escolher onde acontece.</string>
     <string name="edit_photo_hidden">Esta camada está oculta, então você não verá a mudança.</string>
     <string name="deep_fry_amount">Quantidade</string>
     <string name="deep_fry_hint">Crocante, saturada e granulada: o visual de meme.</string>
