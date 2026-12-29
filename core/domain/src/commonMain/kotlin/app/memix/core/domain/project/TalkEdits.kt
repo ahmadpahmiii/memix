@@ -10,7 +10,7 @@ import app.memix.core.model.project.MouthCatalog
 import app.memix.core.model.project.MouthTrack
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
-import app.memix.core.model.project.SpeedSound
+import app.memix.core.model.project.SpeedCatalog
 import app.memix.core.model.project.StickerItem
 import app.memix.core.model.project.TimelineItem
 import app.memix.core.model.project.TrackKind
@@ -32,7 +32,7 @@ fun Project.sayableSounds(atUs: Long): List<String> {
     val clips = tracks().flatMap { track -> track.items.filterIsInstance<AudioClip>().map { track.kind to it } }.sortedBy { (_, clip) -> clip.startUs }
     val voices = clips.filter { (kind, _) -> kind == TrackKind.AUDIO } + clips.filter { (kind, _) -> kind != TrackKind.AUDIO }
     val videos = tracks().filter { it.kind == TrackKind.MAIN_VIDEO || it.kind == TrackKind.OVERLAY }.flatMap { it.items }.filterIsInstance<MediaClip>()
-        .filter { originalSoundOf(it.id) == OriginalSound.PLAYS && it.soundMode != SpeedSound.MUTE }.sortedBy { it.startUs }
+        .filter { originalSoundOf(it.id) == OriginalSound.PLAYS && !SpeedCatalog.silences(it) }.sortedBy { it.startUs }
     val (here, elsewhere) = (voices.map { it.second } + videos).partition { it.isAt(atUs) }
     return (here + elsewhere).map { it.id }
 }

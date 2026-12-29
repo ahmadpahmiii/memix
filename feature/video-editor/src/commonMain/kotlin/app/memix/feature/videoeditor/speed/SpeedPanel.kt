@@ -29,6 +29,7 @@ import app.memix.core.designsystem.component.Tabs
 import app.memix.core.designsystem.component.ToolPanel
 import app.memix.core.model.project.SpeedCatalog
 import app.memix.core.model.project.SpeedPreset
+import app.memix.core.ui.panels.keptInViewWhen
 import app.memix.core.ui.panels.ChoiceRow
 import app.memix.core.ui.panels.Readout
 import app.memix.core.ui.panels.RepeatingButton
@@ -48,6 +49,7 @@ import memix.feature.video_editor.generated.resources.Res
 import memix.feature.video_editor.generated.resources.fx_reset
 import memix.feature.video_editor.generated.resources.fx_speed_value
 import memix.feature.video_editor.generated.resources.speed_audio_rough
+import memix.feature.video_editor.generated.resources.speed_audio_silent
 import memix.feature.video_editor.generated.resources.speed_curve_bullet
 import memix.feature.video_editor.generated.resources.speed_curve_flash
 import memix.feature.video_editor.generated.resources.speed_curve_pulse
@@ -190,12 +192,13 @@ private fun SpeedTiles(panel: SpeedPanelUi, onIntent: (VideoEditorIntent) -> Uni
     ChoiceRow(groupName, showHeading = false) {
         SpeedCatalog.TILES.forEachIndexed { index, tile ->
             val name = stringResource(Res.string.fx_speed_value, speedText(tile))
+            // A clip with a curve has no constant speed, so no tile is white.
+            val selected = !panel.hasCurve && panel.speed == tile
             OptionTile(
                 label = name,
-                // A clip with a curve has no constant speed, so no tile is white.
-                selected = !panel.hasCurve && panel.speed == tile,
+                selected = selected,
                 onClick = { onIntent(VideoEditorIntent.SpeedTilePicked(tile)) },
-                modifier = Modifier.height(MemixSize.touchTarget),
+                modifier = Modifier.height(MemixSize.touchTarget).keptInViewWhen(selected, margin = MemixSpacing.space4),
                 // "2×, 4 of 6": the single-choice group says which one is selected (spec P4-09 → Accessibility).
                 spokenName = "$name, ${index + 1} / ${SpeedCatalog.TILES.size}",
             )
@@ -203,7 +206,7 @@ private fun SpeedTiles(panel: SpeedPanelUi, onIntent: (VideoEditorIntent) -> Uni
     }
 }
 
-// The thumb's place is the log scale's position p (0.1x at the left, 1x in the middle, 10x at the right); keys and screen readers step on the speed grid.
+// The thumb's place is the log scale's position p (0.1x at the left, 1x in the middle, 100x at the right); keys and screen readers step on the speed grid.
 @Composable
 private fun SpeedSlider(panel: SpeedPanelUi, onIntent: (VideoEditorIntent) -> Unit) {
     val readout = stringResource(Res.string.speed_readout, speedText(panel.speed), stringResource(Res.string.speed_length, lengthSecondsText(panel.lengthUs)))
@@ -235,8 +238,9 @@ private fun SoundChoice(panel: SpeedPanelUi, onIntent: (VideoEditorIntent) -> Un
             groupName,
             Modifier.fillMaxWidth(),
         )
-        // Only with Keep, outside 0.5x to 2x (spec P4-09 → The Sound row); nothing is changed for the user.
-        if (panel.soundIsRough) Text(stringResource(Res.string.speed_audio_rough), MemixTheme.type.label, Modifier.fillMaxWidth(), color = MemixColors.textSecondary)
+        // Only with Keep: above 10x the clip has no sound (L-49); otherwise outside 0.5x to 2x it is rough and nothing is changed for the user (spec P4-09 → The Sound row).
+        val hint = if (panel.soundIsOff) Res.string.speed_audio_silent else Res.string.speed_audio_rough
+        if (panel.soundIsOff || panel.soundIsRough) Text(stringResource(hint), MemixTheme.type.label, Modifier.fillMaxWidth(), color = MemixColors.textSecondary)
     }
 }
 

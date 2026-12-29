@@ -6,6 +6,10 @@ One image per effect, filter, transition, blend mode and mask, rendered on Andro
 
 `make-framing-check.sh` makes the 1920 x 1080 lettered grid clip. The PNGs are the nine reference scenes (identity-fit, identity-fill, crop-square-right-fit, rotate-right-fit, flip-h-fit, all-three-fill, mixed-fit-fill, framing, overlay-crop-flip) at 540 x 960, drawn on the desktop from the planner's own numbers and `FramingMatrix` (a CPU twin, not the GPU). Pinned after the first passing device build.
 
+## L-49-masks
+
+`figures.png`: Heart; Star with 30% softness; Triangle; Diamond turned 20 degrees; Hexagon stretched to 100% by 60%; Burst. A 30 px checkerboard in a 270 x 480 frame each, drawn on a desktop by `MaskMath`; both phones' shaders match it in a browser's GL.
+
 ## L-48-voices
 
 The twelve voices of L-48 on `P3-09b-audio-effects/source-voice.wav`, made on a desktop by `ItemAudioChain` (the shared maths; on Android the pitch is Sonic's, so Helium, Monster, Trailer and Alien sound a little different there). `voices.png`: loudness over time and spectrum, gray is the source, blue the voice.

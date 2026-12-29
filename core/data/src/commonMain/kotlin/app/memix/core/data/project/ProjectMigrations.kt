@@ -121,4 +121,7 @@ internal val projectMigrations: List<ProjectMigration> = listOf(
 
     // 31 → 32 (L-48): the voice of AudioEffects can be one of twelve more, which an older build can't read. Version-31 JSON reads as it is.
     ProjectMigration(fromVersion = 31) { json -> json },
+
+    // 32 → 33 (L-49): a mask can be one of six more shapes and a clip can play at up to 100x, which an older build can't read or would slow down. Version-32 JSON reads as it is.
+    ProjectMigration(fromVersion = 32) { json -> json },
 )

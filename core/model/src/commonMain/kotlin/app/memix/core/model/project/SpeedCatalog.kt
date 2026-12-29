@@ -38,11 +38,15 @@ data class FreezeSource(val sourceTimeUs: Long)
  */
 object SpeedCatalog {
     const val MIN_SPEED = 0.1f
-    const val MAX_SPEED = 10f
+    const val MAX_SPEED = 100f
     const val NORMAL = 1f
 
+    /** The fastest a curve's point goes, and the fastest a clip still has its own sound: above it the sound is only noise, so it is off (L-49). */
+    const val MAX_CURVE_SPEED = 10f
+    const val MAX_SOUND_SPEED = 10f
+
     /** The tiles of the panel's first row, in order. */
-    val TILES: List<Float> = listOf(0.25f, 0.5f, 1f, 2f, 4f, 8f)
+    val TILES: List<Float> = listOf(0.25f, 0.5f, 1f, 2f, 4f, 8f, 20f, 50f, 100f)
 
     /** Below this the stretched sound gets rough with Keep, and Detach audio refuses (outside [DETACH_RANGE]). */
     val DETACH_RANGE: ClosedFloatingPointRange<Float> = 0.5f..2f
@@ -50,8 +54,9 @@ object SpeedCatalog {
     /** A clip may not get longer than 10 minutes on the timeline; the slider stops there. */
     const val MAX_CLIP_LENGTH_US = 600_000_000L
 
-    /** The slider's keyboard grid: 0.1 steps up to 2x, then 0.5 steps to 10x. */
-    val GRID: List<Float> = (1..20).map { it / 10f } + (5..20).map { it / 2f }
+    /** The slider's keyboard grid: 0.1 steps up to 2x, 0.5 steps to 10x, then steps of 5 and 10 to 100x. */
+    val GRID: List<Float> = (1..20).map { it / 10f } + (5..20).map { it / 2f } +
+        listOf(15f, 20f, 25f, 30f, 40f, 50f, 60f, 70f, 80f, 90f, 100f)
 
     /** A curve has 2 to 8 points (spec P4-09 → Curve) and is played in this many equal steps of the clip's picture. */
     const val MIN_CURVE_POINTS = 2
@@ -108,11 +113,29 @@ object SpeedCatalog {
     /** [speed] kept in range and rounded to two decimals (the slider's resolution). */
     fun cleanSpeed(speed: Float): Float = ((speed.coerceIn(MIN_SPEED, MAX_SPEED)) * DECIMALS_FACTOR).roundToInt() / DECIMALS_FACTOR
 
-    /** The speed at thumb position [position] (0 to 1) of the logarithmic slider: 0.1x at the left, 1x in the middle, 10x at the right. */
-    fun speedAtPosition(position: Float): Float = cleanSpeed(10.0.pow(2.0 * position.coerceIn(0f, 1f) - 1.0).toFloat())
+    /** Whether [clip]'s own sound is off because of its speed: Mute in the Speed panel, or too fast to hear anything in it ([MAX_SOUND_SPEED]). */
+    fun silences(clip: MediaClip): Boolean = clip.soundMode == SpeedSound.MUTE || curveOf(clip) == null && speedOf(clip) > MAX_SOUND_SPEED
+
+    /**
+     * The speed at thumb position [position] (0 to 1) of the logarithmic slider: 0.1x at the left, 1x in the middle, 100x at the right. The right half runs twice as
+     * fast as the left (L-49), so 1x stays in the middle.
+     */
+    fun speedAtPosition(position: Float): Float {
+        val decades = 2.0 * position.coerceIn(0f, 1f) - 1.0
+        return cleanSpeed(10.0.pow(if (decades > 0) decades * FAST_DECADES else decades).toFloat())
+    }
 
     /** Where the thumb sits (0 to 1) for [speed]; the inverse of [speedAtPosition]. */
-    fun positionOfSpeed(speed: Float): Float = ((log10(speed.coerceIn(MIN_SPEED, MAX_SPEED).toDouble()) + 1.0) / 2.0).toFloat()
+    fun positionOfSpeed(speed: Float): Float {
+        val decades = log10(speed.coerceIn(MIN_SPEED, MAX_SPEED).toDouble())
+        return (((if (decades > 0) decades / FAST_DECADES else decades) + 1.0) / 2.0).toFloat()
+    }
+
+    private const val FAST_DECADES = 2.0
+
+    /** The speed at height [position] (0 at the bottom, 1 at the top) of the curve's graph: 0.1x to 10x on a log scale, 1x in the middle; and back. */
+    fun curveSpeedAtPosition(position: Float): Float = cleanSpeed(10.0.pow(2.0 * position.coerceIn(0f, 1f) - 1.0).toFloat())
+    fun positionOfCurveSpeed(speed: Float): Float = ((log10(speed.coerceIn(MIN_SPEED, MAX_CURVE_SPEED).toDouble()) + 1.0) / 2.0).toFloat()
 
     /** The grid value [steps] places above ([steps] > 0) or below ([steps] < 0) [speed], for the keyboard and screen readers; stays at the ends. */
     fun gridStep(speed: Float, steps: Int): Float {

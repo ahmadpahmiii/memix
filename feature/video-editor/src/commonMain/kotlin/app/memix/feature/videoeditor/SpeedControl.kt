@@ -12,6 +12,7 @@ import app.memix.core.domain.project.lengthAtSpeed
 import app.memix.core.domain.project.lengthWithCurve
 import app.memix.core.domain.project.mainClipIds
 import app.memix.core.domain.project.mainMediaClip
+import app.memix.core.domain.project.maxSpeedFor
 import app.memix.core.domain.project.minSpeedFor
 import app.memix.core.domain.project.moveSpeedPoint
 import app.memix.core.domain.project.removeSpeedPoint
@@ -73,9 +74,13 @@ internal class SpeedControl(private val host: EditorHost) {
     fun changed(speed: Float) {
         val panel = host.uiState.speedPanel ?: return
         val project = host.currentProject() ?: return
-        val usable = SpeedCatalog.cleanSpeed(speed).coerceAtLeast(panel.minSpeed)
-        // The thumb stops at the 10-minute limit; the panel says why when the finger lets go.
-        hitLengthLimit = SpeedCatalog.cleanSpeed(speed) < panel.minSpeed
+        val usable = SpeedCatalog.cleanSpeed(speed).coerceIn(panel.minSpeed, panel.maxSpeed)
+        // The thumb stops where the clip would get too long or too short; the panel says why when the finger lets go.
+        hitLimit = when {
+            SpeedCatalog.cleanSpeed(speed) < panel.minSpeed -> Explanation.SPEED_TOO_LONG
+            SpeedCatalog.cleanSpeed(speed) > panel.maxSpeed -> Explanation.SPEED_TOO_SHORT
+            else -> null
+        }
         host.updateUiState { it.copy(speedPanel = panel.copy(speed = usable, lengthUs = project.lengthAtSpeed(panel.itemId, usable))) }
     }
 
@@ -83,10 +88,8 @@ internal class SpeedControl(private val host: EditorHost) {
     fun released() {
         val panel = host.uiState.speedPanel ?: return
         val itemId = panel.itemId
-        if (hitLengthLimit) {
-            hitLengthLimit = false
-            host.showToast(ToastMessage.Explain(Explanation.SPEED_TOO_LONG))
-        }
+        hitLimit?.let { host.showToast(ToastMessage.Explain(it)) }
+        hitLimit = null
         val laneBefore = host.currentProject()?.laneOf(itemId)
         val recorded = host.commit(VideoEdit.CLIP_SPEED, pausesPlayback = false, value = speedText(panel.speed)) { it.setClipSpeed(itemId, panel.speed, newTrackId = host.newId()) }
         if (!recorded) return resync()
@@ -194,7 +197,7 @@ internal class SpeedControl(private val host: EditorHost) {
         // The base is the committed point, not the one a hold already moved on screen: the button's release reports every step of the hold.
         val point = host.currentProject()?.shownSpeedCurve(panel.itemId)?.getOrNull(panel.selectedPoint) ?: return
         val fraction = if (byTime) point.positionFraction + count * SpeedCatalog.TIME_STEP else point.positionFraction
-        val speed = if (byTime) point.speed else SpeedCatalog.gridStep(point.speed, count)
+        val speed = if (byTime) point.speed else SpeedCatalog.gridStep(point.speed, count).coerceAtMost(SpeedCatalog.MAX_CURVE_SPEED)
         dragPoint(panel, panel.selectedPoint, fraction, speed)
         if (!held) endDrag(panel)
     }
@@ -242,6 +245,7 @@ internal class SpeedControl(private val host: EditorHost) {
             speed = clip.speed,
             lengthUs = clip.durationUs,
             minSpeed = project.minSpeedFor(clip.id),
+            maxSpeed = project.maxSpeedFor(clip.id),
             keepSound = clip.soundMode == SpeedSound.KEEP,
             hasSpeedSet = project.hasSpeedSet(clip.id),
             tab = previous?.tab ?: if (hasCurve) SpeedTab.CURVE else SpeedTab.NORMAL,
@@ -267,8 +271,8 @@ internal class SpeedControl(private val host: EditorHost) {
 
     private var dragging: CurveDrag? = null
 
-    // The slider or a tile asked for a speed slower than the 10-minute limit allows.
-    private var hitLengthLimit = false
+    // Why the slider or a tile was stopped: the clip would get longer than 10 minutes or shorter than 0.1 s.
+    private var hitLimit: Explanation? = null
 
     private companion object {
         const val VALUE_KEEP = "keep"

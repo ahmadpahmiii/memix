@@ -45,6 +45,7 @@ import app.memix.core.model.project.TrackKind
 import app.memix.core.ui.appLanguageCode
 import app.memix.core.ui.spokenTime
 import app.memix.core.ui.spokenTimeOf
+import app.memix.feature.videoeditor.masks.label
 import app.memix.feature.videoeditor.KeyframeBarUi
 import app.memix.feature.videoeditor.VideoEditorIntent
 import app.memix.feature.videoeditor.speedText
@@ -80,10 +81,6 @@ import memix.feature.video_editor.generated.resources.a11y_state_speed
 import memix.feature.video_editor.generated.resources.a11y_state_speed_curve
 import memix.feature.video_editor.generated.resources.a11y_state_transition
 import memix.feature.video_editor.generated.resources.tool_transition
-import memix.feature.video_editor.generated.resources.mask_circle
-import memix.feature.video_editor.generated.resources.mask_linear
-import memix.feature.video_editor.generated.resources.mask_mirror
-import memix.feature.video_editor.generated.resources.mask_rectangle
 import memix.feature.video_editor.generated.resources.a11y_forward_1s
 import memix.feature.video_editor.generated.resources.a11y_go_end
 import memix.feature.video_editor.generated.resources.a11y_go_start
@@ -464,7 +461,7 @@ private fun itemDescription(track: TrackUi, item: ItemUi, clipCount: Int): Strin
     val keyed = if (item.keyed) base + ". " + stringResource(Res.string.tool_green_screen) else base
     // Then the filter or the adjustments (P4-07), then the mask (P4-03b: Green screen, Filter or Adjusted, Mask, Keyframes).
     val filtered = lookDescription(item)?.let { keyed + ". " + it } ?: keyed
-    val masked = item.masked?.let { filtered + ". " + stringResource(Res.string.a11y_state_masked, stringResource(maskShapeName(it))) } ?: filtered
+    val masked = item.masked?.let { filtered + ". " + stringResource(Res.string.a11y_state_masked, stringResource(it.label())) } ?: filtered
     val keyframed = if (item.keyframeCount == 0) masked else masked + ". " + stringResource(Res.string.a11y_state_keyframed, item.keyframeCount)
     // An item's animations follow its keyframes and come before "starts at" (spec P4-11 → Accessibility).
     val animated = item.animation?.let { keyframed + ". " + animationDescription(it) } ?: keyframed
@@ -679,11 +676,4 @@ internal fun KeyframeSemantics(controller: TimelineController, bar: KeyframeBarU
         }
         layout(constraints.maxWidth, constraints.maxHeight) { placed.forEach { (placeable, x) -> placeable.place(x, 0) } }
     }
-}
-
-private fun maskShapeName(shape: app.memix.core.model.project.MaskShape): org.jetbrains.compose.resources.StringResource = when (shape) {
-    app.memix.core.model.project.MaskShape.RECTANGLE -> Res.string.mask_rectangle
-    app.memix.core.model.project.MaskShape.CIRCLE -> Res.string.mask_circle
-    app.memix.core.model.project.MaskShape.LINEAR -> Res.string.mask_linear
-    app.memix.core.model.project.MaskShape.MIRROR -> Res.string.mask_mirror
 }

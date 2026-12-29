@@ -50,6 +50,7 @@ Icons `mask` and `blend` (new, below); labels "Mask" (`tool_mask`) and "Blend" (
 Title row: **Mask** (`title`, heading), **Done** (Ghost). Under it, **SegmentedTabs: Shape · Position** (two views of one panel). The panel opens on **Shape** (the tab is remembered for the visit).
 
 **Shape tab**
+(Six more shapes since L-49: `L-49-more-masks-and-speed.md`.)
 1. **Five OptionTiles** (stacked layout; pictures **drawn from data**: a 20 dp shape in `text-secondary`, selected `on-primary` on white): **None · Rectangle · Circle · Linear · Mirror**, one choice, scrolling edge to edge. A tap applies at once, one undo step ("Mask"). **None** removes the mask (the tile is selected when there is no mask). Tapping the selected tile does nothing.
 2. **Edge softness**: Slider 0 to 100%, step 10%, default 0%, readout `0%`. How gradually the edge fades. Hidden while None is selected.
 3. **Invert mask**: a Toggle row ("Invert mask"), default off: show the outside instead of the inside. Hidden while None is selected.

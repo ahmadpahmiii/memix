@@ -3,6 +3,7 @@ package app.memix.feature.videoeditor.masks
 import androidx.compose.ui.geometry.Offset
 import app.memix.core.domain.project.MaskStageBox
 import app.memix.core.model.project.ClipMask
+import app.memix.core.model.project.MaskCatalog
 import app.memix.core.model.project.MaskShape
 import app.memix.core.ui.layers.CanvasFrameRect
 import kotlin.math.abs
@@ -52,10 +53,10 @@ internal class MaskStageGeometry(
         return abs(local.x) <= box.width / 2f && abs(local.y) <= box.height / 2f
     }
 
-    /** The turn handle's place in box pixels: a corner of a Rectangle or Circle, a point on the middle line of a Linear or Mirror. */
+    /** The turn handle's place in box pixels: a corner of the shape's box, a point on the middle line of a Linear or Mirror. */
     fun turnHandle(mask: ClipMask): Offset {
         val half = MaskGestureMath.halfExtentsOf(mask, boxPx)
-        val inMaskAxes = if (mask.shape == MaskShape.RECTANGLE || mask.shape == MaskShape.CIRCLE) half else Offset(lineReach(), 0f)
+        val inMaskAxes = if (MaskCatalog.hasHeight(mask.shape)) half else Offset(lineReach(), 0f)
         return MaskGestureMath.fromMaskAxes(mask, boxPx, inMaskAxes)
     }
 
@@ -65,7 +66,7 @@ internal class MaskStageGeometry(
         return Offset(at.x.coerceIn(handleRadiusPx, maxOf(handleRadiusPx, stageWidth - handleRadiusPx)), at.y.coerceIn(handleRadiusPx, maxOf(handleRadiusPx, stageHeight - handleRadiusPx)))
     }
 
-    /** The edge handle [edge]'s place in box pixels (Rectangle and Circle). */
+    /** The edge handle [edge]'s place in box pixels (every shape but Linear and Mirror). */
     fun edgeHandle(mask: ClipMask, edge: MaskEdge): Offset {
         val half = MaskGestureMath.halfExtentsOf(mask, boxPx)
         return MaskGestureMath.fromMaskAxes(mask, boxPx, Offset(edge.signX * half.x, edge.signY * half.y))
@@ -81,11 +82,11 @@ internal class MaskStageGeometry(
     fun grabAt(mask: ClipMask, stage: Offset, targetRadiusPx: Float): MaskGrab {
         if (near(stage, turnHandleOnStage(mask), targetRadiusPx)) return MaskGrab.TURN
         when (mask.shape) {
-            MaskShape.RECTANGLE, MaskShape.CIRCLE -> MaskEdge.entries.forEach { edge ->
-                if (near(stage, toStage(edgeHandle(mask, edge)), targetRadiusPx)) return edge.grab()
-            }
             MaskShape.MIRROR -> if (nearBandEdge(mask, stage, targetRadiusPx)) return MaskGrab.BAND_EDGE
             MaskShape.LINEAR -> Unit
+            else -> MaskEdge.entries.forEach { edge ->
+                if (near(stage, toStage(edgeHandle(mask, edge)), targetRadiusPx)) return edge.grab()
+            }
         }
         return if (boxContains(stage)) MaskGrab.MOVE else MaskGrab.NONE
     }

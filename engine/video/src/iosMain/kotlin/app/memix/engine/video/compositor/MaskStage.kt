@@ -3,6 +3,8 @@ package app.memix.engine.video.compositor
 import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.MaskCatalog
 import app.memix.core.model.project.MaskShape
+import app.memix.core.model.project.figure
+import app.memix.core.model.project.writeFigure
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
@@ -67,13 +69,18 @@ internal class MaskStage(private val once: OnceLog) {
                 halfY = mask.height * boxHeight / 2.0
                 cornerRadius = mask.cornerRoundness * MaskCatalog.CORNER_RADIUS_SHARE * min(halfX, halfY)
             }
-            MaskShape.CIRCLE -> {
+            MaskShape.LINEAR -> Unit
+            MaskShape.MIRROR -> halfX = mask.width * shorter / 2.0
+            // Circle and the figures.
+            else -> {
                 halfX = mask.width * shorter / 2.0
                 halfY = mask.height * shorter / 2.0
             }
-            MaskShape.LINEAR -> Unit
-            MaskShape.MIRROR -> halfX = mask.width * shorter / 2.0
         }
+        val figure = mask.shape.figure
+        val figureScale = FloatArray(FIGURE_NUMBERS)
+        val figureEdge = FloatArray(FIGURE_NUMBERS)
+        writeFigure(figure, halfX.toFloat(), halfY.toFloat(), figureScale, figureEdge)
         val edgeWidth = max(mask.softness * MaskCatalog.FEATHER_SHARE * shorter, MaskCatalog.MIN_EDGE_PX.toDouble())
         return arrayOf(
             vector2(centerX.toFloat(), centerY.toFloat()),
@@ -84,18 +91,23 @@ internal class MaskStage(private val once: OnceLog) {
             edgeWidth.toFloat(),
             if (mask.invert) 1f else 0f,
             heightPx.toFloat(),
+            vector2(if (figure != null && figure.points > 0) 1f else 0f, if (figure != null && figure.points == 0) 1f else 0f),
+            vector4(figureScale[0], figureScale[1], figureScale[2], figureScale[3]),
+            vector4(figureEdge[0], figureEdge[1], figureEdge[2], figureEdge[3]),
         )
     }
 
-    // One-hot weights over (rectangle, circle, linear, mirror): the kernel computes every distance and takes the one that is 1, as it can't branch on an argument.
+    // One-hot weights over (rectangle, circle, linear, mirror), none of them for a figure: the kernel computes every distance and takes the one that is 1, as it can't branch on an argument.
     private fun shapeWeights(shape: MaskShape): CIVector = when (shape) {
         MaskShape.RECTANGLE -> vector4(1f, 0f, 0f, 0f)
         MaskShape.CIRCLE -> vector4(0f, 1f, 0f, 0f)
         MaskShape.LINEAR -> vector4(0f, 0f, 1f, 0f)
         MaskShape.MIRROR -> vector4(0f, 0f, 0f, 1f)
+        else -> vector4(0f, 0f, 0f, 0f)
     }
 
     private companion object {
         const val HALF_TURN_DEGREES = 180.0
+        const val FIGURE_NUMBERS = 4
     }
 }

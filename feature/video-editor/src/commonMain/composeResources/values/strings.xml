@@ -309,6 +309,12 @@
     <string name="mask_circle">Circle</string>
     <string name="mask_linear">Linear</string>
     <string name="mask_mirror">Mirror</string>
+    <string name="mask_heart">Heart</string>
+    <string name="mask_star">Star</string>
+    <string name="mask_triangle">Triangle</string>
+    <string name="mask_diamond">Diamond</string>
+    <string name="mask_hexagon">Hexagon</string>
+    <string name="mask_burst">Burst</string>
     <string name="mask_feather">Edge softness</string>
     <string name="mask_invert">Invert mask</string>
     <string name="mask_corners">Rounded corners</string>
@@ -504,6 +510,7 @@
     <string name="speed_sound_keep">Keep</string>
     <string name="speed_sound_mute">Mute</string>
     <string name="speed_audio_rough">Sound gets rough at this speed. You can mute it.</string>
+    <string name="speed_audio_silent">Above 10× the clip plays without sound.</string>
     <string name="volume_off_by_speed">Sound is off in Speed.</string>
     <string name="explain_detach_speed">Detach works at 0.5× to 2× with sound kept. Change the speed first.</string>
     <string name="speed_moved_lane_toast">Moved to a free layer so nothing overlaps.</string>
@@ -534,6 +541,7 @@
     <string name="speed_point_end">The first and last points stay. Move them instead.</string>
     <string name="explain_speed_points_max">That's the most points a curve can have.</string>
     <string name="explain_speed_too_long">That would make the clip longer than 10 minutes. Try a faster speed.</string>
+    <string name="explain_speed_too_short">That would make the clip shorter than 0.1 seconds. Try a slower speed.</string>
     <string name="a11y_state_speed_curve">Speed curve</string>
     <string name="a11y_speed_point">Point %1$d of %2$d, %3$d percent, %4$s×</string>
     <string name="edit_speed_curve">Speed curve</string>

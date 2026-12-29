@@ -1,5 +1,7 @@
 # Speed: constant 0.1x to 10x (09a) and speed curves with presets (09b) · P4-09
 
+> **Since L-49 (29 Dec 2026):** the constant speed goes to 100x, with no sound above 10x and never less than 0.1 seconds of clip. The curve stays at 10x. See `L-49-more-masks-and-speed.md`.
+
 Eighth Phase 4 spec (rewritten 17 Nov after a lost session). It reuses, and does not repeat:
 - `P3-09-audio-effects.md`: the **sound** clip Speed (0.5x to 2x, pitch kept, clip length changes, the lane rule), the panel shell (title, Reset, Done, Tabs, scroll and pinned rules), the Slider with `snapValue`.
 - `P1-06-clip-edits-and-audio.md` and `P1-09`: the main clip bar, Detach audio, the "Mute original audio" toggle, Volume, ripple on the main row, "sounds don't follow ripple edits", undo naming, "Preview catching up".

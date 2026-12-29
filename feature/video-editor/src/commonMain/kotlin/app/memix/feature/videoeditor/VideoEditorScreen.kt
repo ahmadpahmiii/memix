@@ -432,6 +432,7 @@ import memix.feature.video_editor.generated.resources.explain_reverse_space
 import memix.feature.video_editor.generated.resources.explain_sound_unreadable
 import memix.feature.video_editor.generated.resources.explain_speed_points_max
 import memix.feature.video_editor.generated.resources.explain_speed_too_long
+import memix.feature.video_editor.generated.resources.explain_speed_too_short
 import memix.feature.video_editor.generated.resources.explain_split
 import memix.feature.video_editor.generated.resources.explain_sticker_animated_max
 import memix.feature.video_editor.generated.resources.explain_text_edge
@@ -1678,6 +1679,7 @@ private fun explanationResource(explanation: Explanation): StringResource =
         Explanation.SPEED_POINTS_MAX -> Res.string.explain_speed_points_max
         Explanation.SPEED_POINT_END -> Res.string.speed_point_end
         Explanation.SPEED_TOO_LONG -> Res.string.explain_speed_too_long
+        Explanation.SPEED_TOO_SHORT -> Res.string.explain_speed_too_short
         Explanation.DETACH_REVERSED -> Res.string.explain_detach_reversed
         Explanation.REVERSE_LONG -> Res.string.explain_reverse_long
         Explanation.REVERSE_NO_SPACE -> Res.string.explain_reverse_space

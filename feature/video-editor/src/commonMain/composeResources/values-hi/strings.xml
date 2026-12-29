@@ -306,6 +306,12 @@
     <string name="mask_circle">वृत्त</string>
     <string name="mask_linear">रेखीय</string>
     <string name="mask_mirror">मिरर</string>
+    <string name="mask_heart">दिल</string>
+    <string name="mask_star">तारा</string>
+    <string name="mask_triangle">त्रिभुज</string>
+    <string name="mask_diamond">हीरा</string>
+    <string name="mask_hexagon">षट्भुज</string>
+    <string name="mask_burst">धमाका</string>
     <string name="mask_feather">किनारे की कोमलता</string>
     <string name="mask_invert">मास्क उलटें</string>
     <string name="mask_corners">गोल कोने</string>
@@ -501,6 +507,7 @@
     <string name="speed_sound_keep">रखें</string>
     <string name="speed_sound_mute">म्यूट</string>
     <string name="speed_audio_rough">इस स्पीड पर साउंड खुरदुरा होता है। म्यूट कर सकते हैं।</string>
+    <string name="speed_audio_silent">10× से ऊपर क्लिप बिना साउंड के चलती है।</string>
     <string name="volume_off_by_speed">स्पीड में साउंड बंद है।</string>
     <string name="explain_detach_speed">स्पीड 0.5× से 2× और साउंड चालू हो, तभी अलग होगा।</string>
     <string name="speed_moved_lane_toast">कोई टकराव न हो, इसलिए खाली ट्रैक पर ले गए।</string>
@@ -531,6 +538,7 @@
     <string name="speed_point_end">पहला और आखिरी बिंदु रहेंगे। उन्हें खिसकाएं।</string>
     <string name="explain_speed_points_max">एक कर्व में इतने ही बिंदु हो सकते हैं।</string>
     <string name="explain_speed_too_long">क्लिप 10 मिनट से लंबी हो जाएगी। ज़्यादा तेज़ स्पीड चुनें।</string>
+    <string name="explain_speed_too_short">क्लिप 0.1 सेकंड से छोटी हो जाएगी। थोड़ी धीमी स्पीड चुनें।</string>
     <string name="a11y_state_speed_curve">स्पीड कर्व</string>
     <string name="a11y_speed_point">बिंदु %1$d / %2$d, %3$d प्रतिशत, %4$s×</string>
     <string name="edit_speed_curve">स्पीड कर्व</string>

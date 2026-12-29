@@ -306,6 +306,12 @@
     <string name="mask_circle">Círculo</string>
     <string name="mask_linear">Linear</string>
     <string name="mask_mirror">Espelho</string>
+    <string name="mask_heart">Coração</string>
+    <string name="mask_star">Estrela</string>
+    <string name="mask_triangle">Triângulo</string>
+    <string name="mask_diamond">Losango</string>
+    <string name="mask_hexagon">Hexágono</string>
+    <string name="mask_burst">Explosão</string>
     <string name="mask_feather">Suavidade da borda</string>
     <string name="mask_invert">Inverter máscara</string>
     <string name="mask_corners">Cantos arredondados</string>
@@ -501,6 +507,7 @@
     <string name="speed_sound_keep">Manter</string>
     <string name="speed_sound_mute">Silenciar</string>
     <string name="speed_audio_rough">O som fica áspero nessa velocidade. Você pode silenciá-lo.</string>
+    <string name="speed_audio_silent">Acima de 10×, o clipe fica sem som.</string>
     <string name="volume_off_by_speed">O som está desligado em Velocidade.</string>
     <string name="explain_detach_speed">Separar funciona de 0,5× a 2× com som. Mude antes a velocidade.</string>
     <string name="speed_moved_lane_toast">Movido para uma faixa livre para não sobrepor.</string>
@@ -531,6 +538,7 @@
     <string name="speed_point_end">O primeiro e o último ponto ficam. Mova-os.</string>
     <string name="explain_speed_points_max">Esse é o máximo de pontos de uma curva.</string>
     <string name="explain_speed_too_long">O clipe passaria de 10 minutos. Tente uma velocidade maior.</string>
+    <string name="explain_speed_too_short">O clipe teria menos de 0,1 segundo. Tente uma velocidade menor.</string>
     <string name="a11y_state_speed_curve">Curva de velocidade</string>
     <string name="a11y_speed_point">Ponto %1$d de %2$d, %3$d por cento, %4$s×</string>
     <string name="edit_speed_curve">Curva de velocidade</string>

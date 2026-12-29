@@ -9,7 +9,7 @@ import app.memix.core.model.project.AudioClip
 import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.MemeShortcutCatalog
 import app.memix.core.model.project.Project
-import app.memix.core.model.project.SpeedSound
+import app.memix.core.model.project.SpeedCatalog
 import app.memix.core.model.project.TimelineItem
 import app.memix.core.model.project.TrackKind
 import kotlin.math.abs
@@ -45,7 +45,7 @@ class FindBeatsUseCase(private val videoEngine: VideoEngine) {
 
 // Also a sound turned all the way down: a song to cut to, which the app it is posted in will add.
 private fun Project.soundItems(): List<Pair<TrackKind, TimelineItem>> = tracks().flatMap { track -> track.items.map { track.kind to it } }.filter { (_, item) ->
-    item is AudioClip || item is MediaClip && item.soundMode != SpeedSound.MUTE && originalSoundOf(item.id) == OriginalSound.PLAYS
+    item is AudioClip || item is MediaClip && !SpeedCatalog.silences(item) && originalSoundOf(item.id) == OriginalSound.PLAYS
 }
 
 private fun TimelineItem.beatTimes(peaks: AudioPeaks): List<Long> {

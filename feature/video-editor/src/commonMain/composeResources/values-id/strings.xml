@@ -306,6 +306,12 @@
     <string name="mask_circle">Lingkaran</string>
     <string name="mask_linear">Linier</string>
     <string name="mask_mirror">Cermin</string>
+    <string name="mask_heart">Hati</string>
+    <string name="mask_star">Bintang</string>
+    <string name="mask_triangle">Segitiga</string>
+    <string name="mask_diamond">Wajik</string>
+    <string name="mask_hexagon">Segi enam</string>
+    <string name="mask_burst">Ledakan</string>
     <string name="mask_feather">Kelembutan tepi</string>
     <string name="mask_invert">Balikkan masker</string>
     <string name="mask_corners">Sudut membulat</string>
@@ -501,6 +507,7 @@
     <string name="speed_sound_keep">Biarkan</string>
     <string name="speed_sound_mute">Bisukan</string>
     <string name="speed_audio_rough">Suara jadi kasar di kecepatan ini. Kamu bisa membisukannya.</string>
+    <string name="speed_audio_silent">Di atas 10×, klip diputar tanpa suara.</string>
     <string name="volume_off_by_speed">Suara mati di Kecepatan.</string>
     <string name="explain_detach_speed">Lepas audio hanya bisa di 0,5× sampai 2× dengan suara aktif. Ubah kecepatan.</string>
     <string name="speed_moved_lane_toast">Dipindah ke trek kosong agar tidak tumpang tindih.</string>
@@ -531,6 +538,7 @@
     <string name="speed_point_end">Titik pertama dan terakhir tetap ada. Geser saja.</string>
     <string name="explain_speed_points_max">Ini jumlah titik terbanyak untuk kurva.</string>
     <string name="explain_speed_too_long">Itu membuat klip lebih dari 10 menit. Coba kecepatan lebih tinggi.</string>
+    <string name="explain_speed_too_short">Itu membuat klip kurang dari 0,1 detik. Coba kecepatan lebih rendah.</string>
     <string name="a11y_state_speed_curve">Kurva kecepatan</string>
     <string name="a11y_speed_point">Titik %1$d dari %2$d, %3$d persen, %4$s×</string>
     <string name="edit_speed_curve">Kurva kecepatan</string>

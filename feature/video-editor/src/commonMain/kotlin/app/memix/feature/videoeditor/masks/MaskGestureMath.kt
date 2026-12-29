@@ -37,12 +37,12 @@ internal object MaskGestureMath {
     /** The mask's center in box pixels. */
     fun centerOf(mask: ClipMask, box: BoxPx): Offset = Offset((mask.centerX - MaskCatalog.CENTER) * box.width, (mask.centerY - MaskCatalog.CENTER) * box.height)
 
-    /** The half extents of a Rectangle or Circle along its own axes, in box pixels (Mirror: x is the band's half width). */
+    /** The half extents of a Rectangle, a Circle or a figure along its own axes, in box pixels (Mirror: x is the band's half width). */
     fun halfExtentsOf(mask: ClipMask, box: BoxPx): Offset = when (mask.shape) {
         MaskShape.RECTANGLE -> Offset(mask.width * box.width / 2f, mask.height * box.height / 2f)
-        MaskShape.CIRCLE -> Offset(mask.width * box.shorter / 2f, mask.height * box.shorter / 2f)
         MaskShape.MIRROR -> Offset(mask.width * box.shorter / 2f, 0f)
         MaskShape.LINEAR -> Offset.Zero
+        else -> Offset(mask.width * box.shorter / 2f, mask.height * box.shorter / 2f)
     }
 
     /** [point] in the mask's own axes (turned by its rotation), from its center. */
@@ -83,11 +83,11 @@ internal object MaskGestureMath {
         return MaskCatalog.clean(start.copy(rotationDegrees = start.rotationDegrees + turn))
     }
 
-    /** Both sides of a Rectangle, Circle or Mirror scaled by [factor] about the center (a pinch). */
+    /** Both sides of a shape (a Mirror's one width) scaled by [factor] about the center (a pinch). */
     fun scaledBy(mask: ClipMask, factor: Float): ClipMask = when (mask.shape) {
-        MaskShape.RECTANGLE, MaskShape.CIRCLE -> MaskCatalog.clean(mask.copy(width = mask.width * factor, height = mask.height * factor))
         MaskShape.MIRROR -> MaskCatalog.clean(mask.copy(width = mask.width * factor))
         MaskShape.LINEAR -> mask
+        else -> MaskCatalog.clean(mask.copy(width = mask.width * factor, height = mask.height * factor))
     }
 
     /** Two fingers: [factor] of the distance between them, [turnDegrees] of the line between them, [pan] of their middle, all since they began. */
@@ -97,7 +97,7 @@ internal object MaskGestureMath {
     }
 
     /**
-     * An edge handle of a Rectangle or Circle dragged to [to]: that side follows the finger along its own axis and the opposite side stays
+     * An edge handle dragged to [to]: that side follows the finger along its own axis and the opposite side stays
      * (so the center moves half as far), stopping at the size limits.
      */
     fun edgeResized(start: ClipMask, box: BoxPx, edge: MaskEdge, to: Offset): ClipMask {
@@ -145,7 +145,7 @@ internal object MaskGestureMath {
             centerY = true
         }
         val aligned = abs(result.rotationDegrees - (result.rotationDegrees / QUARTER_TURN).roundToInt() * QUARTER_TURN) < ALIGNED_DEGREES
-        val flush = if (aligned && result.shape.hasSides) flushed(result, box, tolerancePx, (result.rotationDegrees / QUARTER_TURN).roundToInt()) else null
+        val flush = if (aligned && MaskCatalog.hasHeight(result.shape)) flushed(result, box, tolerancePx, (result.rotationDegrees / QUARTER_TURN).roundToInt()) else null
         if (flush != null) result = flush
         return result to MaskSnaps(centerX, centerY, flush != null, rotationHolds)
     }
@@ -173,8 +173,6 @@ internal object MaskGestureMath {
             else -> null
         }
     }
-
-    private val MaskShape.hasSides: Boolean get() = this == MaskShape.RECTANGLE || this == MaskShape.CIRCLE
 
     private const val MIN_LEVER_PX = 1f
     private const val ALIGNED_DEGREES = 0.01f

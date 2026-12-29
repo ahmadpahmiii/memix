@@ -67,7 +67,7 @@ data class MediaClip(
      */
     val transitionOut: Transition? = null,
     /**
-     * How fast the clip plays (P4-09a, schema 21): 0.1 to 10, 1 is as filmed. Video only: a photo and a freeze frame ignore it ([SpeedCatalog.speedOf]).
+     * How fast the clip plays (P4-09a, schema 21): 0.1 to 100 (10 before schema 33), 1 is as filmed. Video only: a photo and a freeze frame ignore it ([SpeedCatalog.speedOf]).
      * The clip's length on the timeline is its trimmed span divided by it; the trim points stay in source time.
      */
     val speed: Float = 1f,

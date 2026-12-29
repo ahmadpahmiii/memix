@@ -39,6 +39,7 @@ import app.memix.core.designsystem.MemixStroke
 import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.MaskCatalog
 import app.memix.core.model.project.MaskShape
+import app.memix.core.model.project.figure
 import app.memix.core.ui.layers.CanvasFrameRect
 import app.memix.feature.videoeditor.CanvasUi
 import app.memix.feature.videoeditor.MaskUi
@@ -78,7 +79,7 @@ internal fun BoxScope.MaskStage(
     val snapPx = with(density) { MemixSpacing.space2.toPx() }
     val handle = painterResource(MemixIcons.ScaleRotate)
     val handleRadiusPx = with(density) { MemixSize.canvasHandleSize.toPx() / 2f }
-    val arrowhead = remember { Path() }
+    val scratch = remember { Path() }
     val cache = remember { GeometryCache() }
     // One geometry per draw or touch; a box that doesn't follow keyframes is the same one until the panel, the frame or the stage changes.
     fun geometry(stageWidth: Float, stageHeight: Float): MaskStageGeometry =
@@ -140,7 +141,7 @@ internal fun BoxScope.MaskStage(
             }
             .drawBehind {
                 val mask = live ?: currentPanel.mask ?: return@drawBehind
-                drawMask(geometry(size.width, size.height), mask, snaps, handle, size, arrowhead)
+                drawMask(geometry(size.width, size.height), mask, snaps, handle, size, scratch)
             },
     )
 }
@@ -209,7 +210,7 @@ private class MaskDrag(begun: ClipMask, grab: MaskGrab, firstFinger: Offset, pri
             MaskGrab.TURN -> {
                 // From where the handle is drawn, which is kept on the stage.
                 val from = geometry.toLocal(geometry.turnHandleOnStage(base))
-                val turned = if (base.shape == MaskShape.RECTANGLE || base.shape == MaskShape.CIRCLE) {
+                val turned = if (MaskCatalog.hasHeight(base.shape)) {
                     MaskGestureMath.scaledAndTurned(base, box, from, from + delta)
                 } else {
                     MaskGestureMath.turnedTo(base, box, from, from + delta)
@@ -255,7 +256,7 @@ private class MaskDrag(begun: ClipMask, grab: MaskGrab, firstFinger: Offset, pri
 
 // ---- Drawing ----------------------------------------------------------------------------------------------------------------------
 
-private fun DrawScope.drawMask(geometry: MaskStageGeometry, mask: ClipMask, snaps: MaskSnaps, handle: Painter, stage: Size, arrowhead: Path) {
+private fun DrawScope.drawMask(geometry: MaskStageGeometry, mask: ClipMask, snaps: MaskSnaps, handle: Painter, stage: Size, scratch: Path) {
     val selection = MemixStroke.strokeSelection.toPx()
     val hairline = MemixStroke.strokeHairline.toPx()
     val box = geometry.boxPx
@@ -281,7 +282,7 @@ private fun DrawScope.drawMask(geometry: MaskStageGeometry, mask: ClipMask, snap
                 MaskShape.LINEAR -> {
                     val reach = stage.width + stage.height
                     twoTone(selection, hairline) { color, width -> drawLine(color, Offset(-reach, 0f), Offset(reach, 0f), width) }
-                    drawArrowhead(arrowhead, MemixSize.iconSmall.toPx(), selection, hairline)
+                    drawArrowhead(scratch, MemixSize.iconSmall.toPx(), selection, hairline)
                 }
                 MaskShape.MIRROR -> {
                     val reach = stage.width + stage.height
@@ -291,11 +292,27 @@ private fun DrawScope.drawMask(geometry: MaskStageGeometry, mask: ClipMask, snap
                         drawLine(color, Offset(-reach, band), Offset(reach, band), width)
                     }
                 }
+                else -> {
+                    scratch.becomeOutline(mask.shape, half.x * scale, half.y * scale)
+                    twoTone(selection, hairline) { color, width -> drawPath(scratch, color, style = Stroke(width)) }
+                }
             }
         }
         drawSnapGuides(geometry, snaps, hairline)
     }
     drawHandles(geometry, mask, handle)
+}
+
+/** The path of a figure mask's outline ([MaskFigure.outline]) around (0, 0), [halfWidth] by [halfHeight] from its middle to its sides. Empty for a shape that is no figure. */
+internal fun Path.becomeOutline(shape: MaskShape, halfWidth: Float, halfHeight: Float) {
+    reset()
+    val outline = shape.figure?.outline ?: return
+    for (index in outline.indices step 2) {
+        val x = outline[index] * halfWidth
+        val y = outline[index + 1] * halfHeight
+        if (index == 0) moveTo(x, y) else lineTo(x, y)
+    }
+    close()
 }
 
 // The arrow at a Linear mask's point, pointing to the side that stays (up in the mask's own axes).
@@ -322,7 +339,7 @@ private fun DrawScope.drawHandles(geometry: MaskStageGeometry, mask: ClipMask, h
     val diameter = MemixSize.canvasHandleSize.toPx()
     // Kept whole on the stage (spec → Look), by the same function the touch uses.
     val turn = geometry.turnHandleOnStage(mask)
-    if (mask.shape == MaskShape.RECTANGLE || mask.shape == MaskShape.CIRCLE) {
+    if (MaskCatalog.hasHeight(mask.shape)) {
         MaskEdge.entries.forEach { edge -> drawEdgeHandle(geometry, mask, edge) }
     }
     drawCircle(MemixColors.onPrimary, diameter / 2, turn)

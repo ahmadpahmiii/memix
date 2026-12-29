@@ -18,6 +18,9 @@ object MaskCatalog {
     /** The default size of a Circle: 70% of the box's shorter side, so it is round. */
     const val CIRCLE_DEFAULT = 0.7f
 
+    /** The default size of a figure (L-49): its longer side is 70% of the box's shorter side, and it isn't stretched. */
+    const val FIGURE_DEFAULT = 0.7f
+
     /** The default width of a Mirror band: 40% of the box's shorter side. */
     const val MIRROR_DEFAULT_WIDTH = 0.4f
 
@@ -49,12 +52,14 @@ object MaskCatalog {
         MaskShape.CIRCLE -> CIRCLE_DEFAULT
         MaskShape.LINEAR -> 1f
         MaskShape.MIRROR -> MIRROR_DEFAULT_WIDTH
+        else -> shape.figure?.widthAt(FIGURE_DEFAULT) ?: CIRCLE_DEFAULT
     }
 
     fun defaultHeight(shape: MaskShape): Float = when (shape) {
         MaskShape.RECTANGLE -> RECTANGLE_DEFAULT
         MaskShape.CIRCLE -> CIRCLE_DEFAULT
         MaskShape.LINEAR, MaskShape.MIRROR -> 1f
+        else -> shape.figure?.heightAt(FIGURE_DEFAULT) ?: CIRCLE_DEFAULT
     }
 
     /** A new [shape] mask at its defaults, keeping [softness] and [invert] (spec → Interactions: replacing a mask). */
@@ -72,7 +77,7 @@ object MaskCatalog {
         cornerRoundness = mask.cornerRoundness.coerceIn(0f, 1f),
     )
 
-    /** Whether [shape] has a Width (Rectangle, Circle, Mirror) and a Height (Rectangle, Circle) to change. */
+    /** Whether [shape] has a Width (all but Linear) and a Height (all but Linear and Mirror, which are lines) to change. */
     fun hasWidth(shape: MaskShape): Boolean = shape != MaskShape.LINEAR
-    fun hasHeight(shape: MaskShape): Boolean = shape == MaskShape.RECTANGLE || shape == MaskShape.CIRCLE
+    fun hasHeight(shape: MaskShape): Boolean = shape != MaskShape.LINEAR && shape != MaskShape.MIRROR
 }

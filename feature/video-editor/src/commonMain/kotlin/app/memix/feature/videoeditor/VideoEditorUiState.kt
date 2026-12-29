@@ -804,6 +804,7 @@ enum class Explanation {
 
     /** A speed, tile, preset or curve edit that would make the clip longer than 10 minutes (P4-09). */
     SPEED_TOO_LONG,
+    SPEED_TOO_SHORT,
 
     /** Remove on the curve's first or last point (P4-09b). */
     SPEED_POINT_END,

@@ -14,7 +14,6 @@ import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.SpeedCatalog
 import app.memix.core.model.project.SpeedPoint
-import app.memix.core.model.project.SpeedSound
 import app.memix.core.model.project.TextItem
 import app.memix.core.model.project.TimelineItem
 import app.memix.core.model.project.Track
@@ -146,9 +145,9 @@ internal object CompositionPlanner {
     // Only a video file plays backward; a photo and a frozen frame have no direction.
     private fun MediaClip.playsBackward(): Boolean = reversed && source.kind == MediaKind.VIDEO && freeze == null
 
-    // The clip's own sound plays when it has one, isn't detached, isn't muted (the track, or Mute in Speed) and isn't at 0% (a preview keeps silent items so a raise is heard live).
+    // The clip's own sound plays when it has one, isn't detached, isn't muted (the track, or Speed: Mute, or too fast to have a sound) and isn't at 0% (a preview keeps silent items so a raise is heard live).
     private fun MediaClip.playsOwnSound(trackMuted: Boolean, keepSilent: Boolean): Boolean =
-        hasOwnSound() && !audioDetached && !trackMuted && soundMode == SpeedSound.KEEP && (peakVolume() > 0f || keepSilent)
+        hasOwnSound() && !audioDetached && !trackMuted && !SpeedCatalog.silences(this) && (peakVolume() > 0f || keepSilent)
 
     // With keyframes they carry the level (P4-02), so the fixed volume stays at 1 and never switches the clip off or on by itself.
     private fun MediaClip.plannedVolume(): Float = if (keyframes.isEmpty()) volume else 1f
