@@ -29,7 +29,8 @@ Deno.serve(async (request: Request) => {
 
 /** What the file is by its first bytes, whatever the app calls it. */
 function formatOf(data: Uint8Array): "gif" | "webp" | "png" | null {
-  const head = new TextDecoder("latin1").decode(data.subarray(0, 12));
+  // Not a TextDecoder: its "latin1" is windows-1252, where a PNG's first byte is another character.
+  const head = String.fromCharCode(...data.subarray(0, 12));
   if (/^GIF8[79]a/.test(head)) return "gif";
   if (/^RIFF[^]{4}WEBP$/.test(head)) return "webp";
   return head.startsWith("\x89PNG\r\n\x1a\n") ? "png" : null;

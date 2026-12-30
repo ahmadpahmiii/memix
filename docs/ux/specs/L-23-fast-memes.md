@@ -50,7 +50,7 @@ Many people post a series: the same look with new words. Every meme someone made
 **Phone check:** export a photo meme → Another like this → change one text → export, with a stopwatch (goal: under 20 s); the same for a video; from a draft's menu; the first draft is unchanged; delete the first draft, the second still shows its pictures.
 
 ## L-27 · Community templates
-A finished meme becomes a template for everyone. This is how the app gets many templates without us drawing them. Screenshots: `docs/ux/reviews/L-27/`. **Switched off** until the owner lists the two community categories; until then the app shows nothing of it.
+A finished meme becomes a template for everyone. This is how the app gets many templates without us drawing them. Screenshots: `docs/ux/reviews/L-27/`. Switched on by the owner on 30 Dec 2026 (two community categories); while they are off the app shows nothing of it.
 
 - **Where:** **Share as a template** on both Exported screens (only when the meme has words) and in a draft's menu.
 - **What others get**

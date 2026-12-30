@@ -7,7 +7,7 @@ Owner, 27 Dec 2026: "as a user can add sound … maybe we can add sound from com
 
 ## Community tab
 - **Where:** a tab between Global and Favorites, in the Sounds tab and in the editor's sound picker. It is one category of the catalog (`sound_community`), so rows, pictures, search, preview, favorites, download and Report work as on the other tabs. No chips.
-- **The switch:** the tab, the "Add your sound" row and "Share with everyone" show only while that category is on in the catalog; while it is off the server takes no sounds either. It is **off** until the owner switches it on, so nobody is offered an empty feature. Switching it off again hides them on the next refresh; a sound itself is taken down by its own row (`is_active = false`).
+- **The switch:** the tab, the "Add your sound" row and "Share with everyone" show only while that category is on in the catalog; while it is off the server takes no sounds either. The owner switched it on on 30 Dec 2026. Switching it off again hides them on the next refresh; a sound itself is taken down by its own row (`is_active = false`).
 - **First row, "Add your sound"** (Sounds tab only, hidden during a search): opens the file picker, puts the sound in My sounds and opens the share pane at once. The editor's picker only lists: someone in an edit wants to add a sound, not publish one.
 - **Rows** say the length and "Community" in place of a credit; the details say "Shared by someone who uses Memix. Free to use in your memes." No names: there are no accounts, and a name field would invite personal details.
 - **Empty:** "No community sounds yet", with what will come here.
