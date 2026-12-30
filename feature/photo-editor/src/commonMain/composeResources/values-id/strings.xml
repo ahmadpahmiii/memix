@@ -282,6 +282,10 @@
     <string name="face_part_teeth">Gigi putih</string>
     <string name="face_teeth_hint">Gigi putih hanya terlihat kalau mulutnya terbuka.</string>
     <string name="tool_light">Cahaya</string>
+    <string name="tool_improve">Perbaiki</string>
+    <string name="tool_improve_click">Tampilkan Cahaya, Hapus objek, dan Jadikan HD</string>
+    <string name="tool_improve_back_layer">Kembali ke alat lapisan</string>
+    <string name="tool_improve_back_main">Kembali ke semua alat</string>
     <string name="light_soft">Lembut</string>
     <string name="light_window">Jendela</string>
     <string name="light_sunset">Senja</string>

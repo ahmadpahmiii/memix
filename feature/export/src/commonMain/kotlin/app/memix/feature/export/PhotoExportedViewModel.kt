@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.memix.core.domain.ads.PrepareInterstitialUseCase
 import app.memix.core.domain.ads.ShowInterstitialAfterExportUseCase
 import app.memix.core.domain.community.ObserveTemplateSharingUseCase
+import app.memix.core.domain.hub.HubOpenUseCase
 import app.memix.core.domain.photo.ExportPhotoUseCase
 import app.memix.core.domain.photo.PhotoExportState
 import app.memix.core.domain.share.ListShareOptionsUseCase
@@ -37,6 +38,7 @@ class PhotoExportedViewModel(
     private val saveToGallery: SaveToGalleryUseCase,
     private val makeAnother: MakeAnotherUseCase,
     private val templateSharing: ObserveTemplateSharingUseCase,
+    private val hubOpen: HubOpenUseCase,
 ) : MemixViewModel<PhotoExportedUiState, PhotoExportedIntent>(PhotoExportedUiState()) {
     private val shareRow = ShareRowController(viewModelScope, listShareOptions, shareToTarget, showQualityTip) { change -> updateState { it.copy(share = change(it.share)) } }
 
@@ -73,7 +75,11 @@ class PhotoExportedViewModel(
         // The picture is known now, so the screen can decode it while an ad is up; it is shown (faded in) when the ad closes.
         updateState { it.copy(picture = SavedPictureUi(photo.location, photo.format, photo.pixelSize.widthPx, photo.pixelSize.heightPx), savedTo = photo.savedTo, revealed = false) }
         shareRow.moreOnly = !photo.savedTo.isInPhotosOrGallery()
-        viewModelScope.launch { if (templateSharing(saved.job.project).first()) updateState { it.copy(shareableProjectId = saved.job.project.id) } }
+        viewModelScope.launch {
+            // While the hub is open a photo goes there, from where others can use it as a template too (L-73): one way to share with everyone, not two.
+            val postsToHub = hubOpen().first()
+            if (postsToHub || templateSharing(saved.job.project).first()) updateState { it.copy(shareableProjectId = saved.job.project.id, postsToHub = postsToHub) }
+        }
         // Asked now so the row is complete when the picture appears.
         savedFile()?.let(shareRow::refresh)
         viewModelScope.launch {
@@ -175,6 +181,8 @@ data class PhotoExportedUiState(
     val share: ShareRowUi = ShareRowUi(),
     /** The meme "Share as a template" (L-27) opens with; null hides it. */
     val shareableProjectId: String? = null,
+    /** It is posted to the meme hub (L-73), not shared as a template. */
+    val postsToHub: Boolean = false,
     /** Where the app goes now; the screen sends it to its caller once. Null while the screen stays. */
     val exit: ExportExit? = null,
 )

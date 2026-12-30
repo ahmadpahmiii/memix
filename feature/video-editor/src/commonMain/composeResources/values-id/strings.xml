@@ -643,6 +643,13 @@
     <string name="tool_group_cut_out">Latar &amp; masker</string>
     <string name="tool_group_cut_out_click">Tampilkan alat latar dan masker</string>
     <string name="tool_group_back">Kembali ke alat klip</string>
+    <string name="tool_group_formats">Format</string>
+    <string name="tool_group_formats_click">Tampilkan format meme</string>
+    <string name="tool_group_captions">Subtitle</string>
+    <string name="tool_group_captions_click">Tampilkan alat subtitle</string>
+    <string name="tool_group_add">Tambah</string>
+    <string name="tool_group_add_click">Tampilkan yang bisa ditambahkan</string>
+    <string name="tool_group_back_main">Kembali ke semua alat</string>
     <!-- Best for posting (L-18). Instagram, TikTok and fps are never translated. -->
     <string name="export_quality">Kualitas</string>
     <string name="export_best">Terbaik untuk posting</string>

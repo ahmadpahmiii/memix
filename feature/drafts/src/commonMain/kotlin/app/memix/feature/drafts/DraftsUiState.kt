@@ -27,6 +27,8 @@ data class DraftsUiState(
     val openDraftType: ProjectType? = null,
     /** The kinds of drafts that can be shared as templates now (L-27); empty hides the menu row. */
     val shareableTypes: Set<ProjectType> = emptySet(),
+    /** A photo is posted to the meme hub (L-73), not shared as a template. */
+    val hubOpen: Boolean = false,
     /** False once the phone's storage screen failed to open, so Free up space hides. */
     val canFreeUpSpace: Boolean = true,
 ) {

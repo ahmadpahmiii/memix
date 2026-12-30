@@ -284,6 +284,10 @@
     <string name="face_part_teeth">सफ़ेद दाँत</string>
     <string name="face_teeth_hint">सफ़ेद दाँत के लिए मुँह खुला होना चाहिए।</string>
     <string name="tool_light">रोशनी</string>
+    <string name="tool_improve">बेहतर करें</string>
+    <string name="tool_improve_click">रोशनी, चीज़ मिटाएं और HD बनाएँ दिखाएं</string>
+    <string name="tool_improve_back_layer">लेयर टूल पर वापस जाएं</string>
+    <string name="tool_improve_back_main">सभी टूल पर वापस जाएं</string>
     <string name="light_soft">हल्की</string>
     <string name="light_window">खिड़की</string>
     <string name="light_sunset">सूर्यास्त</string>

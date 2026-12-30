@@ -121,6 +121,18 @@ import app.memix.feature.credits.NoticeListViewModel
 import app.memix.feature.home.AboutViewModel
 import app.memix.feature.home.HomeScreen
 import app.memix.feature.home.HomeViewModel
+import app.memix.feature.hub.HomeHubViewModel
+import app.memix.feature.hub.HubActions
+import app.memix.feature.hub.HubEvent
+import app.memix.feature.hub.HubFeedScreen
+import app.memix.feature.hub.HubFeedViewModel
+import app.memix.feature.hub.HubPostScreen
+import app.memix.feature.hub.HubPostViewModel
+import app.memix.feature.hub.MemesFromPeopleSection
+import app.memix.feature.hub.MyHubScreen
+import app.memix.feature.hub.MyHubViewModel
+import app.memix.feature.hub.PostToHubScreen
+import app.memix.feature.hub.PostToHubViewModel
 import app.memix.feature.onboarding.RegionSheet
 import app.memix.feature.onboarding.RegionSheetIntent
 import app.memix.feature.onboarding.RegionSheetViewModel
@@ -309,6 +321,10 @@ fun App(
                         openTemplatesTab = debugTemplates == DEBUG_TEMPLATES_LIST,
                         onOpenTemplate = { templateId -> navController.navigate(TemplateRoute(templateId)) },
                         onShareAsTemplate = { projectId -> navController.navigate(ShareTemplateRoute(projectId)) },
+                        onPostToHub = { projectId -> navController.navigate(PostToHubRoute(projectId)) },
+                        onOpenHub = { navController.navigate(HubRoute) { launchSingleTop = true } },
+                        onOpenHubPost = { postId -> navController.navigate(HubPostRoute(postId)) { launchSingleTop = true } },
+                        onOpenMyMemes = { navController.navigate(MyHubRoute) { launchSingleTop = true } },
                         onBrowse = { words -> navController.navigate(BrowseRoute(words)) { launchSingleTop = true } },
                         onOpenNewDraft = { projectId, type -> navController.navigate(editorRouteOf(projectId, type)) },
                         onCouldntOpenTemplate = { editorCouldntOpenCount++ },
@@ -376,6 +392,46 @@ fun App(
                 }
                 fullScreen<ShareTemplateRoute>(reduceMotion) { entry ->
                     ShareTemplateDestination(entry.toRoute<ShareTemplateRoute>().projectId, onClose = { navController.popBackStack() })
+                }
+                fullScreen<HubRoute>(reduceMotion) {
+                    HubDestination(
+                        onOpenPost = { postId -> navController.navigate(HubPostRoute(postId)) },
+                        onOpenMine = { navController.navigate(MyHubRoute) { launchSingleTop = true } },
+                        onOpenEditor = { projectId -> navController.navigate(PhotoEditorRoute(projectId)) },
+                        onMakeMeme = {
+                            navController.popBackStack<MainRoute>(inclusive = false)
+                            openCreateSheet()
+                        },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                fullScreen<HubPostRoute>(reduceMotion) { entry ->
+                    HubPostDestination(
+                        entry.toRoute<HubPostRoute>().postId,
+                        onOpenPost = { postId -> navController.navigate(HubPostRoute(postId)) },
+                        onOpenMine = { navController.navigate(MyHubRoute) { launchSingleTop = true } },
+                        onOpenEditor = { projectId -> navController.navigate(PhotoEditorRoute(projectId)) },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                fullScreen<PostToHubRoute>(reduceMotion) { entry ->
+                    val viewModel = koinViewModel<PostToHubViewModel> { parametersOf(entry.toRoute<PostToHubRoute>().projectId) }
+                    PostToHubScreen(
+                        viewModel.state.collectAsStateWithLifecycle().value,
+                        viewModel::onIntent,
+                        // Back from My memes is where the meme was posted from, not the sent form.
+                        onOpenMine = { navController.navigate(MyHubRoute) { popUpTo<PostToHubRoute> { inclusive = true } } },
+                        onClose = { navController.popBackStack() },
+                    )
+                }
+                fullScreen<MyHubRoute>(reduceMotion) {
+                    val viewModel = koinViewModel<MyHubViewModel>()
+                    MyHubScreen(
+                        viewModel.state.collectAsStateWithLifecycle().value,
+                        viewModel::onIntent,
+                        onOpenPost = { postId -> navController.navigate(HubPostRoute(postId)) },
+                        onBack = { navController.popBackStack() },
+                    )
                 }
                 fullScreen<ExportRoute>(reduceMotion) {
                     ExportDestination(
@@ -446,6 +502,7 @@ fun App(
                             if (exit is ExportExit.Another && exit.project == null) openCreateSheet()
                         },
                         onShareAsTemplate = { projectId -> navController.navigate(ShareTemplateRoute(projectId)) },
+                        onPostToHub = { projectId -> navController.navigate(PostToHubRoute(projectId)) },
                     )
                 }
                 fullScreen<CreditsRoute>(reduceMotion) {
@@ -505,6 +562,10 @@ private fun MainShell(
     onOpenCredits: () -> Unit,
     onOpenDraft: (draftId: String, type: ProjectType) -> Unit,
     onShareAsTemplate: (draftId: String) -> Unit,
+    onPostToHub: (draftId: String) -> Unit,
+    onOpenHub: () -> Unit,
+    onOpenHubPost: (postId: String) -> Unit,
+    onOpenMyMemes: () -> Unit,
     editorCouldntOpenCount: Long,
     onEditorCouldntOpenShown: () -> Unit,
 ) {
@@ -622,6 +683,9 @@ private fun MainShell(
                     },
                     onOpenDraft = onOpenDraft,
                     onShareAsTemplate = onShareAsTemplate,
+                    onPostToHub = onPostToHub,
+                    onOpenHub = onOpenHub,
+                    onOpenHubPost = onOpenHubPost,
                     onOpenCatalog = if (isDebugBuild) onOpenCatalog else null,
                     onOpenTemplate = onOpenTemplate,
                     onBrowse = onBrowse,
@@ -697,6 +761,9 @@ private fun MainShell(
         AboutOver(aboutState, about::onIntent, onOpenCredits = {
             about.onIntent(AboutIntent.Dismiss)
             onOpenCredits()
+        }, onOpenMyMemes = {
+            about.onIntent(AboutIntent.Dismiss)
+            onOpenMyMemes()
         })
         MySoundImportSheet(soundsState, sounds::onIntent, mySoundPickers, onFreeUpSpace = { requestedBytes ->
             if (!freeUpSpace.launch(requestedBytes)) sounds.onIntent(SoundsIntent.FreeUpSpaceUnavailable)
@@ -715,8 +782,8 @@ private fun DraftsSheetsOver(state: State<DraftsUiState>, onIntent: (DraftsInten
 
 // The About state is read in this small scope, so opening the sheet or its toast redraws the sheet, not MainShell.
 @Composable
-private fun AboutOver(state: State<AboutUiState>, onIntent: (AboutIntent) -> Unit, onOpenCredits: (() -> Unit)?) =
-    AboutSheet(state.value, onIntent, onOpenCredits)
+private fun AboutOver(state: State<AboutUiState>, onIntent: (AboutIntent) -> Unit, onOpenCredits: (() -> Unit)?, onOpenMyMemes: () -> Unit) =
+    AboutSheet(state.value, onIntent, onOpenCredits, onOpenMyMemes)
 
 // The Sounds state is read in this small scope, so a change to it redraws the sheet, not MainShell.
 @Composable
@@ -745,6 +812,9 @@ private fun TabsNavHost(
     onStartPhotoMeme: () -> Unit,
     onOpenDraft: (draftId: String, type: ProjectType) -> Unit,
     onShareAsTemplate: (draftId: String) -> Unit,
+    onPostToHub: (draftId: String) -> Unit,
+    onOpenHub: () -> Unit,
+    onOpenHubPost: (postId: String) -> Unit,
     onOpenCatalog: (() -> Unit)?,
     onOpenTemplate: (templateId: String) -> Unit,
     onBrowse: (words: String) -> Unit,
@@ -771,6 +841,10 @@ private fun TabsNavHost(
                 onStartPhotoMeme = onStartPhotoMeme,
                 onOpenRegion = onOpenRegion,
                 onOpenAbout = onOpenAbout,
+                memesFromPeople = {
+                    val viewModel = koinViewModel<HomeHubViewModel>()
+                    MemesFromPeopleSection(viewModel.state.collectAsStateWithLifecycle().value, viewModel::onIntent, onOpenHubPost, onOpenHub)
+                },
                 trendingTemplates = {
                     val viewModel = koinViewModel<HomeTemplatesViewModel>()
                     val templates by viewModel.state.collectAsStateWithLifecycle()
@@ -791,7 +865,7 @@ private fun TabsNavHost(
             SoundsScreen(state = sounds.value, onIntent = onSoundsIntent, clock = soundsClock, onFreeUpSpace = onFreeUpSpace, onOpenRegion = onOpenRegion, pickers = mySoundPickers)
         }
         composable<DraftsRoute> {
-            DraftsScreen(drafts.value, onDraftsIntent, onMakeMeme = onOpenCreate, onOpenDraft = onOpenDraft, onShareAsTemplate = onShareAsTemplate, onOpenFile = onOpenDraftFile)
+            DraftsScreen(drafts.value, onDraftsIntent, onMakeMeme = onOpenCreate, onOpenDraft = onOpenDraft, onShareAsTemplate = onShareAsTemplate, onPostToHub = onPostToHub, onOpenFile = onOpenDraftFile)
         }
     }
 }
@@ -916,6 +990,38 @@ private fun CameraDestination(onUse: (location: String) -> Unit, onClose: () -> 
         camera = { shown, onEvent, modifier -> CameraView(shown.isFront, shown.lightOn, shown.isFilming, withSound = shown.access?.microphone == true, onEvent, modifier) },
         clipSurface = { player, modifier -> VideoResultSurface(player, modifier) },
     )
+}
+
+/** What people posted to the meme hub (L-73). */
+@Composable
+private fun HubDestination(onOpenPost: (String) -> Unit, onOpenMine: () -> Unit, onOpenEditor: (String) -> Unit, onMakeMeme: () -> Unit, onBack: () -> Unit) {
+    val viewModel = koinViewModel<HubFeedViewModel>()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val actions by viewModel.actions.state.collectAsStateWithLifecycle()
+    OpenHubVersions(viewModel.actions, onOpenEditor)
+    HubFeedScreen(state, actions, viewModel::onIntent, onOpenPost, onOpenMine, onMakeMeme, onBack)
+}
+
+/** One meme of the hub (L-73). */
+@Composable
+private fun HubPostDestination(postId: String, onOpenPost: (String) -> Unit, onOpenMine: () -> Unit, onOpenEditor: (String) -> Unit, onBack: () -> Unit) {
+    val viewModel = koinViewModel<HubPostViewModel> { parametersOf(postId) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val actions by viewModel.actions.state.collectAsStateWithLifecycle()
+    OpenHubVersions(viewModel.actions, onOpenEditor)
+    HubPostScreen(state, actions, viewModel::onIntent, onOpenPost, onOpenMine, onBack)
+}
+
+@Composable
+private fun OpenHubVersions(actions: HubActions, onOpenEditor: (String) -> Unit) {
+    val open by rememberUpdatedState(onOpenEditor)
+    LaunchedEffect(actions) {
+        actions.events.collect { event ->
+            when (event) {
+                is HubEvent.OpenEditor -> open(event.projectId)
+            }
+        }
+    }
 }
 
 /** Share as a template (L-27) for one saved meme. */
@@ -1212,13 +1318,13 @@ private fun ThumbnailDestination(onExit: (ThumbnailExit) -> Unit) {
 
 /** The photo Exported screen (P2-08) with the engine's decoder for the saved picture plugged in. [onExit] leaves the screen. */
 @Composable
-private fun PhotoExportedDestination(closeFor: SharedMedia?, onExit: (ExportExit) -> Unit, onShareAsTemplate: (projectId: String) -> Unit) {
+private fun PhotoExportedDestination(closeFor: SharedMedia?, onExit: (ExportExit) -> Unit, onShareAsTemplate: (projectId: String) -> Unit, onPostToHub: (projectId: String) -> Unit) {
     val viewModel = koinViewModel<PhotoExportedViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     CloseSeenResultForShare(closeFor, showsResult = state.revealed) { viewModel.onIntent(PhotoExportedIntent.Back) }
     // Memix's page in iOS Settings, where Photos access is turned on again (no effect on Android, whose export never needs it).
     val openSettings = rememberOpenAppSettings()
-    PhotoExportedScreen(state = state, onIntent = viewModel::onIntent, pictures = koinInject<SavedPictureSource>(), onExit = onExit, onShareAsTemplate = onShareAsTemplate, onOpenSettings = openSettings)
+    PhotoExportedScreen(state = state, onIntent = viewModel::onIntent, pictures = koinInject<SavedPictureSource>(), onExit = onExit, onShareAsTemplate = onShareAsTemplate, onPostToHub = onPostToHub, onOpenSettings = openSettings)
 }
 
 /** The Create sheet's two rows: the photo another app shared (L-13) goes straight in, otherwise the picker opens. */

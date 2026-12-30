@@ -52,6 +52,8 @@ import memix.feature.drafts.generated.resources.drafts_empty_body
 import memix.feature.drafts.generated.resources.drafts_empty_title
 import memix.feature.drafts.generated.resources.drafts_load_error
 import memix.feature.drafts.generated.resources.drafts_open_file
+import memix.feature.drafts.generated.resources.drafts_post_to_hub
+import memix.feature.drafts.generated.resources.drafts_share_template
 import memix.feature.drafts.generated.resources.drafts_title
 import memix.feature.drafts.generated.resources.drafts_try_again
 import org.jetbrains.compose.resources.stringResource
@@ -68,6 +70,7 @@ fun DraftsScreen(
     onMakeMeme: () -> Unit,
     onOpenDraft: (draftId: String, type: ProjectType) -> Unit,
     onShareAsTemplate: (draftId: String) -> Unit,
+    onPostToHub: (draftId: String) -> Unit,
     onOpenFile: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -88,7 +91,7 @@ fun DraftsScreen(
                 if (list.rows.isEmpty()) {
                     NoDrafts(onMakeMeme, Modifier.weight(1f))
                 } else {
-                    DraftList(list.rows, state.thumbnails, state.focus, state.shareableTypes, onIntent, onShareAsTemplate, Modifier.weight(1f))
+                    DraftList(list.rows, state.thumbnails, state.focus, state.shareableTypes, state.hubOpen, onIntent, onShareAsTemplate, onPostToHub, Modifier.weight(1f))
                 }
         }
     }
@@ -100,8 +103,10 @@ private fun DraftList(
     thumbnails: DraftThumbnailImages,
     focus: FocusRequestUi?,
     shareableTypes: Set<ProjectType>,
+    hubOpen: Boolean,
     onIntent: (DraftsIntent) -> Unit,
     onShareAsTemplate: (draftId: String) -> Unit,
+    onPostToHub: (draftId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -122,7 +127,12 @@ private fun DraftList(
                 undoWindowMillis,
                 requester,
                 onIntent,
-                if (row.type in shareableTypes && !row.needsNewerApp) ({ onShareAsTemplate(row.id) }) else null,
+                when {
+                    row.needsNewerApp -> null
+                    hubOpen && row.type == ProjectType.PHOTO -> RowShare(Res.string.drafts_post_to_hub) { onPostToHub(row.id) }
+                    row.type in shareableTypes -> RowShare(Res.string.drafts_share_template) { onShareAsTemplate(row.id) }
+                    else -> null
+                },
                 // A deleted row collapses and the rows below slide up; an undone or new one fades in as the rows part.
                 Modifier.animateItem(
                     fadeInSpec = if (reduceMotion) null else tween(MemixMotion.durationSheet),

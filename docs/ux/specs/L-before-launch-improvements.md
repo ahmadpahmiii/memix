@@ -27,6 +27,7 @@ Owner, 26 Dec 2026 ("use your recommendation for all three and start building", 
 - iOS needs a share extension (a separate small app target): later.
 
 ## L-14 · Grouped clip tools
+- The same grouping for the bars with nothing selected: `L-72-tool-bars-meme-first.md` (30 Dec 2026).
 - Three groups take the place of their first tool: **Speed** (Speed, Freeze frame, Reverse), **Frame** (Crop, Fill or Fit, Position), **Cut out** (Green screen, Remove BG, Mask). A selected video goes from 19 tools to 13.
 - **A tap on a group** shows its tools in the same bar (the 120 ms cross-fade) behind the leading back button, "Back to clip tools". Back, or system back, returns to the clip tools at the same scroll place; a second back clears the selection. Selecting another item closes the group.
 - **Cut out needs Remove BG:** on a photo or a freeze clip, which have none, Green screen and Mask stay in the bar.

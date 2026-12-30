@@ -82,11 +82,11 @@ import memix.feature.drafts.generated.resources.drafts_more_a11y
 import memix.feature.drafts.generated.resources.drafts_needs_update
 import memix.feature.drafts.generated.resources.drafts_rename
 import memix.feature.drafts.generated.resources.drafts_send
-import memix.feature.drafts.generated.resources.drafts_share_template
 import memix.feature.drafts.generated.resources.drafts_type_photo
 import memix.feature.drafts.generated.resources.drafts_type_video
 import memix.feature.drafts.generated.resources.drafts_untitled_photo
 import memix.feature.drafts.generated.resources.drafts_untitled_video
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -104,14 +104,14 @@ internal fun DraftRow(
     focusRequester: FocusRequester,
     onIntent: (DraftsIntent) -> Unit,
     /** Opens Share as a template (L-27); null hides it. */
-    onShareAsTemplate: (() -> Unit)?,
+    shareWithEveryone: RowShare?,
     modifier: Modifier = Modifier,
 ) {
     val name = row.name.ifEmpty { untitledName(row.type) }
     val typeLabel = stringResource(if (row.type == ProjectType.PHOTO) Res.string.drafts_type_photo else Res.string.drafts_type_video)
     val meta = metaText(row)
     val moreLabel = stringResource(Res.string.drafts_more_a11y)
-    val actions = rowActions(row.id, undoWindowMillis, onIntent, onShareAsTemplate)
+    val actions = rowActions(row.id, undoWindowMillis, onIntent, shareWithEveryone)
     val spoken = stringResource(Res.string.a11y_draft_row, name, typeLabel, meta)
     val interactionSource = remember { MutableInteractionSource() }
     val pressedFill = pressedColor(interactionSource, MemixColors.surface.copy(alpha = 0f), MemixColors.surface)
@@ -245,11 +245,14 @@ private fun metaText(row: DraftRowUi): String {
 }
 
 /** Rename · Make another like this · Share as a template · Duplicate · Send as a file · Delete, for the menu and the row's screen-reader actions alike. */
+/** Sharing a draft with everyone: as a template (L-27), or to the meme hub (L-73). */
+internal class RowShare(val label: StringResource, val onClick: () -> Unit)
+
 @Composable
-private fun rowActions(draftId: String, undoWindowMillis: Long, onIntent: (DraftsIntent) -> Unit, onShareAsTemplate: (() -> Unit)?): List<RowAction> = listOfNotNull(
+private fun rowActions(draftId: String, undoWindowMillis: Long, onIntent: (DraftsIntent) -> Unit, shareWithEveryone: RowShare?): List<RowAction> = listOfNotNull(
     RowAction(stringResource(Res.string.drafts_rename)) { onIntent(DraftsIntent.Rename(draftId)) },
     RowAction(stringResource(Res.string.drafts_make_another)) { onIntent(DraftsIntent.MakeAnother(draftId)) },
-    onShareAsTemplate?.let { RowAction(stringResource(Res.string.drafts_share_template), it) },
+    shareWithEveryone?.let { RowAction(stringResource(it.label), it.onClick) },
     RowAction(stringResource(Res.string.drafts_duplicate)) { onIntent(DraftsIntent.Duplicate(draftId)) },
     RowAction(stringResource(Res.string.drafts_send)) { onIntent(DraftsIntent.SendAsFile(draftId)) },
     RowAction(stringResource(Res.string.drafts_delete)) { onIntent(DraftsIntent.Delete(draftId, undoWindowMillis)) },

@@ -643,6 +643,13 @@
     <string name="tool_group_cut_out">कटआउट</string>
     <string name="tool_group_cut_out_click">कटआउट के टूल दिखाएं</string>
     <string name="tool_group_back">क्लिप टूल पर वापस जाएं</string>
+    <string name="tool_group_formats">फ़ॉर्मेट</string>
+    <string name="tool_group_formats_click">मीम फ़ॉर्मेट दिखाएं</string>
+    <string name="tool_group_captions">कैप्शन</string>
+    <string name="tool_group_captions_click">कैप्शन के टूल दिखाएं</string>
+    <string name="tool_group_add">जोड़ें</string>
+    <string name="tool_group_add_click">क्या-क्या जोड़ सकते हैं, दिखाएं</string>
+    <string name="tool_group_back_main">सभी टूल पर वापस जाएं</string>
     <!-- Best for posting (L-18). Instagram, TikTok and fps are never translated. -->
     <string name="export_quality">क्वालिटी</string>
     <string name="export_best">पोस्ट के लिए बेस्ट</string>

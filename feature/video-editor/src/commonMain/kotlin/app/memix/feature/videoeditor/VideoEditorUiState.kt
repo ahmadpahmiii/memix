@@ -406,7 +406,7 @@ enum class ClipTools {
 }
 
 /**
- * Clip tools that share one place in the bar (L-14); a tap shows them in a bar of their own. An item that has only one of a
+ * Tools that share one place in the bar, for a selected item (L-14) and with nothing selected (L-72); a tap shows them in a bar of their own. An item that has only one of a
  * group's tools shows that tool itself.
  */
 enum class ToolGroup {
@@ -418,6 +418,15 @@ enum class ToolGroup {
 
     /** Green screen, Remove BG, Mask. */
     CUT_OUT,
+
+    /** Main bar (L-72): Auto captions, Words, Translate. */
+    CAPTIONS,
+
+    /** Main bar (L-72): React, Talk, Chat, Countdown, Auto cut, Short clips. */
+    FORMATS,
+
+    /** Main bar (L-72): Add media, Camera, Overlay. */
+    ADD,
 }
 
 /**
@@ -765,10 +774,13 @@ enum class FocusTarget {
     SPOT_TOOL,
     SELECTED_STICKER,
 
-    /** The clip bar's groups (L-14), focused when one closes. */
+    /** The bars' groups (L-14, L-72), focused when one closes. */
     SPEED_GROUP,
     FRAME_GROUP,
     CUT_OUT_GROUP,
+    CAPTIONS_GROUP,
+    FORMATS_GROUP,
+    ADD_GROUP,
 }
 
 /** What a spoken mask step reads out: the width or height in percent, or the turn in degrees (a move is read as a place). */
@@ -1311,7 +1323,7 @@ sealed interface VideoEditorIntent {
     /** System back or Escape inside the editor: undoes the innermost thing first, then closes (spec P1-04 back order). */
     data object Back : VideoEditorIntent
 
-    /** One of the clip bar's groups (L-14): its own tools take the bar until [CloseToolGroup] or back. */
+    /** One of the bar's groups (L-14, L-72): its own tools take the bar until [CloseToolGroup] or back. */
     data class OpenToolGroup(val group: ToolGroup) : VideoEditorIntent
 
     data object CloseToolGroup : VideoEditorIntent

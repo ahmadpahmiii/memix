@@ -66,6 +66,8 @@ import memix.core.designsystem.generated.resources.ic_eye_contact
 import memix.core.designsystem.generated.resources.ic_eye_off
 import memix.core.designsystem.generated.resources.ic_lamp
 import memix.core.designsystem.generated.resources.ic_make_hd
+import memix.core.designsystem.generated.resources.ic_laugh
+import memix.core.designsystem.generated.resources.ic_laugh_filled
 import memix.core.designsystem.generated.resources.ic_layers
 import memix.core.designsystem.generated.resources.ic_lock
 import memix.core.designsystem.generated.resources.ic_opacity
@@ -124,6 +126,7 @@ import memix.core.designsystem.generated.resources.ic_teleprompter
 import memix.core.designsystem.generated.resources.ic_volume_off
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
+import memix.core.designsystem.generated.resources.ic_versions
 
 /** The Memix-drawn icon set (docs/DESIGN_SYSTEM.md → Iconography). */
 object MemixIcons {
@@ -212,6 +215,11 @@ object MemixIcons {
     val Heart = Res.drawable.ic_heart
     val HeartFilled = Res.drawable.ic_heart_filled
     val Home = Res.drawable.ic_home
+    val Laugh = Res.drawable.ic_laugh
+    val LaughFilled = Res.drawable.ic_laugh_filled
+
+    /** Memes made from another one (L-73). */
+    val Versions = Res.drawable.ic_versions
     val Layers = Res.drawable.ic_layers
     val Lock = Res.drawable.ic_lock
     val Minus = Res.drawable.ic_minus

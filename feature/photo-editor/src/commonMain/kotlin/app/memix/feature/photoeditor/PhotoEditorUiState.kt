@@ -91,6 +91,8 @@ data class PhotoEditorUiState(
     val backgroundShows: Boolean = true,
     /** The open tool panel, or null (spec → Tool bars: the main bar or the selected-layer bar shows then). */
     val panel: PhotoPanel? = null,
+    /** The Improve group's tools (Light, Erase object, Make HD) have the tool bar (L-72). It closes when the selection changes. */
+    val improveOpen: Boolean = false,
     /** The image layer whose Crop screen is open (a mode over the editor), or null (spec P2-04 → The Crop screen). */
     val cropLayerId: String? = null,
     /** The cut-out screen over the editor (a mode, like Crop), or null (spec P2-07). */
@@ -183,6 +185,8 @@ data class PhotoEditorUiState(
     val couldntOpen: Boolean = false,
 ) {
     val selectedLayer: SceneLayerUi? get() = selectedLayerId?.let { id -> layers.firstOrNull { it.id == id } }
+    /** Whether the bar shows the Improve group: it is open and there is a photo for it, the selected one or, with nothing selected, any. */
+    val showsImprove: Boolean get() = improveOpen && selectedCell == null && (selectedLayer?.let { it.kind == LayerKind.IMAGE } ?: layers.any { it.kind == LayerKind.IMAGE })
     /** Whether the empty-canvas card shows: nothing on a plain canvas (a format's own hints and pick tiles invite instead). */
     val showsEmptyCard: Boolean get() = scene != null && layers.isEmpty() && format == null
 
@@ -679,6 +683,9 @@ sealed interface PhotoEditorIntent {
 
     /** A tap on the background or the stage outside the frame. */
     data object ClearSelection : PhotoEditorIntent
+
+    /** Opens or closes the bar's Improve group (L-72). */
+    data class ShowImprove(val open: Boolean) : PhotoEditorIntent
 
     data class LayerGestureStarted(val layerId: String) : PhotoEditorIntent
 

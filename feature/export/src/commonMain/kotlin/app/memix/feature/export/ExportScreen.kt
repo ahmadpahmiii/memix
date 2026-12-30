@@ -119,6 +119,7 @@ import memix.feature.export.generated.resources.export_thumbnail
 import memix.feature.export.generated.resources.export_time_left
 import memix.feature.export.generated.resources.export_try_again
 import memix.feature.export.generated.resources.export_try_lower
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.jetbrains.compose.resources.stringResource
 
@@ -431,7 +432,12 @@ internal fun StatusPill(text: String) {
  */
 @Composable
 internal fun ShareAsTemplate(projectId: String?, onShare: (projectId: String) -> Unit) {
-    if (projectId != null) Button(stringResource(Res.string.export_share_template), { onShare(projectId) }, Modifier.fillMaxWidth(), ButtonVariant.Ghost)
+    ShareWithEveryone(Res.string.export_share_template, projectId, onShare)
+}
+
+@Composable
+internal fun ShareWithEveryone(label: StringResource, projectId: String?, onShare: (projectId: String) -> Unit) {
+    if (projectId != null) Button(stringResource(label), { onShare(projectId) }, Modifier.fillMaxWidth(), ButtonVariant.Ghost)
 }
 
 @Composable

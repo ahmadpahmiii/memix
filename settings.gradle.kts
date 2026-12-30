@@ -39,6 +39,7 @@ include(
     ":feature:onboarding",
     ":feature:home",
     ":feature:templates",
+    ":feature:hub",
     ":feature:sounds",
     ":feature:drafts",
     ":feature:video-editor",

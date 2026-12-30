@@ -61,6 +61,7 @@ The code is one Gradle multi-module Kotlin Multiplatform project using clean arc
 | `:platform:services` | Platform | AdMob and UMP, Firebase, share intents; the gallery picker, storage-screen launcher and editor portrait lock (Compose hooks for the composition root) media copies and checks (`MediaFiles`, `MediaInspector`) and the phone's calendar and date format (`LocalCalendar`, P1-14) | `:core:domain` |
 | `:feature:onboarding`, `:feature:home`, `:feature:templates`, `:feature:sounds`, `:feature:drafts`, `:feature:video-editor`, `:feature:photo-editor`, `:feature:export` | Presentation | Screens and ViewModels | `:core:domain`, `:core:ui` |
 | `:feature:media-import` (P2-12) | Presentation | The import flow every pick goes through: `MediaImportFlow`, the sheet and its state, `ProjectPickImport` (a pick for an open project, by destination), the import strings | `:core:domain`, `:core:ui` |
+| `:feature:hub` (L-73) | Presentation | The meme hub: Home's row, the Memes screen, one meme, Post to Memix, My memes. `HubActions` does what can be done with a post on every screen | `:core:domain`, `:core:ui` |
 | `:feature:stickers` (L-29) | Presentation | The Stickers sheet both editors open: `StickerSheet`, its state and actions, `StickerSheetController`, the sticker strings | `:core:domain`, `:core:model`, `:core:ui`, `:core:designsystem` |
 
 - **Domain stays pure:** `:core:model` and `:core:domain` live in `commonMain` with no Android or iOS imports.
@@ -1082,6 +1083,20 @@ Spec: `docs/ux/specs/L-23-fast-memes.md` → L-28. `SearchTemplatesUseCase` (`:c
 - **`search_templates`** (migration `20261229100000_template_search.sql`) is `search_sounds` for templates and reuses `sound_search_text(title, tags)`. Both searches read only the first 100 characters of the text, because the app's key is public and one very long text would keep the database busy for seconds. No index: 28 ms for 2,000 rows on a local Postgres. A project without the function answers with an error, which the app treats like "nothing more found".
 - **View model:** `TemplatesViewModel` keeps the browsing state untouched while searching; `renderSearch()` writes the results into the same `TemplatesUiState` (side, chips, cards), so the grid is the same code. "Find on Google" opens the picture search (L-35, below).
 - `SearchField` moved from `:feature:credits` to `:core:ui`; Credits and Templates share it.
+
+## The meme hub (L-73)
+
+Spec: `docs/ux/specs/L-73-meme-hub.md`. Migration `20261230150000_meme_hub.sql`, Edge Function `hub`, `scripts/media/hub_posts.py`.
+
+- **Switch:** `hub_countries`. The app asks for its own country (`DeviceRegion.regionCode()`), remembers the answer (`HubMemory`) and shows nothing until it is yes. Row level security shows no post while the table is empty, and the function takes no post or laugh from a country that isn't listed.
+- **Who:** 244 random bits made at the first laugh, post or report, kept in the app's settings and sent only in a request body. The server keeps their SHA-256. `hub_members.id` is what others see; the app blocks by it.
+- **Reading:** straight from `hub_posts` with the publishable key: live rows, and only the columns the app shows (column grants). The recipe is read from `open_preset` and `open_base_path`, generated columns that are empty while the maker allows no versions.
+- **Writing:** one function `hub` (`action`: post, laugh, report, versions, mine, delete, delete_all), which calls SQL functions only the secret key may run. It shares `_shared/inbox.ts` with the three `submit-` functions, so **deploy all four when that file changes**.
+- **Hot:** `log10(laughs + 3 x versions) + approved_at / 45000 s`, stored and changed only when one of them changes. No job runs.
+- **Limits:** 10 posts a day per person, 30 per network address, 300 waiting; 500 laughs a day per person; 10 reports a day per address (30 for "a child" and "this is me", the two that can also hide a post the owner looked at again).
+- **Files:** waiting in `community-inbox`; the owner's script draws them anew and puts them in `media` under `hub/<random>.jpg`, cached for one hour. Deleting removes the rows first, then the files; `hub_posts.py clean` finds what was left. **When the media moves to R2 (P6-07), deleting has to be taught to R2 first.**
+- **Make my version:** a `Template` built from the post (only the places of the words, at most 8, brought into range), opened by `OpenTemplateInEditorUseCase`, then `QuickFills` with the words. The parent is read back from the picture's origin, so the project's shape didn't change.
+- **Checked (30 Dec 2026):** every SQL function and the row and column rules on a local Postgres 16; the function in Deno against a stand-in server; the screens drawn on a desktop in five languages and at 200% text. Not checked: a phone, the live project, `hub_posts.py` against a real server.
 
 ## Community templates (L-27)
 

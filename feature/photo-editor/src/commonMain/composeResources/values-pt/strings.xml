@@ -284,6 +284,10 @@
     <string name="face_part_teeth">Dentes brancos</string>
     <string name="face_teeth_hint">Dentes brancos precisa de uma boca aberta.</string>
     <string name="tool_light">Luz</string>
+    <string name="tool_improve">Melhorar</string>
+    <string name="tool_improve_click">Mostrar Luz, Apagar objeto e Deixar em HD</string>
+    <string name="tool_improve_back_layer">Voltar às ferramentas da camada</string>
+    <string name="tool_improve_back_main">Voltar a todas as ferramentas</string>
     <string name="light_soft">Suave</string>
     <string name="light_window">Janela</string>
     <string name="light_sunset">Pôr do sol</string>

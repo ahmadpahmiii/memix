@@ -72,6 +72,7 @@ import memix.feature.export.generated.resources.export_back_to_editor
 import memix.feature.export.generated.resources.export_done
 import memix.feature.export.generated.resources.export_done_title
 import memix.feature.export.generated.resources.export_make_another
+import memix.feature.export.generated.resources.export_post_to_hub
 import memix.feature.export.generated.resources.export_share_sheet_title
 import memix.feature.export.generated.resources.photo_export_result_a11y
 import memix.feature.export.generated.resources.photo_export_saved
@@ -98,6 +99,7 @@ fun PhotoExportedScreen(
     pictures: SavedPictureSource,
     onExit: (ExportExit) -> Unit,
     onShareAsTemplate: (projectId: String) -> Unit,
+    onPostToHub: (projectId: String) -> Unit,
     onOpenSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -140,7 +142,7 @@ fun PhotoExportedScreen(
                 // Asked again each time the screen is back in front, so an app installed meanwhile gets its tile (spec P5-05).
                 LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { onIntent(PhotoExportedIntent.RefreshShareTargets) }
                 ShareRow(state.share, { onIntent(PhotoExportedIntent.ShareTo(it, chooserTitle)) })
-                ShareAsTemplate(state.shareableProjectId, onShareAsTemplate)
+                if (state.postsToHub) ShareWithEveryone(Res.string.export_post_to_hub, state.shareableProjectId, onPostToHub) else ShareAsTemplate(state.shareableProjectId, onShareAsTemplate)
                 Footer(
                     first = { Button(stringResource(Res.string.export_make_another), { onIntent(PhotoExportedIntent.MakeAnother) }, it) },
                     last = { Button(stringResource(Res.string.export_done), { onIntent(PhotoExportedIntent.Done) }, it, ButtonVariant.Primary) },

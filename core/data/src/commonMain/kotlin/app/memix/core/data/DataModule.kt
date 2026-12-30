@@ -15,6 +15,8 @@ import app.memix.core.data.project.ProjectJsonCodec
 import app.memix.core.data.project.ProjectJsonMigrator
 import app.memix.core.data.project.SqlDelightProjectRepository
 import app.memix.core.data.project.projectMigrations
+import app.memix.core.data.hub.SettingsHubMemory
+import app.memix.core.data.hub.SupabaseHub
 import app.memix.core.data.mysound.SqlDelightMySounds
 import app.memix.core.data.report.SqlDelightSoundReports
 import app.memix.core.data.report.SupabaseSoundReportRemote
@@ -53,6 +55,8 @@ import app.memix.core.domain.catalog.SoundCatalogRepository
 import app.memix.core.domain.community.CommunitySounds
 import app.memix.core.domain.community.CommunityStickers
 import app.memix.core.domain.credits.CreditsRepository
+import app.memix.core.domain.hub.Hub
+import app.memix.core.domain.hub.HubMemory
 import app.memix.core.domain.mysound.MySoundsRepository
 import app.memix.core.domain.ads.InterstitialHistory
 import app.memix.core.domain.photo.PhotoExportPreferences
@@ -181,6 +185,21 @@ val dataModule = module {
         val appConfig = get<AppConfig>()
         KtorCommunityInbox(lazy { SupabaseConfig(appConfig.supabaseUrl, appConfig.supabasePublishableKey) }, logger = get())
     } binds arrayOf(CommunitySounds::class, CommunityTemplates::class, CommunityStickers::class)
+    // The meme hub (L-73).
+    single<HubMemory> { SettingsHubMemory(get(), Dispatchers.IO) }
+    single<Hub> {
+        val appConfig = get<AppConfig>()
+        SupabaseHub(
+            source = get(),
+            config = lazy { SupabaseConfig(appConfig.supabaseUrl, appConfig.supabasePublishableKey) },
+            appConfig = appConfig,
+            files = KtorSoundFileSource(),
+            settings = get(),
+            clock = get(),
+            logger = get(),
+            ioDispatcher = Dispatchers.IO,
+        )
+    }
     // "Use this picture" on the picture search's page (L-35).
     single<WebPictures> { KtorWebPictures(KtorSoundFileSource(), get(), Dispatchers.IO) }
     // The online tabs of the Stickers sheet (L-33, L-34), in their order, and the files they show.
