@@ -153,7 +153,7 @@ A change takes effect immediately for new information; it doesn't recall what wa
 
 ## 7. Children
 
-Memix is meant for people aged 13 and older and is not directed at children under 13. We don't knowingly collect information from children under 13. Memix has no age screen and no accounts. If you believe a child under 13 has used Memix in a way that sent us information, contact us and we will help delete what we can. [LEGAL CHECK, owner decision 2: ads are requested without a child-directed tag.]
+Memix is meant for people aged 13 and older and is not directed at children under 13. We don't knowingly collect information from children under 13. Memix has no accounts. It asks for your year of birth only before your first laugh at, or post of, a meme in the memes from other people; the year stays on your phone. If you believe a child under 13 has used Memix in a way that sent us information, contact us and we will help delete what we can. [LEGAL CHECK, owner decision 2: ads are requested without a child-directed tag.]
 
 ## 8. Where information is processed
 

@@ -190,7 +190,7 @@ end $$;
 
 -- What the reporter calls sexual, a child or themselves is hidden for everyone at once; anything else after three people said it. The first ten
 -- reports of a day from one place count (thirty for a child or oneself), so one person can't empty the hub. A post the owner looked at again
--- stays, unless someone new says it shows a child or themselves.
+-- stays, unless someone says it shows a child or themselves, which each person can say once about a post.
 create function public.hub_report(p_reporter text, p_post uuid, p_reason text, p_sender text) returns text
 language plpgsql set search_path = '' as $$
 begin
@@ -198,7 +198,7 @@ begin
   if not exists (select 1 from public.hub_posts p where p.id = p_post) then return 'ok'; end if;
   if (select count(*) from public.hub_reports r where r.sender = p_sender) >= (case when p_reason in ('child', 'me') then 30 else 10 end) then return 'limit'; end if;
   insert into public.hub_reports as r (post, reporter, reason, sender) values (p_post, p_reporter, p_reason, p_sender)
-    on conflict (post, reporter) do update set reason = excluded.reason where r.reason <> excluded.reason and excluded.reason in ('child', 'me');
+    on conflict (post, reporter) do update set reason = excluded.reason where r.reason not in ('child', 'me', excluded.reason) and excluded.reason in ('sexual', 'child', 'me');
   if not found then return 'ok'; end if;
   if p_reason in ('sexual', 'child', 'me') or (select count(*) from public.hub_reports r where r.post = p_post) >= 3 then
     update public.hub_posts p set status = 'hidden' where p.id = p_post and p.status = 'live' and (not p.checked or p_reason in ('child', 'me'));
@@ -230,7 +230,8 @@ language plpgsql set search_path = '' as $$
 declare person uuid; mine uuid[];
 begin
   -- Someone who only reported is no member, but has something to delete too.
-  if p_post is null then delete from public.hub_reports r where r.reporter = p_key; end if;
+  -- The report itself stays, tied to nobody, or deleting would give the same place its thirty reports back.
+  if p_post is null then update public.hub_reports r set reporter = gen_random_uuid()::text where r.reporter = p_key; end if;
   select m.id into person from public.hub_members m where m.key_sha256 = p_key;
   if person is null then return; end if;
   select coalesce(array_agg(p.id), '{}') into mine from public.hub_posts p where p.author = person and (p_post is null or p.id = p_post);
