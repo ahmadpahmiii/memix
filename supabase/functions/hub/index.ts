@@ -10,6 +10,7 @@ const MAX_BODY = 3_000_000;
 const MAX_PICTURE = 1_400_000;
 const MAX_PRESET = 20_000;
 const MAX_WORDS = 1_000;
+const MAX_SLOTS = 8;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const REASONS = ["rights", "sexual", "child", "me", "hate", "other"];
 
@@ -109,16 +110,39 @@ const rpc = (name: string, fields: Record<string, unknown>) => call(`/rest/v1/rp
 
 const json = (value: unknown) => new Response(JSON.stringify(value), { headers: { "Content-Type": "application/json" } });
 
-/** Where the words go, with nothing else in it. */
+/** Where the words go, with nothing else in it: only the fields the app uses, so nobody can hide a text the owner never sees (`sample` is shown to them). */
 function recipe(source: string): Record<string, unknown> | null {
   if (source.length > MAX_PRESET) return null;
   try {
     const { version, captionSlots } = JSON.parse(source);
-    return version === 1 && Array.isArray(captionSlots) && captionSlots.length > 0 ? { version, captionSlots } : null;
+    if (version !== 1 || !Array.isArray(captionSlots) || captionSlots.length === 0 || captionSlots.length > MAX_SLOTS) return null;
+    return { version, captionSlots: captionSlots.map((source, index) => slot(isObject(source) ? source : {}, index)) };
   } catch {
     return null;
   }
 }
+
+function slot(source: Record<string, unknown>, index: number): Record<string, unknown> {
+  const clean = plain(source, ["id", "maxLength", "centerX", "centerY", "styleId", "mixedCase", "scale", "rotation"]);
+  clean.label = { en: `Text ${index + 1}` }; // the database wants one; never the sender's
+  if (isObject(source.box)) clean.box = plain(source.box, ["width", "height"]);
+  if (isObject(source.sample)) clean.sample = Object.fromEntries(Object.entries(source.sample).filter(([language, words]) => /^[a-z]{2}$/.test(language) && typeof words === "string"));
+  if (isObject(source.style)) {
+    const style = plain(source.style, ["fontId", "color", "outlineColor", "align", "letterSpacing", "lineSpacing", "curve"]);
+    if (isObject(source.style.shadow)) style.shadow = plain(source.style.shadow, ["color", "softness"]);
+    if (isObject(source.style.box)) style.box = plain(source.style.box, ["color", "corners"]);
+    clean.style = style;
+  }
+  return clean;
+}
+
+/** The named fields that hold a number, a switch, nothing, or an id of the app: never a sentence. */
+function plain(source: Record<string, unknown>, names: string[]): Record<string, unknown> {
+  const ok = (value: unknown) => value === null || typeof value === "number" || typeof value === "boolean" || (typeof value === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(value));
+  return Object.fromEntries(names.filter((name) => name in source && ok(source[name])).map((name) => [name, source[name]]));
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** A JPEG by its first bytes, small enough. */
 function isJpeg(data: Uint8Array | null): data is Uint8Array {

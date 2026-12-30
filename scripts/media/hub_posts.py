@@ -2,7 +2,7 @@
 """The meme hub (L-73): the owner's look at each post before anyone else sees it, and again after a report.
 
     hub_posts.py review     shows the waiting posts one after the other (reported ones first) and asks: yes, no and why, or later
-    hub_posts.py clean      deletes public files no post uses any more
+    hub_posts.py clean      deletes files no post uses any more, public ones and ones that waited
     hub_posts.py open ID    opens the hub in a country (two letters); `shut ID` closes it, and with no country left it is off everywhere
 
 Say no to anything that shows: a character, logo or picture from a film, show, game or cartoon (r); a private person, or any child (p); sexual content,
@@ -123,7 +123,37 @@ def review():
                 decide(post, said == "y", REASONS.get(said), files)
 
 
+def names_in(bucket, prefix):
+    found, start = [], 0
+    while True:
+        files = json.loads(api(f"/storage/v1/object/list/{bucket}", "POST", {"prefix": prefix, "limit": PAGE, "offset": start, "sortBy": {"column": "name", "order": "asc"}}))
+        found += [file["name"] for file in files]
+        start += PAGE
+        if len(files) < PAGE:
+            return found
+
+
 def clean():
+    clean_inbox()
+    clean_public()
+
+
+def clean_inbox():
+    """The inbox is shared with sounds, templates and stickers: only a folder that holds a meme's two pictures and nothing else, and has no row anywhere, goes.
+    A row is always there before its files."""
+    unused = []
+    for folder in filter(UUID.fullmatch, names_in("community-inbox", "")):
+        inside = set(names_in("community-inbox", folder))
+        if not inside or not inside <= {"picture.jpg", "base.jpg"}:
+            continue
+        if not any(json.loads(api(f"/rest/v1/{table}?id=eq.{folder}&select=id")) for table in ("hub_posts", "template_submissions", "sticker_submissions", "sound_submissions")):
+            unused += [f"{folder}/{name}" for name in sorted(inside)]
+    if unused:
+        api("/storage/v1/object/community-inbox", "DELETE", {"prefixes": unused})
+    print(f"{len(unused)} files that waited deleted")
+
+
+def clean_public():
     used, start = set(), 0
     while True:
         rows = json.loads(api(f"/rest/v1/hub_posts?status=neq.rejected&order=id&limit={PAGE}&offset={start}&select=picture_path,base_path"))
@@ -131,13 +161,7 @@ def clean():
         start += PAGE
         if len(rows) < PAGE:
             break
-    stored, start = [], 0
-    while True:
-        files = json.loads(api("/storage/v1/object/list/media", "POST", {"prefix": "hub", "limit": PAGE, "offset": start, "sortBy": {"column": "name", "order": "asc"}}))
-        stored += [f"hub/{file['name']}" for file in files]
-        start += PAGE
-        if len(files) < PAGE:
-            break
+    stored = [f"hub/{name}" for name in names_in("media", "hub")]
     unused = [path for path in stored if path not in used]
     for at in range(0, len(unused), 100):
         api("/storage/v1/object/media", "DELETE", {"prefixes": unused[at:at + 100]})

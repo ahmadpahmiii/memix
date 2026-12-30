@@ -43,6 +43,9 @@ create table public.hub_posts (
   -- The picture without its words; null when there are none, or no versions.
   base_path text check (base_path ~ '^hub/[0-9a-f-]{36}\.jpg$'),
   allow_versions boolean not null,
+  -- What the app reads of the two above: gone the moment the maker says no versions, back when they say yes again.
+  open_preset jsonb generated always as (case when allow_versions then preset end) stored,
+  open_base_path text generated always as (case when allow_versions then base_path end) stored,
   -- A version keeps is_version when the first meme is deleted and parent becomes null.
   is_version boolean not null default false,
   parent uuid references public.hub_posts (id) on delete set null,
@@ -54,7 +57,7 @@ create table public.hub_posts (
   -- hidden: reported, waits for the owner to look again.
   status text not null default 'pending' check (status in ('pending', 'live', 'hidden', 'rejected')),
   reason text check (reason in ('rights', 'person', 'offensive', 'other')),
-  -- The owner looked again after a report: reports can't hide it a second time.
+  -- The owner looked again after a report: only "a child" and "this is me" can hide it a second time.
   checked boolean not null default false,
   laughs int not null default 0,
   versions int not null default 0,
@@ -74,8 +77,8 @@ alter table public.hub_posts enable row level security;
 create policy "anyone reads live posts while the hub is open" on public.hub_posts for select to anon, authenticated
   using (status = 'live' and (select exists (select 1 from public.hub_countries)));
 revoke all on public.hub_posts from public, anon, authenticated;
--- Only what the app shows. Not: the sender, the hash, the reason, how it was checked.
-grant select (id, author, name, words, width, height, preset, picture_path, base_path, allow_versions, is_version, parent, parent_name, language, laughs, versions, hot, approved_at)
+-- Only what the app shows. Not: the sender, the hash, the reason, how it was checked, a recipe its maker took back.
+grant select (id, author, name, words, width, height, open_preset, picture_path, open_base_path, allow_versions, is_version, parent, parent_name, language, laughs, versions, hot, approved_at)
   on public.hub_posts to anon, authenticated;
 grant select, insert, update, delete on public.hub_posts to service_role;
 
@@ -186,16 +189,19 @@ begin
 end $$;
 
 -- What the reporter calls sexual, a child or themselves is hidden for everyone at once; anything else after three people said it. The first ten
--- reports of a day from one place count, so one person can't empty the hub; and a post the owner looked at again stays.
+-- reports of a day from one place count (thirty for a child or oneself), so one person can't empty the hub. A post the owner looked at again
+-- stays, unless someone new says it shows a child or themselves.
 create function public.hub_report(p_reporter text, p_post uuid, p_reason text, p_sender text) returns text
 language plpgsql set search_path = '' as $$
 begin
   update public.hub_reports r set sender = '' where r.sender <> '' and r.created_at < pg_catalog.now() - interval '1 day';
   if not exists (select 1 from public.hub_posts p where p.id = p_post) then return 'ok'; end if;
-  if (select count(*) from public.hub_reports r where r.sender = p_sender) >= 10 then return 'limit'; end if;
-  insert into public.hub_reports (post, reporter, reason, sender) values (p_post, p_reporter, p_reason, p_sender) on conflict do nothing;
+  if (select count(*) from public.hub_reports r where r.sender = p_sender) >= (case when p_reason in ('child', 'me') then 30 else 10 end) then return 'limit'; end if;
+  insert into public.hub_reports as r (post, reporter, reason, sender) values (p_post, p_reporter, p_reason, p_sender)
+    on conflict (post, reporter) do update set reason = excluded.reason where r.reason <> excluded.reason and excluded.reason in ('child', 'me');
+  if not found then return 'ok'; end if;
   if p_reason in ('sexual', 'child', 'me') or (select count(*) from public.hub_reports r where r.post = p_post) >= 3 then
-    update public.hub_posts p set status = 'hidden' where p.id = p_post and p.status = 'live' and not p.checked;
+    update public.hub_posts p set status = 'hidden' where p.id = p_post and p.status = 'live' and (not p.checked or p_reason in ('child', 'me'));
   end if;
   return 'ok';
 end $$;
@@ -223,6 +229,8 @@ create function public.hub_delete(p_key text, p_post uuid) returns table (file t
 language plpgsql set search_path = '' as $$
 declare person uuid; mine uuid[];
 begin
+  -- Someone who only reported is no member, but has something to delete too.
+  if p_post is null then delete from public.hub_reports r where r.reporter = p_key; end if;
   select m.id into person from public.hub_members m where m.key_sha256 = p_key;
   if person is null then return; end if;
   select coalesce(array_agg(p.id), '{}') into mine from public.hub_posts p where p.author = person and (p_post is null or p.id = p_post);

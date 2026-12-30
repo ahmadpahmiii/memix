@@ -129,7 +129,7 @@ internal class SupabaseHub(
 
     override suspend fun recipeOf(postId: String): Outcome<HubRecipe> {
         val rows = read("a recipe") {
-            source.client.from(POSTS).select(Columns.raw("preset,base_path,picture_path")) {
+            source.client.from(POSTS).select(Columns.raw("open_preset,open_base_path,picture_path")) {
                 filter {
                     eq("id", postId)
                     eq("allow_versions", true)
@@ -309,7 +309,7 @@ internal class SupabaseHub(
     private class MineAnswer(val posts: List<Row>)
 
     @Serializable
-    private class RecipeRow(val preset: JsonElement? = null, @SerialName("base_path") val basePath: String? = null, @SerialName("picture_path") val picturePath: String? = null)
+    private class RecipeRow(@SerialName("open_preset") val preset: JsonElement? = null, @SerialName("open_base_path") val basePath: String? = null, @SerialName("picture_path") val picturePath: String? = null)
 
     /** A row of `hub_posts` as the app may read it, and of the function's `mine`. */
     @Serializable

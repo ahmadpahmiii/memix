@@ -148,7 +148,7 @@ A change takes effect immediately for new information; it doesn't recall what wa
 - **Your device backup:** manage it in your Google account settings.
 - **Usage statistics and crash reports already sent:** Memix doesn't link them to you by name or account, so we can't find "your" data to delete it. Turning usage statistics off stops new events. If you have a question, write to us (section 9).
 - **Sound reports:** they carry no identifier, so we can't find one person's reports. If you wrote personal details in a note by mistake, write to us with the date and the sound, and we will try to find and delete it.
-- **Memes you posted:** delete them yourself in Memix: About, then My memes on Memix. Versions other people made of them stay. If you are in a meme someone else posted, report it with "This is me" and it is hidden at once, or write to us.
+- **Memes you posted:** delete them yourself in Memix: About, then My memes on Memix. Versions other people made of them stay. If you are in a meme someone else posted, report it with "This is me" and nobody sees it while we look at it, or write to us.
 - **A sound or a template you shared:** write to us with its name and we will take it out of the library. Copies that people already downloaded or used in a meme stay with them.
 
 ## 7. Children
