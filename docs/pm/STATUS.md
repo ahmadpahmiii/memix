@@ -2,7 +2,24 @@
 
 Owned by the product manager. Keep it one screen long. Statuses: Not started · Ready · Building · Paused · Built · QA · Accepted · Needs work · Rejected · Moved. Code that is built but not yet run on an emulator or phone stays **Building (hand check pending)**. The repo files are the source of truth (owner, 8 Oct 2026). Evidence and details per ticket: `acceptance-log.md`.
 
-**Waiting for the owner (30 Dec): the strategy review and launch plan**, `proposals/2026-12-30-strategy-and-launch-plan.md`: seven short decisions, then twelve proposed rows under Phase 6 in `docs/TICKETS.md`. Nothing in it is scheduled yet, and no decision on file was changed. First step whatever the answers: P6-01a, the first hour on a real phone.
+**Launch plan (30 Dec): approved by the owner, option A on all seven decisions** (`decision-log.md`; plan: `proposals/2026-12-30-strategy-and-launch-plan.md`; tickets: "Approved 30 Dec 2026" under Phase 6 in `docs/TICKETS.md`). **No new feature, tool or hub code until the closed test has run.** Launch dates move; the owner sets new ones after P6-01a.
+
+**Next, for the owner:**
+1. **P6-01a**: the first hour on a real phone, 28 checks in `docs/qa/2026-12-30-full-app-test-list.md`. It decides the rest.
+2. **P6-12**: send the Indonesia questions to a lawyer. Others set the pace, so start now. (The PM writes the page to send first.)
+3. **P6-04b**: name search for "Memix", then the domain.
+4. **P6-13, before anyone else gets a build:** community sharing off, and the hub shut again. **Today both are still on in the live project:** the four community categories are active and Indonesia is open for the owner's hub test.
+
+**Next, for the team:** P6-14 (hide a tool without an update) and the P6-12 page; repairs as soon as P6-01a brings bugs.
+
+| New ticket | Status (30 Dec) | Waits for |
+| --- | --- | --- |
+| P6-01a, P6-12, P6-13 | Ready | The owner |
+| P6-14, P6-16, P6-15 | Ready | — (P6-14's first list comes from P6-01a) |
+| P3-12b1 | Ready to record; loading waits | `FREESOUND_API_KEY`, the owner's approval per batch |
+| P4-15b1 | Ready | Two readers |
+| P6-01b, P6-10, P6-11 | Not started | P6-01a; P6-11 also the first Play upload |
+| P6-01c | Not started | P6-01b, P6-14 |
 
 **Current phase (17 Dec): Phase 7 · iOS kicked off (the compile-fix pass first), with Phase 6's P6-08 icon and P6-09 intake rule alongside; owner's standing instruction 17 Dec: every owner question is taken as recommended and logged for review at the end.** **Earlier (15 Dec): Phase 6 · Android QA and release, the buildable halves only (P6-02a, 03a, 04a, 05a, 07a), in the owner's 17 Nov working mode; P6-01, P6-06 and every "b" half are the owner's or a device's. Phase 5 build complete (below).** **Earlier (12 Dec): Phase 5 · Ads, analytics, sharing, languages kicked off on the same branch, about 8 weeks before its 8 Feb plan, in the owner's 17 Nov working mode; Phase 4 has every buildable ticket built (provisional accepts), P4-15b owner-gated, P4-03a deferred to a device spike.** Kickoff, ready checks and owner decisions: `proposals/2026-12-12-phase-5-kickoff.md`. **Current phase (17 Nov): Phase 4 · Pro video tools kicked off, 6 weeks before its 28 Dec plan (owner, 17 Nov).** Owner: Phase 3's open work (live Supabase steps, P3-12b, QA, gate, `/retro`, PR) moves to the end; then "ship it all": Phases 4, 5, 6 and 7 are built in the same working mode, with **one end-of-build QA and approval list** (below). Phase 4 runs on this branch on top of the unmerged Phase 3; launch dates unchanged. Ready checks, splits, order: `proposals/2026-11-17-phase-4-kickoff.md` (TICKETS not edited until the main session says "apply"). **Phase 3 (16 Nov): all 15 app tickets built (provisional accept); only P3-12b (owner-gated content) open.** P3 · Sounds and audio (planned 7–27 Dec 2026; **kicked off 10 Nov, 27 days early, by the owner**, in parallel with the combined Phase 1 and 2 QA; decision log). Day 1: ready checks done, nothing built. Planned dates, P4 from 28 Dec and both launch dates are unchanged: Android ≈ 7 Mar 2027, iOS ≈ 2 May 2027. Agents run on Sonnet (owner, 22 Oct); one builder at a time.
 

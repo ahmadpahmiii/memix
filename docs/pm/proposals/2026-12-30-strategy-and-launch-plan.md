@@ -1,6 +1,8 @@
 # Strategy review and launch plan
 
-30 December 2026, at the owner's request. **Status: Proposed.** Nothing here is scheduled and no accepted decision is changed until the owner answers section 3. Evidence for the market, the rules and the sounds: `docs/ux/research/2026-12-30-market-and-rules.md`.
+30 December 2026, at the owner's request. **Status: Approved by the owner on 30 December 2026, option A on all seven decisions** (`docs/pm/decision-log.md`). The tickets are scheduled in `docs/TICKETS.md`, and the changes of section 4 are made.
+
+**What changed on the way:** the hub's comments and video memes (L-74, L-75; pull requests 23 and 24) were merged into `main` about ten minutes before the answer. So decision 1A now means: the code stays, the hub stays closed for the first release, no more hub code, and comments are looked at again after the gate of section 7. Indonesia is open on the live project for the owner's phone test; it has to be shut before anyone else gets a build. Sections 1 to 3 below are kept as they were written before the merge. Evidence for the market, the rules and the sounds: `docs/ux/research/2026-12-30-market-and-rules.md`.
 
 **In one line:** Memix has enough features and no proof. Stop adding, run it on a phone, fill it with Indonesian sounds, and put it in front of 15 people who post memes every week.
 
@@ -55,7 +57,7 @@
 
 ## 3. Decisions for the owner
 
-Short answers are fine, such as "1A, 2A". My pick is always A.
+**Answered 30 December 2026: 1A, 2A, 3A, 4A, 5A, 6A, 7A.** The text below is the question as it was asked.
 
 **1. The hub: comments and video, yes or no?**
 Problem: today you gave two different answers. As quoted in [pull request 23](https://github.com/ahmadpahmiii/memix/pull/23), you asked for comments and all stages, merged. In this review you wrote "no free-text comments". This morning's decision 2A was "no free text" too.
@@ -104,7 +106,7 @@ Problem: Play's policy doesn't allow profanity, and you allowed strong swearing 
 
 ## 4. What clashes with the plan on file
 
-Nothing below is edited yet. If the owner says A, this is the smallest change to each file.
+**Applied on 30 December 2026.** This is the smallest change to each file.
 
 | On file | This plan | Smallest change |
 | --- | --- | --- |
@@ -113,21 +115,21 @@ Nothing below is edited yet. If the owner says A, this is the smallest change to
 | PRD and P3-12b, P4-15b: 500 sounds, 100 templates, 20 packs at launch | 100 sounds, 47 templates | One sentence; the splits in section 5 |
 | Decision 29 Dec: all of CapCut's tools | Freeze, hide the unproven | A decision log row |
 | Decision 30 Dec: community sharing on | Off for the first release | A decision log row; one line of SQL by the owner |
-| Decision 2A of 30 Dec (no free text) against pull request 23 | No merge now | A decision log row |
+| Decision 2A of 30 Dec (no free text) against pull request 23 | Overtaken: merged the same day. Hub closed for the first release | A decision log row |
 | Decision 7 Oct and `CLAUDE.md`: no automated tests | Two checks | One line in `CLAUDE.md` |
 | Dates: 7 Mar and 2 May, "move; new ones once the phone checks have started" | **Not changed here.** See section 6 | None yet |
 
 ## 5. The work: seven new tickets, three splits
 
-IDs go on from P6-09. L-74 and L-75 are taken by pull request 23. Rows are in `docs/TICKETS.md` under Phase 6, marked as proposed. Existing tickets that only move up: **P6-04b, P6-05b** (needed before the closed test), **P5-08**, **P6-02b**.
+IDs go on from P6-09. L-74 and L-75 are taken by pull request 23. Rows are in `docs/TICKETS.md` under Phase 6, approved. Existing tickets that only move up: **P6-04b, P6-05b** (needed before the closed test), **P5-08**, **P6-02b**.
 
 ### P0 · before the closed test
 
 **P6-01a · First hour on a real phone** · QA · S · split from P6-01
 - **Problem:** no phone result is on file, so every plan is a guess. If you did test Phases 1 and 2 on your Mac, put those results in first.
 - **Outcome:** a bug list, and an answer to "is the core sound?".
-- **Scope:** the 28 checks under "Do these first" in `docs/qa/2026-12-30-full-app-test-list.md`, on today's `main`, with the benchmark build (`installBenchmark`: the shrunk code people would get). **Core (18):** T-002, 019, 026, 050, 068, 079, 081, 084, 106, 134, 167, 184, 229, 232, 237, 241, 335, 342. **Extra (10):** T-097, 100, 123, 129, 140, 153, 189, 212, 223, 329. Not in scope: repairs, the other 410 checks, pull request 23's features.
-- **Needs:** nothing. Until decision 1 the list is on the branch of pull request 23 (`claude/relaxed-hawking-l5ch2d`). It says to wait for L-74 and L-75; don't.
+- **Scope:** the 28 checks under "Do these first" in `docs/qa/2026-12-30-full-app-test-list.md`, on today's `main`, with the benchmark build (`installBenchmark`: the shrunk code people would get). **Core (18):** T-002, 019, 026, 050, 068, 079, 081, 084, 106, 134, 167, 184, 229, 232, 237, 241, 335, 342. **Extra (10):** T-097, 100, 123, 129, 140, 153, 189, 212, 223, 329. Not in scope: repairs, the other 410 checks, the hub.
+- **Needs:** nothing. The list is on `main`, and so are L-74 and L-75.
 - **Done when:** each of the 28 has pass or fail with phone, Android version and build; each fail is in `docs/qa/bugs.md` with a severity; three exported files have been checked with ffprobe (length, sound in time, size). **More than three crashes in the core: stop, repair, start again.** A failed extra goes on the hidden list of P6-14.
 - **Owner:** yes, phone and Mac.
 
@@ -146,8 +148,8 @@ IDs go on from P6-09. L-74 and L-75 are taken by pull request 23. Rows are in `d
 **P6-13 · Community sharing: off now, on by a list** · policy and backend · S
 - **Problem:** sharing is on without published rules, forms or a written legal answer.
 - **Outcome:** the first release has no users' content, and it is clear what turns it on.
-- **Scope:** the PM writes `docs/pm/policy/community-gate.md`: the one line of SQL for off and for on, and the list for on (published rules and policy; forms sent again; written legal answer; who reviews and how fast; takedown and repeat-sender steps; Google's block rule against our Hide). The owner runs the line. The switch closes the shelves in the app and the server's intake together (read in the migrations and the live functions); the backend engineer confirms both. The old `upload-starters` function is deleted in the same step. Not in scope: new code; the hub, which has its own gate.
-- **Needs:** decision 5.
+- **Scope:** the PM writes `docs/pm/policy/community-gate.md`: the one line of SQL for off and for on, and the list for on (published rules and policy; forms sent again; written legal answer; who reviews and how fast; takedown and repeat-sender steps; Google's block rule against our Hide). The owner runs the line. The switch closes the shelves in the app and the server's intake together (read in the migrations and the live functions); the backend engineer confirms both. The old `upload-starters` function is deleted in the same step, the sharing and hub paragraphs come out of the published privacy policy and support page until they open, and the hub's test country is shut (`hub_posts.py shut ID`) when the owner's test is done. Not in scope: new code; the hub, which has its own gate.
+- **Needs:** nothing (decision 5A is made). Off before anyone but the owner gets a build.
 - **Done when:** a fresh install shows no Community shelf and no "Share with the community"; the app works normally; the file is in the repo.
 - **Evidence:** the live database on 30 Dec (four community categories active); `play-forms.md` F9; Google's rule in the research file, section 2.
 - **Owner:** yes. **Outside:** the legal answer, for "on" only.
@@ -165,7 +167,7 @@ IDs go on from P6-09. L-74 and L-75 are taken by pull request 23. Rows are in `d
 - **Problem:** ten sounds, none local. Viral sounds such as Vine Boom may not be shipped.
 - **Outcome:** a new user in Indonesia finds a sound that feels like home in the first minute.
 - **Scope:** at least 20 recorded by us (short spoken reactions, street and kitchen sounds, our own versions of common joke stings), at least 20 more Indonesian ones, and about 50 general effects under CC0 or CC-BY, through the existing intake script and its license rules; `trending` rows for Indonesia, picked by hand, so Trending and Local are not empty. Voices on recordings sign a short release. Not in scope: anything ripped, famous voices, other countries.
-- **Needs:** P3-12a (built), `FREESOUND_API_KEY`, decisions 4 and 7. Better after the first three P6-11 sessions, which ask for the sounds people miss.
+- **Needs:** P3-12a (built), `FREESOUND_API_KEY`. First step, decision 7A: `SWEARING_OK` in `scripts/media/intake_sounds.py` goes back to `False`, with its checklist words. Better after the first three P6-11 sessions, which ask for the sounds people miss.
 - **Done when:** 100 sounds are live with every license field; the owner approved each batch; Trending and Local show at least 20 each for Indonesia; three Indonesians picked the 20 they like best.
 - **Evidence:** the live database on 30 Dec (10 sounds, 0 `trending` rows); `content-intake` skill; Google's copyright rule in the research file.
 - **Owner:** yes, recording, approval, key. **P3-12b2** is the rest up to 500, after launch, about 50 to 100 a month, led by what people search and miss.
@@ -174,7 +176,7 @@ IDs go on from P6-09. L-74 and L-75 are taken by pull request 23. Rows are in `d
 - **Problem:** Of the features, Remote Config can switch off only read aloud and the interstitial (and GIFs, by leaving out their key). If another tool crashes after launch, the way out is a new release and Google's review.
 - **Outcome:** any editor tool can be hidden within hours; the first release shows only what passed.
 - **Scope:** one Remote Config text, `tools_off`, with `EditorTool` ids (plus one id for the picture search) separated by commas. Those tools vanish from the bars and groups on both editors. **A draft that already uses the tool still opens, plays and exports.** Unknown ids are ignored; empty or offline means the last known value, then the list built into the release. Both phones. Not in scope: percentages, a settings screen, removing code.
-- **Needs:** decision 2; P6-01a fills the first list.
+- **Needs:** P6-01a fills the first list. The picture search is on it from the start (decision 7A).
 - **Done when:** with three ids set, those tools are gone in both editors after a restart, no group is empty, and a draft using one of them exports as before; with airplane mode the built-in list holds; `docs/runbooks/` says how to use it.
 - **Evidence:** `PlatformServices.android.kt` (READ_ALOUD_ENABLED is the pattern), `Analytics.kt` (`EditorTool`), `docs/ux/specs/L-72-tool-bars-meme-first.md`.
 
@@ -201,9 +203,9 @@ IDs go on from P6-09. L-74 and L-75 are taken by pull request 23. Rows are in `d
 - **Problem:** the draft format is at version 43. Nothing notices when a change makes an old draft unreadable.
 - **Outcome:** testers' and users' drafts survive each update.
 - **Scope:** (1) a saved draft for every format version that has reached a tester, starting with the closed test build, plus the full sample of `ProjectRoundTripCheck`: opens, saves and is the same; (2) a few hundred random edits with undo and redo leave a valid draft. They run on a plain JVM in the existing CI job. Not in scope: screens, pictures, engines, coverage goals.
-- **Needs:** **decision 6; not to be started without it.**
-- **Done when:** a branch that breaks a migration on purpose turns CI red; the job gets less than two minutes longer; `CLAUDE.md` names the exception.
-- **Evidence:** `ProjectJsonMigrator.kt`, `ProjectRoundTripCheck.kt`; `verifySqlDelightMigration` already does this for the database in CI. **Owner:** decision 6 only.
+- **Needs:** nothing (decision 6A is made).
+- **Done when:** a branch that breaks a migration on purpose turns CI red; the job gets less than two minutes longer; the agent and skill files that say "no automated tests" name the exception, as `CLAUDE.md` does.
+- **Evidence:** `ProjectJsonMigrator.kt`, `ProjectRoundTripCheck.kt`; `verifySqlDelightMigration` already does this for the database in CI. **Owner:** no.
 
 **P6-16 · Know how a meme was made** · analytics · S
 - **Problem:** `export_complete` doesn't say where the meme started, how long it took or whether it has a sound. These are the three things we bet on.
@@ -217,13 +219,13 @@ IDs go on from P6-09. L-74 and L-75 are taken by pull request 23. Rows are in `d
 - **Problem:** the jokes of the 37 templates were machine-written in five languages; none is a format people here use.
 - **Outcome:** nothing embarrassing, and ten that feel local.
 - **Scope:** an Indonesian and an English reader keep, fix or drop each of the 37; ten formats people here use, redrawn with our own characters. Not in scope: film stills, famous people, other people's characters; the other languages (P5-06b, before their country opens).
-- **Needs:** decision 4. **Done when:** each template has a verdict; the ten are in the app with their license fields. **P4-15b2** is the rest, after launch.
+- **Needs:** nothing (decision 4A is made). **Done when:** each template has a verdict; the ten are in the app with their license fields. **P4-15b2** is the rest, after launch.
 - **Evidence:** L-25 in `docs/TICKETS.md`; the live database (0 templates). **Owner:** yes, readers.
 
 **P6-01c** · the remaining "Must" checks and the hidden tools, a group at a time. A tool leaves the hidden list when its checks pass. Runs on after launch; not a launch gate.
 
 ### P2 · no ticket
-- `docs/pm/STATUS.md` should be one screen and is over 200 KB; that hides what is open. Move the history to `acceptance-log.md` at the next phase gate, after pull request 23 is settled.
+- `docs/pm/STATUS.md` should be one screen and is over 200 KB; that hides what is open. Move the history to `acceptance-log.md` at the next phase gate.
 
 ## 6. Order and dates
 
@@ -243,7 +245,7 @@ IDs go on from P6-09. L-74 and L-75 are taken by pull request 23. Rows are in `d
 
 ## 7. The hub's gate
 
-It stays closed until every row is yes. Costs, stages and go-numbers: `docs/ux/research/2026-12-30-meme-hub.md`.
+It stays closed for everyone but the owner's own test until every row is yes. Costs, stages and go-numbers: `docs/ux/research/2026-12-30-meme-hub.md`.
 
 | Question | Today |
 | --- | --- |

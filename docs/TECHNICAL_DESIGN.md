@@ -1517,7 +1517,7 @@ Every version is pinned in `gradle/libs.versions.toml` and set to the latest sta
 | Speech to text (L-56) | Android's on-device `SpeechRecognizer`, Apple Speech; always on the phone |
 | Ads and consent | Google Mobile Ads SDK with the UMP SDK |
 | Crashes and analytics | Firebase Crashlytics and Analytics, behind the shared `Analytics` interface |
-| Tests | No automated tests; manual QA at the end of each phase (adb-driven emulator runs, ffprobe for exported files) |
+| Tests | No automated tests, except two checks in CI (P6-15: old drafts still open; edits and undo keep a draft valid; not built yet); manual QA at the end of each phase (adb-driven emulator runs, ffprobe for exported files) |
 | Leak checks | LeakCanary 2.14 in debug builds only (`debugImplementation`, Apache-2.0): reports leaked screens, ViewModels and views on the phone; a debug tool, not a test |
 
 ## Ads and consent (P5-01)
@@ -1744,7 +1744,7 @@ Written and compiled on Linux (`:engine:photo`, `:engine:video`, `:platform:serv
 
 ## Testing, CI and release builds
 
-Memix has no automated tests (no unit, UI, screenshot or golden-frame tests): quality comes from builds in CI, code and design review on every ticket, and a manual QA pass at the end of every phase. Each phase is one branch and one pull request; every push and every pull request must build Android and compile the iOS framework, and the phase PR merges only when green.
+Memix has no automated tests (no unit, UI, screenshot or golden-frame tests), with one exception the owner approved on 30 Dec 2026 and P6-15 will build: two checks in the CI job on a plain JVM, that drafts of every version that reached a tester still open, and that random edits with undo leave a valid draft. Otherwise quality comes from builds in CI, code and design review on every ticket, and a manual QA pass at the end of every phase. Each phase is one branch and one pull request; every push and every pull request must build Android and compile the iOS framework, and the phase PR merges only when green.
 
 | Check | What | When |
 | --- | --- | --- |

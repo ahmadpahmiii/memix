@@ -13,7 +13,7 @@ One Compose Multiplatform interface with Memix's own components on both systems.
 
 ## Users
 
-TikTok and Reels creators, 13 or older, anywhere in the world. Second: people making quick memes for group chats. They bring their own photos and videos and want a finished meme in under a minute.
+TikTok and Reels creators, 13 or older, anywhere in the world. First market: Indonesia, people who post memes several times a week. Second: people making quick memes for group chats. They bring their own photos and videos and want a finished meme in under a minute.
 
 ## Product Purpose
 

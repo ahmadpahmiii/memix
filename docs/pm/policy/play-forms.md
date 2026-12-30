@@ -6,6 +6,21 @@ PM draft, 16 Dec 2026, for the owner to enter in Play Console (P6-05b). Sources:
 
 **Conservative rule used throughout:** when unsure, declare more, not less. Over-declaring costs a slightly longer label; under-declaring can get the app removed.
 
+## First release: which answers to send
+
+The owner decided on 30 Dec 2026 (`docs/pm/decision-log.md`) that community sharing is off, the meme hub is closed, the picture search is hidden, and our own sounds have no strong swearing. **For that build, send the sheet below with these answers instead.** They are true only while all of that holds; before any of it changes, send the forms again first.
+
+| Question | First release | Below |
+| --- | --- | --- |
+| Photos and videos: Photos | **No**: nothing with a picture can be sent | 1.2 |
+| Audio: voice or sound recordings, other audio | **No**: no sound can be sent | 1.2 |
+| Language: profanity | **No**; crude humor stays "Yes, mild" | 2 |
+| User-generated content shared with other users in the app | **No** | 2, F9 |
+| Unrestricted internet or web browser | **No**, and the picture search isn't there | 2, F11 |
+| The meme hub | Not in this build; leave its section out | Last section |
+
+The optional note on a sound report still goes to us, so that answer stays as it is.
+
 ---
 
 ## 1. Data safety
@@ -143,7 +158,7 @@ Expected result: with strong swearing answered "Yes", probably a mature rating i
 
 **F5. Content rules behind the rating (applied 17 Dec: ticket P6-09).** There is no written rule in the intake about profanity, sexual content, drugs or violence in sounds, templates and stickers. The IARC answers above assume none beyond mild crude humor. Recommend one line in the content-intake rules (refuse sexual content, slurs and strong profanity; allow mild crude humor) before P4-15b and P3-12b load real content; otherwise answer profanity "Yes, mild".
 
-*Update 27 Dec 2026 (owner, decision 1B): sounds may contain strong swearing; slurs and sexual content stay refused everywhere, and templates and stickers keep the full rule.*
+*Update 27 Dec 2026 (owner, decision 1B): sounds may contain strong swearing; slurs and sexual content stay refused everywhere, and templates and stickers keep the full rule.* *Update 30 Dec 2026 (owner, decision 7A): not in the first release; our own sounds have no strong swearing either.*
 - *Risk the owner should weigh before the first swearing sound goes live:* Play's Sexual Content and Profanity policy (support.google.com/googleplay/android-developer/answer/9878810, read through a search summary on 27 Dec 2026, not the page itself) says apps may not contain or promote profanity, and lists lewd or profane content "in the store listing or in-app" among common violations. So a swearing sound can get the app rejected or removed, not only rated higher. AdMob also restricts ads on content with a lot of profane language (support.google.com/admob/answer/10437795).
 - *Before that sound goes live:* read both pages, redo this questionnaire and Apple's, and keep swearing out of the store listing and screenshots.
 - *Easy way back:* a bleeped version of the sound, or `is_active = false` on its row; no app update is needed.
@@ -154,7 +169,7 @@ Expected result: with strong swearing answered "Yes", probably a mature rating i
 
 **F8. Not covered by this sheet:** the `com.google.android.play:hsdp` shim that arrives with the ads SDK (§2.10, purpose unknown) and the Android AdServices permissions (Topics, attribution); both are Google's and should be covered by Google's AdMob disclosure (unverified).
 
-**F9. Community sounds make Memix an app with user-generated content (L-22, owner, 27 Dec 2026).** The answers above are written for the feature switched on. **It is on since 30 Dec 2026** (owner; no store has the app yet), so the forms must be sent with these answers before the first release.
+**F9. Community sounds make Memix an app with user-generated content (L-22, owner, 27 Dec 2026).** The answers above are written for the feature switched on. **It is on since 30 Dec 2026** (owner; no store has the app yet), so the forms must be sent with these answers before the first release. *Changed 30 Dec 2026 (owner, decision 5A): it goes off again before the closed test build (P6-13), and these answers are needed only before it is switched back on.*
 - *What Play asks of such an app* (User Generated Content policy, support.google.com/googleplay/android-developer/answer/9876937, the page itself, read 30 Dec 2026): users accept rules before they send something; the rules say what is objectionable and forbid it; the developer moderates, as is reasonable for the kind of content; and there is an in-app system for reporting and blocking "objectionable UGC and users". Apps with content anyone can see, "such as social networking apps and blogger apps", must let people report users and content, and block users. Blocking is also asked where one user can reach another (messages, tags, mentions), which Memix doesn't have. Sexual content that slips in is allowed only behind filters and an age check: approve none.
 - *What Memix has:* the sharing statement with a switch before every send, approval of every sound before it shows, Report on every sound with a 72-hour target, "Hide this sound" next to it (L-71), and one switch that hides the whole tab. The rules are on the support page ("How do I share a sound with other people?").
 - *Blocking: "Hide this" stands in for it (L-71, 30 Dec 2026).* Senders are anonymous, can't contact anyone, and nothing of theirs shows without approval, so there is nobody a user could block; the user can hide any sound, template or sticker another person shared on their phone instead (not Memix's own content or GIFs, which don't have the button). A reviewer may still ask to hide everything from one sender. That isn't possible without keeping who sent what; if it is asked, the tab can be switched off while we decide.
