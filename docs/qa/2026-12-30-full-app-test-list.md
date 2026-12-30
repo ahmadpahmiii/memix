@@ -946,24 +946,24 @@ Send it to the Claude session that helps you. If you can, plug in the phone at o
 ## 19. Meme hub: prepare first
 
 > **What it is.** People post a finished meme. You look at each one first. Others react, comment, answer and make their own version. No sign-up. Specs: `docs/ux/specs/L-73-meme-hub.md` and, once merged, `docs/ux/specs/L-74-meme-hub-talk-and-video.md`.
-> **How it stands on 30 Dec 2026.** Stage 1 (L-73) is on `main`, and its server part is live. Stages 2 and 3 (L-74, L-75) are being built. Their database change and the new `hub` function are NOT live yet. No country is open, so the app shows nothing of the hub.
+> **How it stands on 30 Dec 2026.** All three stages are on `main`, their server part is live, and **Indonesia is open for the phone test**.
 > **Test it only with one country open for a short time, and close it after.** The app is not in the store yet, so only your phones see it.
 >
 > Do these steps in this order. The helper session can do steps 1 to 4 with you.
 >
-> 1. Check that L-74 and L-75 are merged in the code you build, and that no country is open.
-> 2. Apply `supabase/migrations/20261230200000_meme_hub_talk_and_video.sql` to the live project.
-> 3. Right after it, deploy the function again: `supabase functions deploy hub`. Steps 2 and 3 belong together. The new app does not work with the old function, and the old app does not work with the new one.
+> 1. Check that L-74 and L-75 are merged in the code you build.
+> 2. Done 30 Dec: the database change `20261230200000_meme_hub_talk_and_video.sql`.
+> 3. Done 30 Dec: the new `hub` function. Builds from before L-74 do not work with it.
 > 4. On the Mac, `.env` needs `SUPABASE_URL` and `SUPABASE_SECRET_KEY`, and `ffmpeg` must be installed.
 > 5. Find out the country of each phone. It is the region of the FIRST language in the phone's settings, for example "Indonesian (Indonesia)" is `ID`. It is not the region you picked inside Memix.
-> 6. Open that country: `python3 scripts/media/hub_posts.py open ID`. Then restart Memix twice.
+> 6. Done 30 Dec for Indonesia (`ID`). For another country: `python3 scripts/media/hub_posts.py open` and its two letters. Then restart Memix twice.
 > 7. To look at posts: `python3 scripts/media/hub_posts.py review`. Say yes, no with a reason (r, p, o, x), or later.
 > 8. When you finish: `python3 scripts/media/hub_posts.py shut ID`, delete the test posts in the app, then `python3 scripts/media/hub_posts.py clean`.
 >
 > **Limits you can hit while testing:** 10 posts a day from one phone, 10 reports a day from one network (30 for "a child" and "this is me"), 30 written comments a day from one phone. Three refused posts or comments stop that phone for 30 days: test that last. The year of birth is asked only once: to be asked again, delete the app's data, which also deletes your drafts.
 
 - [ ] **T-255** · **Must** · the live server\
-  Before step 6, while no country is open: look at Home, the bottom bar, the Exported screens and a draft's menu.\
+  While no country is open (Indonesia is open now: do this one after step 8): look at Home, the bottom bar, the Exported screens and a draft's menu.\
   *Should happen:* Nothing of the hub shows. The bar has Drafts. "Share as a template" is there. (L-73, L-74)
 - [ ] **T-256** · **Must** · the live server\
   Do steps 1 to 6.\
