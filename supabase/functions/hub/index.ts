@@ -1,17 +1,23 @@
-// L-73: everything the meme hub writes. One multipart form per call: `action` plus its fields. Reading the live posts needs no function (row level
-// security, supabase/migrations/20261230150000_meme_hub.sql). `key` is the random number the person's phone made; only its hash goes any further.
+// L-73, L-74, L-75: everything the meme hub writes. One multipart form per call: `action` plus its fields. Reading the live posts needs no function (row level
+// security, supabase/migrations/20261230150000_meme_hub.sql and 20261230200000_meme_hub_talk_and_video.sql). `key` is the random number the person's phone made; only its hash goes any further.
 // Everything the app sends is checked again here, because anyone can call this address.
 // Deploy (owner): supabase functions deploy hub. JWT checking is off in supabase/config.toml; the key is checked instead.
 // Answers: 200 {"result": "sent" | "ok" | "gone", ...}, 400 refused, 401 refused (not our key), 413 too_big, 429 limit, 500 failed.
 import { answer, bytes, call, type InboxFile, oneLine, readForm, senderToday, sha256, submit, text } from "../_shared/inbox.ts";
 
-const TERMS_VERSION = 1;
-const MAX_BODY = 3_000_000;
+const TERMS_VERSION = 2;
+const MAX_BODY = 10_000_000;
 const MAX_PICTURE = 1_400_000;
+const MAX_VIDEO = 8_000_000;
+const MAX_VIDEO_MS = 31_000;
+const MAX_COMMENT = 200;
 const MAX_PRESET = 20_000;
 const MAX_WORDS = 1_000;
 const MAX_SLOTS = 8;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const REACTIONS = ["laugh", "love", "wow", "sad"];
+// The same rule as hubCommentHasContact in :core:domain, where the person is told: no links, mail addresses, names on other apps or phone numbers.
+const CONTACT = /https?:|www\.|[\p{L}\p{N}-]\.(com|net|org|id|in|br|mx|me|io|co|ly|gg|app|xyz|link|site|shop|store|online|info)(?![\p{L}\p{N}])|@[\p{L}\p{N}_]|\d(?:[\s().+-]*\d){7,}/iu;
 const REASONS = ["rights", "sexual", "child", "me", "hate", "other"];
 
 Deno.serve(async (request: Request) => {
@@ -21,25 +27,34 @@ Deno.serve(async (request: Request) => {
   if (!/^[0-9a-f]{64}$/.test(key)) return answer(400, "refused");
   const person = await sha256(new TextEncoder().encode(key));
   const post = text(form, "post");
+  const comment = text(form, "comment");
   const country = text(form, "country");
   const action = text(form, "action");
-  if (post !== "" && !UUID.test(post)) return answer(400, "refused");
+  if ((post !== "" && !UUID.test(post)) || (comment !== "" && !UUID.test(comment))) return answer(400, "refused");
 
   switch (action) {
     case "post":
       return await add(form, person, country, await senderToday(request));
-    case "laugh":
-      if (!post) return answer(400, "refused");
-      return await say("hub_laugh", { p_key: person, p_post: post, p_on: text(form, "on") === "true", p_country: country, p_sender: await senderToday(request) });
+    case "react": {
+      // No kind takes the reaction back.
+      const kind = text(form, "kind");
+      if (!post || (kind !== "" && !REACTIONS.includes(kind))) return answer(400, "refused");
+      return await say("hub_react", { p_key: person, p_post: post, p_kind: kind || null, p_country: country, p_sender: await senderToday(request) });
+    }
+    case "comment":
+      return post ? await addComment(form, person, post, country, await senderToday(request)) : answer(400, "refused");
+    case "delete_comment":
+      return comment ? await say("hub_delete_comment", { p_key: person, p_comment: comment }) : answer(400, "refused");
     case "report":
-      if (!post || !REASONS.includes(text(form, "reason"))) return answer(400, "refused");
+      if ((!post && !comment) || !REASONS.includes(text(form, "reason"))) return answer(400, "refused");
+      if (comment) return await say("hub_report_comment", { p_reporter: person, p_comment: comment, p_reason: text(form, "reason"), p_sender: await senderToday(request) });
       return await say("hub_report", { p_reporter: person, p_post: post, p_reason: text(form, "reason"), p_sender: await senderToday(request) });
     case "versions":
       if (!post) return answer(400, "refused");
       return await say("hub_set_versions", { p_key: person, p_post: post, p_allow: text(form, "on") === "true" });
     case "mine": {
-      const mine = await rpc("hub_mine", { p_key: person });
-      return mine.ok ? json({ result: "ok", posts: await mine.json() }) : answer(500, "failed");
+      const [posts, comments] = await Promise.all([rpc("hub_mine", { p_key: person }), rpc("hub_mine_comments", { p_key: person })]);
+      return posts.ok && comments.ok ? json({ result: "ok", posts: await posts.json(), comments: await comments.json() }) : answer(500, "failed");
     }
     case "delete":
       if (!post) return answer(400, "refused");
@@ -54,6 +69,8 @@ Deno.serve(async (request: Request) => {
 async function add(form: FormData, person: string, country: string, sender: string): Promise<Response> {
   const picture = await bytes(form, "picture");
   const base = await bytes(form, "base");
+  const video = await bytes(form, "video");
+  const duration = text(form, "duration_ms");
   const allow = text(form, "allow_versions") === "true";
   const parent = text(form, "parent");
   const name = text(form, "name");
@@ -61,12 +78,15 @@ async function add(form: FormData, person: string, country: string, sender: stri
   const words = [...oneLine(text(form, "words"))].slice(0, MAX_WORDS).join("");
   const preset = text(form, "preset") === "" ? null : recipe(text(form, "preset"));
   const size = isJpeg(picture) ? jpegSize(picture) : null;
-  if (!size || (base !== null && !isJpeg(base)) || text(form, "terms") !== String(TERMS_VERSION) || !/^[A-Z]{2}$/.test(country) || !/^[a-z]{2}$/.test(language) ||
+  // A video comes with its length and a picture out of it, and offers no version.
+  const videoOk = video === null ? duration === "" : isMp4(video) && /^\d{3,5}$/.test(duration) && Number(duration) >= 100 && Number(duration) <= MAX_VIDEO_MS && !allow;
+  if (!size || !videoOk || (base !== null && !isJpeg(base)) || text(form, "terms") !== String(TERMS_VERSION) || !/^[A-Z]{2}$/.test(country) || !/^[a-z]{2}$/.test(language) ||
     !/^\d{1,2}-\d{1,2}-\d{1,2}$/.test(name) || (parent !== "" && !UUID.test(parent)) || (text(form, "preset") !== "" && !preset) || (!allow && (base !== null || preset !== null))) {
     return answer(400, "refused");
   }
   const files: InboxFile[] = [{ name: "picture.jpg", type: "image/jpeg", data: picture! }];
   if (base) files.push({ name: "base.jpg", type: "image/jpeg", data: base });
+  if (video) files.push({ name: "video.mp4", type: "video/mp4", data: video });
   return submit("add_hub_post", "hub_posts", {
     p_key: person,
     p_sender: sender,
@@ -78,10 +98,35 @@ async function add(form: FormData, person: string, country: string, sender: stri
     p_preset: preset,
     p_allow_versions: allow,
     p_parent: parent || null,
+    p_answer: text(form, "answer") === "true",
+    p_duration_ms: video ? Number(duration) : null,
     p_language: language,
     p_terms_version: TERMS_VERSION,
-    p_content_sha256: await sha256(picture!),
+    p_content_sha256: await sha256(...(video ? [video] : [picture!])),
   }, files);
+}
+
+/** One of the app's ready-made replies by its number, or words, which the owner reads before anyone else does. */
+async function addComment(form: FormData, person: string, post: string, country: string, sender: string): Promise<Response> {
+  const name = text(form, "name");
+  const language = text(form, "language");
+  const ready = text(form, "ready");
+  const words = oneLine(text(form, "words"));
+  const wordsOk = ready !== "" ? words === "" && /^\d{1,2}$/.test(ready) : words !== "" && [...words].length <= MAX_COMMENT && !CONTACT.test(words);
+  if (!wordsOk || !/^\d{1,2}-\d{1,2}-\d{1,2}$/.test(name) || !/^[a-z]{2}$/.test(language)) return answer(400, "refused");
+  const added = await rpc("hub_comment", {
+    p_key: person,
+    p_post: post,
+    p_name: name,
+    p_ready: ready === "" ? null : Number(ready),
+    p_words: words || null,
+    p_language: language,
+    p_country: country,
+    p_sender: sender,
+  });
+  if (!added.ok) return answer(500, "failed");
+  const [{ result, comment_id: id }] = await added.json();
+  return result === "limit" ? answer(429, "limit") : json({ result, id });
 }
 
 /** Runs a database function that answers with one word. */
@@ -98,7 +143,7 @@ async function remove(person: string, post: string | null): Promise<Response> {
   if (!removed.ok) return answer(500, "failed");
   const rows: { file: string | null; waiting: string | null }[] = await removed.json();
   await drop("media", rows.flatMap((row) => row.file ? [row.file] : []));
-  await drop("community-inbox", rows.flatMap((row) => row.waiting ? [`${row.waiting}/picture.jpg`, `${row.waiting}/base.jpg`] : []));
+  await drop("community-inbox", rows.flatMap((row) => row.waiting ? [`${row.waiting}/picture.jpg`, `${row.waiting}/base.jpg`, `${row.waiting}/video.mp4`] : []));
   return answer(200, "ok");
 }
 
@@ -147,6 +192,11 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 /** A JPEG by its first bytes, small enough. */
 function isJpeg(data: Uint8Array | null): data is Uint8Array {
   return data !== null && data.length > 100 && data.length <= MAX_PICTURE && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff;
+}
+
+/** An MP4 by its first box, small enough. The owner's script draws it anew before anyone sees it. */
+function isMp4(data: Uint8Array): boolean {
+  return data.length > 1_000 && data.length <= MAX_VIDEO && String.fromCharCode(...data.slice(4, 8)) === "ftyp";
 }
 
 /** The size the file says it has: cards keep this much room before the picture is there. */
