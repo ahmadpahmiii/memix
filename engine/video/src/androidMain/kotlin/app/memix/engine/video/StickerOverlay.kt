@@ -56,8 +56,11 @@ internal class StickerOverlay(
 
     private val canvasSize = PixelSize(canvasWidthPx, canvasHeightPx)
 
-    // One thread opens the pictures, one at a time; a daemon, so it never holds the process.
-    private val opener: ExecutorService = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "MemixStickerOpen").apply { isDaemon = true } }
+    // One thread opens the pictures, one at a time; a daemon, so it never holds the process. Made when first needed, and again after release().
+    private var opener: ExecutorService? = null
+
+    // Set by release(): the next frame waits for its pictures, so a sticker doesn't blink out at a clip cut.
+    private var reopening = false
 
     // The list the slots below belong to, one slot for each of its stickers.
     private var bound: List<StickerClip> = emptyList()
@@ -65,9 +68,8 @@ internal class StickerOverlay(
 
     // What the last picture showed: each sticker drawn, with the frame and the look it was drawn with.
     private var drawn: List<Drawn> = emptyList()
-    private var hasDrawn = false
-    private var drawnWidth = 0
-    private var drawnHeight = 0
+    // A new canvas is blank: Media3 hands one over after releasing the overlay between clips, and when the frame size changes.
+    private var drawnOn: Canvas? = null
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val box = RectF()
@@ -92,11 +94,10 @@ internal class StickerOverlay(
     @SuppressLint("UseKtx")
     override fun onDraw(canvas: Canvas, presentationTimeUs: Long) {
         val now = shownAt(presentationTimeUs)
-        if (hasDrawn && now == drawn && canvas.width == drawnWidth && canvas.height == drawnHeight) return
+        reopening = false
+        if (canvas === drawnOn && now == drawn) return
         drawn = now
-        hasDrawn = true
-        drawnWidth = canvas.width
-        drawnHeight = canvas.height
+        drawnOn = canvas
         canvas.drawColor(0, PorterDuff.Mode.CLEAR)
         canvas.save()
         // The frame may be smaller than the canvas (a lower export resolution): the layout stays, only the scale changes.
@@ -148,7 +149,7 @@ internal class StickerOverlay(
             // Hidden for the editor's stand-in: the picture stays open, because it shows again on release.
             if (!clip.isShownAt(timeUs) || clip.itemId == hidden) continue
             val slot = slots[index]
-            if (waitsForPictures) awaitOpening(slot)
+            if (waitsForPictures || reopening) awaitOpening(slot)
             val picture = slot.picture ?: continue
             val frame = clip.frameAt(timeUs) { picture.indexAt(timeUs, clip.startUs, clip.trimInUs) }
             val look = clip.lookAt(timeUs)
@@ -183,10 +184,12 @@ internal class StickerOverlay(
 
     private fun requestOpen(index: Int) {
         val slot = slots[index]
-        if (released || slot.picture != null || slot.failed || slot.opening != null) return
+        if (slot.picture != null || slot.failed || slot.opening != null) return
         val clip = bound[index]
         val file = fileOf(clip)
-        slot.opening = opener.submit {
+        val executor = opener ?: Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "MemixStickerOpen").apply { isDaemon = true } }
+            .also { opener = it }
+        slot.opening = executor.submit {
             val opened = try {
                 file?.let { StickerPicture.open(it, maxStillLongSidePx = maxOf(canvasWidthPx, canvasHeightPx)) }
             } catch (e: RuntimeException) {
@@ -221,14 +224,13 @@ internal class StickerOverlay(
         }
     }
 
-    // Set by release(): the opener thread is shut down then, so nothing may be submitted to it.
-    @Volatile
-    private var released = false
-
+    // Media3 calls this between the clips of a video as well as at the end, and goes on drawing with the same overlay:
+    // everything held is let go here and opened again when a frame asks for it.
     override fun release() {
-        released = true
-        for (slot in slots) release(slot)
-        opener.shutdown()
+        for (index in slots.indices) closeSlot(index)
+        opener?.shutdown()
+        opener = null
+        reopening = true
         super.release()
     }
 

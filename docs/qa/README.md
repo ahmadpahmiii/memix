@@ -9,3 +9,4 @@ Memix has no automated tests. The QA engineer tests manually at the end of every
 - `bugs.md`: every bug with severity S1–S4
 - `regression.md`: smoke list re-run every phase
 - `references/`: reference renders for effects (iOS parity)
+- `full-app-<date>/report.md`: a run of the whole test list, outside a phase

@@ -40,6 +40,7 @@ import app.memix.core.domain.consent.SetConsentFormAllowedUseCase
 import app.memix.core.domain.consent.SetUsageStatisticsUseCase
 import app.memix.core.domain.consent.StartConsentUseCase
 import app.memix.core.domain.catalog.LoadSoundFeedPageUseCase
+import app.memix.core.domain.catalog.LoadSoundTitlesUseCase
 import app.memix.core.domain.catalog.LoadWaveformUseCase
 import app.memix.core.domain.catalog.SoundPictureUrlUseCase
 import app.memix.core.domain.catalog.ObserveRemovedSoundIdsUseCase
@@ -259,6 +260,14 @@ import org.koin.dsl.module
 // Outlives every screen, so the save an editor starts as it closes still finishes (P1-07).
 private val appScope = named("appScope")
 
+// Above appModule on purpose: top-level values start in file order, so a qualifier declared below it is still null
+// when the module registers, and Home crashes at launch.
+/** Qualifier of the sound picker's [SoundsViewModel], which the editor's picker uses instead of the Sounds tab's. */
+val SOUND_PICKER = named("soundPicker")
+
+/** Qualifier of the [SoundsViewModel] behind Home's "Trending sounds" row (P3-14). */
+val HOME_SOUNDS = named("homeSounds")
+
 private val appModule = module {
     single<Clock> { Clock.System }
     single(appScope) { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
@@ -404,6 +413,7 @@ private val appModule = module {
     factoryOf(::SoundsOnPhone)
     factoryOf(::ObserveRemovedSoundIdsUseCase)
     factoryOf(::CheckRemovedSoundsUseCase)
+    factoryOf(::LoadSoundTitlesUseCase)
     factoryOf(::EditorSounds)
     // The voiceover tool (P3-08): the take's file, the route note, the microphone flag and the hand-check settings.
     factoryOf(::StartVoiceTakeUseCase)
@@ -623,12 +633,6 @@ fun initKoin(handChecks: Boolean = false, platformSetup: KoinAppDeclaration = {}
         if (handChecks) modules(handCheckModule)
     }
 }
-
-/** Qualifier of the sound picker's [SoundsViewModel], which the editor's picker uses instead of the Sounds tab's. */
-val SOUND_PICKER = named("soundPicker")
-
-/** Qualifier of the [SoundsViewModel] behind Home's "Trending sounds" row (P3-14). */
-val HOME_SOUNDS = named("homeSounds")
 
 private fun org.koin.core.scope.Scope.soundsViewModel(mode: SoundsMode) = SoundsViewModel(
     observeCategories = get(),
