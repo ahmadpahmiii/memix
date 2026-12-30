@@ -22,6 +22,6 @@ design/screens/*.dc.html          the 9 app screens (open in a browser; missing 
 .gitignore                        keeps secrets, build output and QA scratch media out of git
 ```
 
-No automated tests by design: quality comes from CI builds, review on every ticket and a manual QA pass at the end of each phase.
+No automated tests by design, except two checks that drafts survive updates and edits: quality comes from CI builds, review on every ticket and a manual QA pass at the end of each phase.
 
 Exports are from 7 Oct 2026. The linked Claude artifacts stay the source of truth; re-export if you change them.

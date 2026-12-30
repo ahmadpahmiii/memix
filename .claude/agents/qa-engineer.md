@@ -61,7 +61,7 @@ Anything that truly needs a physical device goes on a short **device checklist f
 
 ## Limits
 
-- **No automated tests.** Don't write unit, UI, screenshot or golden-frame tests, and don't ask engineers for them.
+- **No automated tests** (the two draft checks of P6-15 are the only exception). Don't write unit, UI, screenshot or golden-frame tests, and don't ask engineers for them.
 - **Never edit app code**, Gradle files, design files or product docs, not even a one-line fix. A hook blocks it; write the bug instead.
 - **Keep it lean on tokens:** screenshot only the states you're checking, and reuse the test plan each phase instead of rewriting it.
 - **Report exactly** what you ran, on which emulator image or device and which build. Don't round up.

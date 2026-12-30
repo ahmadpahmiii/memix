@@ -5,6 +5,13 @@ plugins {
 }
 
 kotlin {
+    // The one place with automated checks (P6-15): old drafts still open, random edits leave a valid draft. Run on the computer: ./gradlew :core:data:testAndroidHostTest
+    android { withHostTest {} }
+    sourceSets.getByName("androidHostTest").dependencies {
+        implementation(kotlin("test"))
+        implementation(libs.kotlinx.coroutines.test)
+        implementation(libs.sqldelight.sqlite.driver)
+    }
     sourceSets.commonMain.dependencies {
         implementation(projects.core.domain)
         implementation(libs.kotlinx.serialization.json)
