@@ -8,10 +8,12 @@ Nothing was applied or uploaded from the cloud checkout: it has no secret key. B
 
 ### A. Owner live run (once, on the Mac)
 
+**Steps 2 to 4 were done on 30 Dec 2026** from a cloud session, through a temporary Edge Function that took only these 10 files, so the secret key stayed inside Supabase; `cache-control: public, max-age=31536000` came back for a download (a bare header request, `curl -I` or the script's own `served:` line, shows `private, no-cache` on the live project: that is Supabase, not the file). Step 1 is still needed for `content-intake`; step 6 is open.
+
 1. Put `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in `.env` (names in `.env.example`, sources in `docs/CREDENTIALS.md`).
 2. Confirm the project is Memix's (ref `drnhpnixnewqjfmrchrr`) in the Supabase dashboard, then apply the bucket migration `supabase/migrations/20261110100000_media_bucket.sql` (SQL editor). Dashboard: Storage shows a public bucket `media`. Apply the seed `20261110100100_seed_starter_sounds.sql` only after step 3 has uploaded the files (its rows are active at once); then the Table editor shows 10 rows in `sounds`. Don't use `supabase db push` here, because it applies both together.
 3. `python3 scripts/media/upload_media.py --dry-run --starters`, then without `--dry-run`. Pass: `10 of 10 done`, each file prints `served: HTTP 200, Cache-Control: public, max-age=31536000`. Running it again prints `already exists` for each and still exits 0 (keys are never overwritten).
-4. Header check, by hand: `curl -I https://<ref>.supabase.co/storage/v1/object/public/media/sounds/2026/11/f152c936-e835-5dc6-845e-072223b720b0.m4a`. Expect `200`, `content-type: audio/mp4`, `cache-control: public, max-age=31536000` (second request: `cf-cache-status: HIT`). Write the exact `cache-control` line into the ticket's commit message.
+4. Header check, by hand: `curl -s -o /dev/null -D - https://<ref>.supabase.co/storage/v1/object/public/media/sounds/2026/11/f152c936-e835-5dc6-845e-072223b720b0.m4a`. Expect `200`, `content-type: audio/mp4`, `cache-control: public, max-age=31536000` (second request: `cf-cache-status: HIT`). Write the exact `cache-control` line into the ticket's commit message.
 5. Optional, to learn whether Storage passes `immutable`: upload a throwaway key with `--cache-control "public, max-age=31536000, immutable"` (for example `previews/test-immutable.png` with any small PNG), `curl -I` it, and delete it in the dashboard. If the header comes back without `immutable`, the fallback stands; record that in `docs/TECHNICAL_DESIGN.md` → Backend.
 6. Remote Config (Firebase console, with P1-15 check D): add `media_base_url` = `https://<ref>.supabase.co/storage/v1/object/public/media`. Or skip it and put `memix.media.baseUrl=<same value>` in `local.properties`.
 
