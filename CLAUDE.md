@@ -24,7 +24,7 @@ Memix ("Memix: Meme Video & Photo" on the stores) is a meme maker with **two sep
 - Koin (DI), Multiplatform Navigation Compose, lifecycle ViewModel, kotlinx.serialization, Ktor + supabase-kt (postgrest-kt), SQLDelight, multiplatform-settings, Coil 3.
 - Video: **Media3** (Transformer, Composition, CompositionPlayer, GL effects) on Android; **AVFoundation** (AVMutableComposition, custom Metal/Core Image compositor, AVAssetWriter) on iOS — both behind `VideoEngine`.
 - Background removal behind `Segmenter`: ML Kit Subject Segmentation (photo, beta) + MediaPipe Image Segmenter VIDEO mode (people in video) on Android; Vision `VNGenerateForegroundInstanceMaskRequest` (iOS 17+) and `VNGeneratePersonSegmentationRequest` + `VNSequenceRequestHandler` on iOS.
-- Speech to text (auto captions, L-56) behind `SpeechWriter`, always on the phone: ML Kit speech recognition, then the on-device `SpeechRecognizer`, on Android; `SFSpeechRecognizer` with on-device required on iOS.
+- Speech to text (auto captions, L-56) behind `SpeechWriter`, always on the phone: the on-device `SpeechRecognizer` on Android; `SFSpeechRecognizer` with on-device required on iOS.
 - Backend: Supabase (Postgres catalog + RLS, dashboard as CMS) + Cloudflare R2 (all media files, zero egress). Firebase Crashlytics, Analytics, Remote Config. AdMob + UMP consent.
 
 ## Architecture rules (enforced in review)
@@ -56,6 +56,7 @@ Memix ("Memix: Meme Video & Photo" on the stores) is a meme maker with **two sep
 - No pull request without a security review. `.claude/hooks/pr_security_gate.py` (registered in `.claude/settings.json`) blocks every pull request until `scripts/check-secrets.sh` is clean for the files and every commit since `main`, the branch is pushed, and the `security-reviewer` agent passed that exact commit. The repo is public, so a key deleted in a later commit is still exposed: rotate it first.
 - No catalog content without a recorded license (`source_url`, `license_type`, `license_proof`, `credit`; for a community sound, template or sticker the proof is the sharing statement its sender agreed to). No YouTube rips.
 - No ads inside the editors or during export; interstitial max 1 per 3 exports and never on the first; rewarded ad removes the watermark for one export; no banners.
+- No ML Kit **GenAI** tool (speech recognition, text to speech, summaries and the rest): its terms forbid apps that people under 18 are likely to use, and Memix is for 13 and older. Subject Segmentation and Translate follow other terms and may stay.
 - No accounts, no uploads of user media, no cloud rendering in v1. **Three exceptions** (owner, 27 Dec 2026): a sound the user chooses to share with the community, with its name and picture (L-22), a meme the user chooses to share as a template (L-27: a photo without its words; of a video only the recipe, never the video), and a sticker the user chooses to share, with its name (L-33). Nobody sees them before the owner approves them. They go through the `submit-sound`, `submit-template` and `submit-sticker` Edge Functions only; the app never gets write access to a table or a bucket.
 
 ## Team

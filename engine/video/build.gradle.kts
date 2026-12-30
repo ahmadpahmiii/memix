@@ -34,8 +34,6 @@ kotlin {
         implementation(libs.media3.ui.compose)
         // Steady video (L-58): reads a file with the player's own parser, so a picture has the same time here and on screen.
         implementation(libs.media3.inspector)
-        // Auto captions (L-56): a thin client; the recognizer and its languages live in Google's speech app on the phone.
-        implementation(libs.mlkit.speech.recognition)
         // The camera inside Memix (L-64).
         implementation(libs.androidx.camera.camera2)
         implementation(libs.androidx.camera.video)

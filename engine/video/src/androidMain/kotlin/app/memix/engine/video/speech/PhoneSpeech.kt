@@ -29,15 +29,15 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The phone's own on-device recognizer (Android 13), for the languages ML Kit doesn't have. Android asks for the microphone permission for it, whatever it listens to. Some recognizers leave the
+ * The phone's own on-device recognizer (Android 13). Android asks for the microphone permission for it, whatever it listens to. Some recognizers leave the
  * file they are given alone and open the microphone instead: one that doesn't read is stopped at once and never asked again.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-internal class PhoneSpeech(private val context: Context, private val ioDispatcher: CoroutineDispatcher, private val logger: Logger) : SpeechRoute {
-    override val asksMicrophone = true
+internal class PhoneSpeech(private val context: Context, private val ioDispatcher: CoroutineDispatcher, private val logger: Logger) {
     private var readsFiles = true
 
-    override suspend fun languages(): Map<String, Boolean> {
+    /** Its languages (BCP 47), and whether each is on the phone already. */
+    suspend fun languages(): Map<String, Boolean> {
         if (!readsFiles || !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) return emptyMap()
         val support = with { recognizer ->
             val answer = CompletableDeferred<RecognitionSupport?>()
@@ -50,7 +50,8 @@ internal class PhoneSpeech(private val context: Context, private val ioDispatche
         return (support.supportedOnDeviceLanguages + support.pendingOnDeviceLanguages).associateWith { false } + support.installedOnDeviceLanguages.associateWith { true }
     }
 
-    override suspend fun download(tag: String, onProgress: (Float) -> Unit): Boolean = with { recognizer ->
+    /** True once [tag] is on the phone. */
+    suspend fun download(tag: String, onProgress: (Float) -> Unit): Boolean = with { recognizer ->
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             // Android 13 gets it when it likes and doesn't tell; the language is there the next time.
             recognizer.triggerModelDownload(intent(tag))
@@ -66,7 +67,8 @@ internal class PhoneSpeech(private val context: Context, private val ioDispatche
         answer.await()
     } ?: false
 
-    override suspend fun listen(pcm: ShortArray, tag: String): Heard? = with { recognizer ->
+    /** What is said in [pcm] ([SpeechSamples.RATE], one channel); null when it can't be told. */
+    suspend fun listen(pcm: ShortArray, tag: String): Heard? = with { recognizer ->
         coroutineScope {
             val (readEnd, writeEnd) = ParcelFileDescriptor.createPipe()
             val answer = CompletableDeferred<Heard?>()

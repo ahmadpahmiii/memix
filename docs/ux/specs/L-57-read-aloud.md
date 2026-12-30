@@ -38,12 +38,17 @@ From top to bottom:
 - Emoji aren't read. CAPITALS are read as words, not letter by letter.
 
 ## The switch
-Remote Config `read_aloud_enabled`, off by default. The voices belong to Google, Apple or the maker of the phone. We found no page of theirs that says a video with their voice may be published, and none that forbids it for the normal voices. It stays off until those terms are read (owner, 30 Dec 2026, `docs/pm/decision-log.md`). To switch it on: Firebase console, Remote Config, add `read_aloud_enabled` with the value `true`, publish; the tool is there at the next start.
+Remote Config `read_aloud_enabled`, off by default. The terms were read on 30 Dec 2026 (`docs/ux/research/2026-12-30-voice-terms.md`):
 
-Never offered, whatever the switch says: voices that need the internet (the words would leave the phone) and Apple's Personal Voice (Apple allows it for personal use only).
+- **Android: may go on.** Nothing of Google's forbids it for its own voices. Only Google's voices are offered; those of phone makers have terms nobody read.
+- **iPhone: stays off** until Apple answers in writing. The iPhone license says nothing about its normal voices, but the Mac license keeps them for personal, non-commercial use.
+
+To switch it on for Android only: Firebase console, Remote Config, add `read_aloud_enabled` (Boolean), default value `false`; Add new, Conditional value, a new condition "App" is the Android app, value `true`; publish. The tool is there at the next start.
+
+Never offered, whatever the switch says: voices that need the internet (the words would leave the phone), voices of other makers than Google on Android, and Apple's Personal Voice (Apple allows it for personal use only).
 
 ## Known limits
-- Which voices there are depends on the phone. Voices are added in the phone's settings, not in Memix.
+- Which voices there are depends on the phone. An Android phone without Google's voices (some Huawei phones) has none here. Voices are added in the phone's settings, not in Memix.
 - On Android two voices in the list can sound almost the same.
 
 ## Accessibility
