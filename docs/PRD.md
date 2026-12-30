@@ -356,7 +356,7 @@ Each phase ends with a build in internal testing and a manual QA pass, so proble
 
 **Not in v1:** accounts and login, community profiles, comments and likes, cloud rendering, subscriptions and purchases, AI generation, desktop and web, tablet-optimized layouts, and background removal of non-people subjects in video.
 
-**In since 29 Dec 2026 (owner: every CapCut tool that can run on the phone; the launch may move):** find the beat, auto-captions, read aloud, camera with teleprompter and the rest of L-43 to L-70 in `docs/TICKETS.md`. Captions and read aloud ship only for the languages where they work, and read aloud only once its terms are clear. AI generation through a paid server is waiting for the owner's decision (`docs/pm/proposals/2026-12-29-paid-ai-tools.md`).
+**In since 29 Dec 2026 (owner: every CapCut tool that can run on the phone; the launch may move):** find the beat, auto-captions, read aloud, camera with teleprompter and the rest of L-43 to L-70 in `docs/TICKETS.md`. Captions and read aloud ship only for the languages where they work, and read aloud only once its terms are clear. AI generation through a paid server stays out (owner, 30 Dec 2026, option A of `docs/pm/proposals/2026-12-29-paid-ai-tools.md`).
 
 | Risk | Impact | Mitigation |
 | --- | --- | --- |

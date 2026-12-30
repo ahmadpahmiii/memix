@@ -1,6 +1,6 @@
 # The CapCut tools that need a paid server
 
-**Date:** 29 Dec 2026 · **Author:** builder, for the owner · **Status:** Proposed. The two tickets of option A are built already (they cost nothing and break no rule); B and C wait for your word
+**Date:** 29 Dec 2026 · **Author:** builder, for the owner · **Status:** Decided 30 Dec 2026 (owner): **A**. Its two tickets are built; B and C are not planned
 
 You asked for every CapCut feature. Everything that can run on the phone is built, also a voice that reads your text aloud (L-57), which is switched off until its terms are settled. This page is about the rest: AI pictures, AI video and talking avatars, dubbing, and drafts in the cloud.
 

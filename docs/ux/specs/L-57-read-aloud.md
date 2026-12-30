@@ -38,7 +38,7 @@ From top to bottom:
 - Emoji aren't read. CAPITALS are read as words, not letter by letter.
 
 ## The switch
-Remote Config `read_aloud_enabled`, off by default. The voices belong to Google, Apple or the maker of the phone. We found no page of theirs that says a video with their voice may be published, and none that forbids it for the normal voices. The owner decides (`docs/pm/decision-log.md`, 29 Dec 2026). To switch it on: Firebase console, Remote Config, add `read_aloud_enabled` with the value `true`, publish; the tool is there at the next start.
+Remote Config `read_aloud_enabled`, off by default. The voices belong to Google, Apple or the maker of the phone. We found no page of theirs that says a video with their voice may be published, and none that forbids it for the normal voices. It stays off until those terms are read (owner, 30 Dec 2026, `docs/pm/decision-log.md`). To switch it on: Firebase console, Remote Config, add `read_aloud_enabled` with the value `true`, publish; the tool is there at the next start.
 
 Never offered, whatever the switch says: voices that need the internet (the words would leave the phone) and Apple's Personal Voice (Apple allows it for personal use only).
 
