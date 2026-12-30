@@ -23,6 +23,8 @@
     <string name="about_ad_tracking">Seguimiento de anuncios</string>
     <string name="about_ad_tracking_body">Permítelo o detenlo en Ajustes de iOS</string>
     <string name="about_link_failed">No se pudo abrir el enlace.</string>
+    <string name="about_my_memes">Mis memes en Memix</string>
+    <string name="about_my_memes_body">Lo que publicaste y cómo borrarlo</string>
     <string name="about_credits">Créditos y licencias</string>
     <string name="about_credits_body">Sonidos, fuentes y software de código abierto</string>
     <string name="about_version">Versión %1$s</string>

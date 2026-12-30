@@ -25,7 +25,7 @@ import kotlinx.coroutines.withContext
  * "Send as a file" (L-70, docs/ux/specs/L-70-draft-file.md): a draft with everything it uses in one `.memix` file, handed to the phone's share sheet. The user keeps it wherever
  * they like, Drive for one, or sends it to another phone, and [OpenDraftFileUseCase] opens it. Memix uploads nothing.
  *
- * The file waits in [OUTBOX], where the next one, or the next start's [LeftoverMediaCleaner], deletes it.
+ * The file waits in [MediaPaths.OUTBOX], where the next one, or the next start's [LeftoverMediaCleaner], deletes it.
  */
 class SendDraftUseCase(
     private val repository: ProjectRepository,
@@ -55,14 +55,14 @@ class SendDraftUseCase(
         val files = names.mapNotNull { (path, name) -> mediaFiles.sizeOf(path)?.let { path to DraftFileHead.File(name, it) } }
         val head = DraftFileHead(draft.schemaVersion, files.map { it.second }, stored).encode()
 
-        mediaFiles.deleteFolder(OUTBOX)
+        mediaFiles.deleteFolder(MediaPaths.OUTBOX)
         val neededBytes = head.size + files.sumOf { it.second.sizeBytes } + ImportMediaUseCase.HEADROOM_BYTES
         if (mediaFiles.allocatableBytes() < neededBytes || !mediaFiles.reserveBytes(neededBytes)) return SendOutcome.NotEnoughSpace(neededBytes, mediaFiles.allocatableBytes())
-        val path = "$OUTBOX/${fileName(draft.name.ifBlank { untitled })}"
+        val path = "${MediaPaths.OUTBOX}/${fileName(draft.name.ifBlank { untitled })}"
         val packed = try {
             bundles.pack(head, files.map { it.first }, path, onProgress)
         } catch (e: CancellationException) {
-            withContext(NonCancellable) { mediaFiles.deleteFolder(OUTBOX) }
+            withContext(NonCancellable) { mediaFiles.deleteFolder(MediaPaths.OUTBOX) }
             throw e
         }
         return when (packed) {
@@ -91,7 +91,6 @@ class SendDraftUseCase(
 
     companion object {
         /** No draft has this id, so the cleaner takes what is in it for the media of a draft that was never saved. */
-        private const val OUTBOX = "${MediaPaths.ROOT}/outbox"
         private const val EXTENSION = ".memix"
         private const val MIME_TYPE = "application/octet-stream"
         private const val MAX_NAME = 140

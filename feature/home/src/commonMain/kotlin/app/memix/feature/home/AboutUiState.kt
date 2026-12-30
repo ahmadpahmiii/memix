@@ -28,6 +28,8 @@ data class AboutUiState(
     val versionLabel: String = "",
     /** iOS only (P7-08a2): the "Ad tracking" row that opens the phone's Settings. It reads no tracking status; Settings shows the truth. */
     val showsAdTracking: Boolean = false,
+    /** The user posted or laughed in the meme hub from this phone (L-73). */
+    val showsMyMemes: Boolean = false,
     val toast: AboutToast? = null,
 )
 

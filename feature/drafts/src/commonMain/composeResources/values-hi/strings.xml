@@ -28,6 +28,7 @@
     <string name="drafts_more_a11y">और विकल्प</string>
     <string name="drafts_rename">नाम बदलें</string>
     <string name="drafts_make_another">ऐसा ही एक और बनाएँ</string>
+    <string name="drafts_post_to_hub">Memix पर पोस्ट करें</string>
     <string name="drafts_share_template">टेम्पलेट के रूप में शेयर करें</string>
     <string name="drafts_duplicate">डुप्लिकेट</string>
     <string name="drafts_delete">हटाएं</string>

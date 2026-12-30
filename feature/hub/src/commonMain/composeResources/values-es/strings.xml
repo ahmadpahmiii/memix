@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The meme hub (L-73). Spec: docs/ux/specs/L-73-meme-hub.md. Friendly and short. "Version" must not sound like software. -->
+<resources>
+    <string name="hub_home_title">Memes de la gente</string>
+    <string name="hub_see_all">Ver todo</string>
+    <string name="hub_see_all_a11y">Ver todos los memes de la gente</string>
+    <string name="hub_title">Memes</string>
+    <string name="hub_back_a11y">Atrás</string>
+    <string name="hub_mine">Mis memes</string>
+    <string name="hub_sort_a11y">Qué memes mostrar</string>
+    <string name="hub_sort_hot">Top</string>
+    <string name="hub_sort_new">Nuevos</string>
+    <string name="hub_sort_best">Semana</string>
+    <string name="hub_sort_best_a11y">Lo mejor de la semana</string>
+    <!-- %1$s: the made-up name of a person, such as "Sleepy Koala 42". %2$s: the words on the picture. -->
+    <string name="hub_meme_a11y">Meme de %1$s</string>
+    <string name="hub_meme_words_a11y">Meme de %1$s. Texto: %2$s</string>
+    <string name="hub_open_a11y">Abrir</string>
+    <!-- %1$s: the made-up name of the person whose meme this one started from. -->
+    <string name="hub_version_of">Versión de un meme de %1$s</string>
+    <string name="hub_version_of_deleted">Versión de un meme borrado</string>
+    <string name="hub_laugh">Me río</string>
+    <plurals name="hub_laughs_a11y">
+        <item quantity="one">%1$d risa</item>
+        <item quantity="other">%1$d risas</item>
+    </plurals>
+    <plurals name="hub_versions_a11y">
+        <item quantity="one">%1$d versión de otras personas</item>
+        <item quantity="other">%1$d versiones de otras personas</item>
+    </plurals>
+    <string name="hub_share">Compartir</string>
+    <string name="hub_more_a11y">Más opciones del meme de %1$s</string>
+    <!-- The same button on a card of the feed, where it shares a line with three icons. -->
+    <string name="hub_make_mine">Hacer el mío</string>
+    <string name="hub_make_version">Hacer mi versión</string>
+    <string name="hub_make_version_busy">Abriendo…</string>
+    <string name="hub_versions">Versiones</string>
+    <string name="hub_versions_none">Aún no hay otras versiones. Haz la primera.</string>
+    <string name="hub_loading_a11y">Cargando memes</string>
+    <string name="hub_empty_title">Aún no hay memes</string>
+    <string name="hub_empty_body">Haz el primero y publícalo.</string>
+    <string name="hub_error_title">No se pueden cargar los memes</string>
+    <string name="hub_error_body">Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="hub_saved">No tienes conexión. Estos son los últimos memes que cargaste.</string>
+    <string name="hub_retry">Reintentar</string>
+    <string name="hub_gone_title">Este meme ya no está</string>
+    <string name="hub_gone_body">Quien lo hizo lo borró, o lo estamos revisando.</string>
+    <string name="hub_end">Eso es todo por ahora. ¿Te toca?</string>
+    <string name="hub_make">Hacer un meme</string>
+    <!-- Short ages of a post. %1$d: a number; %1$s: a date such as "12 Oct". -->
+    <string name="hub_time_now">Ahora mismo</string>
+    <string name="hub_time_minutes">%1$d min</string>
+    <string name="hub_time_hours">%1$d h</string>
+    <string name="hub_time_yesterday">Ayer</string>
+    <string name="hub_time_days">%1$d d</string>
+
+    <string name="hub_menu_title">Este meme</string>
+    <string name="hub_menu_report">Denunciar este meme</string>
+    <string name="hub_menu_hide">Ocultar este meme</string>
+    <string name="hub_menu_block">Bloquear a esta persona</string>
+    <string name="hub_menu_mine">Abrir Mis memes</string>
+    <string name="hub_report_title">¿Qué tiene de malo?</string>
+    <string name="hub_report_sexual">Desnudos o sexo</string>
+    <string name="hub_report_child">Un menor en peligro o maltratado</string>
+    <string name="hub_report_me">Salgo yo y no quiero estar aquí</string>
+    <string name="hub_report_hate">Odio, acoso o violencia</string>
+    <string name="hub_report_rights">Usa algo que hice yo</string>
+    <string name="hub_report_other">Otra cosa</string>
+    <string name="hub_report_info">Nadie ve quién denuncia. Una persona lee cada denuncia.</string>
+    <string name="hub_reported">Gracias. Lo revisaremos. No volverás a ver este meme.</string>
+    <string name="hub_hidden">No volverás a ver este meme.</string>
+    <string name="hub_blocked">No volverás a ver memes de esta persona.</string>
+    <string name="hub_undo">Deshacer</string>
+    <string name="hub_offline">No tienes conexión. Conéctate e inténtalo de nuevo.</string>
+    <string name="hub_failed">No funcionó. Inténtalo de nuevo.</string>
+    <string name="hub_no_space">Tu teléfono está lleno. Libera espacio e inténtalo de nuevo.</string>
+
+    <string name="hub_age_title">¿En qué año naciste?</string>
+    <string name="hub_age_body">Reír y publicar se abre el año en que cumples 17. El año se queda en tu teléfono.</string>
+    <string name="hub_age_field">Año, 4 números</string>
+    <string name="hub_age_wrong">Escribe el año con 4 números.</string>
+    <string name="hub_age_continue">Continuar</string>
+    <string name="hub_too_young">Reír y publicar se abre el año en que cumples 17. Puedes mirar y hacer tus propias versiones.</string>
+    <string name="hub_too_young_title">Todavía no</string>
+
+    <string name="hub_post_title">Publicar en Memix</string>
+    <string name="hub_post_making">Preparando tu meme…</string>
+    <string name="hub_post_picture_a11y">Tu meme</string>
+    <string name="hub_post_name">Los demás te ven como</string>
+    <string name="hub_post_other_name">Otro nombre</string>
+    <string name="hub_post_versions">Otros pueden hacer su propia versión</string>
+    <string name="hub_post_versions_body">Reciben la imagen sin tus palabras, así que también ven lo que hay debajo. Escriben las suyas.</string>
+    <!-- hub_post_agree and _body are the sharing statement (version 1): a change of meaning needs a new version (HUB_TERMS_VERSION and supabase/functions/hub). -->
+    <string name="hub_post_agree">Puedo compartir esto y no le hace daño a nadie</string>
+    <string name="hub_post_agree_body">Lo hice yo o puedo usar todo lo que contiene. Sin escenas ni personajes de películas, TV o juegos. Sin fotos de otra persona sin su permiso y sin menores. Nada sexual ni de odio. Otros pueden verlo, compartirlo y, si lo permito, hacer su propia versión.</string>
+    <string name="hub_post_needs_agree">Activa esto para publicar tu meme.</string>
+    <string name="hub_post_note">Primero miramos cada meme, normalmente en un día. Puedes borrarlo cuando quieras en Mis memes.</string>
+    <string name="hub_post_send">Publicar</string>
+    <string name="hub_post_sending">Enviando…</string>
+    <string name="hub_post_offline">No tienes conexión. Conéctate y publica de nuevo.</string>
+    <string name="hub_post_limit">Ahora no podemos recibir más memes. Inténtalo mañana.</string>
+    <string name="hub_post_failed">No se pudo enviar tu meme. Inténtalo de nuevo.</string>
+    <string name="hub_post_sent_title">Enviado</string>
+    <string name="hub_post_sent_body">Lo revisaremos antes de que otros puedan verlo. Mira cómo va en Mis memes.</string>
+    <string name="hub_post_done">Listo</string>
+    <string name="hub_post_web_title">Tiene una imagen de la web</string>
+    <string name="hub_post_web_body">Las imágenes de la búsqueda web y los GIF no se pueden publicar aquí. Puedes compartir tu meme por tu cuenta.</string>
+    <string name="hub_post_error_title">No se pudo preparar tu meme</string>
+    <string name="hub_post_error_body">Tu meme está a salvo. Inténtalo de nuevo.</string>
+
+    <string name="hub_mine_empty_title">Aún no publicaste nada</string>
+    <string name="hub_mine_empty_body">Guarda un meme de foto y toca Publicar en Memix.</string>
+    <string name="hub_mine_waiting">En espera. Lo revisaremos pronto.</string>
+    <string name="hub_mine_live">Todos pueden verlo.</string>
+    <string name="hub_mine_hidden">Alguien denunció este meme. Lo estamos revisando. Por ahora nadie puede verlo.</string>
+    <string name="hub_mine_refused_rights">No aceptado: muestra algo de una película, serie, juego u obra de otra persona. Puedes compartirlo por tu cuenta.</string>
+    <string name="hub_mine_refused_person">No aceptado: muestra a alguien que quizá no quiera salir. Puedes compartirlo por tu cuenta.</string>
+    <string name="hub_mine_refused_offensive">No aceptado: podría hacer daño a alguien.</string>
+    <string name="hub_mine_refused_other">No aceptado: no encaja aquí.</string>
+    <plurals name="hub_mine_versions">
+        <item quantity="one">%1$d persona hizo su propia versión</item>
+        <item quantity="other">%1$d personas hicieron su propia versión</item>
+    </plurals>
+    <string name="hub_mine_no_words">Un meme sin palabras</string>
+    <string name="hub_mine_versions_toggle">Otros pueden hacer su propia versión</string>
+    <string name="hub_delete">Borrar</string>
+    <string name="hub_delete_title">¿Borrar este meme?</string>
+    <string name="hub_delete_body">Nadie lo verá más en Memix. Las versiones de otras personas se quedan.</string>
+    <string name="hub_delete_all">Borrar todo lo que publiqué</string>
+    <string name="hub_delete_all_title">¿Borrar todo?</string>
+    <string name="hub_delete_all_body">Se borran todos tus memes y risas de Memix. No se puede deshacer. Tus borradores se quedan en tu teléfono.</string>
+    <string name="hub_deleting">Borrando…</string>
+    <string name="hub_cancel">Cancelar</string>
+
+    <!-- The made-up names: one adjective and one animal, shown as "Sleepy Koala 42". Never change the order: a post stores the place in the list. -->
+    <string name="hub_name">%2$s %1$s %3$d</string>
+    <string-array name="hub_adjectives">
+        <item>feliz</item>
+        <item>dormilón</item>
+        <item>valiente</item>
+        <item>tranquilo</item>
+        <item>listo</item>
+        <item>perezoso</item>
+        <item>veloz</item>
+        <item>terco</item>
+        <item>gracioso</item>
+        <item>serio</item>
+        <item>famoso</item>
+        <item>travieso</item>
+    </string-array>
+    <string-array name="hub_animals">
+        <item>Panda</item>
+        <item>Koala</item>
+        <item>Gato</item>
+        <item>Pato</item>
+        <item>Oso</item>
+        <item>Tigre</item>
+        <item>Pingüino</item>
+        <item>Cangrejo</item>
+        <item>Pulpo</item>
+        <item>Lobo</item>
+        <item>Sapo</item>
+        <item>Mono</item>
+    </string-array>
+</resources>

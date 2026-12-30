@@ -169,3 +169,15 @@ Expected result: with strong swearing answered "Yes", probably a mature rating i
 - *Content rating:* the answer to "web browser" stays **No**, because only Google's search pages stay in the app (a fixed list) and a search without SafeSearch is opened again with it. The exact wording of IARC's question wasn't found on the web; **the owner reads it when filling in the form**, and if it also covers a search page inside an app, the answer is Yes. A new feature that changes an answer needs the questionnaire sent again (support.google.com/googleplay/android-developer/answer/188189).
 - *Data safety:* Google's help says data collected in a web view needn't be declared when the person is browsing the open web, but must be when the app controls the page's code (answer/10787469). Google's page isn't ours, so nothing is added.
 - *Copying from other services:* only pictures the person opened, one at a time, and never videos. If a reviewer objects, the two buttons to this screen can go without touching anything else.
+
+## The meme hub (L-73, 30 Dec 2026): what changes when it opens
+
+It ships switched off. **Before the first country is opened**, send these answers and publish the new privacy policy:
+
+- **Photos:** also a photo meme the person posts, and the same picture without its words. Optional, for app functionality.
+- **Other user content:** also the words on that meme, laughs and reports.
+- **User or account ID:** Yes. A random number made by the phone, so the person can see and delete their posts. Linked to those posts, not to a name. Not for tracking.
+- **Data deletion:** in the app: About, My memes on Memix, "Delete everything I posted".
+- **People share content with each other in the app:** Yes, photo memes, checked by us first. No comments, messages, profiles or followers.
+- **Safety for user content:** a statement to agree to, a check before publishing, Report with six reasons, Hide, Block this person, a contact address. Three refused posts stop a person for 30 days.
+- **Age:** looking is for everyone 13 and older; laughing and posting ask for the year of birth and open in the year the person turns 17.

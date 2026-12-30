@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The meme hub (L-73). Spec: docs/ux/specs/L-73-meme-hub.md. Friendly and short. "Version" must not sound like software. -->
+<resources>
+    <string name="hub_home_title">लोगों के मीम</string>
+    <string name="hub_see_all">सभी देखें</string>
+    <string name="hub_see_all_a11y">लोगों के सभी मीम देखें</string>
+    <string name="hub_title">मीम</string>
+    <string name="hub_back_a11y">वापस</string>
+    <string name="hub_mine">मेरे मीम</string>
+    <string name="hub_sort_a11y">कौन से मीम दिखाने हैं</string>
+    <string name="hub_sort_hot">हॉट</string>
+    <string name="hub_sort_new">नए</string>
+    <string name="hub_sort_best">इस हफ़्ते</string>
+    <string name="hub_sort_best_a11y">इस हफ़्ते के बेहतरीन</string>
+    <!-- %1$s: the made-up name of a person, such as "Sleepy Koala 42". %2$s: the words on the picture. -->
+    <string name="hub_meme_a11y">%1$s का मीम</string>
+    <string name="hub_meme_words_a11y">%1$s का मीम। शब्द: %2$s</string>
+    <string name="hub_open_a11y">खोलें</string>
+    <!-- %1$s: the made-up name of the person whose meme this one started from. -->
+    <string name="hub_version_of">%1$s के मीम पर बना</string>
+    <string name="hub_version_of_deleted">हटाए गए मीम पर बना</string>
+    <string name="hub_laugh">हँसी</string>
+    <plurals name="hub_laughs_a11y">
+        <item quantity="one">%1$d हँसी</item>
+        <item quantity="other">%1$d हँसी</item>
+    </plurals>
+    <plurals name="hub_versions_a11y">
+        <item quantity="one">दूसरों का %1$d वर्शन</item>
+        <item quantity="other">दूसरों के %1$d वर्शन</item>
+    </plurals>
+    <string name="hub_share">शेयर करें</string>
+    <string name="hub_more_a11y">%1$s के मीम के और विकल्प</string>
+    <!-- The same button on a card of the feed, where it shares a line with three icons. -->
+    <string name="hub_make_mine">अपना बनाएं</string>
+    <string name="hub_make_version">अपना वर्शन बनाएं</string>
+    <string name="hub_make_version_busy">खुल रहा है…</string>
+    <string name="hub_versions">वर्शन</string>
+    <string name="hub_versions_none">अभी कोई और वर्शन नहीं है। पहला आप बनाएं।</string>
+    <string name="hub_loading_a11y">मीम लोड हो रहे हैं</string>
+    <string name="hub_empty_title">अभी कोई मीम नहीं</string>
+    <string name="hub_empty_body">पहला मीम बनाएं और पोस्ट करें।</string>
+    <string name="hub_error_title">मीम लोड नहीं हो पाए</string>
+    <string name="hub_error_body">अपना कनेक्शन देखें और फिर से कोशिश करें।</string>
+    <string name="hub_saved">आप ऑफ़लाइन हैं। ये वे मीम हैं जो आपने पिछली बार लोड किए थे।</string>
+    <string name="hub_retry">फिर से कोशिश करें</string>
+    <string name="hub_gone_title">यह मीम अब नहीं है</string>
+    <string name="hub_gone_body">बनाने वाले ने इसे हटा दिया, या इसकी जाँच हो रही है।</string>
+    <string name="hub_end">अभी के लिए बस इतना ही। अब आपकी बारी?</string>
+    <string name="hub_make">मीम बनाएं</string>
+    <!-- Short ages of a post. %1$d: a number; %1$s: a date such as "12 Oct". -->
+    <string name="hub_time_now">अभी-अभी</string>
+    <string name="hub_time_minutes">%1$d मिनट</string>
+    <string name="hub_time_hours">%1$d घंटे</string>
+    <string name="hub_time_yesterday">कल</string>
+    <string name="hub_time_days">%1$d दिन</string>
+
+    <string name="hub_menu_title">यह मीम</string>
+    <string name="hub_menu_report">इस मीम की शिकायत करें</string>
+    <string name="hub_menu_hide">इस मीम को छिपाएं</string>
+    <string name="hub_menu_block">इस व्यक्ति को ब्लॉक करें</string>
+    <string name="hub_menu_mine">मेरे मीम खोलें</string>
+    <string name="hub_report_title">इसमें क्या गलत है?</string>
+    <string name="hub_report_sexual">नग्नता या सेक्स</string>
+    <string name="hub_report_child">बच्चा खतरे में है या उसके साथ बुरा हो रहा है</string>
+    <string name="hub_report_me">इसमें मैं हूं और मुझे यहां नहीं दिखना</string>
+    <string name="hub_report_hate">नफ़रत, बदमाशी या हिंसा</string>
+    <string name="hub_report_rights">इसमें मेरा काम इस्तेमाल हुआ है</string>
+    <string name="hub_report_other">कुछ और</string>
+    <string name="hub_report_info">कोई नहीं देख सकता कि शिकायत किसने की। हर शिकायत को एक इंसान पढ़ता है।</string>
+    <string name="hub_reported">धन्यवाद। हम इसे देखेंगे। यह मीम आपको फिर नहीं दिखेगा।</string>
+    <string name="hub_hidden">यह मीम आपको फिर नहीं दिखेगा।</string>
+    <string name="hub_blocked">इस व्यक्ति के मीम आपको फिर नहीं दिखेंगे।</string>
+    <string name="hub_undo">पहले जैसा करें</string>
+    <string name="hub_offline">आप ऑफ़लाइन हैं। कनेक्ट करें, फिर कोशिश करें।</string>
+    <string name="hub_failed">यह नहीं हो पाया। फिर से कोशिश करें।</string>
+    <string name="hub_no_space">आपका फ़ोन भर गया है। थोड़ी जगह खाली करें, फिर कोशिश करें।</string>
+
+    <string name="hub_age_title">आपका जन्म किस साल हुआ?</string>
+    <string name="hub_age_body">हँसना और पोस्ट करना उस साल खुलता है जब आप 17 के होते हैं। साल सिर्फ़ आपके फ़ोन पर रहता है।</string>
+    <string name="hub_age_field">साल, 4 अंक</string>
+    <string name="hub_age_wrong">साल 4 अंकों में लिखें।</string>
+    <string name="hub_age_continue">आगे बढ़ें</string>
+    <string name="hub_too_young">हँसना और पोस्ट करना उस साल खुलता है जब आप 17 के होते हैं। आप मीम देख सकते हैं और अपने वर्शन बना सकते हैं।</string>
+    <string name="hub_too_young_title">अभी नहीं</string>
+
+    <string name="hub_post_title">Memix पर पोस्ट करें</string>
+    <string name="hub_post_making">आपका मीम तैयार हो रहा है…</string>
+    <string name="hub_post_picture_a11y">आपका मीम</string>
+    <string name="hub_post_name">दूसरों को आप इस नाम से दिखेंगे</string>
+    <string name="hub_post_other_name">दूसरा नाम</string>
+    <string name="hub_post_versions">दूसरे अपना वर्शन बना सकते हैं</string>
+    <string name="hub_post_versions_body">उन्हें तस्वीर आपके शब्दों के बिना मिलती है, इसलिए शब्दों के नीचे जो है वह भी दिखता है। वे अपने शब्द लिखते हैं।</string>
+    <!-- hub_post_agree and _body are the sharing statement (version 1): a change of meaning needs a new version (HUB_TERMS_VERSION and supabase/functions/hub). -->
+    <string name="hub_post_agree">मैं इसे शेयर कर सकता/सकती हूं और इससे किसी को ठेस नहीं पहुंचती</string>
+    <string name="hub_post_agree_body">इसे मैंने बनाया है या इसमें जो भी है उसे इस्तेमाल करने की मुझे इजाज़त है। फ़िल्म, टीवी या गेम के सीन या किरदार नहीं। किसी और की फ़ोटो उनकी अनुमति के बिना नहीं, और बच्चे नहीं। कुछ भी यौन या नफ़रत भरा नहीं। दूसरे इसे देख सकते हैं, शेयर कर सकते हैं और मेरी अनुमति हो तो अपना वर्शन बना सकते हैं।</string>
+    <string name="hub_post_needs_agree">अपना मीम पोस्ट करने के लिए इसे चालू करें।</string>
+    <string name="hub_post_note">हम पहले हर मीम देखते हैं, आम तौर पर एक दिन में। आप इसे मेरे मीम में कभी भी हटा सकते हैं।</string>
+    <string name="hub_post_send">पोस्ट करें</string>
+    <string name="hub_post_sending">भेजा जा रहा है…</string>
+    <string name="hub_post_offline">आप ऑफ़लाइन हैं। कनेक्ट करें, फिर पोस्ट करें।</string>
+    <string name="hub_post_limit">हम अभी और मीम नहीं ले सकते। कल फिर कोशिश करें।</string>
+    <string name="hub_post_failed">आपका मीम नहीं भेजा जा सका। फिर से कोशिश करें।</string>
+    <string name="hub_post_sent_title">भेज दिया</string>
+    <string name="hub_post_sent_body">दूसरों को दिखने से पहले हम इसे देखेंगे। क्या हुआ, यह मेरे मीम में देखें।</string>
+    <string name="hub_post_done">हो गया</string>
+    <string name="hub_post_web_title">इसमें वेब की तस्वीर है</string>
+    <string name="hub_post_web_body">वेब खोज की तस्वीरें और GIF यहां पोस्ट नहीं किए जा सकते। आप अपना मीम खुद शेयर कर सकते हैं।</string>
+    <string name="hub_post_error_title">आपका मीम तैयार नहीं हो पाया</string>
+    <string name="hub_post_error_body">आपका मीम सुरक्षित है। फिर से कोशिश करें।</string>
+
+    <string name="hub_mine_empty_title">अभी कुछ पोस्ट नहीं किया</string>
+    <string name="hub_mine_empty_body">एक फ़ोटो मीम सेव करें, फिर Memix पर पोस्ट करें पर टैप करें।</string>
+    <string name="hub_mine_waiting">इंतज़ार में है। हम जल्द ही इसे देखेंगे।</string>
+    <string name="hub_mine_live">इसे सब देख सकते हैं।</string>
+    <string name="hub_mine_hidden">किसी ने इस मीम की शिकायत की है। हम इसकी जाँच कर रहे हैं। अभी इसे कोई नहीं देख सकता।</string>
+    <string name="hub_mine_refused_rights">स्वीकार नहीं हुआ: इसमें किसी फ़िल्म, शो, गेम या किसी और के काम की चीज़ है। आप इसे खुद शेयर कर सकते हैं।</string>
+    <string name="hub_mine_refused_person">स्वीकार नहीं हुआ: इसमें कोई है जो शायद ऐसा न चाहे। आप इसे खुद शेयर कर सकते हैं।</string>
+    <string name="hub_mine_refused_offensive">स्वीकार नहीं हुआ: इससे लोगों को ठेस पहुंच सकती है।</string>
+    <string name="hub_mine_refused_other">स्वीकार नहीं हुआ: यह यहां के लिए ठीक नहीं है।</string>
+    <plurals name="hub_mine_versions">
+        <item quantity="one">%1$d व्यक्ति ने अपना वर्शन बनाया</item>
+        <item quantity="other">%1$d लोगों ने अपना वर्शन बनाया</item>
+    </plurals>
+    <string name="hub_mine_no_words">बिना शब्दों का मीम</string>
+    <string name="hub_mine_versions_toggle">दूसरे अपना वर्शन बना सकते हैं</string>
+    <string name="hub_delete">हटाएं</string>
+    <string name="hub_delete_title">यह मीम हटाएं?</string>
+    <string name="hub_delete_body">Memix पर इसे अब कोई नहीं देखेगा। दूसरों के बनाए वर्शन बने रहेंगे।</string>
+    <string name="hub_delete_all">मेरा पोस्ट किया सब कुछ हटाएं</string>
+    <string name="hub_delete_all_title">सब कुछ हटाएं?</string>
+    <string name="hub_delete_all_body">Memix पर आपके सभी मीम और हँसी हट जाएंगी। इसे वापस नहीं लाया जा सकता। आपके ड्राफ़्ट फ़ोन पर रहेंगे।</string>
+    <string name="hub_deleting">हटाया जा रहा है…</string>
+    <string name="hub_cancel">रद्द करें</string>
+
+    <!-- The made-up names: one adjective and one animal, shown as "Sleepy Koala 42". Never change the order: a post stores the place in the list. -->
+    <string name="hub_name">%1$s %2$s %3$d</string>
+    <string-array name="hub_adjectives">
+        <item>खुश</item>
+        <item>निंदासु</item>
+        <item>बहादुर</item>
+        <item>शांत</item>
+        <item>होशियार</item>
+        <item>आलसी</item>
+        <item>तेज़</item>
+        <item>ज़िद्दी</item>
+        <item>मज़ेदार</item>
+        <item>गंभीर</item>
+        <item>मशहूर</item>
+        <item>शरारती</item>
+    </string-array>
+    <string-array name="hub_animals">
+        <item>पांडा</item>
+        <item>कोआला</item>
+        <item>बिल्ला</item>
+        <item>बत्तख</item>
+        <item>भालू</item>
+        <item>बाघ</item>
+        <item>पेंगुइन</item>
+        <item>केकड़ा</item>
+        <item>ऑक्टोपस</item>
+        <item>भेड़िया</item>
+        <item>मेंढक</item>
+        <item>बंदर</item>
+    </string-array>
+</resources>

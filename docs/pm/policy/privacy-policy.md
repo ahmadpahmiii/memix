@@ -18,7 +18,7 @@ translated with P5-06b before the production rollout.
 This policy explains what information Memix uses, what leaves your phone, and the choices you have. In short:
 
 - **You don't need an account.** Memix has no sign-in, and we never ask for your name, email or phone number.
-- **Your videos, photos and recordings stay on your phone.** Memix edits and exports everything on your device. We never upload your projects, videos, photos or recordings. The one exception is your choice: if you share a sound with the community, we receive that sound, its name and its picture; if you share a meme as a template, we receive its picture without the words, or for a video only its recipe; if you share a sticker, we receive that sticker and its name (section 2.1).
+- **Your videos, photos and recordings stay on your phone.** Memix edits and exports everything on your device. We never upload your projects, videos, photos or recordings. The one exception is your choice: if you post a meme, we receive its picture and words; if you share a sound with the community, we receive that sound, its name and its picture; if you share a meme as a template, we receive its picture without the words, or for a video only its recipe; if you share a sticker, we receive that sticker and its name (section 2.1).
 - **We show ads and measure how the app is used.** We use Google services for ads, usage statistics, crash reports and app settings. Where the law requires it, we ask for your consent first.
 
 ## 1. What stays on your phone
@@ -65,6 +65,7 @@ Memix uses a catalog database (run for us by Supabase, our service provider) for
 - **Sending a draft as a file.** This does not come to us. If you tap "Send as a file" on a draft, Memix makes one file of the whole draft, with the full videos, photos and sounds in it, and your phone's share sheet sends it where you choose. Whoever gets the file can open it. If your phone saved the place where a photo or video was taken inside it, that can be in the file too.
 - **Searching the community's stickers.** The words you type are sent to our catalog database to run the search, and nowhere else.
 - **Searching GIFs.** This one goes to another company, KLIPY: see section 2.3.
+- **Posting a meme and laughing at memes.** Where Memix shows memes from other people, you can post a photo meme of yours. Only if you confirm that you may share it and tap Post, we receive the picture, drawn new so that it carries no place, camera or date information, the words on it, the picture without the words if you let others make their own version, a made-up name such as "Sleepy Koala 42", the app's language, your phone's country setting and the date. When you laugh at a meme or report one, we receive which one, and for a report the reason. So that you can see and delete what you posted, your phone makes a random number and sends it along; we keep only a scrambled form of it. It is not your name, and it is used for nothing else. We look at every meme before others can see it. In My memes you can delete one meme or everything, at any time. Memes and laughs you see from others are asked for with the app's language and your phone's country setting. The year of birth you type before your first laugh or post stays on your phone.
 - **Reporting a template or a sticker.** We receive its catalog id and the reason you picked. A report about a GIF goes to KLIPY.
 
 Like any web server, the catalog service sees the network (IP) address of each request (unverified: how long the provider keeps request logs depends on its settings; [check the Supabase plan's log retention]).
@@ -133,6 +134,7 @@ A change takes effect immediately for new information; it doesn't recall what wa
 - On your phone: until you delete it (section 6) or uninstall the app.
 - Sound reports: [RETENTION].
 - Sounds you shared: until we decide on them, and after that as long as they are in the library. For a sound we refused we keep its name and the fingerprint of the file.
+- Memes you posted: until you delete them in My memes. The picture and the words then go from our database at once, and copies in the network that delivers pictures within hours. Of one we refused we keep the reason, the date and a fingerprint, not the picture or the words. If we stopped someone from posting, their scrambled number stays.
 - Templates you shared: the same; for one we refused we keep its name, its words and a fingerprint.
 - Usage statistics: kept by Firebase for [THE RETENTION SET IN THE FIREBASE CONSOLE, e.g. 2 or 14 months] (unverified).
 - Crash reports: kept by Crashlytics for [THE PERIOD IN GOOGLE'S DISCLOSURE] (unverified).
@@ -146,6 +148,7 @@ A change takes effect immediately for new information; it doesn't recall what wa
 - **Your device backup:** manage it in your Google account settings.
 - **Usage statistics and crash reports already sent:** Memix doesn't link them to you by name or account, so we can't find "your" data to delete it. Turning usage statistics off stops new events. If you have a question, write to us (section 9).
 - **Sound reports:** they carry no identifier, so we can't find one person's reports. If you wrote personal details in a note by mistake, write to us with the date and the sound, and we will try to find and delete it.
+- **Memes you posted:** delete them yourself in Memix: About, then My memes on Memix. Versions other people made of them stay. If you are in a meme someone else posted, report it with "This is me" and it is hidden at once, or write to us.
 - **A sound or a template you shared:** write to us with its name and we will take it out of the library. Copies that people already downloaded or used in a meme stay with them.
 
 ## 7. Children

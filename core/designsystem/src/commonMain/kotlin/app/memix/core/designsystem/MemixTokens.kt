@@ -172,6 +172,10 @@ object MemixSize {
     val gridTileMin = 96.dp
     /** A full-width row that opens another screen, such as "WhatsApp packs" in the Stickers sheet (P2-09); `nav-row-height` in design/tokens.json. */
     val navRowHeight = 56.dp
+    /** The widest a single column of memes gets (L-73); `content-max-width` in design/tokens.json. */
+    val contentMaxWidth = 480.dp
+    /** The picture of a meme in My memes (L-73); `post-thumb-size` in design/tokens.json. */
+    val postThumbSize = 96.dp
     /** Share of the window height a content sheet may use before its content scrolls; `sheet-max-height-fraction` in design/tokens.json. */
     const val sheetMaxHeightFraction = 0.7f
     /** Share of the window height the pack builder's pinned bottom area may take at large font; `pinned-bar-max-fraction` in design/tokens.json. */

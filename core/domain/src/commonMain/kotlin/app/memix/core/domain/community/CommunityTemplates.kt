@@ -198,7 +198,7 @@ private fun recipeOf(meme: Project): TemplateSpec {
     )
 }
 
-private fun wordsSlot(index: Int, text: String, style: CaptionStyle, transform: Transform) = CaptionSlotSpec(
+internal fun wordsSlot(index: Int, text: String, style: CaptionStyle, transform: Transform) = CaptionSlotSpec(
     id = "text${index + 1}",
     // The owner's script gives the slots their name in every app language.
     label = mapOf(ENGLISH to "Text ${index + 1}"),
@@ -216,10 +216,10 @@ private fun TemplateSpec.asTemplate() = Template(
     spec = this, licenseType = "", sourceUrl = "", credit = null,
 )
 
-private fun Project.withLayers(layers: List<Layer>) = copy(photo = photo?.copy(layers = layers))
+internal fun Project.withLayers(layers: List<Layer>) = copy(photo = photo?.copy(layers = layers))
 
 private const val ENGLISH = "en"
 private const val MICROS_PER_MILLI = 1_000L
 
 /** The most entries the catalog takes in one list of a template (template_preset_valid). */
-private const val MAX_ITEMS = 8
+internal const val MAX_ITEMS = 8

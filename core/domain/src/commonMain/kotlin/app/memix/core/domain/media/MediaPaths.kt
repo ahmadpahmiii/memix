@@ -18,6 +18,9 @@ object MediaPaths {
     /** Excluded from cloud backup (Android's 25 MB backup quota); see androidApp's data_extraction_rules.xml. */
     const val ROOT = "media"
 
+    /** The file being handed to another app waits here; the only folder of [ROOT] others can read (androidApp's photo_copy_paths.xml). */
+    internal const val OUTBOX = "$ROOT/outbox"
+
     fun projectFolder(projectId: String): String = "$ROOT/$projectId"
 
     /**

@@ -8,6 +8,7 @@ import app.memix.core.domain.consent.OpenAdTrackingSettingsUseCase
 import app.memix.core.domain.consent.OpenPrivacyChoicesUseCase
 import app.memix.core.domain.consent.PrivacyEntry
 import app.memix.core.domain.consent.SetUsageStatisticsUseCase
+import app.memix.core.domain.hub.MyHubPostsUseCase
 import app.memix.core.ui.MemixViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -27,6 +28,7 @@ class AboutViewModel(
     private val openPrivacyChoices: OpenPrivacyChoicesUseCase,
     private val getAboutInfo: GetAboutInfoUseCase,
     private val openAdTrackingSettings: OpenAdTrackingSettingsUseCase,
+    private val myHubPosts: MyHubPostsUseCase,
 ) : MemixViewModel<AboutUiState, AboutIntent>(AboutUiState()) {
     private var choicesJob: Job? = null
     private var toastJob: Job? = null
@@ -54,7 +56,8 @@ class AboutViewModel(
         updateState { it.copy(visible = true) }
         viewModelScope.launch {
             val info = getAboutInfo()
-            updateState { it.copy(privacyPolicyUrl = info.privacyPolicyUrl, versionLabel = info.versionLabel, showsAdTracking = info.showsAdTracking) }
+            val hasPosted = myHubPosts.hasAny()
+            updateState { it.copy(privacyPolicyUrl = info.privacyPolicyUrl, versionLabel = info.versionLabel, showsAdTracking = info.showsAdTracking, showsMyMemes = hasPosted) }
         }
     }
 

@@ -27,6 +27,7 @@ kotlin {
         implementation(projects.feature.onboarding)
         implementation(projects.feature.home)
         implementation(projects.feature.templates)
+        implementation(projects.feature.hub)
         implementation(projects.feature.sounds)
         implementation(projects.feature.drafts)
         implementation(projects.feature.videoEditor)

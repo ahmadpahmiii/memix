@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The meme hub (L-73). Spec: docs/ux/specs/L-73-meme-hub.md. Friendly and short. "Version" must not sound like software. -->
+<resources>
+    <string name="hub_home_title">Meme dari orang-orang</string>
+    <string name="hub_see_all">Lihat semua</string>
+    <string name="hub_see_all_a11y">Lihat semua meme dari orang-orang</string>
+    <string name="hub_title">Meme</string>
+    <string name="hub_back_a11y">Kembali</string>
+    <string name="hub_mine">Meme saya</string>
+    <string name="hub_sort_a11y">Meme mana yang ditampilkan</string>
+    <string name="hub_sort_hot">Ramai</string>
+    <string name="hub_sort_new">Terbaru</string>
+    <string name="hub_sort_best">Minggu ini</string>
+    <string name="hub_sort_best_a11y">Terbaik minggu ini</string>
+    <!-- %1$s: the made-up name of a person, such as "Sleepy Koala 42". %2$s: the words on the picture. -->
+    <string name="hub_meme_a11y">Meme dari %1$s</string>
+    <string name="hub_meme_words_a11y">Meme dari %1$s. Teks: %2$s</string>
+    <string name="hub_open_a11y">Buka</string>
+    <!-- %1$s: the made-up name of the person whose meme this one started from. -->
+    <string name="hub_version_of">Versi lain dari meme %1$s</string>
+    <string name="hub_version_of_deleted">Versi lain dari meme yang sudah dihapus</string>
+    <string name="hub_laugh">Ketawa</string>
+    <plurals name="hub_laughs_a11y">
+        <item quantity="other">%1$d tawa</item>
+    </plurals>
+    <plurals name="hub_versions_a11y">
+        <item quantity="other">%1$d versi dari orang lain</item>
+    </plurals>
+    <string name="hub_share">Bagikan</string>
+    <string name="hub_more_a11y">Lainnya untuk meme %1$s</string>
+    <!-- The same button on a card of the feed, where it shares a line with three icons. -->
+    <string name="hub_make_mine">Bikin versiku</string>
+    <string name="hub_make_version">Bikin versiku</string>
+    <string name="hub_make_version_busy">Membuka…</string>
+    <string name="hub_versions">Versi orang lain</string>
+    <string name="hub_versions_none">Belum ada versi lain. Bikin yang pertama.</string>
+    <string name="hub_loading_a11y">Memuat meme</string>
+    <string name="hub_empty_title">Belum ada meme</string>
+    <string name="hub_empty_body">Bikin yang pertama, lalu posting.</string>
+    <string name="hub_error_title">Meme tidak bisa dimuat</string>
+    <string name="hub_error_body">Cek koneksimu, lalu coba lagi.</string>
+    <string name="hub_saved">Kamu sedang offline. Ini meme yang terakhir kamu muat.</string>
+    <string name="hub_retry">Coba lagi</string>
+    <string name="hub_gone_title">Meme ini sudah tidak ada</string>
+    <string name="hub_gone_body">Pembuatnya menghapusnya, atau sedang dicek.</string>
+    <string name="hub_end">Segitu dulu untuk sekarang. Giliranmu?</string>
+    <string name="hub_make">Bikin meme</string>
+    <!-- Short ages of a post. %1$d: a number; %1$s: a date such as "12 Oct". -->
+    <string name="hub_time_now">Baru saja</string>
+    <string name="hub_time_minutes">%1$d mnt</string>
+    <string name="hub_time_hours">%1$d jam</string>
+    <string name="hub_time_yesterday">Kemarin</string>
+    <string name="hub_time_days">%1$d hari</string>
+
+    <string name="hub_menu_title">Meme ini</string>
+    <string name="hub_menu_report">Laporkan meme ini</string>
+    <string name="hub_menu_hide">Sembunyikan meme ini</string>
+    <string name="hub_menu_block">Blokir orang ini</string>
+    <string name="hub_menu_mine">Buka Meme saya</string>
+    <string name="hub_report_title">Apa yang salah?</string>
+    <string name="hub_report_sexual">Ketelanjangan atau seks</string>
+    <string name="hub_report_child">Anak dalam bahaya atau disalahgunakan</string>
+    <string name="hub_report_me">Ini aku, dan aku tidak mau ada di sini</string>
+    <string name="hub_report_hate">Kebencian, perundungan, atau kekerasan</string>
+    <string name="hub_report_rights">Ini memakai karyaku</string>
+    <string name="hub_report_other">Hal lain</string>
+    <string name="hub_report_info">Tidak ada yang tahu siapa pelapornya. Setiap laporan dibaca oleh manusia.</string>
+    <string name="hub_reported">Terima kasih. Kami akan mengeceknya. Kamu tidak akan melihat meme ini lagi.</string>
+    <string name="hub_hidden">Kamu tidak akan melihat meme ini lagi.</string>
+    <string name="hub_blocked">Kamu tidak akan melihat meme dari orang ini lagi.</string>
+    <string name="hub_undo">Urungkan</string>
+    <string name="hub_offline">Kamu sedang offline. Sambungkan, lalu coba lagi.</string>
+    <string name="hub_failed">Gagal. Coba lagi.</string>
+    <string name="hub_no_space">Ponselmu penuh. Kosongkan sedikit ruang, lalu coba lagi.</string>
+
+    <string name="hub_age_title">Kamu lahir tahun berapa?</string>
+    <string name="hub_age_body">Ketawa dan posting terbuka di tahun kamu berumur 17. Tahun ini hanya disimpan di ponselmu.</string>
+    <string name="hub_age_field">Tahun, 4 angka</string>
+    <string name="hub_age_wrong">Ketik tahun dengan 4 angka.</string>
+    <string name="hub_age_continue">Lanjut</string>
+    <string name="hub_too_young">Ketawa dan posting terbuka di tahun kamu berumur 17. Kamu tetap bisa melihat-lihat dan bikin versimu sendiri.</string>
+    <string name="hub_too_young_title">Belum bisa</string>
+
+    <string name="hub_post_title">Posting ke Memix</string>
+    <string name="hub_post_making">Menyiapkan mememu…</string>
+    <string name="hub_post_picture_a11y">Mememu</string>
+    <string name="hub_post_name">Orang lain melihatmu sebagai</string>
+    <string name="hub_post_other_name">Nama lain</string>
+    <string name="hub_post_versions">Orang lain boleh bikin versinya sendiri</string>
+    <string name="hub_post_versions_body">Mereka mendapat gambarnya tanpa kata-katamu, jadi mereka juga melihat apa yang ada di bawahnya. Mereka menulis kata-kata sendiri.</string>
+    <!-- hub_post_agree and _body are the sharing statement (version 1): a change of meaning needs a new version (HUB_TERMS_VERSION and supabase/functions/hub). -->
+    <string name="hub_post_agree">Aku boleh membagikan ini, dan ini tidak menyakiti siapa pun</string>
+    <string name="hub_post_agree_body">Aku membuatnya, atau boleh memakai semua isinya. Tidak ada adegan atau karakter dari film, TV, atau game. Tidak ada foto orang lain tanpa izinnya, dan tidak ada anak-anak. Tidak ada yang seksual atau penuh kebencian. Orang lain boleh melihatnya, membagikannya, dan kalau aku izinkan, membuat versinya sendiri.</string>
+    <string name="hub_post_needs_agree">Nyalakan ini untuk memposting mememu.</string>
+    <string name="hub_post_note">Kami melihat setiap meme dulu, biasanya dalam sehari. Kamu bisa menghapusnya kapan saja di Meme saya.</string>
+    <string name="hub_post_send">Posting</string>
+    <string name="hub_post_sending">Mengirim…</string>
+    <string name="hub_post_offline">Kamu sedang offline. Sambungkan, lalu posting lagi.</string>
+    <string name="hub_post_limit">Kami belum bisa menerima meme lagi sekarang. Coba lagi besok.</string>
+    <string name="hub_post_failed">Mememu gagal dikirim. Coba lagi.</string>
+    <string name="hub_post_sent_title">Terkirim</string>
+    <string name="hub_post_sent_body">Kami akan mengeceknya sebelum orang lain bisa melihatnya. Lihat kabarnya di Meme saya.</string>
+    <string name="hub_post_done">Selesai</string>
+    <string name="hub_post_web_title">Ada gambar dari web</string>
+    <string name="hub_post_web_body">Gambar dari pencarian web dan GIF tidak bisa diposting di sini. Kamu tetap bisa membagikan mememu sendiri.</string>
+    <string name="hub_post_error_title">Mememu gagal disiapkan</string>
+    <string name="hub_post_error_body">Mememu aman. Coba lagi.</string>
+
+    <string name="hub_mine_empty_title">Belum ada postingan</string>
+    <string name="hub_mine_empty_body">Simpan meme foto, lalu ketuk Posting ke Memix.</string>
+    <string name="hub_mine_waiting">Menunggu. Kami segera mengeceknya.</string>
+    <string name="hub_mine_live">Semua orang bisa melihatnya.</string>
+    <string name="hub_mine_hidden">Seseorang melaporkan meme ini. Kami sedang mengeceknya. Untuk sekarang tidak ada yang bisa melihatnya.</string>
+    <string name="hub_mine_refused_rights">Tidak diterima: ada bagian dari film, acara, game, atau karya orang lain. Kamu tetap bisa membagikannya sendiri.</string>
+    <string name="hub_mine_refused_person">Tidak diterima: ada orang yang mungkin tidak mau ditampilkan. Kamu tetap bisa membagikannya sendiri.</string>
+    <string name="hub_mine_refused_offensive">Tidak diterima: ini bisa menyakiti orang.</string>
+    <string name="hub_mine_refused_other">Tidak diterima: ini tidak cocok di sini.</string>
+    <plurals name="hub_mine_versions">
+        <item quantity="other">%1$d orang bikin versinya sendiri</item>
+    </plurals>
+    <string name="hub_mine_no_words">Meme tanpa kata-kata</string>
+    <string name="hub_mine_versions_toggle">Orang lain boleh bikin versinya sendiri</string>
+    <string name="hub_delete">Hapus</string>
+    <string name="hub_delete_title">Hapus meme ini?</string>
+    <string name="hub_delete_body">Tidak ada lagi yang bisa melihatnya di Memix. Versi yang dibuat orang lain tetap ada.</string>
+    <string name="hub_delete_all">Hapus semua yang aku posting</string>
+    <string name="hub_delete_all_title">Hapus semuanya?</string>
+    <string name="hub_delete_all_body">Semua meme dan tawamu di Memix akan hilang. Ini tidak bisa dibatalkan. Drafmu tetap ada di ponselmu.</string>
+    <string name="hub_deleting">Menghapus…</string>
+    <string name="hub_cancel">Batal</string>
+
+    <!-- The made-up names: one adjective and one animal, shown as "Sleepy Koala 42". Never change the order: a post stores the place in the list. -->
+    <string name="hub_name">%2$s %1$s %3$d</string>
+    <string-array name="hub_adjectives">
+        <item>Ceria</item>
+        <item>Ngantuk</item>
+        <item>Berani</item>
+        <item>Kalem</item>
+        <item>Cerdik</item>
+        <item>Malas</item>
+        <item>Kilat</item>
+        <item>Bandel</item>
+        <item>Kocak</item>
+        <item>Serius</item>
+        <item>Terkenal</item>
+        <item>Jahil</item>
+    </string-array>
+    <string-array name="hub_animals">
+        <item>Panda</item>
+        <item>Koala</item>
+        <item>Kucing</item>
+        <item>Bebek</item>
+        <item>Beruang</item>
+        <item>Harimau</item>
+        <item>Penguin</item>
+        <item>Kepiting</item>
+        <item>Gurita</item>
+        <item>Serigala</item>
+        <item>Katak</item>
+        <item>Monyet</item>
+    </string-array>
+</resources>

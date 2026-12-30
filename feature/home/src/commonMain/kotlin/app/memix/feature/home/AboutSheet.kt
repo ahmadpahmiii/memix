@@ -49,6 +49,8 @@ import memix.feature.home.generated.resources.about_credits
 import memix.feature.home.generated.resources.about_credits_body
 import memix.feature.home.generated.resources.about_group_privacy
 import memix.feature.home.generated.resources.about_link_failed
+import memix.feature.home.generated.resources.about_my_memes
+import memix.feature.home.generated.resources.about_my_memes_body
 import memix.feature.home.generated.resources.about_open_browser_a11y
 import memix.feature.home.generated.resources.about_open_settings_a11y
 import memix.feature.home.generated.resources.about_privacy_choices
@@ -63,13 +65,14 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * About Memix (spec P5-01): the privacy row, the policy link, Credits and the version. Place it at the root of the screen tree,
  * over the bottom nav, and put `coveredByModal` on what it covers while [AboutUiState.visible]. [onOpenCredits] opens the Credits screen (P5-07);
- * null draws no Credits row, so a host without that screen has no dead row.
+ * null draws no Credits row, so a host without that screen has no dead row. [onOpenMyMemes] opens what the user posted to the hub (L-73).
  */
 @Composable
 fun AboutSheet(
     state: AboutUiState,
     onIntent: (AboutIntent) -> Unit,
     onOpenCredits: (() -> Unit)?,
+    onOpenMyMemes: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val uriHandler = LocalUriHandler.current
@@ -89,6 +92,10 @@ fun AboutSheet(
                 if (state.showsAdTracking) AdTrackingRow(onClick = { onIntent(AboutIntent.OpenAdTrackingSettings) })
                 state.privacyPolicyUrl?.let { url ->
                     PolicyRow(onClick = { runCatching { uriHandler.openUri(url) }.onFailure { onIntent(AboutIntent.PolicyLinkFailed) } })
+                }
+                // What was posted to the hub can be deleted here even while the hub is shut (L-73).
+                if (state.showsMyMemes) {
+                    AboutRow(stringResource(Res.string.about_my_memes), stringResource(Res.string.about_my_memes_body), opensInside = true, onClick = onOpenMyMemes)
                 }
                 if (onOpenCredits != null) {
                     AboutRow(

@@ -179,6 +179,8 @@ The flow is: pick a template, fill its slots, preview, then open the result in t
 
 **Community stickers (L-33, owner, 27 Dec 2026):** the user offers a GIF, picture or animation of their own with a name. The owner looks at each one first; approved ones show in the Stickers sheet of both editors under Community, with search, and with no name of the sender.
 
+**The meme hub, stage 1 (L-73, owner, 30 Dec 2026):** the user posts a finished photo meme. The owner looks at each one first. Others laugh at it and make their own version, which says what it is a version of. A row on Home opens it. No accounts: a phone makes a random number and shows a made-up name. No comments, followers, messages or ads. Looking is for everyone; laughing and posting open in the year the person turns 17. It ships switched off and opens country by country without an app update. Spec: `docs/ux/specs/L-73-meme-hub.md`.
+
 **Meme moments (L-31, owner, 27 Dec 2026):** eight whole jokes in the video editor (Boom, Wait what?, So sad, Too cool, Awkward, Wrong, Fail, That's funny). One tap puts the effect, the sound, the sticker and, for three of them, a held picture at the playhead; one Undo takes it away. Works offline. A ninth tile, **Replay (L-37, owner, 28 Dec 2026)**, plays the last two seconds again, slower and closer.
 
 **Make it talk (L-38, owner, 28 Dec 2026):** a mouth, drawn by us, on a cat, a photo or anything in the video. It opens with the loudness of a recorded voice, a meme sound or the video's own sound, and stays shut in the pauses. It lands on a face when it finds one. Works offline, in every language. A real face is never changed.
@@ -246,8 +248,9 @@ Only content with a recorded license enters the catalog. Platforms fingerprint a
 - **Sound intake rule (owner, 11 Nov 2026):** the sound intake script (P3-12a) accepts only three sources: CC0 or public domain, CC-BY with an in-app credit, and our own or recreated sounds. A license that bars standalone redistribution (for example "free to use in videos" terms) does not qualify, because a catalog sound is a file the app redistributes on its own. The owner approves the rule once and reviews a table of about 50 sounds per batch (title, source URL, license, proof, credit); the script refuses any row with a missing field. The other rows of the table above (royalty-free for apps, packs licensed in writing) need the owner's separate approval before a sound of that kind is loaded. Applies to P3-12a and P3-12b.
 - **Every catalog item records:** source URL, license type, license proof (link or screenshot), credit text, who added it, and when.
 - **Takedowns:** a Report button in the app plus a support email. Setting `is_active = false` in the CMS hides the item on the next catalog refresh. Each request is logged, with a 72-hour response target.
-- **User imports:** stay on the user's phone and need no moderation, unless the user shares a sound, a template or a sticker.
-- **Community sounds, templates and stickers are the only user content others can see** (owner, 27 Dec 2026, L-22, L-27 and L-33; replaces "no community feed in v1"). Nothing shows before the owner approves it, every sound, template and sticker has Report and can be hidden on the phone (L-71), and the owner can switch each one off without an app update. The sharing statements are in `docs/ux/specs/L-22-community-sounds.md`, `docs/ux/specs/L-23-fast-memes.md` (L-27) and `docs/ux/specs/L-29-stickers-that-move.md` (L-33); they go on the legal check.
+- **User imports:** stay on the user's phone and need no moderation, unless the user shares a sound, a template or a sticker, or posts a meme.
+- **Community sounds, templates, stickers and posts of the meme hub are the only user content others can see** (owner, 27 Dec 2026, L-22, L-27 and L-33, and 30 Dec 2026, L-73; replaces "no community feed in v1"). Nothing shows before the owner approves it, every sound, template and sticker has Report and can be hidden on the phone (L-71), and the owner can switch each one off without an app update. The sharing statements are in `docs/ux/specs/L-22-community-sounds.md`, `docs/ux/specs/L-23-fast-memes.md` (L-27) and `docs/ux/specs/L-29-stickers-that-move.md` (L-33); they go on the legal check.
+- **Posts of the meme hub (L-73):** a report for nudity, a child or "this is me" hides the post for everyone at once, any other report after three people; the owner then decides. The user can hide a post and block its maker. Three refused posts stop a person for 30 days. The person can delete one post or everything.
 - **Fonts and stickers:** fonts must be OFL or licensed for app embedding; stickers follow the same rule as sounds.
 
 This isn't legal advice. A one-hour review with an IP lawyer before launch is recommended.
@@ -301,6 +304,9 @@ The north-star metric is **DAU, with a target of 5,000 by month 3 after the Andr
 | `template_search` | A template search completes, after the 300 ms pause and for two characters or more (L-28, 27 Dec 2026) | results (count), offline; never the query text |
 | `template_web_search` | The picture search is opened (L-28, L-35) | results (how many templates Memix had for the words); never the query text |
 | `template_submit` | The server took a meme the user offered as a template (L-27, 27 Dec 2026) | editor (video, photo); never the name, the words or the picture |
+| `hub_open`, `hub_post_view`, `hub_laugh`, `hub_version_start`, `hub_block` | The meme hub (L-73, 30 Dec 2026): opened, one meme opened, a laugh the server took, a tap on Make my version, a person blocked | none; never which post, whose, or any words |
+| `hub_post_submit` | The server took a meme for the hub (L-73) | version (`yes`, `no`) |
+| `hub_report` | A post is reported (L-73) | reason (`sexual`, `child`, `me`, `hate`, `rights`, `other`) |
 | `template_report` | A template is reported (once, on a successful insert; L-27) | template\_id, reason (`rights`, `offensive`, `broken`, `other`) |
 | `sticker_submit` | The server took a sticker the user offered to the community (L-33, 27 Dec 2026) | format (`gif`, `webp`, `png`); never the name or the picture |
 | `sticker_report` | An online sticker is reported (once, when the server took it; L-33, L-34) | shelf (`community`: to us, `gifs`: to KLIPY), sticker\_id, reason (`rights`, `offensive`, `broken`, `other`) |
@@ -354,7 +360,7 @@ Each phase ends with a build in internal testing and a manual QA pass, so proble
 
 ## Not in v1, risks and decisions
 
-**Not in v1:** accounts and login, community profiles, comments and likes, cloud rendering, subscriptions and purchases, AI generation, desktop and web, tablet-optimized layouts, and background removal of non-people subjects in video.
+**Not in v1:** accounts and login, community profiles, comments, followers and messages (the meme hub has only laughs, L-73), cloud rendering, subscriptions and purchases, AI generation, desktop and web, tablet-optimized layouts, and background removal of non-people subjects in video.
 
 **In since 29 Dec 2026 (owner: every CapCut tool that can run on the phone; the launch may move):** find the beat, auto-captions, read aloud, camera with teleprompter and the rest of L-43 to L-70 in `docs/TICKETS.md`. Captions and read aloud ship only for the languages where they work, and read aloud only where its terms are clear (Android with Google's voices; iPhone waits for Apple). AI generation through a paid server stays out (owner, 30 Dec 2026, option A of `docs/pm/proposals/2026-12-29-paid-ai-tools.md`).
 

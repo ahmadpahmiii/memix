@@ -32,6 +32,7 @@ Full detail: `docs/TECHNICAL_DESIGN.md`. This is the working summary.
 | `:feature:sticker-pack` | UI | P2-09 WhatsApp packs: Packs list, builder, Emojis sheet, Added; pack files live in `files/stickerpacks/` (`StickerPackStore`), the provider WhatsApp reads is in `:platform:services` | domain, ui |
 | `:feature:media-import` | UI | the import flow (`MediaImportFlow`, the sheet, `ProjectPickImport<R>` for a pick into an open project) and its strings; used by both editors and the app root | domain, ui |
 | `:feature:camera` (L-64) | UI | the camera screen and its teleprompter; the camera itself is `CameraView` in `:engine:video`, handed in as a slot by `CameraDestination` in `App.kt`; strings in five languages | domain, ui |
+| `:feature:hub` (L-73) | UI | the meme hub: Home's row (`HomeHubViewModel`, `MemesFromPeopleSection`, a slot of `HomeScreen`), Memes, one meme, Post to Memix, My memes; `HubActions` is shared by the feed and the meme; domain `hub/`, data `hub/SupabaseHub.kt`; shows nothing until a country is open | domain, ui |
 | `:feature:stickers` | UI | the Stickers sheet (`StickerSheet`, `StickerSheetController` with its `StickerSheetHost`) and its strings; used by both editors | domain, ui |
 
 ## Rules

@@ -28,6 +28,7 @@
     <string name="drafts_more_a11y">Mais opções</string>
     <string name="drafts_rename">Renomear</string>
     <string name="drafts_make_another">Criar outro como este</string>
+    <string name="drafts_post_to_hub">Publicar no Memix</string>
     <string name="drafts_share_template">Compartilhar como modelo</string>
     <string name="drafts_duplicate">Duplicar</string>
     <string name="drafts_delete">Excluir</string>

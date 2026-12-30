@@ -1,6 +1,7 @@
 package app.memix.core.domain
 
 import app.memix.core.domain.community.SharedPicture
+import app.memix.core.domain.hub.HubReportReason
 import app.memix.core.domain.mysound.MySoundFailure
 import app.memix.core.domain.mysound.MySoundSource
 import app.memix.core.domain.sticker.StickerImportFailure
@@ -181,6 +182,48 @@ sealed interface AnalyticsEvent {
     data class StickerReported(val shelf: StickerShelfKind, val stickerId: String, val reason: SoundReportReason) : AnalyticsEvent {
         override val name = "sticker_report"
         override val params = mapOf("shelf" to shelf.code, "sticker_id" to stickerId, "reason" to reason.code)
+    }
+
+    /** The meme hub (L-73): its full screen opened. None of its events says which post, or whose. */
+    data object HubOpen : AnalyticsEvent {
+        override val name = "hub_open"
+        override val params = emptyMap<String, String>()
+    }
+
+    /** One post on its own screen (L-73). */
+    data object HubPostView : AnalyticsEvent {
+        override val name = "hub_post_view"
+        override val params = emptyMap<String, String>()
+    }
+
+    /** The server took a laugh; taking one back is not counted (L-73). */
+    data object HubLaugh : AnalyticsEvent {
+        override val name = "hub_laugh"
+        override val params = emptyMap<String, String>()
+    }
+
+    /** A tap on "Make my version" (L-73). */
+    data object HubVersionStart : AnalyticsEvent {
+        override val name = "hub_version_start"
+        override val params = emptyMap<String, String>()
+    }
+
+    /** The server took a meme for the hub (L-73): whether it is a version of another, never its words, name or picture. */
+    data class HubPostSubmit(val isVersion: Boolean) : AnalyticsEvent {
+        override val name = "hub_post_submit"
+        override val params = mapOf("version" to if (isVersion) "yes" else "no")
+    }
+
+    /** A report of a hub post reached the server (L-73). */
+    data class HubReport(val reason: HubReportReason) : AnalyticsEvent {
+        override val name = "hub_report"
+        override val params = mapOf("reason" to reason.code)
+    }
+
+    /** The user blocked the maker of a hub post on this phone (L-73). */
+    data object HubBlock : AnalyticsEvent {
+        override val name = "hub_block"
+        override val params = emptyMap<String, String>()
     }
 
     /** A report of a template reached the server (L-27). */

@@ -188,3 +188,14 @@ pt Aura
 id Multiply
 id Screen
 id Kaleido
+# The meme hub (L-73): the animals of made-up names, and a day as "3 d".
+id Panda
+id Koala
+id Penguin
+es Panda
+es Koala
+pt Panda
+es Memes
+pt Memes
+es %1$d d
+pt %1$d d

@@ -10,6 +10,14 @@ import app.memix.core.domain.community.MakeTemplateUseCase
 import app.memix.core.domain.community.ObserveTemplateSharingUseCase
 import app.memix.core.domain.community.ShareStickerUseCase
 import app.memix.core.domain.community.ShareTemplateUseCase
+import app.memix.core.domain.hub.BrowseHubUseCase
+import app.memix.core.domain.hub.HubAgeUseCase
+import app.memix.core.domain.hub.HubOpenUseCase
+import app.memix.core.domain.hub.HubReactionsUseCase
+import app.memix.core.domain.hub.MakeHubVersionUseCase
+import app.memix.core.domain.hub.MyHubPostsUseCase
+import app.memix.core.domain.hub.PostToHubUseCase
+import app.memix.core.domain.hub.ShareHubPostUseCase
 import app.memix.core.domain.image.MakeHdUseCase
 import app.memix.core.domain.image.ManageLooksUseCase
 import app.memix.core.domain.RefreshAppConfigUseCase
@@ -154,6 +162,11 @@ import app.memix.core.domain.voiceover.PlaceVoiceTakeUseCase
 import app.memix.core.domain.voiceover.StartVoiceTakeUseCase
 import app.memix.core.domain.voiceover.VoiceRouteUseCase
 import app.memix.core.domain.voiceover.VoiceoverTuning
+import app.memix.feature.hub.HomeHubViewModel
+import app.memix.feature.hub.HubFeedViewModel
+import app.memix.feature.hub.HubPostViewModel
+import app.memix.feature.hub.MyHubViewModel
+import app.memix.feature.hub.PostToHubViewModel
 import app.memix.feature.templates.BrowseViewModel
 import app.memix.feature.templates.ShareTemplateViewModel
 import app.memix.feature.videoeditor.EditorReadAloud
@@ -429,6 +442,15 @@ private val appModule = module {
     factoryOf(::ObserveTemplateSharingUseCase)
     factoryOf(::MakeTemplateUseCase)
     factoryOf(::ShareTemplateUseCase)
+    // The meme hub (L-73).
+    factoryOf(::HubOpenUseCase)
+    factoryOf(::HubAgeUseCase)
+    factoryOf(::BrowseHubUseCase)
+    factoryOf(::HubReactionsUseCase)
+    factoryOf(::MakeHubVersionUseCase)
+    factoryOf(::ShareHubPostUseCase)
+    factoryOf(::MyHubPostsUseCase)
+    factoryOf(::PostToHubUseCase)
     factoryOf(::ReadSoundPictureUseCase)
     factory { SoundShareTools(get(), get(), encodePng = get<ImageToolRenderer>()::encodePng) }
     // The library sound a Use is carrying to the next new video meme (P3-15); the import ViewModel owns one.
@@ -486,6 +508,11 @@ private val appModule = module {
             hide = get(),
         )
     }
+    viewModelOf(::HomeHubViewModel)
+    viewModelOf(::HubFeedViewModel)
+    viewModelOf(::MyHubViewModel)
+    viewModel { (postId: String) -> HubPostViewModel(postId, get(), get(), get(), get(), get(), get()) }
+    viewModel { (projectId: String) -> PostToHubViewModel(projectId, get(), get(), decodeDispatcher = Dispatchers.Default) }
     viewModel { (projectId: String) -> ShareTemplateViewModel(projectId, get(), get(), decodeDispatcher = Dispatchers.Default) }
     viewModelOf(::RegionSheetViewModel)
     singleOf(::SoundsTabExit)
@@ -503,7 +530,7 @@ private val appModule = module {
     viewModelOf(::StickerPackViewModel)
     viewModelOf(::MediaImportViewModel)
     viewModelOf(::PhotoMemeImportViewModel)
-    viewModel { DraftsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), decodeDispatcher = Dispatchers.Default) }
+    viewModel { DraftsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), decodeDispatcher = Dispatchers.Default) }
     viewModel { params ->
         PhotoEditorViewModel(
             projectId = params.get(),

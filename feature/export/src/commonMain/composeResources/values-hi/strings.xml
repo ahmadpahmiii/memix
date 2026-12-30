@@ -34,6 +34,7 @@
     <string name="export_pause_a11y">अपना वीडियो रोकें</string>
     <string name="export_back_to_editor">एडिटर पर वापस</string>
     <string name="export_make_another">ऐसा ही एक और</string>
+    <string name="export_post_to_hub">Memix पर पोस्ट करें</string>
     <string name="export_share_template">टेम्पलेट के रूप में शेयर करें</string>
     <string name="export_done">हो गया</string>
     <string name="export_fail_heading">एक्सपोर्ट नहीं हुआ</string>
