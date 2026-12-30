@@ -79,6 +79,9 @@ sealed interface StickerSheetToast {
     /** A file in the grid that can't be read: "touch and hold to delete it". */
     data object FileMissing : StickerSheetToast
 
+    /** A community sticker left this phone's lists (L-71); Undo brings it back. */
+    data class Hidden(val tileKey: String) : StickerSheetToast
+
     /** A sticker went to the owner's inbox (L-33). */
     data object Shared : StickerSheetToast
 
@@ -149,6 +152,9 @@ sealed interface StickerSheetAction {
 
     /** Try again in an online tab. */
     data object Retry : StickerSheetAction
+
+    /** "Hide this sticker" in the long-press menu of a community sticker, or with [hide] false its Undo (L-71). */
+    data class Hide(val tileKey: String, val hide: Boolean) : StickerSheetAction
 
     /** A reason picked in the long-press menu of an online sticker. */
     data class Report(val tile: StickerTileUi, val reason: SoundReportReason) : StickerSheetAction

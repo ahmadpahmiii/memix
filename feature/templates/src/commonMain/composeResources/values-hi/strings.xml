@@ -98,6 +98,8 @@
     <string name="home_templates_see_all_a11y">सभी देखें: मीम टेम्पलेट</string>
     <!-- L-27 Community templates. Spec: docs/ux/specs/L-23-fast-memes.md. templates_share_agree and _body are the sharing statement (version 1): a change of meaning needs a new version. -->
     <string name="templates_from_community">Memix इस्तेमाल करने वाले किसी ने शेयर किया</string>
+    <string name="templates_hide">इस टेम्पलेट को छिपाएँ</string>
+    <string name="templates_hidden">इस फ़ोन पर छिपाया गया। फिर से दिखाएँ</string>
     <string name="templates_report">इस टेम्पलेट की रिपोर्ट करें</string>
     <string name="templates_report_prompt">इसमें क्या गड़बड़ है?</string>
     <string name="templates_report_rights">कॉपीराइट की समस्या</string>

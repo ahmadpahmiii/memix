@@ -98,6 +98,8 @@
     <string name="home_templates_see_all_a11y">Ver todos os modelos de memes</string>
     <!-- L-27 Community templates. Spec: docs/ux/specs/L-23-fast-memes.md. templates_share_agree and _body are the sharing statement (version 1): a change of meaning needs a new version. -->
     <string name="templates_from_community">Compartilhado por alguém que usa o Memix</string>
+    <string name="templates_hide">Ocultar este modelo</string>
+    <string name="templates_hidden">Oculto neste celular. Mostrar de novo</string>
     <string name="templates_report">Denunciar este modelo</string>
     <string name="templates_report_prompt">O que há de errado?</string>
     <string name="templates_report_rights">Problema de direitos autorais</string>

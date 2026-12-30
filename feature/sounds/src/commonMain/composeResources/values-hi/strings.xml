@@ -80,6 +80,8 @@
     <string name="picker_back_a11y">साउंड पर वापस जाएं</string>
     <string name="sound_detail_add_to_video">वीडियो में जोड़ें</string>
     <string name="sound_detail_use">वीडियो मीम में इस्तेमाल करें</string>
+    <string name="sound_detail_hide">इस साउंड को छिपाएँ</string>
+    <string name="sound_detail_hidden">इस फ़ोन पर छिपाया गया। फिर से दिखाएँ</string>
     <string name="sound_detail_report">इस साउंड की रिपोर्ट करें</string>
     <string name="sound_detail_reported">रिपोर्ट की गई। धन्यवाद।</string>
     <string name="sound_report_title">इस साउंड की रिपोर्ट करें</string>

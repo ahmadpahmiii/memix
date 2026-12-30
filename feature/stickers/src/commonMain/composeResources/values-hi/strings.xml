@@ -32,7 +32,9 @@
     <string name="stickers_retry">फिर कोशिश करें</string>
     <string name="stickers_share_row">अपना शेयर करें</string>
     <string name="stickers_share_row_hint">आपका बनाया GIF, तस्वीर या किरदार</string>
-    <string name="stickers_report_hint">रिपोर्ट करने के लिए स्टिकर को दबाकर रखें।</string>
+    <string name="stickers_report_hint">छिपाने या रिपोर्ट करने के लिए स्टिकर को दबाकर रखें।</string>
+    <string name="stickers_hide">इस स्टिकर को छिपाएँ</string>
+    <string name="stickers_hidden">स्टिकर इस फ़ोन पर छिपाया गया।</string>
     <string name="stickers_report">इस स्टिकर की रिपोर्ट करें</string>
     <string name="stickers_report_prompt">इसमें क्या गड़बड़ है?</string>
     <string name="stickers_report_rights">कॉपीराइट की समस्या</string>

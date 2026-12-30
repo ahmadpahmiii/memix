@@ -101,6 +101,8 @@ import memix.feature.stickers.generated.resources.stickers_file_missing
 import memix.feature.stickers.generated.resources.stickers_gifs_note
 import memix.feature.stickers.generated.resources.stickers_gifs_report_thanks
 import memix.feature.stickers.generated.resources.stickers_gifs_search_hint
+import memix.feature.stickers.generated.resources.stickers_hidden
+import memix.feature.stickers.generated.resources.stickers_hide
 import memix.feature.stickers.generated.resources.stickers_import_hint
 import memix.feature.stickers.generated.resources.stickers_import_row
 import memix.feature.stickers.generated.resources.stickers_import_too_big
@@ -145,7 +147,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The Stickers sheet (spec docs/ux/specs/P4-12-stickers-in-video.md → The Stickers sheet; P2-14 is its base): My stickers with the Add from your files row, and one tab for
  * each pack, whose moving stickers move (L-29), and for each online shelf (L-33, L-34). A tap on a tile lands it; a long press offers Share and Delete with Undo in My stickers, and
- * the report of an online one. The share form takes the place of the lists. Lives at the root of the editor screen, so its Menu and toast are placed in window coordinates. [imageSource] decodes the tiles off the main thread; pictures are held only while the
+ * the report of an online one, with Hide for one of the community (L-71). The share form takes the place of the lists. Lives at the root of the editor screen, so its Menu and toast are placed in window coordinates. [imageSource] decodes the tiles off the main thread; pictures are held only while the
  * sheet is open.
  */
 @Composable
@@ -192,21 +194,27 @@ fun StickerSheet(
 // Not a data class: each long press opens its menu from the start.
 private class PressedTile(val tile: StickerTileUi, val at: IntOffset)
 
-// Long press on a tile: what can be done with one of the user's own, or the report of an online one, whose reasons take the menu's place.
+// Long press on a tile: what can be done with one of the user's own, or hiding one of the community (L-71) and the report of an online one, whose reasons take the menu's place.
 @Composable
 private fun TileMenu(pressed: PressedTile, expanded: Boolean, sheet: StickerSheetUi?, onAction: (StickerSheetAction) -> Unit, onDismiss: () -> Unit) {
     var asksReason by remember(pressed) { mutableStateOf(false) }
     val deleteLabel = stringResource(UiRes.string.edit_delete)
     val shareLabel = stringResource(Res.string.stickers_share)
+    val hideLabel = stringResource(Res.string.stickers_hide)
     val reportLabel = stringResource(Res.string.stickers_report)
     val prompt = stringResource(Res.string.stickers_report_prompt)
     val reasons = SoundReportReason.entries.map { it to stringResource(it.label) }
     val isMine = sheet?.isMine != false
+    val canHide = sheet?.shelf?.kind == StickerShelfKind.COMMUNITY
     val tile = pressed.tile
     Menu(
         expanded,
         pressPoint = pressed.at,
-        title = if (isMine) deleteLabel else reportLabel,
+        title = when {
+            isMine -> deleteLabel
+            canHide -> hideLabel
+            else -> reportLabel
+        },
         items = {
             when {
                 isMine -> listOfNotNull(
@@ -214,7 +222,10 @@ private fun TileMenu(pressed: PressedTile, expanded: Boolean, sheet: StickerShee
                     MenuItem(deleteLabel, { onAction(StickerSheetAction.Delete(tile)) }),
                 )
                 asksReason -> listOf(MenuItem(prompt, {}, enabled = false)) + reasons.map { (reason, label) -> MenuItem(label, { onAction(StickerSheetAction.Report(tile, reason)) }) }
-                else -> listOf(MenuItem(reportLabel, { asksReason = true }, closesMenu = false))
+                else -> listOfNotNull(
+                    MenuItem(hideLabel, { onAction(StickerSheetAction.Hide(tile.key, hide = true)) }).takeIf { canHide },
+                    MenuItem(reportLabel, { asksReason = true }, closesMenu = false),
+                )
             }
         },
         onDismiss = onDismiss,
@@ -237,6 +248,8 @@ private fun SheetToast(toast: StickerSheetToast, onAction: (StickerSheetAction) 
             val spoken = stringResource(Res.string.stickers_deleted_a11y)
             Toast(stringResource(Res.string.stickers_deleted), action = ToastAction(stringResource(Res.string.stickers_undo)) { onAction(StickerSheetAction.UndoDelete) }, modifier = width.semantics { contentDescription = spoken })
         }
+        is StickerSheetToast.Hidden ->
+            Toast(stringResource(Res.string.stickers_hidden), width, action = ToastAction(stringResource(Res.string.stickers_undo)) { onAction(StickerSheetAction.Hide(toast.tileKey, hide = false)) })
         StickerSheetToast.Offline -> Toast(stringResource(Res.string.stickers_offline), width)
         StickerSheetToast.AddFailed -> Toast(stringResource(Res.string.stickers_add_failed), width)
         StickerSheetToast.Unsupported -> Toast(stringResource(Res.string.stickers_import_unsupported), width)
@@ -383,8 +396,11 @@ private fun tileActions(sheet: StickerSheetUi, tile: StickerTileUi, onAction: (S
         if (sheet.canShare && tile.path != null) add(CustomAccessibilityAction(stringResource(Res.string.stickers_share)) { onAction(StickerSheetAction.OpenShare(tile)); true })
         add(CustomAccessibilityAction(stringResource(UiRes.string.edit_delete)) { onAction(StickerSheetAction.Delete(tile)); true })
     }
-    sheet.shelf != null -> SoundReportReason.entries.map { reason ->
-        CustomAccessibilityAction(stringResource(Res.string.a11y_stickers_report, stringResource(reason.label))) { onAction(StickerSheetAction.Report(tile, reason)); true }
+    sheet.shelf != null -> buildList {
+        if (sheet.shelf.kind == StickerShelfKind.COMMUNITY) add(CustomAccessibilityAction(stringResource(Res.string.stickers_hide)) { onAction(StickerSheetAction.Hide(tile.key, hide = true)); true })
+        SoundReportReason.entries.forEach { reason ->
+            add(CustomAccessibilityAction(stringResource(Res.string.a11y_stickers_report, stringResource(reason.label))) { onAction(StickerSheetAction.Report(tile, reason)); true })
+        }
     }
     else -> emptyList()
 }

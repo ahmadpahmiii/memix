@@ -81,6 +81,8 @@
     <string name="picker_back_a11y">Volver a los sonidos</string>
     <string name="sound_detail_add_to_video">Agregar al video</string>
     <string name="sound_detail_use">Usar en un meme de video</string>
+    <string name="sound_detail_hide">Ocultar este sonido</string>
+    <string name="sound_detail_hidden">Oculto en este teléfono. Mostrar</string>
     <string name="sound_detail_report">Reportar este sonido</string>
     <string name="sound_detail_reported">Reportado. Gracias.</string>
     <string name="sound_report_title">Reportar este sonido</string>

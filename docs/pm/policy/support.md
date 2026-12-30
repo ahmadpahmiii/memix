@@ -63,6 +63,9 @@ On the Home screen, tap the region button. The region decides which local meme s
 **A meme sound is wrong, broken or shouldn't be there. How do I report it?**
 Open the sound's details and tap "Report this sound". Pick a reason and, if you like, add a short note. Please don't include personal details in the note. We can't reply to reports, but we read every one.
 
+**I don't want to see a sound, template or sticker someone shared.**
+Open the sound's details or the template and tap "Hide this sound" or "Hide this template"; touch and hold a sticker for "Hide this sticker". It is then gone from every list on this phone. Changed your mind? Tap the same row again before you close it; for a sticker tap Undo. Nobody is told. If it breaks our rules, please report it too, so nobody sees it.
+
 **Who made the sounds, templates and fonts?**
 Open About, then Credits and licenses. Every credited sound, template and sticker pack is listed there with its license, along with the fonts and open-source software Memix uses.
 

@@ -37,7 +37,7 @@ The tabs' names come from the packs' manifest: Characters / Karakter / Personaje
 
 ### The Community tab
 - It stands after **My stickers**, before the packs, and exists only while the owner has it switched on. The phone remembers the switch, so the tab is there at once and without internet.
-- From top to bottom: the **search field** (results update 0.35 s after the last letter, a spelling mistake is fine), **Share yours**, the line "Touch and hold a sticker to report it.", the stickers, newest first. More load at the end of the list.
+- From top to bottom: the **search field** (results update 0.35 s after the last letter, a spelling mistake is fine), **Share yours**, the line "Touch and hold a sticker to hide or report it.", the stickers, newest first. More load at the end of the list.
 - The tiles move like a pack's. The name the sender gave is spoken by a screen reader and is what the search reads; it isn't written under the tile.
 - A tap downloads the full file and lands it, as before. Without internet the toast says so.
 - **Instead of the list:** "Searching…"; nothing shared yet; no sticker for the words; offline and failure, both with **Try again**. While a new search runs, the last results stay.
@@ -46,6 +46,9 @@ The tabs' names come from the packs' manifest: Characters / Karakter / Personaje
 - **Where:** **Share yours** (pick a GIF, WebP or PNG; it is kept in My stickers too) and **Share with everyone** in the long-press menu of My stickers.
 - **The form** takes the sheet's place, with a back arrow: the sticker as it moves, a name (at most 60 characters), the statement's switch, what happens next, **Send**. Send says what is missing and goes there. Offline, limit and failure keep the form. When it is sent the sheet comes back with "Sent. We'll check it before others can see it."
 - A moving file over 3 MB can't be shared; the form says so and shows no Send.
+
+### Hiding one (L-71)
+Touch and hold a community sticker → **Hide this sticker**. The tile is gone from this phone's list at once, and "Sticker hidden on this phone." has **Undo**, which puts it back in its place. Memes that use it keep it, nobody is told. A screen reader gets it as the first action of the tile. GIFs don't have it: KLIPY's results stay as they are.
 
 ### Reporting one
 Touch and hold a community sticker → **Report this sticker** → one of four reasons, which sends it. The sticker is then gone from this phone's list. A screen reader gets the four reasons as actions of the tile.

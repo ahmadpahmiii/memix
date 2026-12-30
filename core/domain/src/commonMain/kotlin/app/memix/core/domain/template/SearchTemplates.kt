@@ -4,6 +4,7 @@ import app.memix.core.domain.Analytics
 import app.memix.core.domain.AnalyticsEvent
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Outcome
+import app.memix.core.domain.community.HiddenItems
 import app.memix.core.model.template.Template
 import app.memix.core.model.template.TemplateCategory
 import app.memix.core.model.template.TemplateFeed
@@ -12,6 +13,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 
@@ -29,10 +31,14 @@ data class FoundTemplates(val templates: List<Template>, val categories: List<Te
 
 /**
  * The search of the Templates tab (spec docs/ux/specs/L-23-fast-memes.md → L-28). The app's own templates answer at once, by their name in any language, by
- * their category and by the famous names people know them by; after a pause in the typing the catalog is asked too.
+ * their category and by the famous names people know them by; after a pause in the typing the catalog is asked too. What this phone hides (L-71) is left out, also
+ * when it is hidden later, so the flow doesn't end by itself.
  */
-class SearchTemplatesUseCase(private val repository: TemplateRepository, private val analytics: Analytics) {
-    operator fun invoke(query: String, regionCode: String?): Flow<FoundTemplates> = flow {
+class SearchTemplatesUseCase(private val repository: TemplateRepository, private val hidden: HiddenItems, private val analytics: Analytics) {
+    operator fun invoke(query: String, regionCode: String?): Flow<FoundTemplates> =
+        search(query, regionCode).combine(hidden.observe()) { found, ids -> found.copy(templates = found.templates.filterNot { it.id in ids }) }
+
+    private fun search(query: String, regionCode: String?): Flow<FoundTemplates> = flow {
         val wanted = wantedWords(query)
         val categories = repository.observeCategories().first()
         val onPhone = TemplateSide.entries.flatMap { repository.observeFeed(TemplateFeed.Latest(it, regionCode)).first().templates }

@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import app.memix.core.designsystem.MemixMotion
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Outcome
+import app.memix.core.domain.community.HideCommunityItemUseCase
 import app.memix.core.domain.media.ImportMediaUseCase
 import app.memix.core.domain.sound.ReportTemplateUseCase
 import app.memix.core.domain.sound.SoundReportReason
@@ -66,6 +67,7 @@ class TemplateViewModel(
     private val readThumbnail: ReadSlotThumbnailUseCase,
     private val openInEditor: OpenTemplateInEditorUseCase,
     private val report: ReportTemplateUseCase,
+    private val hide: HideCommunityItemUseCase,
 ) : MemixViewModel<TemplateUiState, TemplateIntent>(TemplateUiState()) {
     private val mutablePreview = MutableStateFlow<TemplatePreviewPlayer?>(null)
 
@@ -107,6 +109,7 @@ class TemplateViewModel(
             }
         }
         viewModelScope.launch { report.observeReported(templateId).collect { reported -> updateState { it.copy(reported = reported) } } }
+        viewModelScope.launch { hide.observeHidden().collect { ids -> updateState { it.copy(hidden = templateId in ids) } } }
         refresh(force = false)
     }
 
@@ -128,6 +131,7 @@ class TemplateViewModel(
             is TemplateIntent.Import -> pick.onIntent(intent.intent)
             TemplateIntent.PickAgain -> pickAgain()
             is TemplateIntent.CaptionChanged -> fills.setCaption(templateId, intent.slotId, intent.text)
+            TemplateIntent.ToggleHidden -> viewModelScope.launch { hide(templateId, !state.value.hidden) }
             TemplateIntent.OpenReport -> updateState { it.copy(reportOpen = true) }
             TemplateIntent.CloseReport -> updateState { it.copy(reportOpen = false) }
             is TemplateIntent.Report -> sendReport(intent.reason)

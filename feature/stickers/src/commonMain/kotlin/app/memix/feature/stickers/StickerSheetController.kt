@@ -21,6 +21,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /** What the Stickers sheet needs from the editor it is open in. */
@@ -56,6 +57,7 @@ class StickerSheetController(private val host: StickerSheetHost, private val pro
     private val fetching = HashSet<String>()
 
     private var openShelves: List<StickerShelfKind> = emptyList()
+    private var hiddenIds: Set<String> = emptySet()
     private val browsers = HashMap<StickerShelfKind, StickerShelfBrowser>()
     private var shelfWatch: Job? = null
     private val shareForm = StickerShareForm(host, use.share)
@@ -72,6 +74,9 @@ class StickerSheetController(private val host: StickerSheetHost, private val pro
     private var pendingDelete: StickerTileUi? = null
     private var deleteTimeout: Job? = null
 
+    // Ends any other message, so none stays over the tiles.
+    private var toastTimeout: Job? = null
+
     /** Opens the sheet; [afterLoad] runs once its lists are in. */
     fun open(afterLoad: suspend () -> Unit = {}) {
         if (host.sheet != null) return
@@ -82,8 +87,9 @@ class StickerSheetController(private val host: StickerSheetHost, private val pro
         }
         // Remembered shelves are there with the first lists; a tab the server has just switched on or off comes or goes a moment later.
         shelfWatch = host.scope.launch {
-            use.shelves.observeOpen().collect { open ->
+            combine(use.shelves.observeOpen(), use.shelves.observeHidden(), ::Pair).collect { (open, hidden) ->
                 openShelves = open
+                hiddenIds = hidden
                 host.sheet?.takeIf { it.loaded }?.let { showTabs(it) }
             }
         }
@@ -114,6 +120,7 @@ class StickerSheetController(private val host: StickerSheetHost, private val pro
             is StickerSheetAction.Search -> browser()?.search(action.query)
             StickerSheetAction.MoreShown -> browser()?.more()
             StickerSheetAction.Retry -> browser()?.retry()
+            is StickerSheetAction.Hide -> hide(action.tileKey, action.hide)
             is StickerSheetAction.Report -> report(action.tile, action.reason)
             StickerSheetAction.ShareFromFiles -> pickFile(toShare = true)
             is StickerSheetAction.OpenShare -> {
@@ -139,6 +146,11 @@ class StickerSheetController(private val host: StickerSheetHost, private val pro
 
     fun showToast(toast: StickerSheetToast) {
         host.sheet = host.sheet?.copy(toast = toast, placingKey = null)
+        toastTimeout?.cancel()
+        toastTimeout = host.scope.launch {
+            delay(UNDO_WINDOW_MS)
+            if (host.sheet?.toast == toast) host.sheet = host.sheet?.copy(toast = null)
+        }
     }
 
     private fun selectTab(tabId: String) {
@@ -170,7 +182,7 @@ class StickerSheetController(private val host: StickerSheetHost, private val pro
         browser?.start()
         val tiles = when {
             pack != null -> pack.stickers.map { tileOf("${pack.id}/${it.id}", it.animated) }
-            browser != null -> browser.found.map { tileOf(browser.keyOf(it), it.animated).copy(title = it.title) }
+            browser != null -> browser.found.filterNot { it.id in hiddenIds }.map { tileOf(browser.keyOf(it), it.animated).copy(title = it.title) }
             else -> mine.map { StickerTileUi(it.path, it.path, it.animated) }
         }
         host.sheet = sheet.copy(tiles = tiles.toImmutableList(), credit = pack?.credit, shelf = browser?.ui)
@@ -243,6 +255,13 @@ class StickerSheetController(private val host: StickerSheetHost, private val pro
         is CatalogStickerPlacement.Placed -> land(placed.media, source, packId)
         CatalogStickerPlacement.Offline -> showToast(StickerSheetToast.Offline)
         CatalogStickerPlacement.Failed -> showToast(StickerSheetToast.AddFailed)
+    }
+
+    private fun hide(tileKey: String, hide: Boolean) {
+        host.scope.launch {
+            use.shelves.hide(tileKey.substringAfter('/'), hide)
+            if (hide) showToast(StickerSheetToast.Hidden(tileKey)) else host.sheet = host.sheet?.copy(toast = null)
+        }
     }
 
     private fun report(tile: StickerTileUi, reason: SoundReportReason) {

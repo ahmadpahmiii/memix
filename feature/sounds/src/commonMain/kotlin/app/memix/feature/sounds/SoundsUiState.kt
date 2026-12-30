@@ -99,7 +99,10 @@ data class SoundDetailsUi(
     val mine: MySoundSource? = null,
     /** As in [SoundItemUi.pictureUrl]. */
     val pictureUrl: String? = null,
-)
+) {
+    /** Shared by someone who uses Memix (L-22): it can be hidden. */
+    val fromCommunity: Boolean get() = licenseType == COMMUNITY_LICENSE
+}
 
 /** [SoundDetailsUi.licenseType] of a sound a user shared (L-22). */
 internal const val COMMUNITY_LICENSE = "community"
@@ -218,6 +221,8 @@ data class SoundsUiState(
     val canFreeUpSpace: Boolean = true,
     /** The sounds this phone has reported: the details show "Reported. Thank you." instead of the Report row (P3-10). */
     val reportedIds: ImmutableSet<String> = persistentSetOf(),
+    /** The community sounds this phone leaves out of its lists (L-71). */
+    val hiddenIds: ImmutableSet<String> = persistentSetOf(),
     /** The details sheet shows the Report pane (spec P3-10) instead of the sound's details. */
     val reportOpen: Boolean = false,
     val report: SoundReportUi = SoundReportUi(),
@@ -297,6 +302,9 @@ sealed interface SoundsIntent {
 
     /** The disc inside the details sheet; `sound_preview` names the tab that opened the sheet. */
     data object ToggleDetailsPlay : SoundsIntent
+
+    /** "Hide this sound" in the details of a community sound, or its way back (L-71). */
+    data object ToggleHidden : SoundsIntent
 
     /** The Report row in the details: swaps the sheet's content for the Report pane. */
     data object OpenReport : SoundsIntent

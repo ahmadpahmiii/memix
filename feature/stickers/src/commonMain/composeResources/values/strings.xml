@@ -33,7 +33,9 @@
     <string name="stickers_retry">Try again</string>
     <string name="stickers_share_row">Share yours</string>
     <string name="stickers_share_row_hint">A GIF, picture or character you made</string>
-    <string name="stickers_report_hint">Touch and hold a sticker to report it.</string>
+    <string name="stickers_report_hint">Touch and hold a sticker to hide or report it.</string>
+    <string name="stickers_hide">Hide this sticker</string>
+    <string name="stickers_hidden">Sticker hidden on this phone.</string>
     <string name="stickers_report">Report this sticker</string>
     <string name="stickers_report_prompt">What's wrong with it?</string>
     <string name="stickers_report_rights">Copyright problem</string>

@@ -98,6 +98,8 @@
     <string name="home_templates_see_all_a11y">See all meme templates</string>
     <!-- L-27 Community templates. Spec: docs/ux/specs/L-23-fast-memes.md. templates_share_agree and _body are the sharing statement (version 1): a change of meaning needs a new version. -->
     <string name="templates_from_community">Shared by someone who uses Memix</string>
+    <string name="templates_hide">Hide this template</string>
+    <string name="templates_hidden">Hidden on this phone. Show again</string>
     <string name="templates_report">Report this template</string>
     <string name="templates_report_prompt">What's wrong with it?</string>
     <string name="templates_report_rights">Copyright problem</string>

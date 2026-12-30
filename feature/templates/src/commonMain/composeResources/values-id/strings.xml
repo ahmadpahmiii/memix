@@ -94,6 +94,8 @@
     <string name="home_templates_see_all_a11y">Lihat semua template meme</string>
     <!-- L-27 Community templates. Spec: docs/ux/specs/L-23-fast-memes.md. templates_share_agree and _body are the sharing statement (version 1): a change of meaning needs a new version. -->
     <string name="templates_from_community">Dibagikan oleh pengguna Memix</string>
+    <string name="templates_hide">Sembunyikan template ini</string>
+    <string name="templates_hidden">Tersembunyi di ponsel ini. Tampilkan</string>
     <string name="templates_report">Laporkan template ini</string>
     <string name="templates_report_prompt">Apa masalahnya?</string>
     <string name="templates_report_rights">Masalah hak cipta</string>

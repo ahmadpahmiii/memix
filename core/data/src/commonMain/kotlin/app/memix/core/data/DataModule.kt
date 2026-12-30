@@ -19,6 +19,7 @@ import app.memix.core.data.mysound.SqlDelightMySounds
 import app.memix.core.data.report.SqlDelightSoundReports
 import app.memix.core.data.report.SupabaseSoundReportRemote
 import app.memix.core.data.settings.SettingsExportPreferences
+import app.memix.core.data.settings.SettingsHiddenItems
 import app.memix.core.data.settings.SettingsImportedLooks
 import app.memix.core.data.settings.SettingsInterstitialHistory
 import app.memix.core.data.sound.FileSoundDownloads
@@ -44,6 +45,7 @@ import app.memix.core.data.settings.SettingsTeleprompterStore
 import app.memix.core.data.settings.SettingsVoiceoverPreferences
 import app.memix.core.domain.camera.TeleprompterStore
 import app.memix.core.domain.community.CommunityTemplates
+import app.memix.core.domain.community.HiddenItems
 import app.memix.core.domain.drafts.FileBundles
 import app.memix.core.domain.image.ImportedLooks
 import app.memix.core.domain.AppConfig
@@ -92,6 +94,7 @@ val dataModule = module {
     single<InterstitialHistory> { SettingsInterstitialHistory(get(), Dispatchers.IO) }
     single<PhotoExportPreferences> { SettingsPhotoExportPreferences(get(), Dispatchers.IO) }
     single<VideoMemeNotePreferences> { SettingsVideoMemeNotePreferences(get(), Dispatchers.IO) }
+    single<HiddenItems> { SettingsHiddenItems(get(), Dispatchers.IO) }
     single<VoiceoverPreferences> { SettingsVoiceoverPreferences(get(), Dispatchers.IO) }
     single<TeleprompterStore> { SettingsTeleprompterStore(get(), Dispatchers.IO) }
     single<RegionPreferences> { SettingsRegionPreferences(get(), Dispatchers.IO) }
@@ -184,7 +187,7 @@ val dataModule = module {
     single<StickerDownloads> { FileStickerDownloads(KtorSoundFileSource(), get(), get(), Dispatchers.IO) }
     single {
         val shelves = listOf(KlipyStickerShelf(get(), get(), get(), get(), Dispatchers.IO), CommunityStickerShelf(get(), get(), get(), get(), get(), Dispatchers.IO))
-        BrowseStickerShelvesUseCase(shelves, get(), get(), get(), get())
+        BrowseStickerShelvesUseCase(shelves, get(), get(), get(), get(), get())
     }
     single<SoundCollectionsRepository> {
         SqlDelightSoundCollectionsRepository(database = lazy { get<MemixDatabase>() }, clock = get(), ioDispatcher = Dispatchers.IO, logger = get())

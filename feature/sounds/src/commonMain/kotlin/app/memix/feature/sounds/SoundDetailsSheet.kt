@@ -57,6 +57,7 @@ import app.memix.core.designsystem.component.SoundPlayDisc
 import app.memix.core.designsystem.component.SoundRowLook
 import app.memix.core.designsystem.component.SoundRail
 import app.memix.core.designsystem.component.SoundWaveform
+import app.memix.core.ui.HideRow
 import app.memix.core.ui.appLanguageCode
 import app.memix.core.ui.soundPositionText
 import memix.core.ui.generated.resources.Res as UiRes
@@ -77,6 +78,8 @@ import memix.feature.sounds.generated.resources.sound_detail_unavailable_note
 import memix.feature.sounds.generated.resources.sound_detail_category
 import memix.feature.sounds.generated.resources.sound_detail_credit
 import memix.feature.sounds.generated.resources.sound_detail_device
+import memix.feature.sounds.generated.resources.sound_detail_hidden
+import memix.feature.sounds.generated.resources.sound_detail_hide
 import memix.feature.sounds.generated.resources.sound_detail_included
 import memix.feature.sounds.generated.resources.sound_detail_license
 import memix.feature.sounds.generated.resources.sound_detail_not_saved
@@ -130,6 +133,7 @@ fun SoundDetailsSheet(
     val canShare by remember(state) { derivedStateOf { state.value.hasCommunity } }
     val formNow by remember(state) { derivedStateOf { state.value.report } }
     val reported by remember(state, soundId) { derivedStateOf { soundId != null && soundId in state.value.reportedIds } }
+    val hidden by remember(state, soundId) { derivedStateOf { soundId != null && soundId in state.value.hiddenIds } }
     val activeId by remember(state) { derivedStateOf { state.value.activeId } }
     val isPlaying by remember(state) { derivedStateOf { state.value.playingId != null } }
     val toast by remember(state) { derivedStateOf { state.value.toast.takeIf { open } } }
@@ -210,7 +214,7 @@ fun SoundDetailsSheet(
                 val reportRow = remember { FocusRequester() }
                 ReportFocusReturn(reportOpen, reported, reportRow)
                 // A My sound has nothing to report: it is the user's own file.
-                val reportEntry = if (details.mine != null) ({}) else reportEntryOf(look, reported, reportRow, onIntent)
+                val reportEntry = if (details.mine != null) ({}) else reportEntryOf(look, reported, hidden.takeIf { details.fromCommunity }, reportRow, onIntent)
                 Crossfade(
                     pane,
                     Modifier.weight(1f, fill = false),
@@ -334,14 +338,23 @@ private fun ColumnScope.PlayerRow(
     }
 }
 
-/** The Report row, or "Reported. Thank you." once this phone has reported the sound; a sound the catalog dropped has nothing to report. */
+/**
+ * The Report row, or "Reported. Thank you." once this phone has reported the sound; a sound the catalog dropped has nothing to report. Above it "Hide this sound" or its
+ * way back, for a sound another person shared (L-71); [hidden] is null for any other.
+ */
 internal fun reportEntryOf(
     look: SoundRowLook,
     reported: Boolean,
+    hidden: Boolean?,
     focus: FocusRequester,
     onIntent: (SoundsIntent) -> Unit,
 ): @Composable () -> Unit = {
-    if (look != SoundRowLook.UNAVAILABLE) ReportEntry(reported, { onIntent(SoundsIntent.OpenReport) }, focus)
+    if (look != SoundRowLook.UNAVAILABLE) {
+        Column(Modifier.fillMaxWidth()) {
+            if (hidden != null) HideRow(stringResource(if (hidden) Res.string.sound_detail_hidden else Res.string.sound_detail_hide), hidden, { onIntent(SoundsIntent.ToggleHidden) })
+            ReportEntry(reported, { onIntent(SoundsIntent.OpenReport) }, focus)
+        }
+    }
 }
 
 /** "0:01 / 0:02". Only the whole second is read in composition, so this recomposes once a second, not per tick. */
