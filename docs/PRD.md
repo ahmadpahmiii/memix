@@ -406,6 +406,6 @@ Each phase ends with a build in internal testing and a manual QA pass, so proble
 | Name | Memix |
 | Goal | 5,000 DAU by month 3 after launch |
 | Languages | English, Indonesian, Spanish, Portuguese, Hindi; Hindi gets an OFL Devanagari display face in Anton's place (8 Oct) |
-| Testing | No automated tests; manual QA at the end of each phase by the QA agent, with device-only checks done by the owner |
+| Testing | No automated tests; manual QA at the end of each phase by the QA agent, with device-only checks done by the owner. One exception since 30 Dec: two checks in CI (old drafts still open; edits and undo keep a draft valid; P6-15) |
 
 How it's built: [TECHNICAL_DESIGN.md](TECHNICAL_DESIGN.md) · What to build, phase by phase: [TICKETS.md](TICKETS.md) · Look and feel: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)

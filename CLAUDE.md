@@ -82,7 +82,7 @@ Six agents in `.claude/agents/`: five role agents plus the `security-reviewer`. 
 
 ## Quality without automated tests
 
-- The project has **no automated tests**: no unit, UI, screenshot or golden-frame tests. Don't write them or ask for them.
+- The project has **no automated tests**: no unit, UI, screenshot or golden-frame tests. Don't write them or ask for them. **One exception** (owner, 30 Dec 2026, P6-15): two checks in CI, that old drafts still open and that random edits with undo leave a valid draft. Nothing beyond these two.
 - Every push to a phase branch and every PR builds Android, runs lint, compiles the iOS framework, builds the `iosApp` target for the simulator (`xcodebuild`, unsigned, with no Firebase plist and no real AdMob ids: the Swift wrapper around Firebase, Google Mobile Ads and UMP and the Swift package graph compile) and compiles the Core Image kernels of the iOS compositor in CI (`ci/check-kernels.swift`: a syntax check of `engine/video/kernels/*.cikernel` by Core Image itself, nothing is rendered or compared).
 - Every ticket is run by hand on an emulator or phone. The ticket's commit message lists what was checked and measured; screenshots of UI states go in `docs/ux/reviews/<ID>/`.
 - The `:baselineprofile` module (P6-02a) is a PM-approved profiling tool: it records the Baseline Profile and prints benchmark numbers on a device, has no assertions and is not a test suite.
@@ -104,6 +104,7 @@ Run from the repo root. The Gradle daemon runs on JDK 21 (`gradle/gradle-daemon-
 ```bash
 ./gradlew :androidApp:assembleDebug                       # Android debug build
 ./gradlew lint                                            # Android lint; covers the KMP library modules through checkDependencies
+./gradlew :core:data:testAndroidHostTest                  # the two automatic checks (P6-15): old drafts still open, random edits leave a valid draft; under a minute, no phone; a new draft format writes its own sample there: commit it
 ./gradlew checkTranslations                               # missing, untranslated or broken-format strings in id, es, pt, hi (also runs before every preBuild and lint)
 ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 # iOS framework compiles (needs macOS)
 ./gradlew :engine:video:compileIosMainKotlinMetadata   # fast iOS-source type-check against the Apple bindings; works on Linux in seconds; for quick checks while writing

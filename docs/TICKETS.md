@@ -10,7 +10,7 @@ Work top to bottom within each phase. Each phase has one branch (`phase-<n>`, e.
 - **Sizes** (one developer working with Claude): S is up to 1 day, M is 2 to 3 days, L is 4 to 5 days.
 - **Definition of done** for every ticket:
   - The Android app builds, the iOS framework compiles, and CI is green.
-  - The engineer ran the change on an emulator or phone and listed what was checked in the ticket's commit message. The project has no automated tests; QA tests manually at the end of each phase.
+  - The engineer ran the change on an emulator or phone and listed what was checked in the ticket's commit message. The project has no automated tests but the two draft checks (P6-15); QA tests manually at the end of each phase.
   - UI uses design-system tokens only (no raw colors or sizes).
   - Every user-facing string is a resource, with all five languages present (machine-drafted is fine until phase 5).
   - Analytics events named in the PRD fire.
