@@ -98,7 +98,7 @@ internal class Media3CompositionBuilder(
         val mask = clip.mask?.let { liveMasks[clip.itemId] ?: LiveMask(it) }
         val move = if (clip.isFramed) ClipFramingEffect(clip, clipStartUs, frame.widthPx, frame.heightPx, live) else null
         val cutOut = clip.cutOut?.let { cutOutEffectOf(it, clip.retime, clipStartUs, cutOutMasks) }
-        return CanvasFraming(clip, frame, plan.background, pictureBars, key, mask, lookEffects(clip.itemId, clip.look), move, cutOut, sharpEnlarging = frameSizePx != null)
+        return CanvasFraming(clip, frame, plan.background, pictureBars, key, mask, lookEffects(clip.itemId, clip.look), move, cutOut, clip.censors?.let { CensorEffect(it, clip.retime, clipStartUs) }, clip.steady?.let { SteadyEffect(it, clip.retime, clipStartUs) }, clip.eyes?.let { EyeContactEffect(it, clip.retime, clipStartUs) }, sharpEnlarging = frameSizePx != null)
     }
 
     // A clip's look passes (P4-07), made from its live look when the preview has one and from the plan's fixed look otherwise.
@@ -192,7 +192,7 @@ internal class Media3CompositionBuilder(
         } else {
             mediaItem.setClippingConfiguration(clipping(clip.trimInUs, clip.trimOutUs))
         }
-        val audioProcessors = if (clip.playsOwnAudio) AudioChain.curveSmoothing(clip.retime) + AudioChain.volume(clip.volume, clip.keyframes, liveGains[clip.itemId]) else emptyList()
+        val audioProcessors = if (clip.playsOwnAudio) AudioChain.forClip(clip.voice, clip.cleanUp, clip.retime, clip.volume, clip.keyframes, liveGains[clip.itemId]) else emptyList()
         val item = EditedMediaItem.Builder(mediaItem.build())
             .setRemoveAudio(!clip.playsOwnAudio)
             // The output rate for photos; a ceiling that drops extra frames from faster videos.

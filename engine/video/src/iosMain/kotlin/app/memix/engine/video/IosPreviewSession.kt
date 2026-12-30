@@ -1,17 +1,18 @@
 package app.memix.engine.video
 
 import app.memix.core.domain.Logger
+import app.memix.core.domain.video.CopyFailure
+import app.memix.core.domain.video.CopyKind
 import app.memix.core.domain.video.PreviewPlayback
 import app.memix.core.domain.video.PreviewSession
 import app.memix.core.domain.project.videoLengthUs
 import app.memix.core.domain.video.PreviewStatus
-import app.memix.core.domain.video.ReverseFailure
-import app.memix.engine.video.reverse.CopyOutcome
-import app.memix.engine.video.reverse.IosReversedCopies
-import app.memix.engine.video.reverse.ReversalKey
-import app.memix.engine.video.reverse.reversalKeys
-import app.memix.engine.video.reverse.reversedItems
-import app.memix.engine.video.reverse.withReversedClips
+import app.memix.engine.video.copies.CopyOutcome
+import app.memix.engine.video.copies.IosPreparedCopies
+import app.memix.engine.video.copies.CopyKey
+import app.memix.engine.video.copies.copyKeys
+import app.memix.engine.video.copies.preparedItems
+import app.memix.engine.video.copies.withPreparedClips
 import app.memix.core.domain.voiceover.ClockSample
 import app.memix.core.domain.video.ExportSettings
 import app.memix.core.model.project.ChromaKey
@@ -97,7 +98,7 @@ private fun wholeSourceOf(clip: MediaClip): MediaClip {
         MediaKind.IMAGE -> PHOTO_TRIM_PREVIEW_US
         MediaKind.VIDEO, MediaKind.AUDIO -> clip.source.durationUs ?: clip.trimOutUs
     }
-    return clip.copy(startUs = 0, trimInUs = 0, trimOutUs = lengthUs, audioDetached = true, speed = 1f, speedCurve = null, reversed = false)
+    return clip.copy(startUs = 0, trimInUs = 0, trimOutUs = lengthUs, audioDetached = true, speed = 1f, speedCurve = null, reversed = false, animation = null)
 }
 
 private fun lastFrameUs(wholeSource: MediaClip): Long = (wholeSource.trimOutUs - FRAME_US).coerceAtLeast(0L)
@@ -122,7 +123,7 @@ private fun trimProjectOf(project: Project, wholeSource: MediaClip): Project =
 internal class IosPreviewSession(
     project: Project,
     private val logger: Logger,
-    private val reversedCopies: IosReversedCopies,
+    private val preparedCopies: IosPreparedCopies,
     private val assets: CompositorAssets,
 ) : PreviewSession {
     /** What the surface draws. */
@@ -156,8 +157,8 @@ internal class IosPreviewSession(
     private var shownItem: AVPlayerItem? = null
     private var buildJob: Job? = null
     private var copyJob: Job? = null
-    private var copyingKeys: Set<ReversalKey> = emptySet()
-    private val failedCopies = HashMap<ReversalKey, CopyOutcome.Failed>()
+    private var copyingKeys: Set<CopyKey> = emptySet()
+    private val settledWithoutCopy = HashMap<CopyKey, CopyOutcome>()
     private var itemWatch: Job? = null
     private var timeObserver: Any? = null
     private var endObserver: NSObjectProtocol? = null
@@ -470,36 +471,41 @@ internal class IosPreviewSession(
         }
     }
 
-    // A reversed clip plays black and silent until its copy is made (spec P4-10 shows its first frame on Android; photos and stills are drawn by P7-04a1 here),
+    // A reversed clip plays black and silent until its copy is made (spec P4-10 shows its first frame on Android; photos and stills are drawn by P7-04a1 here), a smooth one plays the file (L-59), one that keeps only its voice or only the rest
+    // plays all of its sound (L-61),
     // and the preview is rebuilt when the copies are ready. Copies are made one at a time, off the main thread; the ones already being made keep going
     // through an edit that doesn't change which ranges are needed.
-    private fun makeMissingCopies(missing: Set<ReversalKey>, items: List<Pair<String, ReversalKey>>) {
-        val wanted = missing - failedCopies.keys
+    private fun makeMissingCopies(missing: Set<CopyKey>, items: List<Pair<String, CopyKey>>) {
+        // A clip that no longer asks for a copy is forgotten, so switching it on again tries again.
+        settledWithoutCopy.keys.retainAll(items.map { it.second }.toSet())
+        val wanted = missing - settledWithoutCopy.keys
         if (wanted == copyingKeys) return
         copyJob?.cancel()
         copyingKeys = wanted
         if (wanted.isEmpty()) {
             copyJob = null
-            publish { it.copy(reversePercent = null, reverseFailures = failuresOf(items)) }
+            publishCopiesSettled(items)
             return
         }
         copyJob = scope.launch {
             val keys = wanted.toList()
             for ((index, key) in keys.withIndex()) {
-                val outcome = reversedCopies.make(key) { fraction -> publishReversePercent(((index + fraction) / keys.size * PERCENT).toInt()) }
-                if (outcome is CopyOutcome.Failed) failedCopies[key] = outcome
+                val outcome = preparedCopies.make(key) { fraction -> publishPercent(((index + fraction) / keys.size * PERCENT).toInt(), key.kind) }
+                if (outcome !is CopyOutcome.Ready) settledWithoutCopy[key] = outcome
             }
             copyingKeys = emptySet()
-            publish { it.copy(reversePercent = null, reverseFailures = failuresOf(items)) }
+            publishCopiesSettled(items)
             // The copies are on disk now: the same project builds again, this time with them.
             startBuild(currentProject)
         }
     }
 
-    private fun failuresOf(items: List<Pair<String, ReversalKey>>): List<ReverseFailure> =
-        items.mapNotNull { (itemId, key) -> failedCopies[key]?.let { ReverseFailure(itemId, it.noSpace, it.tooLong) } }
+    private fun publishCopiesSettled(items: List<Pair<String, CopyKey>>) {
+        val failures = items.mapNotNull { (itemId, key) -> (settledWithoutCopy[key] as? CopyOutcome.Failed)?.let { CopyFailure(itemId, key.kind, it.noSpace, it.tooLong) } }
+        publish { it.copy(copyPercents = emptyMap(), copyFailures = failures) }
+    }
 
-    private fun publishReversePercent(percent: Int) = publish { if (it.reversePercent == percent) it else it.copy(reversePercent = percent) }
+    private fun publishPercent(percent: Int, kind: CopyKind) = publish { it.copy(copyPercents = mapOf(kind to percent)) }
 
     // Runs on a background thread: reads the media files.
     private suspend fun prepare(project: Project, previousPlan: CompositionPlan?, onlyClipId: String?): Prepared = try {
@@ -507,16 +513,17 @@ internal class IosPreviewSession(
             is PlanResult.Unplayable -> Prepared.Failed("the project can't be played: ${planned.problem}")
             // An edit the plan doesn't see (beat markers, a rename) needs no new composition.
             is PlanResult.Ready -> {
-                val keys = planned.plan.reversalKeys()
-                val pieces = keys.associateWith { reversedCopies.readyCopy(it) }
-                val reversedPlan = planned.plan.withReversedClips { pieces[it] }
-                val plan = onlyClipId?.let(reversedPlan::withOnlyClip) ?: reversedPlan
+                val keys = planned.plan.copyKeys()
+                val pieces = keys.associateWith { preparedCopies.readyCopy(it) }
+                // Slow and backward, and not ready: the plain reversed copy if there is one.
+                val preparedPlan = planned.plan.withPreparedClips { key -> pieces[key] ?: if (key.reversed && key.smooth != null) preparedCopies.readyCopy(key.copy(smooth = null)) else null }
+                val plan = onlyClipId?.let(preparedPlan::withOnlyClip) ?: preparedPlan
                 assets.prepare(plan)
                 // Effect items are read live by the compositor (LiveFrameState.effectSpans), so an edit of them alone is not a new composition.
                 if (previousPlan != null && plan.copy(effects = emptyList()) == previousPlan.copy(effects = emptyList())) {
-                    Prepared.Unchanged(keys.filterTo(HashSet()) { pieces[it] == null }, planned.plan.reversedItems(), plan.effects)
+                    Prepared.Unchanged(keys.filterTo(HashSet()) { pieces[it] == null }, planned.plan.preparedItems(), plan.effects)
                 } else {
-                    Prepared.Ready(plan, AvCompositionBuilder(plan, framing, liveAudio = true).build(), keys.filterTo(HashSet()) { pieces[it] == null }, planned.plan.reversedItems())
+                    Prepared.Ready(plan, AvCompositionBuilder(plan, framing, liveAudio = true).build(), keys.filterTo(HashSet()) { pieces[it] == null }, planned.plan.preparedItems())
                 }
             }
         }
@@ -534,7 +541,7 @@ internal class IosPreviewSession(
                 // An effect-only edit changes nothing else: a paused picture is drawn again (Android's showEffectEdit).
                 val effectsChanged = live.effectSpans != prepared.effects
                 live.effectSpans = prepared.effects
-                makeMissingCopies(prepared.missingCopies, prepared.reversedItems)
+                makeMissingCopies(prepared.missingCopies, prepared.preparedItems)
                 publish {
                 // A failed build earlier leaves the old composition on screen: an equal plan means that picture is right again.
                     it.copy(isCatchingUp = false, status = if (shownItem != null) PreviewStatus.READY else it.status)
@@ -543,7 +550,7 @@ internal class IosPreviewSession(
             }
             is Prepared.Failed -> fail(prepared.reason)
             is Prepared.Ready -> {
-                makeMissingCopies(prepared.missingCopies, prepared.reversedItems)
+                makeMissingCopies(prepared.missingCopies, prepared.preparedItems)
                 showComposition(prepared.plan, prepared.built)
             }
         }
@@ -654,9 +661,9 @@ internal class IosPreviewSession(
     private fun publish(change: (PreviewPlayback) -> PreviewPlayback) = mutablePlayback.update(change)
 
     private sealed interface Prepared {
-        class Unchanged(val missingCopies: Set<ReversalKey>, val reversedItems: List<Pair<String, ReversalKey>>, val effects: List<EffectSpan>) : Prepared
+        class Unchanged(val missingCopies: Set<CopyKey>, val preparedItems: List<Pair<String, CopyKey>>, val effects: List<EffectSpan>) : Prepared
         class Failed(val reason: String) : Prepared
-        class Ready(val plan: CompositionPlan, val built: BuiltComposition, val missingCopies: Set<ReversalKey>, val reversedItems: List<Pair<String, ReversalKey>>) : Prepared
+        class Ready(val plan: CompositionPlan, val built: BuiltComposition, val missingCopies: Set<CopyKey>, val preparedItems: List<Pair<String, CopyKey>>) : Prepared
     }
 
     /** What the player's periodic block writes to; holds no reference to the player or the session. */

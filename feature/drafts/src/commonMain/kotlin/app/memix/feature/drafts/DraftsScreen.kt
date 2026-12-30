@@ -4,6 +4,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,6 +40,7 @@ import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.Text
 import app.memix.core.designsystem.component.Button
+import app.memix.core.designsystem.component.ButtonVariant
 import app.memix.core.ui.EmptyState
 import app.memix.core.ui.ScreenTitle
 import kotlinx.collections.immutable.ImmutableList
@@ -49,6 +51,7 @@ import memix.feature.drafts.generated.resources.drafts_empty_action
 import memix.feature.drafts.generated.resources.drafts_empty_body
 import memix.feature.drafts.generated.resources.drafts_empty_title
 import memix.feature.drafts.generated.resources.drafts_load_error
+import memix.feature.drafts.generated.resources.drafts_open_file
 import memix.feature.drafts.generated.resources.drafts_title
 import memix.feature.drafts.generated.resources.drafts_try_again
 import org.jetbrains.compose.resources.stringResource
@@ -56,7 +59,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The Drafts tab (spec docs/ux/specs/P1-14-drafts.md): "Your drafts", then the drafts newest edit first, the empty
  * state, or the load error. Its sheets ([DraftsSheets]) and toast ([DraftsToastHost]) are placed by the app, over the
- * navigation. [onMakeMeme] opens Create; [onOpenDraft] opens a draft in its editor, by its kind.
+ * navigation. [onMakeMeme] opens Create; [onOpenDraft] opens a draft in its editor, by its kind; [onOpenFile] picks a draft file (L-70).
  */
 @Composable
 fun DraftsScreen(
@@ -65,13 +68,18 @@ fun DraftsScreen(
     onMakeMeme: () -> Unit,
     onOpenDraft: (draftId: String, type: ProjectType) -> Unit,
     onShareAsTemplate: (draftId: String) -> Unit,
+    onOpenFile: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LifecycleEventEffect(Lifecycle.Event.ON_START) { onIntent(DraftsIntent.Shown) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { onIntent(DraftsIntent.Hidden) }
     OpenDraftWhenAsked(state.openDraftId, state.openDraftType, onOpenDraft, onIntent)
     Column(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-        ScreenTitle(stringResource(Res.string.drafts_title))
+        // With large text the button goes under the title.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            ScreenTitle(stringResource(Res.string.drafts_title), Modifier.alignByBaseline())
+            Button(stringResource(Res.string.drafts_open_file), onOpenFile, Modifier.alignByBaseline(), variant = ButtonVariant.Ghost)
+        }
         when (val list = state.list) {
             // Rare (the database is on the phone) and short: only the title, no spinner (spec → States).
             DraftsList.Loading -> Unit

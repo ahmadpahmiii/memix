@@ -18,6 +18,7 @@ import app.memix.core.model.project.BubbleLayer
 import app.memix.core.model.project.BubbleShape
 import app.memix.core.model.project.Canvas
 import app.memix.core.model.project.CaptionLook
+import app.memix.core.model.project.CaptionStyle
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.bubbleBodySize
 import app.memix.core.model.project.bubbleBox
@@ -127,7 +128,7 @@ import memix.feature.photo_editor.generated.resources.photo_empty_body
 import memix.feature.photo_editor.generated.resources.photo_empty_body_blank
 import memix.feature.photo_editor.generated.resources.photo_empty_title
 import memix.feature.photo_editor.generated.resources.photo_stage_a11y
-import memix.feature.photo_editor.generated.resources.tool_censor
+import memix.core.ui.generated.resources.tool_censor
 import memix.feature.photo_editor.generated.resources.tool_draw
 import memix.feature.photo_editor.generated.resources.tool_hide_layer
 import memix.core.ui.generated.resources.tool_layer_opacity
@@ -226,6 +227,15 @@ internal class PhotoLive(
         settled = null
     }
 
+    private var styleLive by mutableStateOf<Pair<String, CaptionStyle>?>(null)
+
+    override fun styleOf(layerId: String): CaptionStyle? = styleLive?.takeIf { it.first == layerId }?.second
+
+    /** A text's or bubble's style as a slider of the Style panel has it now (L-44). */
+    fun setStyle(layerId: String, style: CaptionStyle) {
+        styleLive = layerId to style
+    }
+
     /** The opacity the slider shows now, or null when the project's own value applies. */
     fun opacityOf(): Float? = opacityLayerId?.let { opacity }
 
@@ -279,6 +289,7 @@ internal class PhotoLive(
     fun release() {
         clearStroke()
         censorLive = null
+        styleLive = null
         tail = null
         cellLive = null
         dividerLive = null
@@ -329,6 +340,13 @@ internal fun PhotoStage(
     // Canvas touches do nothing while the Canvas or Formats panel is open (spec P2-02 → Formats panel).
     val panelHoldsCanvas = canvasPanelOpen || state.panel == PhotoPanel.FORMATS
     val entry = state.textEntry
+    // An effect with a middle is placed on the photo while its panel is open (L-62): the ring has the stage's touches then.
+    val placed = state.selectedLayer?.takeIf { state.panel == PhotoPanel.EFFECTS && !it.locked && !it.hidden && it.edit?.effect?.spot != null }
+    // With several faces the Face panel shows a line around each, and a tap picks one (L-60).
+    val facesOn = state.selectedLayer?.takeIf { state.panel == PhotoPanel.FACE && !it.locked && !it.hidden }?.let { layer -> state.facesOf(layer, layer.edit ?: ImageEdit.NONE)?.takeIf { it.size > 1 }?.let { layer to it } }
+    // The lamps are dragged on the photo while the Light panel is open (L-66).
+    val litOn = state.selectedLayer?.takeIf { state.panel == PhotoPanel.LIGHT && !it.locked && !it.hidden && it.edit?.light != null }
+    val isPlacing = placed != null || facesOn != null || litOn != null
     BoxWithConstraints(modifier.clipToBounds().background(MemixColors.stage).semantics { isTraversalGroup = true }) {
         val density = LocalDensity.current
         val geometry = scene?.let { StageGeometry(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), it.aspectRatio, with(density) { MemixSpacing.space4.toPx() }) }
@@ -358,7 +376,7 @@ internal fun PhotoStage(
             SceneLayer(scene, bitmaps, captions, stage, live, entry, state.bubbleEntry, state.captionMeasure, entryField)
             // The project shows a stroke that was drawn: the stage lets go of the live one (spec P2-05 → Strokes).
             LaunchedEffect(scene.layers) { live.clearStroke() }
-            GestureLayer(state, scene, bitmaps, stage, live, enabled = !panelHoldsCanvas && entry == null && !drawing, onIntent)
+            GestureLayer(state, scene, bitmaps, stage, live, enabled = !panelHoldsCanvas && !isPlacing && entry == null && !drawing, onIntent)
             FrameEdge({ stage.frame }, visible = canvasPanelOpen || stage.gesture != null)
             if (entry != null) {
                 TypingFrame(entry, state.bubbleEntry, entryField, state.captionMeasure, scene, stage)
@@ -367,11 +385,14 @@ internal fun PhotoStage(
                 DrawGestureLayer(state, stage, live, onIntent)
                 DrawCanvasNode()
             } else {
-                SelectionOverlay(state, scene, stage, live, panelHoldsCanvas, onIntent)
+                SelectionOverlay(state, scene, stage, live, panelHoldsCanvas || isPlacing, onIntent)
                 LayerNodes(state, scene, stage, onIntent, interactive = !panelHoldsCanvas)
                 SlotHints(state, stage, onIntent)
                 PanelsOverlay(state, scene, stage, live, onIntent)
                 CellNodes(state, scene, stage, onIntent)
+                if (placed != null) EffectSpotStage(placed, scene.canvas.widthPx, stage, live, onIntent)
+                if (facesOn != null) FacesStage(facesOn.first, facesOn.second, state.chosenFace, scene.canvas.widthPx, stage, onIntent)
+                if (litOn != null) LampsStage(litOn, state.chosenLamp, scene.canvas.widthPx, stage, live, onIntent)
             }
             if (state.showsEmptyCard && !canvasPanelOpen && entry == null) EmptyCanvasCard(hasHistory = state.emptiedByUser, Modifier.align(Alignment.Center))
             // Over the canvas but above a panel that covers the bottom of the stage.
@@ -580,7 +601,7 @@ private fun CancelGestureOnBack(stage: LayerStageState, onIntent: (PhotoEditorIn
 // locked), the snap guides and the value bubble. With the Canvas panel open the frame and handle are hidden.
 @Composable
 private fun BoxScope.SelectionOverlay(state: PhotoEditorUiState, scene: SceneUi, stage: LayerStageState, live: PhotoLive, hidden: Boolean, onIntent: (PhotoEditorIntent) -> Unit) {
-    val selected = state.selectedLayer?.takeIf { !it.hidden && !hidden }?.shownWith(live, scene.canvas)
+    val selected = state.selectedLayer?.takeIf { !it.hidden && !hidden }?.shownWith(live, scene.canvas)?.restyledWith(live, scene, state.captionMeasure)
     val canvasWidth = scene.canvas.widthPx
     if (selected != null) {
         LayerSelectionFrame(stage, selected, canvasWidth)
@@ -591,6 +612,18 @@ private fun BoxScope.SelectionOverlay(state: PhotoEditorUiState, scene: SceneUi,
     }
     LayerSnapGuides(stage)
     LayerTransformBubble(stage)
+}
+
+// The layer's box while a Style slider moves: its words measured in the style under the finger.
+private fun SceneLayerUi.restyledWith(live: PhotoLive, scene: SceneUi, measure: PhotoCaptionMeasure?): SceneLayerUi {
+    val style = live.styleOf(id) ?: return this
+    val restyled = when (val layer = scene.layers.firstOrNull { it.id == id }) {
+        is TextLayer -> layer.copy(style = style)
+        is BubbleLayer -> layer.copy(style = style)
+        else -> return this
+    }
+    if (measure == null) return this
+    return restyled.toUi(PixelSize(scene.canvas.widthPx, scene.canvas.heightPx)) { text, textStyle, width, height, look -> measure.blockOf(text, textStyle, width, height, look) }
 }
 
 // A scrim chip with the closed lock where the handle would be: the layer can't be turned or sized.
@@ -687,7 +720,7 @@ internal class LayerActionLabels(
             editText = stringResource(UiRes.string.tool_edit_text),
             style = stringResource(UiRes.string.tool_style),
             draw = stringResource(Res.string.tool_draw),
-            censor = stringResource(Res.string.tool_censor),
+            censor = stringResource(UiRes.string.tool_censor),
         )
     }
 }

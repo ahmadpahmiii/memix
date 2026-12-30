@@ -2,6 +2,8 @@ package app.memix.feature.videoeditor
 
 import app.memix.core.domain.EditorTool
 import app.memix.core.domain.project.BeatMarkerRefusal
+import app.memix.core.domain.project.FindBeatsUseCase
+import app.memix.core.domain.project.FoundBeats
 import app.memix.core.domain.project.addBeatMarker
 import app.memix.core.domain.project.beatMarkerAfter
 import app.memix.core.domain.project.beatMarkerAt
@@ -9,13 +11,17 @@ import app.memix.core.domain.project.beatMarkerBefore
 import app.memix.core.domain.project.beatMarkerRefusal
 import app.memix.core.domain.project.beatMarkerTimeOf
 import app.memix.core.domain.project.clearBeatMarkers
+import app.memix.core.domain.project.markBeats
 import app.memix.core.domain.project.removeBeatMarker
+import app.memix.core.domain.project.thinBeatMarkers
 import app.memix.core.model.project.MemeShortcutCatalog
 import app.memix.core.model.project.Project
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Beat markers (spec P4-14 → Beat markers): the beat bar, Tap beat, Previous, Next, Remove and Clear all. A tap while the video plays joins a run that is one
@@ -24,7 +30,7 @@ import kotlinx.coroutines.launch
  * while paused is a step of its own. The marker time is the player's own position read when the tap is handled (a fresh read of the playing player, not the slower published position), which is the
  * touch-down: the pad sends its intent on press. [MemeShortcutCatalog.BEAT_TAP_OFFSET_US] stays 0: the latency of the screen and the touch is not measured yet (QA does it).
  */
-internal class BeatControl(private val host: EditorHost) {
+internal class BeatControl(private val host: EditorHost, private val findBeats: FindBeatsUseCase, private val background: CoroutineDispatcher) {
     private var hintShown = false
 
     // The project the run's last edit made, and how many markers the run holds; both reset when the run ends.
@@ -33,6 +39,7 @@ internal class BeatControl(private val host: EditorHost) {
     private var runFirstUs = 0L
     private var idleJob: Job? = null
     private var pauseWatch: Job? = null
+    private var finding: Job? = null
 
     fun open() {
         if (host.currentProject() == null) return
@@ -46,6 +53,7 @@ internal class BeatControl(private val host: EditorHost) {
 
     fun close() {
         endRun()
+        finding?.cancel()
         host.updateUiState { it.copy(beatBarOpen = false, selectedBeatUs = null) }
         host.returnFocusTo(FocusTarget.BEATS_TOOL)
     }
@@ -84,6 +92,46 @@ internal class BeatControl(private val host: EditorHost) {
         val target = host.uiState.selectedBeatUs?.takeIf { it in project.beatMarkersUs } ?: project.beatMarkerAt(host.currentPositionUs())
             ?: return host.showToast(ToastMessage.Explain(Explanation.BEAT_REMOVE_NONE))
         if (host.commit(VideoEdit.BEAT_REMOVE, pausesPlayback = false) { it.removeBeatMarker(target) }) host.updateUiState { it.copy(selectedBeatUs = null) }
+    }
+
+    /** Find beat (L-45): listens to the music and marks every beat in one step. The video keeps playing. */
+    fun find() {
+        if (finding?.isActive == true) return
+        endRun()
+        finding = host.scope.launch {
+            host.updateUiState { it.copy(findsBeat = true) }
+            try {
+                val found = findInSounds() ?: return@launch host.showToast(ToastMessage.Explain(Explanation.BEAT_NO_SOUND))
+                if (found.isEmpty()) {
+                    host.logRun(EditorTool.BEAT_FIND, "none", 0)
+                    return@launch host.showToast(ToastMessage.Explain(Explanation.BEAT_NOT_FOUND))
+                }
+                val changed = host.commit(VideoEdit.BEAT_FIND, pausesPlayback = false, loggedAs = emptyList()) { it.markBeats(found) }
+                val count = host.currentProject()?.beatMarkersUs.orEmpty().count { marker -> found.any { marker in it.startUs..it.endUs } }
+                if (changed) host.logRun(EditorTool.BEAT_FIND, "found", count)
+                host.showToast(if (count == 0) ToastMessage.Explain(Explanation.BEAT_MAX) else ToastMessage.BeatsAdded(count))
+            } finally {
+                host.updateUiState { it.copy(findsBeat = false) }
+            }
+        }
+    }
+
+    // Listens again when a sound was moved or cut meanwhile: the beats would land beside it.
+    private suspend fun findInSounds(): List<FoundBeats>? {
+        while (true) {
+            val project = host.currentProject() ?: return null
+            val found = withContext(background) { findBeats(project) }
+            if (host.currentProject()?.video?.tracks == project.video?.tracks) return found
+        }
+    }
+
+    /** Fewer: every second marker goes; the selected one, else the one nearest the playhead, stays. */
+    fun fewer() {
+        endRun()
+        val project = host.currentProject() ?: return
+        if (project.beatMarkersUs.size < 2) return host.showToast(ToastMessage.Explain(Explanation.BEAT_FEWER_NONE))
+        val aroundUs = host.uiState.selectedBeatUs ?: host.currentPositionUs()
+        host.commit(VideoEdit.BEAT_FEWER, pausesPlayback = false) { it.thinBeatMarkers(aroundUs) }
     }
 
     fun clearAll() {

@@ -8,6 +8,8 @@ Fifth Phase 4 spec. P4-03a builds the 10 blend modes (engine) and P4-03b the mas
 - `P2-04-image-tools.md` and `P3-09-audio-effects.md`: the panel with tabs and a header button.
 - Component READMEs: ToolPanel, OptionTile, SegmentedTabs, Slider, Toggle, Toast.
 
+> **29 Dec 2026:** Blend is built; `P4-03a-blend.md` replaces every Blend section below (the list of blends changed).
+>
 > **Status (17 Nov 2026):** P4-03b (masks) is built and design-reviewed: `docs/ux/reviews/P4-03b/REVIEW.md`. **The Blend part (P4-03a: the Blend tool and panel, the 10 modes, `blend_*` copy, the `blend` icon, its reference renders and QA items) is not built.** Media3's compositor can't blend per overlay in both preview and export (docs/pm/STATUS.md), so it **waits for the owner's route decision**. The Blend sections below stay as the intended design and are not to be built until then; the route may change the panel or the pipeline position. When it lands, put the Blend tool after Crop and before Mask on overlays.
 >
 > **Amendments from the mask review:** (1) With None selected, the Position tab shows `explain_mask_none` as text on the tab, not a toast (nothing else is there to see). (2) `explain_mask_edge` id is "Masker tidak bisa lebih jauh ke arah ini." (41 characters; the "trim bisa" note is dropped). (3) The flush snap applies only when the axes line up and the guides show the centre lines only. (4) The None tile is a stroked square glyph. (5) Known limit: the Blur background shows black under a masked or keyed main clip until a follow-up ticket.
@@ -50,6 +52,7 @@ Icons `mask` and `blend` (new, below); labels "Mask" (`tool_mask`) and "Blend" (
 Title row: **Mask** (`title`, heading), **Done** (Ghost). Under it, **SegmentedTabs: Shape · Position** (two views of one panel). The panel opens on **Shape** (the tab is remembered for the visit).
 
 **Shape tab**
+(Six more shapes since L-49: `L-49-more-masks-and-speed.md`.)
 1. **Five OptionTiles** (stacked layout; pictures **drawn from data**: a 20 dp shape in `text-secondary`, selected `on-primary` on white): **None · Rectangle · Circle · Linear · Mirror**, one choice, scrolling edge to edge. A tap applies at once, one undo step ("Mask"). **None** removes the mask (the tile is selected when there is no mask). Tapping the selected tile does nothing.
 2. **Edge softness**: Slider 0 to 100%, step 10%, default 0%, readout `0%`. How gradually the edge fades. Hidden while None is selected.
 3. **Invert mask**: a Toggle row ("Invert mask"), default off: show the outside instead of the inside. Hidden while None is selected.

@@ -1,0 +1,42 @@
+// What surrounds a cut-out person (L-54): a line, light or flames, over what is behind them. One text for both engines (BodyLight is the CPU twin); the numbers are BodyShape's.
+// lightAround: the colour and cover of the light at a point d outside the person's edge (all lengths are shares of the picture's shorter side), as premultiplied colour.
+// below: the same distance, measured a little lower: with flames the light climbs. p: the point itself, y up. line = (from, to, soft edge, how white), glow = (reach, strength, flame, how hot).
+float grainAt(vec2 p)
+{
+  vec3 q = fract(vec3(p.x, p.y, p.x) * 0.1031);
+  q = q + dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+float cloudAt(vec2 p)
+{
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(grainAt(i), grainAt(i + vec2(1.0, 0.0)), f.x), mix(grainAt(i + vec2(0.0, 1.0)), grainAt(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+vec4 lightAround(float d, float below, vec2 p, vec4 line, vec4 glow, vec3 tint, float seconds)
+{
+  float n = 0.6 * cloudAt(vec2(p.x * 11.0, p.y * 5.0 - seconds * 2.6)) + 0.4 * cloudAt(vec2(p.x * 24.0 + 7.0, p.y * 11.0 - seconds * 4.7));
+  float reach = glow.x * mix(1.0, 0.12 + 0.88 * smoothstep(0.2, 0.8, n), glow.z);
+  float t = 1.0 - clamp(mix(d, min(d, below), glow.z) / reach, 0.0, 1.0);
+  float lit = glow.y * mix(t * t, smoothstep(0.0, 0.55, t), glow.z);
+  vec3 warm = mix(tint, vec3(1.0), glow.w * t * t * t * t);
+  float band = smoothstep(line.x - line.z, line.x + line.z, d) * (1.0 - smoothstep(line.y - line.z, line.y + line.z, d));
+  vec3 bright = mix(tint, vec3(1.0), line.w);
+  return vec4(bright * band + warm * lit * (1.0 - band), band + lit * (1.0 - band));
+}
+// person and behind are premultiplied; field is the distance to the person's edge, scaled to the picture. ramp = CutOutEffect's uRamp; tone = (gray, dark, seconds, the field's far slope); size = the picture in pixels.
+kernel vec4 memixSharedBodyLight(sampler person, sampler behind, sampler field, vec4 ramp, vec4 line, vec4 glow, vec3 tint, vec4 tone, vec2 size, float lift)
+{
+  vec2 pos = destCoord();
+  float shorter = min(size.x, size.y);
+  float v = sample(field, samplerTransform(field, pos)).r * 2.0 - 1.0;
+  float d = -(v * ramp.w + sign(v) * max(abs(v) - 0.5, 0.0) * tone.w) * ramp.z - ramp.y;
+  float w = sample(field, samplerTransform(field, pos - vec2(0.0, lift * shorter))).r * 2.0 - 1.0;
+  float below = -(w * ramp.w + sign(w) * max(abs(w) - 0.5, 0.0) * tone.w) * ramp.z - ramp.y;
+  vec4 light = lightAround(d, below, pos / shorter, line, glow, tint, tone.z);
+  vec4 back = sample(behind, samplerTransform(behind, pos));
+  back = vec4(mix(back.rgb, vec3(dot(back.rgb, vec3(0.2126, 0.7152, 0.0722))), tone.x) * (1.0 - tone.y), back.a);
+  vec4 front = sample(person, samplerTransform(person, pos));
+  return front + (1.0 - front.a) * (light + (1.0 - light.a) * back);
+}

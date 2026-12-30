@@ -1,0 +1,7 @@
+# Make HD network (bundled, L-69)
+
+- **File:** `engine/video/src/commonMain/composeResources/files/sharp_net.bin`, 100,664 bytes, SHA-256 `b9af7ac34e869d989569840e2946a39df7ee3845fc5c858825d126328307b9ab`. In both apps.
+- **Source:** Memix's own. `scripts/media/make_sharp_net.py` is the whole recipe: it gets the photos, makes the pairs, trains the network and packs it. The code that runs it is Memix's own too (`engine/video/.../sharp/SharpNet.kt`); no library is in the app for it. Trained 29 Dec 2026 with JAX (Apache-2.0) on a desktop computer.
+- **What it learned from:** 1,659 photos of the Open Images V7 validation set, all marked CC BY 2.0 by the people who took them, taken from the set's public bucket on 29 Dec 2026 (`sharp_net_photos.csv` beside this file names every author and photo), with the words and drawings memes have put on top: the fonts in the app (OFL) and Memix's own templates and moving stickers. The photos are neither in the app nor in this repo, and no part of one can be got back out of the file: it holds about 100,000 numbers for 20,000 pieces.
+- **Why our own:** the known networks for this (Real-ESRGAN and its kind) are 5 to 60 MB, many were trained on pictures collected for research only, and they invent detail, faces above all.
+- **What it is for:** it works out what a small, often saved picture looked like with more pixels. It runs on the phone; no picture leaves it.

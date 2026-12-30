@@ -1,6 +1,10 @@
 package app.memix.engine.video.compositor
 
+import app.memix.core.domain.text.BentWords
+import app.memix.core.domain.text.LaidCluster
+import app.memix.core.domain.text.bendWords
 import app.memix.core.model.project.ArgbColor
+import app.memix.core.model.project.CaptionAlign
 import app.memix.core.model.project.CaptionBox
 import app.memix.core.model.project.CaptionCatalog
 import app.memix.core.model.project.CaptionLook
@@ -12,27 +16,42 @@ import kotlin.math.min
 import kotlinx.cinterop.DoubleVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.cValue
+import kotlinx.cinterop.get
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.useContents
 import kotlinx.cinterop.value
+import platform.CoreFoundation.CFArrayGetCount
+import platform.CoreFoundation.CFArrayGetValueAtIndex
 import platform.CoreFoundation.CFAttributedStringCreateMutable
 import platform.CoreFoundation.CFAttributedStringReplaceString
 import platform.CoreFoundation.CFAttributedStringSetAttribute
+import platform.CoreFoundation.CFIndexVar
+import platform.CoreFoundation.CFNumberCreate
 import platform.CoreFoundation.CFRange
+import platform.CoreFoundation.kCFBooleanTrue
+import platform.CoreFoundation.kCFNumberDoubleType
 import platform.CoreText.CTFontGetAscent
 import platform.CoreText.CTFontGetBoundingBox
 import platform.CoreText.CTFontGetDescent
 import platform.CoreText.CTFontRef
+import platform.CoreText.CTLineGetGlyphRuns
 import platform.CoreText.CTLineGetOffsetForStringIndex
+import platform.CoreText.CTLineGetTrailingWhitespaceWidth
 import platform.CoreText.CTLineGetTypographicBounds
 import platform.CoreText.CTLineRef
+import platform.CoreText.CTRunGetGlyphCount
+import platform.CoreText.CTRunGetStringIndices
+import platform.CoreText.CTRunRef
 import platform.CoreText.CTTypesetterCreateLine
 import platform.CoreText.CTTypesetterCreateWithAttributedString
 import platform.CoreText.CTTypesetterSuggestLineBreak
 import platform.CoreText.kCTFontAttributeName
+import platform.CoreText.kCTForegroundColorFromContextAttributeName
+import platform.CoreText.kCTKernAttributeName
 import platform.Foundation.CFBridgingRetain
 import cnames.structs.__CFString
 
@@ -44,7 +63,8 @@ import cnames.structs.__CFString
  *
  * Fonts: the bundled one at that size; the Devanagari of a font that has a Devanagari face ([CaptionTypefaces.devanagariFontOf]) is set in it, cluster by cluster;
  * anything else a face lacks (emoji, other scripts) is Core Text's own per-glyph fallback, which keeps clusters whole so Devanagari conjuncts and vowel signs stay
- * shaped (Core Text shapes Devanagari with the font's tables, or the system's Devanagari font when the glyphs aren't in the face). Letter spacing is 0, as on Android.
+ * shaped (Core Text shapes Devanagari with the font's tables, or the system's Devanagari font when the glyphs aren't in the face). Letter spacing, line spacing, alignment and
+ * the curve (L-44) follow the style, as on Android; the text takes its colour from the context (without that attribute Core Text draws it black).
  *
  * Line height is Core Text's ascent plus descent of the line (the tallest face on it, which is what Android's "use line spacing from fallbacks" gives), with no
  * leading. It owns Core Text lines: [close] releases them. Not thread-safe.
@@ -63,6 +83,9 @@ internal class CoreTextCaptionLayout private constructor(
     /** One line: its Core Text line, its size and its place in the words ([topPx] from the words' top), and the UTF-16 range of [text] it holds. */
     class Line(val ref: CTLineRef, val widthPx: Double, val ascentPx: Double, val topPx: Double, val heightPx: Double, val startIndex: Int, val length: Int)
 
+    /** Some glyphs of a line that are drawn together: [count] glyphs of [run] from [first], all of cluster [cluster] (see [LaidCluster.index]). */
+    class Glyphs(val run: CTRunRef, val first: Int, val count: Int, val cluster: Int)
+
     /**
      * What shows of the words while a reveal (Typewriter, Erase) is partway, in the words' own coordinates (origin at their top-left, canvas pixels at scale 1): everything above
      * [lineTop], and on the line between [lineTop] and [lineBottom] what lies from [left] to [right]. Android's `clipToRevealed`.
@@ -76,14 +99,69 @@ internal class CoreTextCaptionLayout private constructor(
     val boxPaddingXPx: Float = if (box != null) CaptionCatalog.BOX_PADDING_X_EM * emPx else 0f
     val boxPaddingYPx: Float = if (box != null) CaptionCatalog.BOX_PADDING_Y_EM * emPx else 0f
 
-    /** The block at scale 1, canvas pixels: the words and the box's padding. The shadow is decoration and is not part of it. */
-    val blockWidthPx: Float = wordsWidthPx + 2f * boxPaddingXPx
-    val blockHeightPx: Float = wordsHeightPx + 2f * boxPaddingYPx
+    /** The words bent along a circle (L-44), or null when they are straight. */
+    val bent: BentWords? = if (style.curve == 0f) null else bendWords(laidClusters(), wordsWidthPx, wordsHeightPx, emPx, style.curve)
+
+    /** The glyphs of each line, by cluster; only bent words are drawn that way. */
+    val glyphs: List<List<Glyphs>> = if (bent == null) emptyList() else lines.map(::glyphsOf)
+
+    /** Where the straight words' top-left sits in the block, canvas pixels at scale 1. */
+    val wordsLeftPx: Float = boxPaddingXPx - (bent?.leftPx ?: 0f)
+    val wordsTopPx: Float = boxPaddingYPx - (bent?.topPx ?: 0f)
+
+    /** The block at scale 1, canvas pixels: the words (bent words fill the box round their arc) and the box's padding. The shadow is decoration and is not part of it. */
+    val blockWidthPx: Float = (bent?.let { it.rightPx - it.leftPx } ?: wordsWidthPx) + 2f * boxPaddingXPx
+    val blockHeightPx: Float = (bent?.let { it.bottomPx - it.topPx } ?: wordsHeightPx) + 2f * boxPaddingYPx
 
     /** The outline's stroke width at scale 1. */
     val strokeWidthPx: Float = emPx / CaptionCatalog.OUTLINE_WIDTH_DIVISOR
 
     fun close() = lines.forEach { it.ref.releaseIfSet() }
+
+    /** Where [line] starts in the words' block, by the style's alignment. */
+    fun lineX(line: Line): Double = when (style.align) {
+        CaptionAlign.LEFT -> 0.0
+        CaptionAlign.CENTER -> (wordsWidthPx - line.widthPx) / 2.0
+        CaptionAlign.RIGHT -> wordsWidthPx - line.widthPx
+    }
+
+    // The straight words cluster by cluster, without the space a wrap leaves at a line's end (Android's `laidClusters`).
+    private fun laidClusters(): List<LaidCluster> = clusterEnds.indices.mapNotNull { index ->
+        val start = if (index == 0) 0 else clusterEnds[index - 1]
+        val end = clusterEnds[index]
+        val number = lineIndexOf(start)
+        val line = lines[number]
+        if (end > visibleEndOf(line)) return@mapNotNull null
+        val x = lineX(line)
+        val from = x + CTLineGetOffsetForStringIndex(line.ref, start.toLong(), null)
+        val to = x + CTLineGetOffsetForStringIndex(line.ref, end.toLong(), null)
+        val top = if (number == 0) 0f else line.topPx.toFloat()
+        val bottom = if (number == lines.lastIndex) wordsHeightPx else (line.topPx + line.heightPx).toFloat()
+        LaidCluster(index, number, start, end, min(from, to).toFloat(), top, max(from, to).toFloat(), bottom)
+    }
+
+    // The line's glyphs in the order they are drawn, cut where the cluster changes.
+    private fun glyphsOf(line: Line): List<Glyphs> = memScoped {
+        val runs = CTLineGetGlyphRuns(line.ref)
+        val parts = ArrayList<Glyphs>()
+        for (r in 0 until CFArrayGetCount(runs)) {
+            val run: CTRunRef = CFArrayGetValueAtIndex(runs, r)?.reinterpret() ?: continue
+            val count = CTRunGetGlyphCount(run).toInt()
+            if (count == 0) continue
+            val indices = allocArray<CFIndexVar>(count)
+            CTRunGetStringIndices(run, range(0, 0), indices)
+            var first = 0
+            for (g in 1..count) {
+                val cluster = clusterAt(indices[first].toInt())
+                if (g < count && clusterAt(indices[g].toInt()) == cluster) continue
+                parts += Glyphs(run, first, g - first, cluster)
+                first = g
+            }
+        }
+        parts
+    }
+
+    private fun clusterAt(offset: Int): Int = clusterEnds.indexOfFirst { offset < it }.let { if (it < 0) clusterEnds.lastIndex else it }
 
     /**
      * The part of the words the first [count] clusters show, for a count of 1 up to one less than the clusters (the caller draws nothing for 0 and everything for all of
@@ -98,7 +176,7 @@ internal class CoreTextCaptionLayout private constructor(
         val whole = endOffset >= visibleEndOf(line)
         val lineTop = if (index == 0) 0f else line.topPx.toFloat()
         val lineBottom = (line.topPx + line.heightPx).toFloat() + if (index == lines.lastIndex) reach else 0f
-        val edgeX = ((wordsWidthPx - line.widthPx) / 2.0 + CTLineGetOffsetForStringIndex(line.ref, endOffset.toLong(), null)).toFloat()
+        val edgeX = (lineX(line) + CTLineGetOffsetForStringIndex(line.ref, endOffset.toLong(), null)).toFloat()
         return if (paragraphIsRightToLeft(line.startIndex)) {
             Reveal(lineTop, lineBottom, if (whole) -reach else edgeX, wordsWidthPx + reach)
         } else {
@@ -148,9 +226,13 @@ internal class CoreTextCaptionLayout private constructor(
             try {
                 CFAttributedStringReplaceString(attributed, range(0, 0), cfText)
                 CFAttributedStringSetAttribute(attributed, range(0, text.length), kCTFontAttributeName, base)
+                // Without this Core Text draws black, whatever the context's colour is.
+                CFAttributedStringSetAttribute(attributed, range(0, text.length), kCTForegroundColorFromContextAttributeName, kCFBooleanTrue)
+                val kern = style.letterSpacingFor(text) * emPx.toDouble()
+                if (kern != 0.0) setKern(attributed, text.length, kern)
                 if (devanagari != null) devanagariRuns(text).forEach { (start, length) -> CFAttributedStringSetAttribute(attributed, range(start, length), kCTFontAttributeName, devanagari) }
                 val pads = paddingOf(base)
-                return typeset(attributed, text, style, emPx, wrapWidthPx, look, pads.first, pads.second)
+                return typeset(attributed, text, style, emPx, wrapWidthPx, look, pads.first, pads.second, kern)
             } finally {
                 attributed.releaseIfSet()
                 cfText.releaseIfSet()
@@ -168,6 +250,7 @@ internal class CoreTextCaptionLayout private constructor(
             look: CaptionLook,
             padTop: Double,
             padBottom: Double,
+            kern: Double,
         ): CoreTextCaptionLayout? {
             val typesetter = CTTypesetterCreateWithAttributedString(attributed) ?: return null
             val length = text.length
@@ -178,10 +261,12 @@ internal class CoreTextCaptionLayout private constructor(
                 val count = CTTypesetterSuggestLineBreak(typesetter, start.toLong(), wrapWidthPx).toInt().coerceAtLeast(1)
                 val lineLength = min(count, length - start)
                 val ref = CTTypesetterCreateLine(typesetter, range(start, lineLength)) ?: break
-                val line = measured(ref, top, start, lineLength)
+                val line = measured(ref, top, start, lineLength, kern, withTrailingSpace = style.align == CaptionAlign.CENTER)
                 lines += line
                 top += line.heightPx
                 start += count
+                // Between the lines only: the last one gets none.
+                if (start < length) top += style.lineSpacing * emPx
             }
             typesetter.releaseIfSet()
             if (lines.isEmpty()) return null
@@ -199,12 +284,21 @@ internal class CoreTextCaptionLayout private constructor(
             return max(0.0, top - ascent) to max(0.0, bottom - descent)
         }
 
-        // The line's width (trailing spaces included, as StaticLayout.getLineWidth) and its height from ascent and descent.
-        private fun measured(ref: CTLineRef, top: Double, startIndex: Int, length: Int): Line = memScoped {
+        // The line's width and its height from ascent and descent. A centred line counts its trailing spaces, as StaticLayout.getLineWidth; at a side they would push the line in.
+        // Core Text puts letter spacing after every letter, the last one too, where nothing follows.
+        private fun measured(ref: CTLineRef, top: Double, startIndex: Int, length: Int, kern: Double, withTrailingSpace: Boolean): Line = memScoped {
             val ascent = alloc<DoubleVar>()
             val descent = alloc<DoubleVar>()
-            val width = CTLineGetTypographicBounds(ref, ascent.ptr, descent.ptr, null)
+            val full = CTLineGetTypographicBounds(ref, ascent.ptr, descent.ptr, null)
+            val width = (if (withTrailingSpace) full else full - CTLineGetTrailingWhitespaceWidth(ref)) - kern
             Line(ref, width, ascent.value, top, ascent.value + descent.value, startIndex, length)
+        }
+
+        private fun setKern(attributed: kotlinx.cinterop.CPointer<cnames.structs.__CFAttributedString>?, length: Int, kern: Double) = memScoped {
+            val value = alloc<DoubleVar>().apply { value = kern }
+            val number = CFNumberCreate(null, kCFNumberDoubleType, value.ptr)
+            CFAttributedStringSetAttribute(attributed, range(0, length), kCTKernAttributeName, number)
+            number.releaseIfSet()
         }
 
         // The UTF-16 ranges (start, length) of the text's Devanagari: its block, the extended and Vedic blocks, with the joiners between its letters.

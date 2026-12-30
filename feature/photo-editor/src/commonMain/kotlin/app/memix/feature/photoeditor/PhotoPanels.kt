@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -27,6 +28,7 @@ import app.memix.core.ui.panels.toUi
 import app.memix.core.ui.scene.SceneThumbnails
 import app.memix.core.ui.text.StyleActions
 import app.memix.core.ui.text.StylePanel
+import app.memix.core.ui.text.TextSlider
 import app.memix.core.ui.panels.CanvasRatioRow
 import app.memix.core.ui.panels.CustomRatioRows
 import app.memix.core.ui.panels.PositionRows
@@ -40,6 +42,7 @@ import memix.feature.photo_editor.generated.resources.layers_locked_opacity
 import memix.core.ui.generated.resources.layers_opacity
 import memix.feature.photo_editor.generated.resources.photo_background_hidden
 import memix.feature.photo_editor.generated.resources.canvas_background_format
+import app.memix.core.model.project.CaptionAlign
 import app.memix.core.model.project.CaptionBox
 import app.memix.core.model.project.CaptionShadow
 import app.memix.core.domain.project.EditPhotoTab
@@ -74,13 +77,20 @@ internal fun PhotoPanels(state: PhotoEditorUiState, live: PhotoLive, thumbnails:
             )
         }
     }
-    val styleActions = remember(onIntent) {
+    val styledLayer = rememberUpdatedState(layer)
+    val styleActions = remember(onIntent, live) {
         object : StyleActions {
             override fun onFont(fontId: String) = onIntent(PhotoEditorIntent.SetTextFont(fontId))
             override fun onColor(argb: Long) = onIntent(PhotoEditorIntent.SetTextColor(argb))
             override fun onOutline(argb: Long?) = onIntent(PhotoEditorIntent.SetTextOutline(argb))
             override fun onShadow(shadow: CaptionShadow?) = onIntent(PhotoEditorIntent.SetTextShadow(shadow))
             override fun onBox(box: CaptionBox?) = onIntent(PhotoEditorIntent.SetTextBox(box))
+            override fun onAlign(align: CaptionAlign) = onIntent(PhotoEditorIntent.SetTextAlign(align))
+            override fun onSlide(slider: TextSlider, value: Float) {
+                val target = styledLayer.value?.takeIf { !it.locked } ?: return
+                target.style?.let { live.setStyle(target.id, slider.setIn(it, value)) }
+            }
+            override fun onSlideEnd(slider: TextSlider, value: Float) = onIntent(PhotoEditorIntent.SetTextShape(slider, value))
             override fun onClose() = onIntent(PhotoEditorIntent.ClosePanel)
         }
     }
@@ -89,6 +99,7 @@ internal fun PhotoPanels(state: PhotoEditorUiState, live: PhotoLive, thumbnails:
     StylePanel(
         state.panel == PhotoPanel.STYLE && layer != null,
         layer?.style,
+        layer?.text.orEmpty(),
         styleActions,
         modifier,
         contentMaxHeight = maxHeight,
@@ -99,6 +110,9 @@ internal fun PhotoPanels(state: PhotoEditorUiState, live: PhotoLive, thumbnails:
         rowsAfter = { if (bubble != null) BubbleFillRow(bubble.fill) { onIntent(PhotoEditorIntent.SetBubbleFill(it)) } },
     )
     EditPhotoPanel(state, live, filterThumbnails, maxHeight, onAddLook, onIntent, modifier, editPhotoTab)
+    EffectsPanel(state, live, filterThumbnails, maxHeight, onIntent, modifier)
+    FacePanel(state, live, filterThumbnails, maxHeight, onIntent, modifier)
+    LightPanel(state, live, filterThumbnails, maxHeight, onIntent, modifier)
     CensorPanel(state, live, maxHeight, onIntent, modifier)
     FormatsPanel(state, maxHeight, onIntent, modifier)
     LayoutPanel(state, maxHeight, onIntent, modifier)

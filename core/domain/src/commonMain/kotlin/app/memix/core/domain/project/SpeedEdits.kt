@@ -10,6 +10,7 @@ import app.memix.core.model.project.SpeedSound
 import app.memix.core.model.project.coerceInRounded
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.roundToLong
 
@@ -36,12 +37,19 @@ fun Project.minSpeedFor(itemId: String): Float {
     return limit.toFloat().coerceIn(SpeedCatalog.MIN_SPEED, SpeedCatalog.NORMAL)
 }
 
+/** The fastest speed clip [itemId] can be set to: faster would leave less than [MIN_ITEM_DURATION_US] of it. Never below 1x. */
+fun Project.maxSpeedFor(itemId: String): Float {
+    val clip = speedClip(itemId) ?: return SpeedCatalog.MAX_SPEED
+    val limit = floor(clip.sourceSpanUs.toDouble() / MIN_ITEM_DURATION_US * ROUNDING_STEPS) / ROUNDING_STEPS
+    return limit.toFloat().coerceIn(SpeedCatalog.NORMAL, SpeedCatalog.MAX_SPEED)
+}
+
 /** How long clip [itemId] would be at [speed], µs: the readout next to the slider. */
 fun Project.lengthAtSpeed(itemId: String, speed: Float): Long =
     speedClip(itemId)?.let { SpeedCatalog.timelineLengthOf(it.sourceSpanUs, usableSpeed(itemId, speed)) } ?: 0L
 
 /**
- * Sets clip [itemId]'s speed to [speed] (0.1x to 10x, two decimals, stopped at [minSpeedFor]); a new layer for an overlay that grew into a neighbor gets
+ * Sets clip [itemId]'s speed to [speed] (0.1x to 100x, two decimals, stopped at [minSpeedFor] and [maxSpeedFor]); a new layer for an overlay that grew into a neighbor gets
  * [newTrackId]. A constant speed replaces a curve (spec: setting anything in the other tab switches the clip to that mode), in the same step.
  */
 fun Project.setClipSpeed(itemId: String, speed: Float, newTrackId: String): Project =
@@ -51,13 +59,23 @@ fun Project.setClipSpeed(itemId: String, speed: Float, newTrackId: String): Proj
 fun Project.setClipSoundMode(itemId: String, mode: SpeedSound): Project =
     withSpeedChange(itemId, newTrackId = null) { it.copy(soundMode = mode) }
 
+/** Whether clip [itemId] is too long for smooth slow motion (L-59): more than [SpeedCatalog.MAX_SMOOTH_LENGTH_US] as it plays. */
+fun Project.tooLongToSmooth(itemId: String): Boolean = speedClip(itemId)?.let { it.durationUs > SpeedCatalog.MAX_SMOOTH_LENGTH_US } == true
+
+/** Whether any clip plays with pictures drawn in between (L-59). */
+fun Project.hasSmoothClips(): Boolean = video?.tracks.orEmpty().any { track -> track.items.any { it is MediaClip && SpeedCatalog.smoothsSlow(it) } }
+
+/** Draws pictures between clip [itemId]'s own where it plays slowly, or stops doing so (L-59); this project when it is too long to ([tooLongToSmooth]). */
+fun Project.setClipSmoothSlow(itemId: String, on: Boolean): Project =
+    if (on && tooLongToSmooth(itemId)) this else withSpeedChange(itemId, newTrackId = null) { it.copy(smoothSlow = on) }
+
 /** Puts clip [itemId] back to 1x, no curve, sound kept: the Speed panel's Reset, one step. Back to 1x can make an overlay longer, so the layer rule applies. */
 fun Project.resetClipSpeed(itemId: String, newTrackId: String): Project =
-    withSpeedChange(itemId, newTrackId) { it.copy(speed = SpeedCatalog.NORMAL, speedCurve = null, soundMode = SpeedSound.KEEP) }
+    withSpeedChange(itemId, newTrackId) { it.copy(speed = SpeedCatalog.NORMAL, speedCurve = null, soundMode = SpeedSound.KEEP, smoothSlow = false) }
 
 /** Whether Reset would change clip [itemId]: false at 1x, no curve and Keep, where the panel says "Speed is already normal". */
 fun Project.hasSpeedSet(itemId: String): Boolean =
-    speedClip(itemId)?.let { it.speed != SpeedCatalog.NORMAL || it.speedCurve != null || it.soundMode != SpeedSound.KEEP } == true
+    speedClip(itemId)?.let { it.speed != SpeedCatalog.NORMAL || it.speedCurve != null || it.soundMode != SpeedSound.KEEP || it.smoothSlow } == true
 
 /**
  * Whether Detach audio has to refuse clip [itemId] because of its speed (spec P4-09 → Detach audio): the new sound clip can only follow a constant speed from
@@ -70,11 +88,12 @@ fun Project.detachRefusedBySpeed(itemId: String): Boolean {
 
 /**
  * The curve the Curve tab shows for clip [itemId]: its own, or for a clip at a constant speed a flat line at that speed (nothing is saved until a point is
- * added or moved). Empty for a clip that has no speed.
+ * added or moved; a clip faster than a curve goes shows the curve's fastest). Empty for a clip that has no speed.
  */
 fun Project.shownSpeedCurve(itemId: String): List<SpeedPoint> {
     val clip = speedClip(itemId) ?: return emptyList()
-    return SpeedCatalog.curveOf(clip) ?: listOf(SpeedPoint(0f, SpeedCatalog.speedOf(clip)), SpeedPoint(1f, SpeedCatalog.speedOf(clip)))
+    val constant = SpeedCatalog.speedOf(clip).coerceAtMost(SpeedCatalog.MAX_CURVE_SPEED)
+    return SpeedCatalog.curveOf(clip) ?: listOf(SpeedPoint(0f, constant), SpeedPoint(1f, constant))
 }
 
 /** How long clip [itemId] would be with [curve], µs: the graph's length caption. */
@@ -128,7 +147,7 @@ fun List<SpeedPoint>.withPointMoved(index: Int, fraction: Float, speed: Float): 
         lastIndex -> 1f
         else -> fraction.coerceInRounded(this[index - 1].positionFraction + SpeedCatalog.POINT_GAP, this[index + 1].positionFraction - SpeedCatalog.POINT_GAP)
     }
-    return mapIndexed { i, point -> if (i == index) SpeedPoint(x, snappedToNormal(SpeedCatalog.cleanSpeed(speed))) else point }
+    return mapIndexed { i, point -> if (i == index) SpeedPoint(x, snappedToNormal(SpeedCatalog.cleanSpeed(speed.coerceAtMost(SpeedCatalog.MAX_CURVE_SPEED)))) else point }
 }
 
 /** The curve without interior point [index]; the first and last points stay. */
@@ -146,7 +165,7 @@ private const val GRAPH_DECADES = 2.0
 
 private const val ROUNDING_STEPS = 100.0
 
-private fun Project.usableSpeed(itemId: String, speed: Float): Float = SpeedCatalog.cleanSpeed(speed).coerceAtLeast(minSpeedFor(itemId))
+private fun Project.usableSpeed(itemId: String, speed: Float): Float = SpeedCatalog.cleanSpeed(speed).coerceIn(minSpeedFor(itemId), maxSpeedFor(itemId))
 
 // A curve edit starts from the curve the tab shows, so the first edit of a constant-speed clip saves a curve.
 private fun Project.withCurveChange(itemId: String, newTrackId: String, change: (List<SpeedPoint>) -> List<SpeedPoint>): Project {

@@ -1,0 +1,15 @@
+// A censor's first pass (L-46): CensorShaders.AVERAGE. Each output pixel is one cell, the mean of its square of the picture read at 8 x 8 places (CensorPatch.TAPS). size is the picture's,
+// cells = (left and top of the cells in the picture, from its top; a cell's side in pixels; how many a side).
+kernel vec4 memixCensorAverage(sampler image, vec2 size, vec4 cells)
+{
+  vec2 pos = destCoord();
+  vec2 corner = cells.xy + floor(vec2(pos.x, cells.w - pos.y)) * cells.z;
+  vec3 sum = vec3(0.0);
+  for (int j = 0; j < 8; j++) {
+    for (int i = 0; i < 8; i++) {
+      vec2 p = corner + (vec2(float(i), float(j)) + 0.5) * cells.z / 8.0;
+      sum = sum + sample(image, samplerTransform(image, vec2(p.x, size.y - p.y))).rgb;
+    }
+  }
+  return vec4(sum / 64.0, 1.0);
+}

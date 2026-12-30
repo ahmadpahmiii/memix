@@ -164,7 +164,7 @@ private val LN_GROUP_RATIO = ln(SpeedCatalog.SPEED_GROUP_RATIO)
 private fun quantized(speed: Float): Float {
     val thousandths = (speed * THOUSANDTHS).roundToInt().coerceIn(
         (SpeedCatalog.MIN_SPEED * THOUSANDTHS).roundToInt(),
-        (SpeedCatalog.MAX_SPEED * THOUSANDTHS).roundToInt(),
+        (SpeedCatalog.MAX_CURVE_SPEED * THOUSANDTHS).roundToInt(),
     )
     return thousandths / THOUSANDTHS
 }
@@ -191,7 +191,7 @@ internal fun usableCurve(points: List<SpeedPoint>?): List<SpeedPoint>? {
     if (points == null || points.size !in SpeedCatalog.MIN_CURVE_POINTS..SpeedCatalog.MAX_CURVE_POINTS) return null
     if (points.first().positionFraction != 0f || points.last().positionFraction != 1f) return null
     val rising = points.zipWithNext().all { (a, b) -> b.positionFraction > a.positionFraction }
-    val inRange = points.all { it.speed in SpeedCatalog.MIN_SPEED..SpeedCatalog.MAX_SPEED }
+    val inRange = points.all { it.speed in SpeedCatalog.MIN_SPEED..SpeedCatalog.MAX_CURVE_SPEED }
     return points.takeIf { rising && inRange }
 }
 

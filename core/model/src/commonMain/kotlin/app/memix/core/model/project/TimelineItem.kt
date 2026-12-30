@@ -67,7 +67,7 @@ data class MediaClip(
      */
     val transitionOut: Transition? = null,
     /**
-     * How fast the clip plays (P4-09a, schema 21): 0.1 to 10, 1 is as filmed. Video only: a photo and a freeze frame ignore it ([SpeedCatalog.speedOf]).
+     * How fast the clip plays (P4-09a, schema 21): 0.1 to 100 (10 before schema 33), 1 is as filmed. Video only: a photo and a freeze frame ignore it ([SpeedCatalog.speedOf]).
      * The clip's length on the timeline is its trimmed span divided by it; the trim points stay in source time.
      */
     val speed: Float = 1f,
@@ -87,6 +87,22 @@ data class MediaClip(
      * main track and overlays; Split and Duplicate copy it, Replace drops it (the cut belongs to the old file).
      */
     val cutOut: VideoCutOut? = null,
+    /** How the clip arrives, leaves and moves (L-43, schema 29), on top of its place and keyframes, on the main track and as an overlay; null is none. Counted in timeline time. */
+    val animation: TextAnimationSet? = null,
+    /** What is hidden in the clip's picture (L-46, schema 31), first of all that is drawn; at most [ClipCensor.MAX_PER_CLIP]. Split and Duplicate copy them, Replace drops them. */
+    val censors: List<ClipCensor> = emptyList(),
+    /** How the clip's own sound is cleaned up (L-53, schema 35); null is as recorded. Split and Duplicate copy it, Detach audio moves it to the new sound, Replace drops it (it goes by the old file). */
+    val cleanUp: SoundCleanUp? = null,
+    /** How an overlay mixes with what is beneath it (P4-03a, schema 36). A main clip has nothing beneath and ignores it. Split and Duplicate copy it, Replace keeps it. */
+    val blend: ClipBlend = ClipBlend.NORMAL,
+    /** The clip played without the camera's shake (L-58, schema 38); null is as filmed. Split, Duplicate and a frozen frame copy it, Replace drops it (the shake is the old file's). */
+    val steady: SteadyVideo? = null,
+    /** Where the clip plays slower than filmed, pictures are drawn between the file's own so it moves evenly (L-59, schema 39). [SpeedCatalog.smoothsSlow] says whether that does anything. */
+    val smoothSlow: Boolean = false,
+    /** Which part of the clip's own sound plays, only the voice or only the rest (L-61, schema 41); null is all of it. Split and Duplicate copy it, Detach audio moves it to the new sound, Replace drops it. */
+    val keptSound: KeptSound? = null,
+    /** The person in the clip looks at the camera (L-68, schema 43); null is as filmed. Carried and dropped as [steady] is. */
+    val eyeContact: EyeContact? = null,
 ) : TimelineItem {
     /** How much of the source plays, µs: the part between the trim points. */
     val sourceSpanUs: Long get() = trimOutUs - trimInUs
@@ -132,6 +148,10 @@ data class AudioClip(
     val effects: AudioEffects = AudioEffects(),
     /** The volume over time (P4-02); empty means [volume] holds. Only the volume of a keyframe's look is used. */
     val keyframes: List<Keyframe> = emptyList(),
+    /** How the sound is cleaned up (L-53, schema 35), before its [effects]; null is as recorded. */
+    val cleanUp: SoundCleanUp? = null,
+    /** Which part of the sound plays, only the voice or only the rest (L-61, schema 41), before everything else; null is all of it. */
+    val keptSound: KeptSound? = null,
 ) : TimelineItem {
     /** How much of the source plays, µs. */
     val sourceSpanUs: Long get() = trimOutUs - trimInUs
@@ -187,6 +207,8 @@ data class StickerItem(
     val trimInUs: Long = 0L,
     /** The sound this mouth says (L-38): its picture follows the loudness instead of the loop. Null for every other sticker. */
     val mouth: MouthTrack? = null,
+    /** How the sticker arrives, leaves and moves (L-43, schema 29), on top of its place and keyframes; null is none. */
+    val animation: TextAnimationSet? = null,
 ) : TimelineItem {
     /** Whether the picture moves: the file has more than one frame. */
     val isAnimated: Boolean get() = source.animation != null

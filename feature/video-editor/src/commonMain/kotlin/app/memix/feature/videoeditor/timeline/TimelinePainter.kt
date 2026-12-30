@@ -329,7 +329,7 @@ internal class TimelinePainter(
                 // The label is cut before the badge (spec P4-02b).
                 // and before the animation cue, which sits left of the badge (spec P4-11 → Tokens and icons).
                 val badgeLeft = if (item.keyframeCount > 0 && right - left >= badgeMinClipWidthPx) right - 2 * (markerSizePx + 2 * markerLinePx) * HALF_DIAGONAL - badgeInsetPx else right
-                val hasCue = item.textAnimation != null && right - left >= animationCueMinWidthPx
+                val hasCue = item.animation != null && right - left >= animationCueMinWidthPx
                 val labelRight = if (hasCue) badgeLeft - cueIconPx - 2 * badgeInsetPx else badgeLeft
                 labelOf(item)?.let { drawItemLabel(item.id, it, row, left, labelRight, place.endX, MemixColors.onTrack) }
                 if (hasCue) drawAnimationCue(row, badgeLeft)
@@ -794,7 +794,8 @@ internal class TimelinePainter(
      * on a clip 56 dp wide or more (the retime chip takes the bottom-left). A cue, not a control. 13a draws the icon only; the percent while the work runs is shown by the panel and the stage banner.
      */
     private fun DrawScope.drawCutOutChip(row: LaneRow, item: ItemUi, left: Float, right: Float) {
-        if (!item.cutOut || right - left < retimeMinClipWidthPx) return
+        // A body effect alone (L-54) shows its percent while the person is looked for, and nothing after.
+        if ((!item.cutOut && item.id !in cutOutPercents) || right - left < retimeMinClipWidthPx) return
         // While the cut runs the chip reads its percent instead of the icon (spec P4-13 amendments); the text is measured once per whole percent.
         val label = cutOutPercents[item.id]?.let { percent -> percentLabels.getOrPut(percent) { textMeasurer.measure("$percent%", rulerStyle, softWrap = false, maxLines = 1) } }
         val chipWidth = (label?.size?.width?.toFloat() ?: retimeIconPx) + 2 * badgeInsetPx
@@ -814,7 +815,7 @@ internal class TimelinePainter(
     var cutOutPercents: Map<String, Int> = emptyMap()
     private val percentLabels = HashMap<Int, TextLayoutResult>()
 
-    /** The cue on an animated caption (spec P4-11): the `animate` glyph in `on-track`, centered in the item's height, ending [rightEdge] minus a gap. Output only. */
+    /** The cue on an animated caption or sticker (spec P4-11, L-43): the `animate` glyph in `on-track`, centered in the item's height, ending [rightEdge] minus a gap. Output only. */
     private fun DrawScope.drawAnimationCue(row: LaneRow, rightEdge: Float) {
         translate(rightEdge - badgeInsetPx - cueIconPx, row.itemTopPx + (row.itemHeightPx - cueIconPx) / 2) {
             with(animateIcon) { draw(Size(cueIconPx, cueIconPx), colorFilter = animationCueTint) }

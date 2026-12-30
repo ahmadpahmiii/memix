@@ -300,6 +300,9 @@ enum class EditorTool(val eventValue: String?) {
 
     /** One pick added from the editor, however many items went in (P1-16). */
     ADD_MEDIA("add_media"),
+
+    /** L-64: a clip from Memix's own camera went to the import (`value` "clip"); `add_media` follows once it lands. */
+    CAMERA("camera"),
     REPLACE_CLIP("replace_clip"),
     REPLACE_PHOTO("replace_photo"),
 
@@ -308,7 +311,7 @@ enum class EditorTool(val eventValue: String?) {
 
     /**
      * P3-09: the Audio effects panel (PM, 11 Nov 2026), one event per recorded step. `audio_reset` is one event for a whole Reset.
-     * `audio_voice` also sends `value`, the preset id (`chipmunk`, `giant`, `robot`, `megaphone`, `cave` or `none`; never anything about the file).
+     * `audio_voice` also sends `value`, the preset id (`VoicePreset.eventValue`, `none` for None; never anything about the file).
      */
     AUDIO_FADE_IN("audio_fade_in"),
     AUDIO_FADE_OUT("audio_fade_out"),
@@ -336,6 +339,12 @@ enum class EditorTool(val eventValue: String?) {
     /** P2-11: one id per Style panel row, with no parameter (PM, 2 Nov 2026); a softness or corners step counts as its row. */
     TEXT_SHADOW("text_shadow"),
     TEXT_BOX("text_box"),
+
+    /** The alignment, the two spacings and the curve of a caption, photo text or bubble (L-44); a slider counts once, when it is let go. */
+    TEXT_ALIGN("text_align"),
+    TEXT_LETTER_SPACING("text_letter_spacing"),
+    TEXT_LINE_SPACING("text_line_spacing"),
+    TEXT_CURVE("text_curve"),
 
     /**
      * P2-04: the image tools (PM, 2 Nov 2026), the ids P4-07 and P4-16 reuse. A crop screen's Done sends one event per part
@@ -413,6 +422,8 @@ enum class EditorTool(val eventValue: String?) {
      * release, Invert) and Mask position (a stage gesture, a Position tab step), so a Position step has its own entry sending the same `mask_adjust`.
      */
     MASK("mask"),
+    /** P4-03a: how an overlay mixes with what is beneath it was picked (`value` = the blend's id). */
+    BLEND("blend"),
     MASK_ADJUST("mask_adjust"),
     MASK_POSITION("mask_adjust"),
 
@@ -442,8 +453,42 @@ enum class EditorTool(val eventValue: String?) {
     /** L-41: words tapped along with the video landed; `value` is how many, never which, and 0 when they were all taken out. */
     WORDS("tap_words"),
 
+    /** L-56: captions the phone wrote down landed; `value` is the language's tag and `lines` or `words`, and `remove` when they were taken out. Never what was said. */
+    AUTO_CAPTIONS("auto_captions"),
+
+    /** L-63: the captions were translated; `value` is the two languages' tags and `under` or `instead`, `id_en_under` for example, and `remove` when the translation was taken out. Never the words. */
+    TRANSLATE("translate_captions"),
+
+    /** L-57: captions were read aloud; `value` is the voice's language and `one` or `all`, `id-ID_all` for example. Never the words or the voice's name. */
+    READ_ALOUD("read_aloud"),
+
     /** L-40: the clips got their countdown, or it was made again; `value` is how many clips, never their names. */
     COUNTDOWN("countdown"),
+
+    /** L-54, L-55: something is drawn around the cut-out person, or its color or strength changed; `value` is the effect id. */
+    BODY_EFFECT("body_effect"),
+    BODY_EFFECT_OFF("body_effect_off"),
+
+    /** L-53: a sound was cleaned up; `value` is `noise`, `loudness` or `every` (every part of the recording got the setting). */
+    CLEAN_UP("clean_up_sound"),
+
+    /** L-52: the clips were cut to the beat; `value` is the pace and what is between the clips, `normal_zoom_through` for example, and each other choice counts again. */
+    AUTO_CUT("auto_cut"),
+
+    /** L-65: parts of a long video became drafts of their own; `value` is how long they were asked to be, `count` how many. No undo step: this project stays as it is. */
+    SHORT_CLIPS("short_clips"),
+
+    /** L-51: a clip fills the frame and moves to keep someone in it; `value` is `face` or `square`, never where. */
+    REFRAME("reframe"),
+
+    /** L-58: a video plays without the camera's shake; `value` is the level (`light`, `medium`, `strong`) or `off`. */
+    STEADY("steady"),
+
+    /** L-68: a person's eyes look at the camera; `value` is `on`, `off`, or `sideways` or `up` when the look was moved on. */
+    EYE_CONTACT("eye_contact"),
+
+    /** L-50: a clip's look went to the other clips; `value` is what went along: `color`, `frame`, `animation`, joined by `_`. */
+    COPY_LOOK("copy_look"),
 
     /** L-39: a chat story landed or was made again; `value` is how many messages it has, never their words. */
     CHAT("chat"),
@@ -462,6 +507,10 @@ enum class EditorTool(val eventValue: String?) {
     BEAT_MARKER("beat_marker"),
     BEAT_REMOVE("beat_remove"),
     BEAT_CLEAR("beat_clear"),
+
+    /** L-45: the beat of the music was found and marked, `value` = `found` and `count` = the markers added, or `value` = `none` when nothing kept time; and every second marker went. */
+    BEAT_FIND("beat_find"),
+    BEAT_FEWER("beat_fewer"),
 
     /**
      * P4-08: transitions between main clips (spec docs/ux/specs/P4-08-transitions.md → Analytics), once per committed step, `editor: "video"`.
@@ -484,12 +533,24 @@ enum class EditorTool(val eventValue: String?) {
     TEXT_ANIMATION_SPEED("text_animation_speed"),
     TEXT_ANIMATION_CLEAR("text_animation_clear"),
 
+    /** L-43: the Animate panel of a clip, an overlay or a sticker. `value` = the animation id (`in_pop`, `in_none`), `length_in`, `length_out`, `speed_slow`, `speed_normal`, `speed_fast` or `clear`. */
+    CLIP_ANIMATION("clip_animation"),
+
     /**
      * P4-09a: the Speed panel (spec docs/ux/specs/P4-09-speed.md → Analytics), once per committed step, `editor: "video"`, never while dragging. `speed` sends
      * `value` = the rounded multiplier ("0.5", "2"); `speed_sound` sends `keep` or `mute`; `speed_reset` has none. P4-09b adds `speed_curve`.
      */
     SPEED("speed"),
     SPEED_SOUND("speed_sound"),
+
+    /** The Face panel (L-17, L-60): the value is a ready-made face, `none`, the slider, or `reset`. */
+    FACE("face"),
+
+    /** The Light panel (L-66): the value is a ready-made light, `none`, the slider (`strength`, `dark`), `color`, `move` or `reach`. */
+    LIGHT("light"),
+
+    /** Smooth slow motion in the Speed panel (L-59). */
+    SMOOTH_SLOW("smooth_slow"),
     SPEED_RESET("speed_reset"),
     SPEED_CURVE("speed_curve"),
 
@@ -572,6 +633,12 @@ enum class EditorTool(val eventValue: String?) {
 
     /** P2-07 (PM, 5 Nov 2026): Apply on the cut-out screen, and Remove cut-out. Strokes and softness fire nothing. */
     REMOVE_BG("remove_bg"),
+
+    /** L-16: Apply on the Erase object screen; its strokes and erases fire nothing of their own. */
+    ERASE_OBJECT("erase_object"),
+
+    /** L-69: Apply on the Make HD screen. */
+    MAKE_HD("make_hd"),
 
     /** P2-14 (PM, 5 Nov 2026): a sticker lands from My stickers; `delete_sticker` when a deletion becomes final (an Undo fires nothing). */
     ADD_STICKER("add_sticker"),

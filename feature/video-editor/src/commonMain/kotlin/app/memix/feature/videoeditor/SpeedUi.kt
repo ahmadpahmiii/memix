@@ -23,7 +23,9 @@ data class SpeedPanelUi(
     val speed: Float,
     val lengthUs: Long,
     val minSpeed: Float,
+    val maxSpeed: Float,
     val keepSound: Boolean,
+    val smoothSlow: Boolean,
     val hasSpeedSet: Boolean,
     val tab: SpeedTab = SpeedTab.NORMAL,
     val curve: List<SpeedPoint> = emptyList(),
@@ -36,8 +38,14 @@ data class SpeedPanelUi(
     /** The point whose controls show, if any. */
     val selected: SpeedPoint? get() = curve.getOrNull(selectedPoint)
 
+    /** Some of it plays slower than filmed: the panel offers to draw the pictures in between (L-59). */
+    val playsSlowly: Boolean get() = if (hasCurve) curve.any { it.speed < SpeedCatalog.NORMAL } else speed < SpeedCatalog.NORMAL
+
     /** With Keep, outside 0.5x to 2x the stretched sound gets rough: the panel says so with one hint line (spec P4-09 → Rough sound). */
     val soundIsRough: Boolean get() = keepSound && speed !in SpeedCatalog.DETACH_RANGE
+
+    /** So fast that the sound is off whatever the choice says (L-49): the panel says that instead. */
+    val soundIsOff: Boolean get() = keepSound && !hasCurve && speed > SpeedCatalog.MAX_SOUND_SPEED
 }
 
 /** What the Curve tab can do to the curve (P4-09b); the control turns each into one step, or a live preview while a drag or a hold goes on. */

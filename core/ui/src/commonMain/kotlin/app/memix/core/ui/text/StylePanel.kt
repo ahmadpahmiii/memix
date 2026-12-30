@@ -8,6 +8,7 @@ import app.memix.core.designsystem.captionFontFamily
 import app.memix.core.designsystem.component.FontTile
 import app.memix.core.designsystem.component.Swatch
 import app.memix.core.designsystem.component.ToolPanel
+import app.memix.core.model.project.CaptionAlign
 import app.memix.core.model.project.CaptionBox
 import app.memix.core.model.project.CaptionCatalog
 import app.memix.core.model.project.CaptionShadow
@@ -15,11 +16,20 @@ import app.memix.core.model.project.CaptionStyle
 import app.memix.core.ui.panels.ChoiceRow
 import app.memix.core.ui.panels.PaletteColorNames
 import memix.core.ui.generated.resources.Res
+import memix.core.ui.generated.resources.font_action
 import memix.core.ui.generated.resources.font_bubbly
+import memix.core.ui.generated.resources.font_chunky
 import memix.core.ui.generated.resources.font_classic
+import memix.core.ui.generated.resources.font_comic
+import memix.core.ui.generated.resources.font_gothic
 import memix.core.ui.generated.resources.font_handwritten
+import memix.core.ui.generated.resources.font_horror
+import memix.core.ui.generated.resources.font_marker
 import memix.core.ui.generated.resources.font_modern
+import memix.core.ui.generated.resources.font_pixel
+import memix.core.ui.generated.resources.font_script
 import memix.core.ui.generated.resources.font_serif
+import memix.core.ui.generated.resources.font_typewriter
 import memix.core.ui.generated.resources.outline_none
 import memix.core.ui.generated.resources.panel_done
 import memix.core.ui.generated.resources.style_color
@@ -28,7 +38,7 @@ import memix.core.ui.generated.resources.style_outline
 import memix.core.ui.generated.resources.style_title
 import org.jetbrains.compose.resources.stringResource
 
-/** What the Style panel tells its editor: each tap applies at once and is one undo step. */
+/** What the Style panel tells its editor: each tap, and each release of a slider, applies at once and is one undo step. */
 interface StyleActions {
     fun onFont(fontId: String)
     fun onColor(argb: Long)
@@ -41,12 +51,21 @@ interface StyleActions {
 
     /** The box turned on in a color or corner step, or null for "No box" (P2-11). */
     fun onBox(box: CaptionBox?)
+
+    /** The side the shorter lines line up on (L-44). */
+    fun onAlign(align: CaptionAlign)
+
+    /** [slider] is at [value] under the finger: shown, not recorded (L-44). */
+    fun onSlide(slider: TextSlider, value: Float)
+
+    /** [slider] was let go at [value]: one undo step, or nothing when it is where it started. */
+    fun onSlideEnd(slider: TextSlider, value: Float)
     fun onClose()
 }
 
 /**
- * The selected caption's Style panel (spec P1-10 → Style panel, P2-03, P2-11): Font (five tiles), Color and Outline (ten swatches
- * each, Outline also "No outline"), then Shadow and Box (the same swatches with a "none" first, and a step row while on). [style] is the caption's now; the panel shows while [visible] and [style] is known.
+ * The selected caption's Style panel (spec P1-10 → Style panel, P2-03, P2-11): Font (a tile each), Color and Outline (ten swatches
+ * each, Outline also "No outline"), then Shadow and Box (the same swatches with a "none" first, and a step row while on), and last the alignment, the two spacings and the curve (L-44). [style] and [text] are the caption's now; the panel shows while [visible] and [style] is known.
  * [contentMaxHeight] caps the panel where the editor wants it shorter (the photo editor's 40%); the rest scrolls. A speech bubble's
  * panel (P2-02) hides the Outline and Box rows ([showOutline], [showBox]: its body is the box) and adds its own rows before and after ([rowsBefore], [rowsAfter]: Shape, Fill).
  */
@@ -54,6 +73,7 @@ interface StyleActions {
 fun StylePanel(
     visible: Boolean,
     style: CaptionStyle?,
+    text: String,
     actions: StyleActions,
     modifier: Modifier = Modifier,
     contentMaxHeight: Dp? = null,
@@ -72,14 +92,14 @@ fun StylePanel(
     ) {
         if (style != null) {
             rowsBefore()
-            StyleRows(style, actions, showOutline, showBox)
+            StyleRows(style, text, actions, showOutline, showBox)
             rowsAfter()
         }
     }
 }
 
 @Composable
-private fun StyleRows(style: CaptionStyle, actions: StyleActions, showOutline: Boolean, showBox: Boolean) {
+private fun StyleRows(style: CaptionStyle, text: String, actions: StyleActions, showOutline: Boolean, showBox: Boolean) {
     // An unknown font id (a newer build's draft) selects no tile until the user picks one (spec → States).
     ChoiceRow(stringResource(Res.string.style_font)) {
         CaptionCatalog.fonts.forEachIndexed { index, font ->
@@ -101,6 +121,11 @@ private fun StyleRows(style: CaptionStyle, actions: StyleActions, showOutline: B
     }
     ShadowRows(style.shadow, actions::onShadow)
     if (showBox) BoxRows(style.box, actions::onBox)
+    TextShapeRows(style, text, actions)
 }
 
-private val FONT_NAMES = listOf(Res.string.font_classic, Res.string.font_modern, Res.string.font_bubbly, Res.string.font_handwritten, Res.string.font_serif)
+private val FONT_NAMES = listOf(
+    Res.string.font_classic, Res.string.font_modern, Res.string.font_bubbly, Res.string.font_handwritten, Res.string.font_serif,
+    Res.string.font_comic, Res.string.font_action, Res.string.font_chunky, Res.string.font_marker, Res.string.font_script,
+    Res.string.font_typewriter, Res.string.font_pixel, Res.string.font_horror, Res.string.font_gothic,
+)

@@ -82,7 +82,7 @@ fun Project.replaceClipMedia(itemId: String, media: MediaRef): Project {
     val track = mainTrack() ?: return this
     val clip = mainClip(itemId) ?: return this
     // A photo has no speed, curve, Sound choice, direction or freeze: they go, so a later swap back to a video starts at 1x.
-    val plainSpeed = if (media.kind == MediaKind.VIDEO) clip else clip.copy(speed = 1f, speedCurve = null, soundMode = SpeedSound.KEEP, reversed = false, freeze = null)
+    val plainSpeed = if (media.kind == MediaKind.VIDEO) clip else clip.copy(speed = 1f, speedCurve = null, soundMode = SpeedSound.KEEP, reversed = false, freeze = null, smoothSlow = false)
     val replaced = plainSpeed.copy(
         source = media,
         trimInUs = 0,
@@ -90,8 +90,13 @@ fun Project.replaceClipMedia(itemId: String, media: MediaRef): Project {
         trimOutUs = if (media.kind == MediaKind.VIDEO) clip.videoSpanUs() else clip.durationUs,
         audioDetached = false,
         volume = if (clip.audioDetached) 0f else clip.volume,
-        // The removed background was cut from the old file (P4-13).
+        // The removed background was cut from the old file (P4-13), what the censors hid was in it (L-46), and so were the noise (L-53), the voice (L-61), the shake (L-58) and the eyes (L-68).
         cutOut = null,
+        censors = emptyList(),
+        cleanUp = null,
+        keptSound = null,
+        steady = null,
+        eyeContact = null,
     // The crop, turns and mirrors described the old picture (spec P4-16 D6); Fit or Fill, framing and the color look stay.
     ).withGeometry(ClipGeometry.NONE)
     return replaceTrack(track.copy(items = track.items.map { if (it.id == itemId) replaced else it }))

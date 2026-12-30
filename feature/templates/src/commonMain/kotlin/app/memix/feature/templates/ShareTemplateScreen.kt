@@ -69,6 +69,7 @@ import memix.feature.templates.generated.resources.templates_share_sending
 import memix.feature.templates.generated.resources.templates_share_sent_body
 import memix.feature.templates.generated.resources.templates_share_sent_title
 import memix.feature.templates.generated.resources.templates_share_title
+import memix.feature.templates.generated.resources.templates_share_words
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -129,6 +130,12 @@ private fun Form(state: ShareTemplateUiState, onIntent: (ShareTemplateIntent) ->
                 }
                 Column(Modifier.padding(MemixSpacing.space4), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space5)) {
                     Text(stringResource(if (photo) Res.string.templates_share_body_photo else Res.string.templates_share_body_video), MemixTheme.type.body)
+                    if (state.words.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(MemixSpacing.space2)) {
+                            Text(stringResource(Res.string.templates_share_words), MemixTheme.type.label, color = MemixColors.textSecondary)
+                            state.words.forEach { Text(it, MemixTheme.type.body) }
+                        }
+                    }
                     Column(verticalArrangement = Arrangement.spacedBy(MemixSpacing.space2)) {
                         Text(stringResource(Res.string.templates_share_name), MemixTheme.type.label, color = MemixColors.textSecondary)
                         NameField(field, stringResource(Res.string.templates_share_name), nameFocus, enabled = !state.sending, ::limitCommunityTitle)

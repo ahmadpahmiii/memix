@@ -114,7 +114,7 @@ Default length 0.5 s for In and Out; `dir` = the named direction. *p*, *q* as ab
 | `loop_float` | Float | offset y = 0.02 *S* × sin 2πφ |
 | `loop_blink` | Blink | alpha = 1 − 0.7 × (0.5 − 0.5 cos 2πφ) (1 to 0.3) |
 
-**Counts:** 8 + 8 + 6 = **22**. Shake has no Speed choice: the row isn't drawn for it (a short hint line says "Shake has a fixed speed.").
+**Counts:** 8 + 8 + 6 = **22**. (Since L-43: Zoom and Spin in and out and a Spin loop make 10 + 10 + 7 = **27**, and clips, overlays and stickers have them too: `L-43-clip-animations.md`.) Shake has no Speed choice: the row isn't drawn for it (a short hint line says "Shake has a fixed speed.").
 
 ### The ten looks (ids saved forever)
 A look = font, color, outline, shadow (color, softness), box (color, corners), In, Out, Loop. Colors are the P1-10 palette. A look **replaces** all of them (see Looks sheet); the words, transform, timing and keyframes stay.

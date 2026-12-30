@@ -5,10 +5,12 @@ import app.memix.core.model.project.Keyframe
 import app.memix.core.model.project.MediaKind
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.Retime
+import app.memix.core.model.project.SoundCleanUp
 import app.memix.core.model.project.SpeedSegments
 import app.memix.core.model.project.VoiceRecipes
 import app.memix.engine.video.audio.ItemAudioSpec
 import app.memix.engine.video.audio.LiveAudio
+import app.memix.engine.video.voice.VoiceChoice
 import kotlin.coroutines.resume
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -46,7 +48,7 @@ private const val MIN_FILL_US = 1_000L
  * - each overlay layer's clips on a track of their own (placed here, drawn by the compositor of P7-04a1a) and their sound;
  * - each audio lane (meme sounds, audio, voiceover) on an audio track of its own, at its trim, speed and start.
  *
- * What it leaves out, each logged in [BuiltComposition.notRendered]: reversed clips with no copy yet (the plan swaps a reversed clip for its copy before it gets here, `IosReversedCopies`; a clip whose copy isn't made plays as black and silence),
+ * What it leaves out, each logged in [BuiltComposition.notRendered]: reversed clips with no copy yet (the plan swaps a reversed clip for its copy before it gets here, `IosPreparedCopies`; a clip whose copy isn't made plays as black and silence),
  * A missing or unreadable file plays as black and silence. The cut of a removed background is drawn by the compositor from the masks `:engine:segmentation` caches (P7-07a).
  *
  * The sound is mixed by an `AVAudioMix` ([BuiltAudio]): each audio track gets a tap that applies its items' volume, fades, pitch, voice, bass, distortion, echo,
@@ -133,13 +135,28 @@ internal class AvCompositionBuilder(
             notRendered += "Clip ${clip.itemId} refused by AVFoundation: ${mainTrack.lastError}"
             return PlacedMain(startUs, clip.durationUs, clip, null)
         }
-        if (clip.playsOwnAudio) source.audio?.let { sound ->
+        if (clip.playsOwnAudio) ownSound(source, range, clip.voice, clip.retime, clip.durationUs)?.let { sound ->
             val track = mainAudio()
-            if (track.writer.append(sound, range.startUs, range.lengthUs, startUs, clip.durationUs, range.pieces)) {
-                track.items += LaneItem(clip.itemId, startUs, clip.durationUs, 0L, clipSpec(clip.volume, clip.keyframes, clip.retime, clip.durationUs), liveFor(clip.itemId), range.pieces)
+            if (track.writer.append(sound.track, sound.range.startUs, sound.range.lengthUs, startUs, clip.durationUs, sound.range.pieces)) {
+                track.items += LaneItem(clip.itemId, startUs, clip.durationUs, 0L, clipSpec(clip.volume, clip.keyframes, clip.retime, clip.durationUs, clip.cleanUp), liveFor(clip.itemId), sound.range.pieces)
             }
         }
         return PlacedMain(startUs, clip.durationUs, clip, videoTrack)
+    }
+
+    private class OwnSound(val track: AVAssetTrack, val range: SourceRange)
+
+    // A clip's own sound: from its file, or from the one made for it when only its voice or only the rest plays (L-61), which holds a part of the original file, backward for a clip that plays backward.
+    private suspend fun ownSound(source: OpenedSource, range: SourceRange, voice: VoiceChoice?, retime: Retime, timelineLengthUs: Long): OwnSound? {
+        val made = voice?.let { preparedSound(it) } ?: return source.audio?.let { OwnSound(it, range) }
+        val part = checkNotNull(voice.prepared).range
+        val fromUs = if (part.reversed) part.endUs - voice.span.trimOutUs else voice.span.trimInUs - part.startUs
+        return OwnSound(checkNotNull(made.audio), SourceRange.of(fromUs, fromUs + voice.span.trimOutUs - voice.span.trimInUs, timelineLengthUs, retime, made.durationUs))
+    }
+
+    private suspend fun preparedSound(voice: VoiceChoice): OpenedSource? {
+        val path = voice.prepared?.path ?: return null
+        return sources.getOrPut(path) { openFile(path, MediaKind.AUDIO) }?.takeIf { it.audio != null }.also { if (it == null) notRendered += "A prepared sound can't be opened: all of the clip's sound plays" }
     }
 
     private suspend fun placeOverlays(stills: MutableList<PlacedOverlayStill>): List<PlacedOverlay> = plan.overlays.flatMap { layer ->
@@ -155,10 +172,10 @@ internal class AvCompositionBuilder(
                         val range = SourceRange.of(segment.trimInUs, segment.trimOutUs, segment.durationUs, segment.retime, source.durationUs)
                         if (writer.append(videoTrack, range.startUs, range.lengthUs, cursorUs, segment.durationUs, range.pieces)) {
                             add(PlacedOverlay(layer, writer.track, segment, cursorUs, videoTrack))
-                            if (segment.playsOwnAudio) source.audio?.let { sound ->
+                            if (segment.playsOwnAudio) ownSound(source, range, segment.voice, segment.retime, segment.durationUs)?.let { sound ->
                                 val track = audio ?: newAudioTrack().also { audio = it }
-                                if (track.writer.append(sound, range.startUs, range.lengthUs, cursorUs, segment.durationUs, range.pieces)) {
-                                    track.items += LaneItem(segment.itemId, cursorUs, segment.durationUs, 0L, clipSpec(segment.volume, segment.keyframes, segment.retime, segment.durationUs), liveFor(segment.itemId), range.pieces)
+                                if (track.writer.append(sound.track, sound.range.startUs, sound.range.lengthUs, cursorUs, segment.durationUs, sound.range.pieces)) {
+                                    track.items += LaneItem(segment.itemId, cursorUs, segment.durationUs, 0L, clipSpec(segment.volume, segment.keyframes, segment.retime, segment.durationUs, segment.cleanUp), liveFor(segment.itemId), sound.range.pieces)
                                 }
                             }
                         } else {
@@ -255,17 +272,19 @@ internal class AvCompositionBuilder(
 
     private suspend fun placeSound(sound: SoundClip, startUs: Long, track: AudioTrackItems, roomAfterUs: Long) {
         val writer = track.writer
-        val source = open(sound.itemId, sound.source) ?: return
+        val made = sound.voice?.let { preparedSound(it) }
+        val source = made ?: open(sound.itemId, sound.source) ?: return
         val audioTrack = source.audio ?: return
+        val fromUs = if (made == null) sound.trimInUs else sound.trimInUs - checkNotNull(sound.voice?.prepared).range.startUs
         val wantedUs = sound.trimOutUs - sound.trimInUs
-        val availableUs = minOf(wantedUs, source.durationUs - sound.trimInUs)
+        val availableUs = minOf(wantedUs, source.durationUs - fromUs)
         if (availableUs <= 0) {
             missingItemIds += sound.itemId
             return
         }
         // The effects' speed is constant for a sound (no curve); a file shorter than its trim plays what there is at the same speed.
         val timelineLengthUs = sound.effects.timelineLengthOf(availableUs)
-        if (!writer.append(audioTrack, sound.trimInUs, availableUs, startUs, timelineLengthUs, listOf(SpeedPiece(0, availableUs, timelineLengthUs)))) {
+        if (!writer.append(audioTrack, fromUs, availableUs, startUs, timelineLengthUs, listOf(SpeedPiece(0, availableUs, timelineLengthUs)))) {
             missingItemIds += sound.itemId
             notRendered += "Sound ${sound.itemId} refused by AVFoundation: ${writer.lastError}"
             return
@@ -276,14 +295,14 @@ internal class AvCompositionBuilder(
             notRendered += "Sound ${sound.itemId}: the echo's tail couldn't be placed (${writer.lastError ?: "AVFoundation refused the filler"}); it ends with the sound"
             tailUs = 0L
         }
-        val spec = ItemAudioSpec(sound.volume, sound.keyframes, sound.effects, sound.clipLengthUs)
+        val spec = ItemAudioSpec(sound.volume, sound.keyframes, sound.effects, sound.clipLengthUs, cleanUp = sound.cleanUp)
         track.items += LaneItem(sound.itemId, startUs, timelineLengthUs, tailUs, spec, liveFor(sound.itemId, sound.effects), listOf(SpeedPiece(0, availableUs, timelineLengthUs)))
     }
 
-    // The pitch shifter and the limiter hold sound back by their delay; a short silent tail lets them play it out instead of cutting it. Only where there is room.
+    // The cleaning, the pitch shifter and the limiter hold sound back by their delay; a short silent tail lets them play it out instead of cutting it. Only where there is room.
     private fun flushTailUs(sound: SoundClip, roomAfterUs: Long): Long {
         val recipePitch = VoiceRecipes.of(sound.effects.voice)?.pitchSemitones ?: 0
-        val delays = sound.effects.pitchSemitones != 0 || recipePitch != 0 || sound.effects.needsLimiter
+        val delays = sound.effects.pitchSemitones != 0 || recipePitch != 0 || sound.effects.needsLimiter || sound.cleanUp != null
         return if (delays) minOf(MIN_FLUSH_TAIL_US, roomAfterUs) else 0L
     }
 
@@ -318,10 +337,10 @@ internal class AvCompositionBuilder(
     private fun liveFor(itemId: String, effects: AudioEffects = AudioEffects()): LiveAudio? =
         if (liveAudio) liveItems.getOrPut(itemId) { LiveAudio(effects) } else null
 
-    // A video clip's own sound has no Audio effects; its speed curve's joins are dipped like Android's JoinSmootherProcessor does.
-    private fun clipSpec(volume: Float, keyframes: List<Keyframe>, retime: Retime, lengthUs: Long): ItemAudioSpec {
-        val segments = retime as? SpeedSegments ?: return ItemAudioSpec(volume, keyframes, AudioEffects(), lengthUs)
-        return ItemAudioSpec(volume, keyframes, AudioEffects(), lengthUs, segments.joinTimesUs, FloatArray(segments.count - 1) { segments.speeds[it] })
+    // A video clip's own sound has no Audio effects, only its cleaning (L-53); its speed curve's joins are dipped like Android's JoinSmootherProcessor does.
+    private fun clipSpec(volume: Float, keyframes: List<Keyframe>, retime: Retime, lengthUs: Long, cleanUp: SoundCleanUp?): ItemAudioSpec {
+        val segments = retime as? SpeedSegments ?: return ItemAudioSpec(volume, keyframes, AudioEffects(), lengthUs, cleanUp = cleanUp)
+        return ItemAudioSpec(volume, keyframes, AudioEffects(), lengthUs, segments.joinTimesUs, FloatArray(segments.count - 1) { segments.speeds[it] }, cleanUp)
     }
 
     // The mix has one input per audio track that has sound on it; the tap is on the tracks with something to apply (all of them in the preview).

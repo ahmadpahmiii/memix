@@ -34,7 +34,7 @@ fun Project.picturePointAt(itemId: String, atUs: Long, canvasFx: Float, canvasFy
     val onOverlay = findItem(itemId)?.track?.kind == TrackKind.OVERLAY
     val point = if (onOverlay) overlayPicturePoint(clip, atUs, canvasSize, x, y) else mainPicturePoint(picture, canvasSize, x, y, lookOf(clip.id, atUs)?.transform ?: clip.transform, clip.fit)
     // The point is in the picture the clip draws (turned, mirrored and cropped); the frame the editor reads colors from is the file's own.
-    return point?.takeIf { it.u in 0f..1f && it.v in 0f..1f }?.let { clip.geometry.toSourcePoint(it) }
+    return point?.takeIf { it.u in 0f..1f && it.v in 0f..1f }?.let { clip.geometry.toSourcePoint(SteadyPlace.of(this, clip, atUs)?.toFilmed(it) ?: it) }
 }
 
 /**
@@ -54,7 +54,7 @@ fun Project.brushPointAt(itemId: String, atUs: Long, alone: Boolean, canvasFx: F
         onOverlay -> overlayPicturePoint(clip, atUs, canvasSize, x, y)
         else -> mainPicturePoint(picture, canvasSize, x, y, lookOf(clip.id, atUs)?.transform ?: clip.transform, clip.fit)
     }
-    return point?.takeIf { it.u in -BRUSH_MARGIN..1f + BRUSH_MARGIN && it.v in -BRUSH_MARGIN..1f + BRUSH_MARGIN }?.let { clip.geometry.toSourcePoint(it) }
+    return point?.takeIf { it.u in -BRUSH_MARGIN..1f + BRUSH_MARGIN && it.v in -BRUSH_MARGIN..1f + BRUSH_MARGIN }?.let { clip.geometry.toSourcePoint(SteadyPlace.of(this, clip, atUs)?.toFilmed(it) ?: it) }
 }
 
 /** The point [shown] (in the cropped, mirrored and turned picture) back in the file's own picture: the crop, the mirrors and the turns undone in reverse order. */
@@ -70,6 +70,20 @@ fun ClipGeometry.toSourcePoint(shown: PicturePoint): PicturePoint {
         v = turnedBack.second
     }
     return PicturePoint(u, v)
+}
+
+/** The inverse of [toSourcePoint]: where [source], a point in the file's own picture, is in the turned, mirrored and cropped one (outside 0..1 when the crop cut it away). */
+fun ClipGeometry.toShownPoint(source: PicturePoint): PicturePoint {
+    var u = source.u
+    var v = source.v
+    repeat(quarterTurns.mod(QUARTER_TURNS)) {
+        val turned = 1f - v to u
+        u = turned.first
+        v = turned.second
+    }
+    if (flipH) u = 1f - u
+    if (flipV) v = 1f - v
+    return PicturePoint((u - crop.left) / crop.width, (v - crop.top) / crop.height)
 }
 
 /** The time in [clip]'s source file of the frame shown at project time [atUs] (at the clip's speed and direction, P4-09, P4-10); 0 for a photo. */

@@ -1,5 +1,7 @@
 # Transitions between clips: the list of 20, the Transition panel, the cut on the timeline · P4-08
 
+> 12 more transitions since L-47 (32 in all): `L-47-more-looks.md`.
+
 Seventh Phase 4 spec (rewritten 17 Nov after a lost session). It reuses, and does not repeat:
 - `P1-05-timeline.md` and `P1-06-clip-edits-and-audio.md`: the main row, clip selection and handles, the main clip bar, Reorder, undo naming, "Preview catching up".
 - `P4-07-video-filters-addendum.md`: tiles made from the user's real frames, on demand, cached for the visit; the Filters strip pattern (one scrolling row, Intensity under it).

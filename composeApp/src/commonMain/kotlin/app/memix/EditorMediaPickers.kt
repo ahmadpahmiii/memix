@@ -41,7 +41,7 @@ internal fun EditorMediaPickers(request: MediaPickRequest?, onIntent: (VideoEdit
         val wanted = request ?: return@LaunchedEffect
         openRequest.value = wanted
         val picker = when (wanted) {
-            is MediaPickRequest.Add -> addPicker
+            is MediaPickRequest.Add, MediaPickRequest.AutoCut -> addPicker
             MediaPickRequest.Countdown -> countdownPicker
             is MediaPickRequest.Replace -> replacePicker
             MediaPickRequest.Background -> backgroundPicker
@@ -63,6 +63,7 @@ private val MediaPickRequestSaver = Saver<MediaPickRequest?, List<Any>>(
             null -> emptyList()
             MediaPickRequest.Background -> listOf(KIND_BACKGROUND)
             MediaPickRequest.Countdown -> listOf(KIND_COUNTDOWN)
+            MediaPickRequest.AutoCut -> listOf(KIND_AUTO_CUT)
             is MediaPickRequest.Overlay -> listOf(KIND_OVERLAY, request.atUs)
             is MediaPickRequest.Reaction -> listOf(KIND_REACTION, request.atUs)
             is MediaPickRequest.Replace -> listOf(KIND_REPLACE, request.itemId)
@@ -79,6 +80,7 @@ private val MediaPickRequestSaver = Saver<MediaPickRequest?, List<Any>>(
             KIND_END -> MediaPickRequest.Add(MediaPlace.End)
             KIND_BACKGROUND -> MediaPickRequest.Background
             KIND_COUNTDOWN -> MediaPickRequest.Countdown
+            KIND_AUTO_CUT -> MediaPickRequest.AutoCut
             KIND_OVERLAY -> MediaPickRequest.Overlay(saved[1] as Long)
             KIND_REACTION -> MediaPickRequest.Reaction(saved[1] as Long)
             else -> null
@@ -91,5 +93,6 @@ private const val KIND_AFTER_CLIP = "after"
 private const val KIND_END = "end"
 private const val KIND_BACKGROUND = "background"
 private const val KIND_COUNTDOWN = "countdown"
+private const val KIND_AUTO_CUT = "auto_cut"
 private const val KIND_OVERLAY = "overlay"
 private const val KIND_REACTION = "reaction"

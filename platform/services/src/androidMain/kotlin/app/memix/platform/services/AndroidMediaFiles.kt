@@ -45,6 +45,7 @@ internal class AndroidMediaFiles(
     private var linksRefused = false
 
     override suspend fun describe(origin: MediaOrigin): PickedFile? = withContext(ioDispatcher) {
+        origin.waitingFile()?.let { file -> return@withContext PickedFile(file.name, extensionToMimeType(file.extension), file.length(), file.extension) }
         val uri = origin.contentUri() ?: return@withContext null
         try {
             val mimeType = resolver.getType(uri)
@@ -66,6 +67,8 @@ internal class AndroidMediaFiles(
             var complete = false
             try {
                 target.parentFile?.mkdirs()
+                // Memix's own clip is already on this storage: it moves at once and never takes its space twice.
+                if (origin.waitingFile()?.renameTo(target) == true) return@withContext CopyResult.COPIED
                 val input = openOrNull(uri) ?: return@withContext CopyResult.UNREADABLE
                 input.use { source -> FileOutputStream(unfinished).use { sink -> copyAndSync(source, sink, onBytesCopied) } }
                 if (!unfinished.renameTo(target)) throw IOException("Couldn't rename the finished copy")
@@ -91,6 +94,16 @@ internal class AndroidMediaFiles(
                 if (!complete) unfinished.delete()
             }
         }
+
+    override suspend fun deletePicked(origin: MediaOrigin) {
+        withContext(ioDispatcher) { origin.waitingFile()?.delete() }
+    }
+
+    // A clip from Memix's own camera; an address that leads anywhere else is not taken for one.
+    private fun MediaOrigin.waitingFile(): File? {
+        val uri = contentUri()?.takeIf { it.scheme == ContentResolver.SCHEME_FILE } ?: return null
+        return File(uri.path.orEmpty()).takeIf { it.parentFile == File(context.cacheDir, MediaPaths.PICKS_FOLDER) && it.isFile }
+    }
 
     override suspend fun write(bytes: ByteArray, destination: String): CopyResult = withContext(ioDispatcher) {
         val target = File(filesDir, destination)
@@ -271,6 +284,8 @@ private fun Cursor.longOrNull(column: String): Long? {
     val index = getColumnIndex(column)
     return if (index < 0 || isNull(index)) null else getLong(index)
 }
+
+private fun extensionToMimeType(extension: String): String? = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
 
 // The extension the engine needs to recognise the file: from the MIME type, else from the name the source gave.
 private fun extensionFor(mimeType: String?, displayName: String?): String? =

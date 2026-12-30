@@ -1,0 +1,13 @@
+// Night vision: bright green with dark rows and a round edge. a = (mix, a row in pixels).
+// L-47: one text for both engines (SharedEffects gives the numbers and is the CPU twin). Rows count from the top.
+kernel vec4 memixSharedNightVision(sampler image, vec2 size, vec4 a, vec4 b)
+{
+  vec2 pos = destCoord();
+  vec2 p = vec2(pos.x, size.y - pos.y);
+  vec3 src = sample(image, samplerTransform(image, vec2(p.x, size.y - p.y))).rgb;
+  float light = pow(clamp(dot(src, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0), 0.7);
+  float row = 1.0 - 0.22 * step(0.5, fract(p.y / a.y * 0.5));
+  float edge = 1.0 - 0.85 * smoothstep(0.55, 1.05, length(p - size * 0.5) / (0.5 * length(size)));
+  vec3 green = vec3(0.12, 1.0, 0.3) * light + vec3(0.5, 0.2, 0.4) * light * light * light;
+  return vec4(mix(src, green * row * edge, a.x), 1.0);
+}

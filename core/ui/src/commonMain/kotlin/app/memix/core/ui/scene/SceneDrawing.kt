@@ -12,6 +12,7 @@ import app.memix.core.model.project.BubbleLayer
 import app.memix.core.model.project.BubblePoint
 import app.memix.core.model.project.Canvas
 import app.memix.core.model.project.CanvasBackground
+import app.memix.core.model.project.CaptionStyle
 import app.memix.core.model.project.CensorLayer
 import app.memix.core.model.project.DrawingLayer
 import app.memix.core.model.project.ImageEdit
@@ -51,6 +52,9 @@ interface SceneLive {
 
     /** What a censor's handle or Strength slider has changed now (P2-05), or null for the project's own. */
     fun censorOf(layerId: String): CensorLive? = null
+
+    /** The style of a text's or bubble's words as a slider has it now (L-44), or null for the project's own. */
+    fun styleOf(layerId: String): CaptionStyle? = null
 
     /** The editor's kept stroke paths (P2-05), or null to build them as they are drawn. */
     val strokePaths: StrokePathCache? get() = null
@@ -107,9 +111,9 @@ private fun DrawScope.drawSceneContent(
         val opacity = live?.opacityOf(layer.id) ?: layer.opacity
         when (layer) {
             is ImageLayer -> drawImageLayer(layer, transform, opacity, canvasSize, images)
-            is TextLayer -> captions.draw(this, layer.text, layer.style, transform, opacity, canvasSize.widthPx, canvasSize.heightPx)
+            is TextLayer -> captions.draw(this, layer.text, live?.styleOf(layer.id) ?: layer.style, transform, opacity, canvasSize.widthPx, canvasSize.heightPx)
             is StickerLayer -> drawStickerLayer(layer, transform, opacity, canvasSize, images)
-            is BubbleLayer -> drawBubbleLayer(layer, transform, opacity, live?.tailOf(layer.id), canvasSize, captions)
+            is BubbleLayer -> drawBubbleLayer(live?.styleOf(layer.id)?.let { layer.copy(style = it) } ?: layer, transform, opacity, live?.tailOf(layer.id), canvasSize, captions)
             is DrawingLayer -> drawDrawingLayer(layer, transform, opacity, canvasSize, liveStroke?.takeIf { it.layerId == layer.id }, live?.strokePaths)
             is CensorLayer -> drawCensorLayer(live?.censorOf(layer.id)?.let { layer.copy(widthS = it.widthS ?: layer.widthS, heightS = it.heightS ?: layer.heightS, strength = it.strength ?: layer.strength) } ?: layer, transform, canvasSize) {
                 drawSceneContent(canvas, canvasSize, layers, index, images, live, captions, format, liveStroke)
@@ -174,7 +178,7 @@ private fun DrawScope.drawImageLayer(layer: ImageLayer, transform: Transform, op
     val alpha = opacity * images.appearanceOf(path)
     val edit = layer.editOrNull()
     // A layer with a color edit or a cut-out draws its processed picture (geometry applied, the crop's shape) once it is ready.
-    if ((edit != null && edit.hasColorEdits) || layer.cutOut != null) {
+    if ((edit != null && edit.hasPixelEdits) || layer.cutOut != null) {
         val cropped = edit.shownSize(shown)
         // A processed picture still of the shape before a crop or turn is skipped, so it is never drawn stretched while the new one is made.
         images.processedOf(layer.id)?.takeIf { it.image.hasShapeOf(cropped) }?.let { processed ->

@@ -5,6 +5,7 @@ import app.memix.core.data.community.KtorCommunityInbox
 import app.memix.core.data.credits.SqlDelightCreditsRepository
 import app.memix.core.data.credits.SupabaseCreditsRemote
 import app.memix.core.data.catalog.SqlDelightSoundCollectionsRepository
+import app.memix.core.data.drafts.DiskFileBundles
 import app.memix.core.data.template.KtorWebPictures
 import app.memix.core.data.supabase.SupabaseClientSource
 import app.memix.core.data.supabase.SupabaseConfig
@@ -39,8 +40,11 @@ import app.memix.core.data.settings.SettingsQualityTipPreferences
 import app.memix.core.data.settings.SettingsRegionPreferences
 import app.memix.core.data.settings.SettingsUsageStatistics
 import app.memix.core.data.settings.SettingsVideoMemeNotePreferences
+import app.memix.core.data.settings.SettingsTeleprompterStore
 import app.memix.core.data.settings.SettingsVoiceoverPreferences
+import app.memix.core.domain.camera.TeleprompterStore
 import app.memix.core.domain.community.CommunityTemplates
+import app.memix.core.domain.drafts.FileBundles
 import app.memix.core.domain.image.ImportedLooks
 import app.memix.core.domain.AppConfig
 import app.memix.core.domain.catalog.SoundCatalogRepository
@@ -84,10 +88,12 @@ val dataModule = module {
     single<ExportPreferences> { SettingsExportPreferences(get(), Dispatchers.IO) }
     single<QualityTipPreferences> { SettingsQualityTipPreferences(get(), Dispatchers.IO) }
     single<ImportedLooks> { SettingsImportedLooks(get(), Dispatchers.IO) }
+    single<FileBundles> { DiskFileBundles(get(), Dispatchers.IO, get()) }
     single<InterstitialHistory> { SettingsInterstitialHistory(get(), Dispatchers.IO) }
     single<PhotoExportPreferences> { SettingsPhotoExportPreferences(get(), Dispatchers.IO) }
     single<VideoMemeNotePreferences> { SettingsVideoMemeNotePreferences(get(), Dispatchers.IO) }
     single<VoiceoverPreferences> { SettingsVoiceoverPreferences(get(), Dispatchers.IO) }
+    single<TeleprompterStore> { SettingsTeleprompterStore(get(), Dispatchers.IO) }
     single<RegionPreferences> { SettingsRegionPreferences(get(), Dispatchers.IO) }
     single<UsageStatistics> { SettingsUsageStatistics(get(), Dispatchers.IO) }
     single<StickerPackRepository> { FileStickerPackRepository(get(), get()) }

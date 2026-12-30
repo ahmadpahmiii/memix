@@ -1,5 +1,7 @@
 # Image tools: crop, rotate, flip, straighten, adjustments, 20 filters, deep-fry · P2-04
 
+> 12 more filters since L-47 (32 in all): `L-47-more-looks.md`.
+
 **Changed 27 Dec 2026 by `L-19-color.md`:** the Adjust tab is one slider with a row of tools, and there are three more tabs (Color mix, Curve, Wheels).
 
 Fifth spec for the photo editor. It reuses, and does not repeat:

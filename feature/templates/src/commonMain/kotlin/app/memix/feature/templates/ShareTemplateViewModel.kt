@@ -54,7 +54,8 @@ class ShareTemplateViewModel(
         val poster = withContext(decodeDispatcher) { runCatching { template.posterJpeg.decodeToImageBitmap() }.getOrNull() }
             ?: return updateState { it.copy(status = ShareTemplateStatus.FAILED) }
         made = template
-        updateState { it.copy(status = ShareTemplateStatus.READY, poster = poster, kind = template.kind) }
+        val words = if (template.kind == TemplateKind.VIDEO_PRESET) template.spec.captionSlots.flatMap { it.sample.values } else emptyList()
+        updateState { it.copy(status = ShareTemplateStatus.READY, poster = poster, kind = template.kind, words = words) }
     }
 
     private fun send(title: String, language: String) {
@@ -89,6 +90,8 @@ data class ShareTemplateUiState(
     /** Exactly the picture that is sent. */
     val poster: ImageBitmap? = null,
     val kind: TemplateKind = TemplateKind.PHOTO_TEMPLATE,
+    /** Every text a video's recipe sends: its [poster] shows only the ones on screen at the end. Empty for a photo. */
+    val words: List<String> = emptyList(),
     val agreed: Boolean = false,
     val sending: Boolean = false,
     val message: ShareTemplateMessage? = null,

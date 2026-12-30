@@ -4,6 +4,8 @@ import app.memix.core.domain.image.ImagePipelineRules
 import app.memix.core.domain.image.SharpenTaps
 import app.memix.core.model.project.ChromaKeyCatalog
 import app.memix.core.model.project.CutOutVideoCatalog
+import app.memix.engine.video.SharedKernels
+import app.memix.engine.video.smooth.SmoothShading
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.CoreGraphics.CGRect
@@ -41,6 +43,15 @@ internal object PictureKernels {
 
     val mask: CIKernel? by lazy { general(KernelSources.MASK) }
 
+    /** An overlay mixed with what is beneath it (P4-03a). */
+    val blend: CIKernel? by lazy { general(KernelSources.BLEND) }
+
+    /** A censor's averaged cells (L-46). */
+    val censorAverage: CIKernel? by lazy { general(KernelSources.CENSOR_AVERAGE) }
+
+    /** A picture between two of a file's (L-59), with the numbers the Android shader has. */
+    val smoothBetween: CIKernel? by lazy { general(KernelSources.SMOOTH_BETWEEN.withTokens("NEAR_PX" to SmoothShading.NEAR_PX, "NEAR_SHARE" to SmoothShading.NEAR_SHARE)) }
+
     val cutOut: CIKernel? by lazy { general(KernelSources.CUT_OUT) }
 
     /** The ramp and the Refine brush's strokes (the preview of a clip that has strokes). */
@@ -58,6 +69,13 @@ internal object PictureKernels {
             ),
         )
     }
+
+    /** A body effect around the cut person (L-54): its line, light and flames, and its copies. Their text is Android's, too. */
+    val bodyLight: CIKernel? by lazy { general(SharedKernels.bodies.getValue("light")) }
+    val bodyCopies: CIKernel? by lazy { general(SharedKernels.bodies.getValue("copies")) }
+
+    /** One eye turned to the camera (L-68). Its text is Android's, too. */
+    val eyeContact: CIKernel? by lazy { general(SharedKernels.bodies.getValue("eyes")) }
 
     /** Which of the look's second-pass effects a kernel does. */
     enum class Detail { SHARPEN, VIGNETTE, BOTH }
@@ -79,14 +97,18 @@ internal object PictureKernels {
     }
 
     /** Makes the kernels a plan needs, off the render queue, so the first frame doesn't parse source. */
-    fun prepare(keys: Boolean, looks: Boolean, masks: Boolean, cutOuts: Boolean = false) {
+    fun prepare(keys: Boolean, looks: Boolean, masks: Boolean, cutOuts: Boolean = false, censors: Boolean = false, eyes: Boolean = false) {
         if (keys) chromaKey
         if (looks) lookColour
         if (masks) mask
+        if (censors) censorAverage
+        if (eyes) eyeContact
         if (cutOuts) {
             cutOut
             cutOutStrokes
             cutOutGuided
+            bodyLight
+            bodyCopies
         }
     }
 

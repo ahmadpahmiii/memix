@@ -1,6 +1,8 @@
 package app.memix.engine.video
 
-import app.memix.core.domain.cutout.CutOutField
+import app.memix.core.model.project.CutOutField
+import app.memix.core.model.project.Stroke
+import app.memix.core.model.project.StrokeMask
 import java.nio.ByteBuffer
 
 /**
@@ -17,6 +19,8 @@ internal class CutOutRefiner(private val reader: CutOutMaskReader) {
     private var shownIndex = NONE
     private var shownRadius = NONE
     private var shownNeighbors = 0
+    private var shownWide = false
+    private var strokeMask: StrokeMask? = null
 
     /** The field's bytes, one per mask pixel in [CutOutField] encoding: valid after [prepare] answered true, rewritten by the next [prepare]. Direct, positioned at 0. */
     var bytes: ByteBuffer = ByteBuffer.allocateDirect(0)
@@ -32,9 +36,12 @@ internal class CutOutRefiner(private val reader: CutOutMaskReader) {
     var version = 0
         private set
 
-    /** Makes the field of frame [index] averaged over [radius] frames each side; false when frame [index] itself hasn't been cut. */
-    fun prepare(index: Int, radius: Int): Boolean {
-        if (index == shownIndex && radius == shownRadius && !neighborsArrived(index, radius)) return true
+    /**
+     * Makes the field of frame [index] averaged over [radius] frames each side; false when frame [index] itself hasn't been cut. A [wide] one is for a body effect, which
+     * goes around the brush's [strokes], too.
+     */
+    fun prepare(index: Int, radius: Int, wide: Boolean, strokes: List<Stroke>): Boolean {
+        if (index == shownIndex && radius == shownRadius && wide == shownWide && !neighborsArrived(index, radius)) return true
         val center = reader.maskAt(index) ?: return false
         resize(center.width, center.height, radius)
         for (k in -radius..radius) {
@@ -43,15 +50,20 @@ internal class CutOutRefiner(private val reader: CutOutMaskReader) {
         }
         shownNeighbors = frames.count { it != null }
         CutOutField.average(frames, averaged)
-        CutOutField.distanceField(averaged, width, height, encoded, distances)
+        if (wide && strokes.isNotEmpty()) strokeMaskOf(strokes).applyTo(averaged)
+        CutOutField.distanceField(averaged, width, height, encoded, distances, wide)
         bytes.clear()
         bytes.put(encoded)
         bytes.flip()
         shownIndex = index
         shownRadius = radius
+        shownWide = wide
         version++
         return true
     }
+
+    private fun strokeMaskOf(strokes: List<Stroke>): StrokeMask =
+        strokeMask?.takeIf { it.strokes === strokes && it.width == width && it.height == height } ?: StrokeMask(strokes, width, height).also { strokeMask = it }
 
     // Neighbors the cut was still missing when the field was made may have been written since (the work is running): the field is made again then, not before.
     private fun neighborsArrived(index: Int, radius: Int): Boolean {

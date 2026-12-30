@@ -81,6 +81,9 @@ object CutOutVideoCatalog {
     /** The distance field the refine reads (P4-13b) is kept for this many mask texels each side of the edge; farther is "inside" or "outside". */
     const val FIELD_RANGE_TEXELS = 6f
 
+    /** The same with a body effect (L-54), whose light reaches farther out. */
+    const val FIELD_FAR_TEXELS = 36f
+
     /**
      * The export's guided step (spec → Export: the cut is upsampled with an edge-aware filter against the full-resolution frame) may move the edge by at most this
      * share of the shorter side, which is inside the 6 px band (at 1080) where the export is allowed to differ from the preview.
@@ -96,7 +99,7 @@ object CutOutVideoCatalog {
      */
     fun guideShiftShareOf(softness: Float): Float = (MATCH_BAND_SHARE - halfRampShareOf(softness)).coerceIn(0f, GUIDE_SHIFT_SHARE)
 
-    /** The guide's trust ramps (the spread of the two sides' colors, squared) and its reach from the edge, in mask texels: the shader and [app.memix.core.domain.cutout.CutOutField.guidedShiftShare] read these. The guide is off past [GUIDE_BAND_TO_TEXELS], so an Edge size of 4 or more (0.8% of the shorter side, over one mask texel on a 16:9 clip) leaves the band the guide works in. */
+    /** The guide's trust ramps (the spread of the two sides' colors, squared) and its reach from the edge, in mask texels: the shader and [CutOutField.guidedShiftShare] read these. The guide is off past [GUIDE_BAND_TO_TEXELS], so an Edge size of 4 or more (0.8% of the shorter side, over one mask texel on a 16:9 clip) leaves the band the guide works in. */
     const val GUIDE_SPAN_FROM = 0.02f
     const val GUIDE_SPAN_TO = 0.08f
     const val GUIDE_BAND_FROM_TEXELS = 1.0f
@@ -113,5 +116,6 @@ object CutOutVideoCatalog {
         softness = cutOut.softness.coerceIn(0f, 1f),
         edgeSize = cutOut.edgeSize.coerceIn(-EDGE_STEP_RANGE, EDGE_STEP_RANGE),
         steady = cutOut.steady.coerceIn(0f, 1f),
+        body = cutOut.body?.let { it.copy(strength = it.strength.coerceIn(0f, 1f)) },
     )
 }

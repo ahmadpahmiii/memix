@@ -13,6 +13,8 @@ import androidx.media3.effect.GlEffect
 import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.MaskCatalog
 import app.memix.core.model.project.MaskShape
+import app.memix.core.model.project.figure
+import app.memix.core.model.project.writeFigure
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.fittedImageSize
 import kotlin.math.PI
@@ -45,6 +47,8 @@ private class MaskProgram(private val live: LiveMask, private val fittedPicture:
     private val half = FloatArray(2)
     private val turn = FloatArray(2)
     private val boxSize = FloatArray(2)
+    private val figureScale = FloatArray(4)
+    private val figureEdge = FloatArray(4)
     private var shape = 0f
     private var cornerRadius = 0f
     private var edgeWidth = 1f
@@ -84,6 +88,8 @@ private class MaskProgram(private val live: LiveMask, private val fittedPicture:
             program.setFloatUniform("uCornerRadius", cornerRadius)
             program.setFloatUniform("uEdgeWidth", edgeWidth)
             program.setFloatUniform("uInvert", invert)
+            program.setFloatsUniform("uFigureScale", figureScale)
+            program.setFloatsUniform("uFigureEdge", figureEdge)
             program.bindAttributesAndUniforms()
             // The pass writes alpha itself: a blend state left on by an earlier effect would mix it with the old texture contents.
             GLES20.glDisable(GLES20.GL_BLEND)
@@ -113,11 +119,6 @@ private class MaskProgram(private val live: LiveMask, private val fittedPicture:
                 half[1] = mask.height * boxHeight / 2f
                 cornerRadius = mask.cornerRoundness * MaskCatalog.CORNER_RADIUS_SHARE * min(half[0], half[1])
             }
-            MaskShape.CIRCLE -> {
-                half[0] = mask.width * shorter / 2f
-                half[1] = mask.height * shorter / 2f
-                cornerRadius = 0f
-            }
             MaskShape.LINEAR -> {
                 half[0] = 0f
                 half[1] = 0f
@@ -128,7 +129,14 @@ private class MaskProgram(private val live: LiveMask, private val fittedPicture:
                 half[1] = 0f
                 cornerRadius = 0f
             }
+            // Circle and the figures.
+            else -> {
+                half[0] = mask.width * shorter / 2f
+                half[1] = mask.height * shorter / 2f
+                cornerRadius = 0f
+            }
         }
+        writeFigure(mask.shape.figure, half[0], half[1], figureScale, figureEdge)
     }
 
     private fun shaderId(shape: MaskShape): Float = when (shape) {
@@ -136,6 +144,8 @@ private class MaskProgram(private val live: LiveMask, private val fittedPicture:
         MaskShape.CIRCLE -> SHAPE_CIRCLE
         MaskShape.LINEAR -> SHAPE_LINEAR
         MaskShape.MIRROR -> SHAPE_MIRROR
+        MaskShape.HEART -> SHAPE_HEART
+        else -> SHAPE_RING
     }
 
     override fun release() {
@@ -155,6 +165,8 @@ private class MaskProgram(private val live: LiveMask, private val fittedPicture:
         const val SHAPE_CIRCLE = 1f
         const val SHAPE_LINEAR = 2f
         const val SHAPE_MIRROR = 3f
+        const val SHAPE_RING = 4f
+        const val SHAPE_HEART = 5f
 
         const val VERTEX_SHADER = """
 attribute vec4 aFramePosition;
@@ -165,7 +177,8 @@ void main() {
 }
 """
 
-        // Mirrors MaskMath.signedDistance and alphaAt line by line. The shape ids are the SHAPE_ constants above (rectangle 0, circle 1, linear 2, mirror 3).
+        // Mirrors MaskMath.signedDistance and alphaAt line by line. The shape ids are the SHAPE_ constants above (rectangle 0, circle 1, linear 2, mirror 3, a
+        // ring of points 4, the heart 5).
         // The texture's first row is its bottom, the mask's y runs down: the point is flipped before anything else.
         const val FRAGMENT_SHADER = """
 precision highp float;
@@ -178,6 +191,8 @@ uniform float uShape;
 uniform float uCornerRadius;
 uniform float uEdgeWidth;
 uniform float uInvert;
+uniform vec4 uFigureScale;
+uniform vec4 uFigureEdge;
 varying vec2 vTexSamplingCoord;
 void main() {
   vec4 src = texture2D(uTexSampler, vTexSamplingCoord);
@@ -192,8 +207,19 @@ void main() {
     sd = (length(local / uHalf) - 1.0) * min(uHalf.x, uHalf.y);
   } else if (uShape < 2.5) {
     sd = -across;
-  } else {
+  } else if (uShape < 3.5) {
     sd = abs(across) - uHalf.x;
+  } else {
+    vec2 p = local * uFigureScale.xy + uFigureScale.zw + vec2(0.00001);
+    if (uShape < 4.5) {
+      float wedge = 6.2831853 / uFigureEdge.z;
+      float folded = abs(mod(atan(p.x, -p.y) + 0.5 * wedge, wedge) - 0.5 * wedge);
+      vec2 s = length(p) * vec2(cos(folded), sin(folded));
+      sd = dot(s - vec2(1.0, 0.0), uFigureEdge.xy) * uFigureEdge.w;
+    } else {
+      float tip = (abs(p.x) + abs(-p.y - 0.5) - 0.5) * 0.70710678;
+      sd = min(tip, length(vec2(abs(p.x), -p.y) - vec2(0.25, 0.75)) - 0.35355339) * uFigureEdge.w;
+    }
   }
   float inside = 1.0 - smoothstep(-uEdgeWidth * 0.5, uEdgeWidth * 0.5, sd);
   float keep = mix(inside, 1.0 - inside, uInvert);

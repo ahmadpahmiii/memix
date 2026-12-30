@@ -4,7 +4,7 @@ import platform.UIKit.UIViewController
 
 /*
  * The seam between Kotlin and the three Swift packages the iOS app uses (P7-08a2): Firebase, Google Mobile Ads and Google's User Messaging
- * Platform. Those SDKs ship only as Swift packages, which Kotlin/Native cannot call, so the app target (iosApp/iosApp/Native) implements
+ * Platform. Those SDKs ship only as Swift packages, which Kotlin/Native cannot call, and neither can it call Apple's Translation framework (L-63), so the app target (iosApp/iosApp/Native) implements
  * these small interfaces and hands the objects over in [IosNativeServices] before Koin starts.
  *
  * Every interface here is plain data and callbacks, with no feature logic: the Kotlin classes next to this file (IosAnalytics, IosAdsConsent,
@@ -30,6 +30,7 @@ object IosNativeServices {
     var remoteConfig: NativeRemoteConfig? = null
     var consent: NativeConsent? = null
     var ads: NativeAds? = null
+    var translation: NativeTranslation? = null
 }
 
 /** Firebase Analytics. Events carry no personal data; names and values are within Firebase's limits already (checked in Kotlin). */
@@ -118,4 +119,25 @@ interface NativeAds {
     fun loadInterstitial(unitId: String, result: NativeAdLoadResult)
 
     fun loadRewarded(unitId: String, result: NativeAdLoadResult)
+}
+
+interface NativeLanguages {
+    fun found(tags: List<String>)
+}
+
+/** How a translation ended: [texts], or [error], or neither when the user closed the system's sheet. Called exactly once, on any thread. */
+interface NativeTranslated {
+    fun finished(texts: List<String>?, error: NativeError?)
+}
+
+/** Apple's Translation framework (iOS 18). Every call is made on the main thread. */
+interface NativeTranslation {
+    /** The languages the system translates (BCP 47); none before iOS 18. */
+    fun languages(result: NativeLanguages)
+
+    /** Translates [texts] over the front-most controller [over], where the system asks first when a language has to be downloaded. */
+    fun translate(texts: List<String>, from: String, to: String, over: UIViewController?, result: NativeTranslated)
+
+    /** Ends what [translate] started and takes its view away. */
+    fun stop()
 }

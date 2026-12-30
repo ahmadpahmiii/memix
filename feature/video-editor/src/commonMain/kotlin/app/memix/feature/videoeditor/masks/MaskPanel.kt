@@ -13,7 +13,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.semantics
@@ -34,6 +36,7 @@ import app.memix.core.domain.project.MaskStep
 import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.MaskCatalog
 import app.memix.core.model.project.MaskShape
+import app.memix.core.model.project.figure
 import app.memix.core.ui.panels.ChoiceRow
 import app.memix.core.ui.panels.Readout
 import app.memix.core.ui.panels.RepeatingButton
@@ -72,6 +75,12 @@ import memix.feature.video_editor.generated.resources.mask_invert
 import memix.feature.video_editor.generated.resources.mask_linear
 import memix.feature.video_editor.generated.resources.mask_linear_hint
 import memix.feature.video_editor.generated.resources.mask_mirror
+import memix.feature.video_editor.generated.resources.mask_heart
+import memix.feature.video_editor.generated.resources.mask_star
+import memix.feature.video_editor.generated.resources.mask_triangle
+import memix.feature.video_editor.generated.resources.mask_diamond
+import memix.feature.video_editor.generated.resources.mask_hexagon
+import memix.feature.video_editor.generated.resources.mask_burst
 import memix.feature.video_editor.generated.resources.mask_none
 import memix.feature.video_editor.generated.resources.mask_rectangle
 import memix.feature.video_editor.generated.resources.mask_shape_group
@@ -118,7 +127,7 @@ private fun MaskTabs(selected: MaskTab, onIntent: (VideoEditorIntent) -> Unit) {
     SegmentedTabs(labels, selected.ordinal, { onIntent(VideoEditorIntent.MaskTabSelected(MaskTab.entries[it])) }, Modifier.fillMaxWidth())
 }
 
-// None and the four shapes as tiles whose pictures are drawn from data; below them the controls of the shape that is picked.
+// None and the shapes as tiles whose pictures are drawn from data; below them the controls of the shape that is picked.
 @Composable
 private fun ShapeTab(mask: ClipMask?, onIntent: (VideoEditorIntent) -> Unit) {
     val choices = listOf<MaskShape?>(null) + MaskShape.entries
@@ -147,12 +156,18 @@ private fun ShapeTab(mask: ClipMask?, onIntent: (VideoEditorIntent) -> Unit) {
     }
 }
 
-private fun MaskShape?.label(): StringResource = when (this) {
+internal fun MaskShape?.label(): StringResource = when (this) {
     null -> Res.string.mask_none
     MaskShape.RECTANGLE -> Res.string.mask_rectangle
     MaskShape.CIRCLE -> Res.string.mask_circle
     MaskShape.LINEAR -> Res.string.mask_linear
     MaskShape.MIRROR -> Res.string.mask_mirror
+    MaskShape.HEART -> Res.string.mask_heart
+    MaskShape.STAR -> Res.string.mask_star
+    MaskShape.TRIANGLE -> Res.string.mask_triangle
+    MaskShape.DIAMOND -> Res.string.mask_diamond
+    MaskShape.HEXAGON -> Res.string.mask_hexagon
+    MaskShape.BURST -> Res.string.mask_burst
 }
 
 @Composable
@@ -187,6 +202,10 @@ private fun ShapePicture(shape: MaskShape?, tint: Color) {
                 drawRect(tint, origin + Offset(0f, side / 2f - line / 2f), Size(side, line))
             }
             MaskShape.MIRROR -> drawRect(tint, origin + Offset(0f, side * 0.3f), Size(side, side * 0.4f))
+            else -> shape.figure?.let { figure ->
+                val outline = Path().apply { becomeOutline(shape, figure.widthAt(side) / 2f, figure.heightAt(side) / 2f) }
+                translate(size.width / 2f, size.height / 2f) { drawPath(outline, tint) }
+            }
         }
     }
 }

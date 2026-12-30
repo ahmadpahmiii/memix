@@ -23,7 +23,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * The 15 effects of Motion, Light and Color (P4-06a; P4-06b's 15 follow in `GlitchMath`, `BlurMath` and `RetroMath`; spec docs/ux/specs/P4-06-video-effects.md → The list) as numbers and as a CPU twin.
+ * The 15 effects of Motion, Light and Color (P4-06a; P4-06b's 15 follow in `GlitchMath`, `BlurMath` and `RetroMath`, L-47's in `SharedEffects`; spec docs/ux/specs/P4-06-video-effects.md → The list) as numbers and as a CPU twin.
  * The shaders (`EffectsProgram` in `:engine:video`) take every parameter from here ([motionPose], [colorTransform], the constants), so the
  * GPU and this twin are written from one source; the twin is what the reference renders in docs/qa/references/P4-06-effects/ and the sheet's
  * tiles are made with. Each effect is one pass over 8-bit pixels (the shader's RGBA8 target rounds the same way), except Deep-fry (a
@@ -41,6 +41,13 @@ object EffectMath {
     const val SHAKE_ROTATION_DEGREES = 1.2f
     const val WOBBLE_ROTATION_DEGREES = 6f
     const val BOUNCE_OFFSET = 0.06f
+    const val HEARTBEAT_SCALE = 0.22f
+    const val HEARTBEAT_HZ = 1.1f
+    const val ZOOM_STEP_SCALE = 0.25f
+    const val ZOOM_STEP_SECONDS = 0.3f
+    const val ZOOM_STEPS = 3f
+    const val HANDHELD_OFFSET = 0.012f
+    const val HANDHELD_ROTATION_DEGREES = 0.9f
 
     // A picked spot (L-30): at full zoom its square is this share of the shorter side, within these zooms.
     const val SPOT_FILLS = 0.6f
@@ -67,6 +74,7 @@ object EffectMath {
     const val SUN_RGB = 0xFF9A3C
 
     // Color.
+    const val RAINBOW_HZ = 0.5f
     const val MONO_CONTRAST = 0.1f
     const val DUOTONE_SHADOW = 0x241B4B
     const val DUOTONE_HIGHLIGHT = 0xF6B73C
@@ -132,12 +140,33 @@ object EffectMath {
                 pose.dy = -amplitude * abs(sin(TAU * 2f * tauSeconds))
                 pose.scale = coverScale(width, height, 0f, 0f, amplitude)
             }
+            // Two beats close together, then a rest: thump-thump.
+            "heartbeat" -> {
+                val beat = HEARTBEAT_HZ * tauSeconds - floor(HEARTBEAT_HZ * tauSeconds)
+                zoom = 1f + (if (spot == null) HEARTBEAT_SCALE else closeUp) * strength * (swell(beat - 0.12f) + 0.6f * swell(beat - 0.36f))
+            }
+            // Three hard jumps closer, then it stays.
+            "zoom_steps" -> {
+                val step = min(floor(tauSeconds / ZOOM_STEP_SECONDS) + 1f, ZOOM_STEPS)
+                zoom = 1f + (if (spot == null) ZOOM_STEP_SCALE * step else closeUp * step / ZOOM_STEPS) * strength
+            }
+            "handheld" -> {
+                val amplitude = HANDHELD_OFFSET * short * strength
+                pose.dx = amplitude * (sin(TAU * 0.43f * tauSeconds) + 0.6f * sin(TAU * 1.07f * tauSeconds)) / 1.6f
+                pose.dy = amplitude * (sin(TAU * 0.59f * tauSeconds) + 0.6f * sin(TAU * 1.31f * tauSeconds)) / 1.6f
+                pose.rotationRadians = radians(HANDHELD_ROTATION_DEGREES * strength) * sin(TAU * 0.37f * tauSeconds)
+                pose.scale = coverScale(width, height, radians(HANDHELD_ROTATION_DEGREES * strength), amplitude, amplitude)
+            }
             else -> return false
         }
         if (spot != null) aim(pose, zoom, closeUp + 1f, (spot.centerX - 0.5f) * width, (spot.centerY - 0.5f) * height, width / 2f, height / 2f)
         pose.scale *= zoom
         return true
     }
+
+    // A quick smooth bump, 1 at [at] = 0 and gone 0.12 to either side.
+    private fun swell(at: Float): Float = if (abs(at) >= SWELL_REACH) 0f else 0.5f + 0.5f * cos(PI.toFloat() * at / SWELL_REACH)
+    private const val SWELL_REACH = 0.12f
 
     /** The zoom at which a square [size] (a share of the shorter side) fills [SPOT_FILLS] of it. */
     fun spotZoom(size: Float): Float = (SPOT_FILLS / size).coerceIn(SPOT_ZOOM_MIN, SPOT_ZOOM_MAX)
@@ -183,6 +212,7 @@ object EffectMath {
             "negative" -> scaleAndShift(out, 1f - 2f * strength, strength)
             "mono" -> mono(strength, out)
             "duotone" -> duotone(strength, out)
+            "rainbow" -> rainbow(strength, tauSeconds, out)
             else -> return false
         }
         return true
@@ -226,6 +256,18 @@ object EffectMath {
         }
     }
 
+    // Every color walks round the color circle, its brightness kept: a turn about the gray line, weighted by the Rec. 709 luma.
+    private fun rainbow(strength: Float, tauSeconds: Float, out: FloatArray) {
+        val turn = TAU * RAINBOW_HZ * tauSeconds
+        val cosine = cos(turn)
+        val sine = sin(turn)
+        val luma = floatArrayOf(LUMA_R, LUMA_G, LUMA_B)
+        for (row in 0..2) for (column in 0..2) {
+            val own = if (row == column) 1f else 0f
+            out[row * 3 + column] = own + strength * (luma[column] + cosine * (own - luma[column]) + sine * HUE_TURN[row * 3 + column] - own)
+        }
+    }
+
     /** Poster's number of levels per channel at strength [strength]: 16 down to 3. */
     fun posterLevels(strength: Float): Float = (POSTER_LEVELS_FAR - POSTER_LEVELS_SPAN * strength).roundToInt().toFloat()
 
@@ -255,7 +297,7 @@ object EffectMath {
      * ids this twin doesn't draw change nothing. [frameTimeUs] is the frame's presentation time, which the random effects hash (`EffectNoise`):
      * pass the frame's real time; the default, [tauUs], is what the sheet's tiles and the reference renders use (an item that starts at 0).
      */
-    fun apply(effectId: String, strength: Float, tauUs: Long, pixels: IntArray, width: Int, height: Int, frameTimeUs: Long = tauUs, spot: EffectSpot? = null) {
+    suspend fun apply(effectId: String, strength: Float, tauUs: Long, pixels: IntArray, width: Int, height: Int, frameTimeUs: Long = tauUs, spot: EffectSpot? = null) {
         if (strength <= 0f || width <= 0 || height <= 0 || !draws(effectId)) return
         val tau = tauUs / MICROS_PER_SECOND
         val pose = MotionPose()
@@ -268,12 +310,16 @@ object EffectMath {
             effectId == "sun_leak" -> sunLeak(pixels, width, height, strength, tau)
             effectId == "glow" -> glow(pixels, width, height, strength)
             effectId == "deep_fry" -> deepFry(pixels, width, height, strength)
-            else -> applySecondBatch(effectId, strength, tau, pixels, width, height, frameTimeUs)
+            else -> {
+                val numbers = FloatArray(SharedEffects.NUMBERS)
+                if (SharedEffects.numbers(effectId, strength, tau, width, height, spot, numbers)) SharedEffects.apply(effectId, numbers, pixels, width, height)
+                else applySecondBatch(effectId, strength, tau, pixels, width, height, frameTimeUs)
+            }
         }
     }
 
     // The 15 effects of P4-06b, whose numbers live in GlitchMath, BlurMath and RetroMath.
-    private fun applySecondBatch(effectId: String, strength: Float, tau: Float, pixels: IntArray, width: Int, height: Int, frameTimeUs: Long) {
+    private suspend fun applySecondBatch(effectId: String, strength: Float, tau: Float, pixels: IntArray, width: Int, height: Int, frameTimeUs: Long) {
         val frame = EffectNoise.frameIndex(frameTimeUs)
         when (effectId) {
             "glitch" -> GlitchMath.glitch(pixels, width, height, strength, frame)
@@ -443,5 +489,8 @@ object EffectMath {
 
     private const val TAU = (2.0 * PI).toFloat()
     private const val MICROS_PER_SECOND = 1_000_000f
+
+    // The sine part of the hue turn (as in the SVG filter spec's hueRotate).
+    private val HUE_TURN = floatArrayOf(-0.213f, -0.715f, 0.928f, 0.143f, 0.140f, -0.283f, -0.787f, 0.715f, 0.072f)
     private const val MATRIX_FLOATS = 12
 }

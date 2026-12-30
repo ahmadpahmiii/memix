@@ -97,15 +97,27 @@ data class AudioEffects(
     }
 }
 
-/** The voice presets of P3-09b; ids are what `tool_use` sends as `value` (never anything about the file). */
+/** The voice presets (P3-09b, twelve more from L-48) in the panel's order; ids are what `tool_use` sends as `value` (never anything about the file). */
 @Serializable
 enum class VoicePreset(val eventValue: String) {
     @SerialName("none") NONE("none"),
     @SerialName("chipmunk") CHIPMUNK("chipmunk"),
+    @SerialName("helium") HELIUM("helium"),
     @SerialName("giant") GIANT("giant"),
+    @SerialName("monster") MONSTER("monster"),
+    @SerialName("trailer") TRAILER("trailer"),
     @SerialName("robot") ROBOT("robot"),
+    @SerialName("alien") ALIEN("alien"),
+    @SerialName("ghost") GHOST("ghost"),
+    @SerialName("scared") SCARED("scared"),
     @SerialName("megaphone") MEGAPHONE("megaphone"),
+    @SerialName("phone") PHONE("phone"),
+    @SerialName("walkie_talkie") WALKIE_TALKIE("walkie_talkie"),
+    @SerialName("old_radio") OLD_RADIO("old_radio"),
+    @SerialName("underwater") UNDERWATER("underwater"),
     @SerialName("cave") CAVE("cave"),
+    @SerialName("stadium") STADIUM("stadium"),
+    @SerialName("choir") CHOIR("choir"),
 }
 
 /** The time between echo repeats (P3-09b): the panel's Short, Medium and Long. */

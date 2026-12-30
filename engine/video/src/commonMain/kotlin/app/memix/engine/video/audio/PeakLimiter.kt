@@ -12,25 +12,25 @@ import kotlin.math.min
  * Each frame's needed gain (ceiling over its loudest channel, channels linked so the stereo image holds) is looked at
  * [LOOKAHEAD_US] before the frame is played: the lowest need in the window ahead is held, released slowly ([RELEASE_US], so a bass
  * wave isn't chopped), then averaged over the window, which turns the drop into a ramp that is finished before the peak arrives.
- * That costs [lookaheadFrames] of delay inside the limiter; it is paid back at the end of the stream ([drain]) and nothing shifts.
+ * That costs [delayFrames] of delay inside the limiter; it is paid back at the end of the stream ([drain]) and nothing shifts.
  * While [isLimiting] is false the gain stays 1 and the sound passes unchanged (the preview's gate, so a sound with no effect set is not touched).
  *
  * Not thread-safe; one instance per stream. [isLimiting] is read once per buffer.
  */
-internal class PeakLimiter(sampleRate: Int, private val channelCount: Int, private val ceiling: Float, private val isLimiting: () -> Boolean) {
+internal class PeakLimiter(sampleRate: Int, private val channelCount: Int, private val ceiling: Float, private val isLimiting: () -> Boolean) : HeldSound {
     /** Frames the limiter holds back; [process] returns this many fewer frames than it gets until [drain]. */
-    val lookaheadFrames = max(1, (sampleRate * LOOKAHEAD_US / MICROS_PER_SECOND).toInt())
+    override val delayFrames = max(1, (sampleRate * LOOKAHEAD_US / MICROS_PER_SECOND).toInt())
     private val releaseStep = (1.0 - exp(-1.0 / (sampleRate * RELEASE_US / MICROS_PER_SECOND))).toFloat()
 
-    private val waiting = FloatArray(lookaheadFrames * channelCount)
-    private val recentGains = FloatArray(lookaheadFrames) { 1f }
-    private var recentGainSum = lookaheadFrames.toDouble()
+    private val waiting = FloatArray(delayFrames * channelCount)
+    private val recentGains = FloatArray(delayFrames) { 1f }
+    private var recentGainSum = delayFrames.toDouble()
     private var recentPosition = 0
     private var waitingPosition = 0
     private var previousGain = 1f
 
-    // The lowest need over the last lookaheadFrames + 1 frames, as a monotonic queue: needs rise from the front to the back.
-    private val queueCapacity = lookaheadFrames + 2
+    // The lowest need over the last delayFrames + 1 frames, as a monotonic queue: needs rise from the front to the back.
+    private val queueCapacity = delayFrames + 2
     private val queueNeeds = FloatArray(queueCapacity)
     private val queueFrames = LongArray(queueCapacity)
     private var queueHead = 0
@@ -44,9 +44,9 @@ internal class PeakLimiter(sampleRate: Int, private val channelCount: Int, priva
 
     /**
      * Limits [frameCount] interleaved frames of [samples] in place and returns how many frames came out: the first call
-     * after a [reset] returns [lookaheadFrames] fewer than it was given. The output is the input from [lookaheadFrames] earlier.
+     * after a [reset] returns [delayFrames] fewer than it was given. The output is the input from [delayFrames] earlier.
      */
-    fun process(samples: FloatArray, frameCount: Int): Int {
+    override fun process(samples: FloatArray, frameCount: Int): Int {
         limiting = isLimiting()
         var written = 0
         for (frame in 0 until frameCount) {
@@ -58,8 +58,8 @@ internal class PeakLimiter(sampleRate: Int, private val channelCount: Int, priva
         return written
     }
 
-    /** The frames still held back at the end of the stream, into [out] (room for [lookaheadFrames]); returns how many. */
-    fun drain(out: FloatArray): Int {
+    /** The frames still held back at the end of the stream, into [out] (room for [delayFrames]); returns how many. */
+    override fun drain(out: FloatArray): Int {
         incoming.fill(0f)
         var written = 0
         while (framesOut < framesIn) {
@@ -68,11 +68,10 @@ internal class PeakLimiter(sampleRate: Int, private val channelCount: Int, priva
         return written
     }
 
-    /** Forgets the sound held (a seek). */
-    fun reset() {
+    override fun reset(atFrame: Long) {
         waiting.fill(0f)
         recentGains.fill(1f)
-        recentGainSum = lookaheadFrames.toDouble()
+        recentGainSum = delayFrames.toDouble()
         recentPosition = 0
         waitingPosition = 0
         previousGain = 1f
@@ -83,12 +82,12 @@ internal class PeakLimiter(sampleRate: Int, private val channelCount: Int, priva
         framesOut = 0
     }
 
-    // Takes the frame in [incoming]; once the line is full, writes the frame from lookaheadFrames ago to [outBase] of [out].
+    // Takes the frame in [incoming]; once the line is full, writes the frame from delayFrames ago to [outBase] of [out].
     private fun push(out: FloatArray, outBase: Int): Boolean {
         // At rest (not limiting and every recent gain is 1) the sound only passes through the delay: no need to track.
-        val gain = if (!limiting && previousGain == 1f && recentGainSum == lookaheadFrames.toDouble()) 1f else trackedGain()
+        val gain = if (!limiting && previousGain == 1f && recentGainSum == delayFrames.toDouble()) 1f else trackedGain()
 
-        val ready = framesPushed >= lookaheadFrames
+        val ready = framesPushed >= delayFrames
         val waitingBase = waitingPosition * channelCount
         if (ready) {
             for (channel in 0 until channelCount) {
@@ -99,7 +98,7 @@ internal class PeakLimiter(sampleRate: Int, private val channelCount: Int, priva
             }
         }
         for (channel in 0 until channelCount) waiting[waitingBase + channel] = incoming[channel]
-        waitingPosition = (waitingPosition + 1) % lookaheadFrames
+        waitingPosition = (waitingPosition + 1) % delayFrames
         framesPushed++
         if (ready) framesOut++
         return ready
@@ -115,8 +114,8 @@ internal class PeakLimiter(sampleRate: Int, private val channelCount: Int, priva
         previousGain = min(held, if (released > RELEASED_FULLY) 1f else released)
         recentGainSum += previousGain - recentGains[recentPosition]
         recentGains[recentPosition] = previousGain
-        recentPosition = (recentPosition + 1) % lookaheadFrames
-        return (recentGainSum / lookaheadFrames).toFloat()
+        recentPosition = (recentPosition + 1) % delayFrames
+        return (recentGainSum / delayFrames).toFloat()
     }
 
     private fun lowestNeedAhead(need: Float): Float {
@@ -125,7 +124,7 @@ internal class PeakLimiter(sampleRate: Int, private val channelCount: Int, priva
         queueNeeds[tail] = need
         queueFrames[tail] = framesPushed
         queueSize++
-        while (queueFrames[queueHead] < framesPushed - lookaheadFrames) {
+        while (queueFrames[queueHead] < framesPushed - delayFrames) {
             queueHead = (queueHead + 1) % queueCapacity
             queueSize--
         }

@@ -1,6 +1,9 @@
 package app.memix.core.domain.project
 
 import app.memix.core.domain.EditorTool
+import app.memix.core.model.project.ClipGeometry
+import app.memix.core.model.project.EffectSpot
+import app.memix.core.model.project.ImageEffect
 import app.memix.core.model.project.AdjustPart
 import app.memix.core.model.project.ColorWheels
 import app.memix.core.model.project.CropRect
@@ -28,6 +31,13 @@ import app.memix.core.model.project.withEdit
 
 /** The edit of image layer [layerId], or null when it isn't an image layer or has none. */
 fun Project.imageEditOf(layerId: String): ImageEdit? = (layer(layerId) as? ImageLayer)?.edit
+
+/** Image layer [layerId] shows the picture in the new file [path] of [size] pixels, the same one with something erased (L-16): its crop, colors, cut-out and place stay. */
+fun Project.setPicture(layerId: String, path: String, size: PixelSize): LayerEdit {
+    val old = layer(layerId) as? ImageLayer ?: return LayerEdit.Edited(this)
+    if (old.locked) return LayerEdit.Refused(LayerRefusal.LOCKED)
+    return LayerEdit.Edited(replaceLayer(layerId) { old.copy(source = old.source.copy(cachedCopyPath = path, pixelSize = size)) })
+}
 
 /**
  * Replaces image layer [layerId]'s edit with [edit] (null or a neutral edit removes it). Refused while it's locked; anything
@@ -127,9 +137,34 @@ fun ImageEdit.resetTab(tab: EditPhotoTab): ImageEdit = when (tab) {
 /** The tabs with something set on them, by index: they carry a dot, so a change on a tab nobody looks at isn't forgotten. */
 fun ImageEdit.changedTabs(): Set<Int> = EditPhotoTab.entries.filter { resetTab(it) != this }.map { it.ordinal }.toSet()
 
-/** The events a tab's Reset logs: one for each part it changed (`filter` with the filter `none`, the `adjust_*` ids, `deep_fry`). */
+/** The events a tab's Reset logs: one for each part it changed (`filter` with the filter `none`, the `adjust_*` ids, `deep_fry`), and the ones of an effect, of the faces and of the light. */
 fun changedColorTools(before: ImageEdit, after: ImageEdit): List<EditorTool> = buildList {
     if (before.filter != after.filter) add(EditorTool.FILTER)
     addAll(changedAdjustTools(before.adjust, after.adjust))
     if (before.deepFry != after.deepFry) add(EditorTool.DEEP_FRY)
+    changedEffectTool(before.effect, after.effect)?.let { add(it) }
+    if (before.faces != after.faces) add(EditorTool.FACE)
+    if (before.light != after.light) add(EditorTool.LIGHT)
 }
+
+private fun changedEffectTool(before: ImageEffect?, after: ImageEffect?): EditorTool? = when {
+    before == after -> null
+    after == null -> EditorTool.EFFECT_DELETE
+    before?.id != after.id -> EditorTool.EFFECT_ADD
+    before.intensity != after.intensity -> EditorTool.EFFECT_INTENSITY
+    else -> EditorTool.EFFECT_SPOT
+}
+
+/**
+ * [after], a new crop, turn or mirror of this edit of a [picture], with the place of its effect moved along: a bulge stays on the face it was put on (L-62).
+ * shortcut: the straighten angle is left out (a few percent of the picture at most), add it when people straighten after placing an effect.
+ */
+fun ImageEdit.withSpotKept(after: ImageEdit, picture: PixelSize): ImageEdit {
+    val effect = after.effect ?: return after
+    val spot = effect.spot ?: return after
+    val middle = after.frame.toShownPoint(frame.toSourcePoint(PicturePoint(spot.centerX, spot.centerY)))
+    val size = spot.size * shownSize(picture).shortSidePx / after.shownSize(picture).shortSidePx
+    return after.copy(effect = effect.copy(spot = EffectSpot(middle.u, middle.v, size).insideCanvas()))
+}
+
+private val ImageEdit.frame: ClipGeometry get() = ClipGeometry(quarterTurns, flipH, flipV, crop)

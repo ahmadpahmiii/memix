@@ -48,4 +48,5 @@ include(
     ":feature:media-import",
     ":feature:export",
     ":feature:credits",
+    ":feature:camera",
 )

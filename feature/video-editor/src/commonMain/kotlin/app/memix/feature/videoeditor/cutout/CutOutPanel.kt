@@ -5,18 +5,23 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.contentDescription
 import app.memix.core.designsystem.component.OptionTile
 import app.memix.core.designsystem.component.ProgressBar
 import app.memix.core.designsystem.component.Slider
 import app.memix.core.designsystem.component.Tabs
+import app.memix.core.model.project.BodyEffectCatalog
 import app.memix.core.model.project.CutOutVideoCatalog
 import app.memix.core.model.project.VideoCutOut
+import app.memix.core.ui.panels.BodyEffectRows
 import app.memix.core.ui.panels.bleedPastPanelPadding
 import app.memix.feature.videoeditor.CutOutEdge
 import app.memix.feature.videoeditor.CutOutTab
 import kotlin.math.roundToInt
+import memix.core.ui.generated.resources.body_effects
+import memix.core.ui.generated.resources.canvas_image_remove
 import memix.core.ui.generated.resources.import_cancel
 import memix.core.ui.generated.resources.position_size_value
 import memix.feature.video_editor.generated.resources.cutout_video_brush
@@ -89,20 +94,21 @@ import org.jetbrains.compose.resources.stringResource
 internal fun CutOutPanel(panel: CutOutPanelUi?, onIntent: (VideoEditorIntent) -> Unit, modifier: Modifier = Modifier) {
     // The last state stays drawn while the panel slides away.
     val phase = panel?.phase ?: CutOutPhase.Ready
-    val view = panel?.view ?: CutOutView.CHECKERBOARD
+    // The last kind stays for the slide out, too.
+    val isBody = remember { mutableStateOf(false) }.also { if (panel != null) it.value = panel.isBody }.value
     ToolPanel(
         visible = panel != null,
-        title = stringResource(Res.string.cutout_video_title),
+        title = stringResource(if (isBody) UiRes.string.body_effects else Res.string.cutout_video_title),
         doneLabel = stringResource(UiRes.string.panel_done),
         onDone = { onIntent(VideoEditorIntent.CloseCutOut) },
         modifier = modifier,
         headerActions = if (phase == CutOutPhase.Ready) {
-            { Button(stringResource(Res.string.edit_remove_cutout), { onIntent(VideoEditorIntent.RemoveCutOut) }, variant = ButtonVariant.Quiet, singleLineLabel = true) }
+            { Button(stringResource(if (isBody) UiRes.string.canvas_image_remove else Res.string.edit_remove_cutout), { onIntent(VideoEditorIntent.RemoveCutOut) }, variant = ButtonVariant.Quiet, singleLineLabel = true) }
         } else {
             null
         },
         // The tabs stay in view while the controls scroll (as Speed's), once there is a cut to adjust.
-        pinned = if (phase == CutOutPhase.Ready) {
+        pinned = if (phase == CutOutPhase.Ready && !isBody) {
             { CutOutTabs(panel?.tab ?: CutOutTab.EDGES, onIntent) }
         } else {
             null
@@ -111,7 +117,7 @@ internal fun CutOutPanel(panel: CutOutPanelUi?, onIntent: (VideoEditorIntent) ->
         when (phase) {
             is CutOutPhase.Working -> WorkingStatus(percent = phase.percent, onIntent)
             CutOutPhase.Cooling -> WorkingStatus(percent = null, onIntent)
-            CutOutPhase.Ready -> if (panel != null) ReadyContent(panel, onIntent)
+            CutOutPhase.Ready -> if (panel != null) if (isBody) BodyContent(panel.settings, onIntent) else ReadyContent(panel, onIntent)
             is CutOutPhase.Failed -> FailureCard(phase.card, onIntent)
         }
     }
@@ -141,6 +147,19 @@ private fun CutOutTabs(selected: CutOutTab, onIntent: (VideoEditorIntent) -> Uni
     val brush = stringResource(Res.string.cutout_video_brush)
     val labels = remember(edges, brush) { listOf(edges, brush) }
     Tabs(labels, selected.ordinal, { onIntent(VideoEditorIntent.CutOutTabSelected(CutOutTab.entries[it])) }, Modifier.fillMaxWidth().bleedPastPanelPadding(), contentPadding = MemixSpacing.space4)
+}
+
+// The background's effects only while the background is there.
+@Composable
+private fun BodyContent(settings: VideoCutOut, onIntent: (VideoEditorIntent) -> Unit) {
+    val offered = remember(settings.keepsBackground) { BodyEffectCatalog.all.filter { settings.keepsBackground || !BodyEffectCatalog.needsBackground(it) } }
+    BodyEffectRows(
+        settings.body, offered,
+        onPick = { onIntent(VideoEditorIntent.BodyPicked(it)) },
+        onStrength = { onIntent(VideoEditorIntent.BodyStrengthMoved(it)) },
+        onStrengthFinished = { onIntent(VideoEditorIntent.BodyStrengthReleased) },
+    )
+    Text(stringResource(Res.string.cutout_video_privacy), MemixTheme.type.caption, color = MemixColors.textSecondary)
 }
 
 @Composable
@@ -200,7 +219,7 @@ private fun PercentSlider(label: String, value: Float, default: Float, edge: Cut
 }
 
 // "+2", "-3" with a true minus sign, "0" for none.
-private fun signedStep(steps: Int): String = when {
+internal fun signedStep(steps: Int): String = when {
     steps > 0 -> "+$steps"
     steps < 0 -> "\u2212${-steps}"
     else -> "0"

@@ -64,6 +64,7 @@ internal class IosAppConfig(private val bridge: NativeRemoteConfig?) : AppConfig
                 MEDIA_BASE_URL to "",
                 PRIVACY_POLICY_URL to "",
                 GIF_SEARCH_KEY to "",
+                READ_ALOUD_ENABLED to "false",
                 INTERSTITIAL_ENABLED to InterstitialRules.Default.enabled.toString(),
                 INTERSTITIAL_EVERY_N_EXPORTS to InterstitialRules.DEFAULT_EVERY_NTH_EXPORT.toString(),
             ),
@@ -91,6 +92,8 @@ internal class IosAppConfig(private val bridge: NativeRemoteConfig?) : AppConfig
     override val privacyPolicyUrl: String get() = remoteValue(PRIVACY_POLICY_URL).ifEmpty { plistValue(PRIVACY_POLICY_URL_KEY) }
 
     override val gifSearchKey: String get() = remoteValue(GIF_SEARCH_KEY)
+
+    override val isReadAloudOn: Boolean get() = remoteValue(READ_ALOUD_ENABLED).toRemoteBoolean() ?: false
 
     // The same form as Android's "1.0.0 (123)": short version and build number from the app's Info.plist.
     override val versionLabel: String by lazy { "${plistValue(SHORT_VERSION_KEY)} (${plistValue(BUILD_NUMBER_KEY)})" }
@@ -123,6 +126,7 @@ internal class IosAppConfig(private val bridge: NativeRemoteConfig?) : AppConfig
         const val MEDIA_BASE_URL = "media_base_url"
         const val PRIVACY_POLICY_URL = "privacy_policy_url"
         const val GIF_SEARCH_KEY = "gif_search_key"
+        const val READ_ALOUD_ENABLED = "read_aloud_enabled"
         const val INTERSTITIAL_ENABLED = "interstitial_enabled"
         const val INTERSTITIAL_EVERY_N_EXPORTS = "interstitial_every_n_exports"
         const val MEDIA_BASE_URL_KEY = "MemixMediaBaseUrl"

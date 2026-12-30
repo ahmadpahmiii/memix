@@ -13,12 +13,17 @@ import app.memix.core.domain.project.cutOutClips
 import app.memix.core.domain.project.cutOutRefusal
 import app.memix.core.domain.project.mainClipIds
 import app.memix.core.domain.project.mainMediaClip
+import app.memix.core.domain.project.removeBodyEffect
 import app.memix.core.domain.project.removeClipCutOut
+import app.memix.core.domain.project.restoreClipBackground
+import app.memix.core.domain.project.setBodyEffect
 import app.memix.core.domain.project.startClipCutOut
 import app.memix.core.domain.segmentation.VideoCutOutFailure
 import app.memix.core.domain.segmentation.VideoCutOutProgress
 import app.memix.core.domain.segmentation.VideoCutOutRequest
 import app.memix.core.domain.segmentation.VideoCutOutUseCase
+import app.memix.core.model.project.BodyEffect
+import app.memix.core.model.project.BodyEffectCatalog
 import app.memix.core.model.project.CutOutVideoCatalog
 import app.memix.core.model.project.VideoCutOut
 import app.memix.core.model.project.MediaClip
@@ -43,6 +48,8 @@ class EditorCutOut(val cutOut: VideoCutOutUseCase, val analytics: Analytics)
  * needed: the tap, a trim outward, a cache the system cleared. It shows the percent (panel, stage banner, spoken every quarter), judges the end (done, nothing
  * found, a failure that undoes the step), and tells the editor whether Export must wait ([blocksExport]).
  *
+ * Body effects (L-54) need the same cut, so they are here, too: the same panel state, work and failures, for a clip that may keep its background.
+ *
  * One cut runs per clip; undo, remove and delete of the clip stop it (the project no longer asks for it) and the frames already cut stay in the cache.
  */
 internal class CutOutControl(private val host: EditorHost, private val use: EditorCutOut) : AutoCloseable {
@@ -64,8 +71,12 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
 
     /** The Remove BG tool of the selected clip: the step, the work, the panel. */
     fun open() {
-        val itemId = host.uiState.selectedItemId ?: return
-        begin(itemId)
+        begin(host.uiState.selectedItemId ?: return, forBody = false)
+    }
+
+    /** The Body effects tool of the selected clip: the same, with something around the person instead. */
+    fun openBody() {
+        begin(host.uiState.selectedItemId ?: return, forBody = true)
     }
 
     /**
@@ -76,21 +87,26 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
         val project = host.currentProject() ?: return
         val clip = videoClipNearPlayhead(project) ?: return
         host.select(clip.id)
-        begin(clip.id)
+        begin(clip.id, forBody = false)
     }
 
     /** Done, back or Escape: the clip stays selected, work goes on, focus returns to the tool. */
     fun closePanel() {
-        if (host.uiState.cutOutPanel == null) return
+        val panel = host.uiState.cutOutPanel ?: return
         host.preview?.showOnlyClip(null)
         host.updateUiState { it.copy(cutOutPanel = null) }
-        host.returnFocusTo(FocusTarget.CUTOUT_TOOL)
+        host.returnFocusTo(panel.tool)
     }
 
-    /** Remove cut-out: one step, the clip is whole again, the panel closes. */
+    /** Remove cut-out: one step, the clip has its background again, the panel closes. On the Body effects panel it is the effect that goes. */
     fun removeCutOut() {
         val panel = host.uiState.cutOutPanel ?: return
-        if (host.commit(VideoEdit.CLIP_CUTOUT_OFF, pausesPlayback = false) { it.removeClipCutOut(panel.itemId) }) {
+        val removed = if (panel.isBody) {
+            host.commit(VideoEdit.BODY_EFFECT_OFF, pausesPlayback = false) { it.removeBodyEffect(panel.itemId) }
+        } else {
+            host.commit(VideoEdit.CLIP_CUTOUT_OFF, pausesPlayback = false) { it.restoreClipBackground(panel.itemId) }
+        }
+        if (removed) {
             closePanel()
             host.currentProject()?.let(::onProject)
         }
@@ -107,19 +123,19 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
     /** Try again on a failure card: the step again, the work again. */
     fun retry() {
         val panel = host.uiState.cutOutPanel ?: return
-        begin(panel.itemId)
+        begin(panel.itemId, panel.isBody)
     }
 
     /** Cancel on the working panel: the cut stops within a second and the clip is as before. Frames already cut stay in the cache. */
     fun cancel() {
         val panel = host.uiState.cutOutPanel ?: return
         val run = running[panel.itemId]
-        if (run != null) log(run.startedAt, run.request, success = false, reason = REASON_CANCELLED)
+        if (run != null) log(run.startedAt, panel.itemId, run.request, success = false, reason = REASON_CANCELLED)
         stop(panel.itemId)
         host.preview?.showOnlyClip(null)
-        host.commit(VideoEdit.CLIP_CUTOUT_OFF, pausesPlayback = false, loggedAs = emptyList()) { it.removeClipCutOut(panel.itemId) }
+        host.commit(if (panel.isBody) VideoEdit.BODY_EFFECT_OFF else VideoEdit.CLIP_CUTOUT_OFF, pausesPlayback = false, loggedAs = emptyList()) { it.removeClipCutOut(panel.itemId) }
         host.updateUiState { it.copy(cutOutPanel = null) }
-        host.returnFocusTo(FocusTarget.CUTOUT_TOOL)
+        host.returnFocusTo(panel.tool)
     }
 
     fun selectTab(tab: CutOutTab) {
@@ -130,13 +146,18 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
     /** An Edges slider moves: the panel and the stage follow at once, the project waits for the release. */
     fun moveEdge(edge: CutOutEdge, value: Float) {
         val panel = host.uiState.cutOutPanel ?: return
-        val settings = CutOutVideoCatalog.clean(
+        moveTo(
+            panel,
             when (edge) {
                 CutOutEdge.SOFTNESS -> panel.settings.copy(softness = value)
                 CutOutEdge.EDGE_SIZE -> panel.settings.copy(edgeSize = value.roundToInt())
                 CutOutEdge.STEADY -> panel.settings.copy(steady = value)
             },
         )
+    }
+
+    private fun moveTo(panel: CutOutPanelUi, moved: VideoCutOut) {
+        val settings = CutOutVideoCatalog.clean(moved)
         if (settings == panel.settings) return
         edgeDragging = true
         liveEdges = panel.itemId to settings
@@ -149,6 +170,24 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
         val panel = host.uiState.cutOutPanel ?: return
         val s = panel.settings
         host.commit(VideoEdit.CLIP_CUTOUT_EDGES, pausesPlayback = false, value = edge.analyticsValue) { it.setClipCutOutEdges(panel.itemId, s.softness, s.edgeSize, s.steady) }
+        edgeDragging = false
+    }
+
+    /** A tile or a color of the Body effects panel: one step. */
+    fun pickBody(effect: BodyEffect) {
+        val panel = host.uiState.cutOutPanel ?: return
+        host.commit(VideoEdit.BODY_EFFECT, pausesPlayback = false, value = effect.id) { it.setBodyEffect(panel.itemId, effect) }
+    }
+
+    /** Its Strength slider moves: the stage follows at once, the project waits for [releaseBodyStrength]. */
+    fun moveBodyStrength(value: Float) {
+        val panel = host.uiState.cutOutPanel ?: return
+        val body = panel.settings.body ?: return
+        moveTo(panel, panel.settings.copy(body = body.copy(strength = value)))
+    }
+
+    fun releaseBodyStrength() {
+        host.uiState.cutOutPanel?.settings?.body?.let(::pickBody)
         edgeDragging = false
     }
 
@@ -200,7 +239,7 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
             val redo = host.uiState.cutOutPanel?.itemId != clip.id && clip.id !in running
             launchCut(clip.id, request, announceRedo = redo)
         }
-        syncPanel(wanted.keys)
+        syncPanel(project)
     }
 
     /** True while any clip's cut is running or its cache doesn't cover the clip's range: the Export button explains instead of opening (spec → Export while working). */
@@ -235,7 +274,7 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
         val shown = panel ?: return null
         val clip = project.cutOutClip(shown.itemId)
         // A failure card stays after its step is undone; every other state needs the cut-out.
-        if (clip == null || (clip.cutOut == null && shown.phase !is CutOutPhase.Failed)) {
+        if (clip == null || (!shown.isAbout(clip.cutOut) && shown.phase !is CutOutPhase.Failed)) {
             host.preview?.showOnlyClip(null)
             return null
         }
@@ -258,18 +297,27 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
         running.clear()
     }
 
-    // The tap: the step "Remove background" (the setting exists at once, so Undo, Cancel and Export see it), then the work and the panel. The panel opens first, so
+    private val CutOutPanelUi.tool: FocusTarget get() = if (isBody) FocusTarget.BODY_TOOL else FocusTarget.CUTOUT_TOOL
+
+    // Whether [cutOut] still holds what this panel is open for.
+    private fun CutOutPanelUi.isAbout(cutOut: VideoCutOut?): Boolean = if (isBody) cutOut?.body != null else cutOut?.keepsBackground == false
+
+    // The tap: the step "Remove background" or "Body effect" (the setting exists at once, so Undo, Cancel and Export see it), then the work and the panel. The panel opens first, so
     // the project change the step makes is taken as this tap's own cut and not as a cache that was lost.
-    private fun begin(itemId: String) {
+    private fun begin(itemId: String, forBody: Boolean) {
         val project = host.currentProject() ?: return
         val clip = project.cutOutClip(itemId) ?: return
         if (project.cutOutRefusal(itemId) == CutOutRefusal.TOO_LONG) return host.showToast(ToastMessage.Explain(Explanation.CUTOUT_LONG))
         val request = use.cutOut.requestFor(clip) ?: return
         showAtPlayhead(clip)
-        host.updateUiState { it.copy(cutOutPanel = CutOutPanelUi(itemId, phaseOf(itemId, request), CutOutView.CHECKERBOARD, clip.cutOut ?: VideoCutOut(), unitsAt = brushUnits)) }
-        if (clip.cutOut == null && !host.commit(VideoEdit.CLIP_CUTOUT, pausesPlayback = false) { it.startClipCutOut(itemId) }) {
-            return host.updateUiState { it.copy(cutOutPanel = null) }
+        val panel = CutOutPanelUi(itemId, phaseOf(itemId, request), forBody, settings = clip.cutOut ?: VideoCutOut(), unitsAt = brushUnits)
+        host.updateUiState { it.copy(cutOutPanel = panel) }
+        val started = when {
+            panel.isAbout(clip.cutOut) -> true
+            forBody -> host.commit(VideoEdit.BODY_EFFECT, pausesPlayback = false, value = BodyEffectCatalog.OUTLINE) { it.setBodyEffect(itemId, BodyEffect()) }
+            else -> host.commit(VideoEdit.CLIP_CUTOUT, pausesPlayback = false) { it.startClipCutOut(itemId) }
         }
+        if (!started) return host.updateUiState { it.copy(cutOutPanel = null) }
         if (cut[itemId] != request && running[itemId]?.request != request) launchCut(itemId, request, announceRedo = false)
         if (cut[itemId] == request) showViewFor(itemId)
     }
@@ -328,13 +376,13 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
         running.remove(itemId)
         publishChips()
         cut[itemId] = request
-        log(startedAt, request, success = true, reason = null)
+        log(startedAt, itemId, request, success = true, reason = null)
         host.preview?.redrawFrame()
         host.updateUiState { state -> state.copy(cutOutPanel = state.cutOutPanel?.takeIf { it.itemId == itemId }?.copy(phase = CutOutPhase.Ready) ?: state.cutOutPanel) }
         showViewFor(itemId)
         if (running.isEmpty()) endStatus(announceReady = true)
         val clip = host.currentProject()?.cutOutClip(itemId)
-        val isMain = clip != null && host.currentProject()?.mainMediaClip(itemId) != null
+        val isMain = clip?.cutOut?.keepsBackground == false && host.currentProject()?.mainMediaClip(itemId) != null
         if (isMain && mainHintShown.add(itemId)) host.showToast(ToastMessage.CutOutMainHint)
     }
 
@@ -365,9 +413,9 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
     ) {
         running.remove(itemId)
         publishChips()
-        log(startedAt, request, success = false, reason = reason)
+        log(startedAt, itemId, request, success = false, reason = reason)
         host.preview?.showOnlyClip(null)
-        host.commit(VideoEdit.CLIP_CUTOUT, pausesPlayback = false, loggedAs = emptyList()) { it.removeClipCutOut(itemId) }
+        host.commit(if (keepsBackground(itemId)) VideoEdit.BODY_EFFECT else VideoEdit.CLIP_CUTOUT, pausesPlayback = false, loggedAs = emptyList()) { it.removeClipCutOut(itemId) }
         explain?.let { host.showToast(ToastMessage.Explain(it)) }
         val panel = host.uiState.cutOutPanel?.takeIf { it.itemId == itemId }
         if (card != null && panel != null) host.updateUiState { it.copy(cutOutPanel = panel.copy(phase = CutOutPhase.Failed(card))) }
@@ -375,7 +423,11 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
         if (running.isEmpty()) endStatus()
     }
 
-    private fun log(startedAt: TimeSource.Monotonic.ValueTimeMark, request: VideoCutOutRequest, success: Boolean, reason: String?) {
+    private fun keepsBackground(itemId: String): Boolean = host.currentProject()?.cutOutClip(itemId)?.cutOut?.keepsBackground == true
+
+    // Only a background that goes is background removal; a body effect alone has its own event.
+    private fun log(startedAt: TimeSource.Monotonic.ValueTimeMark, itemId: String, request: VideoCutOutRequest, success: Boolean, reason: String?) {
+        if (keepsBackground(itemId)) return
         val seconds = ((request.toUs - request.fromUs) / MICROS_PER_SECOND).toInt()
         use.analytics.log(AnalyticsEvent.BgRemove(ProjectType.VIDEO, success, startedAt.elapsedNow().inWholeMilliseconds, reason, seconds))
     }
@@ -432,10 +484,10 @@ internal class CutOutControl(private val host: EditorHost, private val use: Edit
     }
 
     // A panel left open on a clip whose cut-out is gone closes (an undo); the project sync decides.
-    private fun syncPanel(wanted: Set<String>) {
+    private fun syncPanel(project: Project) {
         val panel = host.uiState.cutOutPanel ?: return
         if (panel.phase is CutOutPhase.Failed) return
-        if (panel.itemId !in wanted) {
+        if (!panel.isAbout(project.cutOutClip(panel.itemId)?.cutOut)) {
             host.preview?.showOnlyClip(null)
             host.updateUiState { it.copy(cutOutPanel = null) }
         }

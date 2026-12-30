@@ -22,6 +22,9 @@ interface MediaFiles {
      */
     suspend fun copy(origin: MediaOrigin, destination: String, onBytesCopied: (Long) -> Unit): CopyResult
 
+    /** Deletes a file that waits in [MediaPaths.PICKS_FOLDER] to be copied. Any other origin is the user's own and stays. */
+    suspend fun deletePicked(origin: MediaOrigin)
+
     /**
      * Writes [bytes] to [destination] like [copy] does: under a temporary name, renamed only once complete, replacing
      * a file already there. Returns [CopyResult.COPIED], [CopyResult.STORAGE_FULL], or [CopyResult.UNREADABLE] when

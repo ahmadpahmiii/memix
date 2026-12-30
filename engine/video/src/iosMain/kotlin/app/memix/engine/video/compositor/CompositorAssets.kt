@@ -21,7 +21,7 @@ internal class CompositorAssets(fonts: CaptionFontSource, files: MediaFiles, log
         if (plan.captions.isNotEmpty()) typefaces.prepare()
         luts.load(plan.looks.values.mapNotNull { it.filter?.id }.distinct())
         // The kernels parse their source on first use: do it here, not on the first frame.
-        PictureKernels.prepare(plan.chromaKeys.isNotEmpty(), plan.looks.isNotEmpty(), plan.masks.isNotEmpty(), cutOuts = plan.hasCutOuts())
+        PictureKernels.prepare(plan.chromaKeys.isNotEmpty(), plan.looks.isNotEmpty(), plan.masks.isNotEmpty(), cutOuts = plan.hasCutOuts(), censors = plan.hasCensors(), eyes = plan.hasEyeContact())
         val effectIds = plan.effects.map { it.effectId }.distinct()
         EffectKernels.prepare(effectIds)
         EffectKernels.prepareTables(effectIds)
@@ -30,6 +30,12 @@ internal class CompositorAssets(fonts: CaptionFontSource, files: MediaFiles, log
 
     private fun CompositionPlan.hasCutOuts(): Boolean =
         mainVideo.filterIsInstance<VisualClip>().any { it.cutOut != null } || overlays.any { layer -> layer.segments.filterIsInstance<OverlayClip>().any { it.cutOut != null } }
+
+    private fun CompositionPlan.hasCensors(): Boolean =
+        mainVideo.filterIsInstance<VisualClip>().any { it.censors != null } || overlays.any { layer -> layer.segments.filterIsInstance<OverlayClip>().any { it.censors != null } }
+
+    private fun CompositionPlan.hasEyeContact(): Boolean =
+        mainVideo.filterIsInstance<VisualClip>().any { it.eyes != null } || overlays.any { layer -> layer.segments.filterIsInstance<OverlayClip>().any { it.eyes != null } }
 
     /** Loads the table of [look]'s filter, for the filter strip choosing one the composition wasn't built with. */
     suspend fun prepare(look: ClipLook) = luts.load(listOfNotNull(look.filter?.id))

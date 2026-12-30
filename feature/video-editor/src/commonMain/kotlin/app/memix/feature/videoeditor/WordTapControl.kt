@@ -1,13 +1,22 @@
 package app.memix.feature.videoeditor
 
+import app.memix.core.domain.Outcome
 import app.memix.core.domain.project.CaptionBlockMeasure
+import app.memix.core.domain.project.addSungWords
 import app.memix.core.domain.project.addWords
 import app.memix.core.domain.project.tappedWords
 import app.memix.core.domain.project.withoutTappedWords
+import app.memix.core.domain.speech.PlaceWordsUseCase
+import app.memix.core.domain.speech.PlacedWords
+import app.memix.core.domain.speech.SpokenIn
+import app.memix.core.domain.speech.SpokenWord
+import app.memix.core.domain.speech.WordsMisfit
+import app.memix.core.domain.speech.placesToPutWords
 import app.memix.core.model.project.CaptionCatalog
 import app.memix.core.model.project.WordTapCatalog
 import app.memix.core.model.text.takeGraphemes
 import kotlin.time.Duration.Companion.microseconds
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -17,29 +26,92 @@ import kotlinx.coroutines.launch
 /**
  * Tap the words (L-41, spec docs/ux/specs/L-41-tap-the-words.md): the words typed in the sheet are tapped one by one while the video plays. The taps are only kept here; the
  * captions land together at the end as one undo step, so the video never stops for an edit in between. Wherever the video plays from, the words from there on are tapped again.
+ * Or Memix finds each word's moment on the voice by itself (L-67, spec docs/ux/specs/L-67-words-on-the-voice.md).
  */
-internal class WordTapControl(private val host: EditorHost, private val measure: CaptionBlockMeasure) {
+internal class WordTapControl(private val host: EditorHost, private val placeWords: PlaceWordsUseCase, private val measure: CaptionBlockMeasure) {
     private var text = ""
+    private var where: SpokenIn? = null
+    private var inLines = true
     private var words: List<String> = emptyList()
     private val startsUs = mutableListOf<Long>()
     private var watching: Job? = null
     private var playing: Job? = null
+    private var placing: Job? = null
 
     fun open() {
         val project = host.currentProject() ?: return
         if (host.uiState.timeline.isEmpty) return
         host.preview?.pause()
-        host.updateUiState { it.copy(wordsSheet = WordsSheetUi(text, hasTapped = project.tappedWords().isNotEmpty())) }
+        val places = project.placesToPutWords().toPersistentList()
+        val at = where?.takeIf { it in places } ?: places.firstOrNull()
+        host.updateUiState { it.copy(wordsSheet = WordsSheetUi(text, hasTapped = project.tappedWords().isNotEmpty(), places, at, inLines)) }
     }
 
-    /** The sheet closed without starting; [typed] stays for the next time. */
+    fun pickPlace(place: SpokenIn) {
+        where = place
+        change { it.copy(place = place, problem = null) }
+    }
+
+    fun pickLines(lines: Boolean) {
+        inLines = lines
+        change { it.copy(inLines = lines) }
+    }
+
+    /** Put them on the voice. */
+    fun place(typed: String) {
+        text = typed
+        val sheet = host.uiState.wordsSheet ?: return
+        val place = sheet.place ?: return
+        val project = host.currentProject() ?: return
+        val lines = WordTapCatalog.linesOf(typed).firstWords()
+        if (lines.isEmpty() || sheet.progress != null) return
+        change { it.copy(progress = 0f, problem = null) }
+        placing = host.scope.launch {
+            // Progress may still come after the user stopped it.
+            when (val answer = placeWords(project, place, lines, inLines) { progress -> change { if (it.progress == null) it else it.copy(progress = progress) } }) {
+                is Outcome.Success -> when (val words = answer.value) {
+                    is PlacedWords.Placed -> landOnVoice(words.captions)
+                    is PlacedWords.Misfit -> fail(if (words.why == WordsMisfit.NO_VOICE) WordsProblem.NO_VOICE else WordsProblem.TOO_MANY)
+                }
+                is Outcome.Failure -> fail(WordsProblem.FAILED)
+            }
+        }
+    }
+
+    private fun landOnVoice(captions: List<SpokenWord>) {
+        leaveSheet()
+        val id = host.newId()
+        if (!host.commit(VideoEdit.WORDS, value = if (inLines) "voice_lines" else "voice_words") { it.addSungWords(captions, id, measure, host.newId()) }) return
+        val count = showLanded(id)?.count ?: return
+        host.showToast(ToastMessage.CaptionsWritten(count, isCut = false))
+    }
+
+    private fun fail(problem: WordsProblem) = change { it.copy(progress = null, problem = problem) }
+
+    private fun change(transform: (WordsSheetUi) -> WordsSheetUi) = host.updateUiState { state -> state.wordsSheet?.let { state.copy(wordsSheet = transform(it)) } ?: state }
+
+    // As many words as fit on one video, none of them longer than a caption may be.
+    private fun List<List<String>>.firstWords(): List<List<String>> {
+        var left = WordTapCatalog.MAX_WORDS
+        return map { line -> line.take(left).also { left -= it.size }.map { it.takeGraphemes(CaptionCatalog.MAX_CHARACTERS) } }.filter { it.isNotEmpty() }
+    }
+
+    /** Close, back or Stop: stops looking for the voice first, then closes the sheet; [typed] stays for the next time. */
     fun closeSheet(typed: String) {
         text = typed
+        if (host.uiState.wordsSheet?.progress != null) {
+            placing?.cancel()
+            return change { it.copy(progress = null) }
+        }
+        leaveSheet()
+    }
+
+    private fun leaveSheet() {
         host.updateUiState { it.copy(wordsSheet = null) }
         host.returnFocusTo(FocusTarget.WORDS_TOOL)
     }
 
-    /** Remove tapped words. */
+    /** Remove the words this sheet put on the video. */
     fun removeTapped(typed: String) {
         closeSheet(typed)
         host.commit(VideoEdit.WORDS, value = "0") { it.withoutTappedWords() }
@@ -48,7 +120,7 @@ internal class WordTapControl(private val host: EditorHost, private val measure:
     /** Start tapping: the bar takes the place of the tools. */
     fun start(typed: String) {
         text = typed
-        words = WordTapCatalog.wordsOf(typed).take(WordTapCatalog.MAX_WORDS).map { it.takeGraphemes(CaptionCatalog.MAX_CHARACTERS) }
+        words = WordTapCatalog.linesOf(typed).firstWords().flatten()
         val session = host.preview
         if (words.isEmpty() || session == null) return
         startsUs.clear()
@@ -94,14 +166,22 @@ internal class WordTapControl(private val host: EditorHost, private val measure:
         val starts = startsUs.toList()
         cancel()
         if (!host.commit(VideoEdit.WORDS, value = starts.size.toString()) { it.addWords(said, starts, sentenceId, measure, host.newId()) }) return
-        val landed = host.currentProject()?.tappedWords().orEmpty().filter { sentenceId in it.id }
-        val fromUs = landed.minOfOrNull { it.startUs } ?: return
+        val landed = showLanded(sentenceId) ?: return
+        host.showToast(ToastMessage.WordsAdded(landed.count, landed.fromUs), spokenOnly = true)
+    }
+
+    private class Landed(val count: Int, val fromUs: Long)
+
+    // The words bounce and play once, so the user sees at once whether they come with the voice. Null when none landed.
+    private fun showLanded(id: String): Landed? {
+        val landed = host.currentProject()?.tappedWords().orEmpty().filter { id in it.id }
+        val fromUs = landed.minOfOrNull { it.startUs } ?: return null
         val untilUs = landed.maxOf { it.startUs + it.durationUs }
         val bonk = host.newLanding(landed.map { it.id }.toPersistentSet())
         host.updateUiState { it.copy(landed = bonk) }
-        host.showToast(ToastMessage.WordsAdded(landed.size, fromUs), spokenOnly = true)
-        val session = host.preview ?: return
-        playing = host.scope.launch { if (session.playOnce(fromUs, untilUs, limit = (untilUs - fromUs).microseconds * 2)) session.seekTo(fromUs) }
+        playing?.cancel()
+        host.preview?.let { session -> playing = host.scope.launch { if (session.playOnce(fromUs, untilUs, limit = (untilUs - fromUs).microseconds * 2)) session.seekTo(fromUs) } }
+        return Landed(landed.size, fromUs)
     }
 
     /** Close, or system back: the taps are gone, the words stay in the sheet. */

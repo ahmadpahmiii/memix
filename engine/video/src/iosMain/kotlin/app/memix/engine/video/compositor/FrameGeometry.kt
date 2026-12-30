@@ -36,6 +36,21 @@ internal object FrameGeometry {
         return Shaped(map, (crop.right - crop.left) * w1, (crop.bottom - crop.top) * h1)
     }
 
+    /**
+     * The picture of a steadied clip (L-58), [width] x [height] as shown, moved to its steady place before its own turns and crop; [numbers] are those of `SteadyMoves.at`, which lead the other way,
+     * from the steady picture to the filmed one. What then lies outside the picture is cut off with the crop.
+     */
+    fun steadied(shaped: Shaped, width: Double, height: Double, numbers: FloatArray): Shaped {
+        val side = max(width, height)
+        val a = numbers[0].toDouble()
+        val b = numbers[1].toDouble()
+        val size = a * a + b * b
+        val steady = Affine.translate(-width / 2 - numbers[2] * side, -height / 2 - numbers[3] * side)
+            .then(Affine(a / size, -b / size, b / size, a / size, 0.0, 0.0))
+            .then(Affine.translate(width / 2, height / 2))
+        return Shaped(steady then shaped.map, shaped.width, shaped.height)
+    }
+
     // Exact matrices, so a quarter turn leaves no 1e-16 in the picture's corners.
     private fun quarterTurn(turns: Int): Affine = when (turns) {
         1 -> Affine(0.0, 1.0, -1.0, 0.0, 0.0, 0.0)

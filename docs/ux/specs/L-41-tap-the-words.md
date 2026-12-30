@@ -1,6 +1,6 @@
 # L-41 · Tap the words
 
-Owner, 28 Dec 2026: decision B of `docs/ux/research/2026-12-28-video-meme-features.md`. Copy is in the string resources, in all five languages. Screenshots: `docs/ux/reviews/L-41/`.
+Owner, 28 Dec 2026: decision B of `docs/ux/research/2026-12-28-video-meme-features.md`. Copy is in the string resources, in all five languages. Screenshots: `docs/ux/reviews/L-41/`. Since 29 Dec 2026 Memix can also put the words on the voice by itself (`L-67-words-on-the-voice.md`): then the sheet is as described there, and **Tap along myself** starts what follows here.
 
 **Job:** "subtitles that jump word by word with the voice", without making and timing a caption for each word.
 
@@ -9,7 +9,7 @@ Owner, 28 Dec 2026: decision B of `docs/ux/research/2026-12-28-video-meme-featur
 ## The tool
 **Words** on the main bar, right after Text.
 
-**The sheet:** one field. Paste or type what is said. Under it, how many words that is (100 at most; of a longer text the first 100 are used). A sign or emoji that stands alone belongs to the word before it. **Start tapping** closes the sheet. With nothing typed it puts you in the field.
+**The sheet:** one field. Paste or type what is said. Under it, how many words that is (200 at most; of a longer text the first 200 are used; it was 100 until L-67). A sign or emoji that stands alone belongs to the word before it. **Start tapping** closes the sheet. With nothing typed it puts you in the field.
 
 **The bar** takes the place of the tools, so the video, the play button and the timeline stay in reach:
 - The wide pad shows the word to tap now, and in small the ones after it. While the video is paused, a tap on it plays.
@@ -21,15 +21,15 @@ Owner, 28 Dec 2026: decision B of `docs/ux/research/2026-12-28-video-meme-featur
 ## What lands
 1. One caption per word, in the classic look, at the lower third. Each shows from its tap until the next word.
 2. A word shows 0.08 s before its tap, because a finger comes a little after the ear. Before a pause it goes after 2.5 s; the last one after 1 s.
-3. One step: **Undo: Tap the words**. The sentence plays once.
+3. One step: **Undo: Words**. The sentence plays once.
 
 - **One word speaks for all:** a new font, color, look, place, size or turn on one word goes to its whole sentence. Words and times are changed one by one, as on any caption.
 - **Tapping the same moments again** replaces the words there. Another sentence later in the video is added on the same lane.
-- **Remove tapped words** in the sheet takes them all out, also in an old draft.
+- **Remove these words from the video** in the sheet takes them all out, also in an old draft.
 - A word too long for the picture is made smaller.
 
 ## Not in it
-- Finding the words or their times by listening (auto-captions are not in v1).
+- Finding the words by listening (Auto captions, `L-56-auto-captions.md`, does that since 29 Dec 2026).
 - Slower playback while tapping. For very fast talk, tap a part, then Back a little.
 - An animation chosen for one word stays on that word.
 

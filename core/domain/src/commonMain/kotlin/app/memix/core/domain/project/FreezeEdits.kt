@@ -1,5 +1,6 @@
 package app.memix.core.domain.project
 
+import app.memix.core.model.project.CensorPlace
 import app.memix.core.model.project.FreezeReverseCatalog
 import app.memix.core.model.project.FreezeSource
 import app.memix.core.model.project.MediaClip
@@ -55,7 +56,7 @@ fun Project.freezePlan(clipId: String, atUs: Long): FreezePlan? {
 /**
  * Holds the frame of [plan]: [picture] (the JPEG of that frame, a photo) becomes a [FreezeReverseCatalog.FREEZE_DEFAULT_US] clip [freezeId] on the main
  * track, selected by the caller. [rightPieceId] names the second half when the clip is split. The still copies the clip's look, framing and filters and
- * starts with no keyframes, speed or direction; the clip's transition moves to the piece that leads into the next clip. Returns this project when [plan]
+ * starts with no keyframes, speed, direction or animation (at the clip's very start or end it takes its In or Out); the clip's transition moves to the piece that leads into the next clip. Returns this project when [plan]
  * no longer matches the clip (it was edited or deleted while the picture was read).
  */
 fun Project.freezeFrame(plan: FreezePlan, picture: MediaRef, freezeId: String, rightPieceId: String): Project {
@@ -65,8 +66,8 @@ fun Project.freezeFrame(plan: FreezePlan, picture: MediaRef, freezeId: String, r
     val ordered = mainClipsInOrder(track)
     val index = ordered.indexOfFirst { it.id == clip.id }
     val items: List<TimelineItem> = when (plan.place) {
-        FreezePlace.BEFORE -> ordered.take(index).map { it.withoutTransitionIfClip() } + still + ordered.drop(index)
-        FreezePlace.AFTER -> ordered.take(index) + clip.copy(transitionOut = null) + still.copy(transitionOut = clip.transitionOut) + ordered.drop(index + 1)
+        FreezePlace.BEFORE -> ordered.take(index).map { it.withoutTransitionIfClip() } + still.copy(animation = clip.animation?.copy(animOut = null, animLoop = null)?.takeUnless { it.isEmpty }) + clip.withoutAnimationIn(loopedBy = 0) + ordered.drop(index + 1)
+        FreezePlace.AFTER -> ordered.take(index) + clip.copy(transitionOut = null).withoutAnimationOut() + still.copy(transitionOut = clip.transitionOut, animation = clip.animation?.copy(animIn = null, animLoop = null)?.takeUnless { it.isEmpty }) + ordered.drop(index + 1)
         FreezePlace.SPLIT -> {
             val pieces = splitItem(clip.id, plan.atUs, rightPieceId).mainTrack()?.let { mainClipsInOrder(it) }.orEmpty()
             val left = pieces.firstOrNull { it.id == clip.id } ?: return this
@@ -93,8 +94,11 @@ private fun MediaClip.asFreezeStill(picture: MediaRef, freezeId: String, sourceT
     speed = 1f,
     speedCurve = null,
     soundMode = SpeedSound.KEEP,
+    smoothSlow = false,
     reversed = false,
     freeze = FreezeSource(sourceTimeUs),
+    animation = null,
+    censors = censors.map { it.copy(path = listOf(CensorPlace(0, it.spotAt(sourceTimeUs)))) },
 )
 
 /** One frame at 30 fps: the last frame of a range starts this long before its end, so a frame read there is inside the clip. */

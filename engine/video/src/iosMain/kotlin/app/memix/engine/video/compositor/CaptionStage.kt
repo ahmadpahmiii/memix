@@ -50,6 +50,9 @@ internal class CaptionStage(
         /** The box alone, when the words are revealed bit by bit and the box mustn't be clipped with them; [picture] then holds everything else. */
         var box: CaptionPicture? = null,
         var splitsBox: Boolean = false,
+        /** The first [bentCount] clusters of bent words (L-44), while a reveal shows them bit by bit. */
+        var bentWords: CIImage? = null,
+        var bentCount: Int = 0,
     )
 
     // Each entry says when a frame last used it; the oldest goes first. A hash map, so reading one in a frame allocates nothing.
@@ -160,6 +163,7 @@ internal class CaptionStage(
     // (the two rectangles of Android's `clipToRevealed`, laid together; they never overlap).
     private fun revealed(entry: Entry, picture: CaptionPicture, count: Int): CIImage {
         val layout = entry.layout
+        if (layout.bent != null) return revealedBent(entry, count) ?: picture.image
         val reach = max(picture.unitsWide, picture.unitsHigh)
         val reveal = layout.reveal(count, reach)
         val pixelsPerUnitX = picture.widthPx / picture.unitsWide.toDouble()
@@ -175,6 +179,17 @@ internal class CaptionStage(
         return line.imageByCompositingOverImage(above)
     }
 
+    // Bent words can't be cut by a rectangle, so they are drawn again whenever one more cluster shows.
+    // shortcut: one Core Text drawing per revealed letter (about 25 a second), draw the clusters once each if a phone can't keep up.
+    private fun revealedBent(entry: Entry, count: Int): CIImage? {
+        if (entry.bentCount != count) {
+            val part = if (entry.box != null) CaptionPainter.Part.WITHOUT_BOX else CaptionPainter.Part.ALL
+            entry.bentWords = CaptionPainter.paint(entry.layout, entry.scaleSteps.toDouble() / STEPS_PER_PIXEL, part = part, shown = count)?.image
+            entry.bentCount = count
+        }
+        return entry.bentWords
+    }
+
     // The whole group at one opacity, in 255 steps as Android's layer alpha: box, shadow, outline and fill never darken each other where they overlap.
     private fun faded(picture: CIImage, alpha: Float): CIImage {
         val steps = (alpha * ALPHA_STEPS).roundToInt().coerceIn(0, ALPHA_STEPS)
@@ -183,12 +198,16 @@ internal class CaptionStage(
         return picture.imageByApplyingFilter("CIColorMatrix", mapOf<Any?, Any?>("inputAVector" to CIVector.vectorWithX(0.0, 0.0, 0.0, opacity)))
     }
 
-    // Canvas-to-frame pixels the caption's picture must be sharp at: its scale, and the most an animation takes it to (Pop overshoots, Pulse peaks), so the picture is
+    // Canvas-to-frame pixels the caption's picture must be sharp at: its scale, and the most an animation takes it to (Zoom starts big, Pop overshoots, Pulse peaks), so the picture is
     // made once for the whole animation and the hysteresis below never repaints as it moves.
     private fun pixelsPerUnitOf(clip: CaptionClip, scale: Float): Double = toFrame * scale * peakAnimationScale(clip)
 
     private fun peakAnimationScale(clip: CaptionClip): Double {
-        val pop = if (clip.animIn?.id == TextAnimationCatalog.IN_POP) TextAnimationCatalog.POP_OVERSHOOT else 1f
+        val pop = when {
+            clip.animIn?.id == TextAnimationCatalog.IN_ZOOM || clip.animOut?.id == TextAnimationCatalog.OUT_ZOOM -> TextAnimationCatalog.ZOOM_SCALE
+            clip.animIn?.id == TextAnimationCatalog.IN_POP -> TextAnimationCatalog.POP_OVERSHOOT
+            else -> 1f
+        }
         val pulse = if (clip.animLoop?.id == TextAnimationCatalog.LOOP_PULSE) 1f + 2f * TextAnimationCatalog.PULSE_AMPLITUDE else 1f
         return (pop * pulse).toDouble()
     }
@@ -248,6 +267,8 @@ internal class CaptionStage(
         entry.box?.let { pictureBytes -= it.bytes; releasedBytes += it.bytes }
         entry.picture = null
         entry.box = null
+        entry.bentWords = null
+        entry.bentCount = 0
     }
 
     private companion object {

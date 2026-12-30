@@ -11,6 +11,8 @@ import app.memix.core.designsystem.Text
 import app.memix.core.designsystem.component.Slider
 import app.memix.core.designsystem.component.ToolPanel
 import app.memix.core.model.project.EffectCatalog
+import app.memix.core.ui.look.effectDescriptionOf
+import app.memix.core.ui.look.effectNameOf
 import app.memix.feature.videoeditor.EffectPanelUi
 import app.memix.feature.videoeditor.VideoEditorIntent
 import kotlin.math.roundToInt

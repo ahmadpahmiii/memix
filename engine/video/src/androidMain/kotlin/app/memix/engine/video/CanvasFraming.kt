@@ -57,15 +57,23 @@ internal class CanvasFraming(
     private val look: List<Effect> = emptyList(),
     /** The clip's framing (P4-16: its move, size and turn), when the clip is drawn framed: it runs after the mask, and the background goes behind the moved frame. */
     private val move: ClipFramingEffect? = null,
-    /** The clip's removed background (P4-13): the very first pass, on the file's own picture before the turns and crop; like a key it leaves transparent pixels, so the background goes behind the whole frame. */
+    /** The clip's removed background (P4-13) or body effect (L-54): the first pass after the censors, on the file's own picture before the turns and crop; a removed background leaves transparent pixels like a key, so the canvas background goes behind the whole frame. */
     private val cutOut: CutOutEffect? = null,
+    /** What is hidden in the clip's picture (L-46): before even the cut-out, so nothing downstream sees it. */
+    private val censor: CensorEffect? = null,
+    /** The camera's shake taken out (L-58): the last pass on the file's own picture, so everything after it works on one that stands still. */
+    private val steady: SteadyEffect? = null,
+    /** The person looks at the camera (L-68): the very first pass, so a censor still covers the eyes. */
+    private val eyes: EyeContactEffect? = null,
     /** An export: a small clip is enlarged sharply (L-18), which costs more than a preview frame has time for. */
     private val sharpEnlarging: Boolean = false,
 ) {
     // The turns, mirrors and crop come first, before the key (spec P4-16 → How it draws); the picture's size the rest works on is the one after them.
     fun effects(): List<Effect> {
-        val geometry = listOfNotNull(cutOut) + geometryEffects(clip.geometry)
-        if (liveKey != null || liveMask != null || move != null || cutOut != null) return geometry + layeredEffects(liveKey, liveMask)
+        val geometry = listOfNotNull(eyes, censor, cutOut, steady) + geometryEffects(clip.geometry)
+        // An animated clip over its own blur: the two are drawn first, then moved as one picture over black (L-43).
+        if (move != null && clip.movesWhole) return geometry + look + framingEffects() + move + BackdropEffect(BLACK_ARGB, null, move.fade)
+        if (liveKey != null || liveMask != null || move != null || clip.cutOut?.leavesHoles == true) return geometry + layeredEffects(liveKey, liveMask)
         return geometry + look + listOfNotNull(enlarging()) + framingEffects()
     }
 
@@ -108,10 +116,10 @@ internal class CanvasFraming(
             else -> presentation(frame, Presentation.LAYOUT_SCALE_TO_FIT)
         }
         val backdrop = when (background) {
-            is PlanBackground.Color -> BackdropEffect(background.argb, null)
-            is PlanBackground.Image -> BackdropEffect(BLACK_ARGB, pictureBars?.whole())
-            PlanBackground.Blur -> BackdropEffect(BLACK_ARGB, null)
-            PlanBackground.Checkerboard -> BackdropEffect(BLACK_ARGB, CheckerboardPicture.of(frame))
+            is PlanBackground.Color -> BackdropEffect(background.argb, null, move?.fade)
+            is PlanBackground.Image -> BackdropEffect(BLACK_ARGB, pictureBars?.whole(), move?.fade)
+            PlanBackground.Blur -> BackdropEffect(BLACK_ARGB, null, move?.fade)
+            PlanBackground.Checkerboard -> BackdropEffect(BLACK_ARGB, CheckerboardPicture.of(frame), move?.fade)
         }
         return listOfNotNull(key?.let(::ChromaKeyEffect)) + look + listOfNotNull(framing, mask?.let { MaskEffect(it, maskBoxPicture(picture)) }, move, backdrop)
     }

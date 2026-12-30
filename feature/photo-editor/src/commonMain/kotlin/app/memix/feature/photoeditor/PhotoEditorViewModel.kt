@@ -13,6 +13,8 @@ import app.memix.core.domain.drafts.UpdateDraftThumbnailUseCase
 import app.memix.core.domain.image.ManageLooksUseCase
 import app.memix.core.domain.media.ImportMediaUseCase
 import app.memix.core.domain.photo.ExportPhotoUseCase
+import app.memix.core.domain.image.MakeHdUseCase
+import app.memix.core.domain.photo.KeepPictureUseCase
 import app.memix.core.domain.photo.MakeVideoMemeUseCase
 import app.memix.core.domain.photo.PhotoExportSheetFactsUseCase
 import app.memix.core.domain.photo.animatedStickerLayers
@@ -75,6 +77,7 @@ import app.memix.core.domain.project.setCensorSize
 import app.memix.core.domain.project.setCensorStrength
 import app.memix.core.domain.project.setCutOut
 import app.memix.core.domain.project.setImageEdit
+import app.memix.core.domain.project.withFaces
 import app.memix.core.domain.project.setLayerHidden
 import app.memix.core.domain.project.setLayerLocked
 import app.memix.core.domain.project.setLayerOpacity
@@ -83,6 +86,12 @@ import app.memix.core.domain.project.setPanelsDivider
 import app.memix.core.domain.project.setPanelsLayout
 import app.memix.core.domain.project.setPhotoCanvasRatio
 import app.memix.core.domain.project.setPhotoFormat
+import app.memix.core.domain.project.setPicture
+import app.memix.core.domain.project.insideCanvas
+import app.memix.core.domain.project.spotIn
+import app.memix.core.domain.project.withSpotKept
+import app.memix.core.domain.spot.FindFacesUseCase
+import app.memix.core.domain.spot.FindHeadsUseCase
 import app.memix.core.domain.project.setTextLayerStyle
 import app.memix.core.domain.segmentation.CutoutProgress as CutOutProgress
 import app.memix.core.domain.segmentation.CutoutResult as CutOutResult
@@ -102,7 +111,11 @@ import app.memix.core.domain.template.withWords
 import app.memix.core.domain.template.wordsOf
 import app.memix.core.domain.text.MeasureCaptionUseCase
 import app.memix.core.domain.text.PrepareCaptionsUseCase
+import app.memix.core.model.project.EffectCatalog
+import app.memix.core.model.project.EffectSpot
+import app.memix.core.model.project.ImageEffect
 import app.memix.core.model.project.ArgbColor
+import app.memix.core.model.project.BodyEffect
 import app.memix.core.model.project.BoxSize
 import app.memix.core.model.project.BubbleLayer
 import app.memix.core.model.project.BubblePoint
@@ -129,6 +142,7 @@ import app.memix.core.model.project.PanelLayouts
 import app.memix.core.model.project.PanelsFormat
 import app.memix.core.model.project.PhotoCatalog
 import app.memix.core.model.project.PhotoFormatCatalog
+import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
 import app.memix.core.model.project.ProjectType
 import app.memix.core.model.project.RatioTerms
@@ -174,11 +188,13 @@ import app.memix.feature.stickers.StickerSheetToast
 import app.memix.feature.stickers.StickerSheetUi
 import app.memix.core.ui.text.EntryWords
 import app.memix.core.ui.text.TextEntryUi
+import app.memix.core.ui.text.TextSlider
 import app.memix.feature.mediaimport.ImportIntent
 import app.memix.feature.mediaimport.ImportUiState
 import app.memix.feature.mediaimport.LandingResult
 import app.memix.feature.mediaimport.ProjectImportUi
 import app.memix.feature.mediaimport.ProjectPickImport
+import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
@@ -209,6 +225,7 @@ class PhotoEditorViewModel(
     private val prepareCaptions: PrepareCaptionsUseCase,
     private val measureCaption: MeasureCaptionUseCase,
     private val removeBackground: RemoveBackgroundUseCase,
+    private val keepPicture: KeepPictureUseCase,
     private val analytics: Analytics,
     private val saveSticker: SaveStickerUseCase,
     private val manageLooks: ManageLooksUseCase,
@@ -219,6 +236,8 @@ class PhotoEditorViewModel(
     removeWatermark: RemoveWatermarkUseCase,
     makeVideoMeme: MakeVideoMemeUseCase,
     private val quickFills: QuickFills,
+    private val findHeads: FindHeadsUseCase,
+    private val findFaces: FindFacesUseCase,
 ) : MemixViewModel<PhotoEditorUiState, PhotoEditorIntent>(PhotoEditorUiState()) {
     // A picked photo's copy, its sheet and its landing (spec P2-12); P2-13 adds Add photo to the same pick.
     private val pick = ProjectPickImport(importMedia, viewModelScope, projectId, PickLanding())
@@ -366,10 +385,25 @@ class PhotoEditorViewModel(
             is PhotoEditorIntent.LookRemoved -> removeLook(intent.id)
             is PhotoEditorIntent.SetDeepFry -> restyleImage(PhotoEdit.DEEP_FRY) { it.copy(deepFry = intent.amount.coerceIn(0f, 1f)) }
             is PhotoEditorIntent.ResetEditTab -> resetEditTab(intent.tab)
+            is PhotoEditorIntent.OpenEffects -> openEditPhoto(intent.layerId, PhotoPanel.EFFECTS)
+            is PhotoEditorIntent.SetEffect -> restyleImage(PhotoEdit.EFFECT) { it.copy(effect = intent.id?.let { id -> effectOf(id, it.effect) }) }
+            is PhotoEditorIntent.SetEffectIntensity -> restyleImage(PhotoEdit.EFFECT) { it.copy(effect = it.effect?.copy(intensity = intent.intensity.coerceIn(0f, 1f))) }
+            is PhotoEditorIntent.SetEffectSpot -> restyleImage(PhotoEdit.EFFECT) { it.copy(effect = it.effect?.copy(spot = intent.spot)) }
+            is PhotoEditorIntent.LookForHead -> lookForHead(intent)
+            is PhotoEditorIntent.OpenFaces -> openEditPhoto(intent.layerId, PhotoPanel.FACE)
+            is PhotoEditorIntent.LookForFaces -> lookForFaces(intent)
+            is PhotoEditorIntent.ChooseFace -> updateState { it.copy(chosenFace = intent.face) }
+            is PhotoEditorIntent.SetFaces -> restyleImage(PhotoEdit.FACE, what = intent.what) { it.withFaces(intent.faces) }
+            is PhotoEditorIntent.OpenLight -> {
+                updateState { it.copy(chosenLamp = 0) }
+                openEditPhoto(intent.layerId, PhotoPanel.LIGHT)
+            }
+            is PhotoEditorIntent.ChooseLamp -> updateState { it.copy(chosenLamp = intent.lamp) }
+            is PhotoEditorIntent.SetLight -> restyleImage(PhotoEdit.LIGHT, what = intent.what) { it.copy(light = intent.light) }
             PhotoEditorIntent.CropClosed -> updateState { it.copy(cropLayerId = null) }
             is PhotoEditorIntent.OpenCutOut -> openCutOut(intent.layerId)
             PhotoEditorIntent.CutOutRetry -> state.value.cutOut?.let { startSegmenting(it.layerId) }
-            is PhotoEditorIntent.CutOutApply -> applyCutOut(intent.strokes, intent.softness)
+            is PhotoEditorIntent.CutOutApply -> applyCutOut(intent.strokes, intent.softness, intent.body)
             PhotoEditorIntent.CutOutRemove -> removeCutOut()
             PhotoEditorIntent.OpenStickers -> openStickers()
             PhotoEditorIntent.OpenStickerPacks -> openStickerPacks()
@@ -379,6 +413,13 @@ class PhotoEditorViewModel(
             PhotoEditorIntent.CutOutInertTapped -> explainInertCutOut()
             is PhotoEditorIntent.CutOutSaveSticker -> saveCutOutSticker(intent)
             PhotoEditorIntent.CutOutClosed -> closeCutOut()
+            is PhotoEditorIntent.OpenPictureTool -> openPictureTool(intent.tool, intent.layerId)
+            is PhotoEditorIntent.PictureToolApply -> applyPictureTool(intent.png, intent.size)
+            PhotoEditorIntent.PictureToolClosed -> updateState { it.copy(pictureTool = null) }
+            PhotoEditorIntent.MakeHdFailed -> {
+                updateState { it.copy(pictureTool = null) }
+                explain(PhotoExplanation.HD_FAILED)
+            }
             PhotoEditorIntent.LeaveAnyway -> updateState { it.copy(unsavedSheetOpen = false, isClosing = true) }
             PhotoEditorIntent.StayInEditor -> updateState { it.copy(unsavedSheetOpen = false) }
             PhotoEditorIntent.DismissSaveBanner -> dismissSaveBanner()
@@ -453,6 +494,8 @@ class PhotoEditorViewModel(
             is PhotoEditorIntent.SetTextOutline -> restyle(PhotoEdit.TEXT_OUTLINE) { it.copy(outlineColor = intent.argb?.let(::ArgbColor)) }
             is PhotoEditorIntent.SetTextShadow -> restyle(PhotoEdit.TEXT_SHADOW) { it.copy(shadow = intent.shadow) }
             is PhotoEditorIntent.SetTextBox -> restyle(PhotoEdit.TEXT_BOX) { it.copy(box = intent.box) }
+            is PhotoEditorIntent.SetTextAlign -> restyle(PhotoEdit.TEXT_ALIGN) { it.copy(align = intent.align) }
+            is PhotoEditorIntent.SetTextShape -> setTextShape(intent.slider, intent.value)
             is PhotoEditorIntent.SetCanvasRatio -> setRatio(intent.ratio)
             is PhotoEditorIntent.CanvasStepped -> stepRatio(intent.step, intent.repeats)
             is PhotoEditorIntent.CanvasStepHeld -> holdRatio(intent.step, intent.repeats)
@@ -584,7 +627,7 @@ class PhotoEditorViewModel(
      */
     private fun openDraw() {
         val current = state.value
-        if (current.draw != null || current.textEntry != null || current.cropLayerId != null || current.cutOut != null) return
+        if (current.draw != null || current.textEntry != null || current.cropLayerId != null || current.cutOut != null || current.pictureTool != null) return
         val drawing = current.selectedLayer?.takeIf { it.kind == LayerKind.DRAWING }
         if (drawing?.locked == true) return explain(PhotoExplanation.LAYER_LOCKED)
         drawSessionStrokes = 0
@@ -981,6 +1024,17 @@ class PhotoEditorViewModel(
         editLayer(edit, font = font) { it.setTextLayerStyle(layer.id, style) }
     }
 
+    // A Style slider was let go (L-44); the stage then lets go of the look it held.
+    private fun setTextShape(slider: TextSlider, value: Float) {
+        val edit = when (slider) {
+            TextSlider.LETTER_SPACING -> PhotoEdit.TEXT_LETTER_SPACING
+            TextSlider.LINE_SPACING -> PhotoEdit.TEXT_LINE_SPACING
+            TextSlider.CURVE -> PhotoEdit.TEXT_CURVE
+        }
+        restyle(edit) { slider.setIn(it, value) }
+        updateState { it.copy(gestureEndCount = it.gestureEndCount + 1) }
+    }
+
     // Bubbles (spec P2-02 → Bubbles) --------------------------------------------------------------------------------
 
     private var lastBubbleLook = BubbleLook.Default
@@ -1196,30 +1250,53 @@ class PhotoEditorViewModel(
 
     // The Crop tool (spec P2-04 → Entry and exit): a locked or missing layer explains; from the main bar it selects the main photo.
     private fun openCrop(layerId: String?) {
-        val project = currentProject() ?: return
-        val id = layerId ?: project.layers().mainPhoto()?.id ?: return
-        val layer = layerOf(id)?.takeIf { it.kind == LayerKind.IMAGE } ?: return
-        if (layer.locked) return explain(PhotoExplanation.LAYER_LOCKED)
-        if (id in state.value.missingLayerIds) return explain(PhotoExplanation.LAYER_MISSING)
-        select(id)
-        updateState { it.copy(cropLayerId = id, panel = null) }
+        val id = photoToWorkOn(layerId)?.id ?: return
+        updateState { it.copy(cropLayerId = id) }
     }
 
     // The Remove BG tool (spec P2-07 → D2): a locked or missing layer explains; from the main bar it selects the main photo. A layer that
     // already has a cut-out opens on it; otherwise the segmenter runs at once.
     private fun openCutOut(layerId: String?) {
-        val project = currentProject() ?: return
-        val id = layerId ?: project.layers().mainPhoto()?.id ?: return
-        val layer = layerOf(id)?.takeIf { it.kind == LayerKind.IMAGE } ?: return
-        if (layer.locked) return explain(PhotoExplanation.LAYER_LOCKED)
-        if (id in state.value.missingLayerIds) return explain(PhotoExplanation.LAYER_MISSING)
-        select(id)
-        val saved = project.cutOutOf(id)
-        updateState { it.copy(panel = null, canvasPanel = null) }
+        val id = photoToWorkOn(layerId)?.id ?: return
+        val saved = currentProject()?.cutOutOf(id)
         if (saved != null) {
             updateState { it.copy(cutOut = CutOutSessionUi(id, CutOutPhase.Ready, saved, hadCutOut = true)) }
         } else {
             startSegmenting(id)
+        }
+    }
+
+    // The image layer a full screen of its own opens on, selected and with the panels closed; from the main bar (null) the main photo. A locked or missing one explains.
+    private fun photoToWorkOn(layerId: String?): SceneLayerUi? {
+        val id = layerId ?: currentProject()?.layers()?.mainPhoto()?.id ?: return null
+        val layer = layerOf(id)?.takeIf { it.kind == LayerKind.IMAGE } ?: return null
+        val problem = if (layer.locked) PhotoExplanation.LAYER_LOCKED else PhotoExplanation.LAYER_MISSING.takeIf { id in state.value.missingLayerIds }
+        if (problem != null) {
+            explain(problem)
+            return null
+        }
+        select(id)
+        updateState { it.copy(panel = null, canvasPanel = null) }
+        return layer
+    }
+
+    private fun openPictureTool(tool: PhotoEdit, layerId: String?) {
+        val layer = photoToWorkOn(layerId) ?: return
+        val path = layer.path ?: return
+        val size = (currentProject()?.layer(layer.id) as? ImageLayer)?.source?.pixelSize
+        if (tool == PhotoEdit.MAKE_HD && size != null && max(size.widthPx, size.heightPx) > MakeHdUseCase.MOST_LONG_SIDE_PX) return explain(PhotoExplanation.HD_ALREADY)
+        updateState { it.copy(pictureTool = PictureToolUi(tool, layer.id, path)) }
+    }
+
+    // The finished picture becomes a new file, and the layer shows it: one step "Erase object" (L-16) or "Make HD" (L-69). The old file stays, for Undo.
+    private fun applyPictureTool(png: ByteArray?, size: PixelSize) {
+        val session = state.value.pictureTool ?: return
+        viewModelScope.launch {
+            val path = png?.let { keepPicture(projectId, it) }
+            if (state.value.pictureTool?.layerId != session.layerId) return@launch
+            if (path == null) return@launch updateState { it.copy(pictureTool = it.pictureTool?.copy(failures = session.failures + 1)) }
+            updateState { it.copy(pictureTool = null) }
+            editLayer(session.tool) { it.setPicture(session.layerId, path, size) }
         }
     }
 
@@ -1279,14 +1356,16 @@ class PhotoEditorViewModel(
     }
 
     // Apply: the mask, the strokes and the softness are one step "Remove background" (spec → Leaving).
-    private fun applyCutOut(strokes: List<Stroke>, softness: Float) {
+    private fun applyCutOut(strokes: List<Stroke>, softness: Float, body: BodyEffect?) {
         val session = state.value.cutOut ?: return
         val base = session.cutOut
         closeCutOut()
         if (base == null || (base.maskPath == null && strokes.isEmpty())) return
-        val updated = base.copy(strokes = strokes, softness = softness)
-        if (updated == currentProject()?.cutOutOf(session.layerId)) return
-        editLayer(PhotoEdit.REMOVE_BG) { it.setCutOut(session.layerId, updated) }
+        val updated = base.copy(strokes = strokes, softness = softness, body = body)
+        val before = currentProject()?.cutOutOf(session.layerId)
+        if (updated == before) return
+        val loggedAs = listOfNotNull(PhotoEdit.REMOVE_BG.tool, EditorTool.BODY_EFFECT.takeIf { body != null && body != before?.body })
+        editLayer(PhotoEdit.REMOVE_BG, loggedAs = loggedAs) { it.setCutOut(session.layerId, updated) }
     }
 
     // The Stickers sheet (spec docs/ux/specs/P2-14-sticker-picker.md, P4-12) -------------------------------------------------------
@@ -1380,18 +1459,39 @@ class PhotoEditorViewModel(
 
     // The Edit photo tool (spec P2-04 → Entry and exit): a locked or missing layer explains; a hidden one opens (the panel says so);
     // from the main bar it selects the main photo.
-    private fun openEditPhoto(layerId: String?) {
+    private fun openEditPhoto(layerId: String?, panel: PhotoPanel = PhotoPanel.EDIT_PHOTO) {
         val project = currentProject() ?: return
         val id = layerId ?: project.layers().mainPhoto()?.id ?: return
         val layer = layerOf(id)?.takeIf { it.kind == LayerKind.IMAGE } ?: return
         if (layer.locked) return explain(PhotoExplanation.LAYER_LOCKED)
         if (id in state.value.missingLayerIds) return explain(PhotoExplanation.LAYER_MISSING)
         select(id)
-        updateState { it.copy(panel = PhotoPanel.EDIT_PHOTO, canvasPanel = null) }
+        updateState { it.copy(panel = panel, canvasPanel = null) }
     }
 
+    // The biggest head of a photo, by layer id (L-62): where an effect with a middle lands.
+    private val heads = HashMap<String, EffectSpot?>()
+
+    private fun lookForHead(intent: PhotoEditorIntent.LookForHead) {
+        viewModelScope.launch { heads[intent.layerId] = findHeads(intent.picture).firstOrNull()?.spotIn(intent.size)?.insideCanvas() }
+    }
+
+    private fun lookForFaces(intent: PhotoEditorIntent.LookForFaces) {
+        viewModelScope.launch {
+            val shapes = intent.picture?.let { findFaces(it, intent.quarterTurns) }.orEmpty()
+            updateState { it.copy(foundFaces = FoundFaces(intent.path, intent.quarterTurns, shapes), chosenFace = null) }
+        }
+    }
+
+    // A tile of effect [id]: at its own strength, and where the effect [before] was, else on the head, else around the photo's middle.
+    private fun effectOf(id: String, before: ImageEffect?): ImageEffect = ImageEffect(
+        id,
+        EffectCatalog.of(id)?.defaultIntensity ?: 1f,
+        if (EffectCatalog.takesSpot(id)) before?.spot ?: heads[state.value.selectedLayerId] ?: EffectSpot(size = MIDDLE_SPOT) else null,
+    )
+
     // A filter tap, a slider release, a Deep-fry release: one step on the selected image layer, or nothing when it changed nothing.
-    private fun restyleImage(edit: PhotoEdit, filter: String? = null, isAuto: Boolean = false, change: (ImageEdit) -> ImageEdit) {
+    private fun restyleImage(edit: PhotoEdit, filter: String? = null, isAuto: Boolean = false, what: String? = null, change: (ImageEdit) -> ImageEdit) {
         val layer = state.value.selectedLayer?.takeIf { it.kind == LayerKind.IMAGE } ?: return
         if (layer.locked) return explain(PhotoExplanation.LAYER_LOCKED)
         val before = currentProject()?.imageEditOf(layer.id) ?: ImageEdit.NONE
@@ -1399,7 +1499,7 @@ class PhotoEditorViewModel(
         if (after == before) return
         val logged = filterParam(before, after, filter)
         val tools = if (isAuto) listOf(EditorTool.ADJUST_AUTO) else changedColorTools(before, after)
-        editLayer(edit, filter = logged, loggedAs = tools) { it.setImageEdit(layer.id, after) }
+        editLayer(edit, value = what ?: after.effect?.id.takeIf { EditorTool.EFFECT_ADD in tools }, filter = logged, loggedAs = tools) { it.setImageEdit(layer.id, after) }
     }
 
     // Add a look (L-21): the picked `.cube` file goes on the strip and on the layer at once; a file that isn't one is explained.
@@ -1440,7 +1540,8 @@ class PhotoEditorViewModel(
         val before = currentProject()?.imageEditOf(id) ?: ImageEdit.NONE
         val parts = changedGeometryTools(before, edit)
         if (parts.isEmpty()) return
-        editLayer(PhotoEdit.CROP, loggedAs = parts) { it.setImageEdit(id, edit.takeUnless { e -> e.isNeutral }) }
+        val after = layerOf(id)?.pictureSize?.let { before.withSpotKept(edit, it) } ?: edit
+        editLayer(PhotoEdit.CROP, loggedAs = parts) { it.setImageEdit(id, after.takeUnless { e -> e.isNeutral }) }
     }
 
     private fun openPanel(panel: PhotoPanel) {
@@ -1605,14 +1706,14 @@ class PhotoEditorViewModel(
     }
 
     /** Commits a layer edit, or explains why it was refused. True when a step was recorded. */
-    private fun editLayer(edit: PhotoEdit, font: String? = null, filter: String? = null, loggedAs: List<EditorTool> = listOf(edit.tool), change: (Project) -> LayerEdit): Boolean {
+    private fun editLayer(edit: PhotoEdit, value: String? = null, font: String? = null, filter: String? = null, loggedAs: List<EditorTool> = listOf(edit.tool), change: (Project) -> LayerEdit): Boolean {
         val project = currentProject() ?: return false
         return when (val result = change(project)) {
             is LayerEdit.Refused -> {
                 explain(explanationOf(result.reason))
                 false
             }
-            is LayerEdit.Edited -> commit(edit, font = font, filter = filter, loggedAs = loggedAs) { result.project }
+            is LayerEdit.Edited -> commit(edit, value = value, font = font, filter = filter, loggedAs = loggedAs) { result.project }
         }
     }
 
@@ -1646,6 +1747,7 @@ class PhotoEditorViewModel(
             current.stickerSheet != null -> closeStickers()
             // The cut-out screen is a mode too: back discards it (spec P2-07 → Leaving).
             current.cutOut != null -> closeCutOut()
+            current.pictureTool != null -> updateState { it.copy(pictureTool = null) }
             // Typing commits and the keyboard closes first (spec P2-03 → Typing → back order).
             current.textEntry != null -> commitEntry()
             // A stroke in progress was cancelled by the stage first; then back leaves Draw mode (spec P2-05 → Back order).
@@ -1760,7 +1862,7 @@ class PhotoEditorViewModel(
         CanvasLimit.MAX -> PhotoExplanation.CANVAS_MAX
     }
 
-    private val PhotoPanel.needsSelection: Boolean get() = this == PhotoPanel.OPACITY || this == PhotoPanel.POSITION || this == PhotoPanel.STYLE || this == PhotoPanel.EDIT_PHOTO
+    private val PhotoPanel.needsSelection: Boolean get() = this == PhotoPanel.OPACITY || this == PhotoPanel.POSITION || this == PhotoPanel.STYLE || this == PhotoPanel.EDIT_PHOTO || this == PhotoPanel.EFFECTS || this == PhotoPanel.FACE || this == PhotoPanel.LIGHT
 
     private val PhotoPanel.isPanelsPanel: Boolean get() = this == PhotoPanel.DIVIDER || this == PhotoPanel.CELL_POSITION
 
@@ -1770,6 +1872,9 @@ class PhotoEditorViewModel(
     private companion object {
         /** The `filter` parameter when a filter is removed (spec P2-04 → Analytics). */
         const val NO_FILTER = "none"
+
+        /** The ring of an effect on a photo with no face: most of the picture. */
+        const val MIDDLE_SPOT = 0.65f
 
         /** The tiles of "Start with a look" (L-23). */
         val LOOKS = listOf(FormatChoice.CLASSIC, FormatChoice.CAPTION_BAR, FormatChoice.BUBBLES, FormatChoice.PANELS, FormatChoice.DEMOTIVATIONAL)

@@ -20,14 +20,15 @@ import app.memix.core.domain.Logger
 import app.memix.core.domain.project.updateClipLook
 import app.memix.core.domain.project.videoLengthUs
 import app.memix.core.domain.video.ExportSettings
+import app.memix.core.domain.video.CopyFailure
 import app.memix.core.domain.video.PreviewPlayback
 import app.memix.core.domain.video.PreviewSession
 import app.memix.core.domain.video.PreviewStatus
-import app.memix.core.domain.video.ReverseFailure
-import app.memix.engine.video.reverse.CopyState
-import app.memix.engine.video.reverse.ReversalKey
-import app.memix.engine.video.reverse.ReversedClips
-import app.memix.engine.video.reverse.ReversedPlan
+import app.memix.engine.video.copies.CopyState
+import app.memix.engine.video.copies.CopyKey
+import app.memix.engine.video.copies.PreparedClips
+import app.memix.engine.video.copies.PreparedPlan
+import app.memix.engine.video.copies.percents
 import app.memix.core.domain.voiceover.ClockSample
 import app.memix.core.model.project.ChromaKey
 import app.memix.core.model.project.ClipLook
@@ -87,7 +88,7 @@ internal class Media3PreviewSession(
     private val ioDispatcher: CoroutineDispatcher,
     private val lutTables: LutTables,
     /** Prepares the reversed copies of reversed clips (P4-10) and swaps them into each plan; its copies stop when this session closes. */
-    private val reversedClips: ReversedClips,
+    private val preparedClips: PreparedClips,
     project: Project,
     /** Hand-check builds: log where each sound is heard in the mix ([SoundOnsetLog]). */
     private val measureSoundOnsets: Boolean = false,
@@ -176,9 +177,9 @@ internal class Media3PreviewSession(
     private var shownLooks: Map<String, LiveLook> = emptyMap()
     private val lookRebuilds = MutableStateFlow(0)
 
-    // The reversed ranges the shown composition was built for, and how each stood then (P4-10): a copy that finishes or fails asks for a new composition,
+    // The prepared copies the shown composition was built for, and how each stood then (P4-10, L-59): a copy that finishes or fails asks for a new composition,
     // and one that only moves on publishes its percent.
-    private var shownReversals: Map<ReversalKey, CopyState?> = emptyMap()
+    private var shownCopies: Map<CopyKey, CopyState?> = emptyMap()
     private val lookRebuildGate = LookRebuildGate()
 
     // The shown composition's live effect items (P4-06), or null when it was built without the effects pass: edits of effect items then move the
@@ -237,25 +238,26 @@ internal class Media3PreviewSession(
                 }
             }
         }
-        scope.launch { reversedClips.changes.collect { onReversedCopiesChanged() } }
+        scope.launch { preparedClips.changes.collect { onCopiesChanged() } }
     }
 
-    // A reversed copy moved on (P4-10): a new percent is published as it is; a copy that finished or failed needs a new composition, which plays it (or keeps
-    // the clip's first frame and lets the editor switch Reverse off).
-    private suspend fun onReversedCopiesChanged() {
-        val shown = shownReversals
+    // A prepared copy moved on (P4-10, L-59, L-61): a new percent is published as it is; a copy that finished or failed needs a new composition, which plays it (or goes on
+    // without it and lets the editor switch what it was for off).
+    private suspend fun onCopiesChanged() {
+        val shown = shownCopies
         if (shown.isEmpty()) return
-        val now = withContext(ioDispatcher) { reversedClips.statesOf(shown.keys) }
+        val now = withContext(ioDispatcher) { preparedClips.statesOf(shown.keys) }
         val settled = now.any { (key, state) -> shown[key].settledKind() != state.settledKind() }
         if (settled) return startLookRebuild()
-        publish { it.copy(reversePercent = now.values.filterIsInstance<CopyState.Preparing>().minOfOrNull { state -> state.percent }) }
+        publish { it.copy(copyPercents = now.percents()) }
     }
 
     // What a copy's state means for the composition: only a change between these asks for a new one.
     private fun CopyState?.settledKind(): Int = when (this) {
         is CopyState.Ready -> 1
         is CopyState.Failed -> 2
-        is CopyState.Preparing, null -> 0
+        // Plays the file itself, as while it was being looked at.
+        is CopyState.Preparing, is CopyState.NotNeeded, null -> 0
     }
 
     override fun play() {
@@ -529,7 +531,7 @@ internal class Media3PreviewSession(
         headphonesUnplugged.unregister()
         mutablePlayer.value?.release()
         mutablePlayer.value = null
-        reversedClips.release(this)
+        preparedClips.release(this)
         showTiming.close()
     }
 
@@ -546,9 +548,9 @@ internal class Media3PreviewSession(
         // Each missing file, and each file whose length isn't known, plays as black and silence.
         val unplayable = resolved.missingItemIds.toSet() + plan.itemsWithoutLength()
         val overlayIds = plan.overlays.flatMap { it.segments }.filterIsInstance<OverlayClip>().map { it.itemId }.toSet()
-        // Reversed clips play their prepared copy, or hold their first frame until it is ready (P4-10). A trim drag shows the whole source and has none.
-        val reversed = if (trimPreview) ReversedPlan(plan, resolved.uriByMedia, null, emptyList()) else reversedClips.forPreview(this, plan, resolved.uriByMedia)
-        val playablePlan = reversed.plan.withGapsFor(unplayable).withMovableClip(armedFramingId).let { shown -> onlyClipId?.let(shown::withOnlyClip) ?: shown }
+        // Reversed clips play their prepared copy, or hold their first frame until it is ready (P4-10); smooth ones play theirs, or the file until then (L-59). A trim drag shows the whole source and has none.
+        val prepared = if (trimPreview) PreparedPlan(plan, resolved.uriByMedia, emptyList()) else preparedClips.forPreview(this, plan, resolved.uriByMedia)
+        val playablePlan = prepared.plan.withGapsFor(unplayable).withMovableClip(armedFramingId).let { shown -> onlyClipId?.let(shown::withOnlyClip) ?: shown }
         return try {
             val onsetLog = if (measureSoundOnsets) listOf(SoundOnsetLog(playablePlan.soundStartsUs.toLongArray(), logger)) else emptyList()
             val volumes = itemsWithSoundOf(playablePlan)
@@ -572,7 +574,7 @@ internal class Media3PreviewSession(
             }
             val composition = Media3CompositionBuilder(
                 playablePlan,
-                reversed.uriByMedia,
+                prepared.uriByMedia,
                 ExportSettings.DEFAULT_FRAME_RATE,
                 onsetLog,
                 liveGains,
@@ -609,9 +611,8 @@ internal class Media3PreviewSession(
                 liveFramings = liveFramings,
                 liveEffects = liveEffects,
                 stickers = stickers,
-                reversals = reversed.states,
-                reversePercent = reversed.percent,
-                reverseFailures = reversed.failures.map { ReverseFailure(it.itemId, it.noSpace, it.tooLong) },
+                copies = prepared.states,
+                copyFailures = prepared.failures,
             )
         } catch (e: RuntimeException) {
             // Media3's own argument checks.
@@ -678,16 +679,16 @@ internal class Media3PreviewSession(
         playerCanvasSize = prepared.canvasSize
         liveVolumes = prepared.liveVolumes
         mutablePosition.value = startUs
-        shownReversals = prepared.reversals
+        shownCopies = prepared.copies
         // A copy that settled while this composition was being built is not in it: look once now, or it would never be asked for.
-        if (prepared.reversals.isNotEmpty()) scope.launch { onReversedCopiesChanged() }
+        if (prepared.copies.isNotEmpty()) scope.launch { onCopiesChanged() }
         publish {
             it.copy(
                 missingMedia = prepared.missingMedia,
                 onlyOverlaysMissing = prepared.onlyOverlaysMissing,
                 skippedOverlayIds = prepared.skippedOverlayIds,
-                reversePercent = prepared.reversePercent,
-                reverseFailures = prepared.reverseFailures,
+                copyPercents = prepared.copies.percents(),
+                copyFailures = prepared.copyFailures,
             )
         }
         timeFirstFrame()
@@ -813,10 +814,9 @@ internal class Media3PreviewSession(
             val liveEffects: LiveEffects?,
             /** The sticker overlay, whose stickers are swapped in live; null when the composition has none. */
             val stickers: StickerOverlay?,
-            /** Where each reversed range stood when this composition was built (P4-10), so a later change of one asks for a new composition. */
-            val reversals: Map<ReversalKey, CopyState?>,
-            val reversePercent: Int?,
-            val reverseFailures: List<ReverseFailure>,
+            /** Where each prepared copy stood when this composition was built (P4-10, L-59), so a later change of one asks for a new composition. */
+            val copies: Map<CopyKey, CopyState?>,
+            val copyFailures: List<CopyFailure>,
         ) : PreparedPreview
 
         class Failed(val reason: String, val cause: Throwable?) : PreparedPreview
@@ -899,7 +899,7 @@ private fun wholeSourceOf(clip: MediaClip): MediaClip {
         MediaKind.VIDEO, MediaKind.AUDIO -> clip.source.durationUs ?: clip.trimOutUs
     }
     // At 1x and forward: the trim drag seeks in source time.
-    return clip.copy(startUs = 0, trimInUs = 0, trimOutUs = lengthUs, audioDetached = true, speed = 1f, speedCurve = null, reversed = false)
+    return clip.copy(startUs = 0, trimInUs = 0, trimOutUs = lengthUs, audioDetached = true, speed = 1f, speedCurve = null, reversed = false, animation = null)
 }
 
 private fun lastFrameUs(wholeSource: MediaClip): Long = (wholeSource.trimOutUs - FRAME_US).coerceAtLeast(0)

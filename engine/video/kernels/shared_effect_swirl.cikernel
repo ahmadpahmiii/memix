@@ -1,0 +1,14 @@
+// Swirl: the picture turned about a point, most in its middle and not at all from the radius on. a = (centre x, y, radius, turn in radians).
+// L-47: one text for both engines (SharedEffects gives the numbers and is the CPU twin). Rows count from the top.
+kernel vec4 memixSharedSwirl(sampler image, vec2 size, vec4 a, vec4 b)
+{
+  vec2 pos = destCoord();
+  vec2 p = vec2(pos.x, size.y - pos.y);
+  vec2 d = p - a.xy;
+  float t = clamp(1.0 - length(d) / a.z, 0.0, 1.0);
+  float turn = a.w * t * t;
+  float c = cos(turn);
+  float s = sin(turn);
+  vec2 q = a.xy + vec2(d.x * c + d.y * s, d.y * c - d.x * s);
+  return vec4(sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb, 1.0);
+}

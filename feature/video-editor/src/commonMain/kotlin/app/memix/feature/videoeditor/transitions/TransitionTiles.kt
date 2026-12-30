@@ -73,7 +73,13 @@ class TransitionTiles(
     }
 
     // 50% for every tile but the two dips, which are fully black or white there and would show no picture: they are drawn at 30%.
-    private fun progressOf(id: String): Float = if (id == "dip_black" || id == "dip_white") DIP_TILE_PROGRESS else TILE_PROGRESS
+    // At 50% TV off is a dot, Flip is edge-on (nothing to see) and Heart and Star already fill the square: those are drawn earlier.
+    private fun progressOf(id: String): Float = when (id) {
+        "dip_black", "dip_white" -> DIP_TILE_PROGRESS
+        "tv_off", "flip" -> EARLY_TILE_PROGRESS
+        "heart", "star" -> SHAPE_TILE_PROGRESS
+        else -> TILE_PROGRESS
+    }
 
     // The tiles are 72 dp squares cropped from this picture, made at about 3x that on its short side.
     private fun tileSize(picture: SceneBitmap): Pair<Int, Int> {
@@ -105,6 +111,8 @@ class TransitionTiles(
     private companion object {
         const val TILE_PROGRESS = 0.5f
         const val DIP_TILE_PROGRESS = 0.3f
+        const val EARLY_TILE_PROGRESS = 0.2f
+        const val SHAPE_TILE_PROGRESS = 0.3f
         const val TILE_SHORT_SIDE_PX = 216
         const val NONE_LEVEL = 0.4f
         const val NONE_KEY = "none"

@@ -24,6 +24,7 @@ Memix ("Memix: Meme Video & Photo" on the stores) is a meme maker with **two sep
 - Koin (DI), Multiplatform Navigation Compose, lifecycle ViewModel, kotlinx.serialization, Ktor + supabase-kt (postgrest-kt), SQLDelight, multiplatform-settings, Coil 3.
 - Video: **Media3** (Transformer, Composition, CompositionPlayer, GL effects) on Android; **AVFoundation** (AVMutableComposition, custom Metal/Core Image compositor, AVAssetWriter) on iOS — both behind `VideoEngine`.
 - Background removal behind `Segmenter`: ML Kit Subject Segmentation (photo, beta) + MediaPipe Image Segmenter VIDEO mode (people in video) on Android; Vision `VNGenerateForegroundInstanceMaskRequest` (iOS 17+) and `VNGeneratePersonSegmentationRequest` + `VNSequenceRequestHandler` on iOS.
+- Speech to text (auto captions, L-56) behind `SpeechWriter`, always on the phone: ML Kit speech recognition, then the on-device `SpeechRecognizer`, on Android; `SFSpeechRecognizer` with on-device required on iOS.
 - Backend: Supabase (Postgres catalog + RLS, dashboard as CMS) + Cloudflare R2 (all media files, zero egress). Firebase Crashlytics, Analytics, Remote Config. AdMob + UMP consent.
 
 ## Architecture rules (enforced in review)

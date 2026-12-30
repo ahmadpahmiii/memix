@@ -12,6 +12,8 @@ Owner, 27 Dec 2026: "allow that animation is animated at some object, for exampl
 | **Pick a spot** (icon `spot`) | first on the bar of an effect of the Motion tab (Zoom punch, Zoom in and out, Slow push, Shake, Wobble, Bounce) | the effect happens at the square |
 | **Follow** (same icon) | the bar of a sticker (GIFs and animations too) and of a caption | Memix looks through the clip and moves the item along with what is in the square |
 
+Since L-46 the same square is also the **Censor** tool of a clip (`L-46-censor-that-follows.md`).
+
 A new Motion effect, **Zoom in and out** (`zoom_pulse`), zooms in and out three times a second for as long as the item is.
 
 ## The square

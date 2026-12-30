@@ -39,7 +39,7 @@ Before 09b ships the panel shows only the tabs that exist (Tone, Fades), never a
 - **Pinned part:** title row plus tabs. If they would take more than `pinned-bar-max-fraction` (40%) of the panel at large font, the tabs scroll with the content and only the title row stays (the same token, a third use). The content scrolls under what is pinned.
 
 ### Voice (09b)
-- A scrolling row of **OptionTiles, label layout**, edge to edge: **None · Chipmunk · Giant · Robot · Megaphone · Cave**. One choice, selected tile white (`on-primary` label). Selecting one is one undo step ("Voice").
+- (Twelve more voices since L-48, and their order: `L-48-more-voices.md`.) A scrolling row of **OptionTiles, label layout**, edge to edge: **None · Chipmunk · Giant · Robot · Megaphone · Cave**. One choice, selected tile white (`on-primary` label). Selecting one is one undo step ("Voice").
 - A hint under it in `label` `text-secondary`: `fx_voice_hint` "Voices stack with pitch, bass and echo."
 - **Presets are a starting character, not a different mode:** a preset plays first in the chain and does **not** change any slider. Sliders show only what the user set; a preset plus pitch +3 is "more chipmunk". No preset id is hidden behind slider values.
 - What each is (target character, numbers are the engineer's to tune by ear and the owner listens at QA): **Chipmunk** raises the pitch and brightens; **Giant** lowers it and adds weight; **Robot** a metallic, buzzing voice; **Megaphone** a thin, loud voice with a little grit; **Cave** a long echo with a dull top.

@@ -5,13 +5,17 @@ import androidx.compose.runtime.Stable
 import app.memix.core.domain.EditorTool
 import app.memix.core.domain.text.CaptionBlockSize
 import app.memix.core.domain.text.MeasureCaptionUseCase
+import app.memix.core.model.project.EffectSpot
 import app.memix.core.model.project.ImportedLook
 import app.memix.core.model.project.ImageAdjust
 import app.memix.core.model.ads.WatermarkAdState
 import app.memix.core.model.project.ArgbColor
+import app.memix.core.model.project.BodyEffect
 import app.memix.core.model.project.BoxSize
 import app.memix.core.domain.project.EditPhotoTab
 import app.memix.core.model.project.CutOut
+import app.memix.core.model.project.FaceEdit
+import app.memix.core.model.project.FaceShape
 import app.memix.core.model.project.ImageEdit
 import app.memix.core.model.project.editOrNull
 import app.memix.core.model.project.pictureZoom
@@ -25,17 +29,21 @@ import app.memix.core.model.project.DrawingLayer
 import app.memix.core.model.project.Stroke
 import app.memix.core.model.project.BubbleShape
 import app.memix.core.model.project.CaptionLook
+import app.memix.core.model.project.CaptionAlign
 import app.memix.core.model.project.CaptionBox
 import app.memix.core.model.project.CaptionShadow
 import app.memix.core.model.project.bubbleBox
 import app.memix.core.model.project.tipIn
 import app.memix.core.domain.project.bodyOn
+import app.memix.core.domain.project.facesWith
+import app.memix.core.domain.project.showsFace
 import app.memix.core.model.project.Canvas
 import app.memix.core.model.project.CaptionStyle
 import app.memix.core.model.project.stickerSizeAtScaleOne
 import app.memix.core.ui.quick.QuickFillIntent
 import app.memix.core.ui.quick.QuickFillUi
 import app.memix.core.ui.text.TextEntryUi
+import app.memix.core.ui.text.TextSlider
 import app.memix.core.model.project.CanvasRatio
 import app.memix.core.model.project.CaptionBarFormat
 import app.memix.core.model.project.ClassicFormat
@@ -58,6 +66,7 @@ import app.memix.core.model.project.StickerLayer
 import app.memix.core.model.project.TextLayer
 import app.memix.core.model.project.Transform
 import app.memix.core.model.project.fittedImageSize
+import app.memix.core.model.project.PhotoLight
 import app.memix.core.model.project.PixelSize
 import app.memix.core.ui.editor.SaveProblem
 import app.memix.feature.mediaimport.ImportIntent
@@ -86,10 +95,18 @@ data class PhotoEditorUiState(
     val cropLayerId: String? = null,
     /** The cut-out screen over the editor (a mode, like Crop), or null (spec P2-07). */
     val cutOut: CutOutSessionUi? = null,
+    /** The screen over the editor that makes a new picture (a mode, like Crop): Erase object (L-16) or Make HD (L-69), or null. */
+    val pictureTool: PictureToolUi? = null,
     /** The Stickers sheet (spec docs/ux/specs/P2-14-sticker-picker.md, P4-12: the one sheet of `:core:ui`), or null while it is closed. */
     val stickerSheet: StickerSheetUi? = null,
     /** Counts taps on Add from your files: the app opens the system file picker each time it changes (P4-12). */
     val stickerPickRequest: Int = 0,
+    /** The faces the phone found in the photo the Face panel was opened on last, or null until it has looked (L-60). */
+    val foundFaces: FoundFaces? = null,
+    /** Which of the photo's faces the Face panel changes, or null for all of them. */
+    val chosenFace: Int? = null,
+    /** Which of the photo's lamps the Light panel changes (L-66). */
+    val chosenLamp: Int = 0,
     /** The looks the user brought in (L-21), first on the Filters strip. */
     val importedLooks: ImmutableList<ImportedLook> = persistentListOf(),
     /** How many WhatsApp packs exist, or null where packs can't be made (the sheet's packs row is not shown) or until it is read (P2-09). */
@@ -188,7 +205,7 @@ data class PhotoEditorUiState(
     val showsQuickFill: Boolean get() = stageRowFits && quickFill != null
 
     private val stageRowFits: Boolean
-        get() = scene != null && panel == null && textEntry == null && draw == null && cropLayerId == null && cutOut == null && stickerSheet == null
+        get() = scene != null && panel == null && textEntry == null && draw == null && cropLayerId == null && cutOut == null && pictureTool == null && stickerSheet == null
 
     /** A picture's file is missing or can't be read, in a layer, a Panels cell or the background: an export leaves it out. */
     val hasMissingPicture: Boolean get() = missingLayerIds.isNotEmpty() || missingCells.isNotEmpty() || backgroundMissing
@@ -366,7 +383,17 @@ internal fun Layer.toUi(canvasSize: PixelSize, measure: (text: String, style: Ca
 }
 
 /** The tool panels over the tool bar. They never stack: opening one closes another. */
-enum class PhotoPanel { LAYERS, OPACITY, POSITION, CANVAS, STYLE, FORMATS, LAYOUT, DIVIDER, CELL_POSITION, EDIT_PHOTO, CENSOR }
+enum class PhotoPanel { LAYERS, OPACITY, POSITION, CANVAS, STYLE, FORMATS, LAYOUT, DIVIDER, CELL_POSITION, EDIT_PHOTO, EFFECTS, FACE, LIGHT, CENSOR }
+
+/** The [shapes] of the faces in the photo [path] turned by [quarterTurns]; none when there are none. */
+data class FoundFaces(val path: String, val quarterTurns: Int, val shapes: List<FaceShape>)
+
+/** The faces of [layer]'s photo with what [edit], its edit now, changes on them; null while the phone still looks for them. */
+internal fun PhotoEditorUiState.facesOf(layer: SceneLayerUi, edit: ImageEdit): List<FaceEdit>? {
+    val picture = layer.pictureSize ?: return null
+    val found = foundFaces?.takeIf { it.path == layer.path && it.quarterTurns == edit.quarterTurns }
+    return edit.facesWith(found?.shapes.orEmpty().filter { edit.showsFace(it, picture) }).takeIf { found != null || it.isNotEmpty() }
+}
 
 /** The six tiles of the Formats panel, in the spec's order; [PLAIN] is no format (null in the model). */
 enum class FormatChoice(val edit: PhotoEdit) {
@@ -430,17 +457,29 @@ enum class PhotoEdit(val tool: EditorTool) {
     TEXT_OUTLINE(EditorTool.TEXT_OUTLINE),
     TEXT_SHADOW(EditorTool.TEXT_SHADOW),
     TEXT_BOX(EditorTool.TEXT_BOX),
+    TEXT_ALIGN(EditorTool.TEXT_ALIGN),
+    TEXT_LETTER_SPACING(EditorTool.TEXT_LETTER_SPACING),
+    TEXT_LINE_SPACING(EditorTool.TEXT_LINE_SPACING),
+    TEXT_CURVE(EditorTool.TEXT_CURVE),
     // Every part of a crop screen's Done is one step called "Crop" (the events logged are the parts).
     CROP(EditorTool.CROP),
     // Apply on the cut-out screen and Remove cut-out (P2-07); strokes and softness are the screen's own and fire nothing.
     REMOVE_BG(EditorTool.REMOVE_BG),
     CLEAR_CUTOUT(EditorTool.CLEAR_CUTOUT),
+    ERASE_OBJECT(EditorTool.ERASE_OBJECT),
+    MAKE_HD(EditorTool.MAKE_HD),
     ADD_STICKER(EditorTool.ADD_STICKER),
     // The Edit photo panel (P2-04b): each tap or release is one step; the color tools are all "Adjust".
     FILTER(EditorTool.FILTER),
     ADJUST(EditorTool.ADJUST),
     DEEP_FRY(EditorTool.DEEP_FRY),
     EDIT_RESET(EditorTool.EDIT_PHOTO_RESET),
+    // The Effects panel (L-62): one undo name for the effect, its intensity, its place and None (the events logged are the parts).
+    EFFECT(EditorTool.EFFECT_ADD),
+    // The Face panel (L-17, L-60): one undo name for all of it.
+    FACE(EditorTool.FACE),
+    // The Light panel (L-66): one undo name for all of it.
+    LIGHT(EditorTool.LIGHT),
     TRANSFORM_TEXT(EditorTool.TRANSFORM_TEXT),
     POSITION_TEXT(EditorTool.POSITION_TEXT),
 
@@ -504,6 +543,8 @@ enum class PhotoExplanation {
     MAKE_VIDEO_FAILED,
     MAKE_VIDEO_NO_SPACE,
     LOOK_NOT_READ,
+    HD_ALREADY,
+    HD_FAILED,
 }
 
 /** A toast on the stage; a new [id] restarts its timer. [isSpokenOnly] when the save banner holds the slot. */
@@ -717,6 +758,10 @@ sealed interface PhotoEditorIntent {
     data class SetTextShadow(val shadow: CaptionShadow?) : PhotoEditorIntent
     data class SetTextBox(val box: CaptionBox?) : PhotoEditorIntent
 
+    /** The Style panel's alignment, and a slider let go (L-44); while a slider moves only the stage follows. */
+    data class SetTextAlign(val align: CaptionAlign) : PhotoEditorIntent
+    data class SetTextShape(val slider: TextSlider, val value: Float) : PhotoEditorIntent
+
     /** The Crop tool: on [layerId], or with null (the main bar) on the main photo, which it selects (spec P2-04 → Entry and exit). */
     data class OpenCrop(val layerId: String?) : PhotoEditorIntent
 
@@ -744,6 +789,42 @@ sealed interface PhotoEditorIntent {
     /** The Deep-fry slider's release, 0 to 1. */
     data class SetDeepFry(val amount: Float) : PhotoEditorIntent
 
+    /** The Effects tool (L-62): on [layerId], or with null (the main bar) on the main photo, which it selects. */
+    data class OpenEffects(val layerId: String?) : PhotoEditorIntent
+
+    /** An effect tile, or null for None. */
+    data class SetEffect(val id: String?) : PhotoEditorIntent
+
+    /** The Intensity slider's release, 0 to 1. */
+    data class SetEffectIntensity(val intensity: Float) : PhotoEditorIntent
+
+    /** The ring was let go at [spot], or a step of the panel moved it there. */
+    data class SetEffectSpot(val spot: EffectSpot) : PhotoEditorIntent
+
+    /** The Effects panel has the [picture] of [layerId] as it is shown, encoded: an effect with a middle lands on the biggest head in it. */
+    class LookForHead(val layerId: String, val picture: ByteArray, val size: PixelSize) : PhotoEditorIntent
+
+    /** The Face tool (L-17, L-60): on [layerId], or with null (the main bar) on the main photo, which it selects. */
+    data class OpenFaces(val layerId: String?) : PhotoEditorIntent
+
+    /** The Face panel has the whole photo [path] turned by [quarterTurns], encoded: the phone looks for its faces. Null when it can't be read. */
+    class LookForFaces(val path: String, val quarterTurns: Int, val picture: ByteArray?) : PhotoEditorIntent
+
+    /** The Face panel changes face number [face] now, or all of them for null. */
+    data class ChooseFace(val face: Int?) : PhotoEditorIntent
+
+    /** A ready-made face, a slider's release or Reset: the photo's [faces] as they are now; [what] is logged. */
+    data class SetFaces(val faces: List<FaceEdit>, val what: String) : PhotoEditorIntent
+
+    /** The Light tool (L-66): on [layerId], or with null (the main bar) on the main photo, which it selects. */
+    data class OpenLight(val layerId: String?) : PhotoEditorIntent
+
+    /** The Light panel changes lamp number [lamp] now. */
+    data class ChooseLamp(val lamp: Int) : PhotoEditorIntent
+
+    /** A ready-made light, None (null), a color, or the release of a slider or a lamp: the photo's [light] as it is now; [what] is logged. */
+    data class SetLight(val light: PhotoLight?, val what: String) : PhotoEditorIntent
+
     /** The header's Reset on [tab]. */
     data class ResetEditTab(val tab: EditPhotoTab) : PhotoEditorIntent
 
@@ -756,8 +837,8 @@ sealed interface PhotoEditorIntent {
     /** Try again on a status card: runs the check, the download and the segmenter again. */
     data object CutOutRetry : PhotoEditorIntent
 
-    /** The cut-out screen's Apply: the mask, the refine strokes and the softness as one step. */
-    data class CutOutApply(val strokes: List<Stroke>, val softness: Float) : PhotoEditorIntent
+    /** The cut-out screen's Apply: the mask, the refine strokes, the softness and what is drawn around it as one step. */
+    data class CutOutApply(val strokes: List<Stroke>, val softness: Float, val body: BodyEffect?) : PhotoEditorIntent
 
     /** Save as sticker: [png] is the trimmed cut-out as the screen shows it (null when nothing is left, or when it couldn't be made), [key] says which cut-out it is. */
     data class CutOutSaveSticker(val png: ByteArray?, val key: String, val couldNotEncode: Boolean = false) : PhotoEditorIntent
@@ -779,6 +860,18 @@ sealed interface PhotoEditorIntent {
 
     /** The cut-out screen's Close, back or Escape: nothing was applied. */
     data object CutOutClosed : PhotoEditorIntent
+
+    /** Erase object (L-16) or Make HD (L-69), by the step it makes: on [layerId], or with null (the main bar) on the main photo, which it selects. */
+    data class OpenPictureTool(val tool: PhotoEdit, val layerId: String?) : PhotoEditorIntent
+
+    /** That screen's Apply: the layer shows this picture from now on, as one step. [png] is null when it couldn't be made. */
+    data class PictureToolApply(val png: ByteArray?, val size: PixelSize) : PhotoEditorIntent
+
+    /** That screen's Close, back or Escape: nothing was applied. */
+    data object PictureToolClosed : PhotoEditorIntent
+
+    /** Make HD couldn't be done on this picture: the screen closes and the stage says so. */
+    data object MakeHdFailed : PhotoEditorIntent
 
     // Meme formats (P2-02).
     /** A tile of the Formats panel; the active tile does nothing. */
@@ -926,6 +1019,10 @@ class PhotoCaptionMeasure internal constructor(private val measure: MeasureCapti
     fun blockOf(text: String, style: CaptionStyle, canvasWidthPx: Int, canvasHeightPx: Int, look: CaptionLook = CaptionLook.Text): CaptionBlockSize =
         measure(text, style, canvasWidthPx, canvasHeightPx, look)
 }
+
+/** What the Erase object (L-16) and Make HD (L-69) screens work on: [tool] is the step Apply makes, then the layer and its picture's file. [failures] counts the times the finished picture couldn't be saved, so each is told. */
+@Immutable
+data class PictureToolUi(val tool: PhotoEdit, val layerId: String, val path: String, val failures: Int = 0)
 
 /**
  * The cut-out screen's data (spec docs/ux/specs/P2-07-background-removal.md): which layer, what the segmenter is doing, and the

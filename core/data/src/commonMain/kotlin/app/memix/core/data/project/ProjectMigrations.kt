@@ -109,4 +109,49 @@ internal val projectMigrations: List<ProjectMigration> = listOf(
 
     // 27 → 28 (L-38): StickerItem gained the nullable "mouth" (the sound a mouth says). Version-27 JSON has none and reads as it is.
     ProjectMigration(fromVersion = 27) { json -> json },
+
+    // 28 → 29 (L-43): MediaClip and StickerItem gained the nullable "animation" (how it arrives, leaves and moves). Version-28 JSON has none and reads as it is.
+    ProjectMigration(fromVersion = 28) { json -> json },
+
+    // 29 → 30 (L-44): CaptionStyle gained "align", "letterSpacing", "lineSpacing" and "curve", each with the old look as its default, and the shadow edge "glow". Version-29 JSON reads as it is.
+    ProjectMigration(fromVersion = 29) { json -> json },
+
+    // 30 → 31 (L-46): MediaClip gained "censors" (the squares that hide something in its picture). Version-30 JSON has none and reads as it is.
+    ProjectMigration(fromVersion = 30) { json -> json },
+
+    // 31 → 32 (L-48): the voice of AudioEffects can be one of twelve more, which an older build can't read. Version-31 JSON reads as it is.
+    ProjectMigration(fromVersion = 31) { json -> json },
+
+    // 32 → 33 (L-49): a mask can be one of six more shapes and a clip can play at up to 100x, which an older build can't read or would slow down. Version-32 JSON reads as it is.
+    ProjectMigration(fromVersion = 32) { json -> json },
+
+    // 33 → 34 (L-54, L-55): VideoCutOut gained "body" and "keepsBackground", CutOut gained "body" (what is drawn around the person). Version-33 JSON has none and reads as it is.
+    ProjectMigration(fromVersion = 33) { json -> json },
+
+    // 34 → 35 (L-53): MediaClip and AudioClip gained the nullable "cleanUp" (less noise, even loudness and what was heard in the file). Version-34 JSON has none and reads as it is.
+    ProjectMigration(fromVersion = 34) { json -> json },
+
+    // 35 → 36 (P4-03a): MediaClip gained "blend" (how an overlay mixes with what is beneath it), "normal" by default. Version-35 JSON has none and reads as it is.
+    ProjectMigration(fromVersion = 35) { json -> json },
+
+    // 36 → 37 (L-62): ImageEdit gained the nullable "effect" (a video effect on a photo). Version-36 JSON has none and reads as it is.
+    ProjectMigration(fromVersion = 36) { json -> json },
+
+    // 37 → 38 (L-58): MediaClip gained the nullable "steady" (played without the camera's shake) and Project "shakes" (the measured shake). Version-37 JSON has neither and reads as it is.
+    ProjectMigration(fromVersion = 37) { json -> json },
+
+    // 38 → 39 (L-59): MediaClip gained "smoothSlow" (pictures drawn in between where it plays slowly), off by default. Version-38 JSON has none and reads as it is.
+    ProjectMigration(fromVersion = 38) { json -> json },
+
+    // 39 → 40 (L-17, L-60): ImageEdit gained "faces" (the changed faces of a photo, with their lines). Version-39 JSON has none and reads as it is.
+    ProjectMigration(fromVersion = 39) { json -> json },
+
+    // 40 → 41 (L-61): MediaClip and AudioClip gained the nullable "keptSound" (only the voice or only the rest plays). Version-40 JSON has none and reads as it is.
+    ProjectMigration(fromVersion = 40) { json -> json },
+
+    // 41 → 42 (L-66): ImageEdit gained the nullable "light" (new light on a photo). Version-41 JSON has none and reads as it is.
+    ProjectMigration(fromVersion = 41) { json -> json },
+
+    // 42 → 43 (L-68): MediaClip gained the nullable "eyeContact" (the person looks at the camera) and Project "eyes" (the measured eyes). Version-42 JSON has neither and reads as it is.
+    ProjectMigration(fromVersion = 42) { json -> json },
 )

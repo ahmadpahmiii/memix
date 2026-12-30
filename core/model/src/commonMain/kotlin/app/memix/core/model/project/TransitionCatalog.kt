@@ -15,7 +15,7 @@ data class TransitionDef(
 )
 
 /**
- * The 20 transitions (P4-08; spec docs/ux/specs/P4-08-transitions.md → The list, design/tokens.json → transitions). Never read through MemixTheme.
+ * The 32 transitions (P4-08, 12 more since L-47; specs docs/ux/specs/P4-08-transitions.md → The list and L-47-more-looks.md, design/tokens.json → transitions). Never read through MemixTheme.
  * Ids are saved forever: never rename or reuse one. The numbers a transition is made of live next to the code that draws it (`TransitionMath`
  * and the shaders, which must match each other); the reference renders in docs/qa/references/P4-08-transitions/ pin them.
  */
@@ -37,7 +37,7 @@ object TransitionCatalog {
     private fun def(id: String, group: TransitionGroup, defaultMs: Long = 500, flashes: Boolean = false) =
         TransitionDef(id, group, defaultMs * 1_000, flashes)
 
-    /** All 20, group by group in strip order. */
+    /** All 32, group by group in strip order. */
     val all: List<TransitionDef> = listOf(
         def("dissolve", TransitionGroup.BLEND),
         def("dip_black", TransitionGroup.BLEND, defaultMs = 800),
@@ -49,16 +49,28 @@ object TransitionCatalog {
         def("push_down", TransitionGroup.PUSH_AND_SLIDE),
         def("cover", TransitionGroup.PUSH_AND_SLIDE),
         def("uncover", TransitionGroup.PUSH_AND_SLIDE),
+        def("whip_left", TransitionGroup.PUSH_AND_SLIDE),
+        def("whip_up", TransitionGroup.PUSH_AND_SLIDE),
+        def("split", TransitionGroup.PUSH_AND_SLIDE),
         def("wipe_right", TransitionGroup.WIPE),
         def("wipe_down", TransitionGroup.WIPE),
         def("iris", TransitionGroup.WIPE),
         def("clock", TransitionGroup.WIPE),
         def("blinds", TransitionGroup.WIPE),
+        def("diagonal", TransitionGroup.WIPE),
+        def("heart", TransitionGroup.WIPE, defaultMs = 800),
+        def("star", TransitionGroup.WIPE, defaultMs = 800),
+        def("checker", TransitionGroup.WIPE),
+        def("dots", TransitionGroup.WIPE),
         def("zoom_through", TransitionGroup.ZOOM_AND_TURN),
         def("twirl", TransitionGroup.ZOOM_AND_TURN),
         def("flip", TransitionGroup.ZOOM_AND_TURN),
+        def("crash_zoom", TransitionGroup.ZOOM_AND_TURN),
+        def("newspaper", TransitionGroup.ZOOM_AND_TURN, defaultMs = 1000),
+        def("shake_cut", TransitionGroup.ZOOM_AND_TURN),
         def("glitch_cut", TransitionGroup.GRAPHIC, defaultMs = 400, flashes = true),
         def("pixel_swap", TransitionGroup.GRAPHIC),
+        def("tv_off", TransitionGroup.GRAPHIC, defaultMs = 700),
     )
 
     private val byId: Map<String, TransitionDef> = all.associateBy { it.id }

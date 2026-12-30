@@ -16,7 +16,10 @@ Memix is a meme maker for Android: a video meme editor, a photo meme editor, a l
 In your phone's gallery. Videos are in the "Memix" folder; pictures are in the Memix album. You can also share straight from the screen you see after an export.
 
 **Where are my drafts?**
-In the Drafts tab. Drafts are saved on your phone only. If you uninstall Memix or clear its storage, your drafts are deleted (your phone's own Google backup may keep a copy of the draft data, but not the photos and videos in it).
+In the Drafts tab. Drafts are saved on your phone only. If you uninstall Memix or clear its storage, your drafts are deleted (your phone's own Google backup may keep a copy of the draft data, but not the photos and videos in it). To keep one, open its menu, tap "Send as a file" and save the file in your own Drive or anywhere else.
+
+**How do I move a draft to another phone?**
+In the Drafts tab, open its menu and tap "Send as a file". Send the file to the other phone, save it there, and tap "Open file" at the top of the Drafts tab. The file holds the whole videos and photos of the draft, also what you cut out, and sometimes the place where they were taken, so send it only to people who may see that.
 
 **How do I remove the watermark?**
 On the Export sheet, tap Remove and watch a short ad. The next export you finish has no watermark. If the export fails or you cancel it, you keep the reward for your next try. Closing Memix completely loses it.

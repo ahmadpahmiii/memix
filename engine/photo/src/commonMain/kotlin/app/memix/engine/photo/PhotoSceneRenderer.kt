@@ -120,7 +120,7 @@ class PhotoSceneRenderer(
 
     // An edited layer: its cut-out (the mask decoded here) and color tools, made at the size it is drawn at on this output.
     private suspend fun processedPicture(project: Project, layer: ImageLayer, picture: SceneBitmap, output: PixelSize): SceneBitmap {
-        val edit = layer.editOrNull()?.takeIf { it.hasColorEdits } ?: ImageEdit.NONE
+        val edit = layer.editOrNull()?.takeIf { it.hasPixelEdits } ?: ImageEdit.NONE
         val canvasSize = PixelSize(project.canvas.widthPx, project.canvas.heightPx)
         val shown = edit.shownSize(layer.source.pixelSize ?: picture.sourceSize)
         val fitted = fittedImageSize(shown, canvasSize)
@@ -172,7 +172,7 @@ class PhotoSceneRenderer(
         return sizes
     }
 
-    private fun ImageLayer.needsProcessing(): Boolean = cutOut != null || editOrNull()?.hasColorEdits == true
+    private fun ImageLayer.needsProcessing(): Boolean = cutOut != null || editOrNull()?.hasPixelEdits == true
 }
 
 // The decoded originals by file, loaded when first asked for.

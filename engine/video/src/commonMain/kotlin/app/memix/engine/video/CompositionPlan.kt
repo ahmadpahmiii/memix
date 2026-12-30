@@ -4,6 +4,7 @@ import app.memix.core.domain.project.interpolatedLook
 import app.memix.core.model.project.AudioEffects
 import app.memix.core.model.project.CaptionStyle
 import app.memix.core.model.project.ChromaKey
+import app.memix.core.model.project.ClipBlend
 import app.memix.core.model.project.ClipFrameCatalog
 import app.memix.core.model.project.ClipGeometry
 import app.memix.core.model.project.ClipLook
@@ -19,10 +20,12 @@ import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.MouthTrack
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Retime
+import app.memix.core.model.project.SoundCleanUp
 import app.memix.core.model.project.SpeedCatalog
 import app.memix.core.model.project.SpeedPoint
 import app.memix.core.model.project.TrackKind
 import app.memix.core.model.project.Transform
+import app.memix.engine.video.voice.VoiceChoice
 
 /**
  * A project laid out the way both platform engines build it: one main video sequence, overlay layers drawn over it and audio-only
@@ -236,6 +239,16 @@ internal data class VisualClip(
     val look: ClipLook = ClipLook.NONE,
     /** The removed background (P4-13): its mask is read from the cache and multiplied into the clip's alpha first of all, on the file's own picture. Null is none. */
     val cutOut: ClipCutOut? = null,
+    /** What is hidden in the clip's picture (L-46): drawn over it before anything but [eyes], on the file's own picture. Null is nothing. */
+    val censors: ClipCensors? = null,
+    /** The camera's shake taken out (L-58): after the censors and the removed background, before the crop and turns. Null is as filmed. */
+    val steady: ClipByPicture? = null,
+    /** The person looks at the camera (L-68): drawn first of all, before the censors, on the file's own picture. Null is as filmed. */
+    val eyes: ClipByPicture? = null,
+    /** How the clip's own sound is cleaned up (L-53), before its volume; null is as recorded. */
+    val cleanUp: SoundCleanUp? = null,
+    /** Which part of the clip's own sound plays (L-61), before its cleaning; null is all of it, or a clip whose sound doesn't play. */
+    val voice: VoiceChoice? = null,
     /** The transitions this clip is drawn through (P4-08): the one at its end (as the outgoing picture) and the one at its start (as the incoming), in composition time. */
     val transitions: List<TransitionWindow> = emptyList(),
     /**
@@ -247,9 +260,18 @@ internal data class VisualClip(
     val speedCurve: List<SpeedPoint>? = null,
     /**
      * Plays [trimInUs] to [trimOutUs] from the last frame to the first, the sound too (P4-10). The engine swaps such a clip for a prepared reversed copy
-     * ([withReversedClips]) before it builds the composition, so no builder ever plays one backward itself.
+     * ([withPreparedClips]) before it builds the composition, so no builder ever plays one backward itself.
      */
     val reversed: Boolean = false,
+    /** Where it plays slower than filmed, pictures are drawn between the file's own (L-59): it is swapped for a prepared copy like a [reversed] one. */
+    val smoothSlow: Boolean = false,
+    /** How the clip arrives, leaves and moves (L-43), on top of its [transform] or keyframes; null when it has no animation. */
+    val motion: ClipMotion? = null,
+    /**
+     * An animated clip at its standard place over its own blurred copy: the two move as one picture over black. Drawn like other framed clips it would lose its
+     * blur (see [isFramed]), and the bars would turn black the moment an animation is picked.
+     */
+    val movesWhole: Boolean = false,
 ) : MainVideoSegment {
     /** How the picture maps to the timeline (constant or curve), the same mapping the project's clip uses. */
     val retime: Retime by lazy { SpeedCatalog.retimeOf(speed, speedCurve, trimOutUs - trimInUs) }
@@ -257,14 +279,20 @@ internal data class VisualClip(
     override val durationUs: Long get() = retime.timelineLengthUs
 
     /**
-     * True when the clip is drawn with a framing pass over the whole-frame background: it is [movable], its fixed [transform] isn't standard, or its keyframes
-     * move, size or turn it.
+     * True when the clip is drawn with a framing pass over the whole-frame background: it is [movable], its fixed [transform] isn't standard, its keyframes
+     * move, size or turn it, or it is animated.
      */
     val isFramed: Boolean
-        get() = movable || if (keyframes.isEmpty()) !ClipFrameCatalog.isStandard(transform) else keyframes.any { !ClipFrameCatalog.isStandard(it.look.transform) }
+        get() = movable || motion != null || if (keyframes.isEmpty()) !ClipFrameCatalog.isStandard(transform) else keyframes.any { !ClipFrameCatalog.isStandard(it.look.transform) }
 
-    /** The framing [relativeUs] after the clip starts: the keyframes' look, or [transform]. The one function the preview and the export both draw by. */
-    fun framingAt(relativeUs: Long): Transform = interpolatedLook(keyframes, relativeUs)?.transform ?: transform
+    /** The framing [relativeUs] after the clip starts: the keyframes' look, or [transform], and the animations over it. The one function the preview and the export both draw by. */
+    fun framingAt(relativeUs: Long): Transform {
+        val placed = interpolatedLook(keyframes, relativeUs)?.transform ?: transform
+        return motion?.moved(placed, relativeUs) ?: placed
+    }
+
+    /** How solid the clip is over the background [relativeUs] after it starts (L-43): 1 unless an animation fades it. */
+    fun fadeAt(relativeUs: Long): Float = motion?.alphaAt(relativeUs) ?: 1f
 
     /** The speed at the clip's first or last ([atEnd]) frame, which footage beside the clip plays at. */
     fun edgeSpeed(atEnd: Boolean): Float = SpeedCatalog.edgeSpeedOf(speed, speedCurve, atEnd)
@@ -302,21 +330,42 @@ internal data class OverlayClip(
     val look: ClipLook = ClipLook.NONE,
     /** The removed background (P4-13), as [VisualClip.cutOut]. */
     val cutOut: ClipCutOut? = null,
+    /** As [VisualClip.censors]. */
+    val censors: ClipCensors? = null,
+    /** As [VisualClip.steady]. */
+    val steady: ClipByPicture? = null,
+    /** As [VisualClip.eyes]. */
+    val eyes: ClipByPicture? = null,
+    /** As [VisualClip.cleanUp]. */
+    val cleanUp: SoundCleanUp? = null,
+    /** As [VisualClip.voice]. */
+    val voice: VoiceChoice? = null,
     /** How fast the clip plays (P4-09a), as [VisualClip.speed]; 1 for a photo. */
     val speed: Float = 1f,
     /** The speed curve (P4-09b), as [VisualClip.speedCurve]. */
     val speedCurve: List<SpeedPoint>? = null,
     /** Plays backward (P4-10), as [VisualClip.reversed]. */
     val reversed: Boolean = false,
+    /** As [VisualClip.smoothSlow]. */
+    val smoothSlow: Boolean = false,
+    /** As [VisualClip.motion]. */
+    val motion: ClipMotion? = null,
+    /** How it mixes with what is beneath it (P4-03a). */
+    val blend: ClipBlend = ClipBlend.NORMAL,
 ) : OverlaySegment {
     /** As [VisualClip.retime]. */
     val retime: Retime by lazy { SpeedCatalog.retimeOf(speed, speedCurve, trimOutUs - trimInUs) }
 
     override val durationUs: Long get() = retime.timelineLengthUs
 
-    /** How the overlay looks [relativeUs] after it starts showing: the keyframes' look, or [transform] and [opacity]. */
-    fun lookAt(relativeUs: Long): ItemLook =
-        interpolatedLook(keyframes, relativeUs) ?: ItemLook(transform.centerX, transform.centerY, transform.scale, transform.rotationDegrees, opacity)
+    /** Whether [lookAt] changes over time, so the overlay is placed frame by frame. */
+    val moves: Boolean get() = keyframes.isNotEmpty() || motion != null
+
+    /** How the overlay looks [relativeUs] after it starts showing: the keyframes' look, or [transform] and [opacity], and the animations over it. */
+    fun lookAt(relativeUs: Long): ItemLook {
+        val placed = interpolatedLook(keyframes, relativeUs) ?: ItemLook(transform.centerX, transform.centerY, transform.scale, transform.rotationDegrees, opacity)
+        return motion?.moved(placed, relativeUs) ?: placed
+    }
 
     /** A photo: shown for [durationUs] instead of being trimmed. */
     val isStill: Boolean get() = source.kind == MediaKind.IMAGE
@@ -353,6 +402,10 @@ internal data class SoundClip(
     val tailUs: Long = 0,
     /** The volume over time (P4-02), counted from the clip's start; [volume] is 1 when there are any. */
     val keyframes: List<Keyframe> = emptyList(),
+    /** How the sound is cleaned up (L-53), before its [effects]; null is as recorded. */
+    val cleanUp: SoundCleanUp? = null,
+    /** Which part of the sound plays (L-61), before its cleaning; null is all of it. */
+    val voice: VoiceChoice? = null,
 ) : AudioSegment {
     // Timeline length: the part of the source that plays, at the effects' speed, plus the tail that rings after it.
     override val durationUs: Long get() = effects.timelineLengthOf(trimOutUs - trimInUs) + tailUs
@@ -413,6 +466,8 @@ internal data class StickerClip(
     val keyframes: List<Keyframe> = emptyList(),
     /** The sound a mouth says (L-38); it takes over the loop. */
     val mouth: MouthTrack? = null,
+    /** As [VisualClip.motion]. */
+    val motion: ClipMotion? = null,
 ) {
     /** Whether it shows at composition time [timeUs]. */
     fun isShownAt(timeUs: Long): Boolean = timeUs >= startUs && timeUs < endUs
@@ -421,7 +476,10 @@ internal data class StickerClip(
     inline fun frameAt(timeUs: Long, looping: () -> Int): Int = mouth?.frameAt(timeUs, startUs, trimInUs) ?: looping()
 
     /** Where, how big, how turned and how solid the sticker is at composition time [timeUs]. */
-    fun lookAt(timeUs: Long): ItemLook = interpolatedLook(keyframes, timeUs - startUs) ?: ItemLook(transform.centerX, transform.centerY, transform.scale, transform.rotationDegrees, opacity)
+    fun lookAt(timeUs: Long): ItemLook {
+        val placed = interpolatedLook(keyframes, timeUs - startUs) ?: ItemLook(transform.centerX, transform.centerY, transform.scale, transform.rotationDegrees, opacity)
+        return motion?.moved(placed, timeUs - startUs) ?: placed
+    }
 }
 
 /** Sounds that play one after another, from one meme sound or audio track. */
@@ -431,11 +489,7 @@ internal data class AudioLane(
     val segments: List<AudioSegment>,
 )
 
-/**
- * A clip's removed background as the engine draws it (P4-13). Kept apart from the clip's own source and trim because a reversed clip is swapped for a
- * prepared copy of the file ([withReversedClips]) and the cut lives in the original file's own time: [sourcePath] and the range [trimInUs] to [trimOutUs] are the
- * original's, [reversed] says the clip plays that range backward.
- */
+/** A clip's removed background or body effect (L-54) as the engine draws it (P4-13). The cut lives in the original file's own time, so [sourcePath] and [span] are the original's (see [PlayedSpan]). */
 internal data class ClipCutOut(
     val itemId: String,
     /** The file's own picture size (before any turn or crop), which the brush strokes' units are relative to; null when unknown (no strokes are drawn). */
@@ -443,15 +497,11 @@ internal data class ClipCutOut(
     val settings: VideoCutOut,
     /** The original file, relative to the files directory: the cache's key. */
     val sourcePath: String,
-    val trimInUs: Long,
-    val trimOutUs: Long,
-    val reversed: Boolean,
+    val span: PlayedSpan,
 ) {
-    /** The original file's time shown [offsetUs] after the clip starts, for a clip with [retime]; the same mapping as `MediaClip.sourceTimeAt`. */
-    fun sourceTimeAt(retime: Retime, offsetUs: Long): Long {
-        val span = retime.sourceOf(offsetUs.coerceAtLeast(0))
-        val at = if (reversed) trimOutUs - span else trimInUs + span
-        // A reversed clip's first frame is the range's end, which is one past its last cut frame: held inside the range.
-        return at.coerceIn(trimInUs, maxOf(trimInUs, trimOutUs - 1))
-    }
+    /** False while the background stays (a body effect alone): the canvas background is then bars around the clip, as for any clip. */
+    val leavesHoles: Boolean get() = !settings.keepsBackground
+
+    /** As [PlayedSpan.sourceTimeAt]. */
+    fun sourceTimeAt(retime: Retime, offsetUs: Long): Long = span.sourceTimeAt(retime, offsetUs)
 }

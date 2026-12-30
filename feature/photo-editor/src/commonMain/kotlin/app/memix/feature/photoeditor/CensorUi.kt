@@ -53,11 +53,11 @@ import memix.core.ui.generated.resources.Res as UiRes
 import memix.core.ui.generated.resources.panel_done
 import memix.core.ui.generated.resources.position_size_value
 import memix.feature.photo_editor.generated.resources.Res
-import memix.feature.photo_editor.generated.resources.censor_bar
-import memix.feature.photo_editor.generated.resources.censor_blur
+import memix.core.ui.generated.resources.censor_bar
+import memix.core.ui.generated.resources.censor_blur
 import memix.feature.photo_editor.generated.resources.censor_ellipse
-import memix.feature.photo_editor.generated.resources.censor_mode
-import memix.feature.photo_editor.generated.resources.censor_pixelate
+import memix.core.ui.generated.resources.censor_mode
+import memix.core.ui.generated.resources.censor_pixelate
 import memix.feature.photo_editor.generated.resources.censor_rect
 import memix.feature.photo_editor.generated.resources.censor_shape
 import memix.feature.photo_editor.generated.resources.censor_strength
@@ -90,7 +90,7 @@ internal fun CensorPanel(state: PhotoEditorUiState, live: PhotoLive, maxHeight: 
         contentMaxHeight = maxHeight,
     ) {
         if (layer == null || censor == null) return@ToolPanel
-        ChoiceRow(stringResource(Res.string.censor_mode)) {
+        ChoiceRow(stringResource(UiRes.string.censor_mode)) {
             CensorMode.entries.forEach { mode ->
                 OptionTile(stringResource(mode.label()), selected = mode == censor.mode, onClick = { onIntent(PhotoEditorIntent.SetCensorMode(mode)) }, layout = OptionTileLayout.STACKED) { tint ->
                     ModePicture(mode, tint)
@@ -119,9 +119,9 @@ internal fun CensorPanel(state: PhotoEditorUiState, live: PhotoLive, maxHeight: 
 }
 
 private fun CensorMode.label(): StringResource = when (this) {
-    CensorMode.BLUR -> Res.string.censor_blur
-    CensorMode.PIXELATE -> Res.string.censor_pixelate
-    CensorMode.BAR -> Res.string.censor_bar
+    CensorMode.BLUR -> UiRes.string.censor_blur
+    CensorMode.PIXELATE -> UiRes.string.censor_pixelate
+    CensorMode.BAR -> UiRes.string.censor_bar
 }
 
 private fun CensorShape.label(): StringResource = when (this) {

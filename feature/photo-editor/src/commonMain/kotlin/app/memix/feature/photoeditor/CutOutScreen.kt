@@ -8,11 +8,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculateCentroid
-import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,9 +51,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke as DrawStroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -87,7 +79,10 @@ import app.memix.core.designsystem.component.ProgressBar
 import app.memix.core.designsystem.component.Segment
 import app.memix.core.designsystem.component.SegmentedChoice
 import app.memix.core.designsystem.component.Slider
+import app.memix.core.model.project.BodyEffect
+import app.memix.core.model.project.BodyEffectCatalog
 import app.memix.core.model.project.CutOutCatalog
+import app.memix.core.ui.panels.BodyEffectRows
 import app.memix.core.ui.scene.SceneBitmap
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -161,19 +156,20 @@ internal fun CutOutOverlay(state: PhotoEditorUiState, bitmaps: SceneBitmaps, onI
 private fun CutOutScreen(session: CutOutSessionUi, path: String, bitmaps: SceneBitmaps, onIntent: (PhotoEditorIntent) -> Unit) {
     // A fresh mask (a retry that succeeded) starts the edits again; a saved cut-out opens on its strokes and softness.
     val edits = remember(session.layerId, session.cutOut?.maskPath, session.cutOut != null) {
-        CutOutEdits(session.cutOut?.strokes.orEmpty(), session.cutOut?.softness ?: CutOutCatalog.DEFAULT_SOFTNESS)
+        CutOutEdits(session.cutOut?.strokes.orEmpty(), session.cutOut?.softness ?: CutOutCatalog.DEFAULT_SOFTNESS, session.cutOut?.body)
     }
     val picture by produceState<SceneBitmap?>(null, path) { value = bitmaps.cutOutSource(path, PREVIEW_LONG_SIDE_PX) }
     val base = session.cutOut
-    val cutPicture by produceState<ImageBitmap?>(null, picture, base?.maskPath, edits.strokes, edits.softness) {
+    val cutPicture by produceState<ImageBitmap?>(null, picture, base?.maskPath, edits.strokes, edits.softness, edits.body) {
         val source = picture
-        value = if (source != null && base != null) bitmaps.cutOutPreview(source, base.copy(strokes = edits.strokes, softness = edits.softness)) else null
+        value = if (source != null && base != null) bitmaps.cutOutPreview(source, base.copy(strokes = edits.strokes, softness = edits.softness, body = edits.body)) else null
     }
     val scope = rememberCoroutineScope()
     var erasing by remember { mutableStateOf(true) }
     var sizeIndex by remember { mutableIntStateOf(CutOutCatalog.DEFAULT_BRUSH_INDEX) }
     // Follows Undo and Redo of a softness step as well as a new set of edits.
     var shownSoftness by remember(edits, edits.softness) { mutableFloatStateOf(edits.softness) }
+    var shownBody by remember(edits, edits.body) { mutableStateOf(edits.body) }
     var notice by remember { mutableStateOf(false) }
     var savingSticker by remember { mutableStateOf(false) }
     LaunchedEffect(notice) {
@@ -210,20 +206,25 @@ private fun CutOutScreen(session: CutOutSessionUi, path: String, bitmaps: SceneB
             softness = shownSoftness,
             onSoftness = { shownSoftness = it },
             onSoftnessFinished = { edits.changeSoftness(shownSoftness) },
+            body = shownBody,
+            onBody = { edits.changeBody(it) },
+            onBodyStrength = { shownBody = shownBody?.copy(strength = it) },
+            onBodyStrengthFinished = { edits.changeBody(shownBody) },
             ready = canFinish,
-            onApply = { onIntent(PhotoEditorIntent.CutOutApply(edits.strokes, edits.softness)) },
+            onApply = { onIntent(PhotoEditorIntent.CutOutApply(edits.strokes, edits.softness, edits.body)) },
             onSaveSticker = {
                 // What the sticker is made from is fixed at the tap, so strokes painted while it is made don't change it or its key.
                 val strokes = edits.strokes
                 val softness = edits.softness
-                val key = "${base?.maskPath}|$softness|${strokes.hashCode()}"
+                val body = edits.body
+                val key = "${base?.maskPath}|$softness|${strokes.hashCode()}|$body"
                 if (!savingSticker) scope.launch {
                     savingSticker = true
                     // The sticker is the cut-out alone, without the layer's crop and color edits. It is cut again from a bigger decode than the
                     // screen's, so a small subject still reaches a sharp sticker (a trimmed 1280 px picture would leave a few hundred pixels).
                     val source = bitmaps.cutOutSource(path, STICKER_SOURCE_LONG_SIDE_PX)
                     val cutOut = base
-                    val cut = if (source != null && cutOut != null) bitmaps.cutOutPreview(source, cutOut.copy(strokes = strokes, softness = softness)) else null
+                    val cut = if (source != null && cutOut != null) bitmaps.cutOutPreview(source, cutOut.copy(strokes = strokes, softness = softness, body = body)) else null
                     val result = if (cut != null) bitmaps.stickerPng(cut) else StickerPng.Failed
                     onIntent(
                         when (result) {
@@ -287,37 +288,10 @@ private fun Stage(
             .background(MemixColors.stage)
             .clip(MemixShapes.radiusMd)
             .onSizeChanged { view.stage = it }
-            // Keyed on the picture's size, not the picture: a cut picture arriving mid-stroke must not restart the gesture and strand the stroke.
-            .pointerInput(paintingEnabled, pictureWidth, pictureHeight) {
-                if (!paintingEnabled || pictureWidth == 0) return@pointerInput
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    view.begin(down.position, pictureWidth, pictureHeight, currentErasing, currentSize)
-                    var transforming = false
-                    do {
-                        val event = awaitPointerEvent(PointerEventPass.Main)
-                        val pressed = event.changes.count { it.pressed }
-                        if (pressed >= 2) {
-                            // Two fingers pinch and pan and never paint; the stroke so far is dropped (spec → Gestures).
-                            if (!transforming) view.cancelStroke()
-                            transforming = true
-                            view.transform(event.calculateZoom(), event.calculatePan(), event.calculateCentroid(), pictureWidth, pictureHeight)
-                            event.changes.forEach { it.consume() }
-                        } else if (!transforming && pressed == 1) {
-                            event.changes.firstOrNull { it.pressed }?.let { change ->
-                                view.extend(change.position, pictureWidth, pictureHeight)
-                                if (change.positionChange() != Offset.Zero) change.consume()
-                            }
-                        }
-                    } while (event.changes.any { it.pressed })
-                    if (!transforming) {
-                        view.finish()?.let { done ->
-                            val added = currentEdits.addPath(done.erasing, done.sizeIndex, done.xs, done.ys, done.count)
-                            if (added != PathAdd.NOTHING) view.hold(done)
-                            if (added != PathAdd.WHOLE) currentFull()
-                        }
-                    }
-                }
+            .paintsOn(view, paintingEnabled, pictureWidth, pictureHeight, isErasing = { currentErasing }, sizeIndex = { currentSize }) { done ->
+                val added = currentEdits.addPath(done.erasing, done.sizeIndex, done.xs, done.ys, done.count)
+                if (added != PathAdd.NOTHING) view.hold(done)
+                if (added != PathAdd.WHOLE) currentFull()
             }
             .drawBehind { drawCheckerboard() },
     ) {
@@ -400,7 +374,7 @@ private fun WorkingLine() {
 }
 
 @Composable
-private fun Pill(text: String, announce: String? = null) {
+internal fun Pill(text: String, announce: String? = null) {
     Text(
         text,
         MemixTheme.type.label,
@@ -442,6 +416,10 @@ private fun BottomArea(
     softness: Float,
     onSoftness: (Float) -> Unit,
     onSoftnessFinished: () -> Unit,
+    body: BodyEffect?,
+    onBody: (BodyEffect?) -> Unit,
+    onBodyStrength: (Float) -> Unit,
+    onBodyStrengthFinished: () -> Unit,
     ready: Boolean,
     onApply: () -> Unit,
     onSaveSticker: () -> Unit,
@@ -480,6 +458,7 @@ private fun BottomArea(
                 snapValue = 0f,
                 snapDistance = SOFTNESS_SNAP,
             )
+            BodyEffectRows(body, BodyEffectCatalog.inPhotos, onBody, onBodyStrength, onBodyStrengthFinished, onNone = { onBody(null) })
             if (session.hadCutOut) Button(stringResource(Res.string.cutout_remove), onRemove, variant = ButtonVariant.Quiet)
         }
         Column(Modifier.padding(MemixSpacing.space4), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space3)) {
@@ -493,7 +472,7 @@ private fun BottomArea(
 }
 
 @Composable
-private fun BrushSizes(selectedIndex: Int, onSelect: (Int) -> Unit) {
+internal fun BrushSizes(selectedIndex: Int, onSelect: (Int) -> Unit) {
     val names: List<StringResource> = listOf(Res.string.draw_size_thin, Res.string.draw_size_fine, Res.string.draw_size_medium, Res.string.draw_size_thick, Res.string.draw_size_heavy)
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
@@ -552,7 +531,7 @@ private fun DrawScope.drawPendingStroke(canvas: GraphicsCanvas, stroke: CutOutVi
     }
 }
 
-private fun DrawScope.drawLive(live: CutOutView.Live, rect: Rect, diameter: Float, color: Color, blendMode: BlendMode) {
+internal fun DrawScope.drawLive(live: CutOutView.Live, rect: Rect, diameter: Float, color: Color, blendMode: BlendMode) {
     if (live.count == 0) return
     val first = Offset(rect.center.x + live.xs[0] * max(rect.width, rect.height), rect.center.y + live.ys[0] * max(rect.width, rect.height))
     if (live.count == 1) {

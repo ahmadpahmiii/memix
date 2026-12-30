@@ -1,0 +1,10 @@
+// Double vision: the picture twice, a.xy pixels to either side.
+// L-47: one text for both engines (SharedEffects gives the numbers and is the CPU twin). Rows count from the top.
+kernel vec4 memixSharedDoubleVision(sampler image, vec2 size, vec4 a, vec4 b)
+{
+  vec2 pos = destCoord();
+  vec2 p = vec2(pos.x, size.y - pos.y);
+  vec2 q = p + a.xy;
+  vec2 o = p - a.xy;
+  return vec4(0.5 * (sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb + sample(image, samplerTransform(image, vec2(o.x, size.y - o.y))).rgb), 1.0);
+}

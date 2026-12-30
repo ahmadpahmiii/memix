@@ -123,6 +123,16 @@ private fun copyOnePerPath(reader: AVAssetReader, writer: AVAssetWriter, open: M
     return moved
 }
 
+/** Waits until this input takes another sample; a writer that failed meanwhile ends in a [MediaException]. */
+internal suspend fun AVAssetWriterInput.awaitReady(writer: AVAssetWriter) {
+    while (!readyForMoreMediaData) {
+        coroutineContext.ensureActive()
+        awaitForeground()
+        if (writer.status == AVAssetWriterStatusFailed) throw MediaException(problemOf(writer.error, reading = false, AppActivity.wasLeftWhileHolding), "The file failed: ${writer.error?.code}")
+        delay(IDLE_WAIT_MS)
+    }
+}
+
 /**
  * Stops a writer that failed or was cancelled without crashing: `cancelWriting` raises an exception unless the writer is still writing, and once
  * `finishWriting` has been called there is nothing left to cancel ([finish] never lets itself be cancelled for that reason).

@@ -1,0 +1,18 @@
+// Speed lines: white wedges from the edge of the frame toward a point, a new set eight times a second. a = (centre x, y, where they end in pixels, strength), b = (which set, wedges, half the diagonal).
+// L-47: one text for both engines (SharedEffects gives the numbers and is the CPU twin). Rows count from the top.
+kernel vec4 memixSharedSpeedLines(sampler image, vec2 size, vec4 a, vec4 b)
+{
+  vec2 pos = destCoord();
+  vec2 p = vec2(pos.x, size.y - pos.y);
+  vec2 d = p - a.xy + vec2(0.01, 0.01);
+  float r = length(d);
+  float turn = (atan(d.y, d.x) / 6.2831853 + 0.5) * b.y;
+  float k = floor(turn);
+  float wide = fract(k * 0.6180340 + b.x * 0.7548777);
+  float far = fract(k * 0.7320508 + b.x * 0.3819660);
+  float ends = a.z * (0.85 + 0.9 * far);
+  float thick = 0.42 * wide * step(0.35, wide) * smoothstep(ends, ends + 0.7 * b.z, r);
+  float soft = 0.11936621 * b.y / max(r, 1.0);
+  float line = (1.0 - smoothstep(thick - soft, thick + soft, abs(turn - k - 0.5))) * step(ends, r) * step(0.35, wide);
+  return vec4(mix(sample(image, samplerTransform(image, vec2(p.x, size.y - p.y))).rgb, vec3(1.0), line * a.w), 1.0);
+}

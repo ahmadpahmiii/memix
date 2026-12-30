@@ -99,6 +99,12 @@ fun Project.transitionFlashTimesUs(): List<Long> = drawnTransitions().flatMap { 
     }
 }
 
+/** Whether a transition this build draws leads into main clip [clipId], or out of it: the clip's own In or Out animation gives way to it (L-43). */
+fun Project.hasTransitionBefore(clipId: String): Boolean = drawnTransitions().any { (clip, _) -> nextMainClip(clip.id)?.id == clipId }
+
+/** See [hasTransitionBefore]. */
+fun Project.hasTransitionAfter(clipId: String): Boolean = drawnTransitions().any { (clip, _) -> clip.id == clipId }
+
 /** The cut after [clipId] as a plain cut. */
 fun Project.removeTransition(clipId: String): Project {
     val clip = mainMediaClip(clipId) ?: return this

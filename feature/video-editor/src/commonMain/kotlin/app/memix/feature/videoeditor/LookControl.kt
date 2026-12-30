@@ -235,7 +235,7 @@ internal class LookControl(
         val read = frameReader.frame(clip.source, timeUs, FRAME_LONG_SIDE_PX) as? Outcome.Success ?: return null
         return try {
             val image = withContext(decodeDispatcher) { read.value.jpegBytes.decodeToImageBitmap() }
-            val geometry = clip.edit?.copy(adjust = ImageEdit.NONE.adjust, filter = null, deepFry = 0f)
+            val geometry = clip.edit?.geometryOnly
             LookFrame("${clip.id}@$timeUs", SceneBitmap(image, PixelSize(image.width, image.height)), geometry)
         } catch (e: CancellationException) {
             throw e

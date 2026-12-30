@@ -110,6 +110,7 @@
     <string name="templates_share_picture_a11y">Templatemu</string>
     <string name="templates_share_body_photo">Orang lain mendapat gambar ini tanpa teksmu, jadi yang tertutup teks juga terlihat. Mereka menulis teks sendiri.</string>
     <string name="templates_share_body_video">Orang lain mendapat waktu, teks, suara meme, dan efeknya, lalu memasukkan klip mereka sendiri. Klip dan suaramu sendiri tetap di ponselmu.</string>
+    <string name="templates_share_words">Semua teks yang didapat orang lain</string>
     <string name="templates_share_name">Nama</string>
     <string name="templates_share_needs_name">Beri nama untuk templatemu.</string>
     <string name="templates_share_agree">Ini buatanku, atau aku boleh membagikannya</string>

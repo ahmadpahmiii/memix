@@ -160,8 +160,31 @@ pt Vintage
 pt Volume
 pt Zoom
 pt Layout
+pt Pixel
 pt Replay
 id Top %1$d
 es Top %1$d
 pt Top %1$d
 id Thumbnail
+# The Diagonal transition (L-47): the same word in all three.
+id Diagonal
+es Diagonal
+pt Diagonal
+# Voices (L-48): the same word in these languages.
+id Helium
+id Monster
+id Trailer
+id Alien
+es Alien
+pt Alien
+id Walkie-talkie
+es Walkie-talkie
+pt Trailer
+pt Walkie-talkie
+id Aura
+es Aura
+pt Aura
+# Blend modes (P4-03a): the names Indonesian editors use.
+id Multiply
+id Screen
+id Kaleido

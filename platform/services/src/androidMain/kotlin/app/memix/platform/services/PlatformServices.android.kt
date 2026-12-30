@@ -21,6 +21,7 @@ import app.memix.core.domain.consent.AdsConsent
 import app.memix.core.domain.consent.NoTrackingPermission
 import app.memix.core.domain.consent.TrackingPermission
 import app.memix.core.domain.Outcome
+import app.memix.core.domain.drafts.AppFilePlaces
 import app.memix.core.domain.limitProblems
 import app.memix.core.domain.drafts.LocalCalendar
 import app.memix.core.domain.media.MediaFiles
@@ -33,6 +34,7 @@ import app.memix.core.domain.sound.NetworkStatus
 import app.memix.core.domain.sound.SoundLibrary
 import app.memix.core.domain.sticker.CatalogStickerSource
 import app.memix.core.domain.template.ReadyTemplates
+import app.memix.core.domain.translate.TextTranslator
 import app.memix.core.domain.stickerpack.WhatsAppStickers
 import app.memix.core.domain.video.AppExitReasons
 import app.memix.core.domain.video.ExportForeground
@@ -66,6 +68,7 @@ actual val platformServicesModule = module {
     single<TrackingPermission> { NoTrackingPermission }
     single<Ads> { AndroidAds(androidContext(), get(), get(), get(), Dispatchers.IO, Dispatchers.Main) }
     single<MediaFiles> { AndroidMediaFiles(androidContext(), Dispatchers.IO, get()) }
+    single<AppFilePlaces> { AndroidFilePlaces(androidContext()) }
     single<MediaInspector> { AndroidMediaInspector(androidContext(), Dispatchers.IO, get()) }
     single<SoundLibrary> { BundledSoundLibrary(get(), get(), Dispatchers.IO) }
     single<ReadyTemplates> { BundledTemplates(get(), get(), get(), get(), get(), Dispatchers.IO) }
@@ -77,6 +80,7 @@ actual val platformServicesModule = module {
     single<LocalCalendar> { AndroidLocalCalendar() }
     single<MediaVolume> { AndroidMediaVolume(androidContext()) }
     single<NetworkStatus> { AndroidNetworkStatus(androidContext()) }
+    single<TextTranslator> { AndroidTextTranslator(androidContext(), get(), Dispatchers.IO, get()) }
     single<WhatsAppStickers> { AndroidWhatsAppStickers(androidContext(), Dispatchers.IO, get()) }
     // The Fonts and Open-source software lists of the Credits screen (P5-07), written by the Android build.
     single<LicenseNotices> { androidLicenseNotices(androidContext(), get()) }
@@ -164,6 +168,7 @@ private class FirebaseAppConfig(private val context: Context) : AppConfig {
                 MEDIA_BASE_URL to "",
                 PRIVACY_POLICY_URL to "",
                 GIF_SEARCH_KEY to "",
+                READ_ALOUD_ENABLED to false,
                 INTERSTITIAL_ENABLED to InterstitialRules.Default.enabled,
                 INTERSTITIAL_EVERY_N_EXPORTS to InterstitialRules.DEFAULT_EVERY_NTH_EXPORT.toLong(),
             ),
@@ -190,6 +195,8 @@ private class FirebaseAppConfig(private val context: Context) : AppConfig {
         get() = remoteConfig.getString(PRIVACY_POLICY_URL).trim().ifEmpty { buildTimeValue(PRIVACY_POLICY_URL_META_DATA) }
 
     override val gifSearchKey: String get() = remoteConfig.getString(GIF_SEARCH_KEY).trim()
+
+    override val isReadAloudOn: Boolean get() = valueOrNull(READ_ALOUD_ENABLED) { it.asBoolean() } ?: false
 
     override val versionLabel: String by lazy {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -243,6 +250,7 @@ private class FirebaseAppConfig(private val context: Context) : AppConfig {
         const val MEDIA_BASE_URL = "media_base_url"
         const val PRIVACY_POLICY_URL = "privacy_policy_url"
         const val GIF_SEARCH_KEY = "gif_search_key"
+        const val READ_ALOUD_ENABLED = "read_aloud_enabled"
         const val INTERSTITIAL_ENABLED = "interstitial_enabled"
         const val INTERSTITIAL_EVERY_N_EXPORTS = "interstitial_every_n_exports"
         const val PRIVACY_POLICY_URL_META_DATA = "app.memix.privacy_policy_url"
@@ -254,9 +262,14 @@ private class FirebaseAppConfig(private val context: Context) : AppConfig {
     }
 }
 
-private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { continuation ->
+internal suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { continuation ->
     addOnCompleteListener { task ->
         val error = task.exception
-        if (error == null) continuation.resume(task.result) else continuation.resumeWithException(error)
+        when {
+            // A cancelled task has no exception and throws when its result is read.
+            task.isCanceled -> continuation.cancel()
+            error == null -> continuation.resume(task.result)
+            else -> continuation.resumeWithException(error)
+        }
     }
 }

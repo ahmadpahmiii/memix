@@ -61,9 +61,11 @@ import memix.feature.drafts.generated.resources.drafts_copy_percent
 import memix.feature.drafts.generated.resources.drafts_duplicating_title
 import memix.feature.drafts.generated.resources.drafts_free_up_space
 import memix.feature.drafts.generated.resources.drafts_name_count
+import memix.feature.drafts.generated.resources.drafts_opening_title
 import memix.feature.drafts.generated.resources.drafts_rename_label
 import memix.feature.drafts.generated.resources.drafts_rename_save
 import memix.feature.drafts.generated.resources.drafts_rename_title
+import memix.feature.drafts.generated.resources.drafts_sending_title
 import memix.feature.drafts.generated.resources.drafts_storage_body
 import memix.feature.drafts.generated.resources.drafts_storage_title
 import memix.feature.drafts.generated.resources.drafts_untitled_photo
@@ -71,7 +73,7 @@ import memix.feature.drafts.generated.resources.drafts_untitled_video
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The Drafts tab's sheets: Rename, and a duplicate's "Copying your draft" or "Not enough space". They cover the bottom
+ * The Drafts tab's sheets: Rename, and the progress or "Not enough space" of a duplicate or a draft file. They cover the bottom
  * navigation, so the app places this at the root of its main screen, with `coveredByModal` on what's behind while
  * [DraftsUiState.sheetUp]. [onFreeUpSpace] opens the phone's storage screen asking for the given number of bytes.
  */
@@ -163,7 +165,7 @@ private fun NameField(field: TextFieldState, focus: FocusRequester, type: Projec
     )
 }
 
-/** The duplicate's blocking copy sheet (P1-02's import sheet look) or its "Not enough space" sheet. */
+/** The blocking copy sheet of a duplicate or a draft file (P1-02's import sheet look) or its "Not enough space" sheet. */
 @Composable
 private fun CopySheet(
     copySheet: CopySheetUi?,
@@ -178,7 +180,14 @@ private fun CopySheet(
     Sheet(
         visible = copySheet != null,
         onDismiss = { onIntent(if (copying) DraftsIntent.CancelCopy else DraftsIntent.CloseSpaceSheet) },
-        title = stringResource(if (copying) Res.string.drafts_duplicating_title else Res.string.drafts_storage_title),
+        title = stringResource(
+            when ((shown as? CopySheetUi.Copying)?.job) {
+                CopyJob.DUPLICATE -> Res.string.drafts_duplicating_title
+                CopyJob.SEND -> Res.string.drafts_sending_title
+                CopyJob.OPEN -> Res.string.drafts_opening_title
+                null -> Res.string.drafts_storage_title
+            },
+        ),
         blocking = copying,
     ) {
         when (shown) {

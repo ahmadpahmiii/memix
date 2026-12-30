@@ -37,6 +37,7 @@ import memix.feature.video_editor.generated.resources.anim_duration
 import memix.feature.video_editor.generated.resources.anim_hint_in
 import memix.feature.video_editor.generated.resources.anim_hint_loop
 import memix.feature.video_editor.generated.resources.anim_hint_out
+import memix.feature.video_editor.generated.resources.anim_hint_transition
 import memix.feature.video_editor.generated.resources.anim_none
 import memix.feature.video_editor.generated.resources.anim_shake_fixed
 import memix.feature.video_editor.generated.resources.anim_speed
@@ -51,7 +52,7 @@ import memix.feature.video_editor.generated.resources.transition_dur_value
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The Animate panel of a caption (spec docs/ux/specs/P4-11-text-animations-and-looks.md → The Animate panel): Tabs In · Out · Loop, under the open one a row of tiles (None
+ * The Animate panel of a caption, a clip, an overlay or a sticker (spec docs/ux/specs/P4-11-text-animations-and-looks.md → The Animate panel): Tabs In · Out · Loop, under the open one a row of tiles (None
  * first), then Duration (In, Out) or Speed (Loop) and the tab's hint, with Clear in the header. A tile and a release are one undo step each; the slider only moves its readout
  * until it is let go. It takes the place of the timeline and the tool bar ([modifier] sizes it to them) and is shown while [panel] isn't null.
  */
@@ -103,7 +104,7 @@ private fun AnimateTabs(panel: AnimatePanelUi, onIntent: (VideoEditorIntent) -> 
 @Composable
 private fun AnimationTiles(panel: AnimatePanelUi, onIntent: (VideoEditorIntent) -> Unit) {
     val kind = panel.tab
-    val ids = remember(kind) { TextAnimationCatalog.idsOf(kind) }
+    val ids = remember(kind, panel.hasLetters) { panel.choices }
     val groupName = stringResource(tabNameOf(kind))
     val none = stringResource(Res.string.anim_none)
     val currentId = panel.current?.id
@@ -158,7 +159,7 @@ private fun SpeedChoice(loop: TextAnim, onIntent: (VideoEditorIntent) -> Unit) {
     val normal = stringResource(Res.string.anim_speed_normal)
     val fast = stringResource(Res.string.anim_speed_fast)
     val segments = remember(slow, normal, fast) { listOf(Segment(slow), Segment(normal), Segment(fast)) }
-    val selected = TextAnimationCatalog.cycles.indexOf(loop.durationUs).coerceAtLeast(NORMAL_INDEX)
+    val selected = TextAnimationCatalog.cycles.indexOf(loop.durationUs).takeIf { it >= 0 } ?: NORMAL_INDEX
     Column(verticalArrangement = Arrangement.spacedBy(MemixSpacing.space2)) {
         Text(groupName, MemixTheme.type.bodyStrong, color = MemixColors.text)
         SegmentedChoice(segments, selected, { onIntent(VideoEditorIntent.AnimationSpeedPicked(TextAnimationCatalog.cycles[it])) }, groupName, Modifier.fillMaxWidth())
@@ -170,6 +171,7 @@ private fun Hint(panel: AnimatePanelUi) {
     val shake = panel.tab == TextAnimKind.LOOP && panel.animLoop?.id == TextAnimationCatalog.LOOP_SHAKE
     val hint = when {
         shake -> stringResource(Res.string.anim_shake_fixed)
+        panel.waitsForTransition -> stringResource(Res.string.anim_hint_transition)
         panel.tab == TextAnimKind.IN -> stringResource(Res.string.anim_hint_in)
         panel.tab == TextAnimKind.OUT -> stringResource(Res.string.anim_hint_out)
         else -> stringResource(Res.string.anim_hint_loop)

@@ -34,8 +34,8 @@ PM draft, 16 Dec 2026, for the owner to enter in Play Console (P6-05b). Sources:
 | Health and fitness | No | No | | | | | |
 | Messages (emails, SMS, other in-app messages) | No | No | | | | | Judgment: a sound report is not a message to another user; declared as user-generated content below |
 | **Photos and videos: Photos** | **Yes** (L-22) | No (judgment: the user shows it to others by their own action) | Catalog database: the small square picture of a sound the user shares with the community, only when they picked a photo; the picture of a photo meme the user shares as a template (L-27); a sticker the user shares (L-33) | App functionality | **Yes** | No | Policy §2.1 "Sharing a sound" |
-| Photos and videos: Videos | **No** | **No** | | | | | Edited, exported and segmented on the phone (§3.2, §2.9); exports go to the user's gallery by the user's action, not to us |
-| **Audio: voice or sound recordings, other audio** | **Yes** (L-22) | No (judgment, as above) | Catalog database: a sound the user shares with the community | App functionality | **Yes** | No | Policy §2.1. Every other voiceover and imported sound stays on the phone (§3.2) |
+| Photos and videos: Videos | **No** | **No** | | | | | Recorded (L-64), edited, exported and segmented on the phone (§3.2, §2.9); exports go to the user's gallery by the user's action, not to us |
+| **Audio: voice or sound recordings, other audio** | **Yes** (L-22) | No (judgment, as above) | Catalog database: a sound the user shares with the community | App functionality | **Yes** | No | Policy §2.1. Every other voiceover and imported sound stays on the phone (§3.2), also while Auto captions listens to it (L-56) |
 | Audio: music | No | No | | | | | The sharing statement refuses songs |
 | Files and docs | No | No | | | | | |
 | Calendar, Contacts | No | No | | | | | |

@@ -3,13 +3,19 @@ package app.memix.core.model.project
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** The four mask shapes (P4-03b). The serial names are saved in drafts and sent as the `value` of `tool_use` `mask`: never rename. */
+/** The mask shapes: four of P4-03b, then the figures of L-49 ([MaskFigure]), in the panel's order. The serial names are saved in drafts and sent as the `value` of `tool_use` `mask`: never rename. */
 @Serializable
 enum class MaskShape(val id: String) {
     @SerialName("rectangle") RECTANGLE("rectangle"),
     @SerialName("circle") CIRCLE("circle"),
     @SerialName("linear") LINEAR("linear"),
     @SerialName("mirror") MIRROR("mirror"),
+    @SerialName("heart") HEART("heart"),
+    @SerialName("star") STAR("star"),
+    @SerialName("triangle") TRIANGLE("triangle"),
+    @SerialName("diamond") DIAMOND("diamond"),
+    @SerialName("hexagon") HEXAGON("hexagon"),
+    @SerialName("burst") BURST("burst"),
 }
 
 /**
@@ -25,10 +31,10 @@ data class ClipMask(
     val centerX: Float = MaskCatalog.CENTER,
     val centerY: Float = MaskCatalog.CENTER,
     /**
-     * Rectangle: share of the box's width. Circle and Mirror: share of the box's shorter side (Mirror: the band's width). Unused by Linear.
+     * Rectangle: share of the box's width. Circle, Mirror and the figures: share of the box's shorter side (Mirror: the band's width). Unused by Linear.
      */
     val width: Float = MaskCatalog.defaultWidth(shape),
-    /** Rectangle: share of the box's height. Circle: share of the box's shorter side. Unused by Linear and Mirror. */
+    /** Rectangle: share of the box's height. Circle and the figures: share of the box's shorter side. Unused by Linear and Mirror. */
     val height: Float = MaskCatalog.defaultHeight(shape),
     /** Clockwise on screen. Linear: the arrow points up at 0 and the side it points to stays. */
     val rotationDegrees: Float = 0f,

@@ -1,18 +1,22 @@
 package app.memix.engine.video.compositor
 
+import app.memix.core.domain.text.BentWords
 import app.memix.core.model.project.ArgbColor
 import app.memix.core.model.project.CaptionCatalog
 import app.memix.core.model.project.ShadowSoftness
+import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.UByteVar
+import kotlinx.cinterop.cValue
 import kotlinx.cinterop.get
 import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.set
+import platform.CoreFoundation.CFRange
 import platform.CoreGraphics.CGBitmapContextCreate
 import platform.CoreGraphics.CGBitmapContextCreateImage
 import platform.CoreGraphics.CGBitmapContextGetData
@@ -22,6 +26,9 @@ import platform.CoreGraphics.CGContextAddPath
 import platform.CoreGraphics.CGContextFillPath
 import platform.CoreGraphics.CGContextRef
 import platform.CoreGraphics.CGContextRelease
+import platform.CoreGraphics.CGContextRestoreGState
+import platform.CoreGraphics.CGContextRotateCTM
+import platform.CoreGraphics.CGContextSaveGState
 import platform.CoreGraphics.CGContextScaleCTM
 import platform.CoreGraphics.CGContextSetAllowsFontSmoothing
 import platform.CoreGraphics.CGContextSetLineCap
@@ -32,6 +39,7 @@ import platform.CoreGraphics.CGContextSetRGBStrokeColor
 import platform.CoreGraphics.CGContextSetShouldSmoothFonts
 import platform.CoreGraphics.CGContextSetTextDrawingMode
 import platform.CoreGraphics.CGContextSetTextPosition
+import platform.CoreGraphics.CGContextTranslateCTM
 import platform.CoreGraphics.CGImageAlphaInfo
 import platform.CoreGraphics.CGLineCap
 import platform.CoreGraphics.CGLineJoin
@@ -40,6 +48,7 @@ import platform.CoreGraphics.CGPathRelease
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGTextDrawingMode
 import platform.CoreText.CTLineDraw
+import platform.CoreText.CTRunDraw
 import platform.CoreImage.CIImage
 import platform.CoreImage.kCIImageColorSpace
 import platform.Foundation.NSNull
@@ -71,7 +80,7 @@ internal class CaptionPicture(
  *
  * - **Box:** a rounded rectangle round the block, the corner radius `CaptionCatalog.boxCornerEm` of the em and never past half of the shorter side.
  * - **Shadow:** the words' silhouette (with the outline's width when the style is outlined, as Android's FILL_AND_STROKE) in one colour, blurred with Skia's sigma rule
- *   ([ShadowBlur]), moved by the em rules and laid in at [CaptionCatalog.SHADOW_OPACITY]. Made as one coverage mask, so overlapping letters never darken each other.
+ *   ([ShadowBlur]), moved by the em rules and laid in at `CaptionCatalog.shadowOpacity`. Made as one coverage mask, so overlapping letters never darken each other.
  * - **Outline:** the glyph outlines stroked `em / 12` wide with round joins, under the fill.
  *
  * The picture is made at [scale] pixels per canvas pixel (so a caption scaled up stays sharp) and holds its colours as they are (no colour management), like every
@@ -85,7 +94,8 @@ internal object CaptionPainter {
      */
     enum class Part { ALL, BOX_ONLY, WITHOUT_BOX }
 
-    fun paint(layout: CoreTextCaptionLayout, scale: Double, keepPixels: Boolean = false, part: Part = Part.ALL): CaptionPicture? {
+    /** [shown] is how many clusters of bent words (L-44) are drawn; straight words are always drawn whole and cut afterwards. */
+    fun paint(layout: CoreTextCaptionLayout, scale: Double, keepPixels: Boolean = false, part: Part = Part.ALL, shown: Int = Int.MAX_VALUE): CaptionPicture? {
         val shadowReach = layout.style.shadow?.let { shadowReachPx(layout) } ?: 0f
         val margin = ceil(max(shadowReach, layout.strokeWidthPx / 2f) + MARGIN_PX).toFloat()
         val unitsWide = layout.blockWidthPx + 2f * margin
@@ -104,7 +114,7 @@ internal object CaptionPainter {
             CGContextScaleCTM(context, pixelsPerUnitX, pixelsPerUnitY)
             CGContextSetAllowsFontSmoothing(context, false)
             CGContextSetShouldSmoothFonts(context, false)
-            val geometry = Geometry(layout, margin, unitsHigh)
+            val geometry = Geometry(layout, margin, unitsHigh, shown)
             if (part != Part.WITHOUT_BOX) drawBox(context, geometry)
             if (part != Part.BOX_ONLY) drawWords(context, geometry, widthPx, heightPx, pixelsPerUnitX, pixelsPerUnitY)
             val pixels = if (keepPixels) CGBitmapContextGetData(context)?.readBytes(widthPx * heightPx * BYTES) else null
@@ -126,9 +136,9 @@ internal object CaptionPainter {
     }
 
     // Where the words and the block sit in the picture, in canvas pixels at scale 1 with the origin at the bottom-left (Core Graphics') of a picture [unitsHigh] tall.
-    private class Geometry(val layout: CoreTextCaptionLayout, val margin: Float, val unitsHigh: Float) {
-        val wordsX: Double = (margin + layout.boxPaddingXPx).toDouble()
-        val wordsTopFromTop: Double = (margin + layout.boxPaddingYPx).toDouble()
+    private class Geometry(val layout: CoreTextCaptionLayout, val margin: Float, val unitsHigh: Float, val shown: Int) {
+        val wordsX: Double = (margin + layout.wordsLeftPx).toDouble()
+        val wordsTopFromTop: Double = (margin + layout.wordsTopPx).toDouble()
     }
 
     private fun drawBox(context: CGContextRef?, geometry: Geometry) {
@@ -158,14 +168,38 @@ internal object CaptionPainter {
         drawLines(context, geometry)
     }
 
-    // Each line centred in the words' block (not in the wrap width), its baseline where its ascent puts it below the line's top.
+    // Each line aligned in the words' block (not in the wrap width), its baseline where its ascent puts it below the line's top.
     private fun drawLines(context: CGContextRef?, geometry: Geometry) {
         val layout = geometry.layout
+        if (layout.bent != null) return drawBent(context, geometry, layout.bent)
         for (line in layout.lines) {
-            val x = geometry.wordsX + (layout.wordsWidthPx - line.widthPx) / 2.0
+            val x = geometry.wordsX + layout.lineX(line)
             val baselineFromTop = geometry.wordsTopFromTop + line.topPx + line.ascentPx
             CGContextSetTextPosition(context, x, geometry.unitsHigh - baselineFromTop)
             CTLineDraw(line.ref, context)
+        }
+    }
+
+    // Bent words cluster by cluster: each moved to the middle of the words, then turned about the circle's centre (Android's `drawBent`; the turn's sign flips because y runs up here).
+    private fun drawBent(context: CGContextRef?, geometry: Geometry, words: BentWords) {
+        val layout = geometry.layout
+        val centerX = geometry.wordsX + words.centerXPx
+        val centerY = geometry.unitsHigh - (geometry.wordsTopFromTop + words.centerYPx)
+        val placed = words.clusters.associateBy { it.cluster.index }
+        layout.glyphs.forEachIndexed { index, parts ->
+            val line = layout.lines[index]
+            val x = geometry.wordsX + layout.lineX(line)
+            val y = geometry.unitsHigh - (geometry.wordsTopFromTop + line.topPx + line.ascentPx)
+            for (part in parts) {
+                val piece = placed[part.cluster]?.takeIf { part.cluster < geometry.shown } ?: continue
+                CGContextSaveGState(context)
+                CGContextTranslateCTM(context, centerX, centerY)
+                CGContextRotateCTM(context, -piece.degrees * PI / HALF_TURN)
+                CGContextTranslateCTM(context, piece.shiftPx - centerX, -centerY)
+                CGContextSetTextPosition(context, x, y)
+                CTRunDraw(part.run, context, cValue<CFRange> { location = part.first.toLong(); length = part.count.toLong() })
+                CGContextRestoreGState(context)
+            }
         }
     }
 
@@ -176,7 +210,7 @@ internal object CaptionPainter {
         val shadow = layout.style.shadow ?: return 0f
         val outlined = if (layout.style.outlineColor != null) layout.strokeWidthPx else 0f
         val blur = CaptionCatalog.shadowBlurEm(shadow.softness) * layout.emPx
-        return max(CaptionCatalog.SHADOW_OFFSET_X_EM, CaptionCatalog.SHADOW_OFFSET_Y_EM) * layout.emPx + CaptionCatalog.SHADOW_BLUR_REACH * blur + outlined
+        return max(CaptionCatalog.shadowOffsetXEm(shadow.softness), CaptionCatalog.shadowOffsetYEm(shadow.softness)) * layout.emPx + CaptionCatalog.SHADOW_BLUR_REACH * blur + outlined
     }
 
     // The words' silhouette as a coverage mask, blurred, moved by the offset and laid under the text at the shadow's opacity, straight into the context's pixels.
@@ -195,9 +229,10 @@ internal object CaptionPainter {
         val sigma = ShadowBlur.sigmaOfRadius(CaptionCatalog.shadowBlurEm(softness) * layout.emPx) * ((pixelsPerUnitX + pixelsPerUnitY) / 2.0).toFloat()
         val soft = ShadowBlur.blurred(coverage, widthPx, heightPx, sigma)
         val pixels = CGBitmapContextGetData(context)?.reinterpret<UByteVar>() ?: return
-        val shiftX = (CaptionCatalog.SHADOW_OFFSET_X_EM * layout.emPx * pixelsPerUnitX).roundToInt()
+        val shiftX = (CaptionCatalog.shadowOffsetXEm(softness) * layout.emPx * pixelsPerUnitX).roundToInt()
         // The picture's rows run top to bottom in memory; a shadow offset down is down in the picture.
-        val shiftY = (CaptionCatalog.SHADOW_OFFSET_Y_EM * layout.emPx * pixelsPerUnitY).roundToInt()
+        val shiftY = (CaptionCatalog.shadowOffsetYEm(softness) * layout.emPx * pixelsPerUnitY).roundToInt()
+        val opacity = CaptionCatalog.shadowOpacity(softness)
         val red = color.red()
         val green = color.green()
         val blue = color.blue()
@@ -207,7 +242,9 @@ internal object CaptionPainter {
             for (x in 0 until widthPx) {
                 val sourceX = x - shiftX
                 if (sourceX < 0 || sourceX >= widthPx) continue
-                val shadowAlpha = (soft[sourceY * widthPx + sourceX].toInt() and BYTE_MASK) / BYTE_MAX * CaptionCatalog.SHADOW_OPACITY
+                val covered = (soft[sourceY * widthPx + sourceX].toInt() and BYTE_MASK) / BYTE_MAX * opacity
+                // A glow is laid over itself (CaptionCatalog.GLOW_PASSES, two): what the first pass lets through, the second covers again.
+                val shadowAlpha = if (softness == ShadowSoftness.GLOW) 1f - (1f - covered) * (1f - covered) else covered
                 if (shadowAlpha <= 0f) continue
                 val at = (y * widthPx + x) * BYTES
                 // Premultiplied "over": shadow + destination x (1 - shadow alpha).
@@ -251,4 +288,5 @@ internal object CaptionPainter {
     private const val BYTES = 4
     private const val BYTE_MASK = 0xFF
     private const val BYTE_MAX = 255f
+    private const val HALF_TURN = 180.0
 }

@@ -4,7 +4,7 @@ import app.memix.core.domain.image.EffectMath.glslFloat
 import app.memix.core.domain.image.TransitionMath
 
 /**
- * The fragment shaders of the 20 transitions (P4-08; spec docs/ux/specs/P4-08-transitions.md → The list), GLSL ES 1.00, the GPU twins of
+ * The fragment shaders of the 20 transitions of P4-08 (L-47's come from [SharedShaders]; spec docs/ux/specs/P4-08-transitions.md → The list), GLSL ES 1.00, the GPU twins of
  * `TransitionMath` (:core:domain), which gives them every number: each recipe below is the twin's `colorOf` and `weightOfIncoming` line by line.
  * One program per transition, all built from the same frame:
  *
@@ -21,7 +21,7 @@ internal object TransitionShaders {
 
     /** The fragment shader of transition [id]; null for an id this build doesn't draw. */
     fun forId(id: String): String? {
-        val recipe = RECIPES[id] ?: return null
+        val recipe = RECIPES[id] ?: return SharedShaders.transition(id, TransitionMath.smearTapsOf(id))
         return buildString {
             append(EffectShaders.HEADER)
             append("uniform vec2 uSize;\nuniform vec4 uState;\n")

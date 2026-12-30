@@ -28,10 +28,14 @@ data class Project(
      * [MemeShortcutCatalog.BEAT_MARKER_MIN_GAP_US] apart. Fixed in time: no edit moves them. A photo project keeps none.
      */
     val beatMarkersUs: List<Long> = emptyList(),
+    /** The camera shake measured in video files (L-58), by the id that [SteadyVideo.shakeId] names: clips cut from one recording share one. */
+    val shakes: Map<String, ShakePath> = emptyMap(),
+    /** The eyes measured in video files (L-68), by the id that [EyeContact.eyesId] names, shared as [shakes] are. */
+    val eyes: Map<String, EyePath> = emptyMap(),
 ) {
     companion object {
         /** Bump with a migration step in :core:data for any change to the saved shape (CLAUDE.md rule 6). */
-        const val CURRENT_SCHEMA_VERSION = 28
+        const val CURRENT_SCHEMA_VERSION = 43
     }
 }
 

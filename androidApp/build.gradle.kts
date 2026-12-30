@@ -290,8 +290,8 @@ aboutLibraries {
     license {
         strictMode = com.mikepenz.aboutlibraries.plugin.StrictMode.FAIL
         // Licenses that allow shipping in a closed-source app. The two Google terms cover Play services and ML Kit, which the app is allowed to ship.
-        // CC BY is there for the animated emoji stickers (license-config/bundled-notices.json); it asks for the credit the Credits screen gives.
-        allowedLicenses.addAll("Apache-2.0", "MIT", "BSD-3-Clause", "ASDKL", "CC-BY-4.0")
+        // CC BY is there for the animated emoji stickers and the photos the Make HD model learned from (license-config/bundled-notices.json); it asks for the credit the Credits screen gives.
+        allowedLicenses.addAll("Apache-2.0", "MIT", "BSD-3-Clause", "ASDKL", "CC-BY-4.0", "CC-BY-2.0")
         // Matching, read from the plugin's 15.3.0 bytecode (BaseAboutLibrariesTask): the map key is a license's name or id, exactly; each value
         // is matched against a library's id by SUBSTRING (`uniqueId.contains(entry)`), not exactly and not by prefix. So every entry is an
         // artifact id written out in full, and a new artifact whose id contains one of them would be let through: keep them this long.

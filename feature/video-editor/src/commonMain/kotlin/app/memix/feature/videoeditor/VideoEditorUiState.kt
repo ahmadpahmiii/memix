@@ -6,13 +6,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
+import app.memix.core.domain.project.AutoCut
 import app.memix.core.domain.project.BrushUnits
 import app.memix.core.domain.project.EditPhotoTab
 import app.memix.core.domain.project.LaneTarget
+import app.memix.core.domain.project.LookPart
 import app.memix.core.domain.project.MaskStep
 import app.memix.core.domain.project.MediaPlace
 import app.memix.core.domain.project.TrimEdge
 import app.memix.core.domain.sound.PickedSound
+import app.memix.core.domain.speech.SpokenIn
+import app.memix.core.domain.shorts.PartLength
+import app.memix.core.domain.video.CopyKind
 import app.memix.core.domain.video.ExportChoice
 import app.memix.core.domain.video.ExportEstimate
 import app.memix.core.domain.video.PostingAdvice
@@ -24,13 +29,18 @@ import app.memix.core.model.catalog.LocalizedText
 import app.memix.core.model.project.AudioEffects
 import app.memix.core.model.project.AudioEffectsCatalog
 import app.memix.core.model.project.CanvasRatio
+import app.memix.core.model.project.CaptionAlign
 import app.memix.core.model.project.CaptionBox
 import app.memix.core.model.project.CaptionShadow
 import app.memix.core.model.project.ChromaKey
+import app.memix.core.model.project.ClipBlend
 import app.memix.core.model.project.ClipMask
+import app.memix.core.model.project.BodyEffect
 import app.memix.core.model.project.CutOutCatalog
 import app.memix.core.model.project.EchoLength
+import app.memix.core.model.project.CensorMode
 import app.memix.core.model.project.EffectSpot
+import app.memix.core.model.project.EyeContact
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.ImageAdjust
 import app.memix.core.model.project.ImageEdit
@@ -39,6 +49,9 @@ import app.memix.core.model.project.MaskShape
 import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.RatioTerms
 import app.memix.core.model.project.ReactLayout
+import app.memix.core.model.project.KeptSound
+import app.memix.core.model.project.SoundCleanUp
+import app.memix.core.model.project.SteadyLevel
 import app.memix.core.model.project.SpeedPreset
 import app.memix.core.model.project.Transform
 import app.memix.core.model.project.VideoCutOut
@@ -52,6 +65,7 @@ import app.memix.core.ui.quick.QuickFillUi
 import app.memix.feature.stickers.StickerSheetAction
 import app.memix.feature.stickers.StickerSheetUi
 import app.memix.core.ui.text.TextEntryUi
+import app.memix.core.ui.text.TextSlider
 import app.memix.feature.mediaimport.ImportIntent
 import app.memix.feature.mediaimport.ImportUiState
 import app.memix.feature.mediaimport.ImportWording
@@ -105,6 +119,12 @@ data class VideoEditorUiState(
     val volumePanel: VolumePanelUi? = null,
     /** The Audio effects panel over the timeline and tool bar, or null when it's closed (spec P3-09). */
     val audioEffects: AudioEffectsPanelUi? = null,
+    /** The Clean up panel over the timeline and tool bar, or null when it's closed (spec L-53). */
+    val cleanUp: CleanUpUi? = null,
+    /** The Steady panel over the timeline and tool bar, or null when it's closed (spec L-58). */
+    val steadyPanel: SteadyUi? = null,
+    /** The Eye contact panel over the timeline and tool bar, or null when it's closed (spec L-68). */
+    val eyeContact: EyeContactUi? = null,
     /** The Voiceover panel over the timeline and tool bar, or null when it's closed (spec P3-08). */
     val voiceover: VoiceoverPanelUi? = null,
     /** The Canvas panel over the timeline and tool bar, or null when it's closed (spec P1-11). */
@@ -115,6 +135,8 @@ data class VideoEditorUiState(
     val watermarkAd: WatermarkAdState = WatermarkAdState.Available,
     /** An export just started: the app opens the Exporting screen, then sends [VideoEditorIntent.ExportScreenOpened]. */
     val openExportScreen: Boolean = false,
+    /** The app opens the camera (L-64), then sends [VideoEditorIntent.CameraOpened]. */
+    val openCamera: Boolean = false,
     /** At least one clip's media file is missing (the preview plays it black); the Export sheet says so. */
     val missingMedia: Boolean = false,
     /**
@@ -185,8 +207,22 @@ data class VideoEditorUiState(
     val momentsSheet: MomentsSheetUi? = null,
     /** The Chat story sheet (L-39), or null when it is closed. */
     val chatSheet: ChatSheetUi? = null,
+    /** The Auto cut panel (L-52), or null when it is closed. */
+    val autoCut: AutoCutUi? = null,
+    /** The Short clips panel (L-65), or null when it is closed. */
+    val shortClips: ShortClipsUi? = null,
+
     /** The Countdown sheet (L-40), or null when it is closed. */
     val countdownSheet: CountdownSheetUi? = null,
+    /** The Auto captions sheet (L-56), or null when it is closed. */
+    val autoCaptions: AutoCaptionsUi? = null,
+    /** The Translate sheet (L-63), or null when it is closed. */
+    val translate: TranslateUi? = null,
+    /** Whether captions can be read aloud (L-57), and that sheet, or null when it is closed. */
+    val canReadAloud: Boolean = false,
+    val readAloud: ReadAloudUi? = null,
+    /** The Copy look sheet (L-50), or null when it is closed. */
+    val copyLookSheet: CopyLookSheetUi? = null,
     /** Tap the words (L-41): its sheet, then the bar the words are tapped on in place of the tools; null when closed. */
     val wordsSheet: WordsSheetUi? = null,
     val wordTap: WordTapUi? = null,
@@ -219,6 +255,8 @@ data class VideoEditorUiState(
     val keyframeBar: KeyframeBarUi? = null,
     /** The beat bar (P4-14) is open: it replaces the tool bar, and the timeline draws a line behind the items at every marker. */
     val beatBarOpen: Boolean = false,
+    /** Find beat is listening to the sounds (L-45). */
+    val findsBeat: Boolean = false,
     /** The selected beat marker (P4-14): Remove acts on it, the ruler draws it larger and white. A time in [Project.beatMarkersUs], or null. */
     val selectedBeatUs: Long? = null,
     /** The thumbnail tiles of the timeline's strips, once the draft has opened. Compared by identity. */
@@ -245,8 +283,8 @@ data class VideoEditorUiState(
      * P1-06 → Preview catching up). Shown only when the save banner and toasts leave the slot free.
      */
     val previewUpdating: Boolean = false,
-    /** How far the reversed copy of a clip is, 0 to 100, once it has taken a second (P4-10: "Reversing 40%"); null when nothing is being prepared or it is still quick. */
-    val reversePercent: Int? = null,
+    /** How far what the engine prepares for a clip is, 0 to 100, by kind, once it has taken a second ("Reversing 40%"); empty when nothing is being prepared or it is still quick. */
+    val copyPercents: ImmutableMap<CopyKind, Int> = persistentMapOf(),
     /** The Remove background panel of the selected video clip (P4-13); null when closed. */
     val cutOutPanel: CutOutPanelUi? = null,
     /** How far the background removal is, 0 to 100, once it has taken a second and while its panel is closed ("Removing background 40%"); null otherwise. */
@@ -375,7 +413,7 @@ enum class ToolGroup {
     /** Speed, Freeze frame, Reverse. */
     SPEED,
 
-    /** Crop, Fill or Fit, Position. */
+    /** Crop, Fill or Fit, Position, Auto reframe. */
     FRAME,
 
     /** Green screen, Remove BG, Mask. */
@@ -406,6 +444,28 @@ data class VolumePanelUi(
 )
 
 /**
+ * The Clean up panel of the sound of [itemId] (L-53): [setting] follows the sliders while they move and is null while the file is being heard. [kept]: the one part that plays (L-61), null
+ * for all of it. [othersDiffer]: the recording was cut into
+ * parts and not all of them are cleaned up like this one.
+ */
+@Immutable
+data class CleanUpUi(val itemId: String, val setting: SoundCleanUp?, val kept: KeptSound?, val othersDiffer: Boolean)
+
+/** The Steady panel of the video clip [itemId] (L-58): [level] is null for Off; [progress], 0 to 1, while the shake is being measured. */
+@Immutable
+data class SteadyUi(val itemId: String, val level: SteadyLevel?, val progress: Float? = null)
+
+/** The Eye contact panel of the video clip [itemId] (L-68): [contact] is null for Off and follows the sliders while they move; [progress], 0 to 1, while the eyes are being looked for. */
+@Immutable
+data class EyeContactUi(val itemId: String, val contact: EyeContact?, val progress: Float? = null)
+
+/** The two sliders of the Eye contact panel; [analyticsValue] goes with `tool_use`. */
+enum class EyeSide(val analyticsValue: String) { SIDEWAYS("sideways"), UP("up") }
+
+/** The two sliders of the Clean up panel; [eventValue] goes with `tool_use`. */
+enum class CleanUpPart(val eventValue: String) { NOISE("noise"), LOUDNESS("loudness") }
+
+/**
  * The Green screen panel of clip [itemId] (P4-04): [key] follows the sliders while they move; [picking] is the eyedropper mode
  * (stage taps pick a color); [colorAt] reads the color under a finger in that mode; [hint] the one stage banner this panel owns.
  */
@@ -421,13 +481,14 @@ data class GreenScreenUi(
 
 /**
  * The Remove background panel of video clip [itemId] (P4-13): what the work is doing ([phase]) and which [view] the stage shows. The view is an aid of this visit:
- * never saved, never exported.
+ * never saved, never exported. [isBody]: it is the Body effects panel (L-54) instead, which needs the same cut and always shows the whole video.
  */
 @Immutable
 data class CutOutPanelUi(
     val itemId: String,
     val phase: CutOutPhase,
-    val view: CutOutView = CutOutView.CHECKERBOARD,
+    val isBody: Boolean = false,
+    val view: CutOutView = if (isBody) CutOutView.IN_VIDEO else CutOutView.CHECKERBOARD,
     /** The Edges sliders' values: the clip's settings, moved live while a thumb is down (P4-13b). */
     val settings: VideoCutOut = VideoCutOut(),
     val tab: CutOutTab = CutOutTab.EDGES,
@@ -468,8 +529,9 @@ enum class CutOutView { CHECKERBOARD, IN_VIDEO }
 enum class GreenScreenHint { PICK, PICK_MISS, NOTHING }
 
 /**
- * The Position, Opacity, Layer order, Layout or Talk [panel] of overlay [itemId]; [opacity] follows the slider while it moves (1 = fully drawn); [keyed]: the overlay has keyframes, so the
- * panel says so and its ranges widen (P4-02b). [layout] is where it sits next to the video now, null when that is none of them; [isWhole]: its halves show whole pictures (L-36).
+ * The Position, Opacity, Blend, Layer order, Layout or Talk [panel] of overlay [itemId]; [opacity] follows the slider while it moves (1 = fully drawn); [keyed]: the overlay has keyframes, so the
+ * panel says so and its ranges widen (P4-02b). [layout] is where it sits next to the video now, null when that is none of them; [isWhole]: its halves show whole pictures (L-36). [blend] is how it mixes
+ * with what is beneath it (P4-03a).
  */
 @Immutable
 data class OverlayPanelUi(
@@ -480,6 +542,7 @@ data class OverlayPanelUi(
     val layout: ReactLayout? = null,
     val isWhole: Boolean = false,
     val talk: TalkUi? = null,
+    val blend: ClipBlend = ClipBlend.NORMAL,
 )
 
 /** What the Talk panel shows (L-38): the [mouths], the one the sticker is, the timeline's sounds it can say and the one it says; null [soundId]: it opens and shuts by itself. */
@@ -584,6 +647,9 @@ sealed interface MediaPickRequest {
     /** One video or photo that answers the main clip at [atUs] (L-36): where the playhead was when React was tapped. */
     data class Reaction(val atUs: Long) : MediaPickRequest
 
+    /** The clips to cut to the beat (L-52), landing at the end of the main track. */
+    data object AutoCut : MediaPickRequest
+
     /** The clips of a countdown (L-40), landing at the end of the main track. */
     data object Countdown : MediaPickRequest
 }
@@ -650,6 +716,7 @@ enum class FocusTarget {
 
     /** The selected clip's Remove BG tool, after its panel closes (P4-13). */
     CUTOUT_TOOL,
+    BODY_TOOL,
 
     /** The selected clip's Mask tool, after its panel closes (P4-03b). */
     MASK_TOOL,
@@ -682,8 +749,19 @@ enum class FocusTarget {
     TALK_TOOL,
     CHAT_TOOL,
     COUNTDOWN_TOOL,
+    COPY_LOOK_TOOL,
+    REFRAME_TOOL,
+    STEADY_TOOL,
+    EYE_CONTACT_TOOL,
+    CLEAN_UP_TOOL,
+    AUTO_CUT_TOOL,
+    SHORT_CLIPS_TOOL,
     WORDS_TOOL,
+    AUTO_CAPTIONS_TOOL,
+    TRANSLATE_TOOL,
+    READ_ALOUD_TOOL,
     LAYOUT_TOOL,
+    BLEND_TOOL,
     SPOT_TOOL,
     SELECTED_STICKER,
 
@@ -799,6 +877,7 @@ enum class Explanation {
 
     /** A speed, tile, preset or curve edit that would make the clip longer than 10 minutes (P4-09). */
     SPEED_TOO_LONG,
+    SPEED_TOO_SHORT,
 
     /** Remove on the curve's first or last point (P4-09b). */
     SPEED_POINT_END,
@@ -816,6 +895,11 @@ enum class Explanation {
     REVERSE_LONG,
     REVERSE_NO_SPACE,
     REVERSE_FAILED,
+
+    /** Smooth slow motion on a clip that plays for over 2 minutes; the phone is full; the pictures couldn't be drawn (it is switched off again) (L-59). */
+    SMOOTH_LONG,
+    SMOOTH_NO_SPACE,
+    SMOOTH_FAILED,
 
     /** Freeze frame with the playhead off the selected clip; the frame couldn't be read or saved (P4-10). */
     FREEZE_OUTSIDE,
@@ -850,6 +934,22 @@ enum class Explanation {
     CHAT_HURRIED,
     CHAT_NO_ROOM,
 
+    /** Auto captions (L-56) with only photos and silent clips: there is nothing to listen to. */
+    CAPTIONS_NO_SOUND,
+    TRANSLATE_NO_CAPTIONS,
+
+    /** Read aloud (L-57) of a caption of signs only. */
+    READ_NO_WORDS,
+
+    /** An Auto cut needs at least two clips (L-52). */
+    AUTO_CUT_TOO_FEW,
+
+    /** Short clips (L-65): the video is too short or has no sound to go by; and no room, or a draft that couldn't be saved. */
+    SHORT_CLIPS_TOO_SHORT,
+    SHORT_CLIPS_SILENT,
+    SHORT_CLIPS_NO_SPACE,
+    SHORT_CLIPS_FAILED,
+
     /** A countdown takes 3 to 5 clips (L-40). */
     COUNTDOWN_TOO_FEW,
     COUNTDOWN_TOO_MANY,
@@ -859,11 +959,39 @@ enum class Explanation {
     SPOT_PLAIN,
     SPOT_LOST,
 
+    /** Auto reframe (L-51): the clip has the canvas's shape, so nothing of it is hidden. */
+    REFRAME_SAME,
+
+    /** Steady video (L-58): the clip is over three minutes, its file can't be gone through, and it was trimmed longer than the part that is steady. */
+    STEADY_LONG,
+    STEADY_FAILED,
+    STEADY_PART,
+
+    /** Eye contact (L-68): the clip is over three minutes, nobody's eyes are big enough in it, its file can't be gone through, and it was trimmed longer than the part that was. */
+    EYES_LONG,
+    EYES_NONE,
+    EYES_FAILED,
+    EYES_PART,
+
+    /** Clean up sound (L-53): the file is too short or too silent to tell its noise; every part of the recording has the setting now. */
+    CLEAN_UP_UNHEARD,
+    CLEAN_UP_EVERY,
+    VOICE_NO_SPACE,
+    VOICE_FAILED,
+
+    /** What a censor hid (L-46) couldn't be followed any further than the playhead, which moved there. */
+    CENSOR_LOST,
+
     /** Beat markers (P4-14): Previous and Next with none that way, Remove with nothing selected, the 500 limit. */
     BEAT_NONE_PREVIOUS,
     BEAT_NONE_NEXT,
     BEAT_REMOVE_NONE,
     BEAT_MAX,
+
+    /** Find beat (L-45): there is no sound to listen to, nothing in it keeps time, and Fewer with less than two markers. */
+    BEAT_NO_SOUND,
+    BEAT_NOT_FOUND,
+    BEAT_FEWER_NONE,
 
     /** The first time the beat bar opens in a visit (P4-14): how to use it. */
     BEAT_HINT,
@@ -939,11 +1067,11 @@ sealed interface ToastMessage {
 
     data object CutOutReady : ToastMessage
 
-    /** Spoken only, when a reversed copy is ready (P4-10). */
-    data object ReverseReady : ToastMessage
+    /** Spoken only, when a prepared copy is ready (P4-10, L-59). */
+    data class CopyReady(val kind: CopyKind) : ToastMessage
 
-    /** Spoken only, as the reversed copy passes each quarter (P4-10): "Reversing 50%". */
-    data class ReverseProgress(val percent: Int) : ToastMessage
+    /** Spoken only, as a prepared copy passes each quarter (P4-10, L-59): "Reversing 50%". */
+    data class CopyProgress(val kind: CopyKind, val percent: Int) : ToastMessage
 
     /** A speed change made an overlay overlap its neighbor, so it moved to a free layer (P4-09; 4 s). */
     data object SpeedMovedLane : ToastMessage
@@ -963,12 +1091,32 @@ sealed interface ToastMessage {
     /** Spoken only: [count] clips have their numbers (L-40). */
     data class CountdownAdded(val count: Int) : ToastMessage
 
+    /** [count] parts of this video are drafts of their own now (L-65). */
+    data class ShortClipsMade(val count: Int) : ToastMessage
+
+    /** The look of one clip is on [count] others (L-50): shown, since the others aren't on the stage. */
+    data class LookCopied(val count: Int) : ToastMessage
+
     /** Spoken only: [count] tapped words landed from [atUs] on (L-41). */
     data class WordsAdded(val count: Int, val atUs: Long) : ToastMessage
+
+    /** [count] captions were written down (L-56), and where to change one; [isCut]: there was more talking than one video holds captions for. */
+    data class CaptionsWritten(val count: Int, val isCut: Boolean) : ToastMessage
+
+    /** The captions have their translation (L-63): by whom, as Google asks to be named, and how to change a line. */
+    data class CaptionsTranslated(val isGoogle: Boolean) : ToastMessage
+
+    /** A voice reads the captions now (L-57). [isCut]: the video ends before the voice does. */
+    data class ReadAloud(val isCut: Boolean) : ToastMessage
 
     /** Spoken only (L-30): the square moved to a face Memix found, and a sticker or caption follows its spot now. */
     data object SpotOnFace : ToastMessage
     data object SpotFollowed : ToastMessage
+
+    /** The clip hides what is in the square now (L-46): spoken only for one that stands still; one that follows asks to watch it before sharing, since no tracker is right every time. */
+    data object Censored : ToastMessage
+    data object CensorFollowed : ToastMessage
+    data object Reframed : ToastMessage
 
     /** Spoken only, after a text look was applied and its sheet closed (P4-11). */
     data object LookApplied : ToastMessage
@@ -1280,6 +1428,48 @@ sealed interface VideoEditorIntent {
     /** Done, system back or Escape on the Volume panel. */
     data object CloseVolumePanel : VideoEditorIntent
 
+    /** The Steady tool of the selected video clip (L-58): opens its panel. */
+    data object SteadyTool : VideoEditorIntent
+
+    /** A chip of the Steady panel; null is Off. */
+    data class ChooseSteady(val level: SteadyLevel?) : VideoEditorIntent
+
+    /** Done, Cancel, system back or Escape on the Steady panel. */
+    data object CloseSteady : VideoEditorIntent
+
+    /** The Eye contact tool of the selected video clip (L-68): opens its panel. */
+    data object EyeContactTool : VideoEditorIntent
+
+    /** Off or On on the Eye contact panel. */
+    data class TurnEyeContact(val isOn: Boolean) : VideoEditorIntent
+
+    /** A slider of the Eye contact panel moved (live, no step); [value] is -10 to 10. */
+    data class EyeContactMoved(val side: EyeSide, val value: Float) : VideoEditorIntent
+
+    /** That slider was let go: one step. */
+    data class EyeContactReleased(val side: EyeSide) : VideoEditorIntent
+
+    /** Done, Cancel, system back or Escape on the Eye contact panel. */
+    data object CloseEyeContact : VideoEditorIntent
+
+    /** The Clean up tool of the selected sound or video clip (L-53): opens its panel, or explains. */
+    data object CleanUpTool : VideoEditorIntent
+
+    /** Done, system back or Escape on the Clean up panel. */
+    data object CloseCleanUp : VideoEditorIntent
+
+    /** A slider of the Clean up panel moved to [value], 0 to 1; nothing committed yet. */
+    data class CleanUpChanged(val part: CleanUpPart, val value: Float) : VideoEditorIntent
+
+    /** The slider of [part] was let go (or stepped): one step, none if it's where it began. */
+    data class CleanUpReleased(val part: CleanUpPart) : VideoEditorIntent
+
+    /** Clean up → Everything (null), Only voice or Only music (L-61). */
+    data class KeepSound(val kept: KeptSound?) : VideoEditorIntent
+
+    /** The setting goes to every part this recording was cut into: one step. */
+    data object CleanUpEveryPart : VideoEditorIntent
+
     /** The Audio effects tool of the selected sound: opens its panel (P3-09), or explains when the sound's file is gone. */
     data object AudioEffectsTool : VideoEditorIntent
 
@@ -1337,6 +1527,15 @@ sealed interface VideoEditorIntent {
     /** The Add media tool: the pick lands after the main clip under the playhead (spec P1-06 → Add media). */
     data object AddMediaTool : VideoEditorIntent
 
+    /** The Camera tool on the main bar (L-64). */
+    data object CameraTool : VideoEditorIntent
+
+    /** The app opened the camera for [VideoEditorUiState.openCamera]. */
+    data object CameraOpened : VideoEditorIntent
+
+    /** The camera's clip at [location], a `file:` address, for after the clip the playhead was on. */
+    data class CameraClip(val location: String) : VideoEditorIntent
+
     /** The Add media tile at the end of the main track: the pick lands at the end. */
     data object AddMediaTile : VideoEditorIntent
 
@@ -1390,6 +1589,12 @@ sealed interface VideoEditorIntent {
 
     data object BeatClear : VideoEditorIntent
 
+    /** Marks the beat of the music by itself (L-45). */
+    data object BeatFind : VideoEditorIntent
+
+    /** Every second marker goes. */
+    data object BeatFewer : VideoEditorIntent
+
     /** A tap on a marker's triangle on the ruler, or its Select action: selects it and moves the playhead to it. */
     data class BeatSelect(val timeUs: Long) : VideoEditorIntent
 
@@ -1430,6 +1635,11 @@ sealed interface VideoEditorIntent {
     data class SetCaptionShadow(val shadow: CaptionShadow?) : VideoEditorIntent
     data class SetCaptionBox(val box: CaptionBox?) : VideoEditorIntent
 
+    /** The Style panel's alignment, a slider under the finger (shown, not recorded) and a slider let go (L-44). */
+    data class SetCaptionAlign(val align: CaptionAlign) : VideoEditorIntent
+    data class CaptionSliderMoved(val slider: TextSlider, val value: Float) : VideoEditorIntent
+    data class CaptionSliderReleased(val slider: TextSlider, val value: Float) : VideoEditorIntent
+
     /** A Position panel tap, or the end of a held Move arrow ([repeats] steps in all). */
     data class PositionStepped(val step: PositionStep, val repeats: Int = 1) : VideoEditorIntent
 
@@ -1453,6 +1663,8 @@ sealed interface VideoEditorIntent {
 
     /** React on the main bar, and a tile or the switch of its Layout panel (L-36). */
     data object ReactTool : VideoEditorIntent
+    /** A tile of the selected overlay's Blend panel (P4-03a). */
+    data class BlendPicked(val blend: ClipBlend) : VideoEditorIntent
     data class ReactLayoutPicked(val layout: ReactLayout, val isWhole: Boolean) : VideoEditorIntent
 
     /** Make it talk (L-38): the main bar's tool, then its panel: a mouth, what it says (a recording, a meme sound, a sound of the timeline). */
@@ -1469,6 +1681,19 @@ sealed interface VideoEditorIntent {
     data class ChatPopsChanged(val on: Boolean) : VideoEditorIntent
     data object MakeChat : VideoEditorIntent
 
+    /** The Auto cut tool (L-52), its panel's Done or Back, and a choice in it. */
+    data object AutoCutTool : VideoEditorIntent
+    data object CloseAutoCut : VideoEditorIntent
+    data class ChooseAutoCut(val how: AutoCut) : VideoEditorIntent
+
+    /** The Short clips tool (L-65), its panel's Done, Back or Stop, how long the parts should be, a tap on part [index]'s picture and on its tick, and the button that makes the drafts. */
+    data object ShortClipsTool : VideoEditorIntent
+    data object CloseShortClips : VideoEditorIntent
+    data class SetShortClipLength(val length: PartLength) : VideoEditorIntent
+    data class PlayShortClip(val index: Int) : VideoEditorIntent
+    data class TickShortClip(val index: Int) : VideoEditorIntent
+    data object MakeShortClips : VideoEditorIntent
+
     /** The Countdown tool (L-40). */
     data object CountdownTool : VideoEditorIntent
     data object CloseCountdownSheet : VideoEditorIntent
@@ -1476,11 +1701,46 @@ sealed interface VideoEditorIntent {
     /** Add countdown: the words as they are in the fields, [names] in play order. */
     data class MakeCountdown(val title: String, val names: List<String>) : VideoEditorIntent
 
+    /** Copy look on a main clip (L-50), and its sheet: [CopyLook] puts [CopyLook.parts] of it on every other main clip. */
+    data object CopyLookTool : VideoEditorIntent
+    data object CloseCopyLook : VideoEditorIntent
+    data class CopyLook(val parts: Set<LookPart>) : VideoEditorIntent
+
+    data object TranslateTool : VideoEditorIntent
+    data class TranslateFrom(val tag: String) : VideoEditorIntent
+    data class TranslateTo(val tag: String) : VideoEditorIntent
+    data class TranslateUnder(val isUnder: Boolean) : VideoEditorIntent
+    data object Translate : VideoEditorIntent
+    data object CloseTranslate : VideoEditorIntent
+    data object RemoveTranslations : VideoEditorIntent
+
+    /** Read aloud (L-57): the caption's tool, its sheet's choices, the button and closing it. */
+    data object ReadAloudTool : VideoEditorIntent
+    data class ReadAloudLanguage(val tag: String) : VideoEditorIntent
+    data class ReadAloudVoice(val id: String) : VideoEditorIntent
+    data class ReadAloudAll(val isAll: Boolean) : VideoEditorIntent
+    data object ReadAloud : VideoEditorIntent
+    data object CloseReadAloud : VideoEditorIntent
+
     /** Tap the words (L-41): the tool, and what the sheet's text was when it closed, was cleared of tapped words, or started. */
+    data object AutoCaptionsTool : VideoEditorIntent
+    data class CaptionLanguage(val tag: String) : VideoEditorIntent
+    data class CaptionPlace(val place: SpokenIn) : VideoEditorIntent
+    data class CaptionLines(val inLines: Boolean) : VideoEditorIntent
+    data object WriteCaptions : VideoEditorIntent
+    data object CaptionsRefused : VideoEditorIntent
+    data object CloseAutoCaptions : VideoEditorIntent
+    data object RemoveAutoCaptions : VideoEditorIntent
+    data object TapWordsInstead : VideoEditorIntent
     data object WordsTool : VideoEditorIntent
     data class CloseWordsSheet(val text: String) : VideoEditorIntent
     data class RemoveTappedWords(val text: String) : VideoEditorIntent
     data class StartWordTap(val text: String) : VideoEditorIntent
+
+    /** Words on the voice (L-67): where to listen, short lines or one word at a time, and go. */
+    data class WordsPlace(val place: SpokenIn) : VideoEditorIntent
+    data class WordsInLines(val inLines: Boolean) : VideoEditorIntent
+    data class PlaceWords(val text: String) : VideoEditorIntent
 
     /** The bar: the pad went down, back a little, Done, and Close. */
     data object WordTap : VideoEditorIntent
@@ -1611,6 +1871,9 @@ sealed interface VideoEditorIntent {
 
     /** Pick a spot on a Motion effect, Follow on a sticker or caption (L-30); Done, Whole picture, and back, Escape or Cancel on its panel. */
     data object SpotTool : VideoEditorIntent
+
+    /** Auto reframe on a main video clip (L-51): the square is what stays in the frame. */
+    data object ReframeTool : VideoEditorIntent
     data object SpotDone : VideoEditorIntent
     data object SpotWholePicture : VideoEditorIntent
     data object CloseSpot : VideoEditorIntent
@@ -1618,6 +1881,13 @@ sealed interface VideoEditorIntent {
     /** The square was dropped at [spot], moved to the next face, or stepped by a button ([isHeld]: an arrow still down). Nothing is committed yet. */
     data class SpotMoved(val spot: EffectSpot) : VideoEditorIntent
     data object SpotNextFace : VideoEditorIntent
+
+    /** Censor on a clip (L-46); then in its panel: a square the clip has ([id]) or a new one, how it hides, the square kept in one place, and the chosen square deleted. */
+    data object CensorTool : VideoEditorIntent
+    data class ChooseCensor(val id: String?) : VideoEditorIntent
+    data class SetCensorMode(val mode: CensorMode) : VideoEditorIntent
+    data object KeepCensorStill : VideoEditorIntent
+    data object DeleteCensor : VideoEditorIntent
     data class SpotStepped(val step: PositionStep, val repeats: Int, val isHeld: Boolean) : VideoEditorIntent
 
     /** Transition on the selected main clip's bar: the panel for the cut after it opens, or the tool says why it can't (P4-08). */
@@ -1647,6 +1917,9 @@ sealed interface VideoEditorIntent {
 
     /** The Sound choice: Keep or Mute. */
     data class SpeedSoundSelected(val keep: Boolean) : VideoEditorIntent
+
+    /** Normal or Smooth in the Speed panel of a clip that plays slowly: one step (L-59). */
+    data class SmoothSlowSelected(val smooth: Boolean) : VideoEditorIntent
 
     /** Reset in the Speed panel. */
     data object ResetSpeed : VideoEditorIntent
@@ -1767,6 +2040,16 @@ sealed interface VideoEditorIntent {
 
     /** Try again on a failure card. */
     data object CutOutRetry : VideoEditorIntent
+
+    /** Body effects on the selected clip (L-54): the panel, and a white outline to start with. */
+    data object BodyTool : VideoEditorIntent
+
+    /** A tile or a color of the Body effects panel. */
+    data class BodyPicked(val effect: BodyEffect) : VideoEditorIntent
+
+    /** Its Strength slider, on its way and let go. */
+    data class BodyStrengthMoved(val value: Float) : VideoEditorIntent
+    data object BodyStrengthReleased : VideoEditorIntent
 
     /** Cancel on the working panel: stops the cut and takes "Remove background" back (P4-13b). */
     data object CutOutCancel : VideoEditorIntent

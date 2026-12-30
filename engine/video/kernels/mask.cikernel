@@ -1,6 +1,6 @@
-// A shape mask (P4-03b): MaskEffect's fragment shader. All four signed distances are computed and the shape is picked by a one-hot weight vector, because Core Image
+// A shape mask (P4-03b): MaskEffect's fragment shader. All six signed distances are computed and the shape is picked by one-hot weights (the ring of points and the heart, L-49, have their own two), because Core Image
 // Kernel Language takes flow control only on values known when the kernel is compiled, not on arguments.
-kernel vec4 memixMask(sampler image, vec2 center, vec2 halfSize, vec2 turn, vec4 shapeWeights, float cornerRadius, float edgeWidth, float invert, float heightPx)
+kernel vec4 memixMask(sampler image, vec2 center, vec2 halfSize, vec2 turn, vec4 shapeWeights, float cornerRadius, float edgeWidth, float invert, float heightPx, vec2 figureWeights, vec4 figureScale, vec4 figureEdge)
 {
   vec4 src = sample(image, samplerCoord(image));
   vec2 pos = destCoord();
@@ -13,7 +13,14 @@ kernel vec4 memixMask(sampler image, vec2 center, vec2 halfSize, vec2 turn, vec4
   float sdCircle = (length(local / safeHalf) - 1.0) * min(safeHalf.x, safeHalf.y);
   float sdLine = -across;
   float sdMirror = abs(across) - halfSize.x;
-  float sd = dot(shapeWeights, vec4(sdRect, sdCircle, sdLine, sdMirror));
+  vec2 p = local * figureScale.xy + figureScale.zw + vec2(0.00001);
+  float wedge = 6.2831853 / figureEdge.z;
+  float folded = abs(mod(atan(p.x, -p.y) + 0.5 * wedge, wedge) - 0.5 * wedge);
+  vec2 s = length(p) * vec2(cos(folded), sin(folded));
+  float sdRing = dot(s - vec2(1.0, 0.0), figureEdge.xy) * figureEdge.w;
+  float tip = (abs(p.x) + abs(-p.y - 0.5) - 0.5) * 0.70710678;
+  float sdHeart = min(tip, length(vec2(abs(p.x), -p.y) - vec2(0.25, 0.75)) - 0.35355339) * figureEdge.w;
+  float sd = dot(shapeWeights, vec4(sdRect, sdCircle, sdLine, sdMirror)) + dot(figureWeights, vec2(sdRing, sdHeart));
   float inside = 1.0 - smoothstep(-edgeWidth * 0.5, edgeWidth * 0.5, sd);
   float keep = mix(inside, 1.0 - inside, invert);
   return src * keep;

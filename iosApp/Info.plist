@@ -26,7 +26,11 @@
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Memix saves your finished memes and videos to your Photos.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Memix uses the microphone only while you record a voiceover.</string>
+	<string>Memix uses the microphone only while you record a voiceover or a clip.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Memix uses the camera to record a clip for your video. The clip stays on your iPhone.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Memix writes down what is said in your video to make captions, on your iPhone only.</string>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>Memix uses your advertising ID to show ads that fit you better. Memix works the same if you say no.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

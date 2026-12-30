@@ -3,10 +3,11 @@ package app.memix.feature.videoeditor
 import androidx.compose.runtime.Immutable
 import app.memix.core.model.project.TextAnim
 import app.memix.core.model.project.TextAnimKind
+import app.memix.core.model.project.TextAnimationCatalog
 import app.memix.core.ui.scene.SceneBitmap
 
 /**
- * The Animate panel of caption [itemId] (spec docs/ux/specs/P4-11-text-animations-and-looks.md → The Animate panel): the open [tab], the caption's three animations
+ * The Animate panel of item [itemId], a caption or since L-43 a clip, an overlay or a sticker (spec docs/ux/specs/P4-11-text-animations-and-looks.md → The Animate panel): the open [tab], its three animations
  * ([animIn] and [animOut] carry the length the slider shows, which follows it while it moves), and the longest In and Out it can take now ([maxInUs], [maxOutUs]).
  */
 @Immutable
@@ -18,7 +19,18 @@ data class AnimatePanelUi(
     val animLoop: TextAnim?,
     val maxInUs: Long,
     val maxOutUs: Long,
+    /** A caption, whose letters can also show one by one. */
+    val hasLetters: Boolean,
+    /** A transition plays at the clip's start or end, so its own In or Out doesn't (L-43). */
+    val transitionIn: Boolean = false,
+    val transitionOut: Boolean = false,
 ) {
+    /** The animations of the open tab, in tile order. */
+    val choices: List<String> get() = TextAnimationCatalog.idsOf(tab).filter { hasLetters || !TextAnimationCatalog.revealsLetters(it) }
+
+    /** Whether the open tab's animation gives way to a transition. */
+    val waitsForTransition: Boolean get() = (tab == TextAnimKind.IN && transitionIn) || (tab == TextAnimKind.OUT && transitionOut)
+
     /** The animation of the open tab, or null (None is chosen). */
     val current: TextAnim? get() = animationOf(tab)
 

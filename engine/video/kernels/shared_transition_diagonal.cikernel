@@ -1,0 +1,34 @@
+// Diagonal: a soft edge from the top left corner to the bottom right one.
+// L-47: one text for both engines (SharedTransitions is the CPU twin). placeAt: where the outgoing (side 0) or incoming (side 1) picture is read for the pixel px, tap k (-1 to 1) of a smear;
+// lightAt: how much white is laid over it (where there is a picture); weightAt: how much of the incoming picture shows. state = (progress, eased progress). Rows count from the top. Android adds its own last step to these.
+float inside(vec2 at, vec2 size)
+{
+  vec2 uv = at / size;
+  return step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0);
+}
+vec2 placeAt(vec2 px, vec2 size, vec2 state, float side, float k)
+{
+  return px;
+}
+float lightAt(vec2 px, vec2 size, vec2 state)
+{
+  return 0.0;
+}
+float weightAt(vec2 px, vec2 size, vec2 state)
+{
+  float edge = state.y * 1.06 - 0.03;
+  return 1.0 - smoothstep(edge - 0.03, edge + 0.03, 0.5 * (px.x / size.x + px.y / size.y));
+}
+kernel vec4 memixSharedDiagonal(sampler outgoing, sampler incoming, vec2 size, vec2 state)
+{
+  vec2 pos = destCoord();
+  vec2 px = vec2(pos.x, size.y - pos.y);
+  vec2 at = px;
+  at = placeAt(px, size, state, 0.0, 0.0000000);
+  vec3 a = sample(outgoing, samplerTransform(outgoing, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  a = mix(a, vec3(inside(at, size)), lightAt(px, size, state));
+  at = placeAt(px, size, state, 1.0, 0.0000000);
+  vec3 b = sample(incoming, samplerTransform(incoming, vec2(at.x, size.y - at.y))).rgb * inside(at, size);
+  b = mix(b, vec3(inside(at, size)), lightAt(px, size, state));
+  return vec4(mix(a, b, weightAt(px, size, state)), 1.0);
+}

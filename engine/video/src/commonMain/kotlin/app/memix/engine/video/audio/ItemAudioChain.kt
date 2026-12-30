@@ -4,6 +4,7 @@ import app.memix.core.model.project.AudioEffects
 import app.memix.core.model.project.AudioEffectsCatalog
 import app.memix.core.model.project.BiquadSpec
 import app.memix.core.model.project.Keyframe
+import app.memix.core.model.project.SoundCleanUp
 import app.memix.core.model.project.VoiceRecipes
 import kotlin.math.pow
 
@@ -22,10 +23,12 @@ internal class ItemAudioSpec(
     val joinTimesUs: LongArray = NO_JOINS,
     /** The speed of the piece before each join. */
     val joinSpeedsBefore: FloatArray = NO_SPEEDS,
+    /** How the sound is cleaned up (L-53), before everything else; null is as recorded. */
+    val cleanUp: SoundCleanUp? = null,
 ) {
     /** True when the samples pass through untouched: the engine builds no processing for such an item in an export. */
     val isPlain: Boolean
-        get() = volume == 1f && keyframes.isEmpty() && joinTimesUs.isEmpty() &&
+        get() = cleanUp == null && volume == 1f && keyframes.isEmpty() && joinTimesUs.isEmpty() &&
             effects.pitchSemitones == 0 && !effects.hasFades && !effects.hasVoice && !effects.hasBass && !effects.hasEcho
 
     private companion object {
@@ -74,14 +77,14 @@ internal class LiveAudio(effects: AudioEffects) {
 }
 
 /**
- * The audio chain of one item, in the order of spec docs/ux/specs/P3-09-audio-effects.md and [AudioEffectsCatalog.CHAIN_ORDER]: pitch, the voice preset, bass and
+ * The audio chain of one item, in the order of spec docs/ux/specs/P3-09-audio-effects.md and [AudioEffectsCatalog.CHAIN_ORDER]: the cleaning (L-53), pitch, the voice preset, bass and
  * distortion, echo, fades, the peak limiter, then the speed curve's joins and the volume. The kernels are the shared Kotlin ones Android's processors wrap
- * ([BiquadFilter], [EchoLine], [SoftClip], [RingModulator], [PeakLimiter], [KeyframedGain]), so the two platforms run the same maths. Speed is not here: the composition
+ * ([BiquadFilter], [EchoLine], [SoftClip], [RingModulator], [Wobble], [PeakLimiter], [KeyframedGain]), so the two platforms run the same maths. Speed is not here: the composition
  * scales time itself.
  *
  * Works on interleaved floats, in place, one block at a time, and allocates nothing after construction (it runs in an audio thread's callback). A block that doesn't
- * continue the last one (a seek) clears the stages that remember sound. Stages with a delay ([PitchShifter], [PeakLimiter]) make the item sound that much late
- * (pitch about 20 ms, the limiter 5 ms): a callback can't return more frames than it is given, so unlike Android's processors the chain can't hold sound back and
+ * continue the last one (a seek) clears the stages that remember sound. Stages with a delay ([SoundCleaner], [PitchShifter], [PeakLimiter]) make the item sound that much late
+ * (cleaning and pitch about 20 ms each, the limiter 5 ms): a callback can't return more frames than it is given, so unlike Android's processors the chain can't hold sound back and
  * give it out at the end. Not thread-safe except through [LiveAudio].
  */
 internal class ItemAudioChain(
@@ -93,11 +96,13 @@ internal class ItemAudioChain(
     private val effects = spec.effects
     private val recipe = VoiceRecipes.of(effects.voice)
 
+    private val cleaner = spec.cleanUp?.let { SoundCleaner(it, sampleRate, channelCount) }
     private val pitch = shifterFor(effects.pitchSemitones)
     private val voicePitch = shifterFor(recipe?.pitchSemitones ?: 0)
     private val voiceFilters = recipe?.filters.orEmpty().map { filter -> BiquadFilter(sampleRate, channelCount).also { it.configure(filter) } }
     private val ringModulator = recipe?.ringModulation?.let { RingModulator(it, sampleRate, channelCount) }
     private val voiceDriveGain = recipe?.drive?.takeIf { it > 0f }?.let { AudioEffectsCatalog.distortionGain(it) }
+    private val voiceWobbles = recipe?.wobbles.orEmpty().map { Wobble(it, sampleRate, channelCount) }
     private val voiceEcho = recipe?.echo?.let { EchoLine(it, sampleRate, channelCount) }
 
     // The preview always has the bass stage (a slider moved from 0 is heard at once); an export has it when a bass boost is set.
@@ -118,12 +123,13 @@ internal class ItemAudioChain(
     fun process(samples: FloatArray, frameCount: Int, firstFrame: Long) {
         if (firstFrame != nextFrame) restartAt(firstFrame)
         nextFrame = firstFrame + frameCount
+        cleaner?.let { holdBack(it, samples, frameCount) }
         pitch?.process(samples, frameCount)
         voiceStage(samples, frameCount)
         bassAndDistortion(samples, frameCount)
         echo?.process(samples, frameCount)
         fades(samples, frameCount, firstFrame)
-        limit(samples, frameCount)
+        limiter?.let { holdBack(it, samples, frameCount) }
         dips?.apply(samples, frameCount, channelCount, firstFrame)
         volume(samples, frameCount, firstFrame)
     }
@@ -133,6 +139,7 @@ internal class ItemAudioChain(
         for (index in voiceFilters.indices) voiceFilters[index].process(samples, frameCount)
         ringModulator?.process(samples, frameCount)
         voiceDriveGain?.let { gain -> if (gain > 1f) SoftClip.process(samples, frameCount * channelCount, gain) }
+        for (index in voiceWobbles.indices) voiceWobbles[index].process(samples, frameCount)
         voiceEcho?.process(samples, frameCount)
     }
 
@@ -165,10 +172,9 @@ internal class ItemAudioChain(
         }
     }
 
-    // The limiter hands back fewer frames than it got until its line is full; the block keeps its length, so the sound moves later by the missing frames.
-    private fun limit(samples: FloatArray, frameCount: Int) {
-        val limiter = limiter ?: return
-        val written = limiter.process(samples, frameCount)
+    // It hands back fewer frames than it got until its line is full; the block keeps its length, so the sound moves later by the missing frames.
+    private fun holdBack(sound: HeldSound, samples: FloatArray, frameCount: Int) {
+        val written = sound.process(samples, frameCount)
         if (written >= frameCount) return
         val missing = frameCount - written
         samples.copyInto(samples, missing * channelCount, 0, written * channelCount)
@@ -199,10 +205,12 @@ internal class ItemAudioChain(
     }
 
     private fun restartAt(frame: Long) {
+        cleaner?.reset()
         pitch?.reset()
         voicePitch?.reset()
         for (index in voiceFilters.indices) voiceFilters[index].reset()
         ringModulator?.moveTo(frame)
+        for (index in voiceWobbles.indices) voiceWobbles[index].moveTo(frame)
         voiceEcho?.reset()
         bass?.reset()
         bassCurrent = null

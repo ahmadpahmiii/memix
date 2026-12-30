@@ -2,6 +2,7 @@ package app.memix.core.domain.image
 
 import app.memix.core.domain.image.EffectPixels.OPAQUE
 import app.memix.core.domain.image.EffectPixels.bilinear
+import app.memix.core.domain.image.EffectPixels.forRows
 import app.memix.core.domain.image.EffectPixels.blue
 import app.memix.core.domain.image.EffectPixels.green
 import app.memix.core.domain.image.EffectPixels.mix
@@ -82,10 +83,14 @@ object BlurMath {
     }
 
     /** Radial blur: [LINE_TAPS] taps from each pixel toward the center, as far as 12% of the distance x strength. */
-    fun radialBlur(pixels: IntArray, width: Int, height: Int, strength: Float) {
+    suspend fun radialBlur(pixels: IntArray, width: Int, height: Int, strength: Float) {
         val source = pixels.copyOf()
+        forRows(height) { rows -> radialBlurRows(source, pixels, width, height, strength, rows) }
+    }
+
+    private fun radialBlurRows(source: IntArray, pixels: IntArray, width: Int, height: Int, strength: Float, rows: IntRange) {
         val rgb = FloatArray(3)
-        for (y in 0 until height) for (x in 0 until width) {
+        for (y in rows) for (x in 0 until width) {
             val px = x + 0.5f
             val py = y + 0.5f
             var r = 0f
@@ -103,11 +108,14 @@ object BlurMath {
     }
 
     /** Smear: [LINE_TAPS] taps along the row over 8% of the width x strength, centered on the pixel. */
-    fun smear(pixels: IntArray, width: Int, height: Int, strength: Float) {
+    suspend fun smear(pixels: IntArray, width: Int, height: Int, strength: Float) {
         val source = pixels.copyOf()
+        forRows(height) { rows -> smearRows(source, pixels, width, height, SMEAR_LENGTH * width * strength, rows) }
+    }
+
+    private fun smearRows(source: IntArray, pixels: IntArray, width: Int, height: Int, length: Float, rows: IntRange) {
         val rgb = FloatArray(3)
-        val length = SMEAR_LENGTH * width * strength
-        for (y in 0 until height) for (x in 0 until width) {
+        for (y in rows) for (x in 0 until width) {
             var r = 0f
             var g = 0f
             var b = 0f

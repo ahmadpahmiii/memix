@@ -1,5 +1,7 @@
 # Speed: constant 0.1x to 10x (09a) and speed curves with presets (09b) · P4-09
 
+> **Since L-49 (29 Dec 2026):** the constant speed goes to 100x, with no sound above 10x and never less than 0.1 seconds of clip. The curve stays at 10x. See `L-49-more-masks-and-speed.md`.
+
 Eighth Phase 4 spec (rewritten 17 Nov after a lost session). It reuses, and does not repeat:
 - `P3-09-audio-effects.md`: the **sound** clip Speed (0.5x to 2x, pitch kept, clip length changes, the lane rule), the panel shell (title, Reset, Done, Tabs, scroll and pinned rules), the Slider with `snapValue`.
 - `P1-06-clip-edits-and-audio.md` and `P1-09`: the main clip bar, Detach audio, the "Mute original audio" toggle, Volume, ripple on the main row, "sounds don't follow ripple edits", undo naming, "Preview catching up".
@@ -298,7 +300,7 @@ Each is decided in the spec as recommended, so the build can go on. Answer in sh
 - *Considerations:* **A. Detach only within 0.5× to 2× with Keep; otherwise explain** (recommended; applied): picture and sound stay in step and the two ranges never clash; cost: a refusal toast at extreme speeds. **B. Widen the sound clip's Speed to 0.1× to 10×:** one range everywhere, but meme sounds become unrecognizable and P3-09 is already built. **C. Detach at 1×:** the sound would drift from the picture.
 - *Reverse:* a rule; no migration.
 
-**3. Smooth slow motion (frame blending) in v1?**
+**3. Smooth slow motion (frame blending) in v1?** Replaced on 29 Dec 2026: L-59 adds Smooth (`L-59-smooth-slow-motion.md`).
 - *Problem:* below 0.5× each frame repeats and motion looks stepped.
 - *Considerations:* **A. No, repeat frames** (recommended; applied): honest and cheap; meme slow-mo is usually a short dip. **B. Blend neighboring frames:** smoother at 0.25×, costs a second texture read per frame in preview and export and time to tune.
 - *Reverse:* an engine addition later; no migration.

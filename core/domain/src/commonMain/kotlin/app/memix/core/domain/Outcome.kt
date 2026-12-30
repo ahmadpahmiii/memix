@@ -12,6 +12,9 @@ sealed interface AppError {
     data object NotFound : AppError
     data object StorageFull : AppError
 
+    /** The user said no to a permission this needs (writing down speech on iPhone, L-56). */
+    data object NotAllowed : AppError
+
     /** A saved project that can't be read back: damaged, or saved by a newer version of the app. */
     data object ProjectUnreadable : AppError
 

@@ -28,6 +28,12 @@ interface ProjectRepository {
      */
     suspend fun get(id: String): Outcome<Project>
 
+    /** [project] in the repository's own stored form, which [read] understands on any phone and in every later version (a draft file, L-70). */
+    fun stored(project: Project): String
+
+    /** The project in [stored], migrated like [get]; ProjectUnreadable when it isn't one. Nothing is saved. */
+    suspend fun read(stored: String): Outcome<Project>
+
     /** Deleting an id that isn't saved succeeds. */
     suspend fun delete(id: String): Outcome<Unit>
 

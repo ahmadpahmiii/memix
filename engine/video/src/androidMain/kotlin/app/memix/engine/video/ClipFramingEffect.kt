@@ -29,4 +29,7 @@ internal class ClipFramingEffect(
         FramingMatrix.write(matrix, frameWidthPx, frameHeightPx, framing)
         return matrix
     }
+
+    /** How solid the clip is at a composition time (L-43); null when nothing fades it. A finger that holds the clip sees it solid. */
+    val fade: ((timeUs: Long) -> Float)? = if (clip.motion == null) null else { timeUs -> if (live?.override != null) 1f else clip.fadeAt(timeUs - clipStartUs) }
 }

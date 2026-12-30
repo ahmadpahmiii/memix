@@ -17,6 +17,7 @@ import app.memix.core.domain.template.QuickSlot
 import app.memix.core.domain.template.fillWords
 import app.memix.core.domain.template.fitWords
 import app.memix.core.model.project.ArgbColor
+import app.memix.core.model.project.CaptionAlign
 import app.memix.core.model.project.CaptionBox
 import app.memix.core.model.project.CaptionCatalog
 import app.memix.core.model.project.CaptionShadow
@@ -36,6 +37,7 @@ import app.memix.core.ui.text.EntryWords
 import app.memix.core.ui.text.QuickCaptionEntry
 import app.memix.core.ui.text.QuickCaptionStep
 import app.memix.core.ui.text.TextEntryUi
+import app.memix.core.ui.text.TextSlider
 import app.memix.feature.videoeditor.timeline.nameOf
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentSetOf
@@ -180,6 +182,31 @@ internal class CaptionControl(private val host: EditorHost) {
 
     fun setBox(box: CaptionBox?) = restyle(VideoEdit.TEXT_BOX) { it.copy(box = box) }
 
+    fun setAlign(align: CaptionAlign) = restyle(VideoEdit.TEXT_ALIGN) { it.copy(align = align) }
+
+    /** A Style slider under the finger (L-44): the stand-in shows the caption with [value]; the release commits. */
+    fun slide(slider: TextSlider, value: Float) {
+        val item = selectedText() ?: return
+        host.preview?.hideCaption(item.id)
+        showStandIn(item.copy(style = slider.setIn(item.style, value), transform = placeNow(item)), awaitingCommit = false)
+    }
+
+    /** A Style slider was let go at [value]: one step, or nothing when it is where it started. */
+    fun slideEnd(slider: TextSlider, value: Float) {
+        val item = selectedText() ?: return
+        if (slider.valueIn(item.style) == value) {
+            clearStandIn()
+            host.preview?.hideCaption(null)
+            return
+        }
+        val edit = when (slider) {
+            TextSlider.LETTER_SPACING -> VideoEdit.TEXT_LETTER_SPACING
+            TextSlider.LINE_SPACING -> VideoEdit.TEXT_LINE_SPACING
+            TextSlider.CURVE -> VideoEdit.TEXT_CURVE
+        }
+        restyle(edit) { slider.setIn(it, value) }
+    }
+
     /** The style and animations of a caption the user just set: the next new caption takes them (spec P4-11 → Entry and exit). */
     fun rememberStyle(style: CaptionStyle, animations: TextAnimationSet) {
         lastStyle = style
@@ -316,7 +343,7 @@ internal class CaptionControl(private val host: EditorHost) {
         if (style == item.style) return
         host.preview?.hideCaption(item.id)
         if (!host.commit(edit, pausesPlayback = true, font = font) { it.setCaptionStyle(item.id, style) }) return
-        showCommittedStandIn(item.copy(style = style))
+        showCommittedStandIn(item.copy(style = style, transform = placeNow(item)))
     }
 
     // False when it changed nothing (no step).

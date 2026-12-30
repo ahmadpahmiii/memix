@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the clipboard copies of exported pictures (P2-08): cache/photo-copies/. -->
+<!-- Only the clipboard copies of exported pictures (P2-08), cache/photo-copies/, and the draft file being sent (L-70), files/media/outbox/. -->
 <paths>
     <cache-path name="photo_copies" path="photo-copies/" />
+    <files-path name="drafts" path="media/outbox/" />
 </paths>

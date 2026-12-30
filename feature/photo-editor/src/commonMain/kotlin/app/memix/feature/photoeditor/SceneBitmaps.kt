@@ -17,6 +17,7 @@ import app.memix.core.model.project.pictureRect
 import app.memix.core.model.project.coveredImageSize
 import app.memix.core.model.project.size
 import app.memix.core.ui.scene.SceneBitmap
+import app.memix.core.domain.image.MakeHdUseCase
 import app.memix.core.domain.segmentation.SegmentationLimits
 import app.memix.core.model.project.CutOut
 import app.memix.core.model.project.CutOutCatalog
@@ -38,8 +39,10 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The pictures of the open scene, decoded once per file at the size they are drawn at (spec P2-01 → Performance): one
@@ -109,6 +112,21 @@ internal class SceneBitmaps(private val source: SceneImageSource, private val to
         val prepared = preparedOf(cutOut) ?: return null
         return cutOutPicture(picture, prepared, tools)?.image
     }
+
+    /** The Erase object screen's start on the picture of [path] (L-16), or null when it can't be read. */
+    suspend fun eraserEdits(path: String): EraserEdits? {
+        // shortcut: a photo bigger than this gets smaller when something is erased, so it fits in an older phone's memory; raise it if the export shows it.
+        val picture = source.decode(path, ERASER_LONG_SIDE_PX, SceneImageUse.OFFSCREEN)?.image ?: return null
+        return withContext(Dispatchers.Default) { EraserEdits(picture, tools::bitmapOf) }
+    }
+
+    /** [picture] (from [cutOutSource], at most [MakeHdUseCase.MOST_LONG_SIDE_PX] long) big and sharp (L-69), or null when it can't be done. */
+    suspend fun hdPicture(picture: ImageBitmap, makeHd: MakeHdUseCase, onProgress: (Float) -> Unit): ImageBitmap? {
+        val pixels = withContext(Dispatchers.Default) { IntArray(picture.width * picture.height).also { picture.readPixels(it, 0, 0, picture.width, picture.height, 0, picture.width) } }
+        return makeHd(pixels, picture.width, picture.height, onProgress)?.let { tools.bitmapOf(it.pixels, it.width, it.height) }
+    }
+
+    suspend fun encodePng(picture: ImageBitmap): ByteArray? = tools.encodePng(picture)
 
     /** [cut] (from [cutOutPreview]) as a trimmed sticker PNG, at most [CutOutCatalog.STICKER_LONG_SIDE_PX] on its long side. */
     suspend fun stickerPng(cut: ImageBitmap): StickerPng = stickerPng(cut, CutOutCatalog.STICKER_LONG_SIDE_PX, tools)
@@ -199,6 +217,7 @@ internal class SceneBitmaps(private val source: SceneImageSource, private val to
 
     private companion object {
         const val MIN_DECODE_PX = 64
+        const val ERASER_LONG_SIDE_PX = 2048
         const val GROW_LIMIT = 1.25f
         const val SHRINK_LIMIT = 0.8f
     }
@@ -254,7 +273,7 @@ internal fun processRequests(layers: List<SceneLayerUi>, canvas: Canvas, frameWi
         val edit = (if (override?.first == layer.id) override.second else layer.edit) ?: ImageEdit.NONE
         val path = layer.path ?: return@mapNotNull null
         val size = layer.pictureSize ?: return@mapNotNull null
-        if (!edit.hasColorEdits && layer.cutOut == null) return@mapNotNull null
+        if (!edit.hasPixelEdits && layer.cutOut == null) return@mapNotNull null
         val shown = edit.shownSize(size)
         val drawn = editedLongSidePx(max(layer.boxWidthPx, layer.boxHeightPx), layer.transform.scale, canvas.widthPx, frameWidthPx.roundToInt(), shown)
         ProcessRequest(layer.id, path, size, edit, if (live) min(drawn, LIVE_LONG_SIDE_PX) else drawn, layer.cutOut)

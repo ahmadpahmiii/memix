@@ -57,6 +57,8 @@ The P1-06 clip tool bar (Close clip tools, divider, tools). Order:
 
 **Edit text · Style · Position · Delete · Split · Move here · Duplicate**
 
+Later tools stand between Delete and Split; Read aloud (`L-57-read-aloud.md`, switched off) comes right after Delete.
+
 - At 360 dp the first four are fully visible, so Delete stays in view without scrolling (ToolBar rule).
 - Edit text, Style and Position come first because they're what people do with a caption. Delete moves ahead of Split because a caption is deleted far more often than cut in two (Assumption). This replaces P1-06's provisional text row.
 - New icons: `edit_text` (a "T" beside a text cursor bar), `style` (an "Aa": the "A" stroked, the "a" solid), `position` (four arrows from a solid center square). Delete, Split, Move here and Duplicate reuse P1-06's.

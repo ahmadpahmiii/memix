@@ -1,5 +1,6 @@
 package app.memix.feature.videoeditor.timeline
 
+import app.memix.feature.videoeditor.overlays.label
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -39,12 +40,14 @@ import app.memix.core.ui.look.filterNames
 import app.memix.core.designsystem.MemixSize
 import app.memix.core.domain.project.TrimEdge
 import app.memix.core.domain.project.TrimRange
+import app.memix.core.model.project.ClipBlend
 import app.memix.core.model.project.CropRect
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.TrackKind
 import app.memix.core.ui.appLanguageCode
 import app.memix.core.ui.spokenTime
 import app.memix.core.ui.spokenTimeOf
+import app.memix.feature.videoeditor.masks.label
 import app.memix.feature.videoeditor.KeyframeBarUi
 import app.memix.feature.videoeditor.VideoEditorIntent
 import app.memix.feature.videoeditor.speedText
@@ -55,9 +58,10 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import memix.feature.video_editor.generated.resources.Res
 import memix.core.ui.generated.resources.Res as UiRes
+import memix.core.ui.generated.resources.body_effects
 import memix.core.ui.generated.resources.import_item_photo
 import memix.core.ui.generated.resources.import_item_video
-import app.memix.feature.videoeditor.effects.effectNameOf
+import app.memix.core.ui.look.effectNameOf
 import memix.feature.video_editor.generated.resources.a11y_effect_node
 import memix.feature.video_editor.generated.resources.effects_change_title
 import memix.feature.video_editor.generated.resources.tool_intensity
@@ -67,22 +71,20 @@ import memix.feature.video_editor.generated.resources.a11y_clip_media
 import memix.feature.video_editor.generated.resources.tool_green_screen
 import memix.feature.video_editor.generated.resources.a11y_state_adjusted
 import memix.feature.video_editor.generated.resources.a11y_state_filtered
+import memix.feature.video_editor.generated.resources.a11y_state_blended
 import memix.feature.video_editor.generated.resources.a11y_state_masked
 import memix.feature.video_editor.generated.resources.a11y_state_repositioned
 import memix.feature.video_editor.generated.resources.a11y_state_flipped
 import memix.feature.video_editor.generated.resources.a11y_state_turned
 import memix.feature.video_editor.generated.resources.a11y_state_cropped
 import memix.feature.video_editor.generated.resources.a11y_state_frozen
+import memix.feature.video_editor.generated.resources.a11y_state_censored
 import memix.feature.video_editor.generated.resources.a11y_state_cutout
 import memix.feature.video_editor.generated.resources.a11y_state_reversed
 import memix.feature.video_editor.generated.resources.a11y_state_speed
 import memix.feature.video_editor.generated.resources.a11y_state_speed_curve
 import memix.feature.video_editor.generated.resources.a11y_state_transition
 import memix.feature.video_editor.generated.resources.tool_transition
-import memix.feature.video_editor.generated.resources.mask_circle
-import memix.feature.video_editor.generated.resources.mask_linear
-import memix.feature.video_editor.generated.resources.mask_mirror
-import memix.feature.video_editor.generated.resources.mask_rectangle
 import memix.feature.video_editor.generated.resources.a11y_forward_1s
 import memix.feature.video_editor.generated.resources.a11y_go_end
 import memix.feature.video_editor.generated.resources.a11y_go_start
@@ -104,6 +106,8 @@ import memix.feature.video_editor.generated.resources.a11y_state_effects_on
 import memix.feature.video_editor.generated.resources.a11y_state_original_muted
 import memix.feature.video_editor.generated.resources.a11y_state_past_end
 import memix.feature.video_editor.generated.resources.a11y_state_sound_detached
+import memix.feature.video_editor.generated.resources.a11y_state_eye_contact
+import memix.feature.video_editor.generated.resources.a11y_state_steady
 import memix.feature.video_editor.generated.resources.a11y_trim_end
 import memix.feature.video_editor.generated.resources.a11y_trim_start
 import memix.feature.video_editor.generated.resources.a11y_trim_to_playhead
@@ -463,10 +467,11 @@ private fun itemDescription(track: TrackUi, item: ItemUi, clipCount: Int): Strin
     val keyed = if (item.keyed) base + ". " + stringResource(Res.string.tool_green_screen) else base
     // Then the filter or the adjustments (P4-07), then the mask (P4-03b: Green screen, Filter or Adjusted, Mask, Keyframes).
     val filtered = lookDescription(item)?.let { keyed + ". " + it } ?: keyed
-    val masked = item.masked?.let { filtered + ". " + stringResource(Res.string.a11y_state_masked, stringResource(maskShapeName(it))) } ?: filtered
-    val keyframed = if (item.keyframeCount == 0) masked else masked + ". " + stringResource(Res.string.a11y_state_keyframed, item.keyframeCount)
-    // A caption's animations follow its keyframes and come before "starts at" (spec P4-11 → Accessibility).
-    val animated = item.textAnimation?.let { keyframed + ". " + animationDescription(it) } ?: keyframed
+    val masked = item.masked?.let { filtered + ". " + stringResource(Res.string.a11y_state_masked, stringResource(it.label())) } ?: filtered
+    val blended = if (item.blend == ClipBlend.NORMAL) masked else masked + ". " + stringResource(Res.string.a11y_state_blended, stringResource(item.blend.label()))
+    val keyframed = if (item.keyframeCount == 0) blended else blended + ". " + stringResource(Res.string.a11y_state_keyframed, item.keyframeCount)
+    // An item's animations follow its keyframes and come before "starts at" (spec P4-11 → Accessibility).
+    val animated = item.animation?.let { keyframed + ". " + animationDescription(it) } ?: keyframed
     // Speed and Reversed (P4-09, P4-10) go before the transition, which is always last (spec P4-08 → Accessibility).
     val retimed = when {
         item.retime != null -> animated + ". " + stringResource(Res.string.a11y_state_speed_curve)
@@ -475,9 +480,13 @@ private fun itemDescription(track: TrackUi, item: ItemUi, clipCount: Int): Strin
     }
     val reversed = if (item.reversed) retimed + ". " + stringResource(Res.string.a11y_state_reversed) else retimed
     val frozen = if (item.frozen) reversed + ". " + stringResource(Res.string.a11y_state_frozen) else reversed
-    val cutOut = if (item.cutOut) frozen + ". " + stringResource(Res.string.a11y_state_cutout) else frozen
-    val transition = item.transitionId?.let(::transitionNameOf) ?: return cutOut
-    return cutOut + ". " + stringResource(Res.string.a11y_state_transition, stringResource(transition))
+    val steady = if (item.steady) frozen + ". " + stringResource(Res.string.a11y_state_steady) else frozen
+    val looking = if (item.eyeContact) steady + ". " + stringResource(Res.string.a11y_state_eye_contact) else steady
+    val cutOut = if (item.cutOut) looking + ". " + stringResource(Res.string.a11y_state_cutout) else looking
+    val body = if (item.hasBodyEffect) cutOut + ". " + stringResource(UiRes.string.body_effects) else cutOut
+    val censored = if (item.censors.isEmpty()) body else body + ". " + stringResource(Res.string.a11y_state_censored)
+    val transition = item.transitionId?.let(::transitionNameOf) ?: return censored
+    return censored + ". " + stringResource(Res.string.a11y_state_transition, stringResource(transition))
 }
 
 // "Animated: in Pop, out Fade, loop Pulse"; a slot with none is left out (spec P4-11 → Accessibility). Every language writes the sentence as "Prefix: in X, out Y, loop Z", so an
@@ -677,11 +686,4 @@ internal fun KeyframeSemantics(controller: TimelineController, bar: KeyframeBarU
         }
         layout(constraints.maxWidth, constraints.maxHeight) { placed.forEach { (placeable, x) -> placeable.place(x, 0) } }
     }
-}
-
-private fun maskShapeName(shape: app.memix.core.model.project.MaskShape): org.jetbrains.compose.resources.StringResource = when (shape) {
-    app.memix.core.model.project.MaskShape.RECTANGLE -> Res.string.mask_rectangle
-    app.memix.core.model.project.MaskShape.CIRCLE -> Res.string.mask_circle
-    app.memix.core.model.project.MaskShape.LINEAR -> Res.string.mask_linear
-    app.memix.core.model.project.MaskShape.MIRROR -> Res.string.mask_mirror
 }

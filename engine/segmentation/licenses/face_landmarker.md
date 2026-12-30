@@ -1,0 +1,8 @@
+# MediaPipe BlazeFace and Face Mesh V2 models (bundled, L-30 and L-60)
+
+- **File:** `engine/segmentation/src/androidMain/resources/memix/face_landmarker.task`, 2,803,190 bytes, SHA-256 `2c20553574d2b023abaa3e49e3c5b840821aae81713ee35546e9ba701d47f93b`. It holds `face_detector.tflite` (BlazeFace short range, SHA-256 `b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f`, the file Memix shipped by itself before), `face_landmarks_detector.tflite` (Face Mesh V2, 478 points) and `geometry_pipeline_metadata_landmarks.binarypb`.
+- **Source:** https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task (3,758,596 bytes, SHA-256 `64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff`, downloaded 29 Dec 2026).
+- **Changed by Memix:** the model for expressions (`face_blendshapes.tflite`, 955,312 bytes) was taken out, because Memix doesn't read expressions. The other files are as Google made them, stored uncompressed.
+- **License:** Apache License 2.0, as stated on both model cards: https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20(Short%20Range).pdf and https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf ("LICENSED UNDER Apache License, Version 2.0"). The runtime is `com.google.mediapipe:tasks-vision:0.10.35`, Apache-2.0. The app's Licenses screen lists the file (`androidApp/license-config/bundled-notices.json`).
+- **Credit:** The MediaPipe Authors (Google).
+- **What it is for:** it says where a face, its eyes, nose and mouth are, not whose face it is. The lines of a face are kept in a draft only when the user changes that face, on the phone, and are never sent.

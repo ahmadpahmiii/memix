@@ -3,6 +3,8 @@ package app.memix.engine.video.compositor
 import app.memix.core.domain.image.EffectMath
 import app.memix.core.domain.image.ImagePipelineRules
 import app.memix.core.domain.image.RetroMath
+import app.memix.core.domain.image.SharedEffects
+import app.memix.engine.video.SharedKernels
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.CoreImage.CIKernel
 
@@ -48,6 +50,12 @@ internal object EffectKernels {
     val fisheye: CIKernel? by lazy { made(KernelSources.EFFECT_FISHEYE) }
     val mirror: CIKernel? by lazy { made(KernelSources.EFFECT_MIRROR) }
 
+    // The texts both phones share (L-47), by their name.
+    private val shared: Map<String, Lazy<CIKernel?>> = SharedKernels.effects.mapValues { (_, text) -> lazy { made(text) } }
+
+    /** The kernel of the shared effect text [name] (`SharedEffects.drawnBy`); null when there is none or Core Image refused it. */
+    fun sharedOf(name: String): CIKernel? = shared[name]?.value
+
     /** Makes the kernels the effects [ids] draw with, off the render queue, so the first frame of an effect doesn't parse source. */
     fun prepare(ids: Collection<String>) {
         for (id in ids) when (id) {
@@ -76,6 +84,7 @@ internal object EffectKernels {
             "old_screen" -> oldScreen
             "fisheye" -> fisheye
             "mirror" -> mirror
+            else -> SharedEffects.drawnBy(id)?.let(::sharedOf)
         }
     }
 

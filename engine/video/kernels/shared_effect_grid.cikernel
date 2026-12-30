@@ -1,0 +1,16 @@
+// Four screens and Nine screens: the picture repeated a.x times each way, read at 2 x 2 places so it stays smooth.
+// L-47: one text for both engines (SharedEffects gives the numbers and is the CPU twin). Rows count from the top.
+kernel vec4 memixSharedGrid(sampler image, vec2 size, vec4 a, vec4 b)
+{
+  vec2 pos = destCoord();
+  vec2 p = vec2(pos.x, size.y - pos.y);
+  vec2 q = fract((p + vec2(-0.25, -0.25)) / size * a.x) * size;
+  vec3 sum = sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb;
+  q = fract((p + vec2(0.25, -0.25)) / size * a.x) * size;
+  sum = sum + sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb;
+  q = fract((p + vec2(-0.25, 0.25)) / size * a.x) * size;
+  sum = sum + sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb;
+  q = fract((p + vec2(0.25, 0.25)) / size * a.x) * size;
+  sum = sum + sample(image, samplerTransform(image, vec2(q.x, size.y - q.y))).rgb;
+  return vec4(sum * 0.25, 1.0);
+}

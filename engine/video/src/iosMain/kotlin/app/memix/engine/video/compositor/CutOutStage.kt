@@ -1,13 +1,16 @@
 package app.memix.engine.video.compositor
 
-import app.memix.core.domain.cutout.CutOutField
+import app.memix.core.model.project.CutOutField
 import app.memix.core.model.project.CutOutVideoCatalog
 import app.memix.core.model.project.Retime
 import app.memix.core.model.project.Stroke
+import app.memix.core.model.project.StrokeMask
 import app.memix.core.model.project.VideoCutOut
+import app.memix.engine.video.BodyNumbers
 import app.memix.engine.video.ClipCutOut
 import cnames.structs.__CFData
 import kotlin.math.max
+import kotlin.math.min
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
@@ -56,7 +59,7 @@ internal class CutOutStage(private val source: CutOutMaskSource, private val liv
         val settings = live?.cutOuts?.byItem?.get(clip.itemId) ?: clip.settings
         val index = indexOf(clip, retime, offsetUs)
         val field = fields.getOrPut(clip.itemId) { ClipField() }
-        val cut = field.of(source, clip, index, CutOutVideoCatalog.steadyRadiusOf(settings.steady))
+        val cut = field.of(source, clip, index, CutOutVideoCatalog.steadyRadiusOf(settings.steady), wide = settings.body != null)
         if (cut == null) {
             once.say("cutout-${clip.itemId}", "No cut for ${clip.itemId} at frame $index: drawn whole until its mask is cut")
             return picture
@@ -73,8 +76,33 @@ internal class CutOutStage(private val source: CutOutMaskSource, private val liv
         } else {
             PictureKernels.cutOut?.applied(once, "cutOut", picture.extent(), 0.0, picture, scaledField, ramp)
         }
-        if (result == null) once.say("cutout-kernel", "The cut-out kernel was refused: clips are drawn whole")
-        return result ?: picture
+        if (result == null) {
+            once.say("cutout-kernel", "The cut-out kernel was refused: clips are drawn whole")
+            return picture
+        }
+        val body = settings.body ?: return result
+        return withBody(result, if (settings.keepsBackground) picture else clearPicture, scaledField, ramp, BodyNumbers(body, settings, field.width, field.height), offsetUs, widthPx, heightPx)
+    }
+
+    // The [person] with a body effect (L-54) over what is [behind] them: a second pass on the cut one, with the text Android's shader shares.
+    private fun withBody(person: CIImage, behind: CIImage, field: CIImage, ramp: CIVector, body: BodyNumbers, offsetUs: Long, widthPx: Double, heightPx: Double): CIImage {
+        val shorter = min(widthPx, heightPx).toFloat()
+        val tint = vector3(body.tint[0], body.tint[1], body.tint[2])
+        val drawn = if (body.hasCopies) {
+            val step = body.copies[0] * shorter
+            PictureKernels.bodyCopies?.applied(
+                once, "bodyCopies", person.extent(), 2.0 * step + 1.0, person, behind, vector4(step, body.copies[1], body.copies[2], body.copies[3]), tint,
+            )
+        } else {
+            val tone = vector4(body.gray, body.dark, BodyNumbers.secondsOf(offsetUs), CutOutField.FAR_SLOPE)
+            PictureKernels.bodyLight?.applied(
+                once, "bodyLight", person.extent(), body.lift * shorter + 1.0, person, behind, field, ramp,
+                vector4(body.line[0], body.line[1], body.line[2], body.line[3]), vector4(body.glow[0], body.glow[1], body.glow[2], body.glow[3]), tint, tone,
+                vector2(widthPx.toFloat(), heightPx.toFloat()), body.lift,
+            )
+        }
+        if (drawn == null) once.say("body-kernel", "A body effect's kernel was refused: the clip is drawn without it")
+        return drawn ?: person.imageByCompositingOverImage(behind).imageByCroppingToRect(person.extent())
     }
 
     fun clear() {
@@ -98,7 +126,7 @@ internal class CutOutStage(private val source: CutOutMaskSource, private val liv
         CutOutVideoCatalog.halfRampShareOf(settings.softness),
         CutOutVideoCatalog.edgeShiftShareOf(settings.edgeSize),
         CutOutField.texelShareOf(width, height),
-        CutOutVideoCatalog.FIELD_RANGE_TEXELS,
+        CutOutField.nearSlopeOf(wide = settings.body != null),
     )
 
     // The brush's picture scaled to the clip's picture and clamped (as the field is); null when the clip has no strokes or its picture size is unknown.
@@ -133,6 +161,8 @@ private class ClipField {
     private var shownIndex = NONE
     private var shownRadius = NONE
     private var shownNeighbours = 0
+    private var shownWide = false
+    private var strokeMask: StrokeMask? = null
     private var picture: CIImage? = null
 
     /** The mask's size, valid after [of] answered a picture. */
@@ -141,9 +171,9 @@ private class ClipField {
     var height = 0
         private set
 
-    /** The field of frame [index] averaged over [radius] frames each side as a picture; null when frame [index] itself isn't in memory (not cut yet, or not read yet). */
-    fun of(source: CutOutMaskSource, clip: ClipCutOut, index: Int, radius: Int): CIImage? {
-        if (index == shownIndex && radius == shownRadius && !neighboursArrived(source, clip, index, radius)) return picture
+    /** The field of frame [index] averaged over [radius] frames each side as a picture; null when frame [index] itself isn't in memory (not cut yet, or not read yet). A [wide] one is for a body effect. */
+    fun of(source: CutOutMaskSource, clip: ClipCutOut, index: Int, radius: Int, wide: Boolean): CIImage? {
+        if (index == shownIndex && radius == shownRadius && wide == shownWide && !neighboursArrived(source, clip, index, radius)) return picture
         val centre = source.maskAt(clip, index) ?: return null
         resize(centre.width, centre.height, radius)
         for (k in -radius..radius) {
@@ -152,12 +182,17 @@ private class ClipField {
         }
         shownNeighbours = frames.count { it != null }
         CutOutField.average(frames, averaged)
-        CutOutField.distanceField(averaged, width, height, encoded, distances)
+        if (wide && clip.settings.strokes.isNotEmpty()) strokeMaskOf(clip.settings.strokes).applyTo(averaged)
+        CutOutField.distanceField(averaged, width, height, encoded, distances, wide)
         shownIndex = index
         shownRadius = radius
+        shownWide = wide
         picture = grayPicture(encoded, width, height)
         return picture
     }
+
+    private fun strokeMaskOf(strokes: List<Stroke>): StrokeMask =
+        strokeMask?.takeIf { it.strokes === strokes && it.width == width && it.height == height } ?: StrokeMask(strokes, width, height).also { strokeMask = it }
 
     // Neighbours the cut was still missing when the field was made may have arrived since (the work is running): the field is made again then, not before.
     private fun neighboursArrived(source: CutOutMaskSource, clip: ClipCutOut, index: Int, radius: Int): Boolean {

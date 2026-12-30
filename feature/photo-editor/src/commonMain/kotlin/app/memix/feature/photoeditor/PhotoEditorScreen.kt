@@ -70,6 +70,7 @@ import app.memix.core.designsystem.component.ToolBarClose
 import app.memix.core.designsystem.component.ToolBarItem
 import app.memix.core.designsystem.component.ToolTone
 import app.memix.core.designsystem.component.coveredByModal
+import app.memix.core.domain.image.MakeHdUseCase
 import app.memix.core.domain.media.ImportMediaUseCase
 import app.memix.core.ui.editor.EXPLANATION_TOAST_MILLIS
 import app.memix.core.ui.editor.SaveBanner
@@ -103,6 +104,10 @@ import memix.core.ui.generated.resources.edit_text_box
 import memix.core.ui.generated.resources.edit_adjust
 import memix.core.ui.generated.resources.edit_crop
 import memix.feature.photo_editor.generated.resources.edit_remove_bg
+import memix.feature.photo_editor.generated.resources.erase_object
+import memix.feature.photo_editor.generated.resources.explain_hd_already
+import memix.feature.photo_editor.generated.resources.explain_hd_failed
+import memix.feature.photo_editor.generated.resources.make_hd
 import memix.feature.photo_editor.generated.resources.explain_photo_export_busy
 import memix.feature.photo_editor.generated.resources.explain_photo_export_empty
 import memix.feature.photo_editor.generated.resources.explain_photo_export_no_space
@@ -125,6 +130,7 @@ import memix.core.ui.generated.resources.look_not_read
 import memix.core.ui.generated.resources.edit_photo_reset
 import memix.feature.photo_editor.generated.resources.tool_edit_photo
 import memix.core.ui.generated.resources.tool_crop
+import memix.core.ui.generated.resources.tool_effects
 import memix.core.ui.generated.resources.tool_edit_text
 import memix.core.ui.generated.resources.tool_style
 import memix.core.ui.generated.resources.tool_text
@@ -178,13 +184,19 @@ import memix.feature.photo_editor.generated.resources.edit_censor_shape
 import memix.feature.photo_editor.generated.resources.edit_censor_strength
 import memix.feature.photo_editor.generated.resources.explain_censor_max
 import memix.feature.photo_editor.generated.resources.explain_censor_min
-import memix.feature.photo_editor.generated.resources.tool_censor
+import memix.core.ui.generated.resources.tool_censor
 import memix.feature.photo_editor.generated.resources.tool_draw
+import memix.feature.photo_editor.generated.resources.tool_face
+import memix.feature.photo_editor.generated.resources.tool_light
 import memix.feature.photo_editor.generated.resources.edit_layer_hide
 import memix.core.ui.generated.resources.edit_layer_opacity
 import memix.feature.photo_editor.generated.resources.edit_layer_show
 import memix.feature.photo_editor.generated.resources.edit_lock
 import memix.core.ui.generated.resources.edit_transform_layer
+import memix.core.ui.generated.resources.style_align
+import memix.core.ui.generated.resources.style_curve
+import memix.core.ui.generated.resources.style_letter_spacing
+import memix.core.ui.generated.resources.style_line_spacing
 import memix.feature.photo_editor.generated.resources.edit_unlock
 import memix.feature.photo_editor.generated.resources.explain_layer_back
 import memix.feature.photo_editor.generated.resources.explain_layer_edge
@@ -239,6 +251,7 @@ fun PhotoEditorScreen(
     imageSource: SceneImageSource,
     imageTools: ImageToolRenderer,
     captions: SceneCaptions,
+    makeHd: MakeHdUseCase,
     onFreeUpSpace: (requestedBytes: Long) -> Unit,
     onAddLook: () -> Unit,
     modifier: Modifier = Modifier,
@@ -249,7 +262,7 @@ fun PhotoEditorScreen(
     // itself while something inside it comes first (a panel, the selection) or while saving fails, to ask first.
     NavigationBackHandler(
         rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = !state.unsavedSheetOpen && (state.makingVideo || state.cropLayerId != null || state.cutOut != null || state.draw != null || state.textEntry != null || state.panel != null || state.selectedLayerId != null || state.selectedCell != null || state.selectedDivider != null || state.isSaveFailing),
+        isBackEnabled = !state.unsavedSheetOpen && (state.makingVideo || state.cropLayerId != null || state.cutOut != null || state.pictureTool != null || state.draw != null || state.textEntry != null || state.panel != null || state.selectedLayerId != null || state.selectedCell != null || state.selectedDivider != null || state.isSaveFailing),
         onBackCompleted = { onIntent(PhotoEditorIntent.Back) },
     )
     LifecycleEventEffect(Lifecycle.Event.ON_START) { onIntent(PhotoEditorIntent.AppStarted) }
@@ -291,7 +304,7 @@ fun PhotoEditorScreen(
             .onPreviewKeyEvent { event ->
                 val goesBack = event.key == Key.Escape && !state.unsavedSheetOpen
                 // The Crop screen is a mode: Escape discards it (spec P2-04 → Interactions).
-                if (goesBack && event.type == KeyEventType.KeyUp) onIntent(if (state.cropLayerId != null) PhotoEditorIntent.CropClosed else if (state.cutOut != null) PhotoEditorIntent.CutOutClosed else PhotoEditorIntent.Back)
+                if (goesBack && event.type == KeyEventType.KeyUp) onIntent(if (state.cropLayerId != null) PhotoEditorIntent.CropClosed else if (state.cutOut != null) PhotoEditorIntent.CutOutClosed else if (state.pictureTool != null) PhotoEditorIntent.PictureToolClosed else PhotoEditorIntent.Back)
                 goesBack
             },
     ) {
@@ -329,6 +342,7 @@ fun PhotoEditorScreen(
         }
         CropOverlay(state, bitmaps, onIntent)
         CutOutOverlay(state, bitmaps, onIntent)
+        PictureToolOverlay(state, bitmaps, makeHd, onIntent)
         StickersSheet(state, imageSource, onIntent)
         PhotoExportSheet(
             state.exportSheet,
@@ -452,7 +466,7 @@ private fun ToolBarRegion(state: PhotoEditorUiState, entryField: TextFieldState,
             } else if (layer == null) {
                 // The format's own tool sits right after Formats (spec P2-02 → Main bar).
                 val formatTool = formatSpecificTool(state.format, onIntent)
-                ToolBar(persistentListOf(*listOfNotNull(formatsTool(onIntent), formatTool, textTool(onIntent), stickersTool(onIntent), addPhotoTool(onIntent), drawTool(onIntent), editPhotoTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), cropTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), removeBgTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), censorTool(onIntent), layersTool(onIntent)).toTypedArray()))
+                ToolBar(persistentListOf(*listOfNotNull(formatsTool(onIntent), formatTool, textTool(onIntent), stickersTool(onIntent), addPhotoTool(onIntent), drawTool(onIntent), editPhotoTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), effectsTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), faceTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), lightTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), cropTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), removeBgTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), eraseObjectTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), makeHdTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), censorTool(onIntent), layersTool(onIntent)).toTypedArray()))
             } else {
                 val closeLabel = stringResource(Res.string.layer_tools_close)
                 ToolBar(
@@ -501,6 +515,21 @@ private fun stickersTool(onIntent: (PhotoEditorIntent) -> Unit) =
 private fun editPhotoTool(onIntent: (PhotoEditorIntent) -> Unit, hasImage: Boolean): ToolBarItem? =
     if (hasImage) ToolBarItem(stringResource(Res.string.tool_edit_photo), MemixIcons.Adjust, { onIntent(PhotoEditorIntent.OpenEditPhoto(null)) }) else null
 
+// Effects on the main bar, like Edit photo (L-62).
+@Composable
+private fun effectsTool(onIntent: (PhotoEditorIntent) -> Unit, hasImage: Boolean): ToolBarItem? =
+    if (hasImage) ToolBarItem(stringResource(UiRes.string.tool_effects), MemixIcons.Effects, { onIntent(PhotoEditorIntent.OpenEffects(null)) }) else null
+
+// Face on the main bar, like Effects (L-60).
+@Composable
+private fun faceTool(onIntent: (PhotoEditorIntent) -> Unit, hasImage: Boolean): ToolBarItem? =
+    if (hasImage) ToolBarItem(stringResource(Res.string.tool_face), MemixIcons.Face, { onIntent(PhotoEditorIntent.OpenFaces(null)) }) else null
+
+// Light on the main bar, like Face (L-66).
+@Composable
+private fun lightTool(onIntent: (PhotoEditorIntent) -> Unit, hasImage: Boolean): ToolBarItem? =
+    if (hasImage) ToolBarItem(stringResource(Res.string.tool_light), MemixIcons.Lamp, { onIntent(PhotoEditorIntent.OpenLight(null)) }) else null
+
 // Crop on the main bar exists only while the canvas has an image layer; a tap selects the main photo and opens the Crop screen
 // (spec P2-04 → Entry and exit). The final order has Edit photo and Crop after Draw; both join the bar as their tickets land.
 @Composable
@@ -512,6 +541,16 @@ private fun cropTool(onIntent: (PhotoEditorIntent) -> Unit, hasImage: Boolean): 
 private fun removeBgTool(onIntent: (PhotoEditorIntent) -> Unit, hasImage: Boolean): ToolBarItem? =
     if (hasImage) ToolBarItem(stringResource(Res.string.tool_remove_bg), MemixIcons.Cutout, { onIntent(PhotoEditorIntent.OpenCutOut(null)) }) else null
 
+// Erase object on the main bar, like Remove BG (L-16): a tap selects the main photo and opens the screen.
+@Composable
+private fun eraseObjectTool(onIntent: (PhotoEditorIntent) -> Unit, hasImage: Boolean): ToolBarItem? =
+    if (hasImage) ToolBarItem(stringResource(Res.string.erase_object), MemixIcons.EraseObject, { onIntent(PhotoEditorIntent.OpenPictureTool(PhotoEdit.ERASE_OBJECT, null)) }) else null
+
+// Make HD on the main bar, like Erase object (L-69).
+@Composable
+private fun makeHdTool(onIntent: (PhotoEditorIntent) -> Unit, hasImage: Boolean): ToolBarItem? =
+    if (hasImage) ToolBarItem(stringResource(Res.string.make_hd), MemixIcons.MakeHd, { onIntent(PhotoEditorIntent.OpenPictureTool(PhotoEdit.MAKE_HD, null)) }) else null
+
 // Draw mode (spec P2-05 → Entry and exit); a selected drawing layer gets the new strokes, else the first stroke makes one.
 @Composable
 private fun drawTool(onIntent: (PhotoEditorIntent) -> Unit) =
@@ -520,7 +559,7 @@ private fun drawTool(onIntent: (PhotoEditorIntent) -> Unit) =
 // A censor lands in the middle and its panel opens (spec P2-05 → Entry and exit).
 @Composable
 private fun censorTool(onIntent: (PhotoEditorIntent) -> Unit) =
-    ToolBarItem(stringResource(Res.string.tool_censor), MemixIcons.Censor, { onIntent(PhotoEditorIntent.AddCensor) })
+    ToolBarItem(stringResource(UiRes.string.tool_censor), MemixIcons.Censor, { onIntent(PhotoEditorIntent.AddCensor) })
 
 // Opens the picker for a new top layer (spec P2-13 → Entry and exit); in its final place just before Layers.
 @Composable
@@ -561,16 +600,31 @@ private fun selectedLayerTools(layer: SceneLayerUi, missing: Boolean, onIntent: 
     val editPhoto = ToolBarItem(stringResource(Res.string.tool_edit_photo), MemixIcons.Adjust, {
         if (layer.locked) onIntent(PhotoEditorIntent.LockedLayerTouched(layer.id)) else onIntent(PhotoEditorIntent.OpenEditPhoto(layer.id))
     })
+    val effects = ToolBarItem(stringResource(UiRes.string.tool_effects), MemixIcons.Effects, {
+        if (layer.locked) onIntent(PhotoEditorIntent.LockedLayerTouched(layer.id)) else onIntent(PhotoEditorIntent.OpenEffects(layer.id))
+    })
+    val face = ToolBarItem(stringResource(Res.string.tool_face), MemixIcons.Face, {
+        if (layer.locked) onIntent(PhotoEditorIntent.LockedLayerTouched(layer.id)) else onIntent(PhotoEditorIntent.OpenFaces(layer.id))
+    })
+    val light = ToolBarItem(stringResource(Res.string.tool_light), MemixIcons.Lamp, {
+        if (layer.locked) onIntent(PhotoEditorIntent.LockedLayerTouched(layer.id)) else onIntent(PhotoEditorIntent.OpenLight(layer.id))
+    })
     val crop = ToolBarItem(stringResource(UiRes.string.tool_crop), MemixIcons.Crop, {
         if (layer.locked) onIntent(PhotoEditorIntent.LockedLayerTouched(layer.id)) else onIntent(PhotoEditorIntent.OpenCrop(layer.id))
     })
     val removeBg = ToolBarItem(stringResource(Res.string.tool_remove_bg), MemixIcons.Cutout, {
         if (layer.locked) onIntent(PhotoEditorIntent.LockedLayerTouched(layer.id)) else onIntent(PhotoEditorIntent.OpenCutOut(layer.id))
     })
+    val eraseObject = ToolBarItem(stringResource(Res.string.erase_object), MemixIcons.EraseObject, {
+        if (layer.locked) onIntent(PhotoEditorIntent.LockedLayerTouched(layer.id)) else onIntent(PhotoEditorIntent.OpenPictureTool(PhotoEdit.ERASE_OBJECT, layer.id))
+    })
+    val makeHd = ToolBarItem(stringResource(Res.string.make_hd), MemixIcons.MakeHd, {
+        if (layer.locked) onIntent(PhotoEditorIntent.LockedLayerTouched(layer.id)) else onIntent(PhotoEditorIntent.OpenPictureTool(PhotoEdit.MAKE_HD, layer.id))
+    })
     val layers = layersTool(onIntent)
     val draw = drawTool(onIntent)
     // Censor · Position · Delete · Duplicate · Lock · Hide · Layers: no Opacity (a see-through censor shows what it hides).
-    val censor = ToolBarItem(stringResource(Res.string.tool_censor), MemixIcons.Censor, {
+    val censor = ToolBarItem(stringResource(UiRes.string.tool_censor), MemixIcons.Censor, {
         if (layer.locked) onIntent(PhotoEditorIntent.LockedLayerTouched(layer.id)) else onIntent(PhotoEditorIntent.OpenPanel(PhotoPanel.CENSOR))
     })
     val isText = layer.kind == LayerKind.TEXT || layer.kind == LayerKind.BUBBLE
@@ -603,8 +657,13 @@ private fun selectedLayerTools(layer: SceneLayerUi, missing: Boolean, onIntent: 
             if (layer.kind == LayerKind.DRAWING) add(draw)
             if (layer.kind == LayerKind.IMAGE) {
                 add(editPhoto)
+                add(effects)
+                add(face)
+                add(light)
                 add(crop)
                 add(removeBg)
+                add(eraseObject)
+                add(makeHd)
             }
         }
         add(duplicate)
@@ -723,13 +782,22 @@ private fun editName(edit: PhotoEdit): String = stringResource(
         PhotoEdit.TEXT_OUTLINE -> UiRes.string.edit_text_outline
         PhotoEdit.TEXT_SHADOW -> UiRes.string.edit_text_shadow
         PhotoEdit.TEXT_BOX -> UiRes.string.edit_text_box
+        PhotoEdit.TEXT_ALIGN -> UiRes.string.style_align
+        PhotoEdit.TEXT_LETTER_SPACING -> UiRes.string.style_letter_spacing
+        PhotoEdit.TEXT_LINE_SPACING -> UiRes.string.style_line_spacing
+        PhotoEdit.TEXT_CURVE -> UiRes.string.style_curve
         PhotoEdit.CROP -> UiRes.string.edit_crop
         PhotoEdit.REMOVE_BG -> Res.string.edit_remove_bg
         PhotoEdit.ADD_STICKER -> Res.string.edit_add_sticker
         PhotoEdit.CLEAR_CUTOUT -> Res.string.edit_remove_cutout
+        PhotoEdit.ERASE_OBJECT -> Res.string.erase_object
+        PhotoEdit.MAKE_HD -> Res.string.make_hd
         PhotoEdit.FILTER -> UiRes.string.edit_filter
         PhotoEdit.ADJUST -> UiRes.string.edit_adjust
         PhotoEdit.DEEP_FRY -> UiRes.string.edit_deep_fry
+        PhotoEdit.EFFECT -> UiRes.string.tool_effects
+        PhotoEdit.FACE -> Res.string.tool_face
+        PhotoEdit.LIGHT -> Res.string.tool_light
         PhotoEdit.EDIT_RESET -> UiRes.string.edit_photo_reset
         PhotoEdit.FORMAT_PLAIN, PhotoEdit.FORMAT_CLASSIC, PhotoEdit.FORMAT_CAPTION_BAR, PhotoEdit.FORMAT_PANELS,
         PhotoEdit.FORMAT_DEMOTIVATIONAL, PhotoEdit.FORMAT_BUBBLES,
@@ -777,6 +845,8 @@ private fun explanationText(explanation: PhotoExplanation): String = stringResou
         PhotoExplanation.MAKE_VIDEO_FAILED -> Res.string.make_video_fail
         PhotoExplanation.MAKE_VIDEO_NO_SPACE -> Res.string.make_video_fail_space
         PhotoExplanation.LOOK_NOT_READ -> UiRes.string.look_not_read
+        PhotoExplanation.HD_ALREADY -> Res.string.explain_hd_already
+        PhotoExplanation.HD_FAILED -> Res.string.explain_hd_failed
     },
 )
 

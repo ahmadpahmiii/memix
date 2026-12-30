@@ -22,6 +22,8 @@ data class CutOut(
     val strokes: List<Stroke> = emptyList(),
     /** The feather of the cut edge, 0 to 1. */
     val softness: Float = CutOutCatalog.DEFAULT_SOFTNESS,
+    /** What is drawn around the cut-out (L-55), one of [BodyEffectCatalog.inPhotos]; null for nothing. */
+    val body: BodyEffect? = null,
 ) {
     /** Points over all strokes, against [CutOutCatalog.MAX_POINTS]. */
     val pointCount: Int get() = strokes.sumOf { it.pointCount }

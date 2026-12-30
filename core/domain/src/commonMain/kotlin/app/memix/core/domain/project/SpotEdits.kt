@@ -8,6 +8,7 @@ import app.memix.core.model.project.KeyframeCatalog
 import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
+import app.memix.core.model.project.TrackKind
 import app.memix.core.model.project.canHaveKeyframes
 import app.memix.core.model.project.shownSize
 import kotlin.math.PI
@@ -19,8 +20,8 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /*
- * A spot (L-30, spec docs/ux/specs/L-30-pick-a-spot.md): a square on the canvas that an effect closes in on, or that a sticker or caption follows. This file maps it to the picture of the
- * main clip under it and back, and turns a followed path into keyframes.
+ * A spot (L-30, spec docs/ux/specs/L-30-pick-a-spot.md): a square on the canvas that an effect closes in on, that a sticker or caption follows, or that a censor covers (L-46). This file maps
+ * it to the picture of the clip under it and back, and turns a followed path into keyframes.
  */
 
 /** Where a spot was at project time [timeUs]. */
@@ -32,12 +33,14 @@ fun EffectSpot.insideCanvas(): EffectSpot = EffectSpot(centerX.coerceIn(0f, 1f),
 /** The main clip on screen at [atUs], or null in an empty video or past its end. */
 fun Project.mainClipAt(atUs: Long): MediaClip? = mainLookClips().firstOrNull { atUs >= it.startUs && atUs < it.startUs + it.durationUs }
 
-/** The square on the canvas around [box], a part of the picture [clip] draws at [atUs]; null when the picture's size isn't known. */
+/** The square on the canvas around [box], a part of the picture of [clip] as it was filmed at [atUs]; null when the picture's size isn't known. */
 fun Project.canvasSpotOf(clip: MediaClip, atUs: Long, box: PictureBox): EffectSpot? {
     val place = placeOf(clip, atUs) ?: return null
-    val x = (box.centerX - HALF) * place.width
-    val y = (box.centerY - HALF) * place.height
-    val side = max(box.width * place.width, box.height * place.height)
+    val steady = SteadyPlace.of(this, clip, atUs)
+    val middle = PicturePoint(box.centerX, box.centerY).let { steady?.toDrawn(it) ?: it }
+    val x = (middle.u - HALF) * place.width
+    val y = (middle.v - HALF) * place.height
+    val side = max(box.width * place.width, box.height * place.height) * (steady?.growth ?: 1f)
     return EffectSpot(
         centerX = (place.centerX + x * place.cosine - y * place.sine) / canvas.widthPx,
         centerY = (place.centerY + x * place.sine + y * place.cosine) / canvas.heightPx,
@@ -45,15 +48,18 @@ fun Project.canvasSpotOf(clip: MediaClip, atUs: Long, box: PictureBox): EffectSp
     )
 }
 
-/** The part of the picture [clip] draws at [atUs] under [spot], the inverse of [canvasSpotOf]: it may reach outside the picture. */
+/** The part of the picture of [clip] as filmed at [atUs] that shows under [spot], the inverse of [canvasSpotOf]: it may reach outside the picture. */
 fun Project.pictureBoxOf(clip: MediaClip, atUs: Long, spot: EffectSpot): PictureBox? {
     val place = placeOf(clip, atUs) ?: return null
     val x = spot.centerX * canvas.widthPx - place.centerX
     val y = spot.centerY * canvas.heightPx - place.centerY
-    val side = spot.size * min(canvas.widthPx, canvas.heightPx)
+    val steady = SteadyPlace.of(this, clip, atUs)
+    val side = spot.size * min(canvas.widthPx, canvas.heightPx) / (steady?.growth ?: 1f)
+    val middle = PicturePoint((x * place.cosine + y * place.sine) / place.width + HALF, (-x * place.sine + y * place.cosine) / place.height + HALF)
+    val filmed = steady?.toFilmed(middle) ?: middle
     return PictureBox(
-        centerX = (x * place.cosine + y * place.sine) / place.width + HALF,
-        centerY = (-x * place.sine + y * place.cosine) / place.height + HALF,
+        centerX = filmed.u,
+        centerY = filmed.v,
         width = side / place.width,
         height = side / place.height,
     )
@@ -82,7 +88,7 @@ fun Project.followSpot(itemId: String, atUs: Long, path: List<SpotAt>): Project 
     return withKeyframesOf(track, item, keyframes)
 }
 
-// The picture of a main clip on the canvas, in canvas pixels: its middle, its drawn size and its turn.
+// The picture of a clip on the canvas, in canvas pixels: its middle, its drawn size and its turn.
 private class PicturePlace(val centerX: Float, val centerY: Float, val width: Float, val height: Float, turnDegrees: Float) {
     val cosine = cos(turnDegrees * DEGREES_TO_RADIANS)
     val sine = sin(turnDegrees * DEGREES_TO_RADIANS)
@@ -91,25 +97,33 @@ private class PicturePlace(val centerX: Float, val centerY: Float, val width: Fl
 private fun Project.placeOf(clip: MediaClip, atUs: Long): PicturePlace? {
     val picture = clip.shownSize?.takeIf { it.widthPx > 0 && it.heightPx > 0 } ?: return null
     val framing = lookOf(clip.id, atUs)?.transform ?: clip.transform
-    val scale = mainPictureScale(picture, PixelSize(canvas.widthPx, canvas.heightPx), clip.fit) * framing.scale
+    val canvasSize = PixelSize(canvas.widthPx, canvas.heightPx)
+    val isOverlay = findItem(clip.id)?.track?.kind == TrackKind.OVERLAY
+    val scale = (if (isOverlay) overlayBoxAtScaleOne(clip, canvasSize).width / picture.widthPx else mainPictureScale(picture, canvasSize, clip.fit)) * framing.scale
     return PicturePlace(framing.centerX * canvas.widthPx, framing.centerY * canvas.heightPx, picture.widthPx * scale, picture.heightPx * scale, framing.rotationDegrees)
 }
 
 // Each place averaged with its neighbors: a tracker is right to a fraction of a pixel, which still shows as a tremble on a sticker. Size trembles more, so it takes a wider average.
-private fun smoothed(path: List<SpotAt>): List<SpotAt> = path.mapIndexed { index, at ->
+internal fun smoothed(path: List<SpotAt>): List<SpotAt> = path.mapIndexed { index, at ->
     val near = listOf(path[max(0, index - 1)], at, at, path[min(path.lastIndex, index + 1)])
     val wide = (index - SIZE_REACH..index + SIZE_REACH).map { path[it.coerceIn(0, path.lastIndex)].spot.size }
     at.copy(spot = EffectSpot(near.map { it.spot.centerX }.average().toFloat(), near.map { it.spot.centerY }.average().toFloat(), wide.average().toFloat()))
 }
 
 // The fewest places whose straight lines stay within a tolerance of the path (Ramer-Douglas-Peucker); the tolerance grows until at most [most] are left.
-private fun thinned(path: List<SpotAt>, most: Int): List<SpotAt> {
+internal fun thinned(path: List<SpotAt>, most: Int): List<SpotAt> {
     var tolerance = FIRST_TOLERANCE
     while (true) {
-        val kept = BooleanArray(path.size).also { keepBends(path, 0, path.lastIndex, tolerance, it) }
-        if (kept.count { it } <= most) return path.filterIndexed { index, _ -> kept[index] }
+        val kept = bendsOf(path, tolerance)
+        if (kept.size <= most) return kept
         tolerance *= TOLERANCE_GROWTH
     }
+}
+
+/** The first and last place of [path] and those between whose straight lines would otherwise leave it by more than [tolerance]. */
+internal fun bendsOf(path: List<SpotAt>, tolerance: Float): List<SpotAt> {
+    val kept = BooleanArray(path.size).also { keepBends(path, 0, path.lastIndex, tolerance, it) }
+    return path.filterIndexed { index, _ -> kept[index] }
 }
 
 private fun keepBends(path: List<SpotAt>, first: Int, last: Int, tolerance: Float, kept: BooleanArray) {

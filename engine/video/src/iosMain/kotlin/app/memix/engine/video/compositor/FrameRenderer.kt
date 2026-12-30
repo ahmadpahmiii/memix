@@ -4,17 +4,23 @@ import app.memix.core.domain.Logger
 import app.memix.core.model.project.CanvasCatalog
 import app.memix.core.model.project.ChromaKey
 import app.memix.core.model.project.ClipLook
+import app.memix.core.model.project.ClipBlend
+import app.memix.core.model.project.ClipGeometry
 import app.memix.core.model.project.ClipMask
 import app.memix.core.model.project.FrameFit
 import app.memix.core.model.project.ItemLook
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Retime
+import app.memix.core.model.project.SteadyMoves
 import app.memix.core.model.project.Transform
 import app.memix.core.model.project.hasSameShape
 import app.memix.core.model.project.stickerSizeAtScaleOne
 import app.memix.engine.video.BLACK_ARGB
+import app.memix.engine.video.ClipCensors
 import app.memix.engine.video.ClipCutOut
+import app.memix.engine.video.ClipByPicture
 import app.memix.engine.video.CompositionPlan
+import app.memix.engine.video.EyePatches
 import app.memix.engine.video.OverlayClip
 import app.memix.engine.video.OverlayPlacement
 import app.memix.engine.video.PlanBackground
@@ -59,6 +65,8 @@ internal class FrameRenderer(
     private val keys = KeyStage(once)
     private val masks = MaskStage(once)
     private val looks = LookStage(assets.luts, once)
+    private val eyeContact = EyeContactStage(once)
+    private val censors = CensorStage(once)
     private val cutOuts = CutOutStage(assets.cutOuts, live, once)
     private val cutOutClips: List<ClipCutOut> = plan.mainVideo.filterIsInstance<VisualClip>().mapNotNull { it.cutOut } +
         plan.overlays.flatMap { it.segments }.filterIsInstance<OverlayClip>().mapNotNull { it.cutOut }
@@ -85,7 +93,7 @@ internal class FrameRenderer(
         if (closed) return picture
         photos.beginFrame()
         picture = drawMainThroughTransition(request, segment, timeUs)?.imageByCompositingOverImage(picture) ?: picture
-        for (overlay in segment.overlays) picture = drawOverlay(request, overlay, timeUs)?.imageByCompositingOverImage(picture) ?: picture
+        for (overlay in segment.overlays) picture = drawOverlay(request, overlay, timeUs)?.let { mixed(it, picture, overlay.clip.blend) } ?: picture
         picture = drawStickers(timeUs, picture)
         picture = captions.draw(plan.captions, timeUs, picture)
         // Over the whole composed frame, captions and stickers included, under the mark (Android's effects pass).
@@ -205,11 +213,13 @@ internal class FrameRenderer(
         return FrameGeometry.place(shaped.width, shaped.height, frame, clip.fit, clip.pixelSize != null).scaleX.coerceAtLeast(MIN_DECODE_SCALE)
     }
 
-    private fun drawClip(clip: VisualClip, source: CIImage, size: PictureSize, turn: Affine, offsetUs: Long, opaque: Boolean, fixedFraming: Boolean = false): CIImage {
+    private fun drawClip(clip: VisualClip, file: CIImage, fileSize: PictureSize, fileTurn: Affine, offsetUs: Long, opaque: Boolean, fixedFraming: Boolean = false): CIImage {
+        // Everything below reads the picture with its eyes turned and its censors on, the blurred background too.
+        val (source, size, turn) = touched(FilePicture(file, fileSize, fileTurn), clip.eyes, clip.censors, clip.retime, offsetUs)
         // The file's own turn first: the buffer is as the file stores it, the preferred transform says how to stand it up.
         val standing = turn.boundsOf(size.width.toDouble(), size.height.toDouble())
         val upright = turn then Affine.translate(-standing.left, -standing.top)
-        val shaped = FrameGeometry.shape(standing.width, standing.height, clip.geometry)
+        val shaped = shapedSteady(standing, clip.geometry, clip.steady, clip.retime, offsetUs)
         val sizeKnown = clip.pixelSize != null
         val placed = FrameGeometry.place(shaped.width, shaped.height, frame, clip.fit, sizeKnown)
         val toFrame = upright then shaped.map then placed.map
@@ -217,11 +227,12 @@ internal class FrameRenderer(
         val key = keyOf(clip.itemId, clip.chromaKey)
         val look = lookOf(clip.itemId, clip.look)
         val cutOut = clip.cutOut
+        val hasHoles = cutOut?.leavesHoles == true
         val onOwnPicture = key != null || !look.isNeutral || cutOut != null
         // A clip with a cut, a key or a look is worked on its own picture, after the crop and turns and before Fit or Fill (Android's order); one without goes
         // from the file's picture to the frame in one step.
         // An export (no live edits) enlarges a small clip sharply (L-18), as Android does; one that moves, or has a cut, a key or a mask, keeps the plain stretch.
-        val enlarges = live == null && min(placed.scaleX, placed.scaleY) >= ENLARGING_FROM && key == null && cutOut == null && clip.mask == null && !clip.isFramed
+        val enlarges = live == null && min(placed.scaleX, placed.scaleY) >= ENLARGING_FROM && key == null && !hasHoles && clip.mask == null && !clip.isFramed
         val placedPicture = if (onOwnPicture || enlarges) {
             val own = ownPicture(clip, source, size, upright, standing, shaped, key, look, offsetUs)
             if (enlarges) own.enlargedInto(placed) else own.transformed(placed.map, shaped.height)
@@ -234,12 +245,38 @@ internal class FrameRenderer(
 
         val framing = framingOf(clip, offsetUs, fixedFraming)
         val framed = framing != null
-        val moved = if (framing == null) clipImage else clipImage.imageByApplyingTransform(FrameGeometry.framing(frame, framing).flipped(frameHeight, frameHeight).toCg())
         val leavesBars = placed.width < frame.widthPx || placed.height < frame.heightPx
+        // An animated clip over its own blur: the two are drawn first, then moved as one picture over black (L-43).
+        val whole = if (framed && clip.movesWhole && sizeKnown && leavesBars) clipImage.imageByCompositingOverImage(backdrop(false, source, size, upright, shaped)) else clipImage
+        val placedImage = if (framing == null) whole else whole.imageByApplyingTransform(FrameGeometry.framing(frame, framing).flipped(frameHeight, frameHeight).toCg())
+        // A finger that holds the clip sees it solid.
+        val moved = if (clip.motion == null || (!fixedFraming && live?.framing?.itemId == clip.itemId)) placedImage else withOpacity(placedImage, clip.fadeAt(offsetUs))
         // A clip with a hole in it (framed, keyed, masked or cut out) has its background behind the whole frame, not as bars (Android's `layeredEffects`).
-        val layered = framed || key != null || clip.mask != null || cutOut != null
+        val layered = framed || key != null || clip.mask != null || hasHoles
         if (!layered && !(sizeKnown && leavesBars)) return moved
         return moved.imageByCompositingOverImage(backdrop(layered, source, size, upright, shaped))
+    }
+
+    // The file's picture with its eyes turned to the camera (L-68) and then what is hidden in it covered (L-46): stood upright first, because both are measured on the upright picture. As it is
+    // without either.
+    private fun touched(picture: FilePicture, eyes: ClipByPicture?, censors: ClipCensors?, retime: Retime, offsetUs: Long): FilePicture {
+        if (eyes == null && censors == null) return picture
+        val standing = picture.turn.boundsOf(picture.size.width.toDouble(), picture.size.height.toDouble())
+        val upright = picture.turn then Affine.translate(-standing.left, -standing.top)
+        val size = PictureSize(standing.width.roundToInt(), standing.height.roundToInt())
+        val image = picture.image.transformed(upright, picture.size.height.toDouble(), targetHeight = standing.height)
+            .imageByCroppingToRect(CGRectMake(0.0, 0.0, standing.width, standing.height))
+        val looking = if (eyes == null) image else eyeContact.apply(image, EyePatches(eyes, retime), offsetUs, size.width, size.height)
+        val covered = if (censors == null) looking else this.censors.apply(looking, censors, retime, offsetUs, size.width, size.height)
+        return FilePicture(covered, size, Affine.IDENTITY)
+    }
+
+    // The turns, mirrors and crop, with the camera's shake taken out before them (L-58): both are maps, so the picture is still sampled once.
+    private fun shapedSteady(standing: Affine.Bounds, geometry: ClipGeometry, steady: ClipByPicture?, retime: Retime, offsetUs: Long): FrameGeometry.Shaped {
+        val shaped = FrameGeometry.shape(standing.width, standing.height, geometry)
+        if (steady == null) return shaped
+        val numbers = FloatArray(SteadyMoves.SIZE).also { steady.at(retime, offsetUs, it) }
+        return FrameGeometry.steadied(shaped, standing.width, standing.height, numbers)
     }
 
     // The clip's own picture, [shaped] big after the crop and turns, with the cut, the key and the look on it; starts at (0, 0), as the kernels expect.
@@ -340,21 +377,18 @@ internal class FrameRenderer(
         val placement = overlayPlacementOf(draw, timeUs)
         if (placement.alpha <= 0f) return null
         val trackId = draw.trackId
-        val source: CIImage
-        val size: PictureSize
-        if (trackId != null) {
+        val file = if (trackId != null) {
             val buffer = request.sourceFrameByTrackID(trackId) ?: return null
-            source = buffer.asImage()
-            size = pictureSizeOf(buffer)
+            FilePicture(buffer.asImage(), pictureSizeOf(buffer), draw.turn)
         } else {
             val path = clip.source.cachedCopyPath ?: return null
             val photo = photos.photo(path, max(frame.widthPx, frame.heightPx)) ?: return null
-            source = photo.image
-            size = PictureSize(photo.widthPx, photo.heightPx)
+            FilePicture(photo.image, PictureSize(photo.widthPx, photo.heightPx), draw.turn)
         }
-        val standing = draw.turn.boundsOf(size.width.toDouble(), size.height.toDouble())
-        val upright = draw.turn then Affine.translate(-standing.left, -standing.top)
-        val shaped = FrameGeometry.shape(standing.width, standing.height, clip.geometry)
+        val (source, size, turn) = touched(file, clip.eyes, clip.censors, clip.retime, timeUs - draw.startUs)
+        val standing = turn.boundsOf(size.width.toDouble(), size.height.toDouble())
+        val upright = turn then Affine.translate(-standing.left, -standing.top)
+        val shaped = shapedSteady(standing, clip.geometry, clip.steady, clip.retime, timeUs - draw.startUs)
         // Cropped in the picture's own space, before it is moved, so the turn and scale don't cut at an angle.
         var shapedImage = shapedWithCut(source, size, upright, standing, shaped, clip.cutOut, clip.retime, timeUs - draw.startUs)
         clip.chromaKey?.let { shapedImage = keys.apply(shapedImage, keyOf(clip.itemId, it) ?: it) }
@@ -376,9 +410,21 @@ internal class FrameRenderer(
         return withOpacity(drawn, placement.alpha)
     }
 
+    /** [overlay] over [below], mixed by [blend] (P4-03a). */
+    private fun mixed(overlay: CIImage, below: CIImage, blend: ClipBlend): CIImage {
+        val covered = { overlay.imageByCompositingOverImage(below) }
+        if (blend == ClipBlend.NORMAL) return covered()
+        val kernel = PictureKernels.blend
+        if (kernel == null) {
+            once.say("blend-kernel", "The blend kernel was refused: overlays cover what is beneath them")
+            return covered()
+        }
+        return kernel.applied(once, "blend", frameRect, 0.0, overlay, below, vector4(blend.beneath, blend.above, blend.product, blend.apart), blend.rest) ?: covered()
+    }
+
     private fun overlayPlacementOf(draw: OverlayDraw, timeUs: Long): OverlayPlacement {
         val clip = draw.clip
-        var placement = if (clip.keyframes.isEmpty()) draw.placement else draw.placement.withLook(clip.lookAt(timeUs - draw.startUs))
+        var placement = if (!clip.moves) draw.placement else draw.placement.withLook(clip.lookAt(timeUs - draw.startUs))
         val liveOpacity = live?.opacity
         if (liveOpacity != null && liveOpacity.itemId == clip.itemId) placement = placement.copy(alpha = liveOpacity.opacity)
         return placement
@@ -437,6 +483,9 @@ internal class FrameRenderer(
     }
 
     class PictureSize(val width: Int, val height: Int)
+
+    /** A clip's picture as the file stores it, with the [turn] that stands it up. */
+    private data class FilePicture(val image: CIImage, val size: PictureSize, val turn: Affine)
 
     private companion object {
         const val CUT_OUT_NEEDS_CAPACITY = 3

@@ -81,6 +81,7 @@ import memix.feature.drafts.generated.resources.drafts_make_another
 import memix.feature.drafts.generated.resources.drafts_more_a11y
 import memix.feature.drafts.generated.resources.drafts_needs_update
 import memix.feature.drafts.generated.resources.drafts_rename
+import memix.feature.drafts.generated.resources.drafts_send
 import memix.feature.drafts.generated.resources.drafts_share_template
 import memix.feature.drafts.generated.resources.drafts_type_photo
 import memix.feature.drafts.generated.resources.drafts_type_video
@@ -91,7 +92,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * One draft (spec P1-14 → Draft row): thumbnail with its type badge, name (two lines, then an ellipsis), edit time and
- * More options. A tap opens the draft; a long-press or More options opens the row's menu (Rename, Make another like this, Share as a template, Duplicate, Delete),
+ * More options. A tap opens the draft; a long-press or More options opens the row's menu (Rename, Make another like this, Share as a template, Duplicate, Send as a file, Delete),
  * which screen readers get as the row's actions. The row is one screen-reader node; More options is its own focus
  * stop for keyboards and Switch Access. [focusRequester] lets the list move focus to the row.
  */
@@ -243,13 +244,14 @@ private fun metaText(row: DraftRowUi): String {
     }
 }
 
-/** Rename · Make another like this · Share as a template · Duplicate · Delete, for the menu and the row's screen-reader actions alike. */
+/** Rename · Make another like this · Share as a template · Duplicate · Send as a file · Delete, for the menu and the row's screen-reader actions alike. */
 @Composable
 private fun rowActions(draftId: String, undoWindowMillis: Long, onIntent: (DraftsIntent) -> Unit, onShareAsTemplate: (() -> Unit)?): List<RowAction> = listOfNotNull(
     RowAction(stringResource(Res.string.drafts_rename)) { onIntent(DraftsIntent.Rename(draftId)) },
     RowAction(stringResource(Res.string.drafts_make_another)) { onIntent(DraftsIntent.MakeAnother(draftId)) },
     onShareAsTemplate?.let { RowAction(stringResource(Res.string.drafts_share_template), it) },
     RowAction(stringResource(Res.string.drafts_duplicate)) { onIntent(DraftsIntent.Duplicate(draftId)) },
+    RowAction(stringResource(Res.string.drafts_send)) { onIntent(DraftsIntent.SendAsFile(draftId)) },
     RowAction(stringResource(Res.string.drafts_delete)) { onIntent(DraftsIntent.Delete(draftId, undoWindowMillis)) },
 )
 

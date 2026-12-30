@@ -9,6 +9,7 @@ import app.memix.core.domain.community.MakeTemplateUseCase
 import app.memix.core.domain.community.ObserveTemplateSharingUseCase
 import app.memix.core.domain.community.ShareStickerUseCase
 import app.memix.core.domain.community.ShareTemplateUseCase
+import app.memix.core.domain.image.MakeHdUseCase
 import app.memix.core.domain.image.ManageLooksUseCase
 import app.memix.core.domain.RefreshAppConfigUseCase
 import app.memix.core.domain.catalog.CheckRemovedSoundsUseCase
@@ -38,7 +39,10 @@ import app.memix.core.domain.catalog.ObserveSoundFeedUseCase
 import app.memix.core.domain.catalog.RefreshSoundCategoriesUseCase
 import app.memix.core.domain.chat.StartChatStoryUseCase
 import app.memix.core.domain.moment.PrepareMomentUseCase
+import app.memix.core.domain.shorts.ListenForPartsUseCase
+import app.memix.core.domain.shorts.SaveShortClipsUseCase
 import app.memix.core.domain.sound.ReportTemplateUseCase
+import app.memix.core.domain.speech.ReadAloudUseCase
 import app.memix.core.domain.template.LoadTemplateFeedPageUseCase
 import app.memix.core.domain.template.ObserveTemplateCategoriesUseCase
 import app.memix.core.domain.template.ObserveTemplateFeedUseCase
@@ -64,6 +68,8 @@ import app.memix.core.domain.catalog.SearchSoundsUseCase
 import app.memix.core.domain.drafts.DeleteDraftUseCase
 import app.memix.core.domain.drafts.DescribeEditTimeUseCase
 import app.memix.core.domain.drafts.DuplicateDraftUseCase
+import app.memix.core.domain.drafts.OpenDraftFileUseCase
+import app.memix.core.domain.drafts.SendDraftUseCase
 import app.memix.core.domain.drafts.ReadDraftThumbnailUseCase
 import app.memix.core.domain.drafts.RenameDraftUseCase
 import app.memix.core.domain.drafts.UpdateDraftThumbnailUseCase
@@ -75,6 +81,7 @@ import app.memix.core.domain.media.SaveGalleryProjectUseCase
 import app.memix.core.domain.project.CreatePhotoProjectUseCase
 import app.memix.core.domain.project.CreateVideoProjectUseCase
 import app.memix.core.domain.project.DeleteProjectUseCase
+import app.memix.core.domain.project.FindBeatsUseCase
 import app.memix.core.domain.project.GetProjectUseCase
 import app.memix.core.domain.project.ObserveProjectSummariesUseCase
 import app.memix.core.domain.project.OpenPhotoDraftUseCase
@@ -87,7 +94,12 @@ import app.memix.core.domain.region.OpenLanguageSettingsUseCase
 import app.memix.core.domain.region.ObserveRegionUseCase
 import app.memix.core.domain.segmentation.RemoveBackgroundUseCase
 import app.memix.core.domain.segmentation.VideoCutOutUseCase
+import app.memix.core.domain.speech.PlaceWordsUseCase
+import app.memix.core.domain.speech.WriteCaptionsUseCase
+import app.memix.core.domain.translate.TranslateCaptionsUseCase
+import app.memix.core.domain.spot.FindFacesUseCase
 import app.memix.core.domain.spot.FindHeadsUseCase
+import app.memix.core.domain.steady.ReadShakeUseCase
 import app.memix.core.domain.sticker.DeleteStickerUseCase
 import app.memix.core.domain.sticker.CatalogStickerFileUseCase
 import app.memix.core.domain.sticker.ImportStickerFileUseCase
@@ -143,9 +155,12 @@ import app.memix.core.domain.voiceover.VoiceRouteUseCase
 import app.memix.core.domain.voiceover.VoiceoverTuning
 import app.memix.feature.templates.BrowseViewModel
 import app.memix.feature.templates.ShareTemplateViewModel
+import app.memix.feature.videoeditor.EditorReadAloud
+import app.memix.feature.videoeditor.EditorShortClips
 import app.memix.feature.videoeditor.EditorVoiceover
 import app.memix.core.domain.video.ExportSheetFactsUseCase
 import app.memix.core.domain.photo.ExportPhotoUseCase
+import app.memix.core.domain.photo.KeepPictureUseCase
 import app.memix.core.domain.photo.MakeVideoMemeUseCase
 import app.memix.core.domain.photo.PhotoExportSheetFactsUseCase
 import app.memix.core.domain.photo.VideoMemeNoteUseCase
@@ -153,7 +168,11 @@ import app.memix.core.domain.video.ExportVideoUseCase
 import app.memix.feature.export.PhotoExportedViewModel
 import app.memix.feature.export.ThumbnailViewModel
 import app.memix.core.domain.video.GetExportCapabilitiesUseCase
+import app.memix.core.domain.camera.DiscardTakeUseCase
+import app.memix.core.domain.camera.LoadTeleprompterUseCase
+import app.memix.core.domain.camera.SaveTeleprompterUseCase
 import app.memix.core.domain.video.OpenResultPlayerUseCase
+import app.memix.feature.camera.CameraViewModel
 import app.memix.core.domain.video.RecoverUnfinishedExportUseCase
 import app.memix.core.domain.video.StartPreviewUseCase
 import app.memix.core.domain.video.ReadClipFrameUseCase
@@ -176,6 +195,7 @@ import app.memix.core.domain.credits.ListLicenseNoticesUseCase
 import app.memix.core.domain.credits.ReadLicenseTextUseCase
 import app.memix.core.domain.credits.ReadSavedCreditsUseCase
 import app.memix.core.domain.credits.RefreshCreditsUseCase
+import app.memix.core.domain.eyes.ReadEyesUseCase
 import app.memix.core.model.credits.CreditSection
 import app.memix.core.model.credits.NoticeKind
 import app.memix.feature.credits.CreditsListViewModel
@@ -274,6 +294,7 @@ private val appModule = module {
     factoryOf(::StartPreviewUseCase)
     factoryOf(::StartThumbnailsUseCase)
     factoryOf(::ReadWaveformUseCase)
+    factoryOf(::FindBeatsUseCase)
     factoryOf(::ReadFreezePictureUseCase)
     factoryOf(::ReadClipFrameUseCase)
     factory { StartEditSessionUseCase(get(), get(), get(), get(appScope)) }
@@ -281,6 +302,8 @@ private val appModule = module {
     single(createdAtStart = true) { LeftoverMediaCleaner(get(), get(), get(), get(), get(appScope)) }
     factoryOf(::ImportMediaUseCase)
     factoryOf(::RemoveBackgroundUseCase)
+    factoryOf(::KeepPictureUseCase)
+    factoryOf(::MakeHdUseCase)
     factoryOf(::SaveStickerUseCase)
     factoryOf(::ListStickersUseCase)
     factoryOf(::PlaceStickerUseCase)
@@ -306,6 +329,8 @@ private val appModule = module {
     single { DeleteDraftUseCase(get(), get(), get(), get(appScope)) }
     factoryOf(::RenameDraftUseCase)
     factoryOf(::DuplicateDraftUseCase)
+    factoryOf(::SendDraftUseCase)
+    factoryOf(::OpenDraftFileUseCase)
     factoryOf(::DescribeEditTimeUseCase)
     factoryOf(::ReadDraftThumbnailUseCase)
     factoryOf(::LoadStarterSoundsUseCase)
@@ -313,6 +338,13 @@ private val appModule = module {
     factoryOf(::PrepareMomentUseCase)
     factoryOf(::StartChatStoryUseCase)
     factoryOf(::FindHeadsUseCase)
+    factoryOf(::FindFacesUseCase)
+    factory { ReadShakeUseCase(get(), Dispatchers.Default) }
+    factory { ReadEyesUseCase(get(), get(), Dispatchers.Default) }
+    factoryOf(::WriteCaptionsUseCase)
+    factoryOf(::PlaceWordsUseCase)
+    factoryOf(::TranslateCaptionsUseCase)
+    factoryOf(::ReadAloudUseCase)
     factoryOf(::OpenSoundPlayerUseCase)
     factoryOf(::LogSoundEventsUseCase)
     // Once per app session, so a single (P3-03).
@@ -367,6 +399,9 @@ private val appModule = module {
     factoryOf(::PlaceVoiceTakeUseCase)
     single { VoiceoverTuning(logOffsets = getProperty(HAND_CHECKS_PROPERTY, false)) }
     factoryOf(::EditorVoiceover)
+    factoryOf(::ListenForPartsUseCase)
+    factoryOf(::SaveShortClipsUseCase)
+    factoryOf(::EditorShortClips)
     // A landed library sound gets its own file in the project's folder (P3-05); the previews' parts come as one bundle.
     factoryOf(::PlaceSoundInProjectUseCase)
     factoryOf(::SoundPreviewTools)
@@ -408,6 +443,10 @@ private val appModule = module {
     factoryOf(::ExportNotificationPermissionUseCase)
     factoryOf(::RecoverUnfinishedExportUseCase)
     factoryOf(::OpenResultPlayerUseCase)
+    factoryOf(::LoadTeleprompterUseCase)
+    factoryOf(::SaveTeleprompterUseCase)
+    factoryOf(::DiscardTakeUseCase)
+    viewModelOf(::CameraViewModel)
     factoryOf(::ListShareOptionsUseCase)
     factoryOf(::ShareToTargetUseCase)
     factoryOf(::ShowQualityTipUseCase)
@@ -460,7 +499,7 @@ private val appModule = module {
     viewModelOf(::StickerPackViewModel)
     viewModelOf(::MediaImportViewModel)
     viewModelOf(::PhotoMemeImportViewModel)
-    viewModel { DraftsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), decodeDispatcher = Dispatchers.Default) }
+    viewModel { DraftsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), decodeDispatcher = Dispatchers.Default) }
     viewModel { params ->
         PhotoEditorViewModel(
             projectId = params.get(),
@@ -473,6 +512,7 @@ private val appModule = module {
             prepareCaptions = get(),
             measureCaption = get(),
             removeBackground = get(),
+            keepPicture = get(),
             analytics = get(),
             saveSticker = get(),
             manageLooks = get(),
@@ -483,6 +523,8 @@ private val appModule = module {
             removeWatermark = get(),
             makeVideoMeme = get(),
             quickFills = get(),
+            findHeads = get(),
+            findFaces = get(),
         )
     }
     viewModel { params ->
@@ -510,6 +552,13 @@ private val appModule = module {
             debugEdit = getOrNull(),
             quickFills = get(),
             findHeads = get(),
+            readShake = get(),
+            readEyes = get(),
+            writeCaptions = get(),
+            placeWords = get(),
+            translateCaptions = get(),
+            readAloudTools = EditorReadAloud(get(), get()),
+            shortClipTools = get(),
         )
     }
 }

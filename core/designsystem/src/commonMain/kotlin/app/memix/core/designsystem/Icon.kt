@@ -9,8 +9,14 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import memix.core.designsystem.generated.resources.Res
+import memix.core.designsystem.generated.resources.ic_auto_captions
+import memix.core.designsystem.generated.resources.ic_auto_cut
 import memix.core.designsystem.generated.resources.ic_adjust
 import memix.core.designsystem.generated.resources.ic_animate
+import memix.core.designsystem.generated.resources.ic_blend
+import memix.core.designsystem.generated.resources.ic_erase_object
+import memix.core.designsystem.generated.resources.ic_fewer_beats
+import memix.core.designsystem.generated.resources.ic_find_beat
 import memix.core.designsystem.generated.resources.ic_looks
 import memix.core.designsystem.generated.resources.ic_arrow
 import memix.core.designsystem.generated.resources.ic_arrow_back
@@ -24,9 +30,11 @@ import memix.core.designsystem.generated.resources.ic_mask
 import memix.core.designsystem.generated.resources.ic_keyframe
 import memix.core.designsystem.generated.resources.ic_audio_effects
 import memix.core.designsystem.generated.resources.ic_blur
+import memix.core.designsystem.generated.resources.ic_body_effects
 import memix.core.designsystem.generated.resources.ic_bubble
 import memix.core.designsystem.generated.resources.ic_check
 import memix.core.designsystem.generated.resources.ic_chevron_right
+import memix.core.designsystem.generated.resources.ic_clean_up
 import memix.core.designsystem.generated.resources.ic_close
 import memix.core.designsystem.generated.resources.ic_censor
 import memix.core.designsystem.generated.resources.ic_cutout
@@ -35,6 +43,7 @@ import memix.core.designsystem.generated.resources.ic_sticker
 import memix.core.designsystem.generated.resources.ic_crop
 import memix.core.designsystem.generated.resources.ic_draw
 import memix.core.designsystem.generated.resources.ic_compare
+import memix.core.designsystem.generated.resources.ic_copy_look
 import memix.core.designsystem.generated.resources.ic_countdown
 import memix.core.designsystem.generated.resources.ic_create
 import memix.core.designsystem.generated.resources.ic_delete
@@ -53,7 +62,10 @@ import memix.core.designsystem.generated.resources.ic_formats
 import memix.core.designsystem.generated.resources.ic_panels
 import memix.core.designsystem.generated.resources.ic_globe
 import memix.core.designsystem.generated.resources.ic_eye
+import memix.core.designsystem.generated.resources.ic_eye_contact
 import memix.core.designsystem.generated.resources.ic_eye_off
+import memix.core.designsystem.generated.resources.ic_lamp
+import memix.core.designsystem.generated.resources.ic_make_hd
 import memix.core.designsystem.generated.resources.ic_layers
 import memix.core.designsystem.generated.resources.ic_lock
 import memix.core.designsystem.generated.resources.ic_opacity
@@ -79,6 +91,7 @@ import memix.core.designsystem.generated.resources.ic_plus
 import memix.core.designsystem.generated.resources.ic_position
 import memix.core.designsystem.generated.resources.ic_ratio_custom
 import memix.core.designsystem.generated.resources.ic_react
+import memix.core.designsystem.generated.resources.ic_reframe
 import memix.core.designsystem.generated.resources.ic_talk
 import memix.core.designsystem.generated.resources.ic_redo
 import memix.core.designsystem.generated.resources.ic_reorder
@@ -88,9 +101,12 @@ import memix.core.designsystem.generated.resources.ic_rotate_right
 import memix.core.designsystem.generated.resources.ic_scale_rotate
 import memix.core.designsystem.generated.resources.ic_search
 import memix.core.designsystem.generated.resources.ic_share
+import memix.core.designsystem.generated.resources.ic_short_clips
 import memix.core.designsystem.generated.resources.ic_sounds
 import memix.core.designsystem.generated.resources.ic_split
 import memix.core.designsystem.generated.resources.ic_spot
+import memix.core.designsystem.generated.resources.ic_face
+import memix.core.designsystem.generated.resources.ic_steady
 import memix.core.designsystem.generated.resources.ic_stop
 import memix.core.designsystem.generated.resources.ic_style
 import memix.core.designsystem.generated.resources.ic_templates
@@ -98,7 +114,13 @@ import memix.core.designsystem.generated.resources.ic_text
 import memix.core.designsystem.generated.resources.ic_undo
 import memix.core.designsystem.generated.resources.ic_video
 import memix.core.designsystem.generated.resources.ic_volume
+import memix.core.designsystem.generated.resources.ic_translate
+import memix.core.designsystem.generated.resources.ic_read_aloud
 import memix.core.designsystem.generated.resources.ic_words
+import memix.core.designsystem.generated.resources.ic_camera
+import memix.core.designsystem.generated.resources.ic_light
+import memix.core.designsystem.generated.resources.ic_timer
+import memix.core.designsystem.generated.resources.ic_teleprompter
 import memix.core.designsystem.generated.resources.ic_volume_off
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -113,6 +135,21 @@ object MemixIcons {
     val React = Res.drawable.ic_react
     val Talk = Res.drawable.ic_talk
     val Countdown = Res.drawable.ic_countdown
+    val CopyLook = Res.drawable.ic_copy_look
+    val Reframe = Res.drawable.ic_reframe
+    val Steady = Res.drawable.ic_steady
+    val EyeContact = Res.drawable.ic_eye_contact
+    val Face = Res.drawable.ic_face
+    val Lamp = Res.drawable.ic_lamp
+    val AutoCaptions = Res.drawable.ic_auto_captions
+    val Translate = Res.drawable.ic_translate
+    val ReadAloud = Res.drawable.ic_read_aloud
+    val Camera = Res.drawable.ic_camera
+    val Light = Res.drawable.ic_light
+    val Timer = Res.drawable.ic_timer
+    val Teleprompter = Res.drawable.ic_teleprompter
+    val AutoCut = Res.drawable.ic_auto_cut
+    val ShortClips = Res.drawable.ic_short_clips
     val Words = Res.drawable.ic_words
     val Spot = Res.drawable.ic_spot
     val Transition = Res.drawable.ic_transition
@@ -127,8 +164,11 @@ object MemixIcons {
     val Keyframe = Res.drawable.ic_keyframe
     val CaptionBars = Res.drawable.ic_caption_bars
     val Beats = Res.drawable.ic_beats
+    val FindBeat = Res.drawable.ic_find_beat
+    val FewerBeats = Res.drawable.ic_fewer_beats
     val GreenScreen = Res.drawable.ic_green_screen
     val Mask = Res.drawable.ic_mask
+    val Blend = Res.drawable.ic_blend
     val Compare = Res.drawable.ic_compare
     val Eyedropper = Res.drawable.ic_eyedropper
     val Easing = Res.drawable.ic_easing
@@ -141,10 +181,16 @@ object MemixIcons {
     val Draw = Res.drawable.ic_draw
     val Censor = Res.drawable.ic_censor
     val Cutout = Res.drawable.ic_cutout
+    val EraseObject = Res.drawable.ic_erase_object
+    val MakeHd = Res.drawable.ic_make_hd
+
+    /** Something drawn around a cut-out person (L-54). */
+    val BodyEffects = Res.drawable.ic_body_effects
     val Sticker = Res.drawable.ic_sticker
     val Create = Res.drawable.ic_create
     val Delete = Res.drawable.ic_delete
     val AudioEffects = Res.drawable.ic_audio_effects
+    val CleanUp = Res.drawable.ic_clean_up
     val DetachAudio = Res.drawable.ic_detach_audio
     val Drafts = Res.drawable.ic_drafts
     val Duplicate = Res.drawable.ic_duplicate

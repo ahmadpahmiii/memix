@@ -53,4 +53,13 @@
     <string name="drafts_storage_title">No hay espacio suficiente</string>
     <string name="drafts_storage_body">Copiar este borrador necesita %1$s y tu teléfono tiene %2$s libres. Libera espacio y vuelve para continuar.</string>
     <string name="drafts_free_up_space">Liberar espacio</string>
+    <string name="drafts_open_file">Abrir archivo</string>
+    <string name="drafts_send">Enviar como archivo</string>
+    <string name="drafts_sending_title">Creando el archivo</string>
+    <string name="drafts_opening_title">Abriendo el borrador</string>
+    <string name="drafts_file_not_sent">No se pudo crear el archivo. Inténtalo de nuevo.</string>
+    <string name="drafts_file_not_a_draft">Esto no es un borrador de Memix o falta una parte del archivo.</string>
+    <string name="drafts_file_needs_update">Este borrador se hizo con un Memix más nuevo. Actualiza Memix y vuelve a abrir el archivo.</string>
+    <string name="drafts_file_not_opened">No se pudo abrir el borrador. Inténtalo de nuevo.</string>
+    <string name="drafts_file_no_picker">Ninguna app de este teléfono puede elegir archivos.</string>
 </resources>

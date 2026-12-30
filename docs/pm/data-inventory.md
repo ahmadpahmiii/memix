@@ -87,7 +87,7 @@ Versions: `gradle/libs.versions.toml` (Firebase BoM 34.19.0, play-services-ads 2
 ### 2.3 Firebase Remote Config
 
 - Fetched and activated once per app start, with no consent check and not tied to the switch (`App.kt:178-179`, `RefreshAppConfigUseCase.kt:3-10`, `PlatformServices.android.kt:164-173`).
-- Keys read: `media_base_url`, `privacy_policy_url`, `interstitial_enabled`, `interstitial_every_n_exports`, `gif_search_key` (L-34) (`FirebaseAppConfig` in `PlatformServices.android.kt`). Defaults are set in code; the build values come from manifest meta-data (M:148-180).
+- Keys read: `media_base_url`, `privacy_policy_url`, `interstitial_enabled`, `interstitial_every_n_exports`, `gif_search_key` (L-34), `read_aloud_enabled` (L-57, off by default) (`FirebaseAppConfig` in `PlatformServices.android.kt`). Defaults are set in code; the build values come from manifest meta-data (M:148-180).
 - Sends nothing the app chose. The SDK uses the Firebase installation ID to fetch (**SDK behaviour**, see section 5).
 
 ### 2.4 AdMob (Google Mobile Ads 25.5.0) and UMP (User Messaging Platform 4.0.0)
@@ -158,6 +158,19 @@ URLs come from `media_base_url` (Remote Config) plus the catalog path (`FileTemp
 - **On device.** The photo path decodes the project's own file and runs the model locally (`MlKitSegmenter.kt:64-79`). The video path reads the clip from the app's files (`PersonVideoCutter.kt:47`) with a bundled model packed in the APK (`engine/segmentation/src/androidMain/resources/memix`; `androidApp/license-config/bundled-notices.json` lists it).
 - **Model download.** The ML Kit subject model is an optional Google Play services module, downloaded on first use with a progress bar, and the app checks for a connection first (`SubjectModelInstaller.kt:26-62`, `engine/segmentation/src/androidMain/AndroidManifest.xml:3-4`). The picture is not part of that download.
 - **Telemetry (SDK behaviour, not in code).** ML Kit registers `MlKitComponentDiscoveryService` and `MlKitInitProvider` (M:233-250). ML Kit's published data disclosure says its Android SDKs send API performance and usage metrics to Google. I could not fetch that page from this session (developers.google.com is not allowed), so the PM should read it before writing the Data safety answer.
+- **Faces (L-30, L-60, L-66, L-68).** `MediaPipeFaceFinder` runs the bundled `face_landmarker.task` on the phone; the iPhone uses Vision. The answers are positions of a face and its parts, no identity and no template to recognize someone. `FaceEdit` in the project JSON keeps them only for a face the user changed on a photo, and `PhotoLight` for the faces in a photo the user put a light on; `Project.eyes` keeps the outlines of one person's eyes and irises for each picture of a video with Eye contact on (`MediaPipeEyeFinder`, on the iPhone Vision); the JSON never leaves the phone except in the user's own Google backup. A photo shared as a template (L-27) is the finished picture without them.
+
+### 2.9a Speech recognition for Auto captions (L-56, 29 Dec 2026)
+
+- **On device.** `AndroidSpeechWriter` gives a stretch of the project's own file, decoded in memory, to ML Kit's `genai-speech-recognition` 1.0.0-beta1 or to Android's on-device `SpeechRecognizer` (`createOnDeviceSpeechRecognizer`, never `createSpeechRecognizer`). On iOS `requiresOnDeviceRecognition` is always true. The words come back as captions in the draft.
+- **Download.** The language, by Google's speech service, when the user taps Download and write.
+- **Telemetry (SDK behaviour, not in code).** As for the other ML Kit part: performance and usage metrics, unverified.
+- **Microphone permission.** Android's `SpeechRecognizer` needs `RECORD_AUDIO` even when it reads a file; asked only for a language that takes that route, after a sentence that says why. The microphone isn't opened by Memix.
+
+### 2.9b Voices for Read aloud (L-57, 29 Dec 2026; switched off)
+
+- **On device.** `AndroidVoiceReader` gives the caption's words to the phone's text-to-speech app (Google's or the phone maker's) and only ever picks a voice that says it needs no network; `IosVoiceReader` uses Apple's `AVSpeechSynthesizer`. The voice comes back as a file in the draft. No SDK is added and nothing is downloaded by Memix.
+- **Unverified:** what a phone maker's text-to-speech app does with the words by itself.
 
 ### 2.10 Other SDKs on the release classpath that talk to the network
 
@@ -222,6 +235,7 @@ The project, clips, photos, stickers, voiceovers, imported sounds, cut-out masks
 - **Gallery.** Videos are written to `Movies/Memix` (`GalleryVideoFile.kt:35,77`), pictures to the album `PhotoExportCatalog.ALBUM_PATH` (`PictureTarget.kt:56-59`), through MediaStore. Other apps with media access can then see them.
 - **Share row.** `ACTION_SEND` aimed at a chosen app with the exported file's content URI and a read grant (`AndroidSharer.kt:24-26,50`). Installed targets are looked up by package name (`<queries>` M:32-83: WhatsApp, WhatsApp Business, TikTok, TikTok (Indonesia), Instagram, YouTube, and the Play Store entry at M:83 from a library).
 - **Picture copy** puts a cache file behind a non-exported `FileProvider` (`app.memix.photocopies`, M:134-142; `AndroidPictureClipboard.kt:25`); the next start deletes the copies (`AndroidPhotoRenderer.kt:89`).
+- **A draft as one file (L-70).** Only when the user taps Send as a file: the draft with its whole media goes into `media/outbox/`, is offered through the same non-exported `FileProvider` with a read grant to the app the user picks in the system's share sheet, and is deleted by the next one or the next start. Memix uploads nothing. A file that is opened is read through the system's picker and copied into the app.
 - **WhatsApp sticker packs.** An **exported** content provider serves pack metadata and files to WhatsApp, guarded by `com.whatsapp.sticker.READ` (M:221-226, `StickerPackProvider.kt`).
 
 ---
@@ -236,7 +250,8 @@ Source: the merged release manifest (see top). Lines are `M:<line>`. Memix remov
 | `ACCESS_NETWORK_STATE` (M:27) | Memix, ML Kit, Firebase | Offline look of the Sounds screen; check before the model download | none |
 | `POST_NOTIFICATIONS` (M:17) | Memix | Export progress and done notifications | Asked once, at the first tap on "Export video" (`NotificationPermission.android.kt:21-28`, `SettingsExportPreferences.kt:66`) |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `FOREGROUND_SERVICE_MEDIA_PROCESSING` (M:14-16) | Memix | Export keeps running when the user leaves; service type `dataSync\|mediaProcessing` (M:228-231) | none |
-| `RECORD_AUDIO` (M:22) | Memix | Voiceover tool; not required to install (`uses-feature microphone required=false`, M:24-26) | Asked at the first Record tap (`MicrophoneAccess.android.kt:28-33`) |
+| `RECORD_AUDIO` (M:22) | Memix | Voiceover tool, sound of a clip from the camera (L-64); not required to install (`uses-feature microphone required=false`, M:24-26) | Asked at the first Record tap (`PermissionAccess.android.kt`), or at Write captions for a language of the phone's own recognizer (2.9a) |
+| `CAMERA` | Memix | The camera screen (L-64); not required to install (`uses-feature camera.any required=false`) | Asked when the camera screen opens |
 | `com.google.android.gms.permission.AD_ID` (M:86) | Google Mobile Ads | Lets the ad SDK read the advertising ID. Memix has no `tools:node="remove"` for it. | none |
 | `ACCESS_ADSERVICES_AD_ID` (M:87) | Ads / Privacy Sandbox library | Advertising ID through Android AdServices (Android 13+) | none |
 | `ACCESS_ADSERVICES_ATTRIBUTION` (M:88) | same | Ad attribution | none |
@@ -245,7 +260,7 @@ Source: the merged release manifest (see top). Lines are `M:<line>`. Memix remov
 | `com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE` (M:91) | Firebase Analytics | Reads the Play install referrer | none |
 | `app.memix.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (M:97, signature) | AndroidX | Internal | none |
 
-**Not in the manifest:** `READ_MEDIA_*`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `CAMERA`, location, contacts, phone state, `QUERY_ALL_PACKAGES`. Photos and videos come from the system photo picker (Play services backport on Android 10, `ModuleDependencies` M:118-129), or `ACTION_OPEN_DOCUMENT` where it is missing, so the user's choice is the grant (`MediaPickerLauncher.android.kt:23,38-53`, `DocumentPickerLauncher.android.kt`). Imported sounds and color looks use the document picker the same way. `minSdk 29`, `targetSdk 36` (M:8-9).
+**Not in the manifest:** `READ_MEDIA_*`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, location, contacts, phone state, `QUERY_ALL_PACKAGES`. Photos and videos come from the system photo picker (Play services backport on Android 10, `ModuleDependencies` M:118-129), or `ACTION_OPEN_DOCUMENT` where it is missing, so the user's choice is the grant (`MediaPickerLauncher.android.kt:23,38-53`, `DocumentPickerLauncher.android.kt`). Imported sounds and color looks use the document picker the same way. `minSdk 29`, `targetSdk 36` (M:8-9).
 
 **Package visibility (`<queries>`, M:32-83):** the six share-target packages above, plus the SEND intents for `video/*` and `image/*`.
 
@@ -309,7 +324,7 @@ All of it lives in the app's private storage unless marked otherwise.
 
 ### 6.4 Files (`files/`)
 
-`media/<project id>/` copies of imported photos, videos and voiceovers, freeze-frame pictures and thumbnails (`MediaPaths.kt:16,27`); `sounds/` downloaded library sounds (`SoundDownloads.kt:76`); `mysounds/` imported sounds (`MySound.kt:46`); `stickers/` (`StickerStore.kt:17`); `stickerpacks/` WhatsApp packs (`StickerPackStore.kt:12`); `templates/` downloaded template files (`TemplateAssets.kt:46`); `starter-sounds` the bundled pack written out (`BundledSoundLibrary.kt:120`).
+`media/<project id>/` copies of imported photos, videos and voiceovers, freeze-frame pictures and thumbnails (`MediaPaths.kt:16,27`); `sounds/` downloaded library sounds (`SoundDownloads.kt:76`); `mysounds/` imported sounds (`MySound.kt:46`); `stickers/` (`StickerStore.kt:17`); `stickerpacks/` WhatsApp packs (`StickerPackStore.kt:12`); `templates/` downloaded template files (`TemplateAssets.kt:46`); `cache/memix-picks` clips from the camera that aren't in a draft yet, deleted after a day (L-64); `starter-sounds` the bundled pack written out (`BundledSoundLibrary.kt:120`).
 
 ### 6.5 Cache (`cache/` and the temporary directory; the system may clear it)
 
@@ -412,11 +427,13 @@ Firebase 13.3.0 (Analytics through `FirebaseAnalyticsCore`, which carries no IDF
 | Key | Asked when | Notes |
 | --- | --- | --- |
 | `NSPhotoLibraryAddUsageDescription` | At the first export, add-only | No photo-read key: the picker (PHPicker) runs out of process |
-| `NSMicrophoneUsageDescription` | First tap on Record (voiceover) | |
+| `NSMicrophoneUsageDescription` | First tap on Record (voiceover), or when the camera screen opens (L-64) | |
+| `NSCameraUsageDescription` | When the camera screen opens (L-64) | Clips stay on the phone |
+| `NSSpeechRecognitionUsageDescription` | First Write captions (L-56) | Always on the device; the microphone isn't used |
 | `NSUserTrackingUsageDescription` | Once, after the Region sheet (decision 4A) | Reviewed in P7-10a; no pre-prompt screen |
 | Notifications | Once, at the first export | Not a plist key |
 
-No location, contacts or camera permission.
+No location or contacts permission.
 
 ### 12.3 Identifiers on iOS
 

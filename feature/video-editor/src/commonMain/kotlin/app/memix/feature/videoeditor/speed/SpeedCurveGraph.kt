@@ -124,7 +124,7 @@ private class AxisLabels(val top: String, val normal: String, val bottom: String
 
 @Composable
 private fun rememberAxisLabels(): AxisLabels {
-    val top = stringResource(Res.string.fx_speed_value, speedText(SpeedCatalog.MAX_SPEED))
+    val top = stringResource(Res.string.fx_speed_value, speedText(SpeedCatalog.MAX_CURVE_SPEED))
     val normal = stringResource(Res.string.fx_speed_value, speedText(SpeedCatalog.NORMAL))
     val bottom = stringResource(Res.string.fx_speed_value, speedText(SpeedCatalog.MIN_SPEED))
     return remember(top, normal, bottom) { AxisLabels(top, normal, bottom) }
@@ -175,9 +175,9 @@ private class Geometry(val width: Float, val height: Float, private val gutter: 
     private val plotHeight get() = (height - 2 * edge).coerceAtLeast(1f)
 
     fun xOf(fraction: Float): Float = gutter + fraction * plotWidth
-    fun yOf(speed: Float): Float = edge + (1f - SpeedCatalog.positionOfSpeed(speed)) * plotHeight
+    fun yOf(speed: Float): Float = edge + (1f - SpeedCatalog.positionOfCurveSpeed(speed)) * plotHeight
     fun fractionAt(x: Float): Float = ((x - gutter) / plotWidth).coerceIn(0f, 1f)
-    fun speedAt(y: Float): Float = SpeedCatalog.speedAtPosition(1f - ((y - edge) / plotHeight).coerceIn(0f, 1f))
+    fun speedAt(y: Float): Float = SpeedCatalog.curveSpeedAtPosition(1f - ((y - edge) / plotHeight).coerceIn(0f, 1f))
 }
 
 private fun linePath(curve: List<SpeedPoint>, geometry: Geometry): Path {

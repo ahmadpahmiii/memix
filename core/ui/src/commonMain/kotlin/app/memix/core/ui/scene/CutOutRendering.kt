@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import app.memix.core.model.project.BodyLight
 import app.memix.core.model.project.CutOutAlpha
 import app.memix.core.model.project.CutOut
 import app.memix.core.model.project.DrawCatalog
@@ -46,6 +47,7 @@ suspend fun cutOutPicture(picture: SceneBitmap, prepared: PreparedCutOut, render
         context.ensureActive()
         val colors = IntArray(width * height).also { picture.image.readPixels(it, 0, 0, width, height, 0, width) }
         CutOutAlpha.applyTo(colors, levels, width, height, CutOutAlpha.featherRadius(prepared.cutOut.softness, max(width, height))) { context.ensureActive() }
+        prepared.cutOut.body?.let { BodyLight.drawBehind(colors, width, height, it) { context.ensureActive() } }
         colors
     }
     val image = renderer.bitmapOf(pixels, width, height) ?: return null
