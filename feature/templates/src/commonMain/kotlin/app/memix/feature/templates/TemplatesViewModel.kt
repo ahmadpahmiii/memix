@@ -15,6 +15,7 @@ import app.memix.core.domain.template.ReadyTemplatePosters
 import app.memix.core.domain.template.RefreshTemplateCategoriesUseCase
 import app.memix.core.domain.template.SearchTemplatesUseCase
 import app.memix.core.model.Region
+import app.memix.core.model.catalog.isCollection
 import app.memix.core.model.template.Template
 import app.memix.core.model.template.TemplateCategory
 import app.memix.core.model.template.TemplateFeed
@@ -383,7 +384,7 @@ class TemplatesViewModel(
         // A category with no template on this side is left out once the whole All list is known (spec: chips come from the data).
         val present = everything.templates.mapTo(HashSet()) { it.categoryId }
         val allKnown = everything.endReached
-        categories.filter { it.isFor(side) && (!allKnown || it.id in present) }.forEach { add(TemplateChip.Category(it.id, it.name)) }
+        categories.filter { it.isFor(side) && (!allKnown || it.id in present || isCollection(it.id)) }.forEach { add(TemplateChip.Category(it.id, it.name)) }
     }
 
     private companion object {

@@ -8,6 +8,7 @@ import app.memix.core.domain.community.COMMUNITY_CATEGORY_ID
 import app.memix.core.model.catalog.LibrarySound
 import app.memix.core.model.catalog.LocalizedText
 import app.memix.core.model.catalog.SoundCategory
+import app.memix.core.model.catalog.isCollection
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
@@ -73,7 +74,11 @@ internal class SupabaseSoundCatalogRemote(
                     eq("is_active", true)
                     overlaps("regions", listOf(regionTag))
                     // Community sounds have their own tab (L-22) and stay out of Global.
-                    if (categoryId != null) eq("category_id", categoryId) else neq("category_id", COMMUNITY_CATEGORY_ID)
+                    when {
+                        categoryId == null -> neq("category_id", COMMUNITY_CATEGORY_ID)
+                        isCollection(categoryId) -> contains("tags", listOf(categoryId))
+                        else -> eq("category_id", categoryId)
+                    }
                 }
                 order("created_at", Order.DESCENDING)
                 range(offset.toLong() until (offset + limit).toLong())
