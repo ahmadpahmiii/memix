@@ -1057,7 +1057,7 @@ Send it to the Claude session that helps you. If you can, plug in the phone at o
   *Should happen:* Before: only you see it, as waiting. After: everyone sees it. (L-74)
 - [ ] **T-284** · **Should** · the live server\
   **New, L-74.** Write exactly 200 characters, then try more. Use emoji and Hindi too.\
-  *Should happen:* 200 is the most. The counter is right. (L-74)
+  *Should happen:* 200 is the most. No emoji is cut in half. (L-74)
 - [ ] **T-285** · **Must** · the live server\
   **New, L-74.** Try comments with a web address, a mail address, an @name and a phone number (made-up ones).\
   *Should happen:* Each is refused, with a reason you understand. (L-74)
