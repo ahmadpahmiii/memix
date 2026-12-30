@@ -1588,8 +1588,9 @@ Spec: `docs/ux/specs/P5-02-rewarded-watermark-row.md`. Hand checks: `docs/qa/pha
 
 ## Analytics and consent mode (P5-04)
 
-Events: `docs/PRD.md` -> Metrics and analytics; the audit of every event against the code is `docs/qa/phase-5/analytics-audit.md`. Hand checks: `docs/qa/phase-5/engineer-hand-checks.md` -> P5-04.
+Events: `docs/PRD.md` -> Metrics and analytics; the audit of every event against the code is `docs/qa/phase-5/analytics-audit.md`. The few events that answer the first release's questions: `docs/analytics.md`. Hand checks: `docs/qa/phase-5/engineer-hand-checks.md` -> P5-04.
 
+- **How a meme was made (P6-16).** `MemeStarts` (`:core:domain`, one per process, memory only) logs `project_create` for every way to start a meme and gives `export_complete` its `source`, `sounds` and `edit_s`. A new way to start one calls `MemeStarts.started`, never `Analytics` directly.
 - **One decision, one call.** `analyticsCollectionAllowed(state, switchOn)` (`:core:domain` `consent/UsageStatistics.kt`) is the only rule; `ConsentGate` feeds it from the UMP state and the switch and calls `Analytics.setCollectionEnabled(allowed)` whenever the answer changes. Features log events and never look at consent.
 
   | Region / answer | Collection |

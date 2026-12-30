@@ -33,6 +33,7 @@ class ProjectEditSession internal constructor(
     saveProject: SaveProjectUseCase,
     deleteProject: DeleteProjectUseCase,
     private val analytics: Analytics,
+    private val memeStarts: MemeStarts,
     saveScope: CoroutineScope,
     private var newSource: ProjectSource? = null,
 ) : AutoCloseable {
@@ -153,7 +154,7 @@ class ProjectEditSession internal constructor(
         val project = mutableState.value.project
         if (project.isEmptyDraft()) return
         newSource = null
-        analytics.log(AnalyticsEvent.ProjectCreate(editor = project.type, source = source))
+        memeStarts.started(project, source)
     }
 
     // PRD tool_use: every tool, undo and redo included, counts only when it changes the project (PM, 8 Oct 2026).
