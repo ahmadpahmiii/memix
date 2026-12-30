@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Memix meme hub prototype</title>
+<meta name="claude:search" content="A clickable phone prototype of a meme feed inside a meme-making app. You can scroll memes, tap Laugh, make your own version of someone's meme by typing new words, and send it to be checked. Dark, simple, like a small social app with cartoon animal memes.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;700&display=swap">
+<style>
+/* Concept only (L-73). Values are design/tokens.json; research: docs/ux/research/2026-12-30-meme-hub.md */
+:root{color-scheme:dark;--canvas:#111;--surface:#1b1b1b;--raised:#2c2c2c;--line:#393939;--text:#f2f2f2;--second:#a6a6a6;--blue:#2bb3f3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#2bb3f3;color:#111;font:17px/1.5 "Space Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1080px;margin:auto;padding:40px 24px;display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:64px;align-items:center;min-height:100vh}
+h1{font:400 clamp(38px,6vw,64px)/1.05 Anton,sans-serif;margin:0 0 16px;text-wrap:balance}
+.side p{max-width:34em;margin:0 0 20px}.side ol{margin:0 0 24px;padding-left:1.3em;max-width:32em}.side li{margin:6px 0}.side small{font-size:14px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:48px;padding:0 12px;border-radius:10px}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}.side button:focus-visible{outline-color:#111}
+.seg{display:inline-flex;background:#111;color:#f2f2f2;border-radius:12px;padding:4px;margin-bottom:8px}.seg button[aria-pressed=true]{background:#fff;color:#111}
+#phone{height:min(800px,calc(100vh - 48px));min-height:600px;background:var(--canvas);color:var(--text);border-radius:36px;overflow:hidden;display:flex;flex-direction:column;position:relative;font-size:15px;line-height:1.4}
+#top{display:flex;align-items:center;min-height:60px;padding:6px 8px 0 16px;gap:4px}#top h2{font:400 24px/1.1 Anton,sans-serif;margin:0;flex:1}
+#view{flex:1;overflow-y:auto;padding:0 0 24px;scrollbar-width:none}
+.tabs{display:flex;gap:4px;padding:4px 12px 12px}.tabs button{border-radius:99px;min-height:48px;color:var(--second)}.tabs [aria-pressed=true]{background:#fff;color:#111}
+article{padding:4px 0 12px}.by{display:flex;align-items:center;padding-left:16px;min-height:48px}.by span{flex:1}.by b{font-weight:500}.dim{color:var(--second)}
+.from{display:block;padding:0 16px 8px;min-height:48px;text-align:left;color:var(--blue)}
+.meme{position:relative;display:block;width:100%;padding:0;border-radius:0;background:#000;line-height:0;min-height:0}
+.meme img{width:100%;height:auto;aspect-ratio:var(--r);object-fit:cover;display:block}
+.cap{position:absolute;left:4%;right:4%;font:400 30px/1.15 Anton,sans-serif;color:#fff;text-align:center;-webkit-text-stroke:5px #000;paint-order:stroke fill;overflow-wrap:anywhere}
+.t{top:4%}.b{bottom:4%}.bar{position:static;display:block;background:#fff;color:#111;-webkit-text-stroke:0;font:700 21px/1.25 "Space Grotesk",sans-serif;padding:16px}
+.row{display:flex;align-items:center;gap:2px;padding:4px 8px}.row svg,#top svg,.by svg,.mini svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.row button{display:flex;align-items:center;gap:6px}.row .on svg{fill:#fff;stroke:#111}.row .on{color:#fff}.make{margin-left:auto;background:var(--raised);white-space:nowrap;font-weight:500}
+.blue{background:var(--blue);color:#111;font-weight:700;width:calc(100% - 32px);margin:12px 16px}
+.pad{padding:8px 16px}h3{font-size:18px;margin:20px 16px 8px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px}.grid .cap{font-size:15px;-webkit-text-stroke-width:3px}.grid .bar{font-size:12px;-webkit-text-stroke-width:0;padding:8px}.grid .meme{border-radius:10px;overflow:hidden}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px}.chips button{background:var(--surface);border-radius:99px}.chips [aria-pressed=true]{background:#fff;color:#111}
+label{display:block;padding:8px 16px;color:var(--second)}label input[type=text]{display:block;width:100%;margin-top:4px;background:var(--surface);border:0;border-radius:10px;color:var(--text);font:16px "Space Grotesk",sans-serif;padding:14px}
+.check{display:flex;gap:12px;align-items:flex-start;color:var(--text);min-height:48px}.check input{width:24px;height:24px;margin:0;accent-color:var(--blue);flex:none}
+.sheet{position:absolute;inset:0;background:#000b;display:flex;align-items:flex-end}.sheet div{background:var(--surface);width:100%;border-radius:16px 16px 0 0;padding:12px 8px 24px}.sheet button{display:block;width:100%;text-align:left}
+#toast{position:absolute;left:16px;right:16px;bottom:20px;background:var(--raised);border-radius:10px;padding:14px 16px;transition:opacity .15s;opacity:0;pointer-events:none}#toast.show{opacity:1}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);gap:24px;padding:24px 12px}#phone{order:0;width:100%;max-width:420px;margin:auto}h1{margin-bottom:8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<main>
+<section class="side">
+<h1>See a meme. Laugh. Make your own version.</h1>
+<p>A first idea of the meme hub in Memix. It works like a simple social app, but every meme is also a template.</p>
+<ol><li>Scroll the feed and tap the laugh.</li><li>Tap <b>Make my version</b> and type your joke.</li><li>Post it, then find it under My memes.</li><li>Open a meme to see all its versions.</li></ol>
+<div class="seg" role="group" aria-label="Which stage to show"><button id="s1" aria-pressed="true">Stage 1</button><button id="s2" aria-pressed="false">Stage 2: replies</button></div>
+<p><small id="stageNote"></small></p>
+<p><small>Sample people, sample numbers. Nothing you type leaves this page.</small></p>
+</section>
+<section id="phone" aria-label="Phone prototype"><div id="top"></div><div id="view"></div><div id="toast" role="status"></div></section>
+</main>
+<script>
+{
+const IMG='../../platform/services/src/commonMain/composeResources/files/ready-templates/';
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const I={laugh:'<circle cx="12" cy="12" r="9"/><path d="M7.5 13h9a4.5 4.5 0 0 1-9 0zM8 9.5l1.5-1 1.5 1M13 9.5l1.5-1 1.5 1"/>',ver:'<rect x="4" y="8" width="12" height="12" rx="2"/><path d="M8 8V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2"/>',share:'<path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/>',more:'<path stroke-width="3" d="M5 12h.01M12 12h.01M19 12h.01"/>',back:'<path d="M15 5l-7 7 7 7"/>'};
+const ico=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+// a: caption style. "over" is top and bottom words, "bar" is a white caption bar.
+const posts=[
+{id:1,by:'Sleepy Capybara 42',h:3,img:'cat-cry',a:'over',t:'"How was the exam?"',b:'Great',laughs:214,share:.31},
+{id:2,by:'Grumpy Duck 7',h:5,img:'capy-chill',a:'bar',t:'47 unread messages. Me:',b:'',laughs:148,share:.36},
+{id:3,by:'Brave Noodle 19',h:1,img:'cat-cry',a:'over',t:'"Did you save the file?"',b:'Of course',laughs:41,share:.22,parent:1},
+{id:4,by:'Tiny Volcano 88',h:9,img:'frog-happy',a:'bar',t:'Nobody: Me at 3 am with a new recipe:',b:'',laughs:96,share:.19},
+{id:5,by:'Lazy Rocket 3',h:2,img:'cat-shock',a:'over',t:'When the camera opens',b:'in selfie mode',laughs:73,share:.27},
+{id:6,by:'Quiet Mango 51',h:12,img:'cat-cry',a:'over',t:'"Is the wifi working?"',b:'Perfectly',laughs:37,share:.18,parent:1},
+{id:7,by:'Soft Thunder 26',h:20,img:'capy-chill',a:'bar',t:'The boss is typing... Me:',b:'',laughs:122,share:.33,parent:2}];
+const replies=['Too real','I felt that','Sending this to my boss','Why is this me','Monday mood','I need a nap'];
+let stage=1,tab='Hot',screen={n:'feed'},laughed=new Set(),said={},hidden=new Set(),timer;
+const me='Dizzy Pancake 64', get=id=>posts.find(p=>p.id===id), live=()=>posts.filter(p=>!p.wait&&!hidden.has(p.by));
+const vers=id=>live().filter(p=>p.parent===id);
+const meme=(p,tag='button',x='')=>`<${tag} class="meme" ${x} style="--r:1" ${tag==='button'?`data-open="${p.id}" aria-label="Open meme: ${esc(p.t+' '+p.b)}"`:''}>${p.a==='bar'?`<span class="cap bar">${esc(p.t)}</span>`:''}<img src="${IMG+p.img}.webp" alt="">${p.a==='over'?`<span class="cap t">${esc(p.t)}</span><span class="cap b">${esc(p.b)}</span>`:''}</${tag}>`;
+const count=p=>p.laughs+(laughed.has(p.id)?1:0);
+const card=(p,own)=>`<article><div class="by"><span><b>${esc(p.by)}</b> <span class="dim">· ${p.wait?'waiting for a check':p.h+' h'}</span></span>${p.wait?'':`<button data-more="${p.id}" aria-label="More">${ico('more')}</button>`}</div>${p.parent?`<button class="from" data-open="${p.parent}">Version of a meme by ${esc(get(p.parent).by)}</button>`:''}${own?meme(p,'div'):meme(p)}${p.wait?'':`<div class="row"><button data-laugh="${p.id}" class="${laughed.has(p.id)?'on':''}" aria-pressed="${laughed.has(p.id)}" aria-label="Laugh, ${count(p)}">${ico('laugh')}${count(p)}</button><button data-open="${p.id}" aria-label="${vers(p.id).length} versions">${ico('ver')}${vers(p.id).length||''}</button><button data-share aria-label="Share">${ico('share')}</button>${own?'':`<button class="make" data-make="${p.id}">Make my version</button>`}</div>`}</article>`;
+const V={
+feed(){const l=live(),s={Hot:(a,b)=>Math.log10(b.laughs)-b.h/48-(Math.log10(a.laughs)-a.h/48),New:(a,b)=>a.h-b.h,Best:(a,b)=>b.share-a.share}[tab];
+ return ['Memes',false,`<div class="tabs" role="group" aria-label="Sort">${['Hot','New','Best'].map(t=>`<button data-tab="${t}" aria-pressed="${t===tab}">${t==='Best'?'Best this week':t}</button>`).join('')}</div>${[...l].sort(s).map(p=>card(p)).join('')}<p class="pad dim">That's everything for now. Your turn?</p>`]},
+post(){const p=get(screen.id),v=vers(p.id);
+ return ['Meme',true,card(p,true)+`<button class="blue" data-make="${p.id}">Make my version</button>`+(stage===2?`<h3>Say something</h3><div class="chips">${replies.map((r,i)=>`<button data-say="${i}" aria-pressed="${said[p.id]===i}">${r} ${(p.laughs*(7-i)%23)+(said[p.id]===i?1:0)}</button>`).join('')}</div>`:'')+(v.length?`<h3>${v.length} ${v.length===1?'version':'versions'}</h3><div class="grid">${v.map(x=>meme(x)).join('')}</div>`:'<p class="pad dim">No versions yet. Make the first one.</p>')]},
+make(){const p=get(screen.id);
+ return ['Your version',true,`<div id="live">${meme({...p,t:screen.t||p.t,b:screen.b||p.b},'div')}</div><label>${p.a==='bar'?'Words':'Top words'}<input id="ft" type="text" maxlength="60" placeholder="${esc(p.t)}" value="${esc(screen.t||'')}" autocomplete="off"></label>${p.a==='bar'?'':`<label>Bottom words<input id="fb" type="text" maxlength="60" placeholder="${esc(p.b)}" value="${esc(screen.b||'')}" autocomplete="off"></label>`}<button class="blue" data-next>Next</button>`]},
+send(){const p=get(screen.id);
+ return ['Post to Memix',true,`<div style="width:62%;margin:auto" class="grid"><div style="grid-column:1/3">${meme({...p,t:screen.t||p.t,b:screen.b||p.b},'div')}</div></div><p class="pad">Your name here: <b>${me}</b><br><span class="dim">A made-up name. No sign-up.</span></p><label class="check"><input id="others" type="checkbox" checked>Others may make their own version</label><label class="check"><input id="mine" type="checkbox">I made it, or I'm allowed to share it</label><p class="pad dim">We look at every meme first. Usually within a day.</p><button class="blue" data-post>Post</button>`]},
+mine(){const l=posts.filter(p=>p.by===me);
+ return ['My memes',true,l.length?l.map(p=>card(p,true)).join(''):'<p class="pad">Nothing here yet. Pick a meme you like and make your own version.</p>']}};
+function draw(){const [title,back,html]=V[screen.n]();
+ $('#top').innerHTML=(back?`<button data-back aria-label="Back">${ico('back')}</button>`:'')+`<h2>${title}</h2>`+(screen.n==='feed'?'<button data-mine>My memes</button>':'');
+ $('#view').innerHTML=html;
+ $('#stageNote').textContent=stage===1?'Laughs, versions, report and hide. You approve every post first.':'Adds ready-made replies on a meme’s own page. Everyone reads them in their own language, so there is nothing rude to clean up.';
+ s1.setAttribute('aria-pressed',stage===1);s2.setAttribute('aria-pressed',stage===2)}
+function go(s){screen=s;draw();$('#view').scrollTop=0}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>e.classList.remove('show'),2600)}
+function keep(f){const y=$('#view').scrollTop;f();draw();$('#view').scrollTop=y}
+const s1=$('#s1'),s2=$('#s2');
+s1.onclick=()=>keep(()=>stage=1);s2.onclick=()=>{stage=2;if(screen.n==='feed')go({n:'post',id:1});else keep(()=>{})};
+$('#phone').addEventListener('input',e=>{if(e.target.id==='ft')screen.t=e.target.value;if(e.target.id==='fb')screen.b=e.target.value;if(screen.n==='make'){const p=get(screen.id);$('#live').innerHTML=meme({...p,t:screen.t||p.t,b:screen.b||p.b},'div')}});
+$('#phone').addEventListener('click',e=>{const s=e.target.closest('.sheet'),b=e.target.closest('button');if(!b){if(s&&e.target===s)s.remove();return}const d=b.dataset;
+ if(d.laugh){const id=+d.laugh;keep(()=>laughed.has(id)?laughed.delete(id):laughed.add(id));$(`[data-laugh="${id}"]`).focus()}
+ else if(d.open)go({n:'post',id:+d.open});
+ else if(d.make)go({n:'make',id:+d.make});
+ else if(d.tab){tab=d.tab;go({n:'feed'})}
+ else if('back'in d)go(screen.n==='send'?{...screen,n:'make'}:screen.n==='make'?{n:'post',id:screen.id}:{n:'feed'});
+ else if('mine'in d)go({n:'mine'});
+ else if('share'in d)toast('Opens WhatsApp and the other apps on the phone.');
+ else if(d.say)keep(()=>{said[screen.id]=said[screen.id]===+d.say?undefined:+d.say});
+ else if('next'in d){if(!(screen.t||screen.b||'').trim())toast('Change the words first, so it is your own joke.');else go({...screen,n:'send'})}
+ else if('post'in d){if(!$('#mine').checked)return toast('Turn on "I made it, or I\'m allowed to share it" first.');const p=get(screen.id);posts.push({...p,id:Date.now(),by:me,h:0,t:(screen.t||p.t).trim(),b:(screen.b||p.b).trim(),laughs:0,share:0,parent:p.id,wait:true});go({n:'mine'});toast("Sent. We'll check it before others can see it.")}
+ else if(d.more)$('#phone').insertAdjacentHTML('beforeend',`<div class="sheet"><div><button data-report>Report</button><button data-block="${d.more}">Block this person</button><button data-close>Close</button></div></div>`);
+ else if('report'in d){s.remove();toast("Thanks. We'll look at it.")}
+ else if(d.block){const by=get(+d.block).by;s.remove();hidden.add(by);go({n:'feed'});toast("You won't see memes from this person again.")}
+ else if('close'in d)s.remove()});
+draw();
+}
+</script></body></html>
