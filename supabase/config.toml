@@ -9,3 +9,6 @@ verify_jwt = false
 
 [functions.submit-sticker]
 verify_jwt = false
+
+[functions.hub]
+verify_jwt = false

@@ -1,4 +1,4 @@
-// What submit-sound (L-22) and submit-template (L-27) share: only our app's requests get in, sizes are limited while reading, and what
+// What submit-sound (L-22), submit-template (L-27), submit-sticker (L-33) and hub (L-73) share: only our app's requests get in, sizes are limited while reading, and what
 // passed goes into the private inbox as one row plus its files, or not at all.
 
 const url = Deno.env.get("SUPABASE_URL")!;
@@ -87,7 +87,7 @@ export async function submit(add: string, table: string, fields: Record<string, 
   return answer(500, "failed");
 }
 
-function call(path: string, method: string, type = "application/json", body?: BodyInit) {
+export function call(path: string, method: string, type = "application/json", body?: BodyInit) {
   return fetch(url + path, { method, headers: { apikey: key, "Content-Type": type }, body });
 }
 
