@@ -37,7 +37,7 @@ Status: Open → Fixed → Verified (or Won't fix, with the PM's reason).
 - Cause: between clips Media3 1.11.1 calls `release()` on the composition's overlays (which drops their picture) and then draws with the same instance. Our three overlays redrew only when their content changed, so the new, empty picture stayed empty.
 - Evidence: frames before and after, kept locally in `qa-out/2026-12-30/` (not in the repo).
 - Where: as BUG-001. Projects with a transition or a video layer were not affected.
-- Status: Fixed (same branch). Checked on the emulator: text and sticker on both sides of the cut, watermark in all 24 one-per-second frames, no blink in 15 frames across the cut. Not checked: an animated sticker across a cut, a phone.
+- Status: Fixed (same branch). Checked on the emulator: text and sticker on both sides of the cut, watermark in all 24 one-per-second frames, no blink in 15 frames across the cut. Not checked: an animated sticker across a cut, a phone. The first frame after a cut now waits for the shown stickers to decode: watch for a hitch with animated ones (not measured).
 
 ## BUG-004 · P4-08 · S2 · Preview picture stays frozen in a project with transitions
 - Steps: 1. Video meme with several clips. 2. Add transitions (seen with 4: Dissolve, Dip to black, Dip to white, Blur through). 3. Tap Play.

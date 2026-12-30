@@ -24,8 +24,8 @@ import java.util.concurrent.Future
  * ([StickerPicture.indexAt]: the item's start, its loop phase and the frame delays of the file), so a seek, a paused frame and the export show the same frame. The overlay is
  * redrawn only when the set of stickers shown, the frame of an animation or where a sticker is drawn changes; a still sticker costs nothing per frame.
  *
- * Memory is bounded by what is near the playhead: a sticker's picture is opened on a background thread about [OPEN_LEAD_US] before it shows (so the GL thread never waits
- * for a decode) and closed [CLOSE_MARGIN_US] after its time is over, so the project's own limit of four moving stickers at once is also, give or take that margin, the limit
+ * Memory is bounded by what is near the playhead: a sticker's picture is opened on a background thread about [OPEN_LEAD_US] before it shows (so the GL thread doesn't wait
+ * for a decode, except on the first frame after [release], which Media3 also calls at clip cuts) and closed [CLOSE_MARGIN_US] after its time is over, so the project's own limit of four moving stickers at once is also, give or take that margin, the limit
  * of decoders held. A picture that isn't ready on its first frame is skipped for that frame and [onReady] asks for a redraw; with [waitsForPictures] (the export) the
  * frame waits for it instead, so no exported frame lacks a sticker. A file that can't be opened or decoded is skipped for good: a bad sticker never stops the preview
  * or the export.
