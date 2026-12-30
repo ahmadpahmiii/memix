@@ -63,4 +63,7 @@
     <string name="drafts_file_needs_update">Este rascunho foi feito com um Memix mais novo. Atualize o Memix e abra o arquivo de novo.</string>
     <string name="drafts_file_not_opened">Não foi possível abrir o rascunho. Tente de novo.</string>
     <string name="drafts_file_no_picker">Nenhum app deste celular pode escolher arquivos.</string>
+    <string name="drafts_back_a11y">Voltar</string>
+    <string name="drafts_see_all">Ver tudo</string>
+    <string name="drafts_see_all_a11y">Ver todos os seus rascunhos</string>
 </resources>

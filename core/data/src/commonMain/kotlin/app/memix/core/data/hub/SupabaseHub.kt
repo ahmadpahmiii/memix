@@ -15,15 +15,22 @@ import app.memix.core.domain.community.CommunityShareResult
 import app.memix.core.domain.hub.HUB_FEED_SIZE
 import app.memix.core.domain.hub.HUB_TERMS_VERSION
 import app.memix.core.domain.hub.Hub
+import app.memix.core.domain.hub.HubComment
+import app.memix.core.domain.hub.HubCommentResult
+import app.memix.core.domain.hub.HubCommentText
 import app.memix.core.domain.hub.HubFeed
 import app.memix.core.domain.hub.HubName
 import app.memix.core.domain.hub.HubPost
 import app.memix.core.domain.hub.HubPostStatus
 import app.memix.core.domain.hub.HubPostToSend
+import app.memix.core.domain.hub.HubReaction
 import app.memix.core.domain.hub.HubRecipe
 import app.memix.core.domain.hub.HubRefusal
 import app.memix.core.domain.hub.HubReportReason
 import app.memix.core.domain.hub.HubSort
+import app.memix.core.domain.hub.HubVideo
+import app.memix.core.domain.hub.MyHub
+import app.memix.core.domain.hub.MyHubComment
 import app.memix.core.domain.hub.MyHubPost
 import app.memix.core.domain.media.mediaUrl
 import app.memix.core.model.template.TemplateSpec
@@ -55,7 +62,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 /**
- * The meme hub on Supabase (L-73). The live posts are read from the table with the publishable key, whose row rules show nothing else; everything that changes something goes
+ * The meme hub on Supabase (L-73 to L-75). The live posts are read from the table with the publishable key, whose row rules show nothing else; everything that changes something goes
  * through the Edge Function `hub`, which checks it. The person's number goes in the body of those calls only: an address ends up in logs.
  */
 internal class SupabaseHub(
@@ -91,7 +98,7 @@ internal class SupabaseHub(
                     isIn("language", languages)
                     if (sort == HubSort.BEST) gte("approved_at", (clock.now() - 7.days).toString())
                 }
-                if (sort == HubSort.BEST) order("laughs", Order.DESCENDING)
+                if (sort == HubSort.BEST) order("reactions", Order.DESCENDING)
                 order(if (sort == HubSort.HOT) "hot" else "approved_at", Order.DESCENDING)
                 limit(HUB_FEED_SIZE.toLong())
             }.decodeList<Row>()
@@ -119,12 +126,20 @@ internal class SupabaseHub(
         }
     }
 
-    override suspend fun versionsOf(postId: String): Outcome<List<HubPost>> = read("the versions") {
+    override suspend fun madeFrom(postId: String): Outcome<List<HubPost>> = read("the versions and answers") {
         source.client.from(POSTS).select(COLUMNS) {
             filter { eq("parent", postId) }
             order("approved_at", Order.DESCENDING)
-            limit(HUB_FEED_SIZE.toLong())
+            limit(MAX_MADE_FROM)
         }.decodeList<Row>().map(::post)
+    }
+
+    override suspend fun commentsOn(postId: String): Outcome<List<HubComment>> = read("the comments") {
+        source.client.from("hub_comments").select(Columns.raw("id,post,author,name,ready,words,created_at")) {
+            filter { eq("post", postId) }
+            order("created_at", Order.DESCENDING)
+            limit(MAX_COMMENTS)
+        }.decodeList<CommentRow>().map(::comment)
     }
 
     override suspend fun recipeOf(postId: String): Outcome<HubRecipe> {
@@ -148,25 +163,53 @@ internal class SupabaseHub(
         return (basePath ?: picturePath)?.let { HubRecipe(if (basePath == null) TemplateSpec(version = 1) else spec, it) }
     }
 
-    override suspend fun pictureOf(post: HubPost): Outcome<ByteArray> = withContext(ioDispatcher) {
-        val address = post.pictureUrl ?: return@withContext Outcome.Failure(AppError.NotFound)
+    override suspend fun fileOf(post: HubPost): Outcome<ByteArray> = withContext(ioDispatcher) {
+        val address = (if (post.isVideo) post.video?.url else post.pictureUrl) ?: return@withContext Outcome.Failure(AppError.NotFound)
         try {
-            Outcome.Success(files.fetch(address, MAX_PICTURE_BYTES, emptyMap()) { _, _ -> })
+            Outcome.Success(files.fetch(address, MAX_FILE_BYTES, emptyMap()) { _, _ -> })
         } catch (e: CancellationException) {
             throw e
         } catch (e: SoundFileUnavailableException) {
             Outcome.Failure(AppError.NotFound)
         } catch (e: Exception) {
-            logger.debug(TAG, "The picture didn't arrive: ${e::class.simpleName}")
+            logger.debug(TAG, "The file didn't arrive: ${e::class.simpleName}")
             Outcome.Failure(AppError.Offline)
         }
     }
 
-    override suspend fun laugh(key: String, postId: String, laughs: Boolean, country: String): Outcome<Unit> = change(key, "laugh") {
+    override suspend fun react(key: String, postId: String, reaction: HubReaction?, country: String): Outcome<Unit> = change(key, "react") {
         append("post", postId)
-        append("on", laughs.toString())
+        append("kind", reaction?.code.orEmpty())
         append("country", country)
     }
+
+    override suspend fun comment(key: String, postId: String, text: HubCommentText, name: HubName, language: String, country: String): HubCommentResult {
+        val answer = call(key, "comment") {
+            append("post", postId)
+            append("name", name.code)
+            append("language", language)
+            append("country", country)
+            when (text) {
+                is HubCommentText.Ready -> append("ready", text.number.toString())
+                is HubCommentText.Words -> append("words", text.text)
+            }
+        }
+        return when (answer) {
+            is Answer.Offline -> HubCommentResult.Offline
+            is Answer.Status -> when {
+                answer.code == HTTP_TOO_MANY -> HubCommentResult.Limit
+                answer.code != HTTP_OK || answer.isGone -> HubCommentResult.Failed
+                else -> HubCommentResult.Sent(runCatching { json.decodeFromString(CommentAnswer.serializer(), answer.body).id }.getOrNull())
+            }
+        }
+    }
+
+    override suspend fun reportComment(key: String, commentId: String, reason: HubReportReason): Outcome<Unit> = change(key, "report") {
+        append("comment", commentId)
+        append("reason", reason.code)
+    }
+
+    override suspend fun deleteComment(key: String, commentId: String): Outcome<Unit> = change(key, "delete_comment") { append("comment", commentId) }
 
     override suspend fun report(key: String, postId: String, reason: HubReportReason): Outcome<Unit> = change(key, "report") {
         append("post", postId)
@@ -192,8 +235,13 @@ internal class SupabaseHub(
             append("allow_versions", allowsVersions.toString())
             meme.parentId?.let { append("parent", it) }
             meme.spec?.let { append("preset", presetJson.encodeToString(TemplateSpec.serializer(), it)) }
-            append("picture", meme.pictureJpeg, jpegHeaders("picture.jpg"))
-            meme.baseJpeg?.let { append("base", it, jpegHeaders("base.jpg")) }
+            append("answer", meme.isAnswer.toString())
+            append("picture", meme.pictureJpeg, fileHeaders("picture.jpg", "image/jpeg"))
+            meme.baseJpeg?.let { append("base", it, fileHeaders("base.jpg", "image/jpeg")) }
+            meme.video?.let {
+                append("duration_ms", it.durationMs.toString())
+                append("video", it.mp4, fileHeaders("video.mp4", "video/mp4"))
+            }
         }
         return when (answer) {
             is Answer.Offline -> CommunityShareResult.OFFLINE
@@ -205,7 +253,7 @@ internal class SupabaseHub(
         }
     }
 
-    override suspend fun mine(key: String): Outcome<List<MyHubPost>> {
+    override suspend fun mine(key: String): Outcome<MyHub> {
         val answer = call(key, "mine") {}
         val body = when (answer) {
             is Answer.Offline -> return Outcome.Failure(AppError.Offline)
@@ -213,7 +261,8 @@ internal class SupabaseHub(
         }
         return withContext(ioDispatcher) {
             try {
-                Outcome.Success(json.decodeFromString(MineAnswer.serializer(), body).posts.map(::myPost))
+                val mine = json.decodeFromString(MineAnswer.serializer(), body)
+                Outcome.Success(MyHub(mine.posts.map(::myPost), mine.comments.map(::myComment)))
             } catch (e: IllegalArgumentException) {
                 logger.error(TAG, "My posts can't be read", e)
                 Outcome.Failure(AppError.Unexpected(e))
@@ -221,16 +270,22 @@ internal class SupabaseHub(
         }
     }
 
-    private fun myPost(row: Row) = MyHubPost(
-        post = post(row),
-        status = when (row.status) {
-            "live" -> HubPostStatus.LIVE
-            "hidden" -> HubPostStatus.HIDDEN
-            "rejected" -> HubPostStatus.REFUSED
-            else -> HubPostStatus.WAITING
-        },
-        refusal = row.reason?.let { code -> HubRefusal.entries.firstOrNull { it.code == code } ?: HubRefusal.OTHER },
-    )
+    private fun myPost(row: Row) = MyHubPost(post(row), statusOf(row.status), refusalOf(row.reason))
+
+    private fun myComment(row: CommentRow) = MyHubComment(comment(row), statusOf(row.status), refusalOf(row.reason))
+
+    private fun statusOf(status: String?) = when (status) {
+        "live" -> HubPostStatus.LIVE
+        "hidden" -> HubPostStatus.HIDDEN
+        "rejected" -> HubPostStatus.REFUSED
+        else -> HubPostStatus.WAITING
+    }
+
+    private fun refusalOf(reason: String?): HubRefusal? = reason?.let { code -> HubRefusal.entries.firstOrNull { it.code == code } ?: HubRefusal.OTHER }
+
+    private fun comment(row: CommentRow) = HubComment(row.id, row.post, row.author, HubName.of(row.name), row.ready, row.words, timeOf(row.createdAt))
+
+    private fun timeOf(time: String?): Long = time?.let { runCatching { Instant.parse(it) }.getOrNull() }?.toEpochMilliseconds() ?: 0
 
     private fun post(row: Row) = HubPost(
         id = row.id,
@@ -244,16 +299,21 @@ internal class SupabaseHub(
         isVersion = row.isVersion,
         parentId = row.parent,
         parentName = row.parentName?.let(HubName::of),
-        laughs = row.laughs,
+        reactions = mapOf(HubReaction.LAUGH to row.laughs, HubReaction.LOVE to row.loves, HubReaction.WOW to row.wows, HubReaction.SAD to row.sads).filterValues { it > 0 },
         versions = row.versions,
-        postedAtMs = (row.approvedAt ?: row.createdAt)?.let { runCatching { Instant.parse(it) }.getOrNull() }?.toEpochMilliseconds() ?: 0,
+        postedAtMs = timeOf(row.approvedAt ?: row.createdAt),
+        isAnswer = row.isAnswer,
+        answers = row.answers,
+        comments = row.comments,
+        isVideo = row.kind == "video",
+        video = row.videoPath?.let { mediaUrl(appConfig.mediaBaseUrl, it) }?.let { HubVideo(it, row.durationMs ?: 0) },
     )
 
     private suspend fun change(key: String, action: String, fields: FormBuilder.() -> Unit): Outcome<Unit> = when (val answer = call(key, action, fields)) {
         is Answer.Offline -> Outcome.Failure(AppError.Offline)
         is Answer.Status -> when {
             // Also said of a post that isn't there: a "gone" must not look like a laugh that arrived.
-            answer.code == HTTP_OK && "\"gone\"" in answer.body -> Outcome.Failure(AppError.NotFound)
+            answer.code == HTTP_OK && answer.isGone -> Outcome.Failure(AppError.NotFound)
             answer.code == HTTP_OK -> Outcome.Success(Unit)
             else -> Outcome.Failure(AppError.Unexpected(IllegalStateException("The server answered ${answer.code}")))
         }
@@ -284,7 +344,9 @@ internal class SupabaseHub(
     private sealed interface Answer {
         data object Offline : Answer
 
-        class Status(val code: Int, val body: String) : Answer
+        class Status(val code: Int, val body: String) : Answer {
+            val isGone: Boolean get() = "\"gone\"" in body
+        }
     }
 
     private suspend fun <T> read(what: String, call: suspend () -> T): Outcome<T> = withContext(ioDispatcher) {
@@ -300,18 +362,35 @@ internal class SupabaseHub(
         }
     }
 
-    private fun jpegHeaders(name: String) = Headers.build {
-        append(HttpHeaders.ContentType, "image/jpeg")
+    private fun fileHeaders(name: String, type: String) = Headers.build {
+        append(HttpHeaders.ContentType, type)
         append(HttpHeaders.ContentDisposition, "filename=\"$name\"")
     }
 
     @Serializable
-    private class MineAnswer(val posts: List<Row>)
+    private class MineAnswer(val posts: List<Row>, val comments: List<CommentRow> = emptyList())
+
+    @Serializable
+    private class CommentAnswer(val id: String? = null)
+
+    /** A row of `hub_comments` as the app may read it, and of the function's `mine`. */
+    @Serializable
+    private class CommentRow(
+        val id: String,
+        val post: String,
+        val author: String,
+        val name: String,
+        val ready: Int? = null,
+        val words: String? = null,
+        @SerialName("created_at") val createdAt: String? = null,
+        val status: String? = null,
+        val reason: String? = null,
+    )
 
     @Serializable
     private class RecipeRow(@SerialName("open_preset") val preset: JsonElement? = null, @SerialName("open_base_path") val basePath: String? = null, @SerialName("picture_path") val picturePath: String? = null)
 
-    /** A row of `hub_posts` as the app may read it, and of the function's `mine`. */
+    /** A row of `hub_posts` as the app may read it, and of the function's `mine`. What came later has a default, for the feed an older app saved. */
     @Serializable
     private class Row(
         val id: String,
@@ -326,7 +405,16 @@ internal class SupabaseHub(
         val parent: String? = null,
         @SerialName("parent_name") val parentName: String? = null,
         val laughs: Int,
+        val loves: Int = 0,
+        val wows: Int = 0,
+        val sads: Int = 0,
         val versions: Int,
+        val comments: Int = 0,
+        val answers: Int = 0,
+        @SerialName("is_answer") val isAnswer: Boolean = false,
+        val kind: String = "photo",
+        @SerialName("video_path") val videoPath: String? = null,
+        @SerialName("duration_ms") val durationMs: Long? = null,
         @SerialName("approved_at") val approvedAt: String? = null,
         @SerialName("created_at") val createdAt: String? = null,
         val status: String? = null,
@@ -336,7 +424,7 @@ internal class SupabaseHub(
     private companion object {
         const val TAG = "Hub"
         const val POSTS = "hub_posts"
-        val COLUMNS = Columns.raw("id,author,name,words,width,height,picture_path,allow_versions,is_version,parent,parent_name,laughs,versions,approved_at")
+        val COLUMNS = Columns.raw("id,author,name,words,width,height,picture_path,allow_versions,is_version,parent,parent_name,laughs,loves,wows,sads,versions,comments,answers,is_answer,kind,video_path,duration_ms,approved_at")
 
         // Saved on phones: never rename it.
         const val SAVED_FEED = "hub.feed"
@@ -347,6 +435,8 @@ internal class SupabaseHub(
         const val HTTP_TOO_MANY = 429
         const val CONNECT_TIMEOUT_MILLIS = 8_000L
         const val REQUEST_TIMEOUT_MILLIS = 120_000L
-        const val MAX_PICTURE_BYTES = 8_000_000L
+        const val MAX_FILE_BYTES = 10_000_000L
+        const val MAX_COMMENTS = 100L
+        const val MAX_MADE_FROM = 80L
     }
 }

@@ -92,7 +92,14 @@ class DraftsViewModel(
 
     override fun onIntent(intent: DraftsIntent) {
         when (intent) {
-            DraftsIntent.Shown -> onShown()
+            DraftsIntent.Shown -> {
+                onShown()
+                startMinuteTick()
+            }
+            DraftsIntent.ShownOnHome -> {
+                readOrRefresh()
+                openedDraft = null
+            }
             DraftsIntent.Hidden -> stopMinuteTick()
             DraftsIntent.TryAgain -> startList()
             is DraftsIntent.Open -> open(intent.draftId)
@@ -117,9 +124,10 @@ class DraftsViewModel(
         }
     }
 
+    private fun readOrRefresh() = if (listJob == null) startList() else showRows()
+
     private fun onShown() {
-        if (listJob == null) startList() else showRows()
-        startMinuteTick()
+        readOrRefresh()
         val opened = openedDraft ?: return
         openedDraft = null
         returningTo = opened

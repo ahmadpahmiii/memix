@@ -2,9 +2,10 @@ package app.memix.engine.video
 
 import app.memix.core.domain.Logger
 import app.memix.core.domain.media.MediaFiles
-import app.memix.core.domain.share.Sharer
 import app.memix.core.domain.share.SharedFile
+import app.memix.core.domain.share.Sharer
 import app.memix.core.domain.video.EXPORT_AUDIO_BITRATE_BPS
+import app.memix.core.domain.video.ExportDestination
 import app.memix.core.domain.video.ExportError
 import app.memix.core.domain.video.ExportOutcome
 import app.memix.core.domain.video.ExportSettings
@@ -17,9 +18,9 @@ import app.memix.engine.video.compositor.CompositorAssets
 import app.memix.engine.video.compositor.CompositorFraming
 import app.memix.engine.video.compositor.IOS_VIDEO_DECODER_BUDGET
 import app.memix.engine.video.compositor.SharedCoreImage
+import app.memix.engine.video.copies.CopyKey
 import app.memix.engine.video.copies.CopyOutcome
 import app.memix.engine.video.copies.IosPreparedCopies
-import app.memix.engine.video.copies.CopyKey
 import app.memix.engine.video.copies.PreparedPiece
 import app.memix.engine.video.copies.copyKeys
 import app.memix.engine.video.copies.withPreparedClips
@@ -28,9 +29,11 @@ import kotlin.time.TimeSource
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectVar
+import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -48,32 +51,32 @@ import platform.AVFAudio.AVNumberOfChannelsKey
 import platform.AVFAudio.AVSampleRateKey
 import platform.AVFoundation.AVAssetReader
 import platform.AVFoundation.AVAssetReaderAudioMixOutput
-import platform.AVFoundation.AVAudioTimePitchAlgorithmSpectral
 import platform.AVFoundation.AVAssetReaderVideoCompositionOutput
 import platform.AVFoundation.AVAssetTrack
 import platform.AVFoundation.AVAssetWriter
 import platform.AVFoundation.AVAssetWriterInput
+import platform.AVFoundation.AVAudioTimePitchAlgorithmSpectral
 import platform.AVFoundation.AVFileTypeMPEG4
 import platform.AVFoundation.AVMediaTypeAudio
 import platform.AVFoundation.AVMediaTypeVideo
 import platform.AVFoundation.AVVideoAverageBitRateKey
 import platform.AVFoundation.AVVideoCodecKey
+import platform.AVFoundation.AVVideoCodecTypeH264
+import platform.AVFoundation.AVVideoCodecTypeHEVC
 import platform.AVFoundation.AVVideoColorPrimariesKey
 import platform.AVFoundation.AVVideoColorPrimaries_ITU_R_709_2
 import platform.AVFoundation.AVVideoColorPropertiesKey
-import platform.AVFoundation.AVVideoTransferFunctionKey
-import platform.AVFoundation.AVVideoTransferFunction_ITU_R_709_2
-import platform.AVFoundation.AVVideoYCbCrMatrixKey
-import platform.AVFoundation.AVVideoYCbCrMatrix_ITU_R_709_2
-import platform.AVFoundation.AVVideoCodecTypeH264
-import platform.AVFoundation.AVVideoCodecTypeHEVC
 import platform.AVFoundation.AVVideoCompressionPropertiesKey
 import platform.AVFoundation.AVVideoExpectedSourceFrameRateKey
 import platform.AVFoundation.AVVideoHeightKey
 import platform.AVFoundation.AVVideoMaxKeyFrameIntervalKey
 import platform.AVFoundation.AVVideoProfileLevelH264HighAutoLevel
 import platform.AVFoundation.AVVideoProfileLevelKey
+import platform.AVFoundation.AVVideoTransferFunctionKey
+import platform.AVFoundation.AVVideoTransferFunction_ITU_R_709_2
 import platform.AVFoundation.AVVideoWidthKey
+import platform.AVFoundation.AVVideoYCbCrMatrixKey
+import platform.AVFoundation.AVVideoYCbCrMatrix_ITU_R_709_2
 import platform.AVFoundation.tracksWithMediaType
 import platform.CoreAudioTypes.kAudioFormatLinearPCM
 import platform.CoreAudioTypes.kAudioFormatMPEG4AAC
@@ -81,6 +84,7 @@ import platform.CoreVideo.kCVPixelBufferIOSurfacePropertiesKey
 import platform.CoreVideo.kCVPixelBufferPixelFormatTypeKey
 import platform.CoreVideo.kCVPixelFormatType_32BGRA
 import platform.Foundation.NSCachesDirectory
+import platform.Foundation.NSData
 import platform.Foundation.NSError
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileSize
@@ -88,6 +92,8 @@ import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSURL
 import platform.Foundation.NSUUID
 import platform.Foundation.NSUserDomainMask
+import platform.Foundation.dataWithContentsOfFile
+import platform.posix.memcpy
 
 /**
  * Writes a project to an MP4 with `AVAssetReader` and `AVAssetWriter` (P7-05a, the iOS twin of `Media3VideoEngine.export`), then puts it in Photos.
@@ -118,23 +124,24 @@ internal class IosExporter(
         }
         val started = TimeSource.Monotonic.markNow()
         val frame = settings.frameSize ?: frameSizeOf(PixelSize(plan.canvasWidthPx, plan.canvasHeightPx), settings.shortSidePx)
-        val destination = newExportFile() ?: return ExportOutcome.Failed(ExportError.UNKNOWN)
+        val isForUser = settings.destination == ExportDestination.GALLERY
+        val destination = newExportFile(if (isForUser) EXPORTS else PRIVATE_EXPORTS) ?: return ExportOutcome.Failed(ExportError.UNKNOWN)
         val hold = AppActivity.hold()
         var finished = false
         try {
             return coroutineScope {
                 // The Photos dialog (the first time) shows while the export runs, not at its end.
                 // Null when asking failed: that is a failed save, not a refusal.
-                val photosAccess = async { try { gallery.requestGalleryAccess() } catch (e: CancellationException) { throw e } catch (e: Exception) { null } }
+                val photosAccess = if (!isForUser) null else async { try { gallery.requestGalleryAccess() } catch (e: CancellationException) { throw e } catch (e: Exception) { null } }
                 try {
                     val rendered = render(plan, settings, frame, destination, onProgress)
                     // The file is whole: whatever Photos does, it is never deleted from here on.
                     finished = true
-                    val savedTo = saveToPhotos(photosAccess, destination)
+                    val savedTo = if (photosAccess == null) SavedTo.NOT_SAVED else saveToPhotos(photosAccess, destination)
                     logger.debug(TAG, "Exported ${plan.durationUs} µs in ${started.elapsedNow().inWholeMilliseconds} ms: ${rendered.sizeBytes} bytes, ${settings.codec} $frame at ${settings.frameRate} fps, saved: $savedTo")
                     ExportOutcome.Done(rendered.video(destination, plan.durationUs, savedTo))
                 } finally {
-                    photosAccess.cancel()
+                    photosAccess?.cancel()
                 }
             }
         } catch (e: CancellationException) {
@@ -168,11 +175,15 @@ internal class IosExporter(
         SavedTo.SAVE_FAILED
     }
 
-    /** Deletes every file an earlier export left in the caches folder (a kill, or an earlier result nobody needs any more). */
-    fun discardAll() {
-        val folder = exportsFolder() ?: return
-        NSFileManager.defaultManager.removeItemAtURL(folder, null)
+    /** The bytes of an export that isn't the user's file; the file is deleted. */
+    suspend fun take(location: String): ByteArray? = withContext(Dispatchers.Default) {
+        val bytes = NSData.dataWithContentsOfFile(location)?.let { data -> ByteArray(data.length.toInt()).also { array -> if (array.isNotEmpty()) array.usePinned { memcpy(it.addressOf(0), data.bytes, data.length) } } }
+        NSFileManager.defaultManager.removeItemAtPath(location, null)
+        bytes
     }
+
+    /** Deletes every file an earlier export left in the caches folder (a kill, or an earlier result nobody needs any more). */
+    fun discardAll() = listOf(EXPORTS, PRIVATE_EXPORTS).forEach { name -> exportsFolder(name)?.let { NSFileManager.defaultManager.removeItemAtURL(it, null) } }
 
     /** The export is refused before or while it renders, for a reason the user is told in the failure screen. */
     private class Refused(val error: ExportError) : Exception()
@@ -367,8 +378,9 @@ internal class IosExporter(
         MediaProblem.ENCODER -> ExportError.ENCODER
     }
 
-    private fun newExportFile(): NSURL? {
-        val folder = exportsFolder() ?: return null
+    // Two folders: making a video for the hub must not take the file away that the Exported screen still plays and shares.
+    private fun newExportFile(folderName: String): NSURL? {
+        val folder = exportsFolder(folderName) ?: return null
         val files = NSFileManager.defaultManager
         // Earlier results are gone from the screens by now: one export runs at a time and the Exported screen of the last one has been left.
         files.removeItemAtURL(folder, null)
@@ -376,14 +388,16 @@ internal class IosExporter(
         return NSURL.fileURLWithPath("${folder.path}/${NSUUID().UUIDString}.mp4")
     }
 
-    private fun exportsFolder(): NSURL? {
+    private fun exportsFolder(name: String): NSURL? {
         val caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true).firstOrNull() as? String ?: return null
-        return NSURL.fileURLWithPath("$caches/exports", isDirectory = true)
+        return NSURL.fileURLWithPath("$caches/$name", isDirectory = true)
     }
 
     private companion object {
         const val TAG = "MemixIosExport"
         const val VIDEO_MIME = "video/mp4"
+        const val EXPORTS = "exports"
+        const val PRIVATE_EXPORTS = "private-exports"
 
         // The first part of an export's progress when reversed copies had to be made (P4-10); the rest is the render.
         const val COPIES_SHARE = 0.3f

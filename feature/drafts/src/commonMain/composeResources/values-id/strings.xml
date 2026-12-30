@@ -60,4 +60,7 @@
     <string name="drafts_file_needs_update">Draf ini dibuat dengan Memix yang lebih baru. Perbarui Memix, lalu buka file lagi.</string>
     <string name="drafts_file_not_opened">Draf tidak bisa dibuka. Coba lagi.</string>
     <string name="drafts_file_no_picker">Tidak ada aplikasi untuk memilih file di ponsel ini.</string>
+    <string name="drafts_back_a11y">Kembali</string>
+    <string name="drafts_see_all">Lihat semua</string>
+    <string name="drafts_see_all_a11y">Lihat semua drafmu</string>
 </resources>

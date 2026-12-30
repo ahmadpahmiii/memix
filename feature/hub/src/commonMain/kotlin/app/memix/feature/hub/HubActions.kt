@@ -4,7 +4,11 @@ import androidx.compose.runtime.Immutable
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.hub.HubAgeUseCase
+import app.memix.core.domain.hub.HubAnswering
+import app.memix.core.domain.hub.HubComment
+import app.memix.core.domain.hub.HubCommentsUseCase
 import app.memix.core.domain.hub.HubPost
+import app.memix.core.domain.hub.HubReaction
 import app.memix.core.domain.hub.HubReactionsUseCase
 import app.memix.core.domain.hub.HubReportReason
 import app.memix.core.domain.hub.HubVersion
@@ -22,16 +26,36 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** What can be done with a post, the same on every screen that shows one. */
+/** What a report, a hide and a block are about. */
+@Immutable
+sealed interface HubSubject {
+    val authorId: String
+
+    data class Meme(val post: HubPost) : HubSubject {
+        override val authorId get() = post.authorId
+    }
+
+    data class Said(val comment: HubComment) : HubSubject {
+        override val authorId get() = comment.authorId
+    }
+}
+
+/** What can be done with a post and what is said under it, the same on every screen that shows one. */
 sealed interface HubAction {
-    data class Laugh(val post: HubPost, val laughs: Boolean) : HubAction
+    /** Null takes the reaction back. */
+    data class React(val post: HubPost, val reaction: HubReaction?) : HubAction
+    data class ChooseReaction(val post: HubPost) : HubAction
     data class MakeVersion(val post: HubPost) : HubAction
+    data class Answer(val post: HubPost) : HubAction
     data class Share(val post: HubPost, val sheetTitle: String) : HubAction
-    data class More(val post: HubPost, val isMine: Boolean) : HubAction
-    data class AskReport(val post: HubPost) : HubAction
-    data class Report(val post: HubPost, val reason: HubReportReason) : HubAction
-    data class Hide(val post: HubPost) : HubAction
-    data class Block(val post: HubPost) : HubAction
+
+    /** [canDelete]: a comment of the user's own, or one under a meme of theirs. */
+    data class More(val subject: HubSubject, val isMine: Boolean, val canDelete: Boolean = false) : HubAction
+    data class AskReport(val subject: HubSubject) : HubAction
+    data class Report(val subject: HubSubject, val reason: HubReportReason) : HubAction
+    data class Hide(val subject: HubSubject) : HubAction
+    data class Block(val subject: HubSubject) : HubAction
+    data class DeleteComment(val comment: HubComment) : HubAction
     data class BirthYear(val typed: String) : HubAction
     data object CloseSheet : HubAction
     data object Undo : HubAction
@@ -39,15 +63,18 @@ sealed interface HubAction {
 
 @Immutable
 sealed interface HubSheet {
-    data class Menu(val post: HubPost, val isMine: Boolean) : HubSheet
+    /** The four ways to react. */
+    data class React(val post: HubPost) : HubSheet
 
-    data class Report(val post: HubPost, val sending: Boolean = false) : HubSheet
+    data class Menu(val subject: HubSubject, val isMine: Boolean, val canDelete: Boolean) : HubSheet
 
-    /** Asked once, before the first laugh. */
-    data class Age(val laughAt: HubPost, val wrong: Boolean = false) : HubSheet
+    data class Report(val subject: HubSubject, val sending: Boolean = false) : HubSheet
+
+    /** Asked once, before the first reaction or comment. */
+    data class Age(val wrong: Boolean = false) : HubSheet
 }
 
-enum class HubToast { REPORTED, HIDDEN, BLOCKED, OFFLINE, FAILED, NO_SPACE, TOO_YOUNG }
+enum class HubToast { REPORTED, HIDDEN, BLOCKED, OFFLINE, FAILED, NO_SPACE, TOO_YOUNG, COMMENT_WAITING, COMMENT_LIMIT, COMMENT_DELETED, COMMENT_REPORTED, COMMENT_HIDDEN }
 
 @Immutable
 data class HubActionsUiState(
@@ -60,69 +87,93 @@ data class HubActionsUiState(
 sealed interface HubEvent {
     /** The draft of the user's own version is ready. */
     data class OpenEditor(val projectId: String) : HubEvent
+
+    /** The user answers a meme with one of their own, which starts like any other. */
+    data object MakeMeme : HubEvent
 }
 
+/** The use cases behind [HubActions]. */
+class HubActionCases(
+    val reactions: HubReactionsUseCase,
+    val comments: HubCommentsUseCase,
+    val age: HubAgeUseCase,
+    val makeVersion: MakeHubVersionUseCase,
+    val answering: HubAnswering,
+    val sharePost: ShareHubPostUseCase,
+)
+
 /** Does [HubAction]s for the ViewModel that owns [scope], and holds the sheet and the message they bring up. */
-class HubActions(
-    private val scope: CoroutineScope,
-    private val reactions: HubReactionsUseCase,
-    private val age: HubAgeUseCase,
-    private val makeVersion: MakeHubVersionUseCase,
-    private val sharePost: ShareHubPostUseCase,
-) {
+class HubActions(private val scope: CoroutineScope, private val cases: HubActionCases) {
     private val mutableState = MutableStateFlow(HubActionsUiState())
     val state: StateFlow<HubActionsUiState> = mutableState.asStateFlow()
 
     private val mutableEvents = Channel<HubEvent>(Channel.BUFFERED)
     val events: Flow<HubEvent> = mutableEvents.receiveAsFlow()
 
-    private val laughing = HashMap<String, Job>()
+    private val reacting = HashMap<String, Job>()
     private var toastJob: Job? = null
     private var working: Job? = null
     private var undo: (suspend () -> Unit)? = null
 
+    /** What waits for the answer to the age question. */
+    private var whenOldEnough: (suspend () -> Unit)? = null
+
     fun on(action: HubAction) {
         when (action) {
-            is HubAction.Laugh -> laugh(action.post, action.laughs)
+            is HubAction.React -> react(action.post, action.reaction)
+            is HubAction.ChooseReaction -> show(HubSheet.React(action.post))
             is HubAction.MakeVersion -> makeVersion(action.post)
-            is HubAction.Share -> work { sayIfFailed(sharePost(action.post, action.sheetTitle)) }
-            is HubAction.More -> show(HubSheet.Menu(action.post, action.isMine))
-            is HubAction.AskReport -> show(HubSheet.Report(action.post))
-            is HubAction.Report -> report(action.post, action.reason)
-            is HubAction.Hide -> takeAway(HubToast.HIDDEN) { reactions.hide(action.post.id, it) }
-            is HubAction.Block -> takeAway(HubToast.BLOCKED) { reactions.block(action.post.authorId, it) }
+            is HubAction.Answer -> {
+                cases.answering.start(action.post)
+                scope.launch { mutableEvents.send(HubEvent.MakeMeme) }
+            }
+            is HubAction.Share -> work { sayIfFailed(cases.sharePost(action.post, action.sheetTitle)) }
+            is HubAction.More -> show(HubSheet.Menu(action.subject, action.isMine, action.canDelete))
+            is HubAction.AskReport -> show(HubSheet.Report(action.subject))
+            is HubAction.Report -> report(action.subject, action.reason)
+            is HubAction.Hide -> hide(action.subject)
+            is HubAction.Block -> takeAway(HubToast.BLOCKED) { cases.reactions.block(action.subject.authorId, it) }
+            is HubAction.DeleteComment -> deleteComment(action.comment)
             is HubAction.BirthYear -> birthYear(action.typed)
             HubAction.CloseSheet -> show(null)
             HubAction.Undo -> undoLast()
         }
     }
 
-    private fun laugh(post: HubPost, laughs: Boolean) {
-        val before = laughing[post.id]
-        laughing[post.id] = scope.launch {
+    /** Runs [block] when the user is old enough to take part; asks the year first when nobody did. */
+    suspend fun ifOldEnough(block: suspend () -> Unit) = when (cases.age.mayTakePart()) {
+        null -> {
+            whenOldEnough = block
+            show(HubSheet.Age())
+        }
+        false -> say(HubToast.TOO_YOUNG)
+        true -> block()
+    }
+
+    private fun react(post: HubPost, reaction: HubReaction?) {
+        if (state.value.sheet is HubSheet.React) show(null)
+        val before = reacting[post.id]
+        reacting[post.id] = scope.launch {
             // One after the other: a quick second tap must not overtake the first on its way.
             before?.join()
-            when (age.mayTakePart()) {
-                null -> show(HubSheet.Age(post))
-                false -> say(HubToast.TOO_YOUNG)
-                true -> sayIfFailed(reactions.laugh(post.id, laughs))
-            }
+            ifOldEnough { sayIfFailed(cases.reactions.react(post.id, reaction)) }
         }
     }
 
     private fun birthYear(typed: String) {
-        val sheet = state.value.sheet as? HubSheet.Age ?: return
+        if (state.value.sheet !is HubSheet.Age) return
         scope.launch {
-            val may = typed.trim().toIntOrNull()?.let { age.answer(it) } ?: return@launch show(sheet.copy(wrong = true))
+            val may = typed.trim().toIntOrNull()?.let { cases.age.answer(it) } ?: return@launch show(HubSheet.Age(wrong = true))
+            val waiting = whenOldEnough
             show(null)
-            if (may) laugh(sheet.laughAt, laughs = true) else say(HubToast.TOO_YOUNG)
+            if (may) waiting?.invoke() else say(HubToast.TOO_YOUNG)
         }
     }
 
     private fun makeVersion(post: HubPost) = work {
         mutableState.update { it.copy(makingVersionOf = post.id) }
         try {
-            when (val made = makeVersion.invoke(post.id)) {
+            when (val made = cases.makeVersion(post.id)) {
                 is HubVersion.Opened -> mutableEvents.send(HubEvent.OpenEditor(made.projectId))
                 HubVersion.Offline -> say(HubToast.OFFLINE)
                 HubVersion.NoSpace -> say(HubToast.NO_SPACE)
@@ -133,20 +184,39 @@ class HubActions(
         }
     }
 
-    private fun report(post: HubPost, reason: HubReportReason) = work {
-        show(HubSheet.Report(post, sending = true))
-        when (val result = reactions.report(post.id, reason)) {
+    private fun report(subject: HubSubject, reason: HubReportReason) = work {
+        show(HubSheet.Report(subject, sending = true))
+        val result = when (subject) {
+            is HubSubject.Meme -> cases.reactions.report(subject.post.id, reason)
+            is HubSubject.Said -> cases.comments.report(subject.comment.id, reason)
+        }
+        when (result) {
             is Outcome.Success -> {
                 show(null)
                 undo = null
-                say(HubToast.REPORTED)
+                say(if (subject is HubSubject.Said) HubToast.COMMENT_REPORTED else HubToast.REPORTED)
             }
             is Outcome.Failure -> {
                 // The sheet stays, so the reason can be tapped again; unless the user closed it meanwhile.
-                if (state.value.sheet is HubSheet.Report) show(HubSheet.Report(post))
+                if (state.value.sheet is HubSheet.Report) show(HubSheet.Report(subject))
                 sayIfFailed(result)
             }
         }
+    }
+
+    private fun hide(subject: HubSubject) = when (subject) {
+        is HubSubject.Meme -> takeAway(HubToast.HIDDEN) { cases.reactions.hide(subject.post.id, it) }
+        is HubSubject.Said -> takeAway(HubToast.COMMENT_HIDDEN) { cases.comments.hide(subject.comment.id, it) }
+    }
+
+    private fun deleteComment(comment: HubComment) = work {
+        show(null)
+        val result = cases.comments.delete(comment.id)
+        if (result is Outcome.Failure) return@work sayIfFailed(result)
+        // Out of the list that is on the screen, too.
+        cases.comments.hide(comment.id, hide = true)
+        undo = null
+        say(HubToast.COMMENT_DELETED)
     }
 
     private fun takeAway(toast: HubToast, set: suspend (Boolean) -> Unit) {
@@ -165,7 +235,7 @@ class HubActions(
         scope.launch { last() }
     }
 
-    private fun sayIfFailed(result: Outcome<Unit>) {
+    fun sayIfFailed(result: Outcome<Unit>) {
         if (result !is Outcome.Failure) return
         say(
             when (result.error) {
@@ -182,9 +252,12 @@ class HubActions(
         working = scope.launch { block() }
     }
 
-    private fun show(sheet: HubSheet?) = mutableState.update { it.copy(sheet = sheet) }
+    private fun show(sheet: HubSheet?) {
+        if (sheet == null) whenOldEnough = null
+        mutableState.update { it.copy(sheet = sheet) }
+    }
 
-    private fun say(toast: HubToast) {
+    fun say(toast: HubToast) {
         mutableState.update { it.copy(toast = toast) }
         toastJob?.cancel()
         toastJob = scope.launch {

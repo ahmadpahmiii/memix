@@ -40,7 +40,7 @@ enum class ExportDestination {
     /** The phone's gallery ("Movies/Memix"), visible to every app: the user's exports. */
     GALLERY,
 
-    /** The app's cache (`cache/exports/`), for the debug export hook's hand checks. */
+    /** The app's cache, which nobody else sees: a video on its way to the meme hub (L-75, [VideoEngine.takeExport]) and the debug export hook's hand checks. */
     APP_CACHE,
 }
 

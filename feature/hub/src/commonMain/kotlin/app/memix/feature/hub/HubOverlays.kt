@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -40,20 +38,31 @@ import app.memix.core.designsystem.component.Toast
 import app.memix.core.designsystem.component.ToastAction
 import app.memix.core.designsystem.focusRing
 import app.memix.core.designsystem.pressedColor
+import app.memix.core.domain.hub.HubReaction
 import app.memix.core.domain.hub.HubReportReason
 import memix.feature.hub.generated.resources.Res
 import memix.feature.hub.generated.resources.hub_age_title
 import memix.feature.hub.generated.resources.hub_blocked
+import memix.feature.hub.generated.resources.hub_comment_deleted
+import memix.feature.hub.generated.resources.hub_comment_hidden
+import memix.feature.hub.generated.resources.hub_comment_limit
+import memix.feature.hub.generated.resources.hub_comment_reported
+import memix.feature.hub.generated.resources.hub_comment_waiting_toast
 import memix.feature.hub.generated.resources.hub_failed
 import memix.feature.hub.generated.resources.hub_hidden
 import memix.feature.hub.generated.resources.hub_menu_block
+import memix.feature.hub.generated.resources.hub_menu_comment_title
+import memix.feature.hub.generated.resources.hub_menu_delete_comment
 import memix.feature.hub.generated.resources.hub_menu_hide
+import memix.feature.hub.generated.resources.hub_menu_hide_comment
 import memix.feature.hub.generated.resources.hub_menu_mine
 import memix.feature.hub.generated.resources.hub_menu_report
+import memix.feature.hub.generated.resources.hub_menu_report_comment
 import memix.feature.hub.generated.resources.hub_menu_title
 import memix.feature.hub.generated.resources.hub_no_space
 import memix.feature.hub.generated.resources.hub_offline
 import memix.feature.hub.generated.resources.hub_post_sending
+import memix.feature.hub.generated.resources.hub_react_title
 import memix.feature.hub.generated.resources.hub_report_child
 import memix.feature.hub.generated.resources.hub_report_hate
 import memix.feature.hub.generated.resources.hub_report_info
@@ -69,26 +78,36 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The sheets and the message of [HubActions], over a screen of the hub. Put `coveredByModal` on what they cover while [HubActionsUiState.sheet] is there. */
+/** The sheets of [HubActions], over a screen of the hub. Put `coveredByModal` on what they cover while [HubActionsUiState.sheet] is there. */
 @Composable
-internal fun BoxScope.HubOverlays(state: HubActionsUiState, onAction: (HubAction) -> Unit, onOpenMine: () -> Unit) {
+fun BoxScope.HubSheets(state: HubActionsUiState, onAction: (HubAction) -> Unit, onOpenMine: () -> Unit) {
     // What was up stays drawn while its sheet slides away.
     var last by remember { mutableStateOf<HubSheet?>(null) }
     SideEffect { state.sheet?.let { last = it } }
     val close = { onAction(HubAction.CloseSheet) }
 
-    val menu = (state.sheet ?: last) as? HubSheet.Menu
-    Sheet(state.sheet is HubSheet.Menu, close, stringResource(Res.string.hub_menu_title)) {
+    val react = (state.sheet ?: last) as? HubSheet.React
+    Sheet(state.sheet is HubSheet.React, close, stringResource(Res.string.hub_react_title)) {
         SheetRows {
-            if (menu?.isMine == true) {
+            react?.let { sheet -> HubReaction.entries.forEach { kind -> ActionRow(kind.icon(filled = false), kind.label()) { onAction(HubAction.React(sheet.post, kind)) } } }
+        }
+    }
+
+    val menu = (state.sheet ?: last) as? HubSheet.Menu
+    val said = menu?.subject as? HubSubject.Said
+    Sheet(state.sheet is HubSheet.Menu, close, stringResource(if (said == null) Res.string.hub_menu_title else Res.string.hub_menu_comment_title)) {
+        SheetRows {
+            if (menu == null) return@SheetRows
+            if (said != null && menu.canDelete) ActionRow(MemixIcons.Delete, Res.string.hub_menu_delete_comment) { onAction(HubAction.DeleteComment(said.comment)) }
+            if (menu.isMine) {
                 ActionRow(MemixIcons.Photo, Res.string.hub_menu_mine) {
                     close()
                     onOpenMine()
                 }
-            } else if (menu != null) {
-                ActionRow(MemixIcons.Flag, Res.string.hub_menu_report) { onAction(HubAction.AskReport(menu.post)) }
-                ActionRow(MemixIcons.EyeOff, Res.string.hub_menu_hide) { onAction(HubAction.Hide(menu.post)) }
-                ActionRow(MemixIcons.Close, Res.string.hub_menu_block) { onAction(HubAction.Block(menu.post)) }
+            } else {
+                ActionRow(MemixIcons.Flag, if (said == null) Res.string.hub_menu_report else Res.string.hub_menu_report_comment) { onAction(HubAction.AskReport(menu.subject)) }
+                ActionRow(MemixIcons.EyeOff, if (said == null) Res.string.hub_menu_hide else Res.string.hub_menu_hide_comment) { onAction(HubAction.Hide(menu.subject)) }
+                ActionRow(MemixIcons.Close, Res.string.hub_menu_block) { onAction(HubAction.Block(menu.subject)) }
             }
         }
     }
@@ -97,7 +116,7 @@ internal fun BoxScope.HubOverlays(state: HubActionsUiState, onAction: (HubAction
     Sheet(state.sheet is HubSheet.Report, close, stringResource(Res.string.hub_report_title)) {
         SheetRows {
             report?.let { sheet ->
-                HubReportReason.entries.forEach { reason -> ActionRow(null, reason.label(), enabled = !sheet.sending) { onAction(HubAction.Report(sheet.post, reason)) } }
+                HubReportReason.entries.forEach { reason -> ActionRow(null, reason.label(), enabled = !sheet.sending) { onAction(HubAction.Report(sheet.subject, reason)) } }
                 Text(
                     stringResource(if (sheet.sending) Res.string.hub_post_sending else Res.string.hub_report_info),
                     MemixTheme.type.label,
@@ -112,14 +131,13 @@ internal fun BoxScope.HubOverlays(state: HubActionsUiState, onAction: (HubAction
     Sheet(state.sheet is HubSheet.Age, close, stringResource(Res.string.hub_age_title), Modifier.imePadding()) {
         SheetRows { if (age != null) AgeQuestion(age.wrong) { onAction(HubAction.BirthYear(it)) } }
     }
-
-    HubToastHost(state.toast, onUndo = { onAction(HubAction.Undo) })
 }
 
+/** The message of [HubActions]. [modifier] places it above what is at the bottom of the screen. */
 @Composable
-internal fun BoxScope.HubToastHost(toast: HubToast?, onUndo: () -> Unit = {}) {
-    FadingToast(toast, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(MemixSpacing.space4)) { shown ->
-        val undo = ToastAction(stringResource(Res.string.hub_undo), onUndo).takeIf { shown == HubToast.HIDDEN || shown == HubToast.BLOCKED }
+fun HubToastHost(toast: HubToast?, modifier: Modifier = Modifier, onUndo: () -> Unit = {}) {
+    FadingToast(toast, modifier.padding(MemixSpacing.space4)) { shown ->
+        val undo = ToastAction(stringResource(Res.string.hub_undo), onUndo).takeIf { shown == HubToast.HIDDEN || shown == HubToast.COMMENT_HIDDEN || shown == HubToast.BLOCKED }
         Toast(stringResource(shown.text()), action = undo)
     }
 }
@@ -132,6 +150,11 @@ private fun HubToast.text(): StringResource = when (this) {
     HubToast.FAILED -> Res.string.hub_failed
     HubToast.NO_SPACE -> Res.string.hub_no_space
     HubToast.TOO_YOUNG -> Res.string.hub_too_young
+    HubToast.COMMENT_WAITING -> Res.string.hub_comment_waiting_toast
+    HubToast.COMMENT_LIMIT -> Res.string.hub_comment_limit
+    HubToast.COMMENT_DELETED -> Res.string.hub_comment_deleted
+    HubToast.COMMENT_REPORTED -> Res.string.hub_comment_reported
+    HubToast.COMMENT_HIDDEN -> Res.string.hub_comment_hidden
 }
 
 private fun HubReportReason.label(): StringResource = when (this) {

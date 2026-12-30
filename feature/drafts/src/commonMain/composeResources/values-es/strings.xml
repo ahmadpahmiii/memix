@@ -63,4 +63,7 @@
     <string name="drafts_file_needs_update">Este borrador se hizo con un Memix más nuevo. Actualiza Memix y vuelve a abrir el archivo.</string>
     <string name="drafts_file_not_opened">No se pudo abrir el borrador. Inténtalo de nuevo.</string>
     <string name="drafts_file_no_picker">Ninguna app de este teléfono puede elegir archivos.</string>
+    <string name="drafts_back_a11y">Atrás</string>
+    <string name="drafts_see_all">Ver todo</string>
+    <string name="drafts_see_all_a11y">Ver todos tus borradores</string>
 </resources>

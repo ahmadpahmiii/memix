@@ -181,6 +181,8 @@ The flow is: pick a template, fill its slots, preview, then open the result in t
 
 **The meme hub, stage 1 (L-73, owner, 30 Dec 2026):** the user posts a finished photo meme. The owner looks at each one first. Others laugh at it and make their own version, which says what it is a version of. A row on Home opens it. No accounts: a phone makes a random number and shows a made-up name. No comments, followers, messages or ads. Looking is for everyone; laughing and posting open in the year the person turns 17. It ships switched off and opens country by country without an app update. Spec: `docs/ux/specs/L-73-meme-hub.md`.
 
+**The meme hub, stages 2 and 3 (L-74 and L-75, owner, 30 Dec 2026: "allow people comment and react"):** four reactions (laugh, love, wow, sad); comments, either one of twelve ready-made replies, which show at once, or the person's own words, which the owner reads first; answers with a meme; a Memes tab in the place of Drafts while the hub is open; and video memes up to 30 seconds. This replaces "no comments" and "photo memes only" above. Still no accounts, followers, messages or ads. Spec: `docs/ux/specs/L-74-meme-hub-talk-and-video.md`.
+
 **Meme moments (L-31, owner, 27 Dec 2026):** eight whole jokes in the video editor (Boom, Wait what?, So sad, Too cool, Awkward, Wrong, Fail, That's funny). One tap puts the effect, the sound, the sticker and, for three of them, a held picture at the playhead; one Undo takes it away. Works offline. A ninth tile, **Replay (L-37, owner, 28 Dec 2026)**, plays the last two seconds again, slower and closer.
 
 **Make it talk (L-38, owner, 28 Dec 2026):** a mouth, drawn by us, on a cat, a photo or anything in the video. It opens with the loudness of a recorded voice, a meme sound or the video's own sound, and stays shut in the pauses. It lands on a face when it finds one. Works offline, in every language. A real face is never changed.
@@ -251,6 +253,7 @@ Only content with a recorded license enters the catalog. Platforms fingerprint a
 - **User imports:** stay on the user's phone and need no moderation, unless the user shares a sound, a template or a sticker, or posts a meme.
 - **Community sounds, templates, stickers and posts of the meme hub are the only user content others can see** (owner, 27 Dec 2026, L-22, L-27 and L-33, and 30 Dec 2026, L-73; replaces "no community feed in v1"). Nothing shows before the owner approves it, every sound, template and sticker has Report and can be hidden on the phone (L-71), and the owner can switch each one off without an app update. The sharing statements are in `docs/ux/specs/L-22-community-sounds.md`, `docs/ux/specs/L-23-fast-memes.md` (L-27) and `docs/ux/specs/L-29-stickers-that-move.md` (L-33); they go on the legal check.
 - **Posts of the meme hub (L-73):** a report for nudity, a child or "this is me" hides the post for everyone at once, any other report after three people; the owner then decides. The user can hide a post and block its maker. Three refused posts stop a person for 30 days. The person can delete one post or everything.
+- **Comments in the meme hub (L-74):** the same reports, hiding and blocking as posts. Written comments wait for the owner, and links, @names, email addresses and phone numbers are refused. The maker of a meme can delete comments under it; the writer can delete their own.
 - **Fonts and stickers:** fonts must be OFL or licensed for app embedding; stickers follow the same rule as sounds.
 
 This isn't legal advice. A one-hour review with an IP lawyer before launch is recommended.
@@ -304,9 +307,11 @@ The north-star metric is **DAU, with a target of 5,000 by month 3 after the Andr
 | `template_search` | A template search completes, after the 300 ms pause and for two characters or more (L-28, 27 Dec 2026) | results (count), offline; never the query text |
 | `template_web_search` | The picture search is opened (L-28, L-35) | results (how many templates Memix had for the words); never the query text |
 | `template_submit` | The server took a meme the user offered as a template (L-27, 27 Dec 2026) | editor (video, photo); never the name, the words or the picture |
-| `hub_open`, `hub_post_view`, `hub_laugh`, `hub_version_start`, `hub_block` | The meme hub (L-73, 30 Dec 2026): opened, one meme opened, a laugh the server took, a tap on Make my version, a person blocked | none; never which post, whose, or any words |
-| `hub_post_submit` | The server took a meme for the hub (L-73) | version (`yes`, `no`) |
-| `hub_report` | A post is reported (L-73) | reason (`sexual`, `child`, `me`, `hate`, `rights`, `other`) |
+| `hub_open`, `hub_post_view`, `hub_version_start`, `hub_answer_start`, `hub_video_play`, `hub_block` | The meme hub (L-73 to L-75, 30 Dec 2026): opened, one meme opened, a tap on Make my version or Answer with a meme, a video played, a person blocked | none; never which post, whose, or any words |
+| `hub_react` | The server took a reaction (L-74; was `hub_laugh`) | kind (`laugh`, `love`, `wow`, `sad`) |
+| `hub_comment` | The server took a comment (L-74) | kind (`ready`, `words`); never which reply or what words |
+| `hub_post_submit` | The server took a meme for the hub (L-73, L-75) | kind (`photo`, `video`), from (`version`, `answer`, `none`) |
+| `hub_report` | A post or comment is reported (L-73, L-74) | reason (`sexual`, `child`, `me`, `hate`, `rights`, `other`), what (`post`, `comment`) |
 | `template_report` | A template is reported (once, on a successful insert; L-27) | template\_id, reason (`rights`, `offensive`, `broken`, `other`) |
 | `sticker_submit` | The server took a sticker the user offered to the community (L-33, 27 Dec 2026) | format (`gif`, `webp`, `png`); never the name or the picture |
 | `sticker_report` | An online sticker is reported (once, when the server took it; L-33, L-34) | shelf (`community`: to us, `gifs`: to KLIPY), sticker\_id, reason (`rights`, `offensive`, `broken`, `other`) |
@@ -360,7 +365,7 @@ Each phase ends with a build in internal testing and a manual QA pass, so proble
 
 ## Not in v1, risks and decisions
 
-**Not in v1:** accounts and login, community profiles, comments, followers and messages (the meme hub has only laughs, L-73), cloud rendering, subscriptions and purchases, AI generation, desktop and web, tablet-optimized layouts, and background removal of non-people subjects in video.
+**Not in v1:** accounts and login, community profiles, followers and messages (the meme hub has reactions and checked comments, L-74), cloud rendering, subscriptions and purchases, AI generation, desktop and web, tablet-optimized layouts, and background removal of non-people subjects in video.
 
 **In since 29 Dec 2026 (owner: every CapCut tool that can run on the phone; the launch may move):** find the beat, auto-captions, read aloud, camera with teleprompter and the rest of L-43 to L-70 in `docs/TICKETS.md`. Captions and read aloud ship only for the languages where they work, and read aloud only where its terms are clear (Android with Google's voices; iPhone waits for Apple). AI generation through a paid server stays out (owner, 30 Dec 2026, option A of `docs/pm/proposals/2026-12-29-paid-ai-tools.md`).
 

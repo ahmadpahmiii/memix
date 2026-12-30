@@ -81,6 +81,8 @@ private class IosVideoEngine(
     override suspend fun export(project: Project, settings: ExportSettings, onProgress: (Float) -> Unit): ExportOutcome =
         exporter.export(project, settings, onProgress)
 
+    override suspend fun takeExport(location: String): ByteArray? = exporter.take(location)
+
     override suspend fun exportCapabilities(canvasSize: PixelSize): ExportCapabilities = IosExportCapabilities.forCanvas(canvasSize)
 
     override suspend fun discardUnfinishedExports() = exporter.discardAll()
