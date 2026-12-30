@@ -12,11 +12,13 @@ An item is **off when it is added**. It can only be switched on, and can only st
 | We may use it | `license_type`: `CC0`, `CC-BY`, `own`, `royalty-free`, `licensed` | anything else |
 | We can prove it | `license_proof`: an https address or a file under `content/` | empty, `todo`, `unknown` and the like |
 | The maker is named where needed | `credit` | empty with `CC-BY` |
-| A person approved it | `approved_by` and `approved_at` | either one empty |
+| A person approved it | `approved_by` (always `owner`, never a name: the app's key can read it) and `approved_at` | either one empty |
 | Indonesians can read and find it | `title.id` | empty when `regions` has `ID` |
 | It sits in a real category | `category_id` | a category of another kind, or a collection |
 
 Switching an item **off always works**, whatever is missing.
+
+**The database doesn't notice a changed file.** Whoever changes the file, the license or the source of a live item by hand must have it approved again and write the new date. The intake scripts do this by themselves.
 
 The intake scripts check more, before anything is uploaded: only `CC0`, `CC-BY` and `own` (the other two need the owner's separate approval), the credit of every template, the files themselves (loudness, length, size), a list of refused words in five languages, and that nothing changed after the approval. They write the approval into the row.
 

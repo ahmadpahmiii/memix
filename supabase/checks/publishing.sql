@@ -31,7 +31,9 @@ update public.sounds set license_type = 'own', source_url = 'own:recorded for Me
 select pg_temp.check('a license alone is not enough', pg_temp.publish('tags = tags'), 'approved_by and approved_at');
 update public.sounds set approved_by = 'owner', approved_at = now() where id = '00000000-0000-4000-8000-00000000000a';
 select pg_temp.check('CC-BY needs a credit that says something', pg_temp.publish('license_type = ''CC-BY'', credit = '' '''), 'credit');
-select pg_temp.check('YouTube is refused', pg_temp.publish('source_url = ''https://www.youtube.com/watch?v=x'''), 'a source that is not YouTube');
+select pg_temp.check('YouTube is refused: ' || address, pg_temp.publish(format('source_url = %L', address)), 'a source that is not YouTube')
+  from unnest(array['https://www.youtube.com/watch?v=x', 'youtu.be/x', ' https://youtube.com:443/x', 'https://m.youtube.com', 'https://example.com/?u=https://youtu.be/x']) address;
+select pg_temp.check('a proof of only signs or invisible spaces is refused', pg_temp.publish('license_proof = U&''\00a0-\2003'''), 'license_proof');
 select pg_temp.check('a template category is refused', pg_temp.publish('category_id = ''template_photo_community'''), 'a sound category');
 insert into public.categories (id, kind, name) values ('sound_pick_check', 'sound', '{"en":"Check"}');
 select pg_temp.check('a collection is not a category of its own', pg_temp.publish('category_id = ''sound_pick_check'''), 'a sound category');

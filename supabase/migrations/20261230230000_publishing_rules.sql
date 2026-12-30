@@ -20,9 +20,10 @@ declare
   missing text[] := '{}';
 begin
   if not new.is_active then return new; end if;
-  if new.source_url ~* '^\s*(todo|tbd|n/?a|none|null|unknown|\?*|-*)\s*$' then missing := missing || 'source_url'::text; end if;
-  if new.license_proof ~* '^\s*(todo|tbd|n/?a|none|null|unknown|\?*|-*)\s*$' then missing := missing || 'license_proof'::text; end if;
-  if new.source_url ~* '^https?://([a-z0-9-]+\.)*(youtube\.com|youtu\.be|youtube-nocookie\.com)(/|$)' then missing := missing || 'a source that is not YouTube'::text; end if;
+  -- \W: nothing but spaces (also invisible ones) and signs says nothing.
+  if new.source_url ~* '^\W*(todo|tbd|n/?a|none|null|unknown)?\W*$' then missing := missing || 'source_url'::text; end if;
+  if new.license_proof ~* '^\W*(todo|tbd|n/?a|none|null|unknown)?\W*$' then missing := missing || 'license_proof'::text; end if;
+  if new.source_url ~* '(^|[^a-z0-9-])(youtube\.com|youtu\.be|youtube-nocookie\.com)([^a-z0-9.-]|$)' then missing := missing || 'a source that is not YouTube'::text; end if;
   if new.license_type = 'CC-BY' and btrim(coalesce(new.credit, '')) = '' then missing := missing || 'credit'::text; end if;
   if btrim(coalesce(new.approved_by, '')) = '' or new.approved_at is null then missing := missing || 'approved_by and approved_at'::text; end if;
   -- People in Indonesia read and search the Indonesian title.
