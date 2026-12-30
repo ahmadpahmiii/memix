@@ -5,18 +5,25 @@ Owned by the product manager. Keep it one screen long. Statuses: Not started · 
 **Launch plan (30 Dec): approved by the owner, option A on all seven decisions** (`decision-log.md`; plan: `proposals/2026-12-30-strategy-and-launch-plan.md`; tickets: "Approved 30 Dec 2026" under Phase 6 in `docs/TICKETS.md`). **No new feature, tool or hub code until the closed test has run.** Launch dates move; the owner sets new ones after P6-01a.
 
 **Next, for the owner:**
-1. **P6-01a**: the first hour on a real phone, 28 checks in `docs/qa/2026-12-30-full-app-test-list.md`. It decides the rest.
+1. **P6-01a**: the first hour on a real phone, 28 checks in `docs/qa/2026-12-30-full-app-test-list.md`. It decides the rest. The emulator run of 30 Dec (35 of 438 checks, `docs/qa/full-app-2026-12-30/report.md`) found three serious faults, repaired in `main`. Start with **transitions**: their preview stood still on the emulator (BUG-004).
 2. **P6-12**: send the Indonesia questions to a lawyer. Others set the pace, so start now. (The PM writes the page to send first.)
 3. **P6-04b**: name search for "Memix", then the domain.
 4. **P6-13, before anyone else gets a build:** say when to apply the flags (built 30 Dec; steps in `docs/runbooks/community-flags.md`). **Until then community sharing and the hub are on in the live project:** the four community categories are active and Indonesia is open for the owner's hub test. Applying them ends that test.
 
-**Next, for the team:** P6-14 (hide a tool without an update) and the P6-12 page; repairs as soon as P6-01a brings bugs.
+5. **P6-18, before the next sounds are loaded:** say when to apply the publishing rules (built 30 Dec; `docs/content/publishing.md`), after the flags of P6-13.
+6. **P6-14**: look through the list of hidden tools in `docs/runbooks/tool-visibility.md` and move what you want.
+
+**What is in the first release, every switch, the known limits and the checklist: `docs/runbooks/first-release.md`.**
+
+**Next, for the team:** the P6-12 page; the open bugs in `docs/qa/bugs.md`; repairs as soon as P6-01a brings more.
 
 | New ticket | Status (30 Dec) | Waits for |
 | --- | --- | --- |
 | P6-01a, P6-12 | Ready | The owner |
 | P6-13 | Built, checked on a local database; not on the live project | The owner's go-ahead |
-| P6-14, P6-16, P6-15 | Ready | — (P6-14's first list comes from P6-01a) |
+| P6-14, P6-16, P6-17 | Built, hand check pending | An emulator or phone; for P6-17 also one real update between two Play builds |
+| P6-15 | Built, runs in CI | — |
+| P6-18 | Built, checked on a local database; not on the live project | The owner's go-ahead, after P6-13 |
 | P3-12b1 | Ready to record; loading waits | `FREESOUND_API_KEY`, the owner's approval per batch |
 | P4-15b1 | Ready | Two readers |
 | P6-01b, P6-10, P6-11 | Not started | P6-01a; P6-11 also the first Play upload |

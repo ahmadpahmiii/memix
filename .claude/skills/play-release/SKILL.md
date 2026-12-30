@@ -11,6 +11,7 @@ Ask which track (internal / closed / production) and version name if not given.
 **The owner signs and uploads by hand** (owner, 21 Oct 2026). Claude prepares and checks the build and writes the steps; it never handles the upload key. No keystore, password or Play service account goes in the repo, CI or a chat. What the release build contains (R8, version code, mapping upload, signing): `docs/TECHNICAL_DESIGN.md` → Release build (P1-15).
 
 1. **Preflight** (stop on any failure and report):
+   - for the first release and every one after it: the list "Before the release goes out" in `docs/runbooks/first-release.md`; its tables say what must be on and off;
    - clean tree, CI green for the commit, including the **Release build (R8)** step (`bundleRelease`): the phase branch's pushed head for a phase-end internal build, `main` for production;
    - for production: QA's latest phase report is **Pass** and the PM's phase gate is accepted;
    - `versionName` bumped by hand in `androidApp/build.gradle.kts` (the principal mobile engineer does it when a phase ends, before the owner's build: `0.1.0` is Phase 1, `0.2.0` Phase 2, and so on; a fix build inside a phase raises the last number). **`versionCode` needs nothing**: `release` gets whole minutes since 1 Jan 2026 UTC at build time, so each build is higher than the last one Play saw. Two builds in the same minute get the same number, and a wrong clock on the Mac can lower it: build again if Play refuses a code;

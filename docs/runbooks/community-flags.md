@@ -1,5 +1,7 @@
 # Community sharing and the meme hub: off, and how to turn them on (P6-13)
 
+Part of the release checklist: `first-release.md`.
+
 Both are built and stay in the code. Both ship **off** (owner, 30 Dec 2026, decisions 1A and 5A). Two flags in the database decide, in the table `feature_flags`:
 
 | Flag | What it covers | First release |
