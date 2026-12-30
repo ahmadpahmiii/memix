@@ -63,4 +63,7 @@
     <string name="drafts_file_needs_update">यह ड्राफ़्ट नए Memix में बना है। Memix अपडेट करें, फिर फ़ाइल दोबारा खोलें।</string>
     <string name="drafts_file_not_opened">ड्राफ़्ट नहीं खुल सका। फिर कोशिश करें।</string>
     <string name="drafts_file_no_picker">इस फ़ोन पर फ़ाइल चुनने वाला कोई ऐप नहीं है।</string>
+    <string name="drafts_back_a11y">वापस</string>
+    <string name="drafts_see_all">सभी देखें</string>
+    <string name="drafts_see_all_a11y">अपने सभी ड्राफ़्ट देखें</string>
 </resources>

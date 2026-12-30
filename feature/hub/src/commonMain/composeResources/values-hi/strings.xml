@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The meme hub (L-73). Spec: docs/ux/specs/L-73-meme-hub.md. Friendly and short. "Version" must not sound like software. -->
+<!-- The meme hub (L-73 to L-75). Specs: docs/ux/specs/L-73-meme-hub.md and L-74-meme-hub-talk-and-video.md. Friendly and short. "Version" must not sound like software. -->
 <resources>
     <string name="hub_home_title">लोगों के मीम</string>
     <string name="hub_see_all">सभी देखें</string>
@@ -20,14 +20,6 @@
     <string name="hub_version_of">%1$s के मीम पर बना</string>
     <string name="hub_version_of_deleted">हटाए गए मीम पर बना</string>
     <string name="hub_laugh">हँसी</string>
-    <plurals name="hub_laughs_a11y">
-        <item quantity="one">%1$d हँसी</item>
-        <item quantity="other">%1$d हँसी</item>
-    </plurals>
-    <plurals name="hub_versions_a11y">
-        <item quantity="one">दूसरों का %1$d वर्शन</item>
-        <item quantity="other">दूसरों के %1$d वर्शन</item>
-    </plurals>
     <string name="hub_share">शेयर करें</string>
     <string name="hub_more_a11y">%1$s के मीम के और विकल्प</string>
     <!-- The same button on a card of the feed, where it shares a line with three icons. -->
@@ -69,18 +61,18 @@
     <string name="hub_report_info">कोई नहीं देख सकता कि शिकायत किसने की। हर शिकायत को एक इंसान पढ़ता है।</string>
     <string name="hub_reported">धन्यवाद। हम इसे देखेंगे। यह मीम आपको फिर नहीं दिखेगा।</string>
     <string name="hub_hidden">यह मीम आपको फिर नहीं दिखेगा।</string>
-    <string name="hub_blocked">इस व्यक्ति के मीम आपको फिर नहीं दिखेंगे।</string>
+    <string name="hub_blocked">इस व्यक्ति के मीम और कमेंट आपको फिर नहीं दिखेंगे।</string>
     <string name="hub_undo">पहले जैसा करें</string>
     <string name="hub_offline">आप ऑफ़लाइन हैं। कनेक्ट करें, फिर कोशिश करें।</string>
     <string name="hub_failed">यह नहीं हो पाया। फिर से कोशिश करें।</string>
     <string name="hub_no_space">आपका फ़ोन भर गया है। थोड़ी जगह खाली करें, फिर कोशिश करें।</string>
 
     <string name="hub_age_title">आपका जन्म किस साल हुआ?</string>
-    <string name="hub_age_body">हँसना और पोस्ट करना उस साल खुलता है जब आप 17 के होते हैं। साल सिर्फ़ आपके फ़ोन पर रहता है।</string>
+    <string name="hub_age_body">रिएक्ट करना, कमेंट करना और पोस्ट करना उस साल खुलता है जब आप 17 के होते हैं। साल सिर्फ़ आपके फ़ोन पर रहता है।</string>
     <string name="hub_age_field">साल, 4 अंक</string>
     <string name="hub_age_wrong">साल 4 अंकों में लिखें।</string>
     <string name="hub_age_continue">आगे बढ़ें</string>
-    <string name="hub_too_young">हँसना और पोस्ट करना उस साल खुलता है जब आप 17 के होते हैं। आप मीम देख सकते हैं और अपने वर्शन बना सकते हैं।</string>
+    <string name="hub_too_young">रिएक्ट करना, कमेंट करना और पोस्ट करना उस साल खुलता है जब आप 17 के होते हैं। आप मीम देख सकते हैं और अपने वर्शन बना सकते हैं।</string>
     <string name="hub_too_young_title">अभी नहीं</string>
 
     <string name="hub_post_title">Memix पर पोस्ट करें</string>
@@ -90,9 +82,9 @@
     <string name="hub_post_other_name">दूसरा नाम</string>
     <string name="hub_post_versions">दूसरे अपना वर्शन बना सकते हैं</string>
     <string name="hub_post_versions_body">उन्हें तस्वीर आपके शब्दों के बिना मिलती है, इसलिए शब्दों के नीचे जो है वह भी दिखता है। वे अपने शब्द लिखते हैं।</string>
-    <!-- hub_post_agree and _body are the sharing statement (version 1): a change of meaning needs a new version (HUB_TERMS_VERSION and supabase/functions/hub). -->
+    <!-- hub_post_agree and _body are the sharing statement (version 2): a change of meaning needs a new version (HUB_TERMS_VERSION and supabase/functions/hub). -->
     <string name="hub_post_agree">मैं इसे शेयर कर सकता/सकती हूं और इससे किसी को ठेस नहीं पहुंचती</string>
-    <string name="hub_post_agree_body">इसे मैंने बनाया है या इसमें जो भी है उसे इस्तेमाल करने की मुझे इजाज़त है। फ़िल्म, टीवी या गेम के सीन या किरदार नहीं। किसी और की फ़ोटो उनकी अनुमति के बिना नहीं, और बच्चे नहीं। कुछ भी यौन या नफ़रत भरा नहीं। दूसरे इसे देख सकते हैं, शेयर कर सकते हैं और मेरी अनुमति हो तो अपना वर्शन बना सकते हैं।</string>
+    <string name="hub_post_agree_body">इसे मैंने बनाया है या इसमें जो भी है, संगीत भी, उसे इस्तेमाल करने की मुझे इजाज़त है। फ़िल्म, टीवी, गेम या कलाकारों के सीन, किरदार या गाने नहीं। किसी और की फ़ोटो या वीडियो उनकी अनुमति के बिना नहीं, और बच्चे नहीं। कुछ भी यौन या नफ़रत भरा नहीं। दूसरे इसे देख सकते हैं, शेयर कर सकते हैं और मेरी अनुमति हो तो अपना वर्शन बना सकते हैं।</string>
     <string name="hub_post_needs_agree">अपना मीम पोस्ट करने के लिए इसे चालू करें।</string>
     <string name="hub_post_note">हम पहले हर मीम देखते हैं, आम तौर पर एक दिन में। आप इसे मेरे मीम में कभी भी हटा सकते हैं।</string>
     <string name="hub_post_send">पोस्ट करें</string>
@@ -109,7 +101,7 @@
     <string name="hub_post_error_body">आपका मीम सुरक्षित है। फिर से कोशिश करें।</string>
 
     <string name="hub_mine_empty_title">अभी कुछ पोस्ट नहीं किया</string>
-    <string name="hub_mine_empty_body">एक फ़ोटो मीम सेव करें, फिर Memix पर पोस्ट करें पर टैप करें।</string>
+    <string name="hub_mine_empty_body">एक मीम सेव करें, फिर Memix पर पोस्ट करें पर टैप करें।</string>
     <string name="hub_mine_waiting">इंतज़ार में है। हम जल्द ही इसे देखेंगे।</string>
     <string name="hub_mine_live">इसे सब देख सकते हैं।</string>
     <string name="hub_mine_hidden">किसी ने इस मीम की शिकायत की है। हम इसकी जाँच कर रहे हैं। अभी इसे कोई नहीं देख सकता।</string>
@@ -125,10 +117,10 @@
     <string name="hub_mine_versions_toggle">दूसरे अपना वर्शन बना सकते हैं</string>
     <string name="hub_delete">हटाएं</string>
     <string name="hub_delete_title">यह मीम हटाएं?</string>
-    <string name="hub_delete_body">Memix पर इसे अब कोई नहीं देखेगा। दूसरों के बनाए वर्शन बने रहेंगे।</string>
+    <string name="hub_delete_body">Memix पर इसे अब कोई नहीं देखेगा और इसके कमेंट भी हट जाएंगे। दूसरों के बनाए वर्शन और जवाब बने रहेंगे।</string>
     <string name="hub_delete_all">मेरा पोस्ट किया सब कुछ हटाएं</string>
     <string name="hub_delete_all_title">सब कुछ हटाएं?</string>
-    <string name="hub_delete_all_body">Memix पर आपके सभी मीम और हँसी हट जाएंगी। इसे वापस नहीं लाया जा सकता। आपके ड्राफ़्ट फ़ोन पर रहेंगे।</string>
+    <string name="hub_delete_all_body">Memix पर आपके सभी मीम, कमेंट और रिएक्शन हट जाएंगे। इसे वापस नहीं लाया जा सकता। आपके ड्राफ़्ट फ़ोन पर रहेंगे।</string>
     <string name="hub_deleting">हटाया जा रहा है…</string>
     <string name="hub_cancel">रद्द करें</string>
 
@@ -161,5 +153,75 @@
         <item>भेड़िया</item>
         <item>मेंढक</item>
         <item>बंदर</item>
+    </string-array>
+
+    <string name="hub_answer_to">%1$s के मीम का जवाब</string>
+    <string name="hub_answer_to_deleted">हटाए गए मीम का जवाब</string>
+    <string name="hub_love">प्यार</string>
+    <string name="hub_wow">वाह</string>
+    <string name="hub_sad">दुख</string>
+    <string name="hub_react_title">रिएक्शन चुनें</string>
+    <string name="hub_answer">मीम से जवाब दें</string>
+    <string name="hub_answers">जवाब</string>
+    <string name="hub_video_play">वीडियो चलाएं</string>
+    <string name="hub_video_pause">वीडियो रोकें</string>
+    <string name="hub_video_failed">वीडियो नहीं चल रहा। अपना कनेक्शन देखें, फिर दोबारा टैप करें।</string>
+
+    <string name="hub_comments">कमेंट</string>
+    <string name="hub_comments_none">अभी किसी ने कुछ नहीं कहा।</string>
+    <string name="hub_comments_failed">कमेंट अभी लोड नहीं हो सके।</string>
+    <string name="hub_comment_field">अपना कमेंट लिखें</string>
+    <string name="hub_comment_send">भेजें</string>
+    <string name="hub_comment_as">आप %1$s के नाम से कमेंट करते हैं</string>
+    <string name="hub_comment_note">ऊपर के जवाब तुरंत दिखते हैं। आपके लिखे शब्द हम पहले पढ़ते हैं।</string>
+    <string name="hub_comment_waiting">जब तक हम इसे देख न लें, यह सिर्फ़ आपको दिखता है।</string>
+    <string name="hub_comment_waiting_toast">भेज दिया। हमारे देखने के बाद यह दूसरों को दिखेगा।</string>
+    <string name="hub_comment_contact">लिंक, @नाम, ईमेल पते और फ़ोन नंबर हटा दें।</string>
+    <string name="hub_comment_limit">आज के लिए इतने कमेंट काफ़ी हैं। कल फिर आइए।</string>
+    <string name="hub_comment_deleted">कमेंट हटा दिया गया।</string>
+    <string name="hub_comment_reported">धन्यवाद। हम इसे देखेंगे। यह कमेंट आपको फिर नहीं दिखेगा।</string>
+    <string name="hub_comment_hidden">यह कमेंट आपको फिर नहीं दिखेगा।</string>
+    <string name="hub_comment_more_a11y">%1$s के कमेंट के लिए और</string>
+    <string name="hub_menu_comment_title">यह कमेंट</string>
+    <string name="hub_menu_delete_comment">इस कमेंट को हटाएं</string>
+    <string name="hub_menu_report_comment">इस कमेंट की शिकायत करें</string>
+    <string name="hub_menu_hide_comment">इस कमेंट को छिपाएं</string>
+    <string name="hub_mine_comments">मेरे कमेंट</string>
+    <string name="hub_mine_comment_hidden">किसी ने इस कमेंट की शिकायत की है। हम इसकी जाँच कर रहे हैं। अभी इसे कोई नहीं देख सकता।</string>
+    <string name="hub_delete_comment_title">यह कमेंट हटाएं?</string>
+    <string name="hub_delete_comment_body">Memix पर इसे अब कोई नहीं देखेगा।</string>
+
+    <string name="hub_post_percent">%1$d%</string>
+    <string name="hub_post_answer">%1$s को जवाब के तौर पर पोस्ट करें</string>
+    <string name="hub_post_answer_body">यह उनके मीम के नीचे दिखता है।</string>
+    <string name="hub_post_long_title">आपका वीडियो बहुत लंबा है</string>
+    <string name="hub_post_long_body">यहां वीडियो 30 सेकंड तक के होते हैं। एडिटर में अपना वीडियो छोटा करें, फिर पोस्ट करें।</string>
+    <plurals name="hub_reactions_a11y">
+        <item quantity="one">%1$d रिएक्शन</item>
+        <item quantity="other">%1$d रिएक्शन</item>
+    </plurals>
+    <plurals name="hub_comments_a11y">
+        <item quantity="one">%1$d कमेंट</item>
+        <item quantity="other">%1$d कमेंट</item>
+    </plurals>
+    <plurals name="hub_mine_answers">
+        <item quantity="one">मीम से %1$d जवाब</item>
+        <item quantity="other">मीम से %1$d जवाब</item>
+    </plurals>
+
+    <!-- The ready-made replies, which readers see in their own language. Never change the order: a comment stores the place in the list (HUB_READY_REPLIES). -->
+    <string-array name="hub_replies">
+        <item>यह तो मैं हूँ</item>
+        <item>एकदम सच</item>
+        <item>हँसी नहीं रुक रही</item>
+        <item>यह किसने किया?</item>
+        <item>दोस्तों को भेजना पड़ेगा</item>
+        <item>मेरी मम्मी यही कहेंगी</item>
+        <item>हर सोमवार</item>
+        <item>मुझे रोना क्यों आ रहा है?</item>
+        <item>लेजेंड</item>
+        <item>ऐसे और चाहिए</item>
+        <item>किसी ने पूछा नहीं, फिर भी शुक्रिया</item>
+        <item>इसे म्यूज़ियम में रखो</item>
     </string-array>
 </resources>

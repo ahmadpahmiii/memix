@@ -71,4 +71,7 @@
     <string name="drafts_file_needs_update">This draft was made with a newer Memix. Update Memix, then open the file again.</string>
     <string name="drafts_file_not_opened">The draft couldn't be opened. Try again.</string>
     <string name="drafts_file_no_picker">No app on this phone can pick files.</string>
+    <string name="drafts_back_a11y">Back</string>
+    <string name="drafts_see_all">See all</string>
+    <string name="drafts_see_all_a11y">See all your drafts</string>
 </resources>

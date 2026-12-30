@@ -30,12 +30,14 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import app.memix.core.designsystem.MemixColors
 import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.Text
 import app.memix.core.designsystem.component.Button
 import app.memix.core.designsystem.component.ButtonVariant
+import app.memix.core.designsystem.component.ProgressBar
 import app.memix.core.designsystem.component.Toggle
 import app.memix.core.ui.EmptyState
 import app.memix.core.ui.appLanguageCode
@@ -44,17 +46,22 @@ import memix.feature.hub.generated.resources.hub_age_title
 import memix.feature.hub.generated.resources.hub_mine
 import memix.feature.hub.generated.resources.hub_post_agree
 import memix.feature.hub.generated.resources.hub_post_agree_body
+import memix.feature.hub.generated.resources.hub_post_answer
+import memix.feature.hub.generated.resources.hub_post_answer_body
 import memix.feature.hub.generated.resources.hub_post_done
 import memix.feature.hub.generated.resources.hub_post_error_body
 import memix.feature.hub.generated.resources.hub_post_error_title
 import memix.feature.hub.generated.resources.hub_post_failed
 import memix.feature.hub.generated.resources.hub_post_limit
+import memix.feature.hub.generated.resources.hub_post_long_body
+import memix.feature.hub.generated.resources.hub_post_long_title
 import memix.feature.hub.generated.resources.hub_post_making
 import memix.feature.hub.generated.resources.hub_post_name
 import memix.feature.hub.generated.resources.hub_post_needs_agree
 import memix.feature.hub.generated.resources.hub_post_note
 import memix.feature.hub.generated.resources.hub_post_offline
 import memix.feature.hub.generated.resources.hub_post_other_name
+import memix.feature.hub.generated.resources.hub_post_percent
 import memix.feature.hub.generated.resources.hub_post_picture_a11y
 import memix.feature.hub.generated.resources.hub_post_send
 import memix.feature.hub.generated.resources.hub_post_sending
@@ -79,9 +86,7 @@ fun PostToHubScreen(state: PostToHubUiState, onIntent: (PostToHubIntent) -> Unit
     Column(modifier.fillMaxSize().background(MemixColors.canvas).windowInsetsPadding(WindowInsets.statusBars)) {
         HubTopBar(stringResource(Res.string.hub_post_title), onClose)
         when (state.status) {
-            PostToHubStatus.MAKING -> Box(Modifier.fillMaxSize().padding(MemixSpacing.space4), contentAlignment = Alignment.Center) {
-                Text(stringResource(Res.string.hub_post_making), MemixTheme.type.body, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MemixColors.textSecondary)
-            }
+            PostToHubStatus.MAKING -> Making(state.progress)
             PostToHubStatus.ASK_AGE -> Column(
                 Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(MemixSpacing.space4),
                 verticalArrangement = Arrangement.spacedBy(MemixSpacing.space2),
@@ -92,10 +97,28 @@ fun PostToHubScreen(state: PostToHubUiState, onIntent: (PostToHubIntent) -> Unit
             PostToHubStatus.TOO_YOUNG -> Ended(Res.string.hub_too_young_title, Res.string.hub_too_young, Res.string.hub_post_done, onClose)
             PostToHubStatus.READY -> Form(state, onIntent)
             PostToHubStatus.FROM_THE_WEB -> Ended(Res.string.hub_post_web_title, Res.string.hub_post_web_body, Res.string.hub_post_done, onClose)
+            PostToHubStatus.TOO_LONG -> Ended(Res.string.hub_post_long_title, Res.string.hub_post_long_body, Res.string.hub_post_done, onClose)
             PostToHubStatus.FAILED -> Ended(Res.string.hub_post_error_title, Res.string.hub_post_error_body, Res.string.hub_retry, { onIntent(PostToHubIntent.TryAgain) })
             PostToHubStatus.SENT -> Ended(Res.string.hub_post_sent_title, Res.string.hub_post_sent_body, Res.string.hub_post_done, onClose) {
                 Button(stringResource(Res.string.hub_mine), onOpenMine, variant = ButtonVariant.Ghost)
             }
+        }
+    }
+}
+
+/** A photo takes a blink; a video says how far it is. */
+@Composable
+private fun Making(progress: Float?) {
+    Column(
+        Modifier.fillMaxSize().padding(MemixSpacing.space6),
+        verticalArrangement = Arrangement.spacedBy(MemixSpacing.space3, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(stringResource(Res.string.hub_post_making), MemixTheme.type.body, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MemixColors.textSecondary, textAlign = TextAlign.Center)
+        if (progress != null) {
+            val percent = stringResource(Res.string.hub_post_percent, (progress * 100).toInt())
+            ProgressBar(progress, percent)
+            Text(percent, MemixTheme.type.timecode, color = MemixColors.textSecondary)
         }
     }
 }
@@ -126,6 +149,7 @@ private fun Form(state: PostToHubUiState, onIntent: (PostToHubIntent) -> Unit) {
                 state.picture?.let { picture ->
                     Box(Modifier.fillMaxWidth().background(MemixColors.stage), contentAlignment = Alignment.Center) {
                         Image(picture, stringResource(Res.string.hub_post_picture_a11y), Modifier.heightIn(max = pictureHeight))
+                        if (state.isVideo) VideoMark()
                     }
                 }
                 Column(Modifier.padding(MemixSpacing.space4), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space5)) {
@@ -138,7 +162,10 @@ private fun Form(state: PostToHubUiState, onIntent: (PostToHubIntent) -> Unit) {
                             Button(stringResource(Res.string.hub_post_other_name), { onIntent(PostToHubIntent.AnotherName) }, variant = ButtonVariant.Secondary)
                         }
                     }
-                    Toggle(
+                    state.answersName?.let { name ->
+                        Toggle(stringResource(Res.string.hub_post_answer, nameOf(name)), state.isAnswer, { onIntent(PostToHubIntent.IsAnswer(it)) }, supportingText = stringResource(Res.string.hub_post_answer_body))
+                    }
+                    if (!state.isVideo) Toggle(
                         stringResource(Res.string.hub_post_versions),
                         state.allowsVersions,
                         { onIntent(PostToHubIntent.AllowVersions(it)) },

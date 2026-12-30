@@ -1,5 +1,7 @@
 # L-73 · The meme hub, stage 1
 
+**Stages 2 and 3 are built too (L-74, L-75): `L-74-meme-hub-talk-and-video.md` wins wherever the two differ** (reactions instead of one laugh, comments, answers, the Memes tab, videos, the sharing statement and the analytics).
+
 Research and reasons: `docs/ux/research/2026-12-30-meme-hub.md` (the owner took option A nine times, 30 Dec 2026). Prototype: `design/concepts/meme-hub.html`. Pictures of the built screens: `docs/ux/reviews/L-73/`.
 
 **What it is:** people post a finished photo meme. The owner looks at each one first. Others laugh at it and make their own version. No accounts, no comments, no followers, no messages, no ads.

@@ -12,6 +12,8 @@ import app.memix.core.domain.community.ShareStickerUseCase
 import app.memix.core.domain.community.ShareTemplateUseCase
 import app.memix.core.domain.hub.BrowseHubUseCase
 import app.memix.core.domain.hub.HubAgeUseCase
+import app.memix.core.domain.hub.HubAnswering
+import app.memix.core.domain.hub.HubCommentsUseCase
 import app.memix.core.domain.hub.HubOpenUseCase
 import app.memix.core.domain.hub.HubReactionsUseCase
 import app.memix.core.domain.hub.MakeHubVersionUseCase
@@ -164,6 +166,7 @@ import app.memix.core.domain.voiceover.StartVoiceTakeUseCase
 import app.memix.core.domain.voiceover.VoiceRouteUseCase
 import app.memix.core.domain.voiceover.VoiceoverTuning
 import app.memix.feature.hub.HomeHubViewModel
+import app.memix.feature.hub.HubActionCases
 import app.memix.feature.hub.HubFeedViewModel
 import app.memix.feature.hub.HubPostViewModel
 import app.memix.feature.hub.MyHubViewModel
@@ -452,11 +455,15 @@ private val appModule = module {
     factoryOf(::ObserveTemplateSharingUseCase)
     factoryOf(::MakeTemplateUseCase)
     factoryOf(::ShareTemplateUseCase)
-    // The meme hub (L-73).
+    // The meme hub (L-73 to L-75).
     factoryOf(::HubOpenUseCase)
     factoryOf(::HubAgeUseCase)
     factoryOf(::BrowseHubUseCase)
     factoryOf(::HubReactionsUseCase)
+    factoryOf(::HubCommentsUseCase)
+    // One: it carries the meme being answered from its screen to the Post form.
+    singleOf(::HubAnswering)
+    factoryOf(::HubActionCases)
     factoryOf(::MakeHubVersionUseCase)
     factoryOf(::ShareHubPostUseCase)
     factoryOf(::MyHubPostsUseCase)
@@ -521,7 +528,7 @@ private val appModule = module {
     viewModelOf(::HomeHubViewModel)
     viewModelOf(::HubFeedViewModel)
     viewModelOf(::MyHubViewModel)
-    viewModel { (postId: String) -> HubPostViewModel(postId, get(), get(), get(), get(), get(), get()) }
+    viewModel { (postId: String) -> HubPostViewModel(postId, get(), get(), get(), get(), get()) }
     viewModel { (projectId: String) -> PostToHubViewModel(projectId, get(), get(), decodeDispatcher = Dispatchers.Default) }
     viewModel { (projectId: String) -> ShareTemplateViewModel(projectId, get(), get(), decodeDispatcher = Dispatchers.Default) }
     viewModelOf(::RegionSheetViewModel)

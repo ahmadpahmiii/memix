@@ -5,13 +5,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -32,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import app.memix.core.designsystem.Icon
@@ -49,19 +53,25 @@ import app.memix.core.designsystem.component.Toggle
 import app.memix.core.designsystem.component.coveredByModal
 import app.memix.core.domain.hub.HubPostStatus
 import app.memix.core.domain.hub.HubRefusal
+import app.memix.core.domain.hub.MyHubComment
 import app.memix.core.domain.hub.MyHubPost
 import app.memix.core.ui.EmptyState
 import memix.feature.hub.generated.resources.Res
 import memix.feature.hub.generated.resources.hub_cancel
+import memix.feature.hub.generated.resources.hub_comments_a11y
 import memix.feature.hub.generated.resources.hub_delete
 import memix.feature.hub.generated.resources.hub_delete_all
 import memix.feature.hub.generated.resources.hub_delete_all_body
 import memix.feature.hub.generated.resources.hub_delete_all_title
 import memix.feature.hub.generated.resources.hub_delete_body
+import memix.feature.hub.generated.resources.hub_delete_comment_body
+import memix.feature.hub.generated.resources.hub_delete_comment_title
 import memix.feature.hub.generated.resources.hub_delete_title
 import memix.feature.hub.generated.resources.hub_deleting
-import memix.feature.hub.generated.resources.hub_laughs_a11y
 import memix.feature.hub.generated.resources.hub_mine
+import memix.feature.hub.generated.resources.hub_mine_answers
+import memix.feature.hub.generated.resources.hub_mine_comment_hidden
+import memix.feature.hub.generated.resources.hub_mine_comments
 import memix.feature.hub.generated.resources.hub_mine_empty_body
 import memix.feature.hub.generated.resources.hub_mine_empty_title
 import memix.feature.hub.generated.resources.hub_mine_hidden
@@ -74,11 +84,13 @@ import memix.feature.hub.generated.resources.hub_mine_refused_rights
 import memix.feature.hub.generated.resources.hub_mine_versions
 import memix.feature.hub.generated.resources.hub_mine_versions_toggle
 import memix.feature.hub.generated.resources.hub_mine_waiting
+import memix.feature.hub.generated.resources.hub_open_a11y
+import memix.feature.hub.generated.resources.hub_reactions_a11y
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** My memes (spec L-73 → My memes): what became of each meme this phone posted, and taking them back. */
+/** My memes (spec L-73 → My memes, L-74 → My memes): what became of each meme and comment this phone sent, and taking them back. */
 @Composable
 fun MyHubScreen(state: MyHubUiState, onIntent: (MyHubIntent) -> Unit, onOpenPost: (postId: String) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().background(MemixColors.canvas)) {
@@ -88,7 +100,7 @@ fun MyHubScreen(state: MyHubUiState, onIntent: (MyHubIntent) -> Unit, onOpenPost
                 when (state.status) {
                     HubFeedStatus.LOADING -> LoadingCards()
                     HubFeedStatus.FAILED -> LoadFailed { onIntent(MyHubIntent.TryAgain) }
-                    HubFeedStatus.READY -> if (state.posts.isEmpty()) {
+                    HubFeedStatus.READY -> if (state.posts.isEmpty() && state.comments.isEmpty()) {
                         EmptyState(
                             stringResource(Res.string.hub_mine_empty_title),
                             stringResource(Res.string.hub_mine_empty_body),
@@ -102,7 +114,7 @@ fun MyHubScreen(state: MyHubUiState, onIntent: (MyHubIntent) -> Unit, onOpenPost
             }
         }
         ConfirmDelete(state, onIntent)
-        HubToastHost(state.toast)
+        HubToastHost(state.toast, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
     }
 }
 
@@ -116,6 +128,10 @@ private fun Posts(state: MyHubUiState, onIntent: (MyHubIntent) -> Unit, onOpenPo
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         items(state.posts, key = { it.post.id }) { mine -> MyPost(mine, onIntent) { onOpenPost(mine.post.id) } }
+        if (state.comments.isNotEmpty()) {
+            item(key = "comments") { Text(stringResource(Res.string.hub_mine_comments), MemixTheme.type.title, Modifier.fillMaxWidth().semantics { heading() }) }
+            items(state.comments, key = { it.comment.id }) { mine -> MyComment(mine, { onOpenPost(mine.comment.postId) }) { onIntent(MyHubIntent.AskDelete(HubDelete.Comment(mine.comment.id))) } }
+        }
         item(key = "everything") { DeleteEverything(onIntent) }
     }
 }
@@ -138,19 +154,46 @@ private fun MyPost(mine: MyHubPost, onIntent: (MyHubIntent) -> Unit, onOpen: () 
                     .background(if (live) MemixColors.stage else MemixColors.surface)
                     .then(if (live) Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onOpen).semantics { contentDescription = spoken } else Modifier),
                 contentAlignment = Alignment.Center,
-            ) { if (live) MemePicture(post.pictureUrl, Modifier.fillMaxSize()) else Icon(MemixIcons.Photo, contentDescription = null, tint = MemixColors.textMuted) }
+            ) { if (live) MemePicture(post.pictureUrl, Modifier.fillMaxSize()) else Icon(if (post.isVideo) MemixIcons.Video else MemixIcons.Photo, contentDescription = null, tint = MemixColors.textMuted) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space1)) {
                 Text(post.words.replace('\n', ' ').ifBlank { stringResource(Res.string.hub_mine_no_words) }, MemixTheme.type.bodyStrong, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(stringResource(mine.statusText()), MemixTheme.type.label, color = MemixColors.textSecondary)
-                if (post.laughs > 0) Text(pluralStringResource(Res.plurals.hub_laughs_a11y, post.laughs, post.laughs), MemixTheme.type.label)
+                val reactions = post.reactions.values.sum()
+                if (reactions > 0) Text(pluralStringResource(Res.plurals.hub_reactions_a11y, reactions, reactions), MemixTheme.type.label)
+                if (post.comments > 0) Text(pluralStringResource(Res.plurals.hub_comments_a11y, post.comments, post.comments), MemixTheme.type.label)
+                if (post.answers > 0) Text(pluralStringResource(Res.plurals.hub_mine_answers, post.answers, post.answers), MemixTheme.type.label)
                 if (post.versions > 0) Text(pluralStringResource(Res.plurals.hub_mine_versions, post.versions, post.versions), MemixTheme.type.label)
             }
         }
-        if (mine.status == HubPostStatus.LIVE || mine.status == HubPostStatus.WAITING) {
+        if (!post.isVideo && (mine.status == HubPostStatus.LIVE || mine.status == HubPostStatus.WAITING)) {
             Toggle(stringResource(Res.string.hub_mine_versions_toggle), post.allowsVersions, { onIntent(MyHubIntent.AllowVersions(post.id, it)) })
         }
         Button(stringResource(Res.string.hub_delete), { onIntent(MyHubIntent.AskDelete(HubDelete.One(post.id))) }, variant = ButtonVariant.Secondary)
     }
+}
+
+/** One of the user's comments; a tap on its words opens the meme it is under. */
+@Composable
+private fun MyComment(mine: MyHubComment, onOpen: () -> Unit, onDelete: () -> Unit) {
+    // At large font the button goes under the words.
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+        Column(
+            Modifier.weight(1f, fill = false).padding(end = MemixSpacing.space3).defaultMinSize(minHeight = MemixSize.touchTarget)
+                .clickable(interactionSource = null, indication = null, onClickLabel = stringResource(Res.string.hub_open_a11y), role = Role.Button, onClick = onOpen),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(wordsOf(mine.comment), MemixTheme.type.body)
+            Text(stringResource(mine.statusText()), MemixTheme.type.label, color = MemixColors.textSecondary)
+        }
+        Button(stringResource(Res.string.hub_delete), onDelete, variant = ButtonVariant.Secondary)
+    }
+}
+
+private fun MyHubComment.statusText(): StringResource = when (status) {
+    HubPostStatus.WAITING -> Res.string.hub_mine_waiting
+    HubPostStatus.LIVE -> Res.string.hub_mine_live
+    HubPostStatus.HIDDEN -> Res.string.hub_mine_comment_hidden
+    HubPostStatus.REFUSED -> if (refusal == HubRefusal.OFFENSIVE) Res.string.hub_mine_refused_offensive else Res.string.hub_mine_refused_other
 }
 
 private fun MyHubPost.statusText(): StringResource = when (status) {
@@ -170,10 +213,14 @@ private fun ConfirmDelete(state: MyHubUiState, onIntent: (MyHubIntent) -> Unit) 
     // The question stays drawn while its sheet slides away.
     var last by remember { mutableStateOf<HubDelete?>(null) }
     SideEffect { state.confirm?.let { last = it } }
-    val all = (state.confirm ?: last) == HubDelete.Everything
-    Sheet(state.confirm != null, { onIntent(MyHubIntent.Cancel) }, stringResource(if (all) Res.string.hub_delete_all_title else Res.string.hub_delete_title)) {
+    val (title, body) = when (state.confirm ?: last) {
+        HubDelete.Everything -> Res.string.hub_delete_all_title to Res.string.hub_delete_all_body
+        is HubDelete.Comment -> Res.string.hub_delete_comment_title to Res.string.hub_delete_comment_body
+        is HubDelete.One, null -> Res.string.hub_delete_title to Res.string.hub_delete_body
+    }
+    Sheet(state.confirm != null, { onIntent(MyHubIntent.Cancel) }, stringResource(title)) {
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space3)) {
-            Text(stringResource(if (all) Res.string.hub_delete_all_body else Res.string.hub_delete_body), MemixTheme.type.body, color = MemixColors.textSecondary)
+            Text(stringResource(body), MemixTheme.type.body, color = MemixColors.textSecondary)
             Button(stringResource(if (state.deleting) Res.string.hub_deleting else Res.string.hub_delete), { onIntent(MyHubIntent.Delete) }, Modifier.fillMaxWidth(), ButtonVariant.Danger, busy = state.deleting)
             Button(stringResource(Res.string.hub_cancel), { onIntent(MyHubIntent.Cancel) }, Modifier.fillMaxWidth(), ButtonVariant.Ghost)
         }

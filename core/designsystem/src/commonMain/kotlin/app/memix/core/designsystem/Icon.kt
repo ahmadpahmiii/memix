@@ -39,6 +39,8 @@ import memix.core.designsystem.generated.resources.ic_close
 import memix.core.designsystem.generated.resources.ic_censor
 import memix.core.designsystem.generated.resources.ic_cutout
 import memix.core.designsystem.generated.resources.ic_moments
+import memix.core.designsystem.generated.resources.ic_sad
+import memix.core.designsystem.generated.resources.ic_sad_filled
 import memix.core.designsystem.generated.resources.ic_sticker
 import memix.core.designsystem.generated.resources.ic_crop
 import memix.core.designsystem.generated.resources.ic_draw
@@ -127,6 +129,8 @@ import memix.core.designsystem.generated.resources.ic_volume_off
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import memix.core.designsystem.generated.resources.ic_versions
+import memix.core.designsystem.generated.resources.ic_wow
+import memix.core.designsystem.generated.resources.ic_wow_filled
 
 /** The Memix-drawn icon set (docs/DESIGN_SYSTEM.md → Iconography). */
 object MemixIcons {
@@ -217,6 +221,12 @@ object MemixIcons {
     val Home = Res.drawable.ic_home
     val Laugh = Res.drawable.ic_laugh
     val LaughFilled = Res.drawable.ic_laugh_filled
+
+    /** The hub's two other faces (L-74). */
+    val Wow = Res.drawable.ic_wow
+    val WowFilled = Res.drawable.ic_wow_filled
+    val Sad = Res.drawable.ic_sad
+    val SadFilled = Res.drawable.ic_sad_filled
 
     /** Memes made from another one (L-73). */
     val Versions = Res.drawable.ic_versions

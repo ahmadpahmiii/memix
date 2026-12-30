@@ -54,6 +54,7 @@ import app.memix.core.designsystem.component.Scrim
 import app.memix.core.designsystem.component.coveredByModal
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.chat.StartChatStoryUseCase
+import app.memix.core.domain.hub.HubOpenUseCase
 import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.ProjectType
 import app.memix.core.ui.scene.SceneCaptions
@@ -82,6 +83,7 @@ import app.memix.feature.camera.CameraPermissions
 import app.memix.feature.camera.CameraScreen
 import app.memix.feature.camera.CameraStage
 import app.memix.feature.camera.CameraViewModel
+import app.memix.feature.drafts.HomeDraftsSection
 import app.memix.feature.export.ExportExit
 import app.memix.feature.export.ExportIntent
 import app.memix.feature.export.ExportPhase
@@ -122,12 +124,15 @@ import app.memix.feature.home.AboutViewModel
 import app.memix.feature.home.HomeScreen
 import app.memix.feature.home.HomeViewModel
 import app.memix.feature.hub.HomeHubViewModel
+import app.memix.feature.hub.HubAction
 import app.memix.feature.hub.HubActions
 import app.memix.feature.hub.HubEvent
 import app.memix.feature.hub.HubFeedScreen
 import app.memix.feature.hub.HubFeedViewModel
 import app.memix.feature.hub.HubPostScreen
 import app.memix.feature.hub.HubPostViewModel
+import app.memix.feature.hub.HubSheets
+import app.memix.feature.hub.HubToastHost
 import app.memix.feature.hub.MemesFromPeopleSection
 import app.memix.feature.hub.MyHubScreen
 import app.memix.feature.hub.MyHubViewModel
@@ -207,6 +212,7 @@ import memix.composeapp.generated.resources.Res
 import memix.composeapp.generated.resources.nav_create
 import memix.composeapp.generated.resources.nav_drafts
 import memix.composeapp.generated.resources.nav_home
+import memix.composeapp.generated.resources.nav_memes
 import memix.composeapp.generated.resources.nav_sounds
 import memix.composeapp.generated.resources.nav_templates
 import org.jetbrains.compose.resources.stringResource
@@ -220,7 +226,7 @@ private const val DEBUG_TEMPLATES_LIST = "list"
 /** The play state of a result player that isn't open yet. */
 private val NotPlaying: StateFlow<Boolean> = MutableStateFlow(false)
 
-private val tabRoutes = listOf(HomeRoute, TemplatesRoute, SoundsRoute, DraftsRoute)
+private val tabRoutes = listOf(HomeRoute, TemplatesRoute, SoundsRoute, HubRoute, DraftsRoute)
 
 /**
  * The app's root. [isDebugBuild] unlocks the component catalog (long-press on the Home wordmark).
@@ -322,7 +328,7 @@ fun App(
                         onOpenTemplate = { templateId -> navController.navigate(TemplateRoute(templateId)) },
                         onShareAsTemplate = { projectId -> navController.navigate(ShareTemplateRoute(projectId)) },
                         onPostToHub = { projectId -> navController.navigate(PostToHubRoute(projectId)) },
-                        onOpenHub = { navController.navigate(HubRoute) { launchSingleTop = true } },
+                        onOpenHubEditor = { projectId -> navController.navigate(PhotoEditorRoute(projectId)) },
                         onOpenHubPost = { postId -> navController.navigate(HubPostRoute(postId)) { launchSingleTop = true } },
                         onOpenMyMemes = { navController.navigate(MyHubRoute) { launchSingleTop = true } },
                         onBrowse = { words -> navController.navigate(BrowseRoute(words)) { launchSingleTop = true } },
@@ -393,8 +399,9 @@ fun App(
                 fullScreen<ShareTemplateRoute>(reduceMotion) { entry ->
                     ShareTemplateDestination(entry.toRoute<ShareTemplateRoute>().projectId, onClose = { navController.popBackStack() })
                 }
-                fullScreen<HubRoute>(reduceMotion) {
-                    HubDestination(
+                fullScreen<HubPostRoute>(reduceMotion) { entry ->
+                    HubPostDestination(
+                        entry.toRoute<HubPostRoute>().postId,
                         onOpenPost = { postId -> navController.navigate(HubPostRoute(postId)) },
                         onOpenMine = { navController.navigate(MyHubRoute) { launchSingleTop = true } },
                         onOpenEditor = { projectId -> navController.navigate(PhotoEditorRoute(projectId)) },
@@ -402,15 +409,6 @@ fun App(
                             navController.popBackStack<MainRoute>(inclusive = false)
                             openCreateSheet()
                         },
-                        onBack = { navController.popBackStack() },
-                    )
-                }
-                fullScreen<HubPostRoute>(reduceMotion) { entry ->
-                    HubPostDestination(
-                        entry.toRoute<HubPostRoute>().postId,
-                        onOpenPost = { postId -> navController.navigate(HubPostRoute(postId)) },
-                        onOpenMine = { navController.navigate(MyHubRoute) { launchSingleTop = true } },
-                        onOpenEditor = { projectId -> navController.navigate(PhotoEditorRoute(projectId)) },
                         onBack = { navController.popBackStack() },
                     )
                 }
@@ -442,6 +440,7 @@ fun App(
                             if (exit is ExportExit.Another && exit.project == null) openCreateSheet()
                         },
                         onShareAsTemplate = { projectId -> navController.navigate(ShareTemplateRoute(projectId)) },
+                        onPostToHub = { projectId -> navController.navigate(PostToHubRoute(projectId)) },
                         onMakeThumbnail = { navController.navigate(ThumbnailRoute) { launchSingleTop = true } },
                     )
                 }
@@ -563,8 +562,8 @@ private fun MainShell(
     onOpenDraft: (draftId: String, type: ProjectType) -> Unit,
     onShareAsTemplate: (draftId: String) -> Unit,
     onPostToHub: (draftId: String) -> Unit,
-    onOpenHub: () -> Unit,
     onOpenHubPost: (postId: String) -> Unit,
+    onOpenHubEditor: (projectId: String) -> Unit,
     onOpenMyMemes: () -> Unit,
     editorCouldntOpenCount: Long,
     onEditorCouldntOpenShown: () -> Unit,
@@ -579,6 +578,14 @@ private fun MainShell(
     val drafts = koinViewModel<DraftsViewModel>()
     val draftsState = drafts.state.collectAsStateWithLifecycle()
     val draftsSheetUp by remember { derivedStateOf { draftsState.value.sheetUp } }
+    // While the meme hub is open here, Memes has the place of Drafts, which are then on Home (L-74). Null until the phone's memory of it was read.
+    val observeHubOpen = koinInject<HubOpenUseCase>()
+    val hubOpen by remember(observeHubOpen) { observeHubOpen() }.collectAsStateWithLifecycle(null)
+    LaunchedEffect(hubOpen, currentTab) { if (hubOpen == false && currentTab == HubRoute) tabsController.navigateToTab(HomeRoute) }
+    // Its sheets sit over the bottom nav as the others do. It asks the server nothing until its tab first shows.
+    val memes = koinViewModel<HubFeedViewModel>()
+    val memesActions by memes.actions.state.collectAsStateWithLifecycle()
+    OpenFromHub(memes.actions, onOpenHubEditor, onMakeMeme = { onCreateSheetOpenChange(true) })
     // The Sounds ViewModel lives with the tabs too, so the details sheet can sit over the bottom nav (P3-03). It does
     // nothing until the Sounds tab first shows.
     val sounds = koinViewModel<SoundsViewModel>()
@@ -636,7 +643,7 @@ private fun MainShell(
     val sheetUp = createSheetOpen || videoMemeImport.needsScrim || photoMemeImport.needsScrim
     // Google's consent form shows only while Home has the screen to itself, so overlays never stack (spec P5-01 → Entry and exit).
     val setConsentFormAllowed = koinInject<SetConsentFormAllowedUseCase>()
-    val consentFormAllowed = currentTab == HomeRoute && !(sheetUp || draftsSheetUp || soundDetailsUp || homeDetailsUp || regionState.visible || aboutUp)
+    val consentFormAllowed = currentTab == HomeRoute && !(sheetUp || draftsSheetUp || soundDetailsUp || homeDetailsUp || regionState.visible || aboutUp || memesActions.sheet != null)
     LaunchedEffect(consentFormAllowed) { setConsentFormAllowed(consentFormAllowed) }
     DisposableEffect(Unit) { onDispose { setConsentFormAllowed(false) } }
     // iOS tracking prompt (P7-08a2): the last step of the first-run order (form, Region sheet, then this), asked only while Home is free; the use
@@ -648,7 +655,7 @@ private fun MainShell(
     val prepareInterstitial = koinInject<PrepareInterstitialUseCase>()
     LaunchedEffect(Unit) { prepareInterstitial() }
     Box(Modifier.fillMaxSize().background(MemixColors.canvas)) {
-        Column(Modifier.fillMaxSize().coveredByModal(sheetUp || draftsSheetUp || soundDetailsUp || homeDetailsUp || regionState.visible || aboutUp)) {
+        Column(Modifier.fillMaxSize().coveredByModal(sheetUp || draftsSheetUp || soundDetailsUp || homeDetailsUp || regionState.visible || aboutUp || memesActions.sheet != null)) {
             Box(Modifier.weight(1f)) {
                 TabsNavHost(
                     tabsController,
@@ -684,8 +691,10 @@ private fun MainShell(
                     onOpenDraft = onOpenDraft,
                     onShareAsTemplate = onShareAsTemplate,
                     onPostToHub = onPostToHub,
-                    onOpenHub = onOpenHub,
+                    hubOpen = hubOpen == true,
+                    memes = memes,
                     onOpenHubPost = onOpenHubPost,
+                    onOpenMyMemes = onOpenMyMemes,
                     onOpenCatalog = if (isDebugBuild) onOpenCatalog else null,
                     onOpenTemplate = onOpenTemplate,
                     onBrowse = onBrowse,
@@ -695,6 +704,7 @@ private fun MainShell(
                 )
                 // Above the bottom nav (spec P1-14 → States: Deleted).
                 DraftsToast(draftsState, drafts::onIntent, Modifier.align(Alignment.BottomCenter).padding(MemixSpacing.space4))
+                if (currentTab == HubRoute) HubToastHost(memesActions.toast, Modifier.align(Alignment.BottomCenter), onUndo = { memes.actions.on(HubAction.Undo) })
                 if (currentTab == HomeRoute) {
                     HomeSoundsToasts(
                         homeSoundsState,
@@ -707,7 +717,9 @@ private fun MainShell(
                 }
             }
             MemixBottomNav(
-                currentTab,
+                // With the hub open the drafts belong to Home.
+                if (currentTab == DraftsRoute && hubOpen == true) HomeRoute else currentTab,
+                hubOpen = hubOpen == true,
                 onSelect = { tabsController.navigateToTab(it) },
                 onCreate = {
                     soundsExit.notifyLeft()
@@ -754,6 +766,7 @@ private fun MainShell(
         DraftsSheetsOver(draftsState, drafts::onIntent, onFreeUpSpace = { requestedBytes ->
             if (!freeUpSpace.launch(requestedBytes)) drafts.onIntent(DraftsIntent.FreeUpSpaceUnavailable)
         })
+        HubSheets(memesActions, memes.actions::on, onOpenMyMemes)
         SoundDetailsOver(soundsState, sounds.clock, sounds::onIntent, onPickPhoto = { sharePhotoPicker.launch() })
         SoundDetailsOver(homeSoundsState, homeSounds.clock, homeSounds::onIntent)
         RegionSheet(regionState, region::onIntent)
@@ -813,8 +826,10 @@ private fun TabsNavHost(
     onOpenDraft: (draftId: String, type: ProjectType) -> Unit,
     onShareAsTemplate: (draftId: String) -> Unit,
     onPostToHub: (draftId: String) -> Unit,
-    onOpenHub: () -> Unit,
+    hubOpen: Boolean,
+    memes: HubFeedViewModel,
     onOpenHubPost: (postId: String) -> Unit,
+    onOpenMyMemes: () -> Unit,
     onOpenCatalog: (() -> Unit)?,
     onOpenTemplate: (templateId: String) -> Unit,
     onBrowse: (words: String) -> Unit,
@@ -841,9 +856,10 @@ private fun TabsNavHost(
                 onStartPhotoMeme = onStartPhotoMeme,
                 onOpenRegion = onOpenRegion,
                 onOpenAbout = onOpenAbout,
+                drafts = { if (hubOpen) HomeDraftsSection(drafts.value, onDraftsIntent, onOpenDraft, onSeeAll = { navController.navigateToTab(DraftsRoute) }) },
                 memesFromPeople = {
                     val viewModel = koinViewModel<HomeHubViewModel>()
-                    MemesFromPeopleSection(viewModel.state.collectAsStateWithLifecycle().value, viewModel::onIntent, onOpenHubPost, onOpenHub)
+                    MemesFromPeopleSection(viewModel.state.collectAsStateWithLifecycle().value, viewModel::onIntent, onOpenHubPost, onSeeAll = { navController.navigateToTab(HubRoute) })
                 },
                 trendingTemplates = {
                     val viewModel = koinViewModel<HomeTemplatesViewModel>()
@@ -865,7 +881,17 @@ private fun TabsNavHost(
             SoundsScreen(state = sounds.value, onIntent = onSoundsIntent, clock = soundsClock, onFreeUpSpace = onFreeUpSpace, onOpenRegion = onOpenRegion, pickers = mySoundPickers)
         }
         composable<DraftsRoute> {
-            DraftsScreen(drafts.value, onDraftsIntent, onMakeMeme = onOpenCreate, onOpenDraft = onOpenDraft, onShareAsTemplate = onShareAsTemplate, onPostToHub = onPostToHub, onOpenFile = onOpenDraftFile)
+            DraftsScreen(drafts.value, onDraftsIntent, onMakeMeme = onOpenCreate, onOpenDraft = onOpenDraft, onShareAsTemplate = onShareAsTemplate, onPostToHub = onPostToHub, onOpenFile = onOpenDraftFile, onBack = if (hubOpen) ({ navController.navigateToTab(HomeRoute) }) else null)
+        }
+        composable<HubRoute> {
+            HubFeedScreen(
+                memes.state.collectAsStateWithLifecycle().value,
+                memes.actions.state.collectAsStateWithLifecycle().value,
+                memes::onIntent,
+                onOpenHubPost,
+                onOpenMyMemes,
+                onMakeMeme = onOpenCreate,
+            )
         }
     }
 }
@@ -992,33 +1018,26 @@ private fun CameraDestination(onUse: (location: String) -> Unit, onClose: () -> 
     )
 }
 
-/** What people posted to the meme hub (L-73). */
-@Composable
-private fun HubDestination(onOpenPost: (String) -> Unit, onOpenMine: () -> Unit, onOpenEditor: (String) -> Unit, onMakeMeme: () -> Unit, onBack: () -> Unit) {
-    val viewModel = koinViewModel<HubFeedViewModel>()
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val actions by viewModel.actions.state.collectAsStateWithLifecycle()
-    OpenHubVersions(viewModel.actions, onOpenEditor)
-    HubFeedScreen(state, actions, viewModel::onIntent, onOpenPost, onOpenMine, onMakeMeme, onBack)
-}
-
 /** One meme of the hub (L-73). */
 @Composable
-private fun HubPostDestination(postId: String, onOpenPost: (String) -> Unit, onOpenMine: () -> Unit, onOpenEditor: (String) -> Unit, onBack: () -> Unit) {
+private fun HubPostDestination(postId: String, onOpenPost: (String) -> Unit, onOpenMine: () -> Unit, onOpenEditor: (String) -> Unit, onMakeMeme: () -> Unit, onBack: () -> Unit) {
     val viewModel = koinViewModel<HubPostViewModel> { parametersOf(postId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val actions by viewModel.actions.state.collectAsStateWithLifecycle()
-    OpenHubVersions(viewModel.actions, onOpenEditor)
-    HubPostScreen(state, actions, viewModel::onIntent, onOpenPost, onOpenMine, onBack)
+    val talk by viewModel.talk.collectAsStateWithLifecycle()
+    OpenFromHub(viewModel.actions, onOpenEditor, onMakeMeme)
+    HubPostScreen(state, talk, actions, viewModel.player, viewModel::onIntent, onOpenPost, onOpenMine, onBack, videoSurface = { player, modifier -> TemplatePreviewSurface(player, modifier) })
 }
 
 @Composable
-private fun OpenHubVersions(actions: HubActions, onOpenEditor: (String) -> Unit) {
+private fun OpenFromHub(actions: HubActions, onOpenEditor: (String) -> Unit, onMakeMeme: () -> Unit) {
     val open by rememberUpdatedState(onOpenEditor)
+    val make by rememberUpdatedState(onMakeMeme)
     LaunchedEffect(actions) {
         actions.events.collect { event ->
             when (event) {
                 is HubEvent.OpenEditor -> open(event.projectId)
+                HubEvent.MakeMeme -> make()
             }
         }
     }
@@ -1278,7 +1297,7 @@ private fun StickerPacksDestination(hasImage: Boolean, onClose: () -> Unit, onEm
  * storage screen plugged in. [onExit] leaves the screen.
  */
 @Composable
-private fun ExportDestination(closeFor: SharedMedia?, onExit: (ExportExit) -> Unit, onShareAsTemplate: (projectId: String) -> Unit, onMakeThumbnail: () -> Unit) {
+private fun ExportDestination(closeFor: SharedMedia?, onExit: (ExportExit) -> Unit, onShareAsTemplate: (projectId: String) -> Unit, onPostToHub: (projectId: String) -> Unit, onMakeThumbnail: () -> Unit) {
     val viewModel = koinViewModel<ExportViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     CloseSeenResultForShare(closeFor, showsResult = state.phase !is ExportPhase.Exporting) { viewModel.onIntent(ExportIntent.Back) }
@@ -1296,6 +1315,7 @@ private fun ExportDestination(closeFor: SharedMedia?, onExit: (ExportExit) -> Un
         onOpenSettings = openSettings,
         onExit = onExit,
         onShareAsTemplate = onShareAsTemplate,
+        onPostToHub = onPostToHub,
         onMakeThumbnail = onMakeThumbnail,
     )
     // The export pauses when the phone locks, and a stray edge swipe must not leave the screen mid-export (no effect on Android).
@@ -1457,7 +1477,7 @@ private inline fun <reified T : Any> NavGraphBuilder.fullScreen(
 }
 
 @Composable
-private fun MemixBottomNav(currentTab: Any, onSelect: (Any) -> Unit, onCreate: () -> Unit) {
+private fun MemixBottomNav(currentTab: Any, hubOpen: Boolean, onSelect: (Any) -> Unit, onCreate: () -> Unit) {
     BottomNav(
         leading = listOf(
             NavDestination(HomeRoute, stringResource(Res.string.nav_home), MemixIcons.Home),
@@ -1465,7 +1485,7 @@ private fun MemixBottomNav(currentTab: Any, onSelect: (Any) -> Unit, onCreate: (
         ),
         trailing = listOf(
             NavDestination(SoundsRoute, stringResource(Res.string.nav_sounds), MemixIcons.Sounds),
-            NavDestination(DraftsRoute, stringResource(Res.string.nav_drafts), MemixIcons.Drafts),
+            if (hubOpen) NavDestination(HubRoute, stringResource(Res.string.nav_memes), MemixIcons.Laugh) else NavDestination(DraftsRoute, stringResource(Res.string.nav_drafts), MemixIcons.Drafts),
         ),
         selectedKey = currentTab,
         onSelect = { onSelect(it.key) },
