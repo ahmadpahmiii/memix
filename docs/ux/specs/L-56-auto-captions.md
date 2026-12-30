@@ -64,4 +64,4 @@ The tool says "write down what is said". The bar is spoken with its percent, a p
 2. Talk for 10 seconds, Write captions, Short lines and One word: are the words right, and does each show when it is said?
 3. In airplane mode, with a language that is already downloaded: it must work the same.
 4. A 5 minute video: how long it listens, and whether Stop answers at once.
-5. Indonesian: does the phone show its microphone dot, and does it write down the video and not the room? Talk about something else while it listens.
+5. Indonesian: does the phone show its microphone dot, and does it write down the video and not the room? Talk about something else while it listens. If it says that the phone couldn't write this down, although the language is on the phone, note which phone it is.

@@ -101,8 +101,8 @@ internal class PhoneSpeech(private val context: Context, private val ioDispatche
             }
             try {
                 val heard = withTimeoutOrNull(ANSWER_TIME * 3) { answer.await() }
-                // Words from a recognizer that has taken nothing out of the pipe yet were said in the room.
-                if (heard?.words.isNullOrEmpty() || writtenBytes > PIPE_BYTES) heard else null.also { readsFiles = false }
+                // An answer from a recognizer that has taken nothing out of the pipe yet, words or silence, is about the room.
+                if (heard == null || writtenBytes > PIPE_BYTES) heard else null.also { readsFiles = false }
             } finally {
                 recognizer.cancel()
                 // Its end first: a writer that waits for a reader then ends.
