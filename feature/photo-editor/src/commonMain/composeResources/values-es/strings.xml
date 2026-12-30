@@ -284,6 +284,10 @@
     <string name="face_part_teeth">Dientes blancos</string>
     <string name="face_teeth_hint">Dientes blancos necesita una boca abierta.</string>
     <string name="tool_light">Luz</string>
+    <string name="tool_improve">Mejorar</string>
+    <string name="tool_improve_click">Mostrar Luz, Borrar objeto y Pasar a HD</string>
+    <string name="tool_improve_back_layer">Volver a las herramientas de la capa</string>
+    <string name="tool_improve_back_main">Volver a todas las herramientas</string>
     <string name="light_soft">Suave</string>
     <string name="light_window">Ventana</string>
     <string name="light_sunset">Atardecer</string>

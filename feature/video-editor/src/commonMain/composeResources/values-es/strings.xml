@@ -643,6 +643,13 @@
     <string name="tool_group_cut_out">Fondo y máscara</string>
     <string name="tool_group_cut_out_click">Mostrar las herramientas de fondo y máscara</string>
     <string name="tool_group_back">Volver a las herramientas del clip</string>
+    <string name="tool_group_formats">Formatos</string>
+    <string name="tool_group_formats_click">Mostrar los formatos de meme</string>
+    <string name="tool_group_captions">Subtítulos</string>
+    <string name="tool_group_captions_click">Mostrar las herramientas de subtítulos</string>
+    <string name="tool_group_add">Agregar</string>
+    <string name="tool_group_add_click">Mostrar lo que puedes agregar</string>
+    <string name="tool_group_back_main">Volver a todas las herramientas</string>
     <!-- Best for posting (L-18). Instagram, TikTok and fps are never translated. -->
     <string name="export_quality">Calidad</string>
     <string name="export_best">Ideal para publicar</string>

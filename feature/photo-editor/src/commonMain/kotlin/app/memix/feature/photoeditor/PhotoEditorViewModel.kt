@@ -437,6 +437,7 @@ class PhotoEditorViewModel(
             is PhotoEditorIntent.MediaMissing -> showMissing(intent.paths)
             is PhotoEditorIntent.SelectLayer -> tapLayer(intent.layerId)
             PhotoEditorIntent.ClearSelection -> select(null)
+            is PhotoEditorIntent.ShowImprove -> updateState { it.copy(improveOpen = intent.open) }
             is PhotoEditorIntent.LayerGestureStarted -> startGesture(intent.layerId)
             is PhotoEditorIntent.LayerGestureEnded -> endGesture(intent.layerId, intent.transform)
             PhotoEditorIntent.LayerGestureCancelled -> gestureActive = false
@@ -602,6 +603,7 @@ class PhotoEditorViewModel(
             selectedLayerId = selected,
             selectedCell = null,
             selectedDivider = null,
+            improveOpen = state.improveOpen && selected == state.selectedLayerId,
             panel = state.panel?.takeUnless { (it.needsSelection && selected == null) || (selected != null && it.isPanelsPanel) },
         )
     }
@@ -1753,6 +1755,8 @@ class PhotoEditorViewModel(
             // A stroke in progress was cancelled by the stage first; then back leaves Draw mode (spec P2-05 → Back order).
             current.draw != null -> drawDone()
             current.panel != null -> updateState { it.copy(panel = null, canvasPanel = null) }
+            // Undo can take the last photo away under the open group; the bar then shows no group to close.
+            current.showsImprove -> updateState { it.copy(improveOpen = false) }
             current.selectedLayerId != null || current.selectedCell != null || current.selectedDivider != null -> select(null)
             else -> requestClose()
         }

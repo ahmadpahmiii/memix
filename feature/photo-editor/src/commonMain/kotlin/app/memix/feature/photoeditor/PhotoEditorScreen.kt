@@ -187,6 +187,10 @@ import memix.feature.photo_editor.generated.resources.explain_censor_min
 import memix.core.ui.generated.resources.tool_censor
 import memix.feature.photo_editor.generated.resources.tool_draw
 import memix.feature.photo_editor.generated.resources.tool_face
+import memix.feature.photo_editor.generated.resources.tool_improve
+import memix.feature.photo_editor.generated.resources.tool_improve_back_layer
+import memix.feature.photo_editor.generated.resources.tool_improve_back_main
+import memix.feature.photo_editor.generated.resources.tool_improve_click
 import memix.feature.photo_editor.generated.resources.tool_light
 import memix.feature.photo_editor.generated.resources.edit_layer_hide
 import memix.core.ui.generated.resources.edit_layer_opacity
@@ -454,8 +458,10 @@ private fun ToolBarRegion(state: PhotoEditorUiState, entryField: TextFieldState,
     ) {
         // The bar that fades out keeps the layer it was showing, after the selection is gone.
         val lastLayer = remember { arrayOfNulls<SceneLayerUi>(1) }
+        // Kept while Improve's tools or a layer's take the bar, so it comes back where it was left (L-72).
+        val mainScroll = rememberScrollState()
         state.selectedLayer?.let { lastLayer[0] = it }
-        Crossfade(state.selectedLayerId != null || state.selectedCell != null, animationSpec = tween(MemixMotion.durationPress), label = "tool bar") { hasSelection ->
+        Crossfade((state.selectedLayerId != null || state.selectedCell != null) to state.showsImprove, animationSpec = tween(MemixMotion.durationPress), label = "tool bar") { (hasSelection, improving) ->
             val layer = if (hasSelection) state.selectedLayer ?: lastLayer[0] else null
             if (state.selectedCell != null) {
                 // The selected cell's bar: Replace · Position · Remove (spec P2-02 → Selected-cell bar).
@@ -464,20 +470,70 @@ private fun ToolBarRegion(state: PhotoEditorUiState, entryField: TextFieldState,
                     close = ToolBarClose(stringResource(Res.string.panels_close_cell)) { onIntent(PhotoEditorIntent.ClearSelection) },
                 )
             } else if (layer == null) {
-                // The format's own tool sits right after Formats (spec P2-02 → Main bar).
-                val formatTool = formatSpecificTool(state.format, onIntent)
-                ToolBar(persistentListOf(*listOfNotNull(formatsTool(onIntent), formatTool, textTool(onIntent), stickersTool(onIntent), addPhotoTool(onIntent), drawTool(onIntent), editPhotoTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), effectsTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), faceTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), lightTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), cropTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), removeBgTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), eraseObjectTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), makeHdTool(onIntent, state.layers.any { it.kind == LayerKind.IMAGE }), censorTool(onIntent), layersTool(onIntent)).toTypedArray()))
+                if (improving) {
+                    ImproveBar(listOfNotNull(lightTool(onIntent, hasImage = true), eraseObjectTool(onIntent, hasImage = true), makeHdTool(onIntent, hasImage = true)), stringResource(Res.string.tool_improve_back_main), onIntent)
+                } else {
+                    ToolBar(mainTools(state.format, hasImage = state.layers.any { it.kind == LayerKind.IMAGE }, onIntent), scroll = mainScroll)
+                }
             } else {
                 val closeLabel = stringResource(Res.string.layer_tools_close)
-                ToolBar(
-                    selectedLayerTools(layer, layer.id in state.missingLayerIds, onIntent),
-                    close = ToolBarClose(closeLabel) { onIntent(PhotoEditorIntent.ClearSelection) },
-                    scrollResetKey = layer.locked,
-                )
+                if (improving) {
+                    ImproveBar(improveTools(layer, onIntent), stringResource(Res.string.tool_improve_back_layer), onIntent)
+                } else {
+                    ToolBar(
+                        selectedLayerTools(layer, layer.id in state.missingLayerIds, onIntent),
+                        close = ToolBarClose(closeLabel) { onIntent(PhotoEditorIntent.ClearSelection) },
+                        scrollResetKey = layer.locked,
+                    )
+                }
             }
         }
     }
 }
+
+/**
+ * Nothing selected (spec L-72): what most memes need first, then the tools for the photo, with the repair tools behind Improve. The
+ * format's own tool sits right after Formats (spec P2-02 → Main bar).
+ */
+@Composable
+private fun mainTools(format: app.memix.core.model.project.PhotoFormat?, hasImage: Boolean, onIntent: (PhotoEditorIntent) -> Unit): ImmutableList<ToolBarItem> = persistentListOf(
+    *listOfNotNull(
+        formatsTool(onIntent),
+        formatSpecificTool(format, onIntent),
+        textTool(onIntent),
+        stickersTool(onIntent),
+        addPhotoTool(onIntent),
+        removeBgTool(onIntent, hasImage),
+        cropTool(onIntent, hasImage),
+        faceTool(onIntent, hasImage),
+        effectsTool(onIntent, hasImage),
+        editPhotoTool(onIntent, hasImage),
+        drawTool(onIntent),
+        censorTool(onIntent),
+        improveTool(onIntent).takeIf { hasImage },
+        layersTool(onIntent),
+    ).toTypedArray(),
+)
+
+// Improve (L-72): Light, Erase object and Make HD, which repair a photo and are rarely part of a joke.
+@Composable
+private fun improveTool(onIntent: (PhotoEditorIntent) -> Unit) =
+    ToolBarItem(stringResource(Res.string.tool_improve), MemixIcons.MakeHd, { onIntent(PhotoEditorIntent.ShowImprove(true)) }, clickLabel = stringResource(Res.string.tool_improve_click))
+
+@Composable
+private fun improveTools(layer: SceneLayerUi, onIntent: (PhotoEditorIntent) -> Unit): List<ToolBarItem> {
+    val unlessLocked = { intent: PhotoEditorIntent -> onIntent(if (layer.locked) PhotoEditorIntent.LockedLayerTouched(layer.id) else intent) }
+    return listOf(
+        ToolBarItem(stringResource(Res.string.tool_light), MemixIcons.Lamp, { unlessLocked(PhotoEditorIntent.OpenLight(layer.id)) }),
+        ToolBarItem(stringResource(Res.string.erase_object), MemixIcons.EraseObject, { unlessLocked(PhotoEditorIntent.OpenPictureTool(PhotoEdit.ERASE_OBJECT, layer.id)) }),
+        ToolBarItem(stringResource(Res.string.make_hd), MemixIcons.MakeHd, { unlessLocked(PhotoEditorIntent.OpenPictureTool(PhotoEdit.MAKE_HD, layer.id)) }),
+    )
+}
+
+/** The open Improve group: its [tools] behind a back button that closes only the group. */
+@Composable
+private fun ImproveBar(tools: List<ToolBarItem>, backLabel: String, onIntent: (PhotoEditorIntent) -> Unit) =
+    ToolBar(persistentListOf(*tools.toTypedArray()), close = ToolBarClose(backLabel) { onIntent(PhotoEditorIntent.ShowImprove(false)) })
 
 // Replace (the picker for this cell), Position (the cell's panel) and Remove (the photo leaves the cell), in that order.
 @Composable
@@ -606,21 +662,13 @@ private fun selectedLayerTools(layer: SceneLayerUi, missing: Boolean, onIntent: 
     val face = ToolBarItem(stringResource(Res.string.tool_face), MemixIcons.Face, {
         if (layer.locked) onIntent(PhotoEditorIntent.LockedLayerTouched(layer.id)) else onIntent(PhotoEditorIntent.OpenFaces(layer.id))
     })
-    val light = ToolBarItem(stringResource(Res.string.tool_light), MemixIcons.Lamp, {
-        if (layer.locked) onIntent(PhotoEditorIntent.LockedLayerTouched(layer.id)) else onIntent(PhotoEditorIntent.OpenLight(layer.id))
-    })
     val crop = ToolBarItem(stringResource(UiRes.string.tool_crop), MemixIcons.Crop, {
         if (layer.locked) onIntent(PhotoEditorIntent.LockedLayerTouched(layer.id)) else onIntent(PhotoEditorIntent.OpenCrop(layer.id))
     })
     val removeBg = ToolBarItem(stringResource(Res.string.tool_remove_bg), MemixIcons.Cutout, {
         if (layer.locked) onIntent(PhotoEditorIntent.LockedLayerTouched(layer.id)) else onIntent(PhotoEditorIntent.OpenCutOut(layer.id))
     })
-    val eraseObject = ToolBarItem(stringResource(Res.string.erase_object), MemixIcons.EraseObject, {
-        if (layer.locked) onIntent(PhotoEditorIntent.LockedLayerTouched(layer.id)) else onIntent(PhotoEditorIntent.OpenPictureTool(PhotoEdit.ERASE_OBJECT, layer.id))
-    })
-    val makeHd = ToolBarItem(stringResource(Res.string.make_hd), MemixIcons.MakeHd, {
-        if (layer.locked) onIntent(PhotoEditorIntent.LockedLayerTouched(layer.id)) else onIntent(PhotoEditorIntent.OpenPictureTool(PhotoEdit.MAKE_HD, layer.id))
-    })
+    val improve = improveTool(onIntent)
     val layers = layersTool(onIntent)
     val draw = drawTool(onIntent)
     // Censor · Position · Delete · Duplicate · Lock · Hide · Layers: no Opacity (a see-through censor shows what it hides).
@@ -656,14 +704,12 @@ private fun selectedLayerTools(layer: SceneLayerUi, missing: Boolean, onIntent: 
             // Position · Opacity · Delete · Draw: Delete stays in view at 360 dp (spec P2-05 → The selected-drawing bar).
             if (layer.kind == LayerKind.DRAWING) add(draw)
             if (layer.kind == LayerKind.IMAGE) {
-                add(editPhoto)
-                add(effects)
-                add(face)
-                add(light)
-                add(crop)
                 add(removeBg)
-                add(eraseObject)
-                add(makeHd)
+                add(crop)
+                add(face)
+                add(effects)
+                add(editPhoto)
+                add(improve)
             }
         }
         add(duplicate)

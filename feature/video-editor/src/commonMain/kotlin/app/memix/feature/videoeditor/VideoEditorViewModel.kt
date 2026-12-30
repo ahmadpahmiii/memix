@@ -964,7 +964,8 @@ class VideoEditorViewModel(
             state.value.wordTap != null -> wordTap.cancel()
             state.value.beatBarOpen -> beats.close()
             state.value.keyframeBar != null -> keyframes.close()
-            state.value.toolGroup != null -> closeToolGroup()
+            // Undo can empty the video under an open group; the empty bar shows no group to close.
+            state.value.toolGroup != null && !state.value.timeline.isEmpty -> closeToolGroup()
             state.value.selectedItemId != null -> updateState { it.withSelection(null, null) }
             else -> requestClose()
         }
@@ -1588,6 +1589,9 @@ private val ToolGroup.firstTool: FocusTarget
         ToolGroup.SPEED -> FocusTarget.SPEED_TOOL
         ToolGroup.FRAME -> FocusTarget.CROP_TOOL
         ToolGroup.CUT_OUT -> FocusTarget.GREEN_SCREEN_TOOL
+        ToolGroup.CAPTIONS -> FocusTarget.AUTO_CAPTIONS_TOOL
+        ToolGroup.FORMATS -> FocusTarget.REACT_TOOL
+        ToolGroup.ADD -> FocusTarget.ADD_MEDIA_TOOL
     }
 
 private val ToolGroup.groupTool: FocusTarget
@@ -1595,6 +1599,9 @@ private val ToolGroup.groupTool: FocusTarget
         ToolGroup.SPEED -> FocusTarget.SPEED_GROUP
         ToolGroup.FRAME -> FocusTarget.FRAME_GROUP
         ToolGroup.CUT_OUT -> FocusTarget.CUT_OUT_GROUP
+        ToolGroup.CAPTIONS -> FocusTarget.CAPTIONS_GROUP
+        ToolGroup.FORMATS -> FocusTarget.FORMATS_GROUP
+        ToolGroup.ADD -> FocusTarget.ADD_GROUP
     }
 
 private fun clipToolsFor(kind: TrackKind, mediaKind: MediaKind?, frozen: Boolean): ClipTools = when (kind) {

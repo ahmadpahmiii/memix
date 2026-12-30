@@ -284,6 +284,10 @@
     <string name="face_part_teeth">White teeth</string>
     <string name="face_teeth_hint">White teeth needs an open mouth.</string>
     <string name="tool_light">Light</string>
+    <string name="tool_improve">Improve</string>
+    <string name="tool_improve_click">Show Light, Erase object and Make HD</string>
+    <string name="tool_improve_back_layer">Back to layer tools</string>
+    <string name="tool_improve_back_main">Back to all tools</string>
     <string name="light_soft">Soft</string>
     <string name="light_window">Window</string>
     <string name="light_sunset">Sunset</string>

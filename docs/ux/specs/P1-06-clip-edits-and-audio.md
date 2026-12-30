@@ -45,6 +45,8 @@ Make the cuts a meme needs (split, trim, delete, duplicate, reorder) and control
 ## Layout
 
 ### Main tool bar (nothing selected)
+> **Order and grouping since 30 Dec 2026: `L-72-tool-bars-meme-first.md`.** The table below is the P1 set.
+
 Component ToolBar (`design/system/components/ToolBar/README.md`, updated with this spec):
 - `surface`, `toolbar-height`, `hairline` top border.
 - Items at least `tool-item-width` (64) wide, icon over a `caption` label, `space-1` gap, left-aligned, scrolling when they overflow. Labels are never cut (P1-06 review).
