@@ -163,13 +163,13 @@ URLs come from `media_base_url` (Remote Config) plus the catalog path (`FileTemp
 ### 2.9a Speech recognition for Auto captions (L-56, 29 Dec 2026)
 
 - **On device.** `AndroidSpeechWriter` gives a stretch of the project's own file, decoded in memory, to Android's on-device `SpeechRecognizer` (`createOnDeviceSpeechRecognizer`, never `createSpeechRecognizer`). On iOS `requiresOnDeviceRecognition` is always true. The words come back as captions in the draft.
-- **Download.** The language, by Google's speech service, when the user taps Download and write.
+- **Download.** The language, by the phone's speech service (Google's or its maker's), when the user taps Download and write.
 - **No SDK.** ML Kit's speech recognition was taken out on 30 Dec 2026; its terms want an app for adults only.
 - **Microphone permission.** Android's `SpeechRecognizer` needs `RECORD_AUDIO` even when it reads a file; asked after a sentence that says why. The microphone isn't opened by Memix.
 
 ### 2.9b Voices for Read aloud (L-57, 29 Dec 2026; switched off)
 
-- **On device.** `AndroidVoiceReader` gives the caption's words to Google's text-to-speech app on the phone, never to another maker's, and only ever picks a voice that says it needs no network; `IosVoiceReader` uses Apple's `AVSpeechSynthesizer`. The voice comes back as a file in the draft. No SDK is added and nothing is downloaded by Memix.
+- **On device.** `AndroidVoiceReader` gives the caption's words to Google's text-to-speech app on the phone (Android may start the user's own one instead when Google's can't be reached, which should be rare) and only ever picks a voice that says it needs no network; `IosVoiceReader` uses Apple's `AVSpeechSynthesizer`. The voice comes back as a file in the draft. No SDK is added and nothing is downloaded by Memix.
 
 ### 2.10 Other SDKs on the release classpath that talk to the network
 

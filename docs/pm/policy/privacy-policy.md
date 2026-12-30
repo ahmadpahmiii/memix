@@ -35,9 +35,9 @@ When you export, Memix saves the finished video or picture to your phone's galle
 
 **Camera.** Memix asks for the camera only when you open its camera to record a clip. It records only between your two taps on the record button. The clip stays on your phone; one you don't use is deleted.
 
-**Microphone.** Memix records only when you tap Record to add a voiceover or to film a clip, and only while you record. The recording stays on your phone. An Android phone also asks for the microphone before Auto captions; Memix then gives the phone the sound of your video, not what is said around you.
+**Microphone.** Memix records only when you tap Record to add a voiceover or to film a clip, and only while you record. The recording stays on your phone. An Android phone also asks for the microphone before Auto captions; Memix then gives the phone the sound of your video, not what is said around you. The speech recognition of some phones may open the microphone by itself for a few seconds; Memix then stops it and uses nothing it heard, and it stays on your phone.
 
-**Auto captions.** When you tap Write captions, your phone's own speech recognition (Google's on Android, Apple's on iPhone) writes down what is said in your video. This happens on your phone: the sound is not sent to us, to Google or to Apple. The words are saved in your draft like captions you type.
+**Auto captions.** When you tap Write captions, your phone's own speech recognition (Apple's on iPhone, the one your phone comes with on Android) writes down what is said in your video. This happens on your phone: the sound is not sent to us, to Google or to Apple. The words are saved in your draft like captions you type.
 
 **Translate.** When you translate the captions of a video, your phone's own translator (Google's ML Kit on Android, Apple's on iPhone) does it. This happens on your phone: the words are not sent to us, to Google or to Apple. A language may be downloaded from Google or Apple the first time you use it.
 
@@ -94,7 +94,7 @@ Memix uses these Google services. Each receives information directly from your p
 
 **Approximate location.** Memix never asks for or reads your device's location. Google's services may estimate your approximate location, such as your country or city, from your network address, for usage statistics and ads (unverified, per Google's disclosures). The region you confirm in Memix is a setting, sent only as described in section 2.1 and with the two region events of our usage statistics.
 
-**Auto captions (your phone's speech recognition, Android).** The sound is processed on your phone and is not sent to Google. A language may be downloaded from Google the first time you use it.
+**Auto captions (your phone's speech recognition, Android).** The sound is processed on your phone and is not sent to Google or anyone else. A language may be downloaded from Google or the maker of your phone the first time you use it.
 
 **Translate (ML Kit translation, Android).** The words are translated on your phone and are not sent to Google. A language is downloaded from Google the first time you use it. ML Kit may send Google technical performance and usage metrics about the feature (unverified: per Google's ML Kit disclosure).
 

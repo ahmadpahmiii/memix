@@ -13,6 +13,7 @@ import android.speech.RecognitionSupport
 import android.speech.RecognitionSupportCallback
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.system.Os
 import androidx.annotation.RequiresApi
 import app.memix.core.domain.Logger
 import app.memix.core.domain.speech.Heard
@@ -68,9 +69,11 @@ internal class PhoneSpeech(private val context: Context, private val ioDispatche
     } ?: false
 
     /** What is said in [pcm] ([SpeechSamples.RATE], one channel); null when it can't be told. */
-    suspend fun listen(pcm: ShortArray, tag: String): Heard? = with { recognizer ->
+    suspend fun listen(pcm: ShortArray, tag: String): Heard? = if (!readsFiles) null else with { recognizer ->
         coroutineScope {
             val (readEnd, writeEnd) = ParcelFileDescriptor.createPipe()
+            // Phones with bigger memory pages give a pipe four times as much, so the whole sound could wait in it unread.
+            Os.fcntlInt(writeEnd.fileDescriptor, SET_PIPE_SIZE, PIPE_BYTES)
             val answer = CompletableDeferred<Heard?>()
             var writtenBytes = 0
             // Long enough that a pipe nobody reads fills up, which is how one that listens to the room is found out.
@@ -97,7 +100,9 @@ internal class PhoneSpeech(private val context: Context, private val ioDispatche
                 }
             }
             try {
-                withTimeoutOrNull(ANSWER_TIME * 3) { answer.await() }
+                val heard = withTimeoutOrNull(ANSWER_TIME * 3) { answer.await() }
+                // Words from a recognizer that has taken nothing out of the pipe yet were said in the room.
+                if (heard?.words.isNullOrEmpty() || writtenBytes > PIPE_BYTES) heard else null.also { readsFiles = false }
             } finally {
                 recognizer.cancel()
                 // Its end first: a writer that waits for a reader then ends.
@@ -180,7 +185,11 @@ internal class PhoneSpeech(private val context: Context, private val ioDispatche
         const val PERCENT = 100f
         const val US_PER_MS = 1_000L
 
-        // Three seconds: 96 KB, where a pipe holds 64 KB.
+        // Linux's F_SETPIPE_SZ, which Android doesn't name.
+        const val SET_PIPE_SIZE = 1031
+        const val PIPE_BYTES = 64 * 1024
+
+        // Three seconds: 96 KB, more than the pipe holds.
         const val SHORTEST_SAMPLES = 3 * SpeechSamples.RATE
         val ANSWER_TIME = 10.seconds
         val READ_TIME = 3.seconds

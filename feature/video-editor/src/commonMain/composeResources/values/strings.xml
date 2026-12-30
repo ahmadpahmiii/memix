@@ -847,7 +847,7 @@
     <string name="tool_auto_captions_click">write down what is said</string>
     <string name="captions_hint">Memix listens to your video and writes the words on it. It all happens on your phone, the sound is never sent anywhere.</string>
     <string name="captions_language">Spoken language</string>
-    <string name="captions_microphone">Your phone asks for the microphone for this. Memix only listens to your video.</string>
+    <string name="captions_microphone">Your phone asks for the microphone for this. Memix gives it only the sound of your video.</string>
     <string name="captions_in">Listen to</string>
     <string name="captions_in_video">Video</string>
     <string name="captions_in_overlay">Overlay</string>

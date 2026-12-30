@@ -843,7 +843,7 @@
     <string name="tool_auto_captions_click">जो बोला गया है उसे लिखें</string>
     <string name="captions_hint">Memix आपका वीडियो सुनकर शब्द उस पर लिखता है। सब कुछ आपके फ़ोन पर होता है, आवाज़ कहीं नहीं भेजी जाती।</string>
     <string name="captions_language">बोली गई भाषा</string>
-    <string name="captions_microphone">इसके लिए आपका फ़ोन माइक की अनुमति माँगता है। Memix सिर्फ़ आपका वीडियो सुनता है।</string>
+    <string name="captions_microphone">इसके लिए आपका फ़ोन माइक की अनुमति माँगता है। Memix उसे सिर्फ़ आपके वीडियो की आवाज़ देता है।</string>
     <string name="captions_in">क्या सुनें</string>
     <string name="captions_in_video">वीडियो</string>
     <string name="captions_in_overlay">ओवरले</string>

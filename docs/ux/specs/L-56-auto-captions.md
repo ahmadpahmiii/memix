@@ -46,6 +46,7 @@ The sound is cut into pieces at its pauses (at most 15 seconds each), so silence
 - **Android:** the phone's own on-device recognizer, Android 13 and newer. Never the recognizer that sends sound to a server. Google's ML Kit speech recognition isn't used (it was, until 30 Dec 2026): its terms don't allow it in an app that people under 18 are likely to use, and Memix is for 13 and older (`docs/ux/research/2026-12-30-voice-terms.md`).
 - **iPhone:** Apple's recognizer, only with "on this device" required.
 - Some recognizers don't say when each word was said; then the words are spread over the piece by their length.
+- Some Android recognizers may open the microphone instead of reading the file. Memix stops such a one after about 6 seconds, throws away what it heard and doesn't ask it again.
 
 ## Not in it
 - A second language under the first (L-63), and the words of a song (L-67, from pasted words): a recognizer hears singing badly.

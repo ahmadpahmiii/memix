@@ -56,7 +56,7 @@ internal class AndroidVoiceReader(private val context: Context, private val ioDi
         val started = CompletableDeferred<Boolean>()
         val engine = TextToSpeech(context, { status -> started.complete(status == TextToSpeech.SUCCESS) }, GOOGLE)
         try {
-            // On a phone without it Android starts another one instead.
+            // On a phone without it Android starts another one instead. shortcut: it also does when Google's is there but can't be reached, which an app isn't told; until Android tells it.
             val isGoogle = withTimeoutOrNull(START_TIME) { started.await() } == true && engine.engines.any { it.name == GOOGLE }
             if (isGoogle) work(engine) else null.also { logger.debug(TAG, "Google's text-to-speech engine didn't start") }
         } finally {
