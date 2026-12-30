@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The meme hub (L-73). Spec: docs/ux/specs/L-73-meme-hub.md. Friendly and short. "Version" must not sound like software. -->
+<!-- The meme hub (L-73 to L-75). Specs: docs/ux/specs/L-73-meme-hub.md and L-74-meme-hub-talk-and-video.md. Friendly and short. "Version" must not sound like software. -->
 <resources>
     <string name="hub_home_title">Meme dari orang-orang</string>
     <string name="hub_see_all">Lihat semua</string>
@@ -20,12 +20,6 @@
     <string name="hub_version_of">Versi lain dari meme %1$s</string>
     <string name="hub_version_of_deleted">Versi lain dari meme yang sudah dihapus</string>
     <string name="hub_laugh">Ketawa</string>
-    <plurals name="hub_laughs_a11y">
-        <item quantity="other">%1$d tawa</item>
-    </plurals>
-    <plurals name="hub_versions_a11y">
-        <item quantity="other">%1$d versi dari orang lain</item>
-    </plurals>
     <string name="hub_share">Bagikan</string>
     <string name="hub_more_a11y">Lainnya untuk meme %1$s</string>
     <!-- The same button on a card of the feed, where it shares a line with three icons. -->
@@ -67,18 +61,18 @@
     <string name="hub_report_info">Tidak ada yang tahu siapa pelapornya. Setiap laporan dibaca oleh manusia.</string>
     <string name="hub_reported">Terima kasih. Kami akan mengeceknya. Kamu tidak akan melihat meme ini lagi.</string>
     <string name="hub_hidden">Kamu tidak akan melihat meme ini lagi.</string>
-    <string name="hub_blocked">Kamu tidak akan melihat meme dari orang ini lagi.</string>
+    <string name="hub_blocked">Kamu tidak akan melihat meme atau komentar dari orang ini lagi.</string>
     <string name="hub_undo">Urungkan</string>
     <string name="hub_offline">Kamu sedang offline. Sambungkan, lalu coba lagi.</string>
     <string name="hub_failed">Gagal. Coba lagi.</string>
     <string name="hub_no_space">Ponselmu penuh. Kosongkan sedikit ruang, lalu coba lagi.</string>
 
     <string name="hub_age_title">Kamu lahir tahun berapa?</string>
-    <string name="hub_age_body">Ketawa dan posting terbuka di tahun kamu berumur 17. Tahun ini hanya disimpan di ponselmu.</string>
+    <string name="hub_age_body">Bereaksi, berkomentar, dan posting terbuka di tahun kamu berumur 17. Tahun ini hanya disimpan di ponselmu.</string>
     <string name="hub_age_field">Tahun, 4 angka</string>
     <string name="hub_age_wrong">Ketik tahun dengan 4 angka.</string>
     <string name="hub_age_continue">Lanjut</string>
-    <string name="hub_too_young">Ketawa dan posting terbuka di tahun kamu berumur 17. Kamu tetap bisa melihat-lihat dan bikin versimu sendiri.</string>
+    <string name="hub_too_young">Bereaksi, berkomentar, dan posting terbuka di tahun kamu berumur 17. Kamu tetap bisa melihat-lihat dan bikin versimu sendiri.</string>
     <string name="hub_too_young_title">Belum bisa</string>
 
     <string name="hub_post_title">Posting ke Memix</string>
@@ -88,9 +82,9 @@
     <string name="hub_post_other_name">Nama lain</string>
     <string name="hub_post_versions">Orang lain boleh bikin versinya sendiri</string>
     <string name="hub_post_versions_body">Mereka mendapat gambarnya tanpa kata-katamu, jadi mereka juga melihat apa yang ada di bawahnya. Mereka menulis kata-kata sendiri.</string>
-    <!-- hub_post_agree and _body are the sharing statement (version 1): a change of meaning needs a new version (HUB_TERMS_VERSION and supabase/functions/hub). -->
+    <!-- hub_post_agree and _body are the sharing statement (version 2): a change of meaning needs a new version (HUB_TERMS_VERSION and supabase/functions/hub). -->
     <string name="hub_post_agree">Aku boleh membagikan ini, dan ini tidak menyakiti siapa pun</string>
-    <string name="hub_post_agree_body">Aku membuatnya, atau boleh memakai semua isinya. Tidak ada adegan atau karakter dari film, TV, atau game. Tidak ada foto orang lain tanpa izinnya, dan tidak ada anak-anak. Tidak ada yang seksual atau penuh kebencian. Orang lain boleh melihatnya, membagikannya, dan kalau aku izinkan, membuat versinya sendiri.</string>
+    <string name="hub_post_agree_body">Aku membuatnya, atau boleh memakai semua isinya, termasuk musiknya. Tidak ada adegan, karakter, atau lagu dari film, TV, game, atau artis. Tidak ada foto atau video orang lain tanpa izinnya, dan tidak ada anak-anak. Tidak ada yang seksual atau penuh kebencian. Orang lain boleh melihatnya, membagikannya, dan kalau aku izinkan, membuat versinya sendiri.</string>
     <string name="hub_post_needs_agree">Nyalakan ini untuk memposting mememu.</string>
     <string name="hub_post_note">Kami melihat setiap meme dulu, biasanya dalam sehari. Kamu bisa menghapusnya kapan saja di Meme saya.</string>
     <string name="hub_post_send">Posting</string>
@@ -107,7 +101,7 @@
     <string name="hub_post_error_body">Mememu aman. Coba lagi.</string>
 
     <string name="hub_mine_empty_title">Belum ada postingan</string>
-    <string name="hub_mine_empty_body">Simpan meme foto, lalu ketuk Posting ke Memix.</string>
+    <string name="hub_mine_empty_body">Simpan meme, lalu ketuk Posting ke Memix.</string>
     <string name="hub_mine_waiting">Menunggu. Kami segera mengeceknya.</string>
     <string name="hub_mine_live">Semua orang bisa melihatnya.</string>
     <string name="hub_mine_hidden">Seseorang melaporkan meme ini. Kami sedang mengeceknya. Untuk sekarang tidak ada yang bisa melihatnya.</string>
@@ -122,10 +116,10 @@
     <string name="hub_mine_versions_toggle">Orang lain boleh bikin versinya sendiri</string>
     <string name="hub_delete">Hapus</string>
     <string name="hub_delete_title">Hapus meme ini?</string>
-    <string name="hub_delete_body">Tidak ada lagi yang bisa melihatnya di Memix. Versi yang dibuat orang lain tetap ada.</string>
+    <string name="hub_delete_body">Tidak ada lagi yang bisa melihatnya di Memix, dan komentar di bawahnya ikut hilang. Versi dan jawaban orang lain tetap ada.</string>
     <string name="hub_delete_all">Hapus semua yang aku posting</string>
     <string name="hub_delete_all_title">Hapus semuanya?</string>
-    <string name="hub_delete_all_body">Semua meme dan tawamu di Memix akan hilang. Ini tidak bisa dibatalkan. Drafmu tetap ada di ponselmu.</string>
+    <string name="hub_delete_all_body">Semua meme, komentar, dan reaksimu di Memix akan hilang. Ini tidak bisa dibatalkan. Drafmu tetap ada di ponselmu.</string>
     <string name="hub_deleting">Menghapus…</string>
     <string name="hub_cancel">Batal</string>
 
@@ -158,5 +152,72 @@
         <item>Serigala</item>
         <item>Katak</item>
         <item>Monyet</item>
+    </string-array>
+
+    <string name="hub_answer_to">Jawaban untuk meme %1$s</string>
+    <string name="hub_answer_to_deleted">Jawaban untuk meme yang sudah dihapus</string>
+    <string name="hub_love">Suka banget</string>
+    <string name="hub_wow">Wah</string>
+    <string name="hub_sad">Sedih</string>
+    <string name="hub_react_title">Pilih reaksi</string>
+    <string name="hub_answer">Jawab pakai meme</string>
+    <string name="hub_answers">Jawaban</string>
+    <string name="hub_video_play">Putar video</string>
+    <string name="hub_video_pause">Jeda video</string>
+    <string name="hub_video_failed">Video tidak bisa diputar. Cek koneksimu, lalu ketuk lagi.</string>
+
+    <string name="hub_comments">Komentar</string>
+    <string name="hub_comments_none">Belum ada yang berkomentar.</string>
+    <string name="hub_comments_failed">Komentar belum bisa dimuat sekarang.</string>
+    <string name="hub_comment_field">Tulis komentarmu sendiri</string>
+    <string name="hub_comment_send">Kirim</string>
+    <string name="hub_comment_as">Kamu berkomentar sebagai %1$s</string>
+    <string name="hub_comment_note">Balasan di atas langsung tampil. Kata-katamu sendiri kami baca dulu.</string>
+    <string name="hub_comment_waiting">Hanya kamu yang melihat ini sampai kami mengeceknya.</string>
+    <string name="hub_comment_waiting_toast">Terkirim. Orang lain melihatnya setelah kami cek.</string>
+    <string name="hub_comment_contact">Jangan tulis tautan, @nama, alamat email, atau nomor telepon.</string>
+    <string name="hub_comment_limit">Komentar hari ini sudah cukup. Kembali lagi besok.</string>
+    <string name="hub_comment_deleted">Komentar dihapus.</string>
+    <string name="hub_comment_reported">Terima kasih. Kami akan mengeceknya. Kamu tidak akan melihat komentar ini lagi.</string>
+    <string name="hub_comment_hidden">Kamu tidak akan melihat komentar ini lagi.</string>
+    <string name="hub_comment_more_a11y">Lainnya untuk komentar %1$s</string>
+    <string name="hub_menu_comment_title">Komentar ini</string>
+    <string name="hub_menu_delete_comment">Hapus komentar ini</string>
+    <string name="hub_menu_report_comment">Laporkan komentar ini</string>
+    <string name="hub_menu_hide_comment">Sembunyikan komentar ini</string>
+    <string name="hub_mine_comments">Komentarku</string>
+    <string name="hub_mine_comment_hidden">Seseorang melaporkan komentar ini. Kami sedang mengeceknya. Untuk sekarang tidak ada yang bisa melihatnya.</string>
+    <string name="hub_delete_comment_title">Hapus komentar ini?</string>
+    <string name="hub_delete_comment_body">Tidak ada lagi yang bisa melihatnya di Memix.</string>
+
+    <string name="hub_post_percent">%1$d%</string>
+    <string name="hub_post_answer">Posting sebagai jawaban untuk %1$s</string>
+    <string name="hub_post_answer_body">Tampil di bawah meme orang itu.</string>
+    <string name="hub_post_long_title">Videomu terlalu panjang</string>
+    <string name="hub_post_long_body">Video di sini paling lama 30 detik. Potong videomu di editor, lalu posting.</string>
+    <plurals name="hub_reactions_a11y">
+        <item quantity="other">%1$d reaksi</item>
+    </plurals>
+    <plurals name="hub_comments_a11y">
+        <item quantity="other">%1$d komentar</item>
+    </plurals>
+    <plurals name="hub_mine_answers">
+        <item quantity="other">%1$d jawaban pakai meme</item>
+    </plurals>
+
+    <!-- The ready-made replies, which readers see in their own language. Never change the order: a comment stores the place in the list (HUB_READY_REPLIES). -->
+    <string-array name="hub_replies">
+        <item>Ini aku banget</item>
+        <item>Terlalu nyata</item>
+        <item>Nggak bisa berhenti ketawa</item>
+        <item>Siapa yang bikin ini?</item>
+        <item>Aku kirim ke teman-teman</item>
+        <item>Ibuku pasti bilang begini</item>
+        <item>Tiap hari Senin</item>
+        <item>Kok aku nangis?</item>
+        <item>Legenda</item>
+        <item>Mau lagi yang kayak gini</item>
+        <item>Nggak ada yang minta, tapi makasih</item>
+        <item>Ini harus masuk museum</item>
     </string-array>
 </resources>

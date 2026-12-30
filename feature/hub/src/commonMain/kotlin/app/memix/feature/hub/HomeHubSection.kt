@@ -81,7 +81,7 @@ fun MemesFromPeopleSection(state: HomeHubUiState, onIntent: (HomeHubIntent) -> U
     }
 }
 
-/** Only the picture, which opens the post: in Home's row and in the grid of versions. */
+/** Only the picture, which opens the post: in Home's row and in the grids of answers and versions. */
 @Composable
 internal fun SmallMeme(card: HubPostUi, modifier: Modifier = Modifier, ratios: ClosedFloatingPointRange<Float>, onOpen: () -> Unit) {
     val post = card.post
@@ -90,10 +90,13 @@ internal fun SmallMeme(card: HubPostUi, modifier: Modifier = Modifier, ratios: C
     Box(
         modifier
             .focusRing(interactionSource, MemixShapes.radiusMd)
-            .aspectRatio((post.widthPx.toFloat() / post.heightPx).coerceIn(ratios))
+            .aspectRatio(post.ratio().coerceIn(ratios))
             .clip(MemixShapes.radiusMd)
             .background(MemixColors.stage)
             .clickable(interactionSource, indication = null, role = Role.Button, onClick = onOpen)
             .semantics { contentDescription = spoken },
-    ) { MemePicture(post.pictureUrl, Modifier.fillMaxSize()) }
+    ) {
+        MemePicture(post.pictureUrl, Modifier.fillMaxSize())
+        if (post.isVideo) VideoMark(Modifier.align(Alignment.Center))
+    }
 }

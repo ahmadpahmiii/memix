@@ -127,6 +127,9 @@ sealed interface DraftsIntent {
     /** The tab is on screen (and on every return to the foreground): the list loads and the edit times refresh. */
     data object Shown : DraftsIntent
 
+    /** Home shows its row of drafts (L-74): pictures without times or focus to move. */
+    data object ShownOnHome : DraftsIntent
+
     /** The tab left the screen or the app went to the background: the minute tick stops. */
     data object Hidden : DraftsIntent
 

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,9 +31,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import app.memix.core.designsystem.MemixIcons
+import app.memix.core.designsystem.component.IconButton
 import app.memix.core.model.project.ProjectType
 import app.memix.core.designsystem.MemixColors
 import app.memix.core.designsystem.MemixMotion
@@ -47,6 +52,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import memix.feature.drafts.generated.resources.Res
+import memix.feature.drafts.generated.resources.drafts_back_a11y
 import memix.feature.drafts.generated.resources.drafts_empty_action
 import memix.feature.drafts.generated.resources.drafts_empty_body
 import memix.feature.drafts.generated.resources.drafts_empty_title
@@ -72,6 +78,8 @@ fun DraftsScreen(
     onShareAsTemplate: (draftId: String) -> Unit,
     onPostToHub: (draftId: String) -> Unit,
     onOpenFile: () -> Unit,
+    /** Back to Home, from where the list was opened (L-74); null when it is a tab. */
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     LifecycleEventEffect(Lifecycle.Event.ON_START) { onIntent(DraftsIntent.Shown) }
@@ -80,7 +88,14 @@ fun DraftsScreen(
     Column(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
         // With large text the button goes under the title.
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            ScreenTitle(stringResource(Res.string.drafts_title), Modifier.alignByBaseline())
+            if (onBack == null) {
+                ScreenTitle(stringResource(Res.string.drafts_title), Modifier.alignByBaseline())
+            } else {
+                Row(Modifier.alignByBaseline().padding(start = MemixSpacing.space1), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(MemixIcons.ArrowBack, stringResource(Res.string.drafts_back_a11y), onBack)
+                    Text(stringResource(Res.string.drafts_title), MemixTheme.type.title, Modifier.padding(horizontal = MemixSpacing.space2).semantics { heading() })
+                }
+            }
             Button(stringResource(Res.string.drafts_open_file), onOpenFile, Modifier.alignByBaseline(), variant = ButtonVariant.Ghost)
         }
         when (val list = state.list) {
@@ -129,7 +144,7 @@ private fun DraftList(
                 onIntent,
                 when {
                     row.needsNewerApp -> null
-                    hubOpen && row.type == ProjectType.PHOTO -> RowShare(Res.string.drafts_post_to_hub) { onPostToHub(row.id) }
+                    hubOpen -> RowShare(Res.string.drafts_post_to_hub) { onPostToHub(row.id) }
                     row.type in shareableTypes -> RowShare(Res.string.drafts_share_template) { onShareAsTemplate(row.id) }
                     else -> null
                 },
@@ -176,7 +191,7 @@ private fun FocusRows(
 
 /** Navigates once per request; the ViewModel decides (a draft from a newer app explains instead). */
 @Composable
-private fun OpenDraftWhenAsked(draftId: String?, type: ProjectType?, onOpenDraft: (String, ProjectType) -> Unit, onIntent: (DraftsIntent) -> Unit) {
+internal fun OpenDraftWhenAsked(draftId: String?, type: ProjectType?, onOpenDraft: (String, ProjectType) -> Unit, onIntent: (DraftsIntent) -> Unit) {
     val currentOnOpenDraft by rememberUpdatedState(onOpenDraft)
     val currentOnIntent by rememberUpdatedState(onIntent)
     LaunchedEffect(draftId) {

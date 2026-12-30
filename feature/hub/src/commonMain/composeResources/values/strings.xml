@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The meme hub (L-73). Spec: docs/ux/specs/L-73-meme-hub.md. Friendly and short. "Version" must not sound like software. -->
+<!-- The meme hub (L-73 to L-75). Specs: docs/ux/specs/L-73-meme-hub.md and L-74-meme-hub-talk-and-video.md. Friendly and short. "Version" must not sound like software. -->
 <resources>
     <string name="hub_home_title">Memes from people</string>
     <string name="hub_see_all">See all</string>
@@ -20,14 +20,6 @@
     <string name="hub_version_of">Version of a meme by %1$s</string>
     <string name="hub_version_of_deleted">Version of a deleted meme</string>
     <string name="hub_laugh">Laugh</string>
-    <plurals name="hub_laughs_a11y">
-        <item quantity="one">%1$d laugh</item>
-        <item quantity="other">%1$d laughs</item>
-    </plurals>
-    <plurals name="hub_versions_a11y">
-        <item quantity="one">%1$d version by other people</item>
-        <item quantity="other">%1$d versions by other people</item>
-    </plurals>
     <string name="hub_share">Share</string>
     <string name="hub_more_a11y">More for the meme by %1$s</string>
     <!-- The same button on a card of the feed, where it shares a line with three icons. -->
@@ -69,18 +61,18 @@
     <string name="hub_report_info">Nobody sees who reported it. A person reads every report.</string>
     <string name="hub_reported">Thanks. We'll look at it. You won't see this meme again.</string>
     <string name="hub_hidden">You won't see this meme again.</string>
-    <string name="hub_blocked">You won't see memes from this person again.</string>
+    <string name="hub_blocked">You won't see memes or comments from this person again.</string>
     <string name="hub_undo">Undo</string>
     <string name="hub_offline">You're offline. Connect, then try again.</string>
     <string name="hub_failed">That didn't work. Try again.</string>
     <string name="hub_no_space">Your phone is full. Free up some space, then try again.</string>
 
     <string name="hub_age_title">What year were you born?</string>
-    <string name="hub_age_body">Laughing and posting open in the year you turn 17. The year stays on your phone.</string>
+    <string name="hub_age_body">Reacting, commenting and posting open in the year you turn 17. The year stays on your phone.</string>
     <string name="hub_age_field">Year, 4 numbers</string>
     <string name="hub_age_wrong">Type the year with 4 numbers.</string>
     <string name="hub_age_continue">Continue</string>
-    <string name="hub_too_young">Laughing and posting open in the year you turn 17. You can look around and make your own versions.</string>
+    <string name="hub_too_young">Reacting, commenting and posting open in the year you turn 17. You can look around and make your own versions.</string>
     <string name="hub_too_young_title">Not yet</string>
 
     <string name="hub_post_title">Post to Memix</string>
@@ -90,9 +82,9 @@
     <string name="hub_post_other_name">Another name</string>
     <string name="hub_post_versions">Others may make their own version</string>
     <string name="hub_post_versions_body">They get the picture without your words, so they also see what is under them. They write their own.</string>
-    <!-- hub_post_agree and _body are the sharing statement (version 1): a change of meaning needs a new version (HUB_TERMS_VERSION and supabase/functions/hub). -->
+    <!-- hub_post_agree and _body are the sharing statement (version 2): a change of meaning needs a new version (HUB_TERMS_VERSION and supabase/functions/hub). -->
     <string name="hub_post_agree">I may share this, and it hurts nobody</string>
-    <string name="hub_post_agree_body">I made it or may use everything in it. No scenes or characters from movies, TV or games. No photo of someone else without their OK, and no children. Nothing sexual or hateful. Others may see it, share it and, if I allow it, make their own version.</string>
+    <string name="hub_post_agree_body">I made it or may use everything in it, music too. No scenes, characters or songs from movies, TV, games or artists. No photo or video of someone else without their OK, and no children. Nothing sexual or hateful. Others may see it, share it and, if I allow it, make their own version.</string>
     <string name="hub_post_needs_agree">Switch this on to post your meme.</string>
     <string name="hub_post_note">We look at every meme first, usually within a day. You can delete it any time in My memes.</string>
     <string name="hub_post_send">Post</string>
@@ -109,7 +101,7 @@
     <string name="hub_post_error_body">Your meme is safe. Try again.</string>
 
     <string name="hub_mine_empty_title">Nothing posted yet</string>
-    <string name="hub_mine_empty_body">Save a photo meme, then tap Post to Memix.</string>
+    <string name="hub_mine_empty_body">Save a meme, then tap Post to Memix.</string>
     <string name="hub_mine_waiting">Waiting. We'll check it soon.</string>
     <string name="hub_mine_live">Everyone can see it.</string>
     <string name="hub_mine_hidden">Someone reported this meme. We're checking it. Nobody can see it for now.</string>
@@ -125,10 +117,10 @@
     <string name="hub_mine_versions_toggle">Others may make their own version</string>
     <string name="hub_delete">Delete</string>
     <string name="hub_delete_title">Delete this meme?</string>
-    <string name="hub_delete_body">Nobody will see it on Memix any more. Versions other people made stay.</string>
+    <string name="hub_delete_body">Nobody will see it on Memix any more, and the comments under it go away. Versions and answers other people made stay.</string>
     <string name="hub_delete_all">Delete everything I posted</string>
     <string name="hub_delete_all_title">Delete everything?</string>
-    <string name="hub_delete_all_body">All your memes and laughs on Memix go away. You can't undo this. Your drafts stay on your phone.</string>
+    <string name="hub_delete_all_body">All your memes, comments and reactions on Memix go away. You can't undo this. Your drafts stay on your phone.</string>
     <string name="hub_deleting">Deleting…</string>
     <string name="hub_cancel">Cancel</string>
 
@@ -161,5 +153,75 @@
         <item>Wolf</item>
         <item>Frog</item>
         <item>Monkey</item>
+    </string-array>
+
+    <string name="hub_answer_to">Answer to a meme by %1$s</string>
+    <string name="hub_answer_to_deleted">Answer to a deleted meme</string>
+    <string name="hub_love">Love</string>
+    <string name="hub_wow">Wow</string>
+    <string name="hub_sad">Sad</string>
+    <string name="hub_react_title">Choose a reaction</string>
+    <string name="hub_answer">Answer with a meme</string>
+    <string name="hub_answers">Answers</string>
+    <string name="hub_video_play">Play the video</string>
+    <string name="hub_video_pause">Pause the video</string>
+    <string name="hub_video_failed">Can't play the video. Check your connection, then tap again.</string>
+
+    <string name="hub_comments">Comments</string>
+    <string name="hub_comments_none">Nobody said anything yet.</string>
+    <string name="hub_comments_failed">Can't load the comments right now.</string>
+    <string name="hub_comment_field">Write your own comment</string>
+    <string name="hub_comment_send">Send</string>
+    <string name="hub_comment_as">You comment as %1$s</string>
+    <string name="hub_comment_note">The replies above show at once. We read your own words first.</string>
+    <string name="hub_comment_waiting">Only you see this until we've checked it.</string>
+    <string name="hub_comment_waiting_toast">Sent. Others see it once we've checked it.</string>
+    <string name="hub_comment_contact">Leave out links, @names, email addresses and phone numbers.</string>
+    <string name="hub_comment_limit">That's enough comments for today. Come back tomorrow.</string>
+    <string name="hub_comment_deleted">Comment deleted.</string>
+    <string name="hub_comment_reported">Thanks. We'll look at it. You won't see this comment again.</string>
+    <string name="hub_comment_hidden">You won't see this comment again.</string>
+    <string name="hub_comment_more_a11y">More for the comment by %1$s</string>
+    <string name="hub_menu_comment_title">This comment</string>
+    <string name="hub_menu_delete_comment">Delete this comment</string>
+    <string name="hub_menu_report_comment">Report this comment</string>
+    <string name="hub_menu_hide_comment">Hide this comment</string>
+    <string name="hub_mine_comments">My comments</string>
+    <string name="hub_mine_comment_hidden">Someone reported this comment. We're checking it. Nobody can see it for now.</string>
+    <string name="hub_delete_comment_title">Delete this comment?</string>
+    <string name="hub_delete_comment_body">Nobody will see it on Memix any more.</string>
+
+    <string name="hub_post_percent">%1$d%</string>
+    <string name="hub_post_answer">Post it as an answer to %1$s</string>
+    <string name="hub_post_answer_body">It shows under their meme.</string>
+    <string name="hub_post_long_title">Your video is too long</string>
+    <string name="hub_post_long_body">Videos here are up to 30 seconds. Cut yours in the editor, then post it.</string>
+    <plurals name="hub_reactions_a11y">
+        <item quantity="one">%1$d reaction</item>
+        <item quantity="other">%1$d reactions</item>
+    </plurals>
+    <plurals name="hub_comments_a11y">
+        <item quantity="one">%1$d comment</item>
+        <item quantity="other">%1$d comments</item>
+    </plurals>
+    <plurals name="hub_mine_answers">
+        <item quantity="one">%1$d answer with a meme</item>
+        <item quantity="other">%1$d answers with a meme</item>
+    </plurals>
+
+    <!-- The ready-made replies, which readers see in their own language. Never change the order: a comment stores the place in the list (HUB_READY_REPLIES). -->
+    <string-array name="hub_replies">
+        <item>This is me</item>
+        <item>Too real</item>
+        <item>I can't stop laughing</item>
+        <item>Who did this?</item>
+        <item>Sending this to my friends</item>
+        <item>My mom would say this</item>
+        <item>Every Monday</item>
+        <item>Why am I crying?</item>
+        <item>Legend</item>
+        <item>More like this, please</item>
+        <item>Nobody asked, but thanks</item>
+        <item>This belongs in a museum</item>
     </string-array>
 </resources>

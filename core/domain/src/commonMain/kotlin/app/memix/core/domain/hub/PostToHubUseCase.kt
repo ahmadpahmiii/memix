@@ -137,7 +137,7 @@ class PostToHubUseCase(
         )
         val result = hub.send(memory.key(), sent, name, language, country, offers)
         if (result == CommunityShareResult.SENT) {
-            answering.post = null
+            answering.posted()
             analytics.log(AnalyticsEvent.HubPostSubmit(isVideo = meme.video != null, isVersion = meme.parentId != null, isAnswer = sent.isAnswer))
             // So the user's own memes in the feed are known as theirs.
             if (memory.authorId() == null) (hub.mine(memory.key()) as? Outcome.Success)?.value?.authorId()?.let { memory.setAuthorId(it) }

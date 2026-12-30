@@ -91,6 +91,8 @@ class BrowseHubUseCase(private val hub: Hub, private val memory: HubMemory, priv
 
     fun viewed() = analytics.log(AnalyticsEvent.HubPostView)
 
+    fun played() = analytics.log(AnalyticsEvent.HubVideoPlay)
+
     private companion object {
         const val ENGLISH = "en"
     }
@@ -165,8 +167,18 @@ fun HubComment.isLeftOut(hidden: Set<String>): Boolean = "$HIDDEN_COMMENT$id" in
 private const val HIDDEN_COMMENT = "comment:"
 
 /** The meme the user is about to answer with one of their own, from "Answer with a meme" until it is posted. Kept while the app runs: the form shows it, with a switch. */
-class HubAnswering {
+class HubAnswering(private val analytics: Analytics) {
     var post: HubPost? = null
+        private set
+
+    fun start(post: HubPost) {
+        this.post = post
+        analytics.log(AnalyticsEvent.HubAnswerStart)
+    }
+
+    fun posted() {
+        post = null
+    }
 }
 
 sealed interface HubVersion {

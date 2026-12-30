@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Outcome
+import app.memix.core.domain.hub.MyHubComment
 import app.memix.core.domain.hub.MyHubPost
 import app.memix.core.domain.hub.MyHubPostsUseCase
 import app.memix.core.ui.MemixViewModel
@@ -18,6 +19,8 @@ import kotlinx.coroutines.launch
 sealed interface HubDelete {
     data class One(val postId: String) : HubDelete
 
+    data class Comment(val commentId: String) : HubDelete
+
     data object Everything : HubDelete
 }
 
@@ -25,7 +28,8 @@ sealed interface HubDelete {
 data class MyHubUiState(
     val status: HubFeedStatus = HubFeedStatus.LOADING,
     val posts: ImmutableList<MyHubPost> = persistentListOf(),
-    /** This phone laughed or posted, so there is something to delete even without posts. */
+    val comments: ImmutableList<MyHubComment> = persistentListOf(),
+    /** This phone took part, so there is something to delete even without posts. */
     val hasAny: Boolean = false,
     /** The question that is up. */
     val confirm: HubDelete? = null,
@@ -66,7 +70,7 @@ class MyHubViewModel(private val mine: MyHubPostsUseCase) : MemixViewModel<MyHub
             updateState { it.copy(status = HubFeedStatus.LOADING) }
             val hasAny = mine.hasAny()
             when (val read = mine.all()) {
-                is Outcome.Success -> updateState { it.copy(status = HubFeedStatus.READY, posts = read.value.toImmutableList(), hasAny = hasAny) }
+                is Outcome.Success -> updateState { it.copy(status = HubFeedStatus.READY, posts = read.value.posts.toImmutableList(), comments = read.value.comments.toImmutableList(), hasAny = hasAny) }
                 is Outcome.Failure -> updateState { it.copy(status = HubFeedStatus.FAILED, hasAny = hasAny) }
             }
         }
@@ -95,13 +99,22 @@ class MyHubViewModel(private val mine: MyHubPostsUseCase) : MemixViewModel<MyHub
         viewModelScope.launch {
             val result = when (what) {
                 is HubDelete.One -> mine.delete(what.postId)
+                is HubDelete.Comment -> mine.deleteComment(what.commentId)
                 HubDelete.Everything -> mine.deleteEverything()
             }
             updateState { it.copy(deleting = false, confirm = null) }
             when (result) {
                 is Outcome.Failure -> say(result.error)
                 is Outcome.Success -> updateState { shown ->
-                    if (what is HubDelete.One) shown.copy(posts = shown.posts.filterNot { it.post.id == what.postId }.toImmutableList()) else shown.copy(posts = persistentListOf(), hasAny = false)
+                    when (what) {
+                        // A deleted meme takes what was said under it along; the user's own comments there may be among them.
+                        is HubDelete.One -> shown.copy(
+                            posts = shown.posts.filterNot { it.post.id == what.postId }.toImmutableList(),
+                            comments = shown.comments.filterNot { it.comment.postId == what.postId }.toImmutableList(),
+                        )
+                        is HubDelete.Comment -> shown.copy(comments = shown.comments.filterNot { it.comment.id == what.commentId }.toImmutableList())
+                        HubDelete.Everything -> shown.copy(posts = persistentListOf(), comments = persistentListOf(), hasAny = false)
+                    }
                 }
             }
         }

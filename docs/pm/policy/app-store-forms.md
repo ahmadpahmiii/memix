@@ -154,14 +154,14 @@ Re-read every line against the QA-passed iOS build and what the catalog holds th
 **A5. Content on review day** (section 5 note).
 **A6. Age rating answers** need Apple's current questionnaire read on the Mac.
 
-## The meme hub (L-73, 30 Dec 2026): what changes when it opens
+## The meme hub (L-73 to L-75, 30 Dec 2026): what changes when it opens
 
 It ships switched off. **Before the first country is opened**, send these answers and publish the new privacy policy:
 
-- **Photos:** also a photo meme the person posts, and the same picture without its words. Optional, for app functionality.
-- **Other user content:** also the words on that meme, laughs and reports.
+- **Photos and videos:** also a photo or video meme the person posts, with the sound of the video, and a photo without its words. Optional, for app functionality.
+- **Other user content:** also the words on that meme, comments the person writes, reactions and reports.
 - **User or account ID:** Yes. A random number made by the phone, so the person can see and delete their posts. Linked to those posts, not to a name. Not for tracking.
 - **Data deletion:** in the app: About, My memes on Memix, "Delete everything I posted".
-- **People share content with each other in the app:** Yes, photo memes, checked by us first. No comments, messages, profiles or followers.
-- **Safety for user content:** a statement to agree to, a check before publishing, Report with six reasons, Hide, Block this person, a contact address. Three refused posts stop a person for 30 days.
-- **Age:** looking is for everyone 13 and older; laughing and posting ask for the year of birth and open in the year the person turns 17.
+- **People share content with each other in the app:** Yes: photo and video memes and written comments, checked by us first, and ready-made replies and reactions, which show at once. No private messages, profiles or followers.
+- **Safety for user content:** a statement to agree to, a check before publishing, no links, addresses or phone numbers in comments, Report with six reasons, Hide, Block this person, a contact address. Three refused posts stop a person for 30 days.
+- **Age:** looking is for everyone 13 and older; reacting, commenting and posting ask for the year of birth and open in the year the person turns 17.

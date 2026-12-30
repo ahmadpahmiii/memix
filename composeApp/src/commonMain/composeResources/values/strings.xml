@@ -5,6 +5,7 @@
     <string name="nav_create">Create</string>
     <string name="nav_sounds">Sounds</string>
     <string name="nav_drafts">Drafts</string>
+    <string name="nav_memes">Memes</string>
     <string name="create_title">Create</string>
     <string name="create_video_title">Video meme</string>
     <string name="create_video_body">Pick videos and photos</string>
