@@ -1,5 +1,6 @@
 package app.memix.engine.video.speech
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -19,37 +20,30 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Locale
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 
 /**
- * Auto captions on Android (L-56), always on the phone itself. Two routes lead to Google's recognizers: ML Kit ([MlKitSpeech]), made for files, and for the languages it doesn't have the phone's
- * own on-device recognizer ([PhoneSpeech], Android 13). The one that goes to a server is never asked.
+ * Auto captions on Android (L-56), always on the phone itself, with its own on-device recognizer ([PhoneSpeech], Android 13). The one that goes to a server is never asked. ML Kit's speech
+ * recognition isn't used: its terms want an app for adults only (docs/ux/specs/L-56-auto-captions.md → How it listens).
  */
+@SuppressLint("NewApi") // [phone] is there from Android 13 on, which lint can't tell from it not being null.
 internal class AndroidSpeechWriter(private val context: Context, private val ioDispatcher: CoroutineDispatcher, private val logger: Logger) : SpeechWriter {
-    private val routes = listOfNotNull(MlKitSpeech(ioDispatcher, logger), if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) PhoneSpeech(context, ioDispatcher, logger) else null)
-
-    // Which route has a language, by its tag.
-    private var routeOf = emptyMap<String, SpeechRoute>()
+    private val phone = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) PhoneSpeech(context, ioDispatcher, logger) else null
 
     override suspend fun languages(): List<SpeechLanguage> = withContext(ioDispatcher) {
-        val found = linkedMapOf<String, Pair<SpeechRoute, Boolean>>()
-        for (route in routes) for ((tag, isReady) in route.languages()) if (tag !in found) found[tag] = route to isReady
-        routeOf = found.mapValues { it.value.first }
         val locales = context.resources.configuration.locales
-        found.map { (tag, how) -> SpeechLanguage(tag, nameOf(tag), how.second, how.first.asksMicrophone) }.sortedForUser(List(locales.size()) { locales[it].toLanguageTag() })
+        phone?.languages().orEmpty().map { (tag, isReady) -> SpeechLanguage(tag, nameOf(tag), isReady, asksMicrophone = true) }.sortedForUser(List(locales.size()) { locales[it].toLanguageTag() })
     }
 
     override suspend fun download(language: SpeechLanguage, onProgress: (Float) -> Unit): Outcome<Unit> {
-        val route = routeOf[language.tag] ?: return Outcome.Failure(AppError.NotFound)
+        val route = phone ?: return Outcome.Failure(AppError.NotFound)
         return if (route.download(language.tag, onProgress)) Outcome.Success(Unit) else Outcome.Failure(AppError.Offline)
     }
 
     override suspend fun write(source: MediaRef, piece: SoundPiece, language: SpeechLanguage): Outcome<Heard> {
-        val route = routeOf[language.tag] ?: return Outcome.Failure(AppError.NotFound)
+        val route = phone ?: return Outcome.Failure(AppError.NotFound)
         val file = source.cachedCopyPath?.let { File(context.filesDir, it) }?.takeIf { it.isFile } ?: return Outcome.Failure(AppError.NotFound)
         val samples = SpeechSamples(piece.fromUs, piece.untilUs)
         val isDecoded = withContext(ioDispatcher) { SoundDecoder(logger).decode(file, piece.fromUs, samples::format, samples::add) }
@@ -67,26 +61,10 @@ internal class AndroidSpeechWriter(private val context: Context, private val ioD
     }
 }
 
-/** One way to a recognizer on the phone. */
-internal interface SpeechRoute {
-    /** Whether the phone wants the microphone permission for it, though it only reads what it is given. */
-    val asksMicrophone: Boolean
-
-    /** Its languages (BCP 47), and whether each is on the phone already. */
-    suspend fun languages(): Map<String, Boolean>
-
-    /** True once [tag] is on the phone. */
-    suspend fun download(tag: String, onProgress: (Float) -> Unit): Boolean
-
-    /** What is said in [pcm] ([SpeechSamples.RATE], one channel); null when it can't be told. */
-    suspend fun listen(pcm: ShortArray, tag: String): Heard?
-}
-
 /**
- * Writes [pcm] into this end of a pipe, then closes it, which tells the other side that the sound is over. [timesFasterThanSpoken] holds it back; null is as fast as the other side reads.
- * [onWritten] tells how many bytes went in so far. Does nothing more once the other side has closed.
+ * Writes [pcm] into this end of a pipe, as fast as the other side reads, then closes it, which tells the other side that the sound is over. [onWritten] tells how many bytes went in so far. Does nothing more once the other side has closed.
  */
-internal suspend fun ParcelFileDescriptor.feed(pcm: ShortArray, ioDispatcher: CoroutineDispatcher, timesFasterThanSpoken: Float? = null, onWritten: (Int) -> Unit = {}) {
+internal suspend fun ParcelFileDescriptor.feed(pcm: ShortArray, ioDispatcher: CoroutineDispatcher, onWritten: (Int) -> Unit) {
     val bytes = ByteBuffer.allocate(pcm.size * Short.SIZE_BYTES).order(ByteOrder.LITTLE_ENDIAN).also { it.asShortBuffer().put(pcm) }.array()
     try {
         ParcelFileDescriptor.AutoCloseOutputStream(this).use { stream ->
@@ -94,7 +72,6 @@ internal suspend fun ParcelFileDescriptor.feed(pcm: ShortArray, ioDispatcher: Co
                 val count = minOf(CHUNK_BYTES, bytes.size - from)
                 runInterruptible(ioDispatcher) { stream.write(bytes, from, count) }
                 onWritten(from + count)
-                if (timesFasterThanSpoken != null) delay((CHUNK_MS / timesFasterThanSpoken).toLong().milliseconds)
             }
         }
     } catch (_: IOException) {

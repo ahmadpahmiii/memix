@@ -14,13 +14,4 @@ object SpeechCatalog {
     private val WITHOUT_SPACES = setOf("ja", "zh", "cmn", "yue", "th", "lo", "km", "my")
 
     fun joinerOf(languageTag: String): String = if (languageTag.substringBefore('-').lowercase() in WITHOUT_SPACES) "" else " "
-
-    /**
-     * The languages asked about where a phone can't list its own (BCP 47): the app's five first, then the others Google's and Apple's own recognizers are known to have. Asking for one a phone
-     * doesn't have costs nothing: it is left out.
-     */
-    val ASKED = listOf(
-        "en-US", "id-ID", "es-ES", "es-MX", "pt-BR", "hi-IN", "en-GB", "en-IN", "de-DE", "fr-FR", "it-IT", "ja-JP", "ko-KR", "pl-PL", "ru-RU", "th-TH", "tr-TR", "vi-VN", "cmn-Hans-CN", "cmn-Hant-TW", "pt-PT",
-        "ms-MY", "fil-PH", "ar-SA", "nl-NL",
-    )
 }

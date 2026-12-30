@@ -19,8 +19,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Read aloud on Android (L-57), with the text-to-speech engine the user has chosen on the phone and only with its voices that need no connection. The engine runs for one call and is let go again:
- * it is another app's service.
+ * Read aloud on Android (L-57), with Google's text-to-speech engine and only with its voices that need no connection. Other makers' engines are left out: nobody read their terms
+ * (docs/ux/specs/L-57-read-aloud.md → The switch). The engine runs for one call and is let go again: it is another app's service.
  */
 internal class AndroidVoiceReader(private val context: Context, private val ioDispatcher: CoroutineDispatcher, private val logger: Logger) : VoiceReader {
     override suspend fun voices(): Map<SpeechLanguage, List<ReadingVoice>> = withEngine { engine ->
@@ -54,9 +54,11 @@ internal class AndroidVoiceReader(private val context: Context, private val ioDi
 
     private suspend fun <T> withEngine(work: suspend (TextToSpeech) -> T): T? = withContext(ioDispatcher) {
         val started = CompletableDeferred<Boolean>()
-        val engine = TextToSpeech(context) { status -> started.complete(status == TextToSpeech.SUCCESS) }
+        val engine = TextToSpeech(context, { status -> started.complete(status == TextToSpeech.SUCCESS) }, GOOGLE)
         try {
-            if (withTimeoutOrNull(START_TIME) { started.await() } == true) work(engine) else null.also { logger.debug(TAG, "No text-to-speech engine started") }
+            // On a phone without it Android starts another one instead. shortcut: it also does when Google's is there but can't be reached, which an app isn't told; until Android tells it.
+            val isGoogle = withTimeoutOrNull(START_TIME) { started.await() } == true && engine.engines.any { it.name == GOOGLE }
+            if (isGoogle) work(engine) else null.also { logger.debug(TAG, "Google's text-to-speech engine didn't start") }
         } finally {
             engine.shutdown()
         }
@@ -107,6 +109,7 @@ internal class AndroidVoiceReader(private val context: Context, private val ioDi
 
     private companion object {
         const val TAG = "VoiceReader"
+        const val GOOGLE = "com.google.android.tts"
 
         /** The feature Google's engine gives the voices that only stand for a language. */
         const val LANGUAGE_ONLY = "legacySetLanguageVoice"

@@ -106,7 +106,7 @@ The photo editor is a separate editor tuned for still images. It shares the text
 | Auto captions | The phone writes down what is said in the video, in short lines or word by word; only in the languages the phone knows, never sent anywhere, free (L-56) |
 | Words on the voice | The user pastes the words of a song or a speech and Memix puts each on its moment, in short lines or word by word, in any language; no lyrics are looked up; on the phone, free (L-67) |
 | Translate | The phone translates every text on the video, under the original or in its place; never sent anywhere, free (L-63) |
-| Read aloud | A voice of the phone says a caption, or all of them, and it lands as a sound when the caption appears; offline, never sent anywhere, free; built and switched off until the terms of the voices are settled (L-57) |
+| Read aloud | A voice of the phone says a caption, or all of them, and it lands as a sound when the caption appears; offline, never sent anywhere, free; built and switched off: it may go on for Android, on iPhone it waits for Apple's answer about its voices (L-57) |
 | Camera | Record a clip inside Memix, with a timer, the light, and words that roll by next to the lens; the clip lands on the timeline (L-64) |
 | Light on photos | Seven ready-made lights (soft, window, sunset, scary, stage, neon, police) and lamps to drag around a face, with color, strength and darkness; on the phone, free (L-66) |
 | Short clips | Memix listens through a long video, offers up to six lively parts and makes a draft of each one ticked; on the phone, free (L-65) |
@@ -356,7 +356,7 @@ Each phase ends with a build in internal testing and a manual QA pass, so proble
 
 **Not in v1:** accounts and login, community profiles, comments and likes, cloud rendering, subscriptions and purchases, AI generation, desktop and web, tablet-optimized layouts, and background removal of non-people subjects in video.
 
-**In since 29 Dec 2026 (owner: every CapCut tool that can run on the phone; the launch may move):** find the beat, auto-captions, read aloud, camera with teleprompter and the rest of L-43 to L-70 in `docs/TICKETS.md`. Captions and read aloud ship only for the languages where they work, and read aloud only once its terms are clear. AI generation through a paid server stays out (owner, 30 Dec 2026, option A of `docs/pm/proposals/2026-12-29-paid-ai-tools.md`).
+**In since 29 Dec 2026 (owner: every CapCut tool that can run on the phone; the launch may move):** find the beat, auto-captions, read aloud, camera with teleprompter and the rest of L-43 to L-70 in `docs/TICKETS.md`. Captions and read aloud ship only for the languages where they work, and read aloud only where its terms are clear (Android with Google's voices; iPhone waits for Apple). AI generation through a paid server stays out (owner, 30 Dec 2026, option A of `docs/pm/proposals/2026-12-29-paid-ai-tools.md`).
 
 | Risk | Impact | Mitigation |
 | --- | --- | --- |

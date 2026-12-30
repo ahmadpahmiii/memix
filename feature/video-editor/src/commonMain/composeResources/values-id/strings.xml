@@ -843,7 +843,7 @@
     <string name="tool_auto_captions_click">tuliskan apa yang diucapkan</string>
     <string name="captions_hint">Memix mendengarkan videomu dan menuliskan kata-katanya di atasnya. Semua terjadi di ponselmu, suaranya tidak dikirim ke mana pun.</string>
     <string name="captions_language">Bahasa yang diucapkan</string>
-    <string name="captions_microphone">Ponselmu meminta izin mikrofon untuk bahasa ini. Memix hanya mendengarkan videomu.</string>
+    <string name="captions_microphone">Ponselmu meminta izin mikrofon untuk ini. Memix hanya memberinya suara videomu.</string>
     <string name="captions_in">Dengarkan</string>
     <string name="captions_in_video">Video</string>
     <string name="captions_in_overlay">Overlay</string>

@@ -843,7 +843,7 @@
     <string name="tool_auto_captions_click">escrever o que é dito</string>
     <string name="captions_hint">O Memix ouve o seu vídeo e escreve as palavras nele. Tudo acontece no seu celular, o som não é enviado a lugar nenhum.</string>
     <string name="captions_language">Idioma falado</string>
-    <string name="captions_microphone">Seu celular pede o microfone para este idioma. O Memix só ouve o seu vídeo.</string>
+    <string name="captions_microphone">Seu celular pede o microfone para isso. O Memix só passa a ele o som do seu vídeo.</string>
     <string name="captions_in">Ouvir</string>
     <string name="captions_in_video">Vídeo</string>
     <string name="captions_in_overlay">Sobreposição</string>

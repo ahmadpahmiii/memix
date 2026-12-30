@@ -21,7 +21,7 @@ Owner, 29 Dec 2026: step 2 of `docs/ux/research/2026-12-29-capcut-all-features.m
 
 **Write captions** listens, with a bar and **Stop**. A tap beside the sheet doesn't stop it; Stop and back do, and lead back to the choices. What is chosen stays for this visit.
 
-For some languages Android asks for the microphone, though only the file is read. The sheet says so before it asks. iPhone asks once whether the app may recognize speech.
+Android asks for the microphone, though only the file is read. The sheet says so before it asks. iPhone asks once whether the app may recognize speech.
 
 ## What lands
 - Ordinary captions on one text lane, in the look of Tap the words, one undo step: **Undo: Auto captions**. Style, place and animation of one are those of all; the words of each can be changed on its own.
@@ -34,7 +34,7 @@ For some languages Android asks for the microphone, though only the file is read
 ## When it doesn't work
 | Case | What the sheet says |
 | --- | --- |
-| The phone can't write down speech at all | "This phone can't write down speech by itself. You can tap the words along with the voice.", with a button there |
+| The phone can't write down speech at all (also every phone with Android 12 or older) | "This phone can't write down speech by itself. You can tap the words along with the voice.", with a button there |
 | Permission refused | "Memix needs this permission to write captions. Turn it on in Settings, then come back.", with Open settings |
 | The language didn't arrive | "The language isn't on your phone yet. Check your connection and try again in a minute." (On Android 13 the phone downloads it when it likes.) |
 | The phone's recognizer failed | "Your phone couldn't write this down. Try again, or tap the words." One bad piece in the middle is left out, not the whole video. |
@@ -43,9 +43,10 @@ For some languages Android asks for the microphone, though only the file is read
 ## How it listens
 The sound is cut into pieces at its pauses (at most 15 seconds each), so silence is skipped and the bar is honest. Sped-up, slowed and trimmed clips keep their timing. A clip that plays backwards, is muted, or whose sound is on its own track is not listened to.
 
-- **Android:** ML Kit's speech recognition first, then the phone's own on-device recognizer (Android 13 and newer) for languages ML Kit doesn't have. Never the recognizer that sends sound to a server.
+- **Android:** the phone's own on-device recognizer, Android 13 and newer. Never the recognizer that sends sound to a server. Google's ML Kit speech recognition isn't used (it was, until 30 Dec 2026): its terms don't allow it in an app that people under 18 are likely to use, and Memix is for 13 and older (`docs/ux/research/2026-12-30-voice-terms.md`).
 - **iPhone:** Apple's recognizer, only with "on this device" required.
 - Some recognizers don't say when each word was said; then the words are spread over the piece by their length.
+- Some Android recognizers may open the microphone instead of reading the file. Memix stops such a one after about 6 seconds, throws away what it heard and doesn't ask it again.
 
 ## Not in it
 - A second language under the first (L-63), and the words of a song (L-67, from pasted words): a recognizer hears singing badly.
@@ -59,8 +60,8 @@ The tool says "write down what is said". The bar is spoken with its percent, a p
 `tool_use` with tool `auto_captions`, value the language's tag and `lines` or `words` (`id-ID_lines`), or `remove`. Never what was said.
 
 ## Phone checks (nobody ran it on a phone)
-1. Which languages the sheet lists on your phone. **Indonesian above all**: Google's files recognizer has it only on a few phones, so on most it comes from the phone's own recognizer, and whether that one reads a file differs by phone. If Indonesian isn't there, record a voiceover once (so Memix may use the microphone) and look again.
+1. Which languages the sheet lists on your phone. **Indonesian above all**. They come from the phone's own recognizer, and whether that one reads a file differs by phone. If the sheet says that the phone can't, record a voiceover once (so Memix may use the microphone) and look again.
 2. Talk for 10 seconds, Write captions, Short lines and One word: are the words right, and does each show when it is said?
 3. In airplane mode, with a language that is already downloaded: it must work the same.
 4. A 5 minute video: how long it listens, and whether Stop answers at once.
-5. Indonesian: does the phone show its microphone dot, and does it write down the video and not the room? Talk about something else while it listens.
+5. Indonesian: does the phone show its microphone dot, and does it write down the video and not the room? Talk about something else while it listens. If it says that the phone couldn't write this down, although the language is on the phone, note which phone it is.
