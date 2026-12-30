@@ -305,6 +305,7 @@ All of it lives in the app's private storage unless marked otherwise.
 | Key | Meaning | Source |
 | --- | --- | --- |
 | `region.code`, `region.firstRunDone` | Region the user confirmed, first-run flag | `SettingsRegionPreferences.kt:58-59` |
+| `community.hiddenIds` | Ids of the community sounds, templates and stickers the user hid (L-71); never sent | `SettingsHiddenItems.kt` |
 | `privacy.usageStatistics` | The "Share usage statistics" switch | `SettingsUsageStatistics.kt:33` |
 | `ads.interstitialLastShownAtExport`, `export.finishedCount` | Ad counters: finished exports and the count at the last interstitial | `SettingsInterstitialHistory.kt:21`, `SettingsExportPreferences.kt:70` |
 | `export.lastResolution`, `export.lastFrameRate`, `export.notificationPermissionAsked`, `export.secondsPerMegapixelSecond.*`, `export.unfinished.projectId`, `export.unfinished.percent` | Last export choice, learned speed, unfinished export | `SettingsExportPreferences.kt:64-69` |

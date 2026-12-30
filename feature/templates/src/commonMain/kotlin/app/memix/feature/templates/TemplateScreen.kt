@@ -70,6 +70,7 @@ import app.memix.feature.mediaimport.ImportWording
 import app.memix.feature.mediaimport.ProjectImportSheet
 import kotlinx.coroutines.flow.Flow
 import app.memix.core.ui.EmptyState
+import app.memix.core.ui.HideRow
 import app.memix.core.ui.ReportRow
 import app.memix.core.ui.appLanguageCode
 import app.memix.core.ui.soundLengthText
@@ -86,6 +87,8 @@ import memix.feature.templates.generated.resources.templates_error_body
 import memix.feature.templates.generated.resources.templates_error_title
 import memix.feature.templates.generated.resources.templates_gone_body
 import memix.feature.templates.generated.resources.templates_gone_title
+import memix.feature.templates.generated.resources.templates_hidden
+import memix.feature.templates.generated.resources.templates_hide
 import memix.feature.templates.generated.resources.templates_offline_body
 import memix.feature.templates.generated.resources.templates_offline_title
 import memix.feature.templates.generated.resources.templates_preview_offline
@@ -221,7 +224,7 @@ private fun Ready(
                 Column(Modifier.padding(horizontal = MemixSpacing.space4), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space4)) {
                     MediaSlotArea(state.slots, requesters, onPick = { onIntent(TemplateIntent.PickSlot(it)) })
                     CaptionSlotArea(state.slots, onCaption = { slotId, text -> onIntent(TemplateIntent.CaptionChanged(slotId, text)) })
-                    ReportEntry(state.reported, onOpen = { onIntent(TemplateIntent.OpenReport) })
+                    ReportEntry(state.reported, state.hidden.takeIf { detail.community }, onHide = { onIntent(TemplateIntent.ToggleHidden) }, onOpen = { onIntent(TemplateIntent.OpenReport) })
                 }
             }
         }
@@ -343,9 +346,11 @@ private fun Facts(detail: TemplateDetailUi) {
     }
 }
 
+// "Hide this template" or its way back only for one another person shared (L-71); [hidden] is null for any other.
 @Composable
-private fun ReportEntry(reported: Boolean, onOpen: () -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(bottom = MemixSpacing.space4), contentAlignment = Alignment.Center) {
+private fun ReportEntry(reported: Boolean, hidden: Boolean?, onHide: () -> Unit, onOpen: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(bottom = MemixSpacing.space4), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (hidden != null) HideRow(stringResource(if (hidden) Res.string.templates_hidden else Res.string.templates_hide), hidden, onHide)
         if (reported) {
             Text(stringResource(Res.string.templates_reported), MemixTheme.type.body, color = MemixColors.textSecondary, textAlign = TextAlign.Center)
         } else {

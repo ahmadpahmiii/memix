@@ -129,6 +129,8 @@ data class TemplateUiState(
     val pickRequest: TemplatePickRequest? = null,
     /** This phone has reported the template. */
     val reported: Boolean = false,
+    /** This phone leaves the template out of its lists (L-71). */
+    val hidden: Boolean = false,
     val reportOpen: Boolean = false,
 )
 
@@ -175,6 +177,8 @@ sealed interface TemplateIntent {
     /** Words typed in a caption field. */
     data class CaptionChanged(val slotId: String, val text: String) : TemplateIntent
 
+    /** "Hide this template", or its way back (L-71). */
+    data object ToggleHidden : TemplateIntent
     data object OpenReport : TemplateIntent
     data object CloseReport : TemplateIntent
     data class Report(val reason: SoundReportReason) : TemplateIntent

@@ -32,7 +32,9 @@
     <string name="stickers_retry">Coba lagi</string>
     <string name="stickers_share_row">Bagikan punyamu</string>
     <string name="stickers_share_row_hint">GIF, gambar, atau karakter buatanmu</string>
-    <string name="stickers_report_hint">Tekan lama stiker untuk melaporkannya.</string>
+    <string name="stickers_report_hint">Tekan lama stiker untuk menyembunyikan atau melaporkannya.</string>
+    <string name="stickers_hide">Sembunyikan stiker ini</string>
+    <string name="stickers_hidden">Stiker disembunyikan di ponsel ini.</string>
     <string name="stickers_report">Laporkan stiker ini</string>
     <string name="stickers_report_prompt">Apa masalahnya?</string>
     <string name="stickers_report_rights">Masalah hak cipta</string>

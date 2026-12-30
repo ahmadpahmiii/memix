@@ -118,6 +118,7 @@ class SoundsViewModel(
         onSent = ::reportSent,
     )
     private val observeReported = reportTools.observeReported
+    private val hide = reportTools.hide
 
     // My sounds (P3-07): the list, one import at a time, rename, and delete with Undo.
     private val mine = MySoundsController(
@@ -240,7 +241,7 @@ class SoundsViewModel(
         started = true
         observeOnPhone()
         if (mode == SoundsMode.HOME) {
-            observeFavoriteAndReportedIds()
+            observeMarkedIds()
         } else {
             viewModelScope.launch {
                 observeCategories().collect { categories ->
@@ -300,18 +301,24 @@ class SoundsViewModel(
         viewModelScope.launch { checkRemoved(ids) }
     }
 
-    // The marks the details sheet shows (its heart, "Reported. Thank you."); the Home row needs no more.
-    private fun observeFavoriteAndReportedIds() {
+    // The marks the details sheet shows (its heart, "Reported. Thank you."), and what stays out of the lists; the Home row needs no more.
+    private fun observeMarkedIds() {
         viewModelScope.launch {
             observeFavoriteIds().collect { ids -> updateState { it.copy(favoriteIds = ids.toImmutableSet()) } }
         }
         viewModelScope.launch {
             observeReported().collect { ids -> updateState { it.copy(reportedIds = ids.toImmutableSet()) } }
         }
+        viewModelScope.launch {
+            hide.observeHidden().collect { ids ->
+                updateState { it.copy(hiddenIds = ids.toImmutableSet()) }
+                render()
+            }
+        }
     }
 
     private fun observeCollections() {
-        observeFavoriteAndReportedIds()
+        observeMarkedIds()
         viewModelScope.launch {
             observeFavorites().collect { favorites ->
                 latestFavorites = favorites
@@ -340,6 +347,7 @@ class SoundsViewModel(
             is SoundsIntent.OpenDetails -> { dropFocusReturn(); openDetails(intent.soundId, intent.fromRecent) }
             SoundsIntent.CloseDetails -> closeDetails()
             SoundsIntent.ToggleDetailsPlay -> detailsId?.let { togglePreview(it, detailsTab) }
+            SoundsIntent.ToggleHidden -> toggleHidden()
             SoundsIntent.OpenReport -> openReport()
             SoundsIntent.CloseReport -> updateState { it.copy(reportOpen = false) }
             is SoundsIntent.ReportReasonChosen -> report.chooseReason(intent.reason)
@@ -634,7 +642,7 @@ class SoundsViewModel(
 
     private fun onSearchSettled(page: SoundSearchPage, logResult: Boolean) {
         search = SearchState(page.sounds, page.offline, page.endReached, nextPage = 1, failed = false, mine = page.mySounds)
-        val found = page.sounds.size + page.mySounds.size
+        val found = page.sounds.shown().size + page.mySounds.size
         if (logResult) logEvents.searched(results = found, offline = page.offline)
         updateState { it.copy(spokenResultCount = found) }
     }
@@ -678,20 +686,23 @@ class SoundsViewModel(
                 SoundsContent.Starters(starterSounds.map { it.toRow() }.toImmutableList())
             saved.loadedPages == 0 ->
                 if (feedError != null) SoundsContent.LoadError else SoundsContent.Loading(showPlaceholders = placeholdersDue)
-            saved.sounds.isEmpty() -> SoundsContent.Empty(emptyFeedReason(ui))
-            else -> SoundsContent.Rows(saved.sounds.take(rowLimit).map { it.toRow() }.toImmutableList(), footer(saved.endReached))
+            saved.sounds.shown().isEmpty() -> SoundsContent.Empty(emptyFeedReason(ui))
+            else -> SoundsContent.Rows(saved.sounds.shown().take(rowLimit).map { it.toRow() }.toImmutableList(), footer(saved.endReached))
         }
     }
+
+    // Every list leaves out what this phone hides (L-71); the open details sheet holds its own sound, so it stays and can bring the sound back.
+    private fun List<LibrarySound>.shown(): List<LibrarySound> = filterNot { it.id in state.value.hiddenIds }
 
     private fun offlineNow(): Boolean = !state.value.online || feedError == AppError.Offline
 
     private fun searchContent(result: SearchState): SoundsContent = when {
         result.failed -> SoundsContent.LoadError
-        result.sounds.isEmpty() && result.mine.isEmpty() ->
+        result.sounds.shown().isEmpty() && result.mine.isEmpty() ->
             SoundsContent.Empty(if (result.offline) EmptyReason.SEARCH_NONE_OFFLINE else EmptyReason.SEARCH_NONE)
         else -> SoundsContent.Rows(
             // The user's own sounds that matched come first; only an offline search has them (P3-07).
-            (result.mine.map { it.toRow() } + result.sounds.map { it.toRow() }).toImmutableList(),
+            (result.mine.map { it.toRow() } + result.sounds.shown().map { it.toRow() }).toImmutableList(),
             footer(result.endReached),
         )
     }
@@ -714,8 +725,8 @@ class SoundsViewModel(
     // On Favorites a search filters this tab's own two lists, on the phone (spec P3-02 → Search → Scope).
     private fun favoritesContent(query: String): SoundsContent {
         val needle = query.trim().lowercase()
-        val recent = recentSounds.filter { it.titleContains(needle) }
-        val favorites = favoritesOnScreen.filter { it.titleContains(needle) }
+        val recent = recentSounds.shown().filter { it.titleContains(needle) }
+        val favorites = favoritesOnScreen.shown().filter { it.titleContains(needle) }
         return when {
             recent.isEmpty() && favorites.isEmpty() ->
                 SoundsContent.Empty(if (needle.isEmpty()) EmptyReason.FAVORITES else EmptyReason.SEARCH_NONE)
@@ -944,7 +955,15 @@ class SoundsViewModel(
         mine.delete(sound.id) { closeDetails() }
     }
 
-    // ---- Report pane (P3-10) ----
+    // ---- Hide (L-71) and the Report pane (P3-10) ----
+
+    private fun toggleHidden() {
+        val sound = detailsSound ?: return
+        val hides = sound.id !in state.value.hiddenIds
+        // Its row goes, and with it the way to stop it.
+        if (hides && state.value.playbackOf(sound.id) != RowPlayback.IDLE) preview.stop()
+        viewModelScope.launch { hide(sound.id, hides) }
+    }
 
     // Only a sound the catalog still lists and this phone has not reported yet has a Report row, so there is nothing to open otherwise.
     private fun openReport() {

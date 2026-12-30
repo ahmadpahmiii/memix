@@ -32,7 +32,9 @@
     <string name="stickers_retry">Reintentar</string>
     <string name="stickers_share_row">Comparte el tuyo</string>
     <string name="stickers_share_row_hint">Un GIF, imagen o personaje que hiciste</string>
-    <string name="stickers_report_hint">Mantén presionado un sticker para reportarlo.</string>
+    <string name="stickers_report_hint">Mantén presionado un sticker para ocultarlo o reportarlo.</string>
+    <string name="stickers_hide">Ocultar este sticker</string>
+    <string name="stickers_hidden">Sticker oculto en este teléfono.</string>
     <string name="stickers_report">Reportar este sticker</string>
     <string name="stickers_report_prompt">¿Qué problema tiene?</string>
     <string name="stickers_report_rights">Problema de derechos de autor</string>

@@ -3,6 +3,7 @@ package app.memix.feature.sounds
 import androidx.compose.runtime.Immutable
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Outcome
+import app.memix.core.domain.community.HideCommunityItemUseCase
 import app.memix.core.domain.sound.ObserveReportedSoundIdsUseCase
 import app.memix.core.domain.sound.ReportSoundUseCase
 import app.memix.core.domain.sound.SoundReportReason
@@ -11,10 +12,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** What the report form needs from the app, handed over together (a Koin factory) so ViewModel constructors stay readable. */
+/** What the report form and "Hide this sound" (L-71) need from the app, handed over together (a Koin factory) so ViewModel constructors stay readable. */
 class SoundReportTools(
     val observeReported: ObserveReportedSoundIdsUseCase,
     val report: ReportSoundUseCase,
+    val hide: HideCommunityItemUseCase,
 )
 
 /** The report form (spec P3-10): kept while the person goes back to the details and returns, cleared when the sheet closes. */

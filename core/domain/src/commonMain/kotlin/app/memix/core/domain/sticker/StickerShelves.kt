@@ -3,6 +3,7 @@ package app.memix.core.domain.sticker
 import app.memix.core.domain.Analytics
 import app.memix.core.domain.AnalyticsEvent
 import app.memix.core.domain.Outcome
+import app.memix.core.domain.community.HiddenItems
 import app.memix.core.domain.sound.SoundReportReason
 import app.memix.core.domain.sound.SoundReports
 import app.memix.core.model.project.MediaOrigin
@@ -59,6 +60,7 @@ class BrowseStickerShelvesUseCase(
     private val downloads: StickerDownloads,
     private val place: PlaceStickerUseCase,
     private val reports: SoundReports,
+    private val hidden: HiddenItems,
     private val analytics: Analytics,
 ) {
     /** The shelves that are switched on. */
@@ -72,6 +74,11 @@ class BrowseStickerShelvesUseCase(
         val reported = reports.observeReportedIds().first()
         return found.copy(stickers = found.stickers.filterNot { it.id in reported })
     }
+
+    /** The stickers this phone hides (L-71). Not taken out of [page], so Undo has the sticker back in its place. */
+    fun observeHidden(): Flow<Set<String>> = hidden.observe()
+
+    suspend fun hide(stickerId: String, hide: Boolean) = hidden.set(stickerId, hide)
 
     /** The small moving picture for the sticker's tile. */
     suspend fun preview(sticker: ShelfSticker): CatalogStickerFile = downloads.fileOf(sticker.previewUrl)

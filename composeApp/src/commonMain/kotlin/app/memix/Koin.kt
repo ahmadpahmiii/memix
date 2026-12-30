@@ -5,6 +5,7 @@ import app.memix.core.data.template.DebugTemplateFixtures
 import app.memix.core.data.template.TemplateAssetRules
 import app.memix.core.data.template.TemplateFixtures
 import app.memix.core.designsystem.readCaptionFontFile
+import app.memix.core.domain.community.HideCommunityItemUseCase
 import app.memix.core.domain.community.MakeTemplateUseCase
 import app.memix.core.domain.community.ObserveTemplateSharingUseCase
 import app.memix.core.domain.community.ShareStickerUseCase
@@ -410,6 +411,8 @@ private val appModule = module {
     factoryOf(::ReportSoundUseCase)
     factoryOf(::ReportTemplateUseCase)
     factoryOf(::SoundReportTools)
+    // "Hide this" next to Report (L-71).
+    factoryOf(::HideCommunityItemUseCase)
     // My sounds (P3-07): the list, the import, rename, and delete with Undo (one delete waits at a time, in the app's scope).
     factoryOf(::ObserveMySoundsUseCase)
     factoryOf(::ImportMySoundUseCase)
@@ -480,6 +483,7 @@ private val appModule = module {
             readThumbnail = get(),
             openInEditor = get(),
             report = get(),
+            hide = get(),
         )
     }
     viewModel { (projectId: String) -> ShareTemplateViewModel(projectId, get(), get(), decodeDispatcher = Dispatchers.Default) }

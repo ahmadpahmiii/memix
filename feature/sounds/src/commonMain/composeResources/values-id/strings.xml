@@ -80,6 +80,8 @@
     <string name="picker_back_a11y">Kembali ke daftar suara</string>
     <string name="sound_detail_add_to_video">Tambahkan ke video</string>
     <string name="sound_detail_use">Pakai di meme video</string>
+    <string name="sound_detail_hide">Sembunyikan suara ini</string>
+    <string name="sound_detail_hidden">Tersembunyi di ponsel ini. Tampilkan</string>
     <string name="sound_detail_report">Laporkan suara ini</string>
     <string name="sound_detail_reported">Dilaporkan. Terima kasih.</string>
     <string name="sound_report_title">Laporkan suara ini</string>

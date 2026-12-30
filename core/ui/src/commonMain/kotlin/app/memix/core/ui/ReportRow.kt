@@ -13,7 +13,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import app.memix.core.designsystem.Icon
 import app.memix.core.designsystem.MemixColors
@@ -25,10 +28,19 @@ import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.Text
 import app.memix.core.designsystem.focusRing
 import app.memix.core.designsystem.pressedColor
+import org.jetbrains.compose.resources.DrawableResource
 
 /** The row that opens a report of a sound (spec P3-03 → Layout 5) or a template (L-27): a Quiet-looking button in `text-secondary`, not the blue of a main action. */
 @Composable
-fun ReportRow(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun ReportRow(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) = QuietRow(MemixIcons.Flag, label, onClick, modifier)
+
+/** Above [ReportRow] on something another person shared (L-71): hides it on this phone, and once [hidden] shows it again. The new words are spoken after a tap. */
+@Composable
+fun HideRow(label: String, hidden: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) =
+    QuietRow(if (hidden) MemixIcons.Eye else MemixIcons.EyeOff, label, onClick, modifier.semantics { liveRegion = LiveRegionMode.Polite })
+
+@Composable
+private fun QuietRow(icon: DrawableResource, label: String, onClick: () -> Unit, modifier: Modifier) {
     val interactionSource = remember { MutableInteractionSource() }
     val content by pressedColor(interactionSource, MemixColors.textSecondary, MemixColors.text)
     Row(
@@ -42,7 +54,7 @@ fun ReportRow(label: String, onClick: () -> Unit, modifier: Modifier = Modifier)
         horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space2, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(MemixIcons.Flag, contentDescription = null, tint = content, size = MemixSize.iconMedium)
+        Icon(icon, contentDescription = null, tint = content, size = MemixSize.iconMedium)
         Text(label, MemixTheme.type.bodyStrong, color = content, textAlign = TextAlign.Center)
     }
 }

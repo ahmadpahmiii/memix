@@ -1,12 +1,14 @@
 package app.memix.core.domain.template
 
 import app.memix.core.domain.Outcome
+import app.memix.core.domain.community.HiddenItems
 import app.memix.core.model.template.Template
 import app.memix.core.model.template.TemplateCategory
 import app.memix.core.model.template.TemplateFeed
 import app.memix.core.model.template.TemplateFeedContent
 import app.memix.core.model.template.TemplateSide
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 /** The category chips of one side (Video or Photo) from the phone's copy. */
@@ -20,9 +22,10 @@ class RefreshTemplateCategoriesUseCase(private val repository: TemplateRepositor
     suspend operator fun invoke(force: Boolean = false): Outcome<Unit> = repository.refreshCategories(force)
 }
 
-/** One Templates-tab list (Trending, All or a category, Video or Photo side) from the phone's copy; shows at once, offline included. */
-class ObserveTemplateFeedUseCase(private val repository: TemplateRepository) {
-    operator fun invoke(feed: TemplateFeed): Flow<TemplateFeedContent> = repository.observeFeed(feed)
+/** One Templates-tab list (Trending, All or a category, Video or Photo side) from the phone's copy, without the hidden ones (L-71); shows at once, offline included. */
+class ObserveTemplateFeedUseCase(private val repository: TemplateRepository, private val hidden: HiddenItems) {
+    operator fun invoke(feed: TemplateFeed): Flow<TemplateFeedContent> =
+        repository.observeFeed(feed).combine(hidden.observe()) { content, ids -> content.copy(templates = content.templates.filterNot { it.id in ids }) }
 }
 
 /** Brings one page of a feed up to date from the network; see [TemplateRepository.loadFeedPage]. */

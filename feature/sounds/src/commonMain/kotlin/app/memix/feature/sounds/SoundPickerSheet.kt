@@ -297,7 +297,7 @@ private fun DetailsPane(stateHolder: State<SoundsUiState>, clock: PlaybackClock,
     val position = rememberPlaybackPosition(clock, state.activeId, isPlaying = state.playingId != null)
     val look = state.lookOf(details.id)
     val name = details.nameIn(language)
-    val reportEntry = if (details.mine != null) ({}) else reportEntryOf(look, details.id in state.reportedIds, reportRow, onIntent)
+    val reportEntry = if (details.mine != null) ({}) else reportEntryOf(look, details.id in state.reportedIds, (details.id in state.hiddenIds).takeIf { details.fromCommunity }, reportRow, onIntent)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space4)) {
         DetailsBody(
             details = details,

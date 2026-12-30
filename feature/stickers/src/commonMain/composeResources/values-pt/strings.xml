@@ -32,7 +32,9 @@
     <string name="stickers_retry">Tentar de novo</string>
     <string name="stickers_share_row">Compartilhe a sua</string>
     <string name="stickers_share_row_hint">Seu GIF, imagem ou personagem</string>
-    <string name="stickers_report_hint">Toque e segure uma figurinha para denunciar.</string>
+    <string name="stickers_report_hint">Toque e segure uma figurinha para ocultar ou denunciar.</string>
+    <string name="stickers_hide">Ocultar esta figurinha</string>
+    <string name="stickers_hidden">Figurinha oculta neste celular.</string>
     <string name="stickers_report">Denunciar esta figurinha</string>
     <string name="stickers_report_prompt">O que há de errado?</string>
     <string name="stickers_report_rights">Problema de direitos autorais</string>
