@@ -4,6 +4,7 @@ The owner's test list of 30 Dec 2026 (438 checks), run by Claude on an Android e
 
 - **Device:** Pixel 9 emulator, Android 15, 1080 × 2424. One device only.
 - **Build:** debug, `main` at `b89d5aea` plus the fixes in this change.
+- **`main` moved during the test** (L-74 and L-75, `5ac204a4`). After merging it in: the build, lint, translation check and iOS compile pass; the app opens; Home, Templates, Sounds, Drafts and the video editor show; a three-clip export keeps its text, sticker and watermark across the cut. The new hub features were not tested. BUG-001 and BUG-002 were still in that `main`.
 - **Install:** over an older Memix (0.1.0) with its drafts, without deleting it.
 
 ## Verdict
@@ -72,7 +73,7 @@ Full bug entries: `docs/qa/bugs.md`.
 
 | Sections | Checks | Why |
 | --- | --- | --- |
-| 19–24, meme hub | 68 | Comments, the Memes tab and video memes (21–23) are not on `main`. Posting and approving need the hub switched on and the admin keys, which are not on this Mac. |
+| 19–24, meme hub | 68 | Comments, the Memes tab and video memes (21–23) were not in the build tested. Posting and approving need the hub switched on and the admin keys, which are not on this Mac. |
 | 31, iPhone | 33 | Needs a Mac and an iPhone. |
 | 32–34, phone on USB, live server, store steps | 35 | A real phone, live content, or the owner's own steps. |
 | 29–30, large text and screen reader; speed, heat, memory | 18 | Not started. Emulator numbers would not count for speed. |
