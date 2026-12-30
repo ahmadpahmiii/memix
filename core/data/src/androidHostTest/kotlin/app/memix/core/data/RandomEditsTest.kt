@@ -40,7 +40,7 @@ class RandomEditsTest {
         val newId = { "id-${lastId++}" }
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { MemixDatabase.Schema.create(it) }
         val drafts = repository(driver, StandardTestDispatcher(testScheduler))
-        val session = StartEditSessionUseCase(SaveProjectUseCase(drafts, StoppedClock), DeleteProjectUseCase(drafts, noFiles), NoAnalytics, this)(start)
+        val session = StartEditSessionUseCase(SaveProjectUseCase(drafts, StoppedClock), DeleteProjectUseCase(drafts, noFiles), NoAnalytics, MemeStarts(NoAnalytics), this)(start)
         val states = mutableListOf(start)
 
         repeat(STEPS) { step ->
