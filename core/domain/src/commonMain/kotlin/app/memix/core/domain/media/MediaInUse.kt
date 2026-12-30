@@ -8,6 +8,7 @@ import app.memix.core.model.project.CensorLayer
 import app.memix.core.model.project.DrawingLayer
 import app.memix.core.model.project.ImageLayer
 import app.memix.core.model.project.MediaClip
+import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.PanelsFormat
 import app.memix.core.model.project.Project
@@ -53,10 +54,10 @@ internal fun Project.mediaCopyPaths(): Set<String> {
 /**
  * The same project with every media copy path passed through [rewrite]: clips, sounds and stickers on the video
  * timeline, image and sticker layers in a photo scene, the photos in a Panels format's cells and the canvas's background picture. Media without a copy is left
- * as it is, or gets [withoutCopy] when that is set.
+ * as it is, or gets [withoutCopy] when that is set. [rewriteOrigin] does the same for where the media came from.
  */
-internal fun Project.withMediaCopyPaths(withoutCopy: String? = null, rewrite: (String) -> String): Project {
-    fun MediaRef.rewritten(): MediaRef = (cachedCopyPath ?: withoutCopy)?.let { copy(cachedCopyPath = rewrite(it)) } ?: this
+internal fun Project.withMediaCopyPaths(withoutCopy: String? = null, rewriteOrigin: (MediaOrigin) -> MediaOrigin = { it }, rewrite: (String) -> String): Project {
+    fun MediaRef.rewritten(): MediaRef = copy(origin = rewriteOrigin(origin), cachedCopyPath = (cachedCopyPath ?: withoutCopy)?.let(rewrite))
     val rewrittenVideo = video?.let { timeline ->
         timeline.copy(
             tracks = timeline.tracks.map { track ->

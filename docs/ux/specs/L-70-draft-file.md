@@ -31,7 +31,7 @@ A draft without a name is called "Untitled video meme" or "Untitled photo meme" 
 
 ## What is in the file
 - The clips, photos, sounds and stickers as Memix keeps them (the whole imported video, not only the part that is shown), the project, the small picture for the list, and the color looks (.cube) the draft uses.
-- **It is not locked.** Whoever has the file can open it and sees everything in it, also what was cut out of the video. Send it only to people you would send the video to.
+- **It is not locked.** Whoever has the file can open it and sees everything in it, also what was cut out of the video. Send it only to people you would send the video to. A photo or video can also hold the place where it was taken, as when it is sent on its own; Memix neither adds nor removes that. The address a clip had in the phone's gallery, which can hold a file name, is left out.
 - The other phone's list of looks isn't changed: the draft has its colors, the look isn't offered for others.
 
 ## A file from a stranger

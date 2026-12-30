@@ -15,6 +15,7 @@ import app.memix.core.domain.share.ShareTarget
 import app.memix.core.domain.share.SharedFile
 import app.memix.core.domain.share.Sharer
 import app.memix.core.model.project.ImportedLook
+import app.memix.core.model.project.MediaOrigin
 import app.memix.core.model.text.takeGraphemes
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -45,7 +46,7 @@ class SendDraftUseCase(
         draft.mediaCopyPaths().forEach { names[it] = freeName(it.substringAfterLast('/'), names.values) }
         val thumbnail = (repository.thumbnailPath(draftId) as? Outcome.Success)?.value
         if (thumbnail != null) names[thumbnail] = freeName(DraftFileHead.THUMBNAIL_PREFIX + thumbnail.substringAfterLast('/').removePrefix(DraftFileHead.THUMBNAIL_PREFIX), names.values)
-        val stored = repository.stored(draft.withMediaCopyPaths { names.getValue(it) })
+        val stored = repository.stored(draft.withMediaCopyPaths(rewriteOrigin = ::withoutAddress) { names.getValue(it) })
         // A look the user imported is no part of the draft: its table comes along, whatever clip or picture names it.
         LOOK_ID.findAll(stored).map { it.value }.distinct().forEach { id ->
             importedLookPath(id)?.let { names[it] = DraftFileHead.LOOK_PREFIX + id.removePrefix(ImportedLook.ID_PREFIX) + DraftFileHead.LOOK_SUFFIX }
@@ -70,6 +71,13 @@ class SendDraftUseCase(
             CopyResult.COPIED ->
                 if (sharer.open(ShareTarget.MORE, SharedFile(places.forOthers(path), MIME_TYPE), shareSheetTitle)) SendOutcome.Sent else SendOutcome.Failed(AppError.NotFound)
         }
+    }
+
+    // An address in this phone's gallery means nothing on another one, and it can hold the name of a file or a folder.
+    private fun withoutAddress(origin: MediaOrigin): MediaOrigin = when (origin) {
+        is MediaOrigin.GalleryUri -> MediaOrigin.GalleryUri("")
+        is MediaOrigin.PhotoAsset -> MediaOrigin.PhotoAsset("")
+        is MediaOrigin.CatalogItem, is MediaOrigin.MySound, MediaOrigin.Recording -> origin
     }
 
     private fun freeName(name: String, taken: Collection<String>): String {
