@@ -8,13 +8,14 @@ Owned by the product manager. Keep it one screen long. Statuses: Not started · 
 1. **P6-01a**: the first hour on a real phone, 28 checks in `docs/qa/2026-12-30-full-app-test-list.md`. It decides the rest.
 2. **P6-12**: send the Indonesia questions to a lawyer. Others set the pace, so start now. (The PM writes the page to send first.)
 3. **P6-04b**: name search for "Memix", then the domain.
-4. **P6-13, before anyone else gets a build:** community sharing off, and the hub shut again. **Today both are still on in the live project:** the four community categories are active and Indonesia is open for the owner's hub test.
+4. **P6-13, before anyone else gets a build:** say when to apply the flags (built 30 Dec; steps in `docs/runbooks/community-flags.md`). **Until then community sharing and the hub are on in the live project:** the four community categories are active and Indonesia is open for the owner's hub test. Applying them ends that test.
 
 **Next, for the team:** P6-14 (hide a tool without an update) and the P6-12 page; repairs as soon as P6-01a brings bugs.
 
 | New ticket | Status (30 Dec) | Waits for |
 | --- | --- | --- |
-| P6-01a, P6-12, P6-13 | Ready | The owner |
+| P6-01a, P6-12 | Ready | The owner |
+| P6-13 | Built, checked on a local database; not on the live project | The owner's go-ahead |
 | P6-14, P6-16, P6-15 | Ready | — (P6-14's first list comes from P6-01a) |
 | P3-12b1 | Ready to record; loading waits | `FREESOUND_API_KEY`, the owner's approval per batch |
 | P4-15b1 | Ready | Two readers |

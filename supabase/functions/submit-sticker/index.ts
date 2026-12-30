@@ -2,7 +2,7 @@
 // Everything the app sends is checked again here, because anyone can call this address. The file is never opened here: the owner's script
 // (scripts/media/community_stickers.py) makes a new one from its pictures before it can be listed.
 // Deploy (owner): supabase functions deploy submit-sticker. JWT checking is off in supabase/config.toml; the key is checked instead.
-// Answers: 200 sent, 400 refused, 401 refused (not our key), 413 too_big, 429 limit, 500 failed; the body is {"result": "..."}.
+// Answers: 200 sent, 400 refused, 401 refused (not our key), 403 off (community sharing is off), 413 too_big, 429 limit, 500 failed; the body is {"result": "..."}.
 import { answer, bytes, commonFields, readForm, senderToday, sha256, submit } from "../_shared/inbox.ts";
 
 const TERMS_VERSION = 1;
@@ -10,7 +10,7 @@ const MAX_STICKER = 3_000_000;
 const MAX_BODY = MAX_STICKER + 10_000;
 
 Deno.serve(async (request: Request) => {
-  const form = await readForm(request, MAX_BODY);
+  const form = await readForm(request, MAX_BODY, "community_sharing");
   if (form instanceof Response) return form;
   const fields = commonFields(form, TERMS_VERSION);
   const sticker = await bytes(form, "sticker");

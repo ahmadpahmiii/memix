@@ -34,6 +34,18 @@ jobs:
           BASE_REF: ${{ github.base_ref }}  # through env, never pasted into the script
         run: scripts/check-secrets.sh --range "origin/$BASE_REF"
 
+  database:
+    name: Database checks
+    runs-on: ubuntu-24.04  # comes with Postgres 16
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      # Every migration on an empty database, then: with the flags off nobody can read or send anything of community sharing or the meme hub (P6-13).
+      - run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres psql -qc "create role runner superuser login"
+          supabase/checks/run.sh
+
   android:
     name: Android build and lint
     runs-on: ubuntu-latest
