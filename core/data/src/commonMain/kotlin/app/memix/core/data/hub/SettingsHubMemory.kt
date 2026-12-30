@@ -2,6 +2,7 @@ package app.memix.core.data.hub
 
 import app.memix.core.domain.hub.HubMemory
 import app.memix.core.domain.hub.HubName
+import app.memix.core.domain.hub.HubReaction
 import com.russhwolf.settings.Settings
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineDispatcher
@@ -18,7 +19,7 @@ import kotlinx.coroutines.withContext
 internal class SettingsHubMemory(private val settings: Settings, private val ioDispatcher: CoroutineDispatcher) : HubMemory {
     // Null until storage was read once.
     private val open = MutableStateFlow<Boolean?>(null)
-    private val laughs = MutableStateFlow<Set<String>?>(null)
+    private val reactions = MutableStateFlow<Map<String, HubReaction>?>(null)
     private val lock = Mutex()
 
     override fun observeOpen(): Flow<Boolean> = flow {
@@ -48,25 +49,29 @@ internal class SettingsHubMemory(private val settings: Settings, private val ioD
 
     override suspend fun setMayTakePartFrom(year: Int) = stored { putInt(FROM_YEAR, year) }
 
-    override fun observeLaughs(): Flow<Set<String>> = flow {
-        stored { loadLaughs() }
-        emitAll(laughs.filterNotNull())
+    override fun observeReactions(): Flow<Map<String, HubReaction>> = flow {
+        stored { loadReactions() }
+        emitAll(reactions.filterNotNull())
     }
 
-    override suspend fun setLaughs(postId: String, laughs: Boolean) = stored {
+    override suspend fun setReaction(postId: String, reaction: HubReaction?) = stored {
+        val others = loadReactions() - postId
         // The newest ones: an old post is no longer in any list.
-        val next = (if (laughs) loadLaughs() - postId + postId else loadLaughs() - postId).toList().takeLast(MAX_LAUGHS).toSet()
-        this@SettingsHubMemory.laughs.value = next
-        putString(LAUGHS, next.joinToString(SEPARATOR))
+        val next = (if (reaction == null) others else others + (postId to reaction)).entries.toList().takeLast(MAX_REACTIONS).associate { it.key to it.value }
+        reactions.value = next
+        putString(REACTIONS, next.entries.joinToString(SEPARATOR) { "${it.key}:${it.value.code}" })
     }
 
     override suspend fun forgetPerson() = stored {
-        listOf(KEY, AUTHOR, NAME, LAUGHS).forEach { remove(it) }
-        laughs.value = emptySet()
+        listOf(KEY, AUTHOR, NAME, REACTIONS).forEach { remove(it) }
+        reactions.value = emptyMap()
     }
 
-    private fun Settings.loadLaughs(): Set<String> =
-        laughs.value ?: getString(LAUGHS, "").split(SEPARATOR).filterTo(LinkedHashSet()) { it.isNotEmpty() }.also { laughs.value = it }
+    // An id alone is from before there were four ways to react.
+    private fun Settings.loadReactions(): Map<String, HubReaction> = reactions.value
+        ?: getString(REACTIONS, "").split(SEPARATOR).filter { it.isNotEmpty() }
+            .associate { saved -> saved.substringBefore(':') to (HubReaction.entries.firstOrNull { it.code == saved.substringAfter(':', "") } ?: HubReaction.LAUGH) }
+            .also { reactions.value = it }
 
     private suspend fun <T> stored(block: Settings.() -> T): T = lock.withLock { withContext(ioDispatcher) { settings.block() } }
 
@@ -77,8 +82,8 @@ internal class SettingsHubMemory(private val settings: Settings, private val ioD
         const val AUTHOR = "hub.author"
         const val NAME = "hub.name"
         const val FROM_YEAR = "hub.mayTakePartFrom"
-        const val LAUGHS = "hub.laughs"
+        const val REACTIONS = "hub.laughs"
         const val SEPARATOR = " "
-        const val MAX_LAUGHS = 2_000
+        const val MAX_REACTIONS = 2_000
     }
 }

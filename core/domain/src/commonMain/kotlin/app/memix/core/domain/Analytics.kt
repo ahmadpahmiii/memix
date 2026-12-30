@@ -1,6 +1,7 @@
 package app.memix.core.domain
 
 import app.memix.core.domain.community.SharedPicture
+import app.memix.core.domain.hub.HubReaction
 import app.memix.core.domain.hub.HubReportReason
 import app.memix.core.domain.mysound.MySoundFailure
 import app.memix.core.domain.mysound.MySoundSource
@@ -196,9 +197,27 @@ sealed interface AnalyticsEvent {
         override val params = emptyMap<String, String>()
     }
 
-    /** The server took a laugh; taking one back is not counted (L-73). */
-    data object HubLaugh : AnalyticsEvent {
-        override val name = "hub_laugh"
+    /** The server took a reaction; taking one back is not counted (L-73, L-74). */
+    data class HubReact(val reaction: HubReaction) : AnalyticsEvent {
+        override val name = "hub_react"
+        override val params = mapOf("kind" to reaction.code)
+    }
+
+    /** The server took a comment (L-74): a ready-made reply or the user's own words, never which. */
+    data class HubComment(val isReady: Boolean) : AnalyticsEvent {
+        override val name = "hub_comment"
+        override val params = mapOf("kind" to if (isReady) "ready" else "words")
+    }
+
+    /** A tap on "Answer with a meme" (L-74). */
+    data object HubAnswerStart : AnalyticsEvent {
+        override val name = "hub_answer_start"
+        override val params = emptyMap<String, String>()
+    }
+
+    /** A video of a post was played (L-75). */
+    data object HubVideoPlay : AnalyticsEvent {
+        override val name = "hub_video_play"
         override val params = emptyMap<String, String>()
     }
 
@@ -208,16 +227,16 @@ sealed interface AnalyticsEvent {
         override val params = emptyMap<String, String>()
     }
 
-    /** The server took a meme for the hub (L-73): whether it is a version of another, never its words, name or picture. */
-    data class HubPostSubmit(val isVersion: Boolean) : AnalyticsEvent {
+    /** The server took a meme for the hub (L-73): photo or video, and whether it is a version of another or an answer to it; never its words, name or picture. */
+    data class HubPostSubmit(val isVideo: Boolean, val isVersion: Boolean, val isAnswer: Boolean) : AnalyticsEvent {
         override val name = "hub_post_submit"
-        override val params = mapOf("version" to if (isVersion) "yes" else "no")
+        override val params = mapOf("kind" to if (isVideo) "video" else "photo", "from" to if (isVersion) "version" else if (isAnswer) "answer" else "none")
     }
 
-    /** A report of a hub post reached the server (L-73). */
-    data class HubReport(val reason: HubReportReason) : AnalyticsEvent {
+    /** A report of a hub post or comment reached the server (L-73, L-74). */
+    data class HubReport(val reason: HubReportReason, val isComment: Boolean) : AnalyticsEvent {
         override val name = "hub_report"
-        override val params = mapOf("reason" to reason.code)
+        override val params = mapOf("reason" to reason.code, "what" to if (isComment) "comment" else "post")
     }
 
     /** The user blocked the maker of a hub post on this phone (L-73). */
