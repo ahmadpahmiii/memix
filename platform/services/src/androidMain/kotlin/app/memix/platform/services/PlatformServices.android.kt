@@ -170,6 +170,7 @@ private class FirebaseAppConfig(private val context: Context) : AppConfig {
                 PRIVACY_POLICY_URL to "",
                 GIF_SEARCH_KEY to "",
                 READ_ALOUD_ENABLED to false,
+                TOOLS_OFF to "",
                 INTERSTITIAL_ENABLED to InterstitialRules.Default.enabled,
                 INTERSTITIAL_EVERY_N_EXPORTS to InterstitialRules.DEFAULT_EVERY_NTH_EXPORT.toLong(),
                 MIN_VERSION to 0L,
@@ -205,6 +206,8 @@ private class FirebaseAppConfig(private val context: Context) : AppConfig {
     override val gifSearchKey: String get() = remoteConfig.getString(GIF_SEARCH_KEY).trim()
 
     override val isReadAloudOn: Boolean get() = valueOrNull(READ_ALOUD_ENABLED) { it.asBoolean() } ?: false
+
+    override val toolsOff: String get() = remoteConfig.getString(TOOLS_OFF)
 
     private val packageInfo by lazy { context.packageManager.getPackageInfo(context.packageName, 0) }
 
@@ -264,6 +267,7 @@ private class FirebaseAppConfig(private val context: Context) : AppConfig {
         const val PRIVACY_POLICY_URL = "privacy_policy_url"
         const val GIF_SEARCH_KEY = "gif_search_key"
         const val READ_ALOUD_ENABLED = "read_aloud_enabled"
+        const val TOOLS_OFF = "tools_off"
         const val INTERSTITIAL_ENABLED = "interstitial_enabled"
         const val INTERSTITIAL_EVERY_N_EXPORTS = "interstitial_every_n_exports"
         const val MIN_VERSION = "min_version_android"

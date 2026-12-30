@@ -38,6 +38,9 @@ interface AppConfig {
      */
     val isReadAloudOn: Boolean
 
+    /** The editor tools to hide (P6-14): the Remote Config value `tools_off`, ids separated by commas ([SwitchableTool.id]); empty leaves it to the build's own list ([HiddenToolsUseCase]). */
+    val toolsOff: String
+
     /** "1.0.0 (123)": the build's version name and code, for the About sheet. */
     val versionLabel: String
 

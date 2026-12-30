@@ -2,7 +2,9 @@ package app.memix.feature.templates
 
 import androidx.lifecycle.viewModelScope
 import app.memix.core.domain.AppError
+import app.memix.core.domain.HiddenToolsUseCase
 import app.memix.core.domain.Outcome
+import app.memix.core.domain.SwitchableTool
 import app.memix.core.domain.region.ObserveRegionUseCase
 import app.memix.core.domain.template.LogTemplateWebSearchUseCase
 import app.memix.core.domain.template.FoundTemplates
@@ -48,6 +50,7 @@ class TemplatesViewModel(
     private val openReady: OpenReadyTemplateUseCase,
     private val searchTemplates: SearchTemplatesUseCase,
     private val logWebSearch: LogTemplateWebSearchUseCase,
+    private val hiddenTools: HiddenToolsUseCase,
     val posters: ReadyTemplatePosters,
 ) : MemixViewModel<TemplatesUiState, TemplatesIntent>(TemplatesUiState()) {
     private val mutableEvents = Channel<TemplatesEvent>(Channel.BUFFERED)
@@ -94,6 +97,10 @@ class TemplatesViewModel(
 
     init {
         viewModelScope.launch { observeRegion().collect(::regionChanged) }
+        viewModelScope.launch {
+            val canSearch = SwitchableTool.PICTURE_SEARCH !in hiddenTools()
+            updateState { it.copy(canSearchPictures = canSearch) }
+        }
     }
 
     override fun onIntent(intent: TemplatesIntent) {
@@ -296,6 +303,7 @@ class TemplatesViewModel(
     }
 
     private fun openPictureSearch() {
+        if (!state.value.canSearchPictures) return
         logWebSearch(found?.templates.orEmpty().size)
         mutableEvents.trySend(TemplatesEvent.Browse(state.value.query.trim().ifEmpty { ANY_MEME }))
     }

@@ -18,6 +18,7 @@
     <string name="templates_search_clear_a11y">खोज साफ़ करें</string>
     <string name="templates_searching">खोज रहे हैं…</string>
     <string name="templates_search_none">"%1$s" के लिए कोई टेम्पलेट नहीं</string>
+    <string name="templates_search_none_body">कोई और शब्द आज़माएं, या अपनी तस्वीर से शुरू करें।</string>
     <string name="templates_search_more">कोई और तस्वीर चाहिए?</string>
     <string name="templates_find_online">Google पर खोजें</string>
     <string name="templates_find_online_body">Google पर किसी तस्वीर पर टैप करें, फिर "यह तस्वीर इस्तेमाल करें" पर। यह उसे बनाने वाले की है, इसलिए देख लें कि आप इसे इस्तेमाल कर सकते हैं।</string>

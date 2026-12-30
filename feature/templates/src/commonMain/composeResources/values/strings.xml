@@ -18,6 +18,7 @@
     <string name="templates_search_clear_a11y">Clear search</string>
     <string name="templates_searching">Searching…</string>
     <string name="templates_search_none">No template for "%1$s"</string>
+    <string name="templates_search_none_body">Try another word, or start with your own picture.</string>
     <string name="templates_search_more">Another picture in mind?</string>
     <string name="templates_find_online">Find on Google</string>
     <string name="templates_find_online_body">On Google, tap a picture, then Use this picture. It belongs to its maker, so check you may use it.</string>

@@ -97,6 +97,7 @@ import memix.feature.templates.generated.resources.templates_search_clear_a11y
 import memix.feature.templates.generated.resources.templates_search_hint
 import memix.feature.templates.generated.resources.templates_search_more
 import memix.feature.templates.generated.resources.templates_search_none
+import memix.feature.templates.generated.resources.templates_search_none_body
 import memix.feature.templates.generated.resources.templates_searching
 import memix.feature.templates.generated.resources.templates_slot_meta
 import memix.feature.templates.generated.resources.templates_tab_photo
@@ -154,7 +155,7 @@ fun TemplatesScreen(state: TemplatesUiState, posters: ReadyTemplatePosters, onIn
             )
         }
         // A search has its own way there, under what it found.
-        if (!state.searching) {
+        if (!state.searching && state.canSearchPictures) {
             item(key = "browse", contentType = "browse") {
                 Button(
                     stringResource(Res.string.templates_browse),
@@ -171,14 +172,14 @@ fun TemplatesScreen(state: TemplatesUiState, posters: ReadyTemplatePosters, onIn
             TemplatesBody.PLACEHOLDERS -> placeholderRows(photoSide)
             TemplatesBody.CARDS -> {
                 cardRows(rows, posters, photoSide, state.footer, onIntent)
-                if (state.searching) item(key = "find-online", contentType = "find-online") { FindOnline(onIntent) }
+                if (state.searching && state.canSearchPictures) item(key = "find-online", contentType = "find-online") { FindOnline(onIntent) }
             }
             TemplatesBody.SEARCHING -> item(key = "searching", contentType = "line") { QuietLine(Res.string.templates_searching) }
             TemplatesBody.NOTHING_FOUND -> item(key = "nothing-found", contentType = "state") {
                 EmptyState(
                     stringResource(Res.string.templates_search_none, state.query.trim()),
-                    stringResource(Res.string.templates_find_online_body),
-                    action = { Button(stringResource(Res.string.templates_find_online), { onIntent(TemplatesIntent.FindOnline) }, variant = ButtonVariant.Primary) },
+                    stringResource(if (state.canSearchPictures) Res.string.templates_find_online_body else Res.string.templates_search_none_body),
+                    action = if (!state.canSearchPictures) null else ({ Button(stringResource(Res.string.templates_find_online), { onIntent(TemplatesIntent.FindOnline) }, variant = ButtonVariant.Primary) }),
                 )
             }
             TemplatesBody.EMPTY_CATALOG -> item(key = "empty", contentType = "state") { EmptyCatalog() }

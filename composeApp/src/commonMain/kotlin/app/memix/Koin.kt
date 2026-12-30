@@ -5,6 +5,7 @@ import app.memix.core.data.template.DebugTemplateFixtures
 import app.memix.core.data.template.TemplateAssetRules
 import app.memix.core.data.template.TemplateFixtures
 import app.memix.core.designsystem.readCaptionFontFile
+import app.memix.core.domain.HiddenToolsUseCase
 import app.memix.core.domain.community.HideCommunityItemUseCase
 import app.memix.core.domain.community.MakeTemplateUseCase
 import app.memix.core.domain.community.ObserveTemplateSharingUseCase
@@ -294,6 +295,7 @@ private val appModule = module {
     factoryOf(::AskTrackingPermissionUseCase)
     factoryOf(::RefreshAppConfigUseCase)
     factory { RequiredUpdateUseCase(get(), Dispatchers.Default) }
+    factory { HiddenToolsUseCase(get(), Dispatchers.Default) }
     // Credits and licenses (P5-07).
     factoryOf(::ReadSavedCreditsUseCase)
     factoryOf(::RefreshCreditsUseCase)
@@ -567,6 +569,7 @@ private val appModule = module {
             quickFills = get(),
             findHeads = get(),
             findFaces = get(),
+            hiddenTools = get(),
         )
     }
     viewModel { params ->
@@ -601,6 +604,7 @@ private val appModule = module {
             translateCaptions = get(),
             readAloudTools = EditorReadAloud(get(), get()),
             shortClipTools = get(),
+            hiddenTools = get(),
         )
     }
 }

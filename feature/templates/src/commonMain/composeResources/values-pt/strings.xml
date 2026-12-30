@@ -18,6 +18,7 @@
     <string name="templates_search_clear_a11y">Limpar pesquisa</string>
     <string name="templates_searching">Pesquisando…</string>
     <string name="templates_search_none">Nenhum modelo para "%1$s"</string>
+    <string name="templates_search_none_body">Tente outra palavra ou comece com a sua própria imagem.</string>
     <string name="templates_search_more">Pensou em outra imagem?</string>
     <string name="templates_find_online">Buscar no Google</string>
     <string name="templates_find_online_body">No Google, toque em uma imagem e depois em Usar esta imagem. Ela é de quem a fez: veja se você pode usar.</string>

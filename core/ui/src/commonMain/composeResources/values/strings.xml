@@ -260,6 +260,7 @@
     <string name="look_add">Add a LUT</string>
     <string name="look_remove">Remove this LUT</string>
     <string name="look_not_read">Memix can't read that file. Pick a 3D LUT file (.cube).</string>
+    <string name="draft_newer_parts">This draft is from a newer Memix. Some effects won't show or export until you update.</string>
     <string name="filter_vivid">Vivid</string>
     <string name="filter_warm">Warm</string>
     <string name="filter_cool">Cool</string>

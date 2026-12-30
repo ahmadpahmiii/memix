@@ -1562,6 +1562,16 @@ Spec `docs/ux/specs/P5-05-share-row.md`; replaces P1-12's and P2-08's single Sha
 - **iOS:** `minVersionCode` 0 and an empty `storePageUrl` until the App Store page exists.
 - **Hand check:** `--el memix.versionCode 2` (`VersionCodeCheck`, debug and benchmark builds). Owner's steps after a release: `docs/runbooks/force-update.md`.
 
+## Hidden tools (P6-14)
+
+`SwitchableTool` (`:core:domain`) names the editor tools that can be hidden, each with an id for Remote Config and a release group: `SUPPORTING` (shown) or `LATER` (hidden until its phone checks pass). Core tools have no entry, so nothing can hide them. `HiddenToolsUseCase` answers with the set to hide: the ids in Remote Config `tools_off` (String), or the `LATER` tools when it is empty; nothing in a local build (`LOCAL_VERSION_CODE`). The list with names, and the owner's steps: `docs/runbooks/tool-visibility.md`.
+
+- **When it is read:** by each editor's ViewModel before the draft shows (`hiddenTools` in the state), by the Create sheet each time it opens, and by the Templates tab when it starts. Never during an edit.
+- **Two layers:** the bars leave the tool out (`List<ToolBarItem>.without`, before `grouped`, so an empty group goes too), and the ViewModel drops the intent that opens it (`VideoEditorIntent.switchableTool`, `PhotoEditorIntent.switchableTool`). The timeline's screen reader actions use the same mapping. **A new tool gets an entry in `SwitchableTool` and in that mapping.**
+- **Drafts:** the engines, the codec and the exporter know nothing of hidden tools: a draft that uses one opens, plays and exports as before.
+- **Parts this version doesn't know** (a draft file from a newer Memix): a newer format, item kind or field refuses to open and the draft is kept. An unknown effect, transition or animation id opens, is left out of preview and export, and stays in the draft; `Project.hasUnknownParts()` makes both editors say so once per open (`draft_newer_parts`).
+- **iOS:** the same, but a build number of 1 counts as a local build, so the first TestFlight build needs a higher one.
+
 ## Interstitial after export (P5-03)
 
 PRD -> Monetization and ad rules: at most 1 per 3 exports (photo and video together), never before the first export, never inside an editor or during an export, frequency from Remote Config. No screen spec: P1-12 reserved the one place (`docs/ux/specs/P1-12-export.md` -> Interactions, "After an export"). Hand checks: `docs/qa/phase-5/engineer-hand-checks.md` -> P5-03.

@@ -22,6 +22,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -54,7 +55,9 @@ import app.memix.core.designsystem.component.NavDestination
 import app.memix.core.designsystem.component.FadingToast
 import app.memix.core.designsystem.component.Scrim
 import app.memix.core.designsystem.component.coveredByModal
+import app.memix.core.domain.HiddenToolsUseCase
 import app.memix.core.domain.Outcome
+import app.memix.core.domain.SwitchableTool
 import app.memix.core.domain.chat.StartChatStoryUseCase
 import app.memix.core.domain.hub.HubOpenUseCase
 import app.memix.core.model.project.MediaOrigin
@@ -612,6 +615,9 @@ private fun MainShell(
     val aboutUp by remember { derivedStateOf { aboutState.value.visible } }
     // Create → Chat story (L-39) makes its draft first; it takes a blink, and the editor slides in over the tabs.
     val startChatStory = koinInject<StartChatStoryUseCase>()
+    // Read again each time the sheet opens: Remote Config may have changed the list. All hidden until it is read, so no row comes and goes.
+    val readHiddenTools = koinInject<HiddenToolsUseCase>()
+    val hiddenTools by produceState(SwitchableTool.entries.toSet(), createSheetOpen) { value = readHiddenTools() }
     val scope = rememberCoroutineScope()
     val freeUpSpace = rememberFreeUpSpaceLauncher()
     // My sounds' two pickers (P3-07): the document picker for an audio file, the photo picker for one video.
@@ -744,6 +750,7 @@ private fun MainShell(
             visible = createSheetOpen,
             onDismiss = { onCreateSheetOpenChange(false) },
             hasSharedPhoto = sharedPhoto != null,
+            hiddenTools = hiddenTools,
             onVideoMeme = { videoMemeImport.startFromCreateSheet(sharedPhoto) },
             onPhotoMeme = { photoMemeImport.startFromCreateSheet(sharedPhoto) },
             onCamera = {
