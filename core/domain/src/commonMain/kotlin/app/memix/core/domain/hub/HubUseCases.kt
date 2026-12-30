@@ -32,6 +32,7 @@ import app.memix.core.model.template.TemplateKind
 import app.memix.core.model.template.TemplateSpec
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.last
 
 /** The phone's own country setting, not the region the user picked for sounds: the hub opens where the law was checked. */
@@ -48,7 +49,7 @@ class HubOpenUseCase(private val hub: Hub, private val memory: HubMemory, privat
     }
 }
 
-/** Whether the user may laugh and post, which opens in the year they turn 17: with only a year known, that is when everyone in it is 16. Looking is for everyone. */
+/** Whether the user may react, comment and post, which opens in the year they turn 17: with only a year known, that is when everyone in it is 16. Looking is for everyone. */
 class HubAgeUseCase(private val memory: HubMemory, private val clock: Clock) {
     /** Null: not asked yet. */
     suspend fun mayTakePart(): Boolean? = memory.mayTakePartFrom()?.let { it <= thisYear() }
@@ -76,18 +77,21 @@ class BrowseHubUseCase(private val hub: Hub, private val memory: HubMemory, priv
 
     suspend fun post(id: String): Outcome<HubPost> = hub.post(id)
 
-    suspend fun versionsOf(postId: String): Outcome<List<HubPost>> = hub.versionsOf(postId)
+    /** Its versions and the memes that answer it. */
+    suspend fun madeFrom(postId: String): Outcome<List<HubPost>> = hub.madeFrom(postId)
 
     /** What to leave out of every list: [isLeftOut] says it for one post. */
     fun observeLeftOut(): Flow<Set<String>> = hidden.observe()
 
-    fun observeLaughs(): Flow<Set<String>> = memory.observeLaughs()
+    fun observeReactions(): Flow<Map<String, HubReaction>> = memory.observeReactions()
 
     suspend fun authorId(): String? = memory.authorId()
 
     fun opened() = analytics.log(AnalyticsEvent.HubOpen)
 
     fun viewed() = analytics.log(AnalyticsEvent.HubPostView)
+
+    fun played() = analytics.log(AnalyticsEvent.HubVideoPlay)
 
     private companion object {
         const val ENGLISH = "en"
@@ -99,14 +103,15 @@ fun HubPost.isLeftOut(hidden: Set<String>): Boolean = id in hidden || blockedAut
 // Next to the hidden sounds and templates (L-71), so everything the user doesn't want to see is in one place.
 private fun blockedAuthor(authorId: String) = "author:$authorId"
 
-/** Laughing at a post, and getting it or its maker out of sight. */
+/** Reacting to a post, and getting it or its maker out of sight. */
 class HubReactionsUseCase(private val hub: Hub, private val memory: HubMemory, private val hidden: HiddenItems, private val deviceRegion: DeviceRegion, private val analytics: Analytics) {
-    /** The phone shows it at once; when the server doesn't take it, it is as before. */
-    suspend fun laugh(postId: String, laughs: Boolean): Outcome<Unit> {
+    /** The phone shows it at once; when the server doesn't take it, it is as before. Null takes the reaction back. */
+    suspend fun react(postId: String, reaction: HubReaction?): Outcome<Unit> {
         val country = deviceRegion.country() ?: return Outcome.Failure(AppError.NotFound)
-        memory.setLaughs(postId, laughs)
-        val result = hub.laugh(memory.key(), postId, laughs, country)
-        if (result is Outcome.Failure) memory.setLaughs(postId, !laughs) else if (laughs) analytics.log(AnalyticsEvent.HubLaugh)
+        val before = memory.observeReactions().first()[postId]
+        memory.setReaction(postId, reaction)
+        val result = hub.react(memory.key(), postId, reaction, country)
+        if (result is Outcome.Failure) memory.setReaction(postId, before) else if (reaction != null) analytics.log(AnalyticsEvent.HubReact(reaction))
         return result
     }
 
@@ -115,7 +120,7 @@ class HubReactionsUseCase(private val hub: Hub, private val memory: HubMemory, p
         val result = hub.report(memory.key(), postId, reason)
         if (result is Outcome.Success) {
             hidden.set(postId, hidden = true)
-            analytics.log(AnalyticsEvent.HubReport(reason))
+            analytics.log(AnalyticsEvent.HubReport(reason, isComment = false))
         }
         return result
     }
@@ -125,6 +130,54 @@ class HubReactionsUseCase(private val hub: Hub, private val memory: HubMemory, p
     suspend fun block(authorId: String, block: Boolean) {
         hidden.set(blockedAuthor(authorId), block)
         if (block) analytics.log(AnalyticsEvent.HubBlock)
+    }
+}
+
+/** What people say under a post, without what this phone hid, reported or blocked. */
+class HubCommentsUseCase(private val hub: Hub, private val memory: HubMemory, private val hidden: HiddenItems, private val deviceRegion: DeviceRegion, private val analytics: Analytics) {
+    suspend fun on(postId: String): Outcome<List<HubComment>> = hub.commentsOn(postId)
+
+    /** The name the user is seen by, here as on their memes. */
+    suspend fun name(): HubName = memory.name()
+
+    suspend fun send(postId: String, text: HubCommentText, language: String): HubCommentResult {
+        val country = deviceRegion.country() ?: return HubCommentResult.Failed
+        val result = hub.comment(memory.key(), postId, text, memory.name(), language, country)
+        if (result is HubCommentResult.Sent) analytics.log(AnalyticsEvent.HubComment(isReady = text is HubCommentText.Ready))
+        return result
+    }
+
+    /** Like a reported post, it is gone from this phone whatever is decided. */
+    suspend fun report(commentId: String, reason: HubReportReason): Outcome<Unit> {
+        val result = hub.reportComment(memory.key(), commentId, reason)
+        if (result is Outcome.Success) {
+            hide(commentId, hide = true)
+            analytics.log(AnalyticsEvent.HubReport(reason, isComment = true))
+        }
+        return result
+    }
+
+    suspend fun hide(commentId: String, hide: Boolean) = hidden.set("$HIDDEN_COMMENT$commentId", hide)
+
+    suspend fun delete(commentId: String): Outcome<Unit> = hub.deleteComment(memory.key(), commentId)
+}
+
+fun HubComment.isLeftOut(hidden: Set<String>): Boolean = "$HIDDEN_COMMENT$id" in hidden || blockedAuthor(authorId) in hidden
+
+private const val HIDDEN_COMMENT = "comment:"
+
+/** The meme the user is about to answer with one of their own, from "Answer with a meme" until it is posted. Kept while the app runs: the form shows it, with a switch. */
+class HubAnswering(private val analytics: Analytics) {
+    var post: HubPost? = null
+        private set
+
+    fun start(post: HubPost) {
+        this.post = post
+        analytics.log(AnalyticsEvent.HubAnswerStart)
+    }
+
+    fun posted() {
+        post = null
     }
 }
 
@@ -204,21 +257,21 @@ class MakeHubVersionUseCase(
 /** What the ids of the templates built from hub posts start with; saved in drafts as the picture's origin (`template/hub/<post id>`): never rename it. */
 internal const val TEMPLATE_PREFIX = "hub/"
 
-/** Hands the post's picture to the phone's share sheet. */
+/** Hands the post's picture or video to the phone's share sheet. */
 class ShareHubPostUseCase(private val hub: Hub, private val mediaFiles: MediaFiles, private val places: AppFilePlaces, private val sharer: Sharer, private val leftoverCleaner: LeftoverMediaCleaner) {
     suspend operator fun invoke(post: HubPost, shareSheetTitle: String): Outcome<Unit> {
-        val picture = when (val fetched = hub.pictureOf(post)) {
+        val file = when (val fetched = hub.fileOf(post)) {
             is Outcome.Success -> fetched.value
             is Outcome.Failure -> return fetched
         }
         // The folder other apps may read; the next thing shared, or the next start's cleaner, empties it.
         leftoverCleaner.awaitDone()
         mediaFiles.deleteFolder(MediaPaths.OUTBOX)
-        val path = "${MediaPaths.OUTBOX}/memix-${post.id.take(SHORT_ID)}.jpg"
-        return when (mediaFiles.write(picture, path)) {
+        val path = "${MediaPaths.OUTBOX}/memix-${post.id.take(SHORT_ID)}.${if (post.isVideo) "mp4" else "jpg"}"
+        return when (mediaFiles.write(file, path)) {
             CopyResult.STORAGE_FULL -> Outcome.Failure(AppError.StorageFull)
             CopyResult.UNREADABLE -> Outcome.Failure(AppError.NotFound)
-            CopyResult.COPIED -> if (sharer.open(ShareTarget.MORE, SharedFile(places.forOthers(path), "image/jpeg"), shareSheetTitle)) Outcome.Success(Unit) else Outcome.Failure(AppError.NotFound)
+            CopyResult.COPIED -> if (sharer.open(ShareTarget.MORE, SharedFile(places.forOthers(path), if (post.isVideo) "video/mp4" else "image/jpeg"), shareSheetTitle)) Outcome.Success(Unit) else Outcome.Failure(AppError.NotFound)
         }
     }
 
@@ -227,12 +280,15 @@ class ShareHubPostUseCase(private val hub: Hub, private val mediaFiles: MediaFil
     }
 }
 
+/** Who this phone is, as its own memes and comments say. */
+internal fun MyHub.authorId(): String? = posts.firstOrNull()?.post?.authorId ?: comments.firstOrNull()?.comment?.authorId
+
 /** My memes: what this phone posted, what became of it, and taking it back. */
 class MyHubPostsUseCase(private val hub: Hub, private val memory: HubMemory) {
-    suspend fun all(): Outcome<List<MyHubPost>> {
-        val key = memory.keyOrNull() ?: return Outcome.Success(emptyList())
+    suspend fun all(): Outcome<MyHub> {
+        val key = memory.keyOrNull() ?: return Outcome.Success(MyHub(emptyList(), emptyList()))
         val mine = hub.mine(key)
-        if (mine is Outcome.Success) mine.value.firstOrNull()?.let { memory.setAuthorId(it.post.authorId) }
+        if (mine is Outcome.Success) mine.value.authorId()?.let { memory.setAuthorId(it) }
         return mine
     }
 
@@ -242,6 +298,8 @@ class MyHubPostsUseCase(private val hub: Hub, private val memory: HubMemory) {
     suspend fun allowVersions(postId: String, allow: Boolean): Outcome<Unit> = withKey { hub.allowVersions(it, postId, allow) }
 
     suspend fun delete(postId: String): Outcome<Unit> = withKey { hub.delete(it, postId) }
+
+    suspend fun deleteComment(commentId: String): Outcome<Unit> = withKey { hub.deleteComment(it, commentId) }
 
     suspend fun deleteEverything(): Outcome<Unit> {
         val result = withKey { hub.deleteEverything(it) }

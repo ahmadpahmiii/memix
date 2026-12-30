@@ -98,6 +98,7 @@ import memix.feature.export.generated.resources.export_fail_system_ios
 import memix.feature.export.generated.resources.export_leave_ok_ios
 import memix.feature.export.generated.resources.export_open_settings
 import memix.feature.export.generated.resources.export_photos_denied
+import memix.feature.export.generated.resources.export_post_to_hub
 import memix.feature.export.generated.resources.export_saved_ios
 import memix.feature.export.generated.resources.export_fail_heading
 import memix.feature.export.generated.resources.export_free_up_space
@@ -139,6 +140,7 @@ fun ExportScreen(
     onOpenSettings: () -> Unit,
     onExit: (ExportExit) -> Unit,
     onShareAsTemplate: (projectId: String) -> Unit,
+    onPostToHub: (projectId: String) -> Unit,
     onMakeThumbnail: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -182,7 +184,7 @@ fun ExportScreen(
                 ) { screen ->
                     when (screen) {
                         PhaseScreen.EXPORTING -> Exporting(state, sizes, exportingFocus, onIntent)
-                        PhaseScreen.EXPORTED -> Exported(state, sizes, exportedFocus, resultSurface, onOpenSettings, onShareAsTemplate, onMakeThumbnail, onIntent)
+                        PhaseScreen.EXPORTED -> Exported(state, sizes, exportedFocus, resultSurface, onOpenSettings, onShareAsTemplate, onPostToHub, onMakeThumbnail, onIntent)
                         PhaseScreen.FAILED -> Failed(state, sizes, failedFocus, onIntent, onFreeUpSpace)
                     }
                 }
@@ -324,6 +326,7 @@ private fun Exported(
     resultSurface: @Composable (ResultPlayer, Modifier) -> Unit,
     onOpenSettings: () -> Unit,
     onShareAsTemplate: (projectId: String) -> Unit,
+    onPostToHub: (projectId: String) -> Unit,
     onMakeThumbnail: () -> Unit,
     onIntent: (ExportIntent) -> Unit,
 ) {
@@ -350,7 +353,7 @@ private fun Exported(
         // Asked again each time the screen is back in front, so an app installed meanwhile gets its tile (spec P5-05).
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { onIntent(ExportIntent.RefreshShareTargets) }
         ShareRow(state.share, { onIntent(ExportIntent.ShareTo(it, chooserTitle)) })
-        ShareAsTemplate(state.shareableProjectId, onShareAsTemplate)
+        if (state.postsToHub) ShareWithEveryone(Res.string.export_post_to_hub, state.shareableProjectId, onPostToHub) else ShareAsTemplate(state.shareableProjectId, onShareAsTemplate)
         Footer(
             first = { Button(stringResource(Res.string.export_make_another), { onIntent(ExportIntent.MakeAnother) }, it) },
             last = { Button(stringResource(Res.string.export_done), { onIntent(ExportIntent.Done) }, it, ButtonVariant.Primary) },

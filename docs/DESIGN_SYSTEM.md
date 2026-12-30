@@ -117,6 +117,7 @@ Memix draws its own icons (owner's decision, 7 Oct 2026; the proposed Lucide set
 - Original audio (P1-09, approved in the P1-09 review):
   - `volume_off`: `sounds`' solid cone with a 6 × 6 cross of two strokes in place of the waves, centered on the cone's axis and 2.3px clear of its tip. It's the muted state of the timeline's original-audio toggle, whose "on" state is `sounds`.
   - `detach_audio`: a solid clip (16 × 8px, 1px corners) over a two-period wave stroke, 3px apart. The gap carries "detach". It doesn't collide with `split`, `duplicate` or `replace`, none of which has a wave.
+- Meme hub (L-73, L-74): four faces of one family, each outlined and `_filled` (white, chosen): `laugh` (closed eyes, open mouth), `heart`, `wow` (tall eyes, round mouth), `sad` (flat eyes, one tear, mouth down). `versions` for memes made from another, `bubble` for comments. While the hub is open the bottom bar shows `laugh` for Memes in the place of `drafts`.
 - Text (P1-10, reviewed in the P1-10 review):
   - `text`: a "T" whose crossbar is the solid core (16 × 3.5px) over a 2px stem. Main tool bar, place 3.
   - `edit_text`: the same "T", smaller and to the left, beside a stroked text cursor (an I-beam with short serifs), 2px apart.

@@ -5,6 +5,7 @@
     <string name="nav_create">बनाएं</string>
     <string name="nav_sounds">साउंड</string>
     <string name="nav_drafts">ड्राफ़्ट</string>
+    <string name="nav_memes">मीम</string>
     <string name="create_title">बनाएं</string>
     <string name="create_video_title">वीडियो मीम</string>
     <string name="create_video_body">वीडियो और फ़ोटो चुनें</string>

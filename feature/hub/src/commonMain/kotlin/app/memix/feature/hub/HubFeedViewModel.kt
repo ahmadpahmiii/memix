@@ -5,12 +5,8 @@ import androidx.lifecycle.viewModelScope
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.drafts.DescribeEditTimeUseCase
 import app.memix.core.domain.hub.BrowseHubUseCase
-import app.memix.core.domain.hub.HubAgeUseCase
 import app.memix.core.domain.hub.HubOpenUseCase
-import app.memix.core.domain.hub.HubReactionsUseCase
 import app.memix.core.domain.hub.HubSort
-import app.memix.core.domain.hub.MakeHubVersionUseCase
-import app.memix.core.domain.hub.ShareHubPostUseCase
 import app.memix.core.domain.hub.isLeftOut
 import app.memix.core.ui.MemixViewModel
 import kotlinx.collections.immutable.ImmutableList
@@ -51,7 +47,7 @@ class HomeHubViewModel(
                 val posts = if (open) (browse.feed(HubSort.HOT, language) as? Outcome.Success)?.value?.posts.orEmpty() else emptyList()
                 val shown = posts.filter { it.pictureUrl != null }
                 browse.observeLeftOut().collect { hidden ->
-                    val row = cards.of(shown.filterNot { it.isLeftOut(hidden) }.take(CARDS), emptySet(), emptySet(), authorId = null)
+                    val row = cards.of(shown.filterNot { it.isLeftOut(hidden) }.take(CARDS), emptyMap(), emptyMap(), authorId = null)
                     updateState { HomeHubUiState(row.toImmutableList()) }
                 }
             }
@@ -81,16 +77,13 @@ sealed interface HubFeedIntent {
     data class Do(val action: HubAction) : HubFeedIntent
 }
 
-/** The Memes screen: one list that ends (spec L-73 → Memes). */
+/** The Memes tab: one list that ends (spec L-73 → Memes). */
 class HubFeedViewModel(
     private val browse: BrowseHubUseCase,
     describeTime: DescribeEditTimeUseCase,
-    reactions: HubReactionsUseCase,
-    age: HubAgeUseCase,
-    makeVersion: MakeHubVersionUseCase,
-    sharePost: ShareHubPostUseCase,
+    actionCases: HubActionCases,
 ) : MemixViewModel<HubFeedUiState, HubFeedIntent>(HubFeedUiState()) {
-    val actions = HubActions(viewModelScope, reactions, age, makeVersion, sharePost)
+    val actions = HubActions(viewModelScope, actionCases)
     private val cards = HubPostCards(describeTime)
     private var language: String? = null
     private var loading: Job? = null
@@ -118,9 +111,9 @@ class HubFeedViewModel(
         loading = viewModelScope.launch {
             val feed = (browse.feed(state.value.sort, spoken) as? Outcome.Success)?.value ?: return@launch updateState { it.copy(status = HubFeedStatus.FAILED) }
             val authorId = browse.authorId()
-            val laughedBefore = browse.observeLaughs().first()
-            combine(browse.observeLeftOut(), browse.observeLaughs()) { hidden, laughed ->
-                cards.of(feed.posts.filterNot { it.isLeftOut(hidden) }, laughedBefore, laughed, authorId)
+            val reactedBefore = browse.observeReactions().first()
+            combine(browse.observeLeftOut(), browse.observeReactions()) { hidden, reacted ->
+                cards.of(feed.posts.filterNot { it.isLeftOut(hidden) }, reactedBefore, reacted, authorId)
             }.collect { shown -> updateState { it.copy(status = HubFeedStatus.READY, cards = shown.toImmutableList(), isSaved = feed.isSaved) } }
         }
     }

@@ -193,7 +193,7 @@ internal fun DraftRow(
 
 /** The thumbnail, a placeholder until it's read (fading in over 120 ms), and over a picture the type badge in its corner. */
 @Composable
-private fun DraftThumbnail(path: String?, type: ProjectType, thumbnails: DraftThumbnailImages) {
+internal fun DraftThumbnail(path: String?, type: ProjectType, thumbnails: DraftThumbnailImages) {
     val image by produceState(path?.let(thumbnails::cached), path) {
         if (value == null && path != null) value = thumbnails.load(path)
     }
@@ -228,7 +228,7 @@ private fun DraftThumbnail(path: String?, type: ProjectType, thumbnails: DraftTh
 }
 
 @Composable
-private fun untitledName(type: ProjectType): String =
+internal fun untitledName(type: ProjectType): String =
     stringResource(if (type == ProjectType.PHOTO) Res.string.drafts_untitled_photo else Res.string.drafts_untitled_video)
 
 @Composable

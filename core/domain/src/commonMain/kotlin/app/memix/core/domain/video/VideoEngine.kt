@@ -33,6 +33,9 @@ interface VideoEngine {
      */
     suspend fun export(project: Project, settings: ExportSettings, onProgress: (Float) -> Unit): ExportOutcome
 
+    /** The bytes of a finished export to [ExportDestination.APP_CACHE], whose file is then deleted; null when it can't be read. For short videos only (L-75). Main-safe. */
+    suspend fun takeExport(location: String): ByteArray?
+
     /**
      * What this phone can export for a canvas of [canvasSize] (P1-12): each resolution and frame rate's codec, aligned
      * frame size and bitrate. The phone's encoders are read once per process, off the main thread; later calls are

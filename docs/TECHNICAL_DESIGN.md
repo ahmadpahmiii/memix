@@ -1096,7 +1096,13 @@ Spec: `docs/ux/specs/L-73-meme-hub.md`. Migration `20261230150000_meme_hub.sql`,
 - **Limits:** 10 posts a day per person, 30 per network address, 300 waiting; 500 laughs a day per person; 10 reports a day per address (30 for "a child" and "this is me", the two that can also hide a post the owner looked at again).
 - **Files:** waiting in `community-inbox`; the owner's script draws them anew and puts them in `media` under `hub/<random>.jpg`, cached for one hour. Deleting removes the rows first, then the files; `hub_posts.py clean` finds what was left. **When the media moves to R2 (P6-07), deleting has to be taught to R2 first.**
 - **Make my version:** a `Template` built from the post (only the places of the words, at most 8, brought into range), opened by `OpenTemplateInEditorUseCase`, then `QuickFills` with the words. The parent is read back from the picture's origin, so the project's shape didn't change.
-- **Checked (30 Dec 2026):** every SQL function and the row and column rules on a local Postgres 16; the function in Deno against a stand-in server; the screens drawn on a desktop in five languages and at 200% text. Not checked: a phone, the live project, `hub_posts.py` against a real server.
+- **Stages 2 and 3 (L-74, L-75):** spec `docs/ux/specs/L-74-meme-hub-talk-and-video.md`, migration `20261230200000_meme_hub_talk_and_video.sql`. Live since 30 Dec 2026, together with the new `hub` function (its `laugh` became `react`).
+  - `hub_laughs.kind` is one of four; the counts on `hub_posts` are recounted by `hub_recount`, never added up. Hot counts every reaction, and versions and answers three times; comments do not count, so a quarrel lifts nothing.
+  - `hub_comments` holds the number of a ready-made reply (live at once) or words (waiting until `hub_posts.py review`). `CONTACT` in the function and `hubCommentHasContact` in the app are the same rule: change both.
+  - A video is rendered by `VideoEngine.export` to `APP_CACHE` (iOS: `private-exports`, never Photos) at 1.7 Mbps, read and removed with `takeExport`, sent as `video/mp4` of at most 8 MB, and encoded anew by the owner's script. The app plays it with the template preview player.
+  - `HubAnswering` (a Koin single) carries the meme being answered from its screen to the Post form, in memory only.
+  - `HubFeedViewModel` lives with the tabs, so its sheets sit over the bottom bar.
+- **Checked (30 Dec 2026, stage 1):** every SQL function and the row and column rules on a local Postgres 16; the function in Deno against a stand-in server; the screens drawn on a desktop in five languages and at 200% text. Not checked: a phone, the live project, `hub_posts.py` against a real server.
 
 ## Community templates (L-27)
 

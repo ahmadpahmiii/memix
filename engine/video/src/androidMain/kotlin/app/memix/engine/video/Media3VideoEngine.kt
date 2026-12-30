@@ -104,6 +104,18 @@ internal class Media3VideoEngine(
         }
     }
 
+    override suspend fun takeExport(location: String): ByteArray? = withContext(ioDispatcher) {
+        val file = File(location)
+        try {
+            file.readBytes()
+        } catch (e: IOException) {
+            logger.error(TAG, "An export couldn't be read", e)
+            null
+        } finally {
+            file.delete()
+        }
+    }
+
     override suspend fun export(
         project: Project,
         settings: ExportSettings,

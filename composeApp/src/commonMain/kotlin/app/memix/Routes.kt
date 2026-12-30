@@ -44,7 +44,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class CameraRoute(val forEditor: Boolean)
 /** Share as a template (L-27) for one saved meme, pushed over the tabs or an Exported screen. */
 @Serializable data class ShareTemplateRoute(val projectId: String)
-/** What people posted to the meme hub (L-73), pushed over the tabs. */
+/** What people posted to the meme hub: a tab in the place of Drafts while the hub is open (L-74). */
 @Serializable data object HubRoute
 /** One meme of the hub with its versions (L-73). */
 @Serializable data class HubPostRoute(val postId: String)
