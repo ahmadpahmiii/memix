@@ -31,6 +31,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -61,7 +63,6 @@ import app.memix.core.ui.scene.SceneCaptions
 import app.memix.core.ui.scene.ImageToolRenderer
 import app.memix.core.ui.scene.SceneImageSource
 import app.memix.core.domain.Logger
-import app.memix.core.domain.RefreshAppConfigUseCase
 import app.memix.core.domain.ads.PrepareInterstitialUseCase
 import app.memix.core.domain.consent.AskTrackingPermissionUseCase
 import app.memix.core.domain.consent.SetConsentFormAllowedUseCase
@@ -123,6 +124,9 @@ import app.memix.feature.credits.NoticeListViewModel
 import app.memix.feature.home.AboutViewModel
 import app.memix.feature.home.HomeScreen
 import app.memix.feature.home.HomeViewModel
+import app.memix.feature.home.UpdateGateIntent
+import app.memix.feature.home.UpdateGateViewModel
+import app.memix.feature.home.UpdateRequiredScreen
 import app.memix.feature.hub.HomeHubViewModel
 import app.memix.feature.hub.HubAction
 import app.memix.feature.hub.HubActions
@@ -244,8 +248,10 @@ fun App(
 ) {
     // Template posters are fetched and kept on the phone by one image loader (P4-05a).
     setSingletonImageLoaderFactory { context -> memixImageLoader(context) }
-    val refreshAppConfig = koinInject<RefreshAppConfigUseCase>()
-    LaunchedEffect(Unit) { refreshAppConfig() }
+    // Each time the app comes to the front: fresh Remote Config values, and whether they ask for a newer version (P6-17).
+    val updateGate = koinViewModel<UpdateGateViewModel>()
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { updateGate.onIntent(UpdateGateIntent.AppStarted) }
+    val requiredUpdate = updateGate.state.collectAsStateWithLifecycle().value.storePage
     // Consent first (P5-01): Home is already on screen; the check, Google's form where required, the ad SDK and the analytics switch start here.
     val startConsent = koinInject<StartConsentUseCase>()
     LaunchedEffect(Unit) { startConsent() }
@@ -282,7 +288,7 @@ fun App(
         val waitingShare = sharedMedia.takeIf { exportIdle }
         // A photo being saved ends first, and its result screen shows it.
         val photoResultDue by remember(exportPhoto) { exportPhoto.state.map { it is PhotoExportState.Running || it is PhotoExportState.Saved }.distinctUntilChanged() }.collectAsStateWithLifecycle(true)
-        ReceiveSharedMedia(navController, sharedMedia, exportIdle, imports = listOf(videoMemeImport, photoMemeImport)) { shared ->
+        ReceiveSharedMedia(navController, sharedMedia, exportIdle && requiredUpdate == null, imports = listOf(videoMemeImport, photoMemeImport)) { shared ->
             sharedPhoto = shared.uris.first().takeIf { shared.isOnePhoto }
             createSheetOpen = shared.isOnePhoto
             if (!shared.isOnePhoto) videoMemeImport.startWithShared(shared.uris.map(MediaOrigin::GalleryUri), fromCreateSheet = false)
@@ -313,7 +319,8 @@ fun App(
                 popExitTransition = { ExitTransition.None },
             ) {
                 composable<MainRoute> {
-                    MainShell(
+                    // In the place of the tabs only: an open editor or a running export is never interrupted.
+                    if (requiredUpdate != null) UpdateRequiredScreen(requiredUpdate) else MainShell(
                         isDebugBuild = isDebugBuild,
                         createSheetOpen = createSheetOpen,
                         onCreateSheetOpenChange = { open -> if (open) openCreateSheet() else createSheetOpen = false },

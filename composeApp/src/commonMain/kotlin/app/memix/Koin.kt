@@ -23,6 +23,7 @@ import app.memix.core.domain.hub.ShareHubPostUseCase
 import app.memix.core.domain.image.MakeHdUseCase
 import app.memix.core.domain.image.ManageLooksUseCase
 import app.memix.core.domain.RefreshAppConfigUseCase
+import app.memix.core.domain.RequiredUpdateUseCase
 import app.memix.core.domain.catalog.CheckRemovedSoundsUseCase
 import app.memix.core.domain.ads.ExportInterstitial
 import app.memix.core.domain.ads.PrepareInterstitialUseCase
@@ -220,6 +221,7 @@ import app.memix.feature.credits.LicenseTextViewModel
 import app.memix.feature.credits.NoticeListViewModel
 import app.memix.feature.home.AboutViewModel
 import app.memix.feature.home.HomeViewModel
+import app.memix.feature.home.UpdateGateViewModel
 import app.memix.feature.onboarding.RegionSheetViewModel
 import app.memix.feature.sounds.SoundPickerMemory
 import app.memix.core.ui.scene.ImageToolRenderer
@@ -291,6 +293,7 @@ private val appModule = module {
     // The phone's tracking permission (iOS, P7-08a2): asked once from Home after consent and the Region sheet.
     factoryOf(::AskTrackingPermissionUseCase)
     factoryOf(::RefreshAppConfigUseCase)
+    factory { RequiredUpdateUseCase(get(), Dispatchers.Default) }
     // Credits and licenses (P5-07).
     factoryOf(::ReadSavedCreditsUseCase)
     factoryOf(::RefreshCreditsUseCase)
@@ -496,6 +499,7 @@ private val appModule = module {
     factoryOf(::MakeVideoMemeUseCase)
     factoryOf(::VideoMemeNoteUseCase)
     viewModelOf(::HomeViewModel)
+    viewModelOf(::UpdateGateViewModel)
     viewModelOf(::AboutViewModel)
     viewModelOf(::TemplatesViewModel)
     viewModelOf(::HomeTemplatesViewModel)

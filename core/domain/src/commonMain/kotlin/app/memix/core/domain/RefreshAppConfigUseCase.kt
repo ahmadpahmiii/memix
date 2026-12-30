@@ -1,6 +1,6 @@
 package app.memix.core.domain
 
-/** Runs once per app start. A failed refresh isn't shown to the user: the last values still work. */
+/** Runs each time the app comes to the front. A failed refresh isn't shown to the user: the last values still work. */
 class RefreshAppConfigUseCase(private val appConfig: AppConfig, private val logger: Logger) {
     suspend operator fun invoke() {
         when (val outcome = appConfig.refresh()) {
