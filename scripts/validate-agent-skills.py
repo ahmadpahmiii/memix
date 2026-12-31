@@ -26,6 +26,17 @@ ROUTES = {
     ),
 }
 REQUIRED = {name for routes in ROUTES.values() for name in routes}
+# Each guarded role also owns its own memory directory.
+GUARD_PATHS = {
+    "memix-ux-researcher": (
+        "docs/ux/UX_AUDIT.md", "docs/ux/COMPETITOR_BENCHMARK.md", "docs/ux/UX_BACKLOG.md",
+        "docs/ux/DESIGN_PRINCIPLES.md", "docs/ux/research/*",
+    ),
+    "product-manager": ("docs/PRD.md", "docs/TICKETS.md", "docs/pm/*"),
+    "qa-engineer": ("docs/qa/*",),
+    "security-reviewer": (".git/memix-security-review.json", ".git/memix-security-review.md"),
+    "ux-designer": ("design/*", "docs/DESIGN_SYSTEM.md", "docs/ux/*"),
+}
 ALIASES = {
     "android-media-engine": "android-engineering",
     "background-removal": "media-engineering",
@@ -127,6 +138,44 @@ def adapter(name, target, description, *, ensure_ascii=False):
             + extra)
 
 
+def check_role(role, routes):
+    path = CLAUDE / "agents" / f"{role}.md"
+    text = read(path)
+    check_links(path, text)
+    check_policy(path, text)
+    header, separator, body = text.partition("\n---\n")
+    lines = header.splitlines()
+    if not separator or lines[:2] != ["---", f"name: {role}"]:
+        fail(path, "missing role identity or frontmatter boundary")
+        return
+    workflows = re.findall(r"\.agents/skills/([a-z0-9-]+)/SKILL\.md", body)
+    if sorted(workflows) != sorted(routes):
+        fail(path, f"expected workflows: {', '.join(routes)}")
+
+    # Match complete blocks in the repository's narrow YAML format. A mention
+    # in prose or a command with extra path arguments cannot stand in for a hook.
+    fields = ["description", "tools", "model", "color", "memory"]
+    for offset, field in enumerate(fields, start=2):
+        if len(lines) <= offset or not lines[offset].startswith(f"{field}: "):
+            fail(path, f"missing or out-of-order role field: {field}")
+            return
+    expected = [] if role == "security-reviewer" else ["skills:", f"  - {routes[0]}"]
+    if role in GUARD_PATHS:
+        paths = (*GUARD_PATHS[role], f".claude/agent-memory/{role}/*")
+        args = " ".join(f'"{item}"' for item in paths)
+        command = 'python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard_paths.py"'
+        expected.extend([
+            "hooks:",
+            "  PreToolUse:",
+            '    - matcher: "Edit|Write|MultiEdit|NotebookEdit"',
+            "      hooks:",
+            "        - type: command",
+            f"          command: '{command} {role} {args}'",
+        ])
+    if lines[2 + len(fields):] != expected:
+        fail(path, f"unexpected skills preload or role guard for {role}")
+
+
 def main():
     entry = ROOT / "CLAUDE.md"
     if read(entry).splitlines()[:1] != ["@AGENTS.md"]:
@@ -166,28 +215,14 @@ def main():
         if f"`{name}`" not in report:
             fail(ROOT / "docs/agents/migration.md", f"missing {name}")
     for role, routes in ROUTES.items():
-        path = CLAUDE / "agents" / f"{role}.md"
-        text = read(path)
-        check_links(path, text)
-        check_policy(path, text)
-        header, separator, body = text.partition("\n---\n")
-        if not separator or not header.startswith(f"---\nname: {role}\n"):
-            fail(path, "missing role identity or frontmatter boundary")
-        workflows = re.findall(r"\.agents/skills/([a-z0-9-]+)/SKILL\.md", body)
-        if sorted(workflows) != sorted(routes):
-            fail(path, f"expected workflows: {', '.join(routes)}")
-        # Accept only the single-item block list used by these role files.
-        preload = [] if role == "security-reviewer" else [f"skills:\n  - {routes[0]}"]
-        if re.findall(r"^skills:[^\n]*(?:\n[ \t]+[^\n]*)*", header, re.M) != preload:
-            fail(path, f"unexpected skills preload for {role}")
-        if role not in {"backend-engineer", "principal-mobile-engineer"}:
-            if f"guard_paths.py\" {role} " not in text:
-                fail(path, "missing role guard")
+        check_role(role, routes)
     settings = json.loads(read(CLAUDE / "settings.json"))
-    if not any(hook.get("matcher") == "Bash|mcp__.*create_pull_request" and
-               any("pr_security_gate.py" in h.get("command", "") for h in hook["hooks"])
-               for hook in settings["hooks"]["PreToolUse"]):
-        fail(CLAUDE / "settings.json", "missing PR hook")
+    gate = 'python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/pr_security_gate.py"'
+    if settings.get("hooks", {}).get("PreToolUse") != [{
+        "matcher": "Bash|mcp__.*create_pull_request",
+        "hooks": [{"type": "command", "command": gate, "timeout": 180}],
+    }]:
+        fail(CLAUDE / "settings.json", "missing or changed PR hook")
     for script in ("guard_paths.py", "pr_security_gate.py"):
         read(CLAUDE / "hooks" / script)
     if errors:
