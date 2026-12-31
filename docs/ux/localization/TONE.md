@@ -32,7 +32,7 @@ Typical growth against English (Assumption from the strings already in the repo;
 
 ## Indonesian: **kamu**
 
-- **Why:** the audience is TikTok and Reels creators, 13 and up. Casual apps in this space (TikTok, CapCut, Instagram Indonesia) address the user as "kamu". "Anda" reads like a bank. The shipped strings already use "-mu" ("koneksimu", "Fotomu"); keep it.
+- **Why:** the audience is TikTok and Reels creators, 16 and up. Casual apps in this space (TikTok, CapCut, Instagram Indonesia) address the user as "kamu". "Anda" reads like a bank. The shipped strings already use "-mu" ("koneksimu", "Fotomu"); keep it.
 - **Form:** bare verb imperative without "-lah" or "silakan": "Pilih video", "Ketuk untuk coba lagi". Possessives "-mu" attached ("videomu"); drop them where the sentence is clear without.
 - **Casual words:** allowed only on the Home hero ("Bikin meme"). Buttons use the neutral "Buat". No slang in errors.
 - **Loan words:** keep the ones users say (video, foto, filter, template, watermark, offline, online, preview is "pratinjau" in prose but "playhead" stays). Prefer "ponsel" to "HP", "ketuk" to "tekan".

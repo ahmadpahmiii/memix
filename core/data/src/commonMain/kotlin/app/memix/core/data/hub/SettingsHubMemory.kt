@@ -45,8 +45,6 @@ internal class SettingsHubMemory(private val settings: Settings, private val ioD
 
     override suspend fun name(): HubName = stored { HubName.of(getStringOrNull(NAME) ?: HubName.random().code.also { putString(NAME, it) }) }
 
-    override suspend fun setName(name: HubName) = stored { putString(NAME, name.code) }
-
     override fun observeMayTakePartFrom(): Flow<Int?> = flow {
         stored { if (fromYear.value == NOT_READ) fromYear.value = getInt(FROM_YEAR, NOT_ASKED) }
         emitAll(fromYear.map { year -> year.takeIf { it != NOT_ASKED } })

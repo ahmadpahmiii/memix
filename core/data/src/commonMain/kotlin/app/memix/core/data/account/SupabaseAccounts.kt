@@ -1,15 +1,20 @@
 package app.memix.core.data.account
 
 import app.memix.core.data.supabase.SupabaseConfig
+import app.memix.core.domain.AppConfig
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Logger
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.account.Account
 import app.memix.core.domain.account.Accounts
 import app.memix.core.domain.account.GoogleAnswer
+import app.memix.core.domain.hub.HubProfile
+import app.memix.core.domain.hub.SaveProfileResult
+import app.memix.core.domain.media.mediaUrl
 import com.russhwolf.settings.Settings
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.request.forms.FormBuilder
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.forms.submitFormWithBinaryData
 import io.ktor.client.request.header
@@ -18,6 +23,7 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import kotlin.coroutines.cancellation.CancellationException
@@ -56,10 +62,11 @@ internal interface AccountSession {
 
 /**
  * Accounts on Supabase Auth (L-76), with plain requests. Not the library's Auth plugin on the one shared client: every read of the catalog would then go out in the person's name.
- * The session is kept in a [settings] file of its own, which no backup takes along. Neither it nor the address is ever logged.
+ * The session is kept in a [settings] file of its own, which no backup takes along, with the username and photo of the hub (L-77). None of it is ever logged.
  */
 internal class SupabaseAccounts(
     private val config: Lazy<SupabaseConfig>,
+    private val appConfig: AppConfig,
     private val settings: Lazy<Settings>,
     private val clock: Clock,
     private val logger: Logger,
@@ -83,7 +90,7 @@ internal class SupabaseAccounts(
 
     override fun observe(): Flow<Account?> = flow {
         lock.withLock { load() }
-        emitAll(saved.filterNotNull().map { it.session?.let { session -> Account(session.email) } })
+        emitAll(saved.filterNotNull().map { it.session?.let { session -> Account(session.email, session.profile?.toHubProfile()) } })
     }
 
     override suspend fun signIn(proof: GoogleAnswer.Proof): Outcome<Unit> = lock.withLock {
@@ -96,7 +103,8 @@ internal class SupabaseAccounts(
                     logger.error(TAG, "Signing in failed: the server answered ${answer.code} ${answer.reason()}")
                     Outcome.Failure(AppError.NotAllowed)
                 } else {
-                    save(session)
+                    // With it at once, so nobody who has a username is asked for one.
+                    save(session.copy(profile = readProfile(askAccount(session.accessToken, "profile"))))
                     Outcome.Success(Unit)
                 }
             }
@@ -117,13 +125,7 @@ internal class SupabaseAccounts(
             SessionToken.Offline -> return Outcome.Failure(AppError.Offline)
             SessionToken.SignedOut -> return Outcome.Failure(AppError.NotAllowed)
         }
-        val server = config.value
-        val answer = request {
-            submitFormWithBinaryData("${server.url.trimEnd('/')}/functions/v1/account", formData { append("action", "delete") }) {
-                header("apikey", server.publishableKey)
-                header(HttpHeaders.Authorization, "Bearer $token")
-            }
-        }
+        val answer = askAccount(token, "delete")
         return when {
             answer is Answer.Offline -> Outcome.Failure(AppError.Offline)
             answer is Answer.Status && answer.code == HTTP_OK -> {
@@ -138,6 +140,72 @@ internal class SupabaseAccounts(
         }
     }
 
+    override suspend fun refreshProfile() {
+        val token = token() as? SessionToken.Valid ?: return
+        val answer = askAccount(token.value, "profile")
+        if (answer is Answer.Status && answer.needsSignIn()) ended() else readProfile(answer)?.let { keep(it) }
+    }
+
+    override suspend fun saveProfile(username: String, photoJpeg: ByteArray?, removesPhoto: Boolean): SaveProfileResult {
+        val token = when (val token = token()) {
+            is SessionToken.Valid -> token.value
+            SessionToken.Offline -> return SaveProfileResult.OFFLINE
+            SessionToken.SignedOut -> return SaveProfileResult.SIGN_IN
+        }
+        val answer = askAccount(token, "save_profile") {
+            append("username", username)
+            append("remove_photo", removesPhoto.toString())
+            photoJpeg?.let {
+                append("photo", it, Headers.build {
+                    append(HttpHeaders.ContentType, "image/jpeg")
+                    append(HttpHeaders.ContentDisposition, "filename=\"photo.jpg\"")
+                })
+            }
+        }
+        val said = when (answer) {
+            is Answer.Offline -> return SaveProfileResult.OFFLINE
+            is Answer.Status -> answer
+        }
+        readProfile(said)?.let {
+            keep(it)
+            return SaveProfileResult.SAVED
+        }
+        return when {
+            said.code == HTTP_OK && "\"taken\"" in said.body -> SaveProfileResult.TAKEN
+            said.code == HTTP_OK && "\"not_allowed\"" in said.body -> SaveProfileResult.NOT_ALLOWED
+            said.code == HTTP_TOO_MANY -> SaveProfileResult.LIMIT
+            said.needsSignIn() -> {
+                ended()
+                SaveProfileResult.SIGN_IN
+            }
+            else -> SaveProfileResult.FAILED
+        }
+    }
+
+    // Whoever signed out meanwhile stays signed out.
+    private suspend fun keep(profile: Profile) = lock.withLock { load()?.let { save(it.copy(profile = profile)) } }
+
+    /** Null when the answer isn't one: the hub is off, or something went wrong. */
+    private fun readProfile(answer: Answer): Profile? =
+        (answer as? Answer.Status)?.takeIf { it.code == HTTP_OK && "\"ok\"" in it.body }?.let { runCatching { json.decodeFromString(Profile.serializer(), it.body) }.getOrNull() }
+
+    private fun Profile.toHubProfile() = HubProfile(id, username, photoPath?.let { mediaUrl(appConfig.mediaBaseUrl, it) }, nextUsername, photoWaits, refused)
+
+    private suspend fun askAccount(token: String, action: String, fields: FormBuilder.() -> Unit = {}): Answer {
+        val server = config.value
+        if (!server.isComplete) return Answer.Offline
+        val form = formData {
+            append("action", action)
+            fields()
+        }
+        return request {
+            submitFormWithBinaryData("${server.url.trimEnd('/')}/functions/v1/account", form) {
+                header("apikey", server.publishableKey)
+                header(HttpHeaders.Authorization, "Bearer $token")
+            }
+        }
+    }
+
     override suspend fun token(): SessionToken = lock.withLock {
         val session = load() ?: return@withLock SessionToken.SignedOut
         if (session.expiresAt - EARLY_SECONDS > clock.now().epochSeconds) return@withLock SessionToken.Valid(session.accessToken)
@@ -147,7 +215,7 @@ internal class SupabaseAccounts(
                 val next = answer.session(knownEmail = session.email)
                 when {
                     next != null -> {
-                        save(next)
+                        save(next.copy(profile = session.profile))
                         SessionToken.Valid(next.accessToken)
                     }
                     answer.code in CLIENT_ERRORS && answer.code != HTTP_TOO_MANY -> {
@@ -220,7 +288,18 @@ internal class SupabaseAccounts(
     private class Saved(val session: Session?)
 
     @Serializable
-    private class Session(val accessToken: String, val refreshToken: String, val expiresAt: Long, val email: String)
+    private data class Session(val accessToken: String, val refreshToken: String, val expiresAt: Long, val email: String, val profile: Profile? = null)
+
+    /** As the Edge Function `account` answers, and as it is kept with the session. */
+    @Serializable
+    private class Profile(
+        val id: String? = null,
+        val username: String? = null,
+        @SerialName("photo_path") val photoPath: String? = null,
+        @SerialName("next_username") val nextUsername: String? = null,
+        @SerialName("photo_waits") val photoWaits: Boolean = false,
+        val refused: Boolean = false,
+    )
 
     @Serializable
     private class GoogleGrant(val provider: String, @SerialName("id_token") val idToken: String, val nonce: String)

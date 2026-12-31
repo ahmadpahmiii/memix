@@ -102,7 +102,7 @@ Expected result: with strong swearing answered "Yes", probably a mature rating i
 
 | Question | Answer | Notes |
 | --- | --- | --- |
-| Target age groups | **13 to 15, 16 to 17, 18 and over** (PRD: 13+) | Owner flags F1 and F5: decide again whether to keep 13 to 15 now that sounds may swear |
+| Target age groups | **16 to 17, 18 and over** (owner, 31 Dec 2026: Memix is for 16 and older) | F1. Google checks that the app fits these ages; choosing them doesn't stop younger people from installing it |
 | Under 13 groups | Not selected | |
 | Could the app unintentionally appeal to children? | **No** (judgment) | Meme humor for teens and adults; no cartoon mascots aimed at young children; the store listing (P6-03) must not use child-directed art |
 | Is the store listing appealing to children | No | P6-03 checks the graphic and screenshots |
@@ -143,13 +143,11 @@ Expected result: with strong swearing answered "Yes", probably a mature rating i
 
 ## 8. Policy conflicts and open points for the owner
 
-**F1. Keep ages 13 to 15 in the target audience?** *(Update 16 Dec: the maximum ad content rating is now Teen in code, P6-02a; the legal-check part stays open.)*
-- *Problem:* the PRD says 13+. In some EEA countries the age of digital consent is 14 to 16, but Memix can't tell a user's age (no age gate) and tells Google's consent SDK that nobody is under that age (`setTagForUnderAgeOfConsent(false)`, §2.4). Ads are also requested with no maximum ad content rating (§2.4), so a 13-year-old can be served ads rated for adults.
-- *Considerations:* 13 to 15 is a large part of a meme app's audience. Dropping it in Play doesn't stop younger teens from installing (Play targets marketing and review, not access). An age question at first launch adds a screen and friction, and an answer people can lie to. A maximum ad content rating is a one-line code change or an AdMob console setting and costs a little ad revenue.
-- Built in WIP P6-02a review fixes (max ad content rating Teen in `AndroidAds`).
-- **A (recommended):** keep 13+, and set the maximum ad content rating to Teen (in the AdMob console, or one `RequestConfiguration` line in code); ask the legal check (decision 2) whether the EEA under-16 consent age needs more.
-- B: target 16+ only in Play and the PRD (simpler legal posture, smaller marketing audience; the app is still installable by younger users).
-- C: add an age question at first launch and tag under-age users for consent and ads (most protective; a new screen and a small ticket).
+**F1. The target audience is 16 and older (settled: owner, 31 Dec 2026).** Choose the groups 16 to 17 and 18 and over in the form. Read on Google's help page on 31 Dec 2026:
+- The groups are what Google reviews the app against; they don't stop anybody from installing it. "Restrict minor access", which does, works only for apps whose one group is 18 and over.
+- The number people see on the store page is the content rating. It comes from the questionnaire in section 2, not from this choice.
+- The maximum ad content rating stays Teen in code (P6-02a), and `setTagForUnderAgeOfConsent(false)` stays. For the lawyer (P6-12): in some EEA countries the age for consent is 16, which now fits; elsewhere it is lower.
+- There is no age question for the whole app. The one before the first reaction, comment, post or shared template stays.
 
 **F2. Crashlytics and Remote Config run before the consent answer in the EEA, UK and Switzerland** (§10 item 3). The policy says so plainly and declares them as required. Already on decision 2 (legal check). Options if the check says no: hold Crashlytics until the answer (crashes before it are lost), or keep it with a legitimate-interest basis written in the policy.
 
@@ -196,10 +194,10 @@ Expected result: with strong swearing answered "Yes", probably a mature rating i
 
 It ships switched off. **Before the first country is opened**, send these answers and publish the new privacy policy:
 
-- **Photos and videos:** also a photo or video meme the person posts, with the sound of the video, and a photo without its words. Optional, for app functionality.
+- **Photos and videos:** also a photo or video meme the person posts, with the sound of the video, and a photo without its words; and the photo they choose to be seen by (L-77). Optional, for app functionality.
 - **Other user content:** also the words on that meme, comments the person writes, reactions and reports.
-- **User or account ID, name, email address:** Yes. Posting needs a Google account (L-76, F12), and each post is linked to it for us, never for others. Reactions and comments only carry a random number made by the phone, so the person can see and delete them. Not for tracking.
+- **User or account ID, name, email address:** Yes. Posting needs a Google account (L-76, F12), and each post is linked to it for us, never for others. The username they choose (L-77) is a user ID that everybody in the hub sees. Reactions and comments only carry a random number made by the phone, so the person can see and delete them. Not for tracking.
 - **Data deletion:** in the app: About, My memes on Memix, "Delete everything I posted"; and Your account, "Delete account" (F12).
-- **People share content with each other in the app:** Yes: photo and video memes and written comments, checked by us first, and ready-made replies and reactions, which show at once. No private messages, profiles or followers.
-- **Safety for user content:** a statement to agree to, a check before publishing, no links, addresses or phone numbers in comments, Report with six reasons, Hide, Block this person, a contact address. Three refused posts stop a person for 30 days.
-- **Age:** looking is for everyone 13 and older; reacting, commenting and posting ask for the year of birth and open in the year the person turns 17.
+- **People share content with each other in the app:** Yes: photo and video memes and written comments, checked by us first, and ready-made replies and reactions, which show at once; next to them the username and photo a person chose, checked by us first (L-77). No private messages, no followers, no page about a person.
+- **Safety for user content:** a statement to agree to, a check before publishing, no links, addresses or phone numbers in comments, Report with six reasons and for a username or photo (L-77), Hide, Block this person, a contact address. Three refused posts stop a person for 30 days.
+- **Age:** looking is for everyone 16 and older; reacting, commenting and posting ask for the year of birth and open in the year the person turns 17.

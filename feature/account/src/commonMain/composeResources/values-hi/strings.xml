@@ -17,6 +17,24 @@
     <string name="account_failed">साइन इन नहीं हो सका। फिर से कोशिश करें।</string>
     <string name="account_no_google_account">इस फ़ोन पर कोई Google अकाउंट नहीं है। फ़ोन की सेटिंग में एक जोड़ें, फिर कोशिश करें।</string>
     <string name="account_unavailable">इस फ़ोन पर साइन इन अभी काम नहीं करता।</string>
+    <string name="account_profile_title">यूज़रनेम और फ़ोटो</string>
+    <string name="account_profile_body">ये दूसरों को आपके मीम और कमेंट पर दिखेंगे। अपना असली नाम न लिखें।</string>
+    <string name="account_profile_refused">हम आपका पिछला यूज़रनेम या फ़ोटो स्वीकार नहीं कर सके। दूसरा चुनें।</string>
+    <string name="account_profile_photo_add">फ़ोटो चुनें</string>
+    <string name="account_profile_photo_change">फ़ोटो बदलें</string>
+    <string name="account_profile_photo_remove">फ़ोटो हटाएं</string>
+    <string name="account_profile_photo_note">फ़ोटो ज़रूरी नहीं है। लगाएं तो कोई चित्र, पालतू जानवर या खुद की फ़ोटो चुनें। दूसरे लोग, बच्चे, या फ़िल्म, शो और गेम की कोई चीज़ नहीं।</string>
+    <string name="account_profile_username">यूज़रनेम</string>
+    <string name="account_profile_username_note">a से z तक के 3 से 20 अक्षर, अंक या _</string>
+    <string name="account_profile_save">सेव करें</string>
+    <string name="account_profile_saving">सेव हो रहा है…</string>
+    <string name="account_profile_note">हम पहले हर यूज़रनेम और फ़ोटो देखते हैं, आम तौर पर एक दिन में। तब तक दूसरों को पुराना वाला या एक बनाया हुआ नाम दिखेगा।</string>
+    <string name="account_profile_wrong_form">3 से 20 अक्षर, अंक या _ लिखें, कम से कम एक अक्षर ज़रूर हो।</string>
+    <string name="account_profile_not_allowed">यह यूज़रनेम नहीं ले सकते। दूसरा चुनें।</string>
+    <string name="account_profile_taken">यह यूज़रनेम किसी और का है। दूसरा चुनें।</string>
+    <string name="account_profile_limit">आज के लिए इतने बदलाव काफ़ी हैं। कल फिर कोशिश करें।</string>
+    <string name="account_profile_photo_failed">यह फ़ोटो नहीं खुल रही। दूसरी चुनें।</string>
+    <string name="account_profile_failed">सेव नहीं हो सका। फिर से कोशिश करें।</string>
     <string name="account_title">आपका अकाउंट</string>
     <string name="account_signed_in_as">Google के इस अकाउंट से साइन इन हैं</string>
     <string name="account_sign_out">साइन आउट करें</string>
@@ -24,8 +42,8 @@
     <string name="account_deleting">हटाया जा रहा है…</string>
     <string name="account_cancel">रद्द करें</string>
     <string name="account_delete_title">अपना अकाउंट हटाएं?</string>
-    <string name="account_delete_body">आपके पोस्ट किए मीम और वे टेम्पलेट भी हट जाएंगे जिन्हें हमने अभी नहीं देखा। इसे वापस नहीं लाया जा सकता। आपके ड्राफ़्ट फ़ोन पर रहेंगे।</string>
-    <string name="account_delete_kept">दो चीज़ें रहती हैं: Memix में पहले से मौजूद टेम्पलेट, आपके नाम के बिना, और 90 दिन तक यह रिकॉर्ड कि रिपोर्ट या नामंज़ूर की गई चीज़ किसने भेजी। कमेंट और रिएक्शन अकाउंट का हिस्सा नहीं हैं: उन्हें मेरे मीम में हटाएं।</string>
+    <string name="account_delete_body">आपका यूज़रनेम और फ़ोटो, आपके पोस्ट किए मीम, आपके यूज़रनेम से लिखे कमेंट और वे टेम्पलेट भी हट जाएंगे जिन्हें हमने अभी नहीं देखा। इसे वापस नहीं लाया जा सकता। आपके ड्राफ़्ट फ़ोन पर रहेंगे।</string>
+    <string name="account_delete_kept">दो चीज़ें रहती हैं: Memix में पहले से मौजूद टेम्पलेट, आपके नाम के बिना, और 90 दिन तक यह रिकॉर्ड कि रिपोर्ट या नामंज़ूर की गई चीज़ किसने भेजी। रिएक्शन, और बिना साइन इन किए लिखे कमेंट, अकाउंट का हिस्सा नहीं हैं: उन्हें मेरे मीम में हटाएं।</string>
     <string name="account_delete_failed">आपका अकाउंट नहीं हटाया जा सका। फिर से कोशिश करें।</string>
     <string name="account_signed_out">आप साइन आउट हैं, इसलिए हम नहीं बता सकते कि आपका अकाउंट हटा या नहीं। जांचने के लिए मीम पोस्ट करते या टेम्पलेट शेयर करते समय फिर से साइन इन करें, फिर यहां लौटें।</string>
 </resources>

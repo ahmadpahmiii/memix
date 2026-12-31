@@ -79,9 +79,9 @@ Apple's questionnaire (the 4+, 9+, 13+, 16+, 18+ scale; wording unverified, read
 | User-generated content shared with other users in the app | **Yes** once Community is switched on (L-22, 27 Dec 2026) | A sound with a name and a picture, a sticker (L-33), or a meme as a template (L-27), approved by the owner before anyone sees it; no profiles, comments or messages. Apple's guideline 1.2 (user-generated content) applies: filter, report, contact address. See `play-forms.md`, F9 |
 | Messaging or chat | **No** | A sound report goes only to the team |
 | Contains ads | **Yes** | Interstitial after an export, optional rewarded ad, no banners, none in editors or during export |
-| Made for Kids | **No** | Not designed for children; 13+ (PRD) |
+| Made for Kids | **No** | Not designed for children; 16 and older (owner, 31 Dec 2026) |
 
-Expected result: a 9+ to 13+ category from crude humor, higher with strong swearing in sounds (judgment); Apple computes the final one. Keep the Android F1 decision in step (ads max content rating Teen, 13+).
+Expected result: a 9+ to 13+ category from crude humor, higher with strong swearing in sounds (judgment); Apple computes the final one. Memix is for 16 and older (owner, 31 Dec 2026): Apple's scale has a 16+; when the answers give less, look in App Store Connect whether a higher one can be chosen (not verified). Ads stay at Teen at most, as on Android.
 
 ---
 
@@ -168,4 +168,5 @@ It ships switched off. **Before the first country is opened**, send these answer
 - **Data deletion:** in the app: About, My memes on Memix, "Delete everything I posted".
 - **People share content with each other in the app:** Yes: photo and video memes and written comments, checked by us first, and ready-made replies and reactions, which show at once. No private messages, profiles or followers.
 - **Safety for user content:** a statement to agree to, a check before publishing, no links, addresses or phone numbers in comments, Report with six reasons, Hide, Block this person, a contact address. Three refused posts stop a person for 30 days.
-- **Age:** looking is for everyone 13 and older; reacting, commenting and posting ask for the year of birth and open in the year the person turns 17.
+- **Username and photo (L-77):** a signed-in person is seen by the username and photo they chose, checked by us first; they can be reported, and the person blocked. On iPhone only once signing in works there.
+- **Age:** looking is for everyone 16 and older; reacting, commenting and posting ask for the year of birth and open in the year the person turns 17.

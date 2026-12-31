@@ -462,4 +462,9 @@
     <string name="age_field">Tahun, 4 angka</string>
     <string name="age_wrong">Ketik tahun dengan 4 angka.</string>
     <string name="age_continue">Lanjut</string>
+    <string name="profile_choose">Pilih username</string>
+    <string name="profile_why">Orang lain melihatnya di meme dan komentarmu.</string>
+    <string name="profile_change">Ganti username atau foto</string>
+    <string name="profile_waiting">Kami sedang mengecek username atau foto barumu. Orang lain melihatnya setelah disetujui.</string>
+    <string name="profile_refused">Username atau foto terakhirmu tidak bisa kami terima. Pilih yang lain.</string>
 </resources>

@@ -24,6 +24,7 @@ import app.memix.core.designsystem.Text
 import app.memix.core.designsystem.component.Button
 import app.memix.core.designsystem.component.ButtonVariant
 import app.memix.core.designsystem.component.Sheet
+import app.memix.core.ui.person.ProfileRow
 import memix.feature.account.generated.resources.Res
 import memix.feature.account.generated.resources.account_cancel
 import memix.feature.account.generated.resources.account_delete
@@ -33,15 +34,15 @@ import memix.feature.account.generated.resources.account_delete_kept
 import memix.feature.account.generated.resources.account_delete_title
 import memix.feature.account.generated.resources.account_deleting
 import memix.feature.account.generated.resources.account_offline
-import memix.feature.account.generated.resources.account_signed_out
 import memix.feature.account.generated.resources.account_sign_out
 import memix.feature.account.generated.resources.account_signed_in_as
+import memix.feature.account.generated.resources.account_signed_out
 import memix.feature.account.generated.resources.account_title
 import org.jetbrains.compose.resources.stringResource
 
 /** Your account (spec L-76), from About while somebody is signed in. Google Play asks for deleting it inside the app. */
 @Composable
-fun AccountScreen(state: AccountUiState, onIntent: (AccountIntent) -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
+fun AccountScreen(state: AccountUiState, onIntent: (AccountIntent) -> Unit, onOpenProfile: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
     LaunchedEffect(state.isOver) { if (state.isOver) onClose() }
     Box(modifier.fillMaxSize().background(MemixColors.canvas)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
@@ -50,6 +51,10 @@ fun AccountScreen(state: AccountUiState, onIntent: (AccountIntent) -> Unit, onCl
                 if (!state.signedOut) {
                     Text(stringResource(Res.string.account_signed_in_as), MemixTheme.type.label, color = MemixColors.textSecondary)
                     Text(state.email, MemixTheme.type.bodyStrong)
+                    if (state.showsProfile) {
+                        val profile = state.profile
+                        ProfileRow(profile?.person?.username, profile?.photoUrl, isWaiting = profile?.isWaiting == true, wasRefused = profile?.refused == true, onOpenProfile)
+                    }
                     Button(stringResource(Res.string.account_sign_out), { onIntent(AccountIntent.SignOut) }, Modifier.fillMaxWidth())
                     Button(stringResource(Res.string.account_delete), { onIntent(AccountIntent.AskDelete) }, Modifier.fillMaxWidth(), ButtonVariant.Ghost)
                 }

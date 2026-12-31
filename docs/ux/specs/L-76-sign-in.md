@@ -9,9 +9,9 @@ Owner, 31 Dec 2026: "people who want to post template or post at meme hub should
 | Know who sent something that is reported | **Yes.** One line per post and template in `sent_log`, for the owner only (`docs/runbooks/sign-in.md`) |
 | Stop somebody who posts bad things | **Better than before:** a block follows the account to a new phone, and deleting the posts or the account doesn't lift it |
 | Let Google check the age | **No.** Google's sign-in carries no age, birthday or age group. Our own question stays the check |
-| Settle the law for social features | **No.** Accounts bring Memix further into Indonesia's rule for under-16s (PP Tunas), which asks services to check age and to switch off accounts of younger people. P6-12, the lawyer, decides |
+| Settle the law for social features | **No.** Accounts bring Memix further into Indonesia's rule for under-16s (PP Tunas), which asks services to check age and to switch off accounts of younger people. Memix is for 16 and older (owner, 31 Dec 2026), which takes the younger group out of the audience, not out of that rule. P6-12, the lawyer, says what is still needed |
 
-**What Google could add later:** a separate permission (`profile.agerange.read`, People API) answers only "under 18", "18 to 20", "21 or older" or nothing. It can prove 18, never 13 or 16. It needs one more consent window. Google Play's Age Signals is only for places whose law asks for it; its page doesn't name Indonesia. Neither is built. Decision for the owner in `docs/pm/STATUS.md`.
+**What Google could add later:** a separate permission (`profile.agerange.read`, People API) answers only "under 18", "18 to 20", "21 or older" or nothing. It can prove 18, never 13 or 16. It needs one more consent window. Google Play's Age Signals is only for places whose law asks for it; its page doesn't name Indonesia. Neither is built. The owner decided on 31 Dec 2026: Memix is for 16 and older, our own question stays, and the stores get the age when the app is published.
 
 ## Where it stands
 
@@ -39,7 +39,7 @@ Google's rules, not ours ([branding](https://developers.google.com/identity/bran
 
 ## Your account
 
-About shows a row "Your account" with the address, only while somebody is signed in. The page: who is signed in, **Sign out**, **Delete account**. Deleting asks first, in a sheet that says what goes and what stays. If the server doesn't know the session any more, the page says that it can't tell whether the account is gone, and how to check.
+About shows a row "Your account" with the address, only while somebody is signed in. The page: who is signed in, the username and photo while the hub is open (L-77), **Sign out**, **Delete account**. Deleting asks first, in a sheet that says what goes and what stays. If the server doesn't know the session any more, the page says that it can't tell whether the account is gone, and how to check.
 
 ## Copy
 

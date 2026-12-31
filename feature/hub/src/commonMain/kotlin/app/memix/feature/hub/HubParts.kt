@@ -60,8 +60,10 @@ import app.memix.core.designsystem.focusRing
 import app.memix.core.designsystem.pressedColor
 import app.memix.core.domain.drafts.EditedTime
 import app.memix.core.domain.hub.HubName
+import app.memix.core.domain.hub.HubPerson
 import app.memix.core.domain.hub.HubPost
 import app.memix.core.domain.hub.HubReaction
+import app.memix.core.ui.person.Avatar
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
@@ -112,6 +114,10 @@ internal const val POST_MIN_RATIO = 0.5f
 internal fun nameOf(name: HubName): String =
     stringResource(Res.string.hub_name, stringArrayResource(Res.array.hub_adjectives).getOrElse(name.adjective) { "" }, stringArrayResource(Res.array.hub_animals).getOrElse(name.animal) { "" }, name.number).trim()
 
+/** Their username, or the made-up name of whoever has none (yet). */
+@Composable
+internal fun nameOf(name: HubName, person: HubPerson?): String = person?.username ?: nameOf(name)
+
 @Composable
 internal fun timeOf(time: EditedTime): String = when (time) {
     EditedTime.JustNow -> stringResource(Res.string.hub_time_now)
@@ -125,7 +131,7 @@ internal fun timeOf(time: EditedTime): String = when (time) {
 /** What a screen reader says for the picture: who made it and the joke itself. */
 @Composable
 internal fun spokenMeme(post: HubPost): String {
-    val name = nameOf(post.name)
+    val name = nameOf(post.name, post.person)
     return if (post.words.isBlank()) stringResource(Res.string.hub_meme_a11y, name) else stringResource(Res.string.hub_meme_words_a11y, name, post.words)
 }
 
@@ -219,8 +225,13 @@ private fun MakeVersionButton(label: StringResource, busy: Boolean, variant: But
 
 @Composable
 private fun CardHeader(card: HubPostUi, onOpenParent: (String) -> Unit, onMore: () -> Unit) {
-    val name = nameOf(card.post.name)
-    Row(Modifier.fillMaxWidth().padding(start = MemixSpacing.space4, end = MemixSpacing.space1), verticalAlignment = Alignment.CenterVertically) {
+    val name = nameOf(card.post.name, card.post.person)
+    Row(
+        Modifier.fillMaxWidth().padding(start = MemixSpacing.space4, end = MemixSpacing.space1),
+        horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space3),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Avatar(name, card.post.person?.photoUrl)
         Column(Modifier.weight(1f).padding(vertical = MemixSpacing.space2)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space2), itemVerticalAlignment = Alignment.CenterVertically) {
                 Text(name, MemixTheme.type.bodyStrong)
@@ -245,7 +256,7 @@ private fun MadeFrom(post: HubPost, onOpenParent: (String) -> Unit) {
             .defaultMinSize(minHeight = MemixSize.touchTarget)
             .clickable(interactionSource, indication = null, role = Role.Button) { onOpenParent(parentId) },
         contentAlignment = Alignment.CenterStart,
-    ) { Text(stringResource(if (post.isAnswer) Res.string.hub_answer_to else Res.string.hub_version_of, nameOf(parentName)), MemixTheme.type.label, color = color) }
+    ) { Text(stringResource(if (post.isAnswer) Res.string.hub_answer_to else Res.string.hub_version_of, nameOf(parentName, post.parentPerson)), MemixTheme.type.label, color = color) }
 }
 
 @Composable

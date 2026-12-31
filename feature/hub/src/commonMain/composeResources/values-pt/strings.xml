@@ -12,11 +12,11 @@
     <string name="hub_sort_new">Novos</string>
     <string name="hub_sort_best">Semana</string>
     <string name="hub_sort_best_a11y">Os melhores da semana</string>
-    <!-- %1$s: the made-up name of a person, such as "Sleepy Koala 42". %2$s: the words on the picture. -->
+    <!-- %1$s: a person's username, or their made-up name such as "Sleepy Koala 42". %2$s: the words on the picture. -->
     <string name="hub_meme_a11y">Meme de %1$s</string>
     <string name="hub_meme_words_a11y">Meme de %1$s. Texto: %2$s</string>
     <string name="hub_open_a11y">Abrir</string>
-    <!-- %1$s: the made-up name of the person whose meme this one started from. -->
+    <!-- %1$s: the name of the person whose meme this one started from. -->
     <string name="hub_version_of">Versão de um meme de %1$s</string>
     <string name="hub_version_of_deleted">Versão de um meme apagado</string>
     <string name="hub_laugh">Rir</string>
@@ -58,8 +58,10 @@
     <string name="hub_report_hate">Ódio, bullying ou violência</string>
     <string name="hub_report_rights">Usa algo que eu fiz</string>
     <string name="hub_report_other">Outra coisa</string>
+    <string name="hub_report_person">O nome de usuário ou a foto da pessoa</string>
     <string name="hub_report_info">Ninguém vê quem denunciou. Uma pessoa lê cada denúncia.</string>
     <string name="hub_reported">Valeu. Vamos verificar. Você não vai mais ver este meme.</string>
+    <string name="hub_person_reported">Valeu. Vamos verificar o nome de usuário e a foto.</string>
     <string name="hub_hidden">Você não vai mais ver este meme.</string>
     <string name="hub_blocked">Você não vai mais ver memes nem comentários desta pessoa.</string>
     <string name="hub_undo">Desfazer</string>
@@ -76,7 +78,6 @@
     <string name="hub_post_making">Preparando seu meme…</string>
     <string name="hub_post_picture_a11y">Seu meme</string>
     <string name="hub_post_name">Os outros veem você como</string>
-    <string name="hub_post_other_name">Outro nome</string>
     <string name="hub_post_versions">Outros podem fazer a própria versão</string>
     <string name="hub_post_versions_body">Eles recebem a imagem sem as suas palavras, então também veem o que está embaixo. Eles escrevem as deles.</string>
     <!-- hub_post_agree and _body are the sharing statement (version 2): a change of meaning needs a new version (HUB_TERMS_VERSION and supabase/functions/hub). -->

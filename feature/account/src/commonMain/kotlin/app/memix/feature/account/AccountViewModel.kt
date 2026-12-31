@@ -5,12 +5,14 @@ import androidx.lifecycle.viewModelScope
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.account.MyAccountUseCase
+import app.memix.core.domain.hub.HubProfile
+import app.memix.core.domain.hub.HubProfileUseCase
 import app.memix.core.ui.MemixViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** Who is signed in, signing out and deleting the account (L-76). */
-class AccountViewModel(private val myAccount: MyAccountUseCase) : MemixViewModel<AccountUiState, AccountIntent>(AccountUiState()) {
+/** Who is signed in, how others see them (L-77), signing out and deleting the account (L-76). */
+class AccountViewModel(private val myAccount: MyAccountUseCase, private val profiles: HubProfileUseCase) : MemixViewModel<AccountUiState, AccountIntent>(AccountUiState()) {
     private var job: Job? = null
 
     init {
@@ -18,6 +20,8 @@ class AccountViewModel(private val myAccount: MyAccountUseCase) : MemixViewModel
             // The address stays drawn while the screen slides away.
             myAccount.observe().collect { account -> updateState { it.copy(email = account?.email ?: it.email, signedOut = account == null) } }
         }
+        viewModelScope.launch { profiles.observeWithHub().collect { (profile, hasHub) -> updateState { it.copy(profile = profile, showsProfile = hasHub) } } }
+        viewModelScope.launch { profiles.refresh() }
     }
 
     override fun onIntent(intent: AccountIntent) = when (intent) {
@@ -51,6 +55,9 @@ enum class AccountMessage { OFFLINE, SIGNED_OUT, FAILED }
 @Immutable
 data class AccountUiState(
     val email: String = "",
+    val profile: HubProfile? = null,
+    /** Only where there is a hub to be seen in. */
+    val showsProfile: Boolean = false,
     val signedOut: Boolean = false,
     val confirming: Boolean = false,
     val deleting: Boolean = false,

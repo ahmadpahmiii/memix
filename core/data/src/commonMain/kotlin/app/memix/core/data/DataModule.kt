@@ -192,6 +192,7 @@ val dataModule = module {
         val appConfig = get<AppConfig>()
         SupabaseAccounts(
             config = lazy { SupabaseConfig(appConfig.supabaseUrl, appConfig.supabasePublishableKey) },
+            appConfig = appConfig,
             settings = lazy { get(AccountSettings) },
             clock = get(),
             logger = get(),

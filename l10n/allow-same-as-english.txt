@@ -199,3 +199,6 @@ es Memes
 pt Memes
 es %1$d d
 pt %1$d d
+
+# The username in the meme hub (L-77): Indonesian apps say "username" too.
+id Username

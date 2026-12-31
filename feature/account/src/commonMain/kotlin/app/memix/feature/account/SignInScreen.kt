@@ -76,7 +76,8 @@ fun SignInScreen(state: SignInUiState, onIntent: (SignInIntent) -> Unit, onClose
                 Button(stringResource(Res.string.account_done), onClose, variant = ButtonVariant.Primary)
             }
             SignInStep.SIGN_IN -> Page { SignIn(state, onIntent) }
-            SignInStep.DONE, null -> Unit
+            // Each has a screen of its own.
+            SignInStep.CHOOSE_USERNAME, SignInStep.DONE, null -> Unit
         }
     }
 }

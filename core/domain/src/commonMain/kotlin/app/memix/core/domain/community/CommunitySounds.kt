@@ -57,14 +57,17 @@ class ShareSoundUseCase(private val files: MediaFiles, private val community: Co
     }
 }
 
-/** A picked photo as the square picture of a sound, or null when it can't be read. Made new from its pixels, so nothing the photo file says (place, time, phone) goes with it. */
-class ReadSoundPictureUseCase(private val files: MediaFiles, private val videoEngine: VideoEngine) {
-    suspend operator fun invoke(origin: MediaOrigin): ByteArray? {
+/**
+ * A picked photo as a small square picture, for a sound (L-22) or a person in the hub (L-77), or null when it can't be read. Made new from its pixels, so nothing the photo file says
+ * (place, time, phone) goes with it.
+ */
+class ReadSquarePictureUseCase(private val files: MediaFiles, private val videoEngine: VideoEngine) {
+    suspend operator fun invoke(origin: MediaOrigin, sidePx: Int = COMMUNITY_PICTURE_PX): ByteArray? {
         // In My sounds' folder, whose cleaner deletes anything left there by a stopped app.
         val copy = "${MySoundPaths.FOLDER}/${Uuid.random()}.picture"
         try {
             if (files.copy(origin, copy) {} != CopyResult.COPIED) return null
-            val picture = videoEngine.openThumbnails().use { it.thumbnail(MediaRef(origin, MediaKind.IMAGE, cachedCopyPath = copy), timeUs = 0, sizePx = COMMUNITY_PICTURE_PX) }
+            val picture = videoEngine.openThumbnails().use { it.thumbnail(MediaRef(origin, MediaKind.IMAGE, cachedCopyPath = copy), timeUs = 0, sizePx = sidePx) }
             return (picture as? Outcome.Success)?.value?.jpegBytes
         } finally {
             withContext(NonCancellable) { files.delete(listOf(copy)) }

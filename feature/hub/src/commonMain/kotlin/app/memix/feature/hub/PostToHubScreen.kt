@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,6 +42,7 @@ import app.memix.core.designsystem.component.Toggle
 import app.memix.core.ui.AgeQuestion
 import app.memix.core.ui.EmptyState
 import app.memix.core.ui.appLanguageCode
+import app.memix.core.ui.person.Avatar
 import memix.feature.hub.generated.resources.Res
 import memix.feature.hub.generated.resources.hub_age_body
 import memix.feature.hub.generated.resources.hub_age_title
@@ -62,7 +63,6 @@ import memix.feature.hub.generated.resources.hub_post_name
 import memix.feature.hub.generated.resources.hub_post_needs_agree
 import memix.feature.hub.generated.resources.hub_post_note
 import memix.feature.hub.generated.resources.hub_post_offline
-import memix.feature.hub.generated.resources.hub_post_other_name
 import memix.feature.hub.generated.resources.hub_post_percent
 import memix.feature.hub.generated.resources.hub_post_picture_a11y
 import memix.feature.hub.generated.resources.hub_post_send
@@ -82,7 +82,7 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val PICTURE_MAX_HEIGHT_SHARE = 0.4f
 
-/** Post to Memix (spec L-73 → Post): the meme as others will see it, the made-up name, whether others may make a version, the sharing statement, and Post. */
+/** Post to Memix (spec L-73 → Post): the meme as others will see it, the user's username and photo, whether others may make a version, the sharing statement, and Post. */
 @Composable
 fun PostToHubScreen(state: PostToHubUiState, onIntent: (PostToHubIntent) -> Unit, onOpenMine: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize().background(MemixColors.canvas).windowInsetsPadding(WindowInsets.statusBars)) {
@@ -155,17 +155,17 @@ private fun Form(state: PostToHubUiState, onIntent: (PostToHubIntent) -> Unit) {
                     }
                 }
                 Column(Modifier.padding(MemixSpacing.space4), verticalArrangement = Arrangement.spacedBy(MemixSpacing.space5)) {
-                    state.name?.let { name ->
-                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+                    state.person?.let { person ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space3), verticalAlignment = Alignment.CenterVertically) {
+                            Avatar(person.username, person.photoUrl)
+                            Column(Modifier.semantics(mergeDescendants = true) {}) {
                                 Text(stringResource(Res.string.hub_post_name), MemixTheme.type.label, color = MemixColors.textSecondary)
-                                Text(nameOf(name), MemixTheme.type.bodyStrong)
+                                Text(person.username, MemixTheme.type.bodyStrong)
                             }
-                            Button(stringResource(Res.string.hub_post_other_name), { onIntent(PostToHubIntent.AnotherName) }, variant = ButtonVariant.Secondary)
                         }
                     }
-                    state.answersName?.let { name ->
-                        Toggle(stringResource(Res.string.hub_post_answer, nameOf(name)), state.isAnswer, { onIntent(PostToHubIntent.IsAnswer(it)) }, supportingText = stringResource(Res.string.hub_post_answer_body))
+                    state.answers?.let { post ->
+                        Toggle(stringResource(Res.string.hub_post_answer, nameOf(post.name, post.person)), state.isAnswer, { onIntent(PostToHubIntent.IsAnswer(it)) }, supportingText = stringResource(Res.string.hub_post_answer_body))
                     }
                     if (!state.isVideo) Toggle(
                         stringResource(Res.string.hub_post_versions),

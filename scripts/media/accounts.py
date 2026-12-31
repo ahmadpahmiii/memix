@@ -3,7 +3,9 @@
 
     accounts.py who ID         which account sent this post or template (the id is in the names of the files hub_posts.py and community_templates.py show)
     accounts.py who EMAIL      everything this account sent that is still in the log
-    accounts.py delete EMAIL   deletes the account, the memes it posted and the templates that still wait; asks first
+    accounts.py who USERNAME   the account behind a username of the meme hub (L-77), and everything it sent
+    accounts.py delete EMAIL   deletes the account with its username and photo, the memes it posted, what it said under its username and the templates that
+                               still wait; asks first
 
 Only look somebody up for a reason: a report, a question from the person, or an official request that the lawyer has read. What it prints is personal data: don't copy it
 anywhere it doesn't have to be. Before a deletion, make sure the mail came from that address. A template that was accepted stays, with nobody's name; the line of
@@ -23,6 +25,7 @@ uploader = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(uploader)
 
 UUID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+USERNAME = re.compile(r"[a-z0-9_]{3,20}")
 EMAIL = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
 PAGE = 200
 WAITING = {"posts": ("picture.jpg", "base.jpg", "video.mp4"), "templates": ("poster.jpg", "picture.jpg")}
@@ -38,7 +41,17 @@ def api(path, method="GET", body=None, missing_ok=False):
 
 
 def who(asked):
-    lines = api(f"/rest/v1/sent_log?item=eq.{asked}") if UUID.fullmatch(asked) else api("/rest/v1/rpc/sent_by", "POST", {"p_email": asked})
+    if UUID.fullmatch(asked):
+        lines = api(f"/rest/v1/sent_log?item=eq.{asked}")
+    elif USERNAME.fullmatch(asked):
+        people = api(f"/rest/v1/hub_people?or=(username.eq.{asked},next_username.eq.{asked})&select=account")
+        if not people:
+            return print("Nobody has this username.")
+        account = people[0]["account"]
+        print(f"account {account}  {(api(f'/auth/v1/admin/users/{account}', missing_ok=True) or {}).get('email') or 'no address'}")
+        lines = api(f"/rest/v1/sent_log?account=eq.{account}&order=sent_at.desc")
+    else:
+        lines = api("/rest/v1/rpc/sent_by", "POST", {"p_email": asked})
     for line in lines:
         notes = [f"{word} {line[column][:16]}" for word, column in (("reported or refused", "flagged_at"), ("deleted", "gone_at")) if line[column]]
         print(f"{line['sent_at'][:16]}  {line['kind']:8}  {line['item']}  {line['email']}  account {line['account']}{'  ' if notes else ''}{', '.join(notes)}")
@@ -67,10 +80,10 @@ def is_google_address(account, email):
 def delete(email):
     account = account_of(email)
     who(email)
-    if input(f"Delete the account of {email}, its memes and its waiting templates? This can't be undone. Type yes > ").strip().lower() != "yes":
+    if input(f"Delete the account of {email}, its username, memes, comments and waiting templates? This can't be undone. Type yes > ").strip().lower() != "yes":
         return print("Nothing deleted.")
     found = api("/rest/v1/rpc/account_files", "POST", {"p_account": account})
-    waiting = [f"{one}/{name}" for kind in WAITING for one in found[kind] for name in WAITING[kind]]
+    waiting = [f"people/{photo}.jpg" for photo in found["photos"]] + [f"{one}/{name}" for kind in WAITING for one in found[kind] for name in WAITING[kind]]
     # The files first: when that fails, everything is still there to try again.
     for bucket, files in (("media", found["live"]), ("community-inbox", waiting)):
         for at in range(0, len(files), 1000):
@@ -83,11 +96,11 @@ def delete(email):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("who", "delete"))
-    parser.add_argument("target", help="an id, or an email address")
+    parser.add_argument("target", help="an id, an email address or a username")
     args = parser.parse_args()
     target = args.target.strip().lower()
-    if not (EMAIL.fullmatch(target) or (args.command == "who" and UUID.fullmatch(target))):
-        sys.exit("Give an email address" + (", or the id of a post or template." if args.command == "who" else "."))
+    if not (EMAIL.fullmatch(target) or (args.command == "who" and (UUID.fullmatch(target) or USERNAME.fullmatch(target)))):
+        sys.exit("Give an email address" + (", a username, or the id of a post or template." if args.command == "who" else "."))
     env = uploader.read_env(Path(__file__).resolve().parents[2] / ".env")
     BASE, SECRET = env.get("SUPABASE_URL", "").rstrip("/"), env.get("SUPABASE_SECRET_KEY", "")
     if not uploader.SUPABASE_URL_PATTERN.match(BASE) or not SECRET:

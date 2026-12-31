@@ -6,7 +6,8 @@ import androidx.compose.ui.graphics.decodeToImageBitmap
 import androidx.lifecycle.viewModelScope
 import app.memix.core.domain.community.CommunityShareResult
 import app.memix.core.domain.hub.HubAgeUseCase
-import app.memix.core.domain.hub.HubName
+import app.memix.core.domain.hub.HubPerson
+import app.memix.core.domain.hub.HubPost
 import app.memix.core.domain.hub.HubPostToSend
 import app.memix.core.domain.hub.MadeHubPost
 import app.memix.core.domain.hub.PostToHubUseCase
@@ -28,12 +29,13 @@ data class PostToHubUiState(
     val progress: Float? = null,
     /** Exactly the picture that is sent; of a video, the picture others see before they play it. */
     val picture: ImageBitmap? = null,
-    val name: HubName? = null,
+    /** How others see the user. */
+    val person: HubPerson? = null,
     /** A video: others can't make their own version of it. */
     val isVideo: Boolean = false,
     val allowsVersions: Boolean = true,
-    /** Whose meme this one can go under as an answer; null: the user isn't answering one. */
-    val answersName: HubName? = null,
+    /** The meme this one can go under as an answer; null: the user isn't answering one. */
+    val answers: HubPost? = null,
     val isAnswer: Boolean = false,
     val agreed: Boolean = false,
     val sending: Boolean = false,
@@ -45,7 +47,6 @@ data class PostToHubUiState(
 sealed interface PostToHubIntent {
     data object TryAgain : PostToHubIntent
     data class BirthYear(val typed: String) : PostToHubIntent
-    data object AnotherName : PostToHubIntent
     data class AllowVersions(val allow: Boolean) : PostToHubIntent
     data class IsAnswer(val answer: Boolean) : PostToHubIntent
     data class Agreed(val agreed: Boolean) : PostToHubIntent
@@ -70,7 +71,6 @@ class PostToHubViewModel(
         when (intent) {
             PostToHubIntent.TryAgain -> start()
             is PostToHubIntent.BirthYear -> birthYear(intent.typed)
-            PostToHubIntent.AnotherName -> change { it.copy(name = HubName.random()) }
             is PostToHubIntent.AllowVersions -> change { it.copy(allowsVersions = intent.allow) }
             is PostToHubIntent.IsAnswer -> change { it.copy(isAnswer = intent.answer) }
             is PostToHubIntent.Agreed -> change { it.copy(agreed = intent.agreed, message = null) }
@@ -110,20 +110,19 @@ class PostToHubViewModel(
         val picture = withContext(decodeDispatcher) { runCatching { meme.pictureJpeg.decodeToImageBitmap() }.getOrNull() }
             ?: return updateState { it.copy(status = PostToHubStatus.FAILED) }
         made = meme
-        val name = postToHub.name()
+        val person = postToHub.person()
         val answers = postToHub.answers(meme)
-        updateState { it.copy(status = PostToHubStatus.READY, picture = picture, isVideo = meme.video != null, name = name, answersName = answers, isAnswer = answers != null) }
+        updateState { it.copy(status = PostToHubStatus.READY, picture = picture, isVideo = meme.video != null, person = person, answers = answers, isAnswer = answers != null) }
     }
 
     private fun send(language: String) {
         val form = state.value
         val meme = made ?: return
-        val name = form.name ?: return
         if (form.sending || form.status != PostToHubStatus.READY) return
         if (!form.agreed) return say(PostToHubMessage.NEEDS_CONSENT)
         updateState { it.copy(sending = true, message = null) }
         job = viewModelScope.launch {
-            val result = postToHub.send(meme, name, language, form.allowsVersions, form.isAnswer)
+            val result = postToHub.send(meme, language, form.allowsVersions, form.isAnswer)
             updateState { it.copy(sending = false) }
             when (result) {
                 CommunityShareResult.SENT -> updateState { it.copy(status = PostToHubStatus.SENT) }

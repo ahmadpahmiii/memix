@@ -209,8 +209,9 @@ Debug-only: LeakCanary (`androidApp/build.gradle.kts:291`), not in the release l
 | Supabase Edge Function `submit-sound` (L-22, 27 Dec 2026) | up | The shared sound (`.m4a`, tags removed), its name, a 192 px PNG, the app's language, the version of the sharing statement | `KtorCommunityInbox.kt` |
 | Supabase Edge Function `submit-template` (L-27, 27 Dec 2026) | up | The recipe (times, words, their look, ids of library sounds and effects), a 540 px picture of the card, for a photo the picture without its words, the name, the app's language, the version of the sharing statement | `KtorCommunityInbox.kt` |
 | Supabase Edge Function `submit-sticker` (L-33, 27 Dec 2026) | up | The shared sticker (a still one drawn anew, a moving one without its metadata; at most 3 MB), its name, the app's language, the version of the sharing statement | `KtorCommunityInbox.kt` |
-| Supabase Edge Function `hub` (L-73, 30 Dec 2026; only while the hub is open in the person's country, and later to see or delete their posts) | up and down | A posted photo meme (drawn anew), the same without its words, its words with their place and look, the made-up name, the app's language, the phone's country setting, the version of the sharing statement; reactions and reports (which post or comment, why); a small copy of a posted video meme and a picture out of it (L-75); comments, as the number of a ready-made reply or the written words (L-74); each with a random number the phone made | `SupabaseHub.kt` |
+| Supabase Edge Function `hub` (L-73, 30 Dec 2026; only while the hub is open in the person's country, and later to see or delete their posts) | up and down | A posted photo meme (drawn anew), the same without its words, its words with their place and look, the made-up name, the app's language, the phone's country setting, the version of the sharing statement; reactions and reports (which post or comment, why); a small copy of a posted video meme and a picture out of it (L-75); comments, as the number of a ready-made reply or the written words (L-74); a report of somebody's username or photo (L-77); each with a random number the phone made | `SupabaseHub.kt` |
 | Google's sign-in window (Credential Manager), then Supabase Auth `token`, `logout` and the Edge Function `account` (L-76; only before posting to the hub or sharing a template, and to delete the account) | up and down | To Google: that this app asks, and a scrambled random number. To Supabase: Google's signed proof (name, address, picture, Google's id for the account). Back: a session. `hub` (post) and `submit-template` then carry the session, and the server keeps which account sent the item (`sent_log`) | `AndroidGoogleSignIn.kt`, `SupabaseAccounts.kt`, `SupabaseHub.kt`, `KtorCommunityInbox.kt` |
+| Supabase Edge Function `account`, `profile` and `save_profile` (L-77; only signed in and while the hub is open) | up and down | The username the person typed and, if they picked one, a photo (the middle square, 288 px, drawn anew). Back: what others see and what waits for the owner. A comment sent while signed in carries the session too, and a report of a person their public id | `SupabaseAccounts.kt`, `SupabaseHub.kt` |
 | Supabase `hub_countries`, `hub_posts` (L-73) | down | The phone's country setting and the app's language, to ask for the right posts | `SupabaseHub.kt` |
 | Supabase `rpc/community_stickers` (L-33) | up and down | The words typed in the Community tab's search; back come names and file addresses | `CommunityStickerShelf.kt` |
 | KLIPY `stickers/search`, `stickers/trending` (L-34; only with a key set and the GIFs tab open) | up and down | The words typed, the app's language, the country; back come names and file addresses | `KlipyStickerShelf.kt` |
@@ -310,7 +311,7 @@ All of it lives in the app's private storage unless marked otherwise.
 | `region.code`, `region.firstRunDone` | Region the user confirmed, first-run flag | `SettingsRegionPreferences.kt:58-59` |
 | `community.hiddenIds` | Ids of the community sounds, templates and stickers the user hid (L-71); never sent | `SettingsHiddenItems.kt` |
 | `hub.key`, `hub.author`, `hub.name`, `hub.laughs`, `hub.open`, `hub.feed` | The random number, its public id, the made-up name, which posts the user reacted to and how, the switch, the list loaded last (L-73). Only the number, the name and a reaction are ever sent, by the `hub` calls | `SettingsHubMemory.kt`, `SupabaseHub.kt` |
-| `account.session`, in a file of its own: `memix_account.xml` (L-76) | The signed-in session (two tokens, when it runs out) and the email address of the Google account. Out of every backup and move to a new phone | `SupabaseAccounts.kt` |
+| `account.session`, in a file of its own: `memix_account.xml` (L-76) | The signed-in session (two tokens, when it runs out), the email address of the Google account, and the person's own username and the address of their photo (L-77). Out of every backup and move to a new phone | `SupabaseAccounts.kt` |
 | `hub.mayTakePartFrom` | The first year the user may laugh, post and sign in, worked out from the year of birth; never sent | `SettingsHubMemory.kt` |
 | `privacy.usageStatistics` | The "Share usage statistics" switch | `SettingsUsageStatistics.kt:33` |
 | `ads.interstitialLastShownAtExport`, `export.finishedCount` | Ad counters: finished exports and the count at the last interstitial | `SettingsInterstitialHistory.kt:21`, `SettingsExportPreferences.kt:70` |
@@ -357,7 +358,7 @@ All of it lives in the app's private storage unless marked otherwise.
 ## 8. Children and age
 
 Facts only:
-- Target audience is 13 and older (`docs/PRD.md:17,182`; Play Console entry `docs/PRD.md:266`; STATUS P5-08 is the closed-test step, `docs/pm/STATUS.md:76`).
+- Target audience is 16 and older (owner, 31 Dec 2026; `docs/PRD.md`, Monetization and the store table; STATUS P5-08 is the closed-test step, `docs/pm/STATUS.md:76`).
 - The app asks for the year of birth before the first reaction, comment or post in the hub (L-73) and before signing in (L-76). The year stays on the phone; nobody checks it. There is no age question for the rest of the app.
 - Accounts exist only for posting to the hub and sharing a template (L-76), both off in the first release. Google's sign-in tells no age.
 - Ads are served with `AdRequest.Builder().build()` and no child-directed or under-age tag on the ad request (`AndroidAds.kt:69,147`). The only age setting in code is `setTagForUnderAgeOfConsent(false)` on the consent request (`AndroidAdsConsent.kt:133`).
@@ -367,7 +368,7 @@ Facts only:
 
 ## 9. Deleting data and resetting consent
 
-Without posting and sharing there is no account and nothing on a Memix server to delete except sound reports. **With them (L-76):** About → Your account → Delete account removes the Google account's name, address and picture, the memes it posted and the templates that wait; what stays is in `docs/runbooks/sign-in.md`.
+Without posting and sharing there is no account and nothing on a Memix server to delete except sound reports. **With them (L-76):** About → Your account → Delete account removes the Google account's name, address and picture, the username and photo (L-77), the memes it posted, the comments under that username and the templates that wait; what stays is in `docs/runbooks/sign-in.md`.
 
 | What | How |
 | --- | --- |

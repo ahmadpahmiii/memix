@@ -5,6 +5,7 @@ import app.memix.core.domain.AnalyticsEvent
 import app.memix.core.domain.AppError
 import app.memix.core.domain.DeviceRegion
 import app.memix.core.domain.Outcome
+import app.memix.core.domain.account.Accounts
 import app.memix.core.domain.community.HiddenItems
 import app.memix.core.domain.drafts.AppFilePlaces
 import app.memix.core.domain.media.CopyResult
@@ -104,7 +105,10 @@ class BrowseHubUseCase(private val hub: Hub, private val memory: HubMemory, priv
     }
 }
 
-fun HubPost.isLeftOut(hidden: Set<String>): Boolean = id in hidden || blockedAuthor(authorId) in hidden
+fun HubPost.isLeftOut(hidden: Set<String>): Boolean = id in hidden || isBlocked(authorId, person, hidden)
+
+// Somebody with a username is blocked with every phone they use.
+private fun isBlocked(authorId: String, person: HubPerson?, hidden: Set<String>) = blockedAuthor(authorId) in hidden || (person != null && blockedAuthor(person.id) in hidden)
 
 // Next to the hidden sounds and templates (L-71), so everything the user doesn't want to see is in one place.
 private fun blockedAuthor(authorId: String) = "author:$authorId"
@@ -133,18 +137,36 @@ class HubReactionsUseCase(private val hub: Hub, private val memory: HubMemory, p
 
     suspend fun hide(postId: String, hide: Boolean) = hidden.set(postId, hide)
 
-    suspend fun block(authorId: String, block: Boolean) {
+    /** The username or photo of [person] is wrong, not what they posted. */
+    suspend fun reportPerson(person: HubPerson): Outcome<Unit> {
+        val result = hub.reportPerson(memory.key(), person.id)
+        if (result is Outcome.Success) analytics.log(AnalyticsEvent.HubPersonReport)
+        return result
+    }
+
+    suspend fun block(authorId: String, person: HubPerson?, block: Boolean) {
         hidden.set(blockedAuthor(authorId), block)
+        if (person != null) hidden.set(blockedAuthor(person.id), block)
         if (block) analytics.log(AnalyticsEvent.HubBlock)
     }
 }
 
 /** What people say under a post, without what this phone hid, reported or blocked. */
-class HubCommentsUseCase(private val hub: Hub, private val memory: HubMemory, private val hidden: HiddenItems, private val deviceRegion: DeviceRegion, private val analytics: Analytics) {
+class HubCommentsUseCase(
+    private val hub: Hub,
+    private val memory: HubMemory,
+    private val hidden: HiddenItems,
+    private val accounts: Accounts,
+    private val deviceRegion: DeviceRegion,
+    private val analytics: Analytics,
+) {
     suspend fun on(postId: String): Outcome<List<HubComment>> = hub.commentsOn(postId)
 
-    /** The name the user is seen by, here as on their memes. */
+    /** The made-up name the user is seen by while they have no username. */
     suspend fun name(): HubName = memory.name()
+
+    /** Whoever is signed in and chose a username comments under it. */
+    fun observePerson(): Flow<HubPerson?> = accounts.observe().map { it?.profile?.person }
 
     suspend fun send(postId: String, text: HubCommentText, language: String): HubCommentResult {
         val country = deviceRegion.country() ?: return HubCommentResult.Failed
@@ -168,7 +190,7 @@ class HubCommentsUseCase(private val hub: Hub, private val memory: HubMemory, pr
     suspend fun delete(commentId: String): Outcome<Unit> = hub.deleteComment(memory.key(), commentId)
 }
 
-fun HubComment.isLeftOut(hidden: Set<String>): Boolean = "$HIDDEN_COMMENT$id" in hidden || blockedAuthor(authorId) in hidden
+fun HubComment.isLeftOut(hidden: Set<String>): Boolean = "$HIDDEN_COMMENT$id" in hidden || isBlocked(authorId, person, hidden)
 
 private const val HIDDEN_COMMENT = "comment:"
 

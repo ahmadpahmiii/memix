@@ -2,7 +2,7 @@ package app.memix.feature.sounds
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
-import app.memix.core.domain.community.ReadSoundPictureUseCase
+import app.memix.core.domain.community.ReadSquarePictureUseCase
 import app.memix.core.domain.community.ShareSoundUseCase
 import app.memix.core.domain.community.SharedPicture
 import app.memix.core.domain.community.CommunityShareResult
@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.decodeToImageBitmap
 
 /** What sharing a sound with everyone needs from the app, handed over together (a Koin factory) so ViewModel constructors stay readable. */
-class SoundShareTools(val share: ShareSoundUseCase, val readPicture: ReadSoundPictureUseCase, val encodePng: suspend (ImageBitmap) -> ByteArray?)
+class SoundShareTools(val share: ShareSoundUseCase, val readPicture: ReadSquarePictureUseCase, val encodePng: suspend (ImageBitmap) -> ByteArray?)
 
 /** The Share pane's form (spec L-22), cleared when the sheet closes. The name is the field's own. */
 @Immutable

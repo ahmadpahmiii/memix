@@ -3,6 +3,9 @@ package app.memix.core.domain.account
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.hub.HubAgeUseCase
+import app.memix.core.domain.hub.HubOpenUseCase
+import app.memix.core.domain.hub.HubProfile
+import app.memix.core.domain.hub.SaveProfileResult
 import app.memix.core.domain.sound.NetworkStatus
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -14,8 +17,8 @@ import kotlinx.coroutines.flow.first
  * write down who sent what. The age question comes first; nobody below the age gets as far as Google. Everything else in Memix works without an account.
  */
 
-/** The account somebody signed in with. Its [email] is shown to that person only. */
-data class Account(val email: String)
+/** The account somebody signed in with. Its [email] is shown to that person only; [profile] is what others see of them in the hub (L-77), null until it is known or chosen. */
+data class Account(val email: String, val profile: HubProfile? = null)
 
 sealed interface GoogleAnswer {
     /** Google's proof that the person at this phone owns an account, for the server to check. [nonce] ties it to this one attempt. */
@@ -50,21 +53,29 @@ interface Accounts {
 
     suspend fun signOut()
 
-    /** Deletes the account with the memes it posted and the templates that still wait. */
+    /** Deletes the account with its username and photo, the memes it posted, what it said under its username and the templates that still wait. */
     suspend fun delete(): Outcome<Unit>
+
+    /** Asks the server for the [Account.profile] again; without a connection it stays as it is. */
+    suspend fun refreshProfile()
+
+    /** [photoJpeg]: a new photo; null keeps the one there is, unless [removesPhoto]. */
+    suspend fun saveProfile(username: String, photoJpeg: ByteArray?, removesPhoto: Boolean): SaveProfileResult
 }
 
 enum class SignInResult { SIGNED_IN, CLOSED, NEEDS_AGE, NO_ACCOUNT_ON_PHONE, UNAVAILABLE, OFFLINE, FAILED }
 
 /** What is left to do before somebody may post a meme or share a template. */
-enum class SignInStep { ASK_AGE, TOO_YOUNG, SIGN_IN, DONE }
+enum class SignInStep { ASK_AGE, TOO_YOUNG, SIGN_IN, CHOOSE_USERNAME, DONE }
 
-class SignInUseCase(private val google: GoogleSignIn, private val accounts: Accounts, private val age: HubAgeUseCase, private val network: NetworkStatus) {
-    fun observeStep(): Flow<SignInStep> = combine(age.observe(), accounts.observe()) { mayTakePart, account ->
+class SignInUseCase(private val google: GoogleSignIn, private val accounts: Accounts, private val age: HubAgeUseCase, private val hubOpen: HubOpenUseCase, private val network: NetworkStatus) {
+    fun observeStep(): Flow<SignInStep> = combine(age.observe(), accounts.observe(), hubOpen()) { mayTakePart, account, isHubOpen ->
         when {
             mayTakePart == null -> SignInStep.ASK_AGE
             !mayTakePart -> SignInStep.TOO_YOUNG
             account == null -> SignInStep.SIGN_IN
+            // Where there is no hub, nobody sees a username.
+            isHubOpen && account.profile?.person == null -> SignInStep.CHOOSE_USERNAME
             else -> SignInStep.DONE
         }
     }.distinctUntilChanged()

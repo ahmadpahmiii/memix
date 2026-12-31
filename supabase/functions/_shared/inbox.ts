@@ -8,6 +8,8 @@ const appKeys: string[] = Object.values(JSON.parse(Deno.env.get("SUPABASE_PUBLIS
 export const answer = (status: number, result: string) =>
   new Response(JSON.stringify({ result }), { status, headers: { "Content-Type": "application/json" } });
 
+export const json = (value: unknown) => new Response(JSON.stringify(value), { headers: { "Content-Type": "application/json" } });
+
 /** Whether the owner has this feature on (public.feature_flags, P6-13). Anything but a clear yes is a no: no answer, no such flag, a database without flags. */
 export async function featureOn(id: string): Promise<boolean> {
   try {
@@ -93,6 +95,26 @@ export async function bytes(form: FormData, name: string): Promise<Uint8Array | 
   return value instanceof File ? new Uint8Array(await value.arrayBuffer()) : null;
 }
 
+/** A JPEG by its first bytes, small enough. */
+export function isJpeg(data: Uint8Array | null, maxBytes: number): data is Uint8Array {
+  return data !== null && data.length > 100 && data.length <= maxBytes && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff;
+}
+
+/** The size the file says it has: cards keep this much room before the picture is there. */
+export function jpegSize(data: Uint8Array): { width: number; height: number } | null {
+  let at = 2;
+  while (at + 9 < data.length && data[at] === 0xff) {
+    const marker = data[at + 1];
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      const height = data[at + 5] * 256 + data[at + 6];
+      const width = data[at + 7] * 256 + data[at + 8];
+      return width >= 100 && width <= 4096 && height >= 100 && height <= 4096 ? { width, height } : null;
+    }
+    at += 2 + data[at + 2] * 256 + data[at + 3];
+  }
+  return null;
+}
+
 export async function sha256(...parts: Uint8Array[]): Promise<string> {
   return hex(await crypto.subtle.digest("SHA-256", await new Blob(parts as BlobPart[]).arrayBuffer()));
 }
@@ -132,6 +154,8 @@ export const waitingPost = (id: string) => ["picture.jpg", "base.jpg", "video.mp
 export function call(path: string, method: string, type = "application/json", body?: BodyInit) {
   return fetch(url + path, { method, headers: { apikey: key, "Content-Type": type }, body });
 }
+
+export const rpc = (name: string, fields: Record<string, unknown>) => call(`/rest/v1/rpc/${name}`, "POST", "application/json", JSON.stringify(fields));
 
 // shortcut: many addresses can still fill all the places that wait. If the inbox gets flooded, switch the category off (then
 // nothing is taken) and add an app check (Play Integrity).

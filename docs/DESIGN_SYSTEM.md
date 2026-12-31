@@ -493,6 +493,8 @@ Fixed sizes used across screens (dp on Android).
 | `home-poster-height` | `MemixSize.homePosterHeight` | `192px` | Poster height of the cards in Home's Trending templates row (L-03): 108px wide for a 9:16 video template, 154px for a 4:5 photo template. Grows with the font size, up to 1.6 times. |
 | `content-max-width` | `MemixSize.contentMaxWidth` | `480px` | The widest a single column of memes gets (L-73): on a tablet or a phone on its side it stays in the middle. |
 | `post-thumb-size` | `MemixSize.postThumbSize` | `96px` | The square picture of a meme in My memes (L-73), whole on `stage`. |
+| `avatar-size` | `MemixSize.avatarSize` | `40px` | Somebody's photo next to their name in the hub (L-77): a circle, or the first letter of the name on `surface-raised`. |
+| `avatar-large-size` | `MemixSize.avatarLargeSize` | `96px` | The user's own photo on the screen where they change it (L-77). |
 | `quick-words-max-width` | `MemixSize.quickWordsMaxWidth` | `176px` | The widest a text chip gets in the "change this first" row (L-25): enough for two or three words, and a second chip still shows beside it on a 360px screen. Longer words end in an ellipsis. |
 | `record-button-size` | `MemixSize.recordButtonSize` | `72px` | The camera's record button (L-64): a `radius-full` disc in `selection` white, so it is found without looking on any picture. The whole disc is the target. |
 | `record-disc-size` | `MemixSize.recordDiscSize` | `56px` | The `danger` disc inside the camera's record button (L-64). While a clip records it is a small rounded square (`space-6`, `radius-sm`), so the state never rests on color alone. |

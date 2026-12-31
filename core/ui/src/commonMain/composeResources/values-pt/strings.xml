@@ -463,4 +463,9 @@
     <string name="age_field">Ano, 4 números</string>
     <string name="age_wrong">Digite o ano com 4 números.</string>
     <string name="age_continue">Continuar</string>
+    <string name="profile_choose">Escolha um nome de usuário</string>
+    <string name="profile_why">Os outros veem no que você publica e comenta.</string>
+    <string name="profile_change">Mudar nome de usuário ou foto</string>
+    <string name="profile_waiting">Estamos verificando seu novo nome de usuário ou foto. Os outros veem depois da aprovação.</string>
+    <string name="profile_refused">Não pudemos aceitar seu último nome de usuário ou foto. Escolha outro.</string>
 </resources>

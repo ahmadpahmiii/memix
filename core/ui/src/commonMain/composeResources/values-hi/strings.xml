@@ -463,4 +463,9 @@
     <string name="age_field">साल, 4 अंक</string>
     <string name="age_wrong">साल 4 अंकों में लिखें।</string>
     <string name="age_continue">आगे बढ़ें</string>
+    <string name="profile_choose">यूज़रनेम चुनें</string>
+    <string name="profile_why">दूसरों को यह आपके मीम और कमेंट पर दिखेगा।</string>
+    <string name="profile_change">यूज़रनेम या फ़ोटो बदलें</string>
+    <string name="profile_waiting">हम आपका नया यूज़रनेम या फ़ोटो देख रहे हैं। ठीक होने पर दूसरों को दिखेगा।</string>
+    <string name="profile_refused">हम आपका पिछला यूज़रनेम या फ़ोटो स्वीकार नहीं कर सके। दूसरा चुनें।</string>
 </resources>

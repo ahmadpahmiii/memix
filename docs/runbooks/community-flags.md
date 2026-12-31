@@ -19,6 +19,7 @@ Both are built and stay in the code. Both ship **off** (owner, 30 Dec 2026, deci
 | Read or search community sounds, templates, stickers, posts or comments with the app's key | Nothing comes back, also for items approved earlier | Row level security |
 | Send a sound, template or sticker | 403 `off`, nothing stored | The Edge Function; if it is an older one, a trigger on the three `*_submissions` tables |
 | Post, react or comment | 403 `off`, nothing stored | The Edge Function; if it is an older one, `hub_is_open` |
+| Choose or change a username or photo (L-77) | 403 `off`, nothing stored | The Edge Function |
 | See and delete what they posted, delete their account (L-76), or report something | Still works | On purpose: people must always be able to take their things back |
 
 A flag that is missing, or a database that doesn't answer, counts as off. The finer switches still count when a flag is on: the four community categories (`categories.is_active`) and the hub's countries (`hub_countries`).
@@ -69,7 +70,7 @@ Not before all of this is true:
 - [ ] The published privacy policy and support page describe it, with signing in and deleting an account.
 - [ ] While the hub is open, `python3 scripts/media/hub_posts.py clean` runs once a week: it takes away pictures that a failed delete left behind.
 - [ ] Signing in with Google works: every step and check of `sign-in.md`, on this project (L-76). Without it nobody can post a meme or share a template.
-- [ ] Someone looks at new items every day (`community_sounds.py`, `community_templates.py`, `community_stickers.py`, `hub_posts.py review`).
+- [ ] Someone looks at new items every day (`community_sounds.py`, `community_templates.py`, `community_stickers.py`, `hub_posts.py review`, which starts with usernames and photos, L-77).
 - [ ] For the hub: the country and the age are checked by the server too. Today the phone says which country it is in, and anyone can claim another; and the age is what the person types. Google's sign-in doesn't tell it (`docs/ux/specs/L-76-sign-in.md`).
 - [ ] Its checks in `docs/qa/2026-12-30-full-app-test-list.md` passed on a phone.
 

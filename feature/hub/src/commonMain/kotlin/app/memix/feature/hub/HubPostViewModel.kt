@@ -13,6 +13,7 @@ import app.memix.core.domain.hub.HubCommentResult
 import app.memix.core.domain.hub.HubCommentText
 import app.memix.core.domain.hub.HubCommentsUseCase
 import app.memix.core.domain.hub.HubName
+import app.memix.core.domain.hub.HubPerson
 import app.memix.core.domain.hub.hubCommentHasContact
 import app.memix.core.domain.hub.isLeftOut
 import app.memix.core.domain.template.OpenTemplatePreviewUseCase
@@ -41,8 +42,9 @@ data class HubCommentUi(val comment: HubComment, val isMine: Boolean, val isWait
 data class HubTalkUiState(
     /** Null: they couldn't be read, so the screen says nothing about them. */
     val comments: ImmutableList<HubCommentUi>? = persistentListOf(),
-    /** The made-up name the user comments by. */
+    /** The made-up name the user comments by, unless they have a username: then as [person]. */
     val name: HubName? = null,
+    val person: HubPerson? = null,
     val sending: Boolean = false,
     /** What the user wrote has a link, an address or a number in it. */
     val hasContact: Boolean = false,
@@ -111,6 +113,7 @@ class HubPostViewModel(
             val name = comments.name()
             mutableTalk.update { it.copy(name = name) }
         }
+        viewModelScope.launch { comments.observePerson().collect { person -> mutableTalk.update { it.copy(person = person) } } }
     }
 
     override fun onIntent(intent: HubPostIntent) {
@@ -206,7 +209,7 @@ class HubPostViewModel(
         if (id == null) {
             readComments()
         } else {
-            val comment = HubComment(id, postId, browse.authorId().orEmpty(), comments.name(), (text as? HubCommentText.Ready)?.number, words, cards.nowMs())
+            val comment = HubComment(id, postId, browse.authorId().orEmpty(), comments.name(), (text as? HubCommentText.Ready)?.number, words, cards.nowMs(), talk.value.person)
             sent.update { listOf(comment) + it }
         }
         if (words != null) actions.say(HubToast.COMMENT_WAITING)

@@ -55,6 +55,9 @@ import kotlinx.serialization.Serializable
 /** The signed-in Google account (L-76), pushed from the About sheet while there is one. */
 @Serializable data object AccountRoute
 
+/** The username and photo others see in the hub (L-77). */
+@Serializable data object ProfileRoute
+
 /** Credits and licenses (P5-07): the index of five sections, pushed from the About sheet. */
 @Serializable data object CreditsRoute
 /** One catalog credits list; [section] is a `CreditSection` name. */

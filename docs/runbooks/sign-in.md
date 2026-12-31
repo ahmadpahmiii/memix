@@ -32,7 +32,7 @@ It ends in `.apps.googleusercontent.com`. Without it the app builds, and its sig
 
 1. Supabase dashboard → Authentication → Sign In / Providers → **Google: on**, with the same Web client ID under Client IDs. Leave "Skip nonce checks" off. The app's way of signing in doesn't use the secret; if the page won't save without one, copy it from the Web client straight into that field and nowhere else (unverified: Supabase's docs don't say).
 2. On the same page: **Email: off, Phone: off, anonymous sign-ins: off.** "Allow new users to sign up" stays on. Our functions refuse an account that didn't come through Google anyway; this keeps such accounts from being made at all.
-3. Apply `supabase/migrations/20261231090000_accounts.sql` after the two of 30 December (`20261230220000_feature_flags.sql`, `20261230230000_publishing_rules.sql`). It adds the table `sent_log`, its triggers and functions, and a nightly job that clears lines after their 90 days (it turns the database extension `pg_cron` on), and replaces `add_hub_post` and `add_template_submission`. It deletes no data.
+3. Apply `supabase/migrations/20261231090000_accounts.sql` after the two of 30 December (`20261230220000_feature_flags.sql`, `20261230230000_publishing_rules.sql`). It adds the table `sent_log`, its triggers and functions, the tables for usernames and photos (`hub_people`, `hub_person_reports`; L-77), and a nightly job that clears lines after their 90 days (it turns the database extension `pg_cron` on), and replaces `add_hub_post` and `add_template_submission`. It deletes no data.
 4. Right after it, because the old functions can't call the new ones (until then, posting and sharing a template answer "failed", nothing is lost):
    ```bash
    supabase functions deploy submit-template hub account
@@ -40,6 +40,8 @@ It ends in `.apps.googleusercontent.com`. Without it the app builds, and its sig
    ```
 
 An app from before this change can't post or share a template any more: the server asks for an account that it doesn't know how to make. Nobody has such a build but you.
+
+**The other way round too:** an app from after this change asks for the username next to every meme, so before step 3 its Memes tab says that it couldn't load, and nothing else is affected. In the live project the hub is still open for the owner's test (`docs/pm/STATUS.md`), so this shows in every new build until the three migrations are applied.
 
 ## 4. Checking it
 
@@ -63,9 +65,11 @@ On a phone, with a test project whose flags are on:
 - [ ] Share as a template, on a phone that wasn't asked yet: first the year. A year that is too young ends there: no Google window, and no account in the dashboard.
 - [ ] An old enough year: "Continue with Google" opens Google's window. Close it: back on the page, no message. Choose an account: the form opens.
 - [ ] Send it. `python3 scripts/media/accounts.py who <address>` shows the line, with the address of the Google account.
-- [ ] Post to the hub: no question again. Sounds, stickers, reactions and comments never ask.
+- [ ] Post to the hub: no sign-in again. Sounds, stickers, reactions and comments never ask.
+- [ ] With the hub open, the first form after signing in asks for a username (L-77). Choose one and a photo, post, and say something under a meme. `python3 scripts/media/hub_posts.py review` asks about the person first; after a yes another phone shows both on the meme and on the comment. Change them in Your account: the old ones stay until your next yes.
+- [ ] On the other phone: More → Report → "Their username or photo". `review` brings that person first.
 - [ ] Aeroplane mode, then sign in: "You're offline".
-- [ ] About → Your account: sign out, sign in again, delete the account. The memes and the waiting template are gone, and so is the account in the dashboard. **Look at the function's log if this one fails:** deleting the Auth user with the new kind of secret key was only checked against a pretend server.
+- [ ] About → Your account: sign out, sign in again, delete the account. The memes, the username, the photo, the comments under it and the waiting template are gone, and so is the account in the dashboard. **Look at the function's log if this one fails:** deleting the Auth user with the new kind of secret key was only checked against a pretend server.
 - [ ] A release build from Play's internal test signs in too (the third SHA-1 above, and the shrunk code).
 - [ ] On a second phone set up from the first one's backup: signed out.
 
@@ -74,7 +78,7 @@ On a phone, with a test project whose flags are on:
 The table `sent_log` has one line for each post and each template: the account, its address, a fingerprint of the content, and when. Only the secret key reads it.
 
 ```bash
-python3 scripts/media/accounts.py who <id of the post or template, or an address>
+python3 scripts/media/accounts.py who <id of the post or template, an address, or a username in the hub>
 ```
 
 - **Only for a reason:** a report, a question from the person, or an official request that the lawyer has read. Never out of curiosity, and never for somebody who only asks "who posted this about me?"; help them with the meme itself instead.

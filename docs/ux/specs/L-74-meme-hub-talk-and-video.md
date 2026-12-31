@@ -19,7 +19,7 @@ A section under the post, newest first.
 - **Twelve ready-made replies** in a row that scrolls sideways ("This is me", "Too real", "Who did this?" …). A tap sends it and everyone sees it at once, each reader in their own language. A comment stores the place in the list (`hub_replies`): **never change the order**.
 - **Own words**, up to 200 characters. The owner reads them first (`hub_posts.py review`). Until then only the writer sees them, with "Only you see this until we've checked it."
 - Links, @names, email addresses and phone numbers are refused, on the phone and again on the server.
-- The writer goes by the same made-up name as on their memes.
+- The writer goes by the same name as on their memes: the username once they have one (L-77), else the made-up name.
 - **More:** Report, Hide, Block (Hide and Block have Undo). Own comment: Delete. The maker of a meme can delete any comment under it.
 - Looking is for everyone. Reacting and commenting ask the birth year once, as laughing did.
 
