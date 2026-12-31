@@ -91,7 +91,7 @@ create table public.hub_people (
   next_photo uuid,
   -- The owner said no to the last change; the app tells the person.
   refused boolean not null default false,
-  -- Three people reported it: out of sight until the owner looked. checked: they looked, so reports don't hide it again.
+  -- Three people reported it: out of sight until the owner looked. checked: they looked, so nobody can report the same username and photo again.
   hidden boolean not null default false,
   checked boolean not null default false,
   changes int not null default 0,
@@ -164,7 +164,9 @@ begin
       username = case when p_ok then coalesce(h.next_username, h.username) else h.username end,
       photo_path = coalesce(p_path, h.photo_path),
       next_username = null, next_photo = null,
-      refused = (h.next_username is not null and not p_ok) or (h.next_photo is not null and p_path is null)
+      refused = (h.next_username is not null and not p_ok) or (h.next_photo is not null and p_path is null),
+      -- Something new shows, so reports count again.
+      checked = h.checked and p_path is null and not (p_ok and h.next_username is not null)
     where h.id = p_person and h.next_username is not distinct from p_username and h.next_photo is not distinct from p_photo;
   return case when found then 'ok' else 'gone' end;
 end $$;
@@ -182,14 +184,44 @@ create function public.hub_report_person(p_reporter text, p_person uuid, p_sende
 language plpgsql set search_path = '' as $$
 begin
   update public.hub_person_reports r set sender = '' where r.sender <> '' and r.created_at < pg_catalog.now() - interval '1 day';
-  if not exists (select 1 from public.hub_people h where h.id = p_person and h.username is not null) then return 'ok'; end if;
+  if not exists (select 1 from public.hub_people h where h.id = p_person and h.username is not null and not h.checked) then return 'ok'; end if;
   if (select count(*) from public.hub_reports r where r.sender = p_sender) + (select count(*) from public.hub_comment_reports r where r.sender = p_sender)
      + (select count(*) from public.hub_person_reports r where r.sender = p_sender) >= 10 then return 'limit'; end if;
   insert into public.hub_person_reports (person, reporter, sender) values (p_person, p_reporter, p_sender) on conflict do nothing;
   if (select count(*) from public.hub_person_reports r where r.person = p_person) >= 3 then
-    update public.hub_people h set hidden = true where h.id = p_person and not h.checked;
+    update public.hub_people h set hidden = true where h.id = p_person;
   end if;
   return 'ok';
+end $$;
+
+-- As before, and the reports of people are tied to nobody, too.
+create or replace function public.hub_delete(p_key text, p_post uuid) returns table (file text, waiting uuid)
+language plpgsql set search_path = '' as $$
+declare person uuid; mine uuid[]; touched uuid[]; other uuid;
+begin
+  -- Someone who only reported is no member, but has something to delete too.
+  -- The report itself stays, tied to nobody, or deleting would give the same place its thirty reports back.
+  if p_post is null then
+    update public.hub_reports r set reporter = gen_random_uuid()::text where r.reporter = p_key;
+    update public.hub_comment_reports r set reporter = gen_random_uuid()::text where r.reporter = p_key;
+    update public.hub_person_reports r set reporter = gen_random_uuid()::text where r.reporter = p_key;
+  end if;
+  select m.id into person from public.hub_members m where m.key_sha256 = p_key;
+  if person is null then return; end if;
+  select coalesce(array_agg(p.id), '{}') into mine from public.hub_posts p where p.author = person and (p_post is null or p.id = p_post);
+  return query select unnest(array[p.picture_path, p.base_path, p.video_path]), case when p.picture_path is null then p.id end from public.hub_posts p where p.id = any (mine);
+  select coalesce(array_agg(t.post order by t.post), '{}') into touched from (
+    select p.parent as post from public.hub_posts p where p.id = any (mine) and p.parent is not null
+    union select l.post from public.hub_laughs l where p_post is null and l.member = person
+    union select c.post from public.hub_comments c where p_post is null and c.author = person) t;
+  delete from public.hub_posts p where p.id = any (mine);
+  if p_post is null then
+    -- Someone who is blocked can't come back by deleting: only the number and the end of the block stay.
+    delete from public.hub_members m where m.id = person and (m.banned_until is null or m.banned_until < pg_catalog.now());
+    delete from public.hub_laughs l where l.member = person;
+    delete from public.hub_comments c where c.author = person;
+  end if;
+  foreach other in array touched loop perform public.hub_recount(other); end loop;
 end $$;
 
 -- As before, and under the username of whoever is signed in (p_account). A block of the account counts here too.

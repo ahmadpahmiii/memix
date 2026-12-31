@@ -52,13 +52,13 @@ def api(path, method="GET", body=None, missing_ok=False, content_type="applicati
     return answer
 
 
-def redraw(data, target):
-    """A new picture from the pixels, so nothing else in a stranger's file comes along. Never one that is small as a file but huge once it is open."""
+def redraw(data, target, most=4096):
+    """A new picture from the pixels, so nothing else in a stranger's file comes along. Never one that is small as a file but huge once it is open, nor with a side over [most]."""
     with tempfile.NamedTemporaryFile(suffix=".jpg") as sent:
         sent.write(data)
         sent.flush()
         subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "jpeg_pipe", "-max_pixels", "17000000", "-i", sent.name, "-frames:v", "1",
-                        "-map_metadata", "-1", "-q:v", "3", str(target)], check=True, timeout=60)
+                        "-vf", f"scale='min(iw,{most})':'min(ih,{most})':force_original_aspect_ratio=decrease", "-map_metadata", "-1", "-q:v", "3", str(target)], check=True, timeout=60)
 
 
 def redraw_video(data, target):
@@ -167,7 +167,7 @@ def look_at_change(person, folder):
     if photo:
         file = folder / f"{person['id']}-new.jpg"
         try:
-            redraw(api(f"/storage/v1/object/community-inbox/{waiting}", missing_ok=True) or b"", file)
+            redraw(api(f"/storage/v1/object/community-inbox/{waiting}", missing_ok=True) or b"", file, most=512)
         except subprocess.SubprocessError:
             print("  its photo is not there or can't be read, so it goes")
             file = None

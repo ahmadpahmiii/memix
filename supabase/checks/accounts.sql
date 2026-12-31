@@ -111,6 +111,14 @@ select public.hub_person_checked((pg_temp.person('a')).id, true) \g /dev/null
 select pg_temp.check('the owner''s yes brings it back', pg_temp.seen(), 'ana_memes');
 select array_agg(public.hub_report_person(repeat(r, 64), (pg_temp.person('a')).id, '')) from unnest(array['4', '5', '6']) r \g /dev/null
 select pg_temp.check('and reports don''t hide it again', pg_temp.seen(), 'ana_memes');
+savepoint before_new;
+select pg_temp.check('after a new username is accepted, reports count from nothing', array[pg_temp.save('a', 'ana_baru'), public.hub_person_decide((pg_temp.person('a')).id, true, 'ana_baru', null, null),
+  public.hub_report_person(repeat('4', 64), (pg_temp.person('a')).id, ''), public.hub_report_person(repeat('5', 64), (pg_temp.person('a')).id, ''), pg_temp.seen()], array['ok', 'ok', 'ok', 'ok', 'ana_baru']);
+select count(*) from public.hub_delete(repeat('4', 64), null) \g /dev/null
+select pg_temp.check('who deletes everything isn''t tied to their report any more, and it still counts', array[(select count(*) from public.hub_person_reports where reporter = repeat('4', 64)), (select count(*) from public.hub_person_reports)], array[0, 2]::bigint[]);
+select pg_temp.check('and three hide the new one', array[public.hub_report_person(repeat('6', 64), (pg_temp.person('a')).id, ''), pg_temp.seen()], array['ok', 'nobody']);
+rollback to before_new;
+set local role service_role;
 savepoint before_no;
 select public.hub_person_checked((pg_temp.person('a')).id, false) \g /dev/null
 select pg_temp.check('the owner''s no takes it away', array[pg_temp.seen(), ((pg_temp.person('a')).username is null)::text], array['nobody', 'true']);

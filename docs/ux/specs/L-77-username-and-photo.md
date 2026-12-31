@@ -35,7 +35,7 @@ A page of its own (`ProfileScreen`), `canvas`, top bar with Back and "Username a
 
 Like everything people share, a username or photo shows for others only after the owner's yes (`hub_posts.py review`, people come first). Until then others see the ones from before, or the made-up name. Refused, they are gone from the server.
 
-**A report** (More → Report → "Their username or photo"): the person is told apart from the meme. When three different people report the same person, the username and photo are hidden until the owner looks; after the owner's yes, reports don't hide them again. **Block this person** covers the username too, also after they change it.
+**A report** (More → Report → "Their username or photo"): the person is told apart from the meme. When three different people report the same person, the username and photo are hidden until the owner looks; after the owner's yes, the same username and photo can't be reported again; a new one can. **Block this person** covers the username too, also after they change it.
 
 ## Where they show
 
@@ -43,7 +43,7 @@ The circle and the name on every card, over a meme on its own, on every comment,
 
 ## Deleting
 
-Delete account takes the username, the photo, the memes and the comments under that username with it. Reactions, and comments written while signed out, belong to the phone, not to the account: My memes deletes them. The username is free again for others.
+Delete account takes the username, the photo, the memes and the comments under that username with it. Reactions, and comments written while signed out, belong to the phone, not to the account: My memes deletes them. They carry the same public number as what the person sends under their username, so somebody who reads the raw data can tell that they belong together; the privacy policy says so. The username is free again for others.
 
 ## Copy
 

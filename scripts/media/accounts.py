@@ -48,7 +48,7 @@ def who(asked):
         if not people:
             return print("Nobody has this username.")
         account = people[0]["account"]
-        print(f"account {account}  {(api(f'/auth/v1/admin/users/{account}', missing_ok=True) or {}).get('email') or 'no address'}")
+        print(f"account {account}  {', '.join(google_addresses(account)) or 'no address'}")
         lines = api(f"/rest/v1/sent_log?account=eq.{account}&order=sent_at.desc")
     else:
         lines = api("/rest/v1/rpc/sent_by", "POST", {"p_email": asked})
@@ -66,15 +66,16 @@ def account_of(email):
         found.update(user["id"] for user in users if (user.get("email") or "").lower() == email)
         page += 1
     # Only the address Google gave counts: an account's own could have been changed to somebody else's. The list above may leave it out, so each account is asked for alone.
-    accounts = [one for one in sorted(found) if is_google_address(one, email)]
+    accounts = [one for one in sorted(found) if email in google_addresses(one)]
     if len(accounts) != 1:
-        sys.exit("No account with this address." if not accounts else f"{len(accounts)} accounts have this address: {', '.join(accounts)}. Nothing deleted; look at them in the dashboard.")
+        sys.exit("No account found with this address. If the person is sure, look for it in the dashboard." if not accounts else f"{len(accounts)} accounts have this address: {', '.join(accounts)}. Nothing deleted; look at them in the dashboard.")
     return accounts[0]
 
 
-def is_google_address(account, email):
+def google_addresses(account):
+    """What Google said, not the account's own address, which its owner could have changed."""
     user = api(f"/auth/v1/admin/users/{account}", missing_ok=True) or {}
-    return any(one.get("provider") == "google" and ((one.get("identity_data") or {}).get("email") or "").lower() == email for one in user.get("identities") or [])
+    return [one["identity_data"]["email"].lower() for one in user.get("identities") or [] if one.get("provider") == "google" and (one.get("identity_data") or {}).get("email")]
 
 
 def delete(email):
