@@ -19,7 +19,7 @@ import app.memix.core.model.project.ClipBlend
  * One layer's place in Media3's compositor, with how it mixes with the layers beneath it (P4-03a; spec docs/ux/specs/P4-03a-blend.md).
  *
  * Media3's compositor has one fixed blend, but it asks each layer for its [getAlphaScale] on its GL thread right before it draws that layer
- * (`DefaultCompositorGlProgram.blendOntoFocusedTexture`, read in 1.11.1), so that is where the blend of this one draw is set. The preview and the export share that
+ * (`DefaultCompositorGlProgram.blendOntoFocusedTexture`, read in 1.11.1 and 1.12.0-beta01), so that is where the blend of this one draw is set. The preview and the export share that
  * code. When a project mixes a layer, every layer is wrapped, the plain ones too: each sets its own blend, so none inherits the last one's.
  *
  * shortcut: leans on the order of calls inside Media3 1.11.1; with every Media3 update check the first phone check of the spec (if the order changes, a mixed overlay covers what is beneath).
