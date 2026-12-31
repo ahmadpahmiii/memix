@@ -28,4 +28,8 @@
     <string name="about_credits">Kredit dan lisensi</string>
     <string name="about_credits_body">Suara, font, dan perangkat lunak sumber terbuka</string>
     <string name="about_version">Versi %1$s</string>
+    <!-- P6-17 forced update (spec docs/ux/specs/P6-17-forced-update.md). -->
+    <string name="update_title">Versi baru</string>
+    <string name="update_body">Perbarui Memix untuk terus memakainya. Ada perbaikan penting, dan drafmu tetap ada di ponsel ini.</string>
+    <string name="update_action">Perbarui sekarang</string>
 </resources>

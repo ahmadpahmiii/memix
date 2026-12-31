@@ -29,4 +29,8 @@
     <string name="about_credits">Credits and licenses</string>
     <string name="about_credits_body">Sounds, fonts and open-source software</string>
     <string name="about_version">Version %1$s</string>
+    <!-- P6-17 forced update (spec docs/ux/specs/P6-17-forced-update.md). -->
+    <string name="update_title">New version</string>
+    <string name="update_body">Update Memix to keep using it. It has important fixes, and your drafts stay on this phone.</string>
+    <string name="update_action">Update now</string>
 </resources>

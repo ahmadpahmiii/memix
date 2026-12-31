@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import app.memix.core.designsystem.MemixMotion
 import app.memix.core.domain.AppError
 import app.memix.core.domain.EditorTool
+import app.memix.core.domain.HiddenToolsUseCase
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.drafts.UpdateDraftThumbnailUseCase
 import app.memix.core.domain.eyes.ReadEyesUseCase
@@ -29,6 +30,7 @@ import app.memix.core.domain.project.effectItem
 import app.memix.core.domain.project.hasKeyframes
 import app.memix.core.domain.project.hasNoClips
 import app.memix.core.domain.project.hasOriginalAudio
+import app.memix.core.domain.project.hasUnknownParts
 import app.memix.core.domain.project.isOriginalMuted
 import app.memix.core.domain.project.mainClip
 import app.memix.core.domain.project.mainClipIds
@@ -151,6 +153,7 @@ class VideoEditorViewModel(
     translateCaptions: TranslateCaptionsUseCase,
     readAloudTools: EditorReadAloud,
     shortClipTools: EditorShortClips,
+    hiddenTools: HiddenToolsUseCase,
 ) : MemixViewModel<VideoEditorUiState, VideoEditorIntent>(VideoEditorUiState(canMakeDebugEdit = debugEdit != null)) {
 
     private var editSession: ProjectEditSession? = null
@@ -257,6 +260,9 @@ class VideoEditorViewModel(
         viewModelScope.launch { export.export.state.collect(::showExportEnded) }
         viewModelScope.launch { export.watermark.state.collect { row -> updateState { it.copy(watermarkAd = row) } } }
         viewModelScope.launch {
+            // Before the draft shows, so no tool comes or goes while someone edits.
+            val hidden = hiddenTools().toImmutableSet()
+            updateState { it.copy(hiddenTools = hidden) }
             when (val opened = openVideoDraft(projectId)) {
                 is Outcome.Success -> startEditing(opened.value)
                 // A damaged draft, one from a newer app, or one deleted meanwhile (P1-12's "Open draft" toast): the app
@@ -269,6 +275,7 @@ class VideoEditorViewModel(
     override fun onIntent(intent: VideoEditorIntent) {
         // While a take records, what would change the project explains instead of acting (spec P3-08 → What recording does).
         if (voiceoverControl.isRecording && intent.waitsForStop()) return showToast(ToastMessage.Explain(Explanation.VOICEOVER_STOP_FIRST))
+        if (intent.switchableTool?.let { it in state.value.hiddenTools } == true) return
         when (intent) {
             VideoEditorIntent.PlayPause -> togglePlayback()
             // Undo and Redo wait while a finger is down on the stage's mask (spec P4-03b → Gestures).
@@ -714,6 +721,7 @@ class VideoEditorViewModel(
         val overlayFrames = OverlayFrames(startThumbnails(), viewModelScope, decodeDispatcher)
         addCloseable(overlayFrames)
         updateState { it.copy(canvas = canvasUiOf(project), thumbnails = thumbnails, waveforms = waveforms, overlayFrames = overlayFrames) }
+        if (project.hasUnknownParts()) showToast(ToastMessage.Explain(Explanation.NEWER_PARTS))
         viewModelScope.launch { session.state.collect(::showEditState) }
         // Captions are measured with the bundled fonts once they've loaded; until then with the system font.
         viewModelScope.launch {
@@ -1325,7 +1333,7 @@ class VideoEditorViewModel(
     private fun pictureChangedAtEnd(timelineDeltaUs: Long, clip: MediaClip): Long = clip.retime.pictureChangeAtEnd(timelineDeltaUs, SpeedCatalog.edgeSpeedOf(SpeedCatalog.speedOf(clip), SpeedCatalog.curveOf(clip), atEnd = true))
 
     private fun endTrim(itemId: String, edge: TrimEdge, edgeUs: Long, playheadUs: Long) {
-        val trimmed = commit(VideoEdit.TRIM) { it.trimItem(itemId, edge, edgeUs) }
+        val trimmed = commit(VideoEdit.TRIM, value = currentProject()?.kindOf(itemId)) { it.trimItem(itemId, edge, edgeUs) }
         // After the commit, so a playhead past the old end (the trim extended the video, P1-06 review P8) isn't clamped
         // to it by the preview.
         stopTrimFrames(playheadUs)
@@ -1343,7 +1351,7 @@ class VideoEditorViewModel(
 
     private fun trimTo(itemId: String, edge: TrimEdge, edgeUs: Long) {
         preview?.pause()
-        if (!commit(VideoEdit.TRIM) { it.trimItem(itemId, edge, edgeUs) }) return
+        if (!commit(VideoEdit.TRIM, value = currentProject()?.kindOf(itemId)) { it.trimItem(itemId, edge, edgeUs) }) return
         announce(VideoEdit.TRIM, state.value.timeline.nameOf(itemId))
     }
 

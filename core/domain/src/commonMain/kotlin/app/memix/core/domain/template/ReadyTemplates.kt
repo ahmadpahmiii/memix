@@ -1,7 +1,5 @@
 package app.memix.core.domain.template
 
-import app.memix.core.domain.Analytics
-import app.memix.core.domain.AnalyticsEvent
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.ProjectSource
 import app.memix.core.domain.drafts.DuplicateDraftUseCase
@@ -10,6 +8,7 @@ import app.memix.core.domain.drafts.UpdateDraftThumbnailUseCase
 import app.memix.core.domain.project.CaptionBlockMeasure
 import app.memix.core.domain.project.CreatePhotoProjectUseCase
 import app.memix.core.domain.photo.ScenePictureBaker
+import app.memix.core.domain.project.MemeStarts
 import app.memix.core.domain.project.ProjectRepository
 import app.memix.core.domain.project.SaveProjectUseCase
 import app.memix.core.domain.project.mainTrack
@@ -113,7 +112,7 @@ class OpenReadyTemplateUseCase(
     private val prepareCaptions: PrepareCaptionsUseCase,
     private val measureCaption: MeasureCaptionUseCase,
     private val fills: QuickFills,
-    private val analytics: Analytics,
+    private val memeStarts: MemeStarts,
 ) {
     suspend operator fun invoke(template: Template, languageCode: String): Outcome<OpenedTemplate>? {
         prepareCaptions()
@@ -128,7 +127,7 @@ class OpenReadyTemplateUseCase(
                 is Outcome.Success -> {
                     fills.lastReady = (repository.get(project.id) as? Outcome.Success)?.value
                     fills.put(project.id, QuickFill(template.spec.quickSlots(), cast, typesAtOnce = project.type == ProjectType.PHOTO))
-                    analytics.log(AnalyticsEvent.ProjectCreate(editor = project.type, source = ProjectSource.TEMPLATE, templateId = template.id))
+                    memeStarts.started(project, ProjectSource.TEMPLATE, template.id)
                     updateThumbnail(project)
                     Outcome.Success(OpenedTemplate(project.id, project.type))
                 }
@@ -151,7 +150,7 @@ class MakeAnotherUseCase(
     private val duplicate: DuplicateDraftUseCase,
     private val repository: ProjectRepository,
     private val fills: QuickFills,
-    private val analytics: Analytics,
+    private val memeStarts: MemeStarts,
 ) {
     suspend operator fun invoke(draftId: String, onProgress: (Float) -> Unit = {}): MadeAnother {
         val copied = duplicate(draftId, { name, number -> "$name ${number + 1}" }, onProgress)
@@ -161,7 +160,7 @@ class MakeAnotherUseCase(
             is Outcome.Failure -> return MadeAnother.Failed(DuplicateOutcome.Failed(read.error))
         }
         fills.put(copy.id, QuickFill(copy.quickSlots()))
-        analytics.log(AnalyticsEvent.ProjectCreate(editor = copy.type, source = ProjectSource.COPY))
+        memeStarts.started(copy, ProjectSource.COPY)
         return MadeAnother.Opened(OpenedTemplate(copy.id, copy.type))
     }
 }

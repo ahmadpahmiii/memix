@@ -3,6 +3,7 @@ package app.memix.feature.photoeditor
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import app.memix.core.domain.EditorTool
+import app.memix.core.domain.SwitchableTool
 import app.memix.core.domain.text.CaptionBlockSize
 import app.memix.core.domain.text.MeasureCaptionUseCase
 import app.memix.core.model.project.EffectSpot
@@ -93,6 +94,8 @@ data class PhotoEditorUiState(
     val panel: PhotoPanel? = null,
     /** The Improve group's tools (Light, Erase object, Make HD) have the tool bar (L-72). It closes when the selection changes. */
     val improveOpen: Boolean = false,
+    /** The tools this build or Remote Config hides (P6-14). */
+    val hiddenTools: ImmutableSet<SwitchableTool> = persistentSetOf(),
     /** The image layer whose Crop screen is open (a mode over the editor), or null (spec P2-04 → The Crop screen). */
     val cropLayerId: String? = null,
     /** The cut-out screen over the editor (a mode, like Crop), or null (spec P2-07). */
@@ -547,6 +550,9 @@ enum class PhotoExplanation {
     MAKE_VIDEO_FAILED,
     MAKE_VIDEO_NO_SPACE,
     LOOK_NOT_READ,
+
+    /** Once per open: the draft came from a newer Memix and has an effect this one can't draw (P6-14). */
+    NEWER_PARTS,
     HD_ALREADY,
     HD_FAILED,
 }

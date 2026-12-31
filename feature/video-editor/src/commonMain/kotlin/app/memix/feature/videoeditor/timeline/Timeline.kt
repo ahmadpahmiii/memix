@@ -57,6 +57,7 @@ import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.component.Menu
 import app.memix.core.designsystem.component.MenuItem
+import app.memix.core.domain.SwitchableTool
 import app.memix.core.domain.project.TrimEdge
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.TrackKind
@@ -72,6 +73,7 @@ import app.memix.feature.videoeditor.ReorderUi
 import app.memix.feature.videoeditor.VideoEditorIntent
 import kotlin.math.abs
 import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
 import kotlin.math.max
 import kotlin.math.min
@@ -130,6 +132,7 @@ internal fun Timeline(
     waveforms: TimelineWaveforms?,
     originalAudio: OriginalAudioUi?,
     cutOutPercents: ImmutableMap<String, Int>,
+    hiddenTools: ImmutableSet<SwitchableTool>,
     addSoundPillFocus: FocusRequester,
     addMediaTileFocus: FocusRequester,
     onIntent: (VideoEditorIntent) -> Unit,
@@ -137,7 +140,7 @@ internal fun Timeline(
 ) {
     // Time always runs left to right, whatever the language (spec → Structure).
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        TimelineContent(timeline, selectedItemId, keyframeBar, beatBarOpen, selectedBeatUs, trimRanges, reorder, landed, revealed, preview, thumbnails, waveforms, originalAudio, cutOutPercents, addSoundPillFocus, addMediaTileFocus, onIntent, modifier)
+        TimelineContent(timeline, selectedItemId, keyframeBar, beatBarOpen, selectedBeatUs, trimRanges, reorder, landed, revealed, preview, thumbnails, waveforms, originalAudio, cutOutPercents, hiddenTools, addSoundPillFocus, addMediaTileFocus, onIntent, modifier)
     }
 }
 
@@ -165,6 +168,7 @@ private fun TimelineContent(
     waveforms: TimelineWaveforms?,
     originalAudio: OriginalAudioUi?,
     cutOutPercents: ImmutableMap<String, Int>,
+    hiddenTools: ImmutableSet<SwitchableTool>,
     addSoundPillFocus: FocusRequester,
     addMediaTileFocus: FocusRequester,
     onIntent: (VideoEditorIntent) -> Unit,
@@ -179,6 +183,7 @@ private fun TimelineContent(
     SideEffect {
         controller.timeline = timeline
         controller.onIntent = onIntent
+        controller.hiddenTools = hiddenTools
         controller.keyframeBar = keyframeBar
         controller.reduceMotion = reduceMotion
         controller.density = density.density

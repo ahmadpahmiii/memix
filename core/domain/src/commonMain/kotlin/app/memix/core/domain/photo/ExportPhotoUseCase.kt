@@ -5,6 +5,7 @@ import app.memix.core.domain.AnalyticsEvent
 import app.memix.core.domain.Logger
 import app.memix.core.domain.ads.WatermarkReward
 import app.memix.core.domain.media.MediaFiles
+import app.memix.core.domain.project.MemeStarts
 import app.memix.core.domain.video.ExportError
 import app.memix.core.domain.video.ExportPreferences
 import app.memix.core.domain.video.SavedTo
@@ -37,6 +38,7 @@ class ExportPhotoUseCase(
     private val exportPreferences: ExportPreferences,
     private val reward: WatermarkReward,
     private val analytics: Analytics,
+    private val memeStarts: MemeStarts,
     private val logger: Logger,
     private val appScope: CoroutineScope,
     private val mainDispatcher: CoroutineDispatcher,
@@ -140,9 +142,16 @@ class ExportPhotoUseCase(
     }
 
     private fun completeEventOf(job: PhotoExportJob, photo: RenderedPhoto, tookMs: Long): AnalyticsEvent {
-        val sizeMb = photo.sizeBytes / BYTES_PER_MB
-        if (photo.format != PhotoExportFormat.GIF) return AnalyticsEvent.ExportComplete(ProjectType.PHOTO, tookMs, sizeMb, photo.format.eventValue)
-        return AnalyticsEvent.ExportComplete(ProjectType.PHOTO, tookMs, sizeMb, photo.format.eventValue, job.settings.shortSidePx, job.gifLengthSeconds())
+        val isGif = photo.format == PhotoExportFormat.GIF
+        return AnalyticsEvent.ExportComplete(
+            editor = ProjectType.PHOTO,
+            timeMs = tookMs,
+            sizeMb = photo.sizeBytes / BYTES_PER_MB,
+            format = photo.format.eventValue,
+            resolution = job.settings.shortSidePx.takeIf { isGif },
+            lengthSeconds = job.gifLengthSeconds().takeIf { isGif },
+            story = memeStarts.storyOf(job.project),
+        )
     }
 
     // The megabytes per megapixel this file teaches: a GIF's per megapixel it coded, the others' per megapixel of output.

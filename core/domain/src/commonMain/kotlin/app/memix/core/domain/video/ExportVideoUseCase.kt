@@ -3,6 +3,7 @@ package app.memix.core.domain.video
 import app.memix.core.domain.Analytics
 import app.memix.core.domain.AnalyticsEvent
 import app.memix.core.domain.ads.WatermarkReward
+import app.memix.core.domain.project.MemeStarts
 import app.memix.core.domain.project.videoLengthUs
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
@@ -34,6 +35,7 @@ class ExportVideoUseCase(
     private val foreground: ExportForeground,
     private val preferences: ExportPreferences,
     private val analytics: Analytics,
+    private val memeStarts: MemeStarts,
     private val reward: WatermarkReward,
     private val appScope: CoroutineScope,
     private val mainDispatcher: CoroutineDispatcher,
@@ -124,7 +126,7 @@ class ExportVideoUseCase(
 
     private suspend fun finishDone(job: ExportJob, option: ExportOption, video: ExportedVideo, started: TimeMark) {
         val tookMs = started.elapsedNow().inWholeMilliseconds
-        analytics.log(AnalyticsEvent.ExportComplete(job.project.type, tookMs, video.sizeBytes / BYTES_PER_MB))
+        analytics.log(AnalyticsEvent.ExportComplete(job.project.type, tookMs, video.sizeBytes / BYTES_PER_MB, story = memeStarts.storyOf(job.project)))
         measuredSecondsPerMegapixelSecond(tookMs, option, video.durationUs)?.let {
             preferences.saveSecondsPerMegapixelSecond(speedGroupOf(job.choice.resolution), it)
         }

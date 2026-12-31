@@ -68,7 +68,7 @@ Versions: `gradle/libs.versions.toml` (Firebase BoM 34.19.0, play-services-ads 2
 | `sticker_import` | `success`, `format`, `reason` on failure |
 | `save_sticker` | `editor` (not in the PRD table; `analytics-audit.md:42`) |
 | `export_start` | video: `editor`, `format`, `resolution`, `fps`, `length_s`; photo: `editor`, `format`, `resolution`, `action`, `quality`; GIF: also `length_s` |
-| `export_complete` | `editor`, `format`, `time_ms`, `size_mb`; GIF adds `resolution`, `length_s` |
+| `export_complete` | `editor`, `format`, `time_ms`, `size_mb`; GIF adds `resolution`, `length_s`; since P6-16 `source`, `sounds`, `edit_s` (where the meme started, how many meme sounds, the time in steps). Kept in memory only until the export, never written to the phone |
 | `export_fail` | `editor`, `error_code` |
 | `export_cancel` | `editor`, `progress` |
 | `watermark_removed` | `editor` |
@@ -86,8 +86,8 @@ Versions: `gradle/libs.versions.toml` (Firebase BoM 34.19.0, play-services-ads 2
 
 ### 2.3 Firebase Remote Config
 
-- Fetched and activated once per app start, with no consent check and not tied to the switch (`App.kt:178-179`, `RefreshAppConfigUseCase.kt:3-10`, `PlatformServices.android.kt:164-173`).
-- Keys read: `media_base_url`, `privacy_policy_url`, `interstitial_enabled`, `interstitial_every_n_exports`, `gif_search_key` (L-34), `read_aloud_enabled` (L-57, off by default) (`FirebaseAppConfig` in `PlatformServices.android.kt`). Defaults are set in code; the build values come from manifest meta-data (M:148-180).
+- Asked each time the app comes to the front, at most once an hour (P6-17), with no consent check and not tied to the switch (`UpdateGateViewModel.kt`, `RefreshAppConfigUseCase.kt`, `FirebaseAppConfig` in `PlatformServices.android.kt`).
+- Keys read: `media_base_url`, `privacy_policy_url`, `interstitial_enabled`, `interstitial_every_n_exports`, `gif_search_key` (L-34), `read_aloud_enabled` (L-57, off by default), `min_version_android` (P6-17; compared with the build's own version code on the phone), `tools_off` (P6-14; which editor tools are hidden, the same for everyone) (`FirebaseAppConfig` in `PlatformServices.android.kt`). Defaults are set in code; the build values come from manifest meta-data (M:148-180).
 - Sends nothing the app chose. The SDK uses the Firebase installation ID to fetch (**SDK behaviour**, see section 5).
 
 ### 2.4 AdMob (Google Mobile Ads 25.5.0) and UMP (User Messaging Platform 4.0.0)

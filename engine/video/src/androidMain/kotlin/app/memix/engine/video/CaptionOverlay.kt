@@ -38,14 +38,13 @@ internal class CaptionOverlay(
     private val drawnShown = BooleanArray(captions.size)
     private val drawnTransforms = arrayOfNulls<Transform>(captions.size)
     private val drawnAnimations = Array(captions.size) { TextAnimationFrame() }
-    private var hasDrawn = false
-    private var drawnWidth = 0
-    private var drawnHeight = 0
+    // A new canvas is blank: Media3 hands one over after releasing the overlay between clips, and when the frame size changes.
+    private var drawnOn: Canvas? = null
 
     // core-ktx's withScale isn't a declared dependency of this module; save and restore do the same.
     @SuppressLint("UseKtx")
     override fun onDraw(canvas: Canvas, presentationTimeUs: Long) {
-        if (!readFrame(presentationTimeUs, canvas.width, canvas.height)) return
+        if (!readFrame(presentationTimeUs, canvas)) return
         canvas.drawColor(0, PorterDuff.Mode.CLEAR)
         canvas.save()
         // The frame may be smaller than the canvas (a lower export resolution): the layout stays, only the scale changes.
@@ -58,9 +57,9 @@ internal class CaptionOverlay(
     }
 
     // Fills this frame's state and returns whether the picture has to be drawn again; remembers it as drawn when so.
-    private fun readFrame(presentationTimeUs: Long, width: Int, height: Int): Boolean {
+    private fun readFrame(presentationTimeUs: Long, canvas: Canvas): Boolean {
         val hidden = visibility.hiddenItemId
-        var changed = !hasDrawn || width != drawnWidth || height != drawnHeight
+        var changed = canvas !== drawnOn
         for (index in captions.indices) {
             val caption = captions[index]
             val isShown = caption.isShownAt(presentationTimeUs) && caption.itemId != hidden
@@ -80,9 +79,7 @@ internal class CaptionOverlay(
             drawnTransforms[index] = transforms[index]
             drawnAnimations[index].copyFrom(animations[index])
         }
-        hasDrawn = true
-        drawnWidth = width
-        drawnHeight = height
+        drawnOn = canvas
         return true
     }
 }
