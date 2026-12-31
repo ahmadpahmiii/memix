@@ -687,7 +687,7 @@ Send it to the Claude session that helps you. If you can, plug in the phone at o
 
 ## 13. Community sounds
 
-> Community is switched on in the server since 30 Dec 2026. How to approve: `.claude/skills/content-intake/SKILL.md`, "Community sounds". On a phone that already had Memix, the tab can take up to 24 hours to show.
+> Community is switched on in the server since 30 Dec 2026. How to approve: `.agents/skills/backend-supabase/references/content-intake.md`, "Community sounds". On a phone that already had Memix, the tab can take up to 24 hours to show.
 
 - [ ] **T-177** · **Must** · the live server + a second phone\
   Share a My sound with a name and the switch on. Approve it with the script. Look on a second phone.\

@@ -113,7 +113,7 @@ A few choices that make the code fun to read:
 | [`content/`](content) | Templates, stickers and sounds, with their licenses |
 | [`docs/`](docs) | [Product](docs/PRD.md), [technical design](docs/TECHNICAL_DESIGN.md), [tickets](docs/TICKETS.md), [design system](docs/DESIGN_SYSTEM.md) |
 
-Memix is made by one developer working with Claude. The rules the agents follow are in the open too: [`CLAUDE.md`](CLAUDE.md) and [`.claude/`](.claude).
+Memix is made by one developer. Codex and Claude Code share the [repository rules](AGENTS.md) and [skills and migration guide](docs/agents/migration.md).
 
 ## Come and help
 
