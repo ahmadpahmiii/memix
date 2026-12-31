@@ -77,4 +77,4 @@ We can't take clips from films, songs, games, TV or YouTube, however famous the 
 
 ## The license of this repository
 
-Memix is under the [GNU GPL, version 3](LICENSE), and what you contribute comes in under the same license. Only send work you made yourself or are allowed to share that way.
+Memix is under the [GNU GPL, version 3](LICENSE), with [two added permissions](GPL-EXCEPTION.md): the app may ship with Google's SDKs and through app stores. By opening a pull request you agree that your contribution comes in under the same license with the same permissions. Only send work you made yourself or are allowed to share that way.

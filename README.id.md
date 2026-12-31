@@ -73,6 +73,6 @@ Tidak harus bisa ngoding. Laporan bug yang jelas sama berharganya, dan boleh dit
 
 ## Lisensi
 
-Memix adalah perangkat lunak bebas dengan lisensi [GNU General Public License versi 3](LICENSE). Kamu boleh memakai, mempelajari, mengubah, dan membagikannya. Kalau kamu membagikan versimu sendiri, sertakan juga kode sumbernya dengan lisensi yang sama.
+Memix adalah perangkat lunak bebas dengan lisensi [GNU General Public License versi 3](LICENSE). Kamu boleh memakai, mempelajari, mengubah, dan membagikannya. Kalau kamu membagikan versimu sendiri, sertakan juga kode sumbernya dengan lisensi yang sama. [Dua izin tambahan](GPL-EXCEPTION.md) membolehkan aplikasi dirilis bersama SDK Google dan lewat toko aplikasi.
 
 Font, suara, dan library bawaan tetap memakai lisensinya masing-masing.

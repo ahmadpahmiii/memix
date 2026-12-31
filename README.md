@@ -125,6 +125,6 @@ You don't have to write code. A clear bug report, or "nobody in Mexico says it l
 
 ## License
 
-Memix is free software under the [GNU General Public License, version 3](LICENSE). You can use, study, change and share it. If you share a version of your own, share its source code too, under the same license.
+Memix is free software under the [GNU General Public License, version 3](LICENSE). You can use, study, change and share it. If you share a version of your own, share its source code too, under the same license. [Two added permissions](GPL-EXCEPTION.md) let the app ship with Google's SDKs and through app stores.
 
 Bundled fonts, sounds and libraries keep their own licenses.
