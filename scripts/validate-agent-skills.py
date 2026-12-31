@@ -64,15 +64,15 @@ def fail(path, problem):
     errors.append(f"{path.relative_to(ROOT)}: {problem}")
 
 
-def read(path):
+def read(path, *, on_error=""):
     if not path.is_file() or not path.resolve().is_relative_to(ROOT):
         fail(path, "missing or external file")
-        return ""
+        return on_error
     try:
         return path.read_text(encoding="utf-8")
     except (OSError, UnicodeError):
         fail(path, "cannot read file as UTF-8")
-        return ""
+        return on_error
 
 
 def check_links(path, text):
@@ -182,9 +182,9 @@ def check_role(role, routes):
 
 def check_pr_hook():
     path = CLAUDE / "settings.json"
-    raw = read(path)
-    if not raw and not path.is_file():
-        return  # read() already reported the missing file
+    raw = read(path, on_error=None)
+    if raw is None:
+        return  # The read error was already reported. An empty file still needs a JSON error.
     try:
         settings = json.loads(raw)
     except json.JSONDecodeError as error:
