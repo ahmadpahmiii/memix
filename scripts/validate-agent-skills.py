@@ -7,13 +7,25 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / ".agents/skills"
 CLAUDE = ROOT / ".claude"
-REQUIRED = set("""
-memix-product-strategy product-scope-guard product-validation ux-research ux-design
-design-quality-review accessibility-review design-system-maintenance kmp-architecture
-android-engineering ios-engineering compose-ui-engineering media-engineering backend-supabase
-engineering-simplicity-review qa-verification code-review security-review performance-review
-dependency-license-review release-readiness agent-retrospective
-""".split())
+# Each role preloads its first workflow, except security-reviewer which reads it directly.
+ROUTES = {
+    "backend-engineer": ("backend-supabase", "dependency-license-review"),
+    "memix-ux-researcher": ("ux-research",),
+    "principal-mobile-engineer": (
+        "kmp-architecture", "android-engineering", "ios-engineering", "compose-ui-engineering",
+        "media-engineering", "performance-review", "code-review", "engineering-simplicity-review",
+    ),
+    "product-manager": (
+        "product-scope-guard", "memix-product-strategy", "product-validation", "agent-retrospective",
+    ),
+    "qa-engineer": ("qa-verification", "release-readiness"),
+    "security-reviewer": ("security-review",),
+    "ux-designer": (
+        "ux-design", "ux-research", "design-system-maintenance", "design-quality-review",
+        "accessibility-review",
+    ),
+}
+REQUIRED = {name for routes in ROUTES.values() for name in routes}
 ALIASES = {
     "android-media-engine": "android-engineering",
     "background-removal": "media-engineering",
@@ -27,15 +39,11 @@ ALIASES = {
     "new-feature": "kmp-architecture",
     "play-release": "release-readiness",
     "product-acceptance": "product-validation",
-    "qa-verification": "qa-verification",
     "retro": "agent-retrospective",
     "screen-spec": "ux-design",
     "supabase-change": "backend-supabase",
     "ticket-workflow": "product-scope-guard",
-    "ux-research": "ux-research"
 }
-ROLES = set("backend-engineer memix-ux-researcher principal-mobile-engineer product-manager "
-            "qa-engineer security-reviewer ux-designer".split())
 SECTIONS = ("Context", "Workflow", "Constraints", "Deliverables and evidence",
             "Completion", "Escalation")
 errors = []
@@ -103,8 +111,8 @@ def skill(name):
     return description
 
 
-def adapter(name, target, description):
-    command = name in ALIASES and name != target
+def adapter(name, target, description, *, ensure_ascii=False):
+    command = name in ALIASES
     if command:
         description = f"Compatibility command for {name}. Use {target} for new work."
     flags = "disable-model-invocation: true\n" if command else ""
@@ -113,7 +121,8 @@ def adapter(name, target, description):
         extra = "Follow `docs/agents/workflow.md` from intake through phase close.\n"
     elif command:
         extra = f"Use `.agents/skills/{target}/references/{name}.md` for this command.\n"
-    return (f"---\nname: {name}\ndescription: {json.dumps(description)}\n{flags}---\n\n"
+    quoted = json.dumps(description, ensure_ascii=ensure_ascii)
+    return (f"---\nname: {name}\ndescription: {quoted}\n{flags}---\n\n"
             f"Read `AGENTS.md` and follow `.agents/skills/{target}/SKILL.md` from the repository root.\n"
             + extra)
 
@@ -134,12 +143,18 @@ def main():
         for target in re.findall(r"`(\.agents/skills/[^ `]+)`", body):
             read(ROOT / target)
     names = REQUIRED | {p.name for p in SKILLS.iterdir() if p.is_dir()}
+    collisions = names & ALIASES.keys()
+    if collisions:
+        sys.exit("Canonical skills conflict with Claude aliases: " + ", ".join(sorted(collisions)))
     descriptions = {name: skill(name) for name in sorted(names)}
     mapping = {**{name: name for name in names}, **ALIASES}
     for name, target in sorted(mapping.items()):
         path = CLAUDE / "skills" / name / "SKILL.md"
         text = read(path)
-        if text != adapter(name, target, descriptions[target]):
+        description = descriptions[target]
+        # Older mirrors may use JSON escapes. Keep all other content exact.
+        if (text != adapter(name, target, description) and
+                text != adapter(name, target, description, ensure_ascii=True)):
             fail(path, f"adapter drift, expected {target}")
         check_links(path, text)
     for path in (CLAUDE / "skills").glob("*/SKILL.md"):
@@ -147,22 +162,27 @@ def main():
             fail(path, "unmapped Claude skill")
     report = read(ROOT / "docs/agents/migration.md")
     check_links(ROOT / "docs/agents/migration.md", report)
-    for name in ROLES | ALIASES.keys() | REQUIRED:
+    for name in ROUTES.keys() | ALIASES.keys() | REQUIRED:
         if f"`{name}`" not in report:
             fail(ROOT / "docs/agents/migration.md", f"missing {name}")
-    for role in sorted(ROLES):
+    for role, routes in ROUTES.items():
         path = CLAUDE / "agents" / f"{role}.md"
         text = read(path)
         check_links(path, text)
         check_policy(path, text)
-        if not text.startswith(f"---\nname: {role}\n") or ".agents/skills/" not in text:
-            fail(path, "missing role identity or workflow")
+        header, separator, body = text.partition("\n---\n")
+        if not separator or not header.startswith(f"---\nname: {role}\n"):
+            fail(path, "missing role identity or frontmatter boundary")
+        workflows = re.findall(r"\.agents/skills/([a-z0-9-]+)/SKILL\.md", body)
+        if sorted(workflows) != sorted(routes):
+            fail(path, f"expected workflows: {', '.join(routes)}")
+        # Accept only the single-item block list used by these role files.
+        preload = [] if role == "security-reviewer" else [f"skills:\n  - {routes[0]}"]
+        if re.findall(r"^skills:[^\n]*(?:\n[ \t]+[^\n]*)*", header, re.M) != preload:
+            fail(path, f"unexpected skills preload for {role}")
         if role not in {"backend-engineer", "principal-mobile-engineer"}:
             if f"guard_paths.py\" {role} " not in text:
                 fail(path, "missing role guard")
-        for preload in re.findall(r"^  - ([a-z-]+)$", text.split("\n---\n")[0], re.M):
-            if preload not in names:
-                fail(path, f"unknown preload {preload}")
     settings = json.loads(read(CLAUDE / "settings.json"))
     if not any(hook.get("matcher") == "Bash|mcp__.*create_pull_request" and
                any("pr_security_gate.py" in h.get("command", "") for h in hook["hooks"])
@@ -172,7 +192,7 @@ def main():
         read(CLAUDE / "hooks" / script)
     if errors:
         sys.exit("\n".join(errors))
-    print(f"Validated {len(names)} workflows, {len(mapping)} Claude commands and {len(ROLES)} roles.")
+    print(f"Validated {len(names)} workflows, {len(mapping)} Claude commands and {len(ROUTES)} roles.")
 
 
 if __name__ == "__main__":
