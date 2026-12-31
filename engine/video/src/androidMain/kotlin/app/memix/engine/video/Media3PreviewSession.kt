@@ -11,12 +11,11 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.effect.MultipleInputVideoGraph
+import androidx.media3.effect.DefaultGlFrameProcessor
 import androidx.media3.exoplayer.DecoderCounters
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.CompositionPlayer
-import androidx.media3.transformer.disableVideoPrewarming
 import app.memix.core.domain.Logger
 import app.memix.core.domain.project.updateClipLook
 import app.memix.core.domain.project.videoLengthUs
@@ -766,11 +765,10 @@ internal class Media3PreviewSession(
         }
     }
 
-    // A player's video graph is fixed when it is built (Media3 1.11.1): CompositionPlayer composites several video sequences only
-    // with the multiple-input graph, and plays a single one best with the default. So the first overlay added, or the last one
-    // removed, swaps the player; the surface shows the new one's first frame in place of the old picture. A compositing player
-    // is also swapped for every new composition: with pre-warming off (newPlayer), releasing its old sequences releases its video
-    // graph with them (Media3 1.11.1), and the next composition would stop the preview.
+    // A player's video pipeline is fixed when it is built: several video sequences are composited by the frame processor, a single
+    // one plays best with the default. So the first overlay added, or the last one removed, swaps the player; the surface shows
+    // the new one's first frame in place of the old picture. A compositing player is also swapped for every new composition
+    // (needed with Media3 1.11.1's graph, not tried without on 1.12).
     private fun playerFor(compositesOverlays: Boolean): CompositionPlayer {
         val current = mutablePlayer.value
         if (current != null && !compositesOverlays && !playerComposites) return current
@@ -787,8 +785,12 @@ internal class Media3PreviewSession(
         val builder = CompositionPlayer.Builder(context)
             // Pauses for calls and other apps' sound (handled by Media3), like every media player.
             .setAudioAttributes(MEDIA_AUDIO, /* handleAudioFocus= */ true)
-        // Without the second switch the picture freezes at the first cut of a composited preview (BUG-004).
-        if (compositesOverlays) builder.setVideoGraphFactory(MultipleInputVideoGraph.Factory()).disableVideoPrewarming()
+        // Media3 1.11.1's multiple-input graph froze these previews (BUG-012); 1.12's frame processor plays them. Left alone it
+        // takes its color space from the first frame (HDR, Ultra HDR), and our effects work on SDR values.
+        if (compositesOverlays) {
+            val frames = DefaultGlFrameProcessor.Factory.Builder(context).setWorkingColorSpace(DefaultGlFrameProcessor.BT709_SRGB)
+            builder.setFrameProcessorFactory(frames.build())
+        }
         val player = builder.build()
         player.addListener(playerListener)
         player.addAnalyticsListener(playSpan)

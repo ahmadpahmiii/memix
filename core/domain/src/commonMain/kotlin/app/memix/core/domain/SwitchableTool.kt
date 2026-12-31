@@ -36,7 +36,7 @@ enum class SwitchableTool(val id: String, val release: ToolRelease) {
     DRAW("draw", SUPPORTING),
     PHOTO_CENSOR("photo_censor", SUPPORTING),
 
-    /** A video or picture on top of the clips, and the change between two clips: Media3 1.11.1 can freeze their preview (BUG-012; P6-20). Back when it is repaired. */
+    /** A video or picture on top of the clips, and the change between two clips: the Media3 beta that repairs their frozen preview hasn't passed on a phone yet (BUG-012; P6-20). */
     OVERLAY("overlay", LATER),
     TRANSITIONS("transitions", LATER),
     CAMERA("camera", LATER),

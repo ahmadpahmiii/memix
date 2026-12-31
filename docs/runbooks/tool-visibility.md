@@ -35,11 +35,11 @@ The value **replaces** the list in the app, it doesn't add to it. So start from 
 | `draw` | Draw |
 | `photo_censor` | Censor (photo) |
 
-**Later: hidden from the start.** Built 27 to 30 December and never run on a phone, except the first two: they are in the plan from the start, but their preview can freeze (BUG-012; owner, 31 Dec 2026, P6-20).
+**Later: hidden from the start.** Built 27 to 30 December and never run on a phone, except the first two: they are in the plan from the start, but their preview froze, and its repair, the Media3 beta in the app since 31 December, has only run on the emulator (BUG-012; owner, 31 Dec 2026, P6-20).
 
 | Id | Tool |
 | --- | --- |
-| `overlay` | Overlay: a video or photo on top of the clips. **They come back** with Media3 1.12 stable, or with its beta if that passes on the owner's phone: the four cases of BUG-012, smoothness, live edits and an export |
+| `overlay` | Overlay: a video or photo on top of the clips. **They come back** when the beta, or Media3 1.12 stable, passes on the owner's phone: the cases of BUG-012, smoothness, live edits and an export. No new version is needed for that, only `tools_off` |
 | `transitions` | Transition, as above |
 | `camera` | Camera, also in the Create sheet |
 | `reaction` | React, and the overlay's Layout |

@@ -14,7 +14,7 @@ Android, Indonesia first (owner, 30 Dec 2026). One page; each part links to its 
 | The 37 templates inside the app | Shown; two readers check them first (P4-15b1) | In the app |
 | Templates and sticker packs from the catalog | Nothing there yet | Database |
 | 16 supporting tools: effects, filters, keyframes, draw and so on | Shown, each can be hidden | `tools_off` |
-| Layers (a video or photo on top) and transitions | **Hidden** until their preview is right (BUG-012, P6-20) | `tools_off` |
+| Layers (a video or photo on top) and transitions | **Hidden** until their repaired preview passes on a phone (BUG-012, P6-20) | `tools_off` |
 | 24 tools of late December: React, Talk, Chat story, Auto captions, Face, Make HD and so on | **Hidden** until their phone checks pass | `tools_off` |
 | Google's picture search in Templates | **Hidden** until a lawyer has cleared it | `tools_off` |
 | Read aloud | Hidden | `read_aloud_enabled` |
@@ -45,7 +45,7 @@ The full list of tools and their ids: `tool-visibility.md`.
 ## Known limits
 
 - **Not tested on a phone.** The emulator run of 30 Dec looked at 35 of 438 checks (`docs/qa/full-app-2026-12-30/report.md`).
-- **Layers and transitions are hidden** (owner, 31 Dec 2026): their preview can stand still while the sound runs; the saved file is right (BUG-012, a fault in Media3). An old draft that has them can still show it. No template with a video or photo on top of the clips goes live until they are back; none is live today.
+- **Layers and transitions are hidden** (owner, 31 Dec 2026): their preview froze; the Media3 beta repairs that on the emulator, and no phone has tried it yet (BUG-012). To bring them back once it passed: `tool-visibility.md`. An old draft that has them still plays them, a little brighter than the saved file (BUG-019). No template with a video or photo on top of the clips goes live until they are back; none is live today.
 - **Hidden tools stay in old drafts.** They play and export, but mostly can't be changed.
 - **A draft from a newer Memix** can hold an effect this version doesn't know. The app says so and keeps it, but doesn't show or export it. A draft in a newer format doesn't open and is kept.
 - **Changes arrive late:** a phone asks Remote Config for new values at most once an hour, and the catalog every 6 to 24 hours. Without internet the last known value holds.

@@ -22,7 +22,7 @@ Items the policy writer should check before publishing are in section 9.
 
 ## 2. SDKs and what each one does
 
-Versions: `gradle/libs.versions.toml` (Firebase BoM 34.19.0, play-services-ads 25.5.0, UMP 4.0.0, supabase-kt 3.8.0, Ktor 3.6.0, Coil 3.6.3, Media3 1.11.1, ML Kit subject segmentation 16.0.0-beta1, MediaPipe tasks-vision 0.10.35). The module that holds the dependency: `platform/services/build.gradle.kts:18-24` (Firebase, Ads, UMP), `core/data/build.gradle.kts:16-25` (Supabase, Ktor), `composeApp/build.gradle.kts:45-46` (Coil), `engine/video/build.gradle.kts:18-24` (Media3), `engine/segmentation/build.gradle.kts:13-16` (ML Kit, MediaPipe).
+Versions: `gradle/libs.versions.toml` (Firebase BoM 34.19.0, play-services-ads 25.5.0, UMP 4.0.0, supabase-kt 3.8.0, Ktor 3.6.0, Coil 3.6.3, Media3 1.12.0-beta01, ML Kit subject segmentation 16.0.0-beta1, MediaPipe tasks-vision 0.10.35). The module that holds the dependency: `platform/services/build.gradle.kts:18-24` (Firebase, Ads, UMP), `core/data/build.gradle.kts:16-25` (Supabase, Ktor), `composeApp/build.gradle.kts:45-46` (Coil), `engine/video/build.gradle.kts:18-24` (Media3), `engine/segmentation/build.gradle.kts:13-16` (ML Kit, MediaPipe).
 
 ### 2.1 Firebase Analytics
 

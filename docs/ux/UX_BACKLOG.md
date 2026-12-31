@@ -65,7 +65,7 @@ The launch plan says no new feature, tool or hub code until the closed test has 
 
 - **Problem and options** are in `docs/qa/bugs.md`, BUG-012: move to the Media3 beta, or hide layers and transitions until the stable version.
 - **Seen from the user:** a tool that freezes the picture does more harm than a missing one.
-- **Recommendation: hide** late layers and transitions for the closed test, unless the beta passes on your phone, export included, before the test starts. **Decided: hide** (31 Dec 2026).
+- **Recommendation: hide** late layers and transitions for the closed test, unless the beta passes on your phone, export included, before the test starts. **Decided: hide** (31 Dec 2026). **Since then:** the beta is in `main` and repaired the freeze on the emulator; both tools stay hidden until it passes on your phone.
 - **Found afterwards:** only transitions have a switch today. Layers were counted as a core tool, so this needs a small app change, and it hides every layer, not only late ones. Without layers the closed test has no green screen or picture-in-picture meme over a clip.
 
 ### 4. Drafts on Home during the feature freeze

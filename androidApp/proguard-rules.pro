@@ -14,8 +14,9 @@
 # - kotlinx.serialization 1.11.0: keeps `Companion`, `serializer()` and `INSTANCE` of every @Serializable class and
 #   object. That covers the Project JSON (Project.serializer() is called directly) and the type-safe navigation
 #   routes (app.memix.Routes.kt), which look their serializer up through reflection.
-# - Media3 1.11.1 (exoplayer, common): keeps the renderer and media-source constructors it creates by reflection and
+# - Media3 (exoplayer, common): keeps the renderer and media-source constructors it creates by reflection and
 #   the effect factories CompositionPlayer needs. Transformer, muxer and container add no rules and need none.
+#   1.12.0-beta01's effect library keeps the native methods of its HardwareBufferJni.
 # - Crashlytics 20.1.1: its only rule silences two Android 15/16 classes missing from older SDKs.
 # - ML Kit Subject Segmentation 16.0.0-beta1 and Play services base 18.11.1 (P2-06): the ML Kit `common` and Play
 #   services `base`/`basement` AARs carry their own consumer rules (annotations, JNI `UsedBy`, the pending-result

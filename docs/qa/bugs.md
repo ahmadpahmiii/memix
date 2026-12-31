@@ -99,9 +99,10 @@ Status: Open → Fixed → Verified (or Won't fix, with the PM's reason).
   - In the app: `setStartsAtKeyFrame(true)` on preview clips (split videos play) and a hidden video in a layer's gaps (late video layers play). Neither helps a photo.
   - The change posted on the issue, patched into Media3's class at build time: still stops at a photo, and a split video ends in "Source not found" in Media3's sound mixer.
   - Media3 1.12.0-beta01 with `DefaultGlFrameProcessor` for the composited preview (the maintainer's advice): builds with no other change, and the late layers, split video under a layer, dissolve between split videos, and photo cases all play through. Not checked: smoothness (the frame counter reads differently), export, live edits, a real phone.
-- **Decided 31 Dec 2026 (owner):** hide layers and transitions for the closed test (P6-20), unless the beta passes on the owner's phone first, export included. The bug stays open until the preview is right. **Hidden 31 Dec 2026 (P6-20)**; a draft that already has a layer or a transition can still show it.
+- Fix (owner chose the beta, 31 Dec 2026): Media3 1.12.0-beta01, `DefaultGlFrameProcessor` for the composited preview. On the emulator the five cases play, and masks, green screen, looks, transitions, keyframes, speed, an effect and a blend looked the same in preview and export. Side effects: BUG-019, BUG-020. Move to 1.12.0 once it is out.
+- **Hidden from testers until it passes on the owner's phone** (owner, 31 Dec 2026; P6-20): a store build shows neither tool; a draft that already has a layer or a transition still plays them.
 - Where: Pixel 9 emulator, debug build.
-- Status: Open
+- Status: Fixed (branch `fix/composited-preview-freeze`). Check once on a phone. **Not tried: Android 10 to 12** (the beta draws to the screen another way there; layered and transition previews, adding and removing the first layer) **and HDR clips** in such previews.
 
 ## BUG-013 · P1-15 · S1 · The release build closes at every launch
 - Steps: 1. `installBenchmark` (release code, R8). 2. Open the app.
@@ -144,3 +145,18 @@ Status: Open → Fixed → Verified (or Won't fix, with the PM's reason).
 - Actual: it disappears from the preview (the export is right). Found by code review, on `main`.
 - Cause: a sticker edit needs no new composition, and that path never ended the hidden-while-dragged switch.
 - Status: Fixed (branch `fix/composited-preview-freeze`): drag checked on the emulator, transition project.
+
+## BUG-019 · P4-01a · S3 · A preview with layers or transitions is brighter than the exported video
+- Steps: 1. Video meme with a layer or a transition. 2. Compare the paused preview with the exported file.
+- Expected: the same picture.
+- Actual: midtones are brighter in the preview (flat grey 138 against 124 in the export; video 10 to 21 levels). Saturated colors within 5. The export is right, and a preview without layers or transitions is right.
+- Cause: Media3 1.12.0-beta01 marks the preview surface as BT.709 while its values are sRGB (Android 13 and later); no setting in the app changes it. Same on Media3's main branch.
+- Where: Pixel 9 emulator (API 35). Check on a phone.
+- Status: Open
+
+## BUG-020 · P4-09a · S4 · The preview holds for about 0.4 s where a trimmed layer starts
+- Steps: 1. A video layer trimmed to start several seconds into its file (debug scene `speed-overlay`). 2. Play.
+- Expected: smooth picture.
+- Actual: the picture holds about 0.4 s as the layer comes in (3 of 3 runs), then goes on. The test file has few key frames. Media3 1.11.1 froze for good at such points.
+- Where: Pixel 9 emulator, debug build.
+- Status: Open

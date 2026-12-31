@@ -9,16 +9,16 @@ The owner's test list of 30 Dec 2026 (438 checks), run by Claude on an Android e
 
 ## Verdict
 
-**Not ready to launch.** Three launch blockers were found and fixed (BUG-001 to BUG-003). One serious bug is open: the preview freezes in projects with transitions (BUG-004, seen on the emulator only). And most of the list is not run yet: 403 of 438 checks, including every iPhone check, with nothing tried on a real phone.
+**Not ready to launch.** Most of the list is not run yet (403 of 438 checks, including every iPhone check), and nothing was tried on a real phone.
 
-**Update 31 Dec 2026:** BUG-004 is fixed on a branch. Two more launch blockers turned up and are fixed there too (BUG-013, BUG-014: release code and iOS closed at launch), and one preview bug is new (BUG-012). See `../bugs.md`.
+The three launch blockers found on 30 Dec are fixed (BUG-001 to BUG-003). The two rounds of 31 Dec fixed the transition freeze the first round left open (BUG-004), a second freeze (BUG-012), three more launch or editor crashes (BUG-013, BUG-014, BUG-017) and a vanishing sticker (BUG-018). See "Later rounds" at the end.
 
-| Severity | Open | Fixed here |
+| Severity | Open | Fixed (all rounds) |
 | --- | --- | --- |
-| S1 | 0 | 3 |
-| S2 | 1 | 0 |
-| S3 | 3 | 0 |
-| S4 | 4 | 0 |
+| S1 | 0 | 6 |
+| S2 | 0 | 3 |
+| S3 | 5 | 0 |
+| S4 | 6 | 0 |
 
 Full bug entries: `docs/qa/bugs.md`.
 
@@ -42,7 +42,7 @@ Full bug entries: `docs/qa/bugs.md`.
 | T-100 | Steady video | Pass, part open | Frame-to-frame change 14.1 → 1.4 in the export. Made-up shake, not a walking clip. |
 | T-106 | Text on a video | Pass, part open | Added, moved, timed. Resize and turn not checked. |
 | T-123 | Effects | Pass | 6 effects export in their places, no black first frame. See BUG-005 for the preview. |
-| T-129 | Transitions | **Fail** | BUG-004, BUG-009. The export is right and its sound doesn't stop. Removing a video's background was not run. |
+| T-129 | Transitions | **Fail** | Fixed 31 Dec (see Later rounds); BUG-009 is open. The export is right and its sound doesn't stop. Removing a video's background was not run. |
 | T-134 | One-tap jokes | Pass, part open | All 8 and Replay apply and undo. Not judged by ear; Replay not tried on a real fall. |
 | T-140 | Censor that follows a face | Not run | Needs a real face. |
 | T-153 | Camera | Pass, part open | Front not mirrored, back matches the preview, 720p. Lips and sound can't be checked on the emulator. |
@@ -92,4 +92,37 @@ Of the list's 119 **Must** checks, 86 were not started.
 
 ## Check on a real phone first
 
-BUG-004, BUG-005 and BUG-009; the fixes for BUG-001 to BUG-003; speed and lag; sound timing by ear; the camera's lip sync; TikTok and Reels over the watermark.
+BUG-005, BUG-009, BUG-019 and BUG-020; the fixes for BUG-001 to BUG-004, BUG-012 to BUG-014, BUG-017 and BUG-018; Android 10 to 12; speed and lag; sound timing by ear; the camera's lip sync; TikTok and Reels over the watermark.
+
+## Later rounds, 31 Dec 2026
+
+These were not runs of the 438-check list; they cover the meme hub, the main flows and the fixes.
+
+### Android emulator and iOS simulator, on `main` plus the fixes
+
+| Area | Android | iOS |
+| --- | --- | --- |
+| App opens | The release-style build closed at launch (BUG-013, BUG-014): fixed | Closed at launch (BUG-014): fixed |
+| Video editor | A 41 s project with transitions plays to the end in debug and release builds; timeline scroll then Play; trim drag; edit; export; a sticker added and dragged | Closed on opening a video meme (BUG-017): fixed. Then two videos with a caption, a meme sound and a transition play and export at 1080p; split, dissolve, late layer and photo cases play through |
+| Meme hub (switched on) | Tabs, My memes and the way from a meme to the post form work | The same |
+
+- **Post was not pressed** (it sends the picture to the live server). The feed was empty, so reactions, comments and "make my version" are untested.
+- The live database now has the feature flags: the meme hub and community sharing are off by default, and both apps hid them after a refresh.
+
+### Media3 1.12.0-beta01 (Android only, for BUG-012)
+
+Pixel 9 emulator, Android 15, debug build.
+
+| Check | Result |
+| --- | --- |
+| The five freeze cases | All play |
+| Preview against the exported file | Same layout and content: masks, green screen, looks, transitions, keyframes, speed, an added effect, Screen blend |
+| Preview brightness | **Differs** with layers or transitions: brighter than the export (BUG-019) |
+| Smoothness | 29 to 30 pictures a second on moving content; a 0.4 s hold where a trimmed layer starts (BUG-020) |
+| Drag, opacity, scrub, undo and redo, scroll then Play | Work |
+| Time for an edit to show (layer project) | About 235 ms (310 ms on 1.11.1); the bar is 100 ms |
+| Memory over 80 edits | No growth |
+| Result screen | The video plays; its first frame is black at rest, on 1.11.1 too (seen on the emulator only) |
+
+**Not tried:** a real phone, Android 10 to 12 (the beta draws to the screen another way there), HDR clips.
+
