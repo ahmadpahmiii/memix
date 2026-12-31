@@ -11,13 +11,32 @@
 
 ## Check selection
 
-Run from the repository root. JDK 21 runs Gradle, JVM 17 is the bytecode target. Match [.github/workflows/ci.yml](../../.github/workflows/ci.yml). PR CI runs even for docs. Only selected branches run push CI.
+Run from the repository root. JDK 21 runs Gradle, JVM 17 is the bytecode target. Match [.github/workflows/ci.yml](../../.github/workflows/ci.yml). Every PR runs the baseline checks below. Use a draft PR for early feedback on a working branch.
 
 - Instructions and skills — `python3 scripts/validate-agent-skills.py` and `git diff --check`. Review semantics against the decision log, especially exceptions, role ownership and merge conditions.
 - Android — `./gradlew :androidApp:assembleDebug lint checkTranslations`. For draft/data work include `./gradlew :core:data:verifySqlDelightMigration :core:data:testAndroidHostTest`. Commit the required format sample. Use `:androidApp:installDebug` for manual checks and `:androidApp:installBenchmark` for minified measurements.
 - Shared or iOS — before push run `./gradlew :composeApp:compileKotlinIosSimulatorArm64`. On macOS or CI also run `./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64`, `swift ci/check-kernels.swift engine/video/kernels` and the unsigned simulator app build with privacy manifest check from CI.
 - Database — run `supabase/checks/run.sh` only against a disposable local PostgreSQL setup per CI. Verify changed access manually. Keep CI's unsigned R8 bundle and full secret scans.
 - Record pass, fail, blocked or skipped with reason, build, platform and evidence. Missing runners or inconclusive checks leave the affected gate open.
+
+## CI check selection
+
+This section supersedes the older CI trigger descriptions in `docs/TECHNICAL_DESIGN.md`. GitHub Actions runs on PRs and pushes to `main`. Working branch pushes use the PR run alone. Before opening a PR, run local checks or choose **Actions → CI → Run workflow** on the branch for a full build. A manual run always selects every job. A newer PR revision cancels the previous run for that PR.
+
+The **Secret scan** job always scans tracked files and checks repository instructions and the selector. On PRs it also scans every commit since the merge base. It uses the same full checkout to select the jobs below. A baseline failure blocks dependent jobs.
+
+| Changed inputs | Additional jobs |
+| --- | --- |
+| Docs, agent instructions, design or website only | None |
+| Supabase, content intake or media scripts | Database checks |
+| Android app sources, Android source sets, host tests, baseline profiles or translation allowlist | Android build and lint |
+| iOS app or iOS sources, iOS-only Core Image kernels and kernel checker | iOS framework compile and simulator app |
+| Shared code, Gradle, shared kernels, bundled model assets, Android license config, iOS Info.plist or its translations | Both mobile jobs |
+| Workflow, selector, secret scanner, unknown input or unavailable diff | All three |
+
+[Selection rules](../../ci/select_checks.py) combine jobs across files. PRs compare the merge base with the branch head. Main pushes compare the revisions before and after the push. Moving a file checks both its old and new paths. Keep the job names stable for branch checks. Record skipped jobs separately from passes.
+
+Run `python3 -B ci/test_select_checks.py` when changing the rules. To inspect a local PR diff, run `GITHUB_EVENT_NAME=pull_request BASE_SHA=$(git rev-parse origin/main) HEAD_SHA=$(git rev-parse HEAD) python3 ci/select_checks.py`.
 
 ## Before opening a PR on either client
 
