@@ -98,6 +98,13 @@ internal class IosAppConfig(private val bridge: NativeRemoteConfig?) : AppConfig
     // The same form as Android's "1.0.0 (123)": short version and build number from the app's Info.plist.
     override val versionLabel: String by lazy { "${plistValue(SHORT_VERSION_KEY)} (${plistValue(BUILD_NUMBER_KEY)})" }
 
+    // No forced update until the App Store has a page to send people to (P7-10b): with it, add the key `min_version_ios` here and in the defaults.
+    override val versionCode: Long get() = plistValue(BUILD_NUMBER_KEY).toLongOrNull() ?: AppConfig.LOCAL_VERSION_CODE
+
+    override val minVersionCode: Long get() = 0L
+
+    override val storePageUrl: String get() = ""
+
     override val rewardedAdUnitId: String get() = plistValue(REWARDED_AD_UNIT_KEY)
 
     override val interstitialAdUnitId: String get() = plistValue(INTERSTITIAL_AD_UNIT_KEY)

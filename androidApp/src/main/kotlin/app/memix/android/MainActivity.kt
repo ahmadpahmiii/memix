@@ -28,6 +28,7 @@ import app.memix.debug.SegmentCheck
 import app.memix.debug.VoiceoverOffset
 import app.memix.platform.services.ConsentDebug
 import app.memix.platform.services.LanguageOverride
+import app.memix.platform.services.VersionCodeCheck
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -115,6 +116,8 @@ class MainActivity : ComponentActivity() {
         if (handChecks && savedInstanceState == null && intent.getBooleanExtra("memix.adCountersReset", false)) lifecycleScope.launch { AdCountersReset().run() }
         // Debug and benchmark builds (P5-02): --es memix.watermarkReward grant|clear holds or drops the rewarded ad's reward without an ad.
         if (handChecks && savedInstanceState == null) intent.getStringExtra("memix.watermarkReward")?.let { WatermarkRewardHook().run(it) }
+        // Debug and benchmark builds (P6-17): --el memix.versionCode 2 makes the forced update take this build for that version. Steps in docs/runbooks/force-update.md.
+        if (handChecks && intent.hasExtra("memix.versionCode")) VersionCodeCheck.arm(intent.getLongExtra("memix.versionCode", 0L))
         sharedMedia = if (savedInstanceState == null) intent.sharedMedia() else savedInstanceState.sharedMedia()
         setContent {
             App(isDebugBuild, debugEditorProject = editorCheck, debugTemplates = templatesCheck, sharedMedia = sharedMedia, onSharedMediaTaken = { sharedMedia = null })
