@@ -116,3 +116,18 @@ Status: Open → Fixed → Verified (or Won't fix, with the PM's reason).
 - Actual: the hidden "Our app wants to stay free for you" web dialog is still listed. Not seen on screen, taps work. Not tried with VoiceOver.
 - Where: iOS 26.5 simulator.
 - Status: Open
+
+## BUG-016 · P4-07 · S3 · A paused preview with transitions or overlays doesn't follow a finger
+- Steps: 1. Video meme with a transition or an overlay, paused. 2. Color → Adjust → drag Brightness and hold.
+- Expected: the picture changes while you drag.
+- Actual: the picture changes when you lift. The same for other live drags (mask, green screen, opacity, moving a clip); a caption or overlay being dragged also stays drawn in its old place until you lift, and a caption being typed stays drawn under the new words.
+- Cause: Media3 1.11.1 draws nothing for a paused seek in a composited preview, and a rebuild per finger move would stall the finger.
+- Where: Pixel 9 emulator. Present before the BUG-004 fix too.
+- Status: Open
+
+## BUG-017 · P7-03 · S1 · iOS closes when a video meme opens
+- Steps: 1. iOS. Create → Video meme. 2. Pick videos. 3. Tap done.
+- Expected: the video editor opens.
+- Actual: crash: `MissingInitImp` when AVFoundation created the custom compositor. Every video project that needs the compositor hit it.
+- Cause: the Kotlin class AVFoundation creates itself had no `init` it could call.
+- Status: Fixed (branch `fix/composited-preview-freeze`): two videos picked, played past the cut and exported (38 s, 1080p) on the iOS simulator.

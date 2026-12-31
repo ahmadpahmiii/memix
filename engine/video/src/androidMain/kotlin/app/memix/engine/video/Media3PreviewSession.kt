@@ -73,7 +73,8 @@ import kotlinx.coroutines.withContext
  *
  * An edit never blanks the picture: from the second composition on, CompositionPlayer keeps its video graph and
  * output surface and only rebuilds the sequence players, so the surface keeps its last frame until the edited
- * project's first frame replaces it (Media3 1.11.1; TECHNICAL_DESIGN → Preview → Edits).
+ * project's first frame replaces it (Media3 1.11.1; TECHNICAL_DESIGN → Preview → Edits). A composited preview
+ * (overlays or transitions) instead gets a new player for every composition and after every seek ([playerFor], BUG-004).
  *
  * While a trim handle is dragged ([showTrimFrame]) the player shows a one-clip composition of that clip's whole
  * source instead, built once per drag; each drag frame is a scrubbing seek in it. [positionUs] keeps the project's
@@ -189,6 +190,8 @@ internal class Media3PreviewSession(
     private var shownStickers: StickerOverlay? = null
     private val positionTicker = FrameTicker(::publishPlayerPosition)
     private val headphonesUnplugged = HeadphonesUnpluggedReceiver(context, onUnplugged = ::pause)
+    // The rebuild a composited player needs after a seek, waiting to see that the seek wasn't a scroll's first.
+    private var seekRebuild: Job? = null
     private val playSpan = PlaySpanLog(logger)
     private val showTiming = ShowTimingLog(logger)
     private var firstFrameWatch: Job? = null
@@ -266,7 +269,14 @@ internal class Media3PreviewSession(
         publish { it.copy(isPlaying = true) }
         // During a trim drag the player holds the trim composition; the project plays once it's back.
         // A compositing player still buffering after a seek never gets ready (see seekTo), so it is rebuilt and starts from there.
-        if (!playerShowsTrim) mutablePlayer.value?.let { if (playerComposites && it.playbackState == Player.STATE_BUFFERING) startRebuild() else it.play() }
+        if (!playerShowsTrim) mutablePlayer.value?.let { player ->
+            if (playerComposites && (seekRebuild?.isActive == true || player.playbackState == Player.STATE_BUFFERING)) {
+                seekRebuild?.cancel()
+                startRebuild()
+            } else {
+                player.play()
+            }
+        }
     }
 
     override fun pause() {
@@ -284,8 +294,15 @@ internal class Media3PreviewSession(
         if (playerShowsTrim) return
         mutablePlayer.value?.seekTo(playerStartMs(clampedUs))
         // A compositing player doesn't get ready again after a seek (Media3 1.11.1, BUG-004), so it is rebuilt at the new place;
-        // under a finger it only seeks, and is rebuilt once when the finger lifts (setScrubbing).
-        if (playerComposites && !scrubbing) startRebuild()
+        // under a finger it only seeks, and is rebuilt once when the finger lifts (setScrubbing). A scroll's first seek arrives
+        // before its setScrubbing(true), so the rebuild waits a moment for it.
+        if (playerComposites && !scrubbing) {
+            seekRebuild?.cancel()
+            seekRebuild = scope.launch {
+                delay(SEEK_SETTLE_MS)
+                if (!this@Media3PreviewSession.scrubbing) startRebuild()
+            }
+        }
     }
 
     // A compositing player asked for the very end fails in a still layer that has no frame left there (Media3 1.11.1), so it
@@ -327,7 +344,7 @@ internal class Media3PreviewSession(
         projects.value = project
         shownEffects?.spans = effectSpansOf(project)
         shownStickers?.stickers = stickerClipsOf(project)
-        redrawWhenPaused()
+        redrawWhenPaused(commitFollows = false)
     }
 
     override fun previewEffectIntensity(itemId: String, intensity: Float) {
@@ -342,8 +359,16 @@ internal class Media3PreviewSession(
         Handler(Looper.getMainLooper()).post { if (!closed) redrawWhenPaused() }
     }
 
-    private fun redrawWhenPaused() {
-        if (!playerShowsTrim && !mutablePlayback.value.isPlaying) mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
+    // Draws the paused picture again after a live change; playing, the next frame shows it by itself. A compositing player draws
+    // nothing on a seek and is left buffering by it (Media3 1.11.1, BUG-004), so only a change no commit follows rebuilds it.
+    // ponytail: a paused composited preview shows a finger's change when it lifts (BUG-016); a rebuild per move would stall the finger.
+    private fun redrawWhenPaused(commitFollows: Boolean = true) {
+        if (playerShowsTrim || mutablePlayback.value.isPlaying) return
+        val player = mutablePlayer.value ?: return
+        when {
+            !playerComposites -> player.seekTo(player.currentPosition)
+            !commitFollows -> startRebuild()
+        }
     }
 
     override fun showTrimFrame(clip: MediaClip, sourceTimeUs: Long) {
@@ -403,8 +428,8 @@ internal class Media3PreviewSession(
         shown.hiddenItemId = itemId
         // Showing it again on a frame an update is about to replace would flash the old caption: leave that frame.
         if (itemId == null && mutablePlayback.value.isCatchingUp) return
-        // Edits pause first. A seek to where it is renders the frame again through the overlay, without a rebuild.
-        if (!playerShowsTrim) mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
+        // Edits pause first. The frame is drawn again through the overlay, without a rebuild.
+        redrawWhenPaused()
     }
 
     override fun hideOverlay(itemId: String?) {
@@ -414,8 +439,7 @@ internal class Media3PreviewSession(
         if (shown.hiddenItemId == itemId) return
         shown.hiddenItemId = itemId
         if (itemId == null && mutablePlayback.value.isCatchingUp) return
-        // Paused, a seek to where it is draws the frame again through the compositor, without a rebuild.
-        if (!playerShowsTrim) mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
+        redrawWhenPaused()
     }
 
     override fun previewOpacity(itemId: String, opacity: Float?) {
@@ -426,8 +450,7 @@ internal class Media3PreviewSession(
         shownStickers?.liveOpacity = requestedLiveOpacity
         shownOverlays?.liveOpacity = requestedLiveOpacity
         if (opacity == null || (shownOverlays == null && shownStickers == null)) return
-        // Playing, the next frame draws it; paused, a seek to where it is draws the frame again through the compositor.
-        if (!playerShowsTrim && !mutablePlayback.value.isPlaying) mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
+        redrawWhenPaused()
     }
 
     override fun previewChromaKey(itemId: String, key: ChromaKey) {
@@ -435,15 +458,13 @@ internal class Media3PreviewSession(
         requestedLiveKey = itemId to key
         val live = shownKeys[itemId] ?: return
         live.key = key
-        // Playing, the next frame draws it; paused, a seek to where it is draws the frame again through the shader.
-        if (!playerShowsTrim && !mutablePlayback.value.isPlaying) mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
+        redrawWhenPaused()
     }
 
     override fun previewCutOut(itemId: String, settings: VideoCutOut?) {
         if (closed) return
         cutOutSource.preview(itemId, settings)
-        // Playing, the next frame draws it; paused, a seek to where it is draws the frame again through the shader.
-        if (!playerShowsTrim && !mutablePlayback.value.isPlaying) mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
+        redrawWhenPaused()
     }
 
     override fun previewMask(itemId: String, mask: ClipMask) {
@@ -451,8 +472,7 @@ internal class Media3PreviewSession(
         requestedLiveMask = itemId to mask
         val live = shownMasks[itemId] ?: return
         live.mask = mask
-        // Playing, the next frame draws it; paused, a seek to where it is draws the frame again through the shader.
-        if (!playerShowsTrim && !mutablePlayback.value.isPlaying) mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
+        redrawWhenPaused()
     }
 
     override fun previewClipFraming(itemId: String, framing: Transform?) {
@@ -460,8 +480,8 @@ internal class Media3PreviewSession(
         requestedLiveFraming = framing?.let { itemId to it }
         val live = shownFramings[itemId] ?: return
         live.override = framing
-        // Playing, the next frame draws it; paused, a seek to where it is draws the frame again through the shader.
-        if (!playerShowsTrim && !mutablePlayback.value.isPlaying) redrawFramingFrame()
+        // Playing, the next frame draws it; paused, a seek to where it is draws the frame again through the shader (see redrawWhenPaused).
+        if (!playerShowsTrim && !playerComposites && !mutablePlayback.value.isPlaying) redrawFramingFrame()
     }
 
     // At most one redraw in flight: a finger that moves meanwhile gets one more, with its newest place, one frame later.
@@ -503,8 +523,7 @@ internal class Media3PreviewSession(
 
     // Playing, the next frame draws the new picture by itself; a seek then would only stutter it.
     override fun redrawFrame() {
-        if (closed || playerShowsTrim || mutablePlayback.value.isPlaying) return
-        mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
+        if (!closed) redrawWhenPaused(commitFollows = false)
     }
 
     override fun previewLook(itemId: String, look: ClipLook) {
@@ -513,8 +532,7 @@ internal class Media3PreviewSession(
         val live = shownLooks[itemId]
         if (live == null || !live.covers(look)) return if (look.isNeutral) Unit else rebuildForLooks()
         live.look = look
-        // Playing, the next frame draws it; paused, a seek to where it is draws the frame again through the shaders.
-        if (!playerShowsTrim && !mutablePlayback.value.isPlaying) mutablePlayer.value?.let { player -> player.seekTo(player.currentPosition) }
+        redrawWhenPaused()
     }
 
     // A look the shown composition can't draw (a pass or a filter it was built without) is drawn by a new one, built with the look in the project.
@@ -582,7 +600,7 @@ internal class Media3PreviewSession(
                 CaptionOverlay(it, captionRenderer, playablePlan.canvasWidthPx, playablePlan.canvasHeightPx, visibility)
             }
             val stickers = playablePlan.stickers.takeIf { it.isNotEmpty() }?.let {
-                StickerOverlay(it, { sticker -> sticker.source.cachedCopyPath?.let { path -> File(context.filesDir, path) } }, playablePlan.canvasWidthPx, playablePlan.canvasHeightPx, visibility, onReady = ::redrawAfterPictureOpened)
+                StickerOverlay(it, { sticker -> sticker.source.cachedCopyPath?.let { path -> File(context.filesDir, path) } }, playablePlan.canvasWidthPx, playablePlan.canvasHeightPx, visibility, waitsForPictures = playablePlan.compositesSequences, onReady = ::redrawAfterPictureOpened)
             }
             val composition = Media3CompositionBuilder(
                 playablePlan,
@@ -680,6 +698,11 @@ internal class Media3PreviewSession(
             // Needed the first time and after an error; later compositions prepare by themselves.
             if (player.playbackState == Player.STATE_IDLE) player.prepare()
         } catch (e: RuntimeException) {
+            // A new compositing player that took nothing crashes on the next seek.
+            if (playerComposites) {
+                player.release()
+                mutablePlayer.value = null
+            }
             return fail("the player refused the composition", e)
         }
         if (playerShowsTrim) {
@@ -747,6 +770,10 @@ internal class Media3PreviewSession(
     private fun playerFor(compositesOverlays: Boolean): CompositionPlayer {
         val current = mutablePlayer.value
         if (current != null && !compositesOverlays && !playerComposites) return current
+        // A release that times out reports an error to the listeners, and it never reports that play stopped.
+        current?.removeListener(playerListener)
+        positionTicker.stop()
+        headphonesUnplugged.unregister()
         current?.release()
         playerComposites = compositesOverlays
         return newPlayer(compositesOverlays).also { mutablePlayer.value = it }
@@ -786,8 +813,9 @@ internal class Media3PreviewSession(
         val player = mutablePlayer.value ?: return
         // At the end Media3 reports whole milliseconds, which can fall short of the project's length.
         val playerUs = if (player.playbackState == Player.STATE_ENDED) lengthUs else player.currentPosition * MICROS_PER_MILLI
-        // A compositing player never reports that it ended (Media3 1.11.1, BUG-004), so the end is seen here.
-        if (playerComposites && player.playWhenReady && playerUs >= lengthUs) return stopAtEnd()
+        // A compositing player never reports that it ended (Media3 1.11.1, BUG-004), so the end is seen here, in the
+        // player's whole milliseconds.
+        if (playerComposites && player.playWhenReady && player.currentPosition >= lengthUs / MICROS_PER_MILLI) return stopAtEnd()
         mutablePosition.value = playerUs.coerceIn(0, lengthUs)
     }
 
@@ -856,6 +884,8 @@ internal class Media3PreviewSession(
         const val MICROS_PER_MILLI = 1_000L
         // One frame at the preview's 30 fps, rounded up.
         const val LAST_FRAME_US = 34_000L
+        // Long enough for a timeline scroll to announce itself after its first seek.
+        const val SEEK_SETTLE_MS = 100L
         const val FIRST_FRAME_TIMEOUT_MS = 5_000L
 
         /**
