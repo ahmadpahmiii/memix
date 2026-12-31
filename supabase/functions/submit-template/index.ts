@@ -3,8 +3,9 @@
 // Everything the app sends is checked again here, because anyone can call this address; the recipe's shape is checked by the database
 // (template_preset_valid) and once more by the owner's script (scripts/media/intake_catalog.py) before it can be listed.
 // Deploy (owner): supabase functions deploy submit-template. JWT checking is off in supabase/config.toml; the key is checked instead.
-// Answers: 200 sent, 400 refused, 401 refused (not our key), 403 off (community sharing is off), 413 too_big, 429 limit, 500 failed; the body is {"result": "..."}.
-import { answer, bytes, commonFields, type InboxFile, readForm, senderToday, sha256, submit, text } from "../_shared/inbox.ts";
+// Only from somebody who signed in with Google (L-76): the database writes down which account sent it.
+// Answers: 200 sent, 400 refused, 401 refused (not our key) or sign_in (no session, or it ran out), 403 off (community sharing is off), 413 too_big, 429 limit, 500 failed; the body is {"result": "..."}.
+import { answer, bytes, commonFields, type InboxFile, readForm, senderToday, sha256, signedIn, submit, text } from "../_shared/inbox.ts";
 
 const TERMS_VERSION = 1;
 const MAX_BODY = 1_900_000;
@@ -15,6 +16,8 @@ const MAX_PRESET = 20_000;
 Deno.serve(async (request: Request) => {
   const form = await readForm(request, MAX_BODY, "community_sharing");
   if (form instanceof Response) return form;
+  const person = await signedIn(request);
+  if (person instanceof Response) return person;
   const fields = commonFields(form, TERMS_VERSION);
   const kind = text(form, "kind");
   const isPhoto = kind === "photo_template";
@@ -28,6 +31,8 @@ Deno.serve(async (request: Request) => {
   if (picture) files.push({ name: "picture.jpg", type: "image/jpeg", data: picture });
 
   return submit("add_template_submission", "template_submissions", {
+    p_account: person.id,
+    p_email: person.email,
     p_kind: kind,
     p_title: fields.title,
     p_content_sha256: await sha256(new TextEncoder().encode(JSON.stringify(preset)), picture ?? new Uint8Array()),

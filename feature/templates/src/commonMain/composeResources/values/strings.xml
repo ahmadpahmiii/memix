@@ -123,7 +123,7 @@
     <string name="templates_share_agree">I made it, or I'm allowed to share it</string>
     <string name="templates_share_agree_body">This goes for the picture and the words. Anyone may use them in their memes. No characters or scenes from movies, TV or games, and no photo of someone else without their OK.</string>
     <string name="templates_share_needs_agree">Switch this on to send your template.</string>
-    <string name="templates_share_note">We look at every template first, and not every template gets in. Nobody sees who sent it.</string>
+    <string name="templates_share_note">We look at every template first, and not every template gets in. Other people don't see who sent it.</string>
     <string name="templates_share_send">Send</string>
     <string name="templates_share_sending">Sending…</string>
     <string name="templates_share_offline">You're offline. Connect, then send again.</string>

@@ -2,6 +2,7 @@ package app.memix.platform.services
 
 import app.memix.core.domain.Analytics
 import app.memix.core.domain.AppConfig
+import app.memix.core.domain.account.GoogleSignIn
 import app.memix.core.domain.credits.LicenseNotices
 import app.memix.core.domain.DeviceRegion
 import app.memix.core.domain.Logger
@@ -59,6 +60,7 @@ actual val platformServicesModule = module {
     single<NetworkStatus> { IosNetworkStatus() }
     single<TextTranslator> { IosTextTranslator(IosNativeServices.translation) }
     single<WhatsAppStickers> { IosWhatsAppStickers() }
+    single<GoogleSignIn> { IosGoogleSignIn() }
     single<LicenseNotices> { iosLicenseNotices(get()) }
 }
 

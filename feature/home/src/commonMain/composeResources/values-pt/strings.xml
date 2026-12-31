@@ -25,6 +25,7 @@
     <string name="about_link_failed">Não foi possível abrir o link.</string>
     <string name="about_my_memes">Meus memes no Memix</string>
     <string name="about_my_memes_body">O que você publicou e como apagar</string>
+    <string name="about_account">Sua conta</string>
     <string name="about_credits">Créditos e licenças</string>
     <string name="about_credits_body">Sons, fontes e software de código aberto</string>
     <string name="about_version">Versão %1$s</string>

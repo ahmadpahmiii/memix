@@ -20,6 +20,9 @@ interface AppConfig {
     /** The Supabase publishable key, the only key the app ships (docs/CREDENTIALS.md); empty when the build has none. */
     val supabasePublishableKey: String
 
+    /** The client id Google's sign-in window needs (L-76), from the build. It is public. Empty when the build has none, and signing in then says it doesn't work yet. */
+    val googleWebClientId: String
+
     /**
      * The privacy policy page (P5-01): the Remote Config value `privacy_policy_url`, else the build's `memix.privacy.policyUrl`;
      * empty until the owner has published one, and the About sheet then leaves the row out.

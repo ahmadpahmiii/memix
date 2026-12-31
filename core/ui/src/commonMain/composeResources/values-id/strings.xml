@@ -458,4 +458,13 @@
     <string name="fx_desc_cinema_bars">Bar hitam di atas dan bawah, biar dramatis.</string>
     <string name="fx_name_zoom_pulse">Zoom maju mundur</string>
     <string name="fx_desc_zoom_pulse">Zoom maju mundur berulang-ulang dengan cepat.</string>
+    <!-- The question for the year of birth (L-73, L-76). -->
+    <string name="age_field">Tahun, 4 angka</string>
+    <string name="age_wrong">Ketik tahun dengan 4 angka.</string>
+    <string name="age_continue">Lanjut</string>
+    <string name="profile_choose">Pilih username</string>
+    <string name="profile_why">Orang lain melihatnya di meme dan komentarmu.</string>
+    <string name="profile_change">Ganti username atau foto</string>
+    <string name="profile_waiting">Kami sedang mengecek username atau foto barumu. Orang lain melihatnya setelah disetujui.</string>
+    <string name="profile_refused">Username atau foto terakhirmu tidak bisa kami terima. Pilih yang lain.</string>
 </resources>

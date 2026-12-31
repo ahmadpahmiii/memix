@@ -8,7 +8,8 @@ import kotlinx.coroutines.flow.Flow
 
 /*
  * The meme hub (L-73 to L-75, specs docs/ux/specs/L-73-meme-hub.md and L-74-meme-hub-talk-and-video.md): photo and video memes people chose to post, which others react to,
- * comment on, answer with a meme and make their own version of. The owner looks at each meme and each written comment before anyone else can see it. Nobody signs in: a phone makes a random number the first time its user posts or laughs, and that number is the person.
+ * comment on, answer with a meme and make their own version of. The owner looks at each meme and each written comment before anyone else can see it. A phone makes a random number the
+ * first time its user reacts, comments or posts. Posting needs a Google account (L-76); whoever has one is seen by their username (L-77), everyone else by a made-up name.
  */
 
 /** The version of the sharing statement the person agrees to. New words, new number, here and in supabase/functions/hub. */
@@ -65,6 +66,9 @@ data class HubPost(
     /** A video meme, whose [pictureUrl] is a picture out of it; null for a photo meme. */
     val isVideo: Boolean = false,
     val video: HubVideo? = null,
+    /** Null: a made-up name only. */
+    val person: HubPerson? = null,
+    val parentPerson: HubPerson? = null,
 )
 
 /** What somebody said under a meme: one of the app's ready-made replies ([ready], shown in each reader's language) or their own [words]; never both. */
@@ -76,6 +80,7 @@ data class HubComment(
     val ready: Int?,
     val words: String?,
     val postedAtMs: Long,
+    val person: HubPerson? = null,
 )
 
 /** One of this phone's own comments. */
@@ -178,6 +183,9 @@ interface Hub {
 
     suspend fun reportComment(key: String, commentId: String, reason: HubReportReason): Outcome<Unit>
 
+    /** Somebody's username or photo. */
+    suspend fun reportPerson(key: String, personId: String): Outcome<Unit>
+
     /** A comment of this person, or one under a meme of theirs. */
     suspend fun deleteComment(key: String, commentId: String): Outcome<Unit>
 
@@ -217,10 +225,8 @@ interface HubMemory {
 
     suspend fun name(): HubName
 
-    suspend fun setName(name: HubName)
-
     /** The first year in which the user may react, comment and post; null when they weren't asked yet. */
-    suspend fun mayTakePartFrom(): Int?
+    fun observeMayTakePartFrom(): Flow<Int?>
 
     suspend fun setMayTakePartFrom(year: Int)
 

@@ -4,6 +4,8 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Outcome
+import app.memix.core.domain.hub.HubProfile
+import app.memix.core.domain.hub.HubProfileUseCase
 import app.memix.core.domain.hub.MyHubComment
 import app.memix.core.domain.hub.MyHubPost
 import app.memix.core.domain.hub.MyHubPostsUseCase
@@ -35,6 +37,9 @@ data class MyHubUiState(
     val confirm: HubDelete? = null,
     val deleting: Boolean = false,
     val toast: HubToast? = null,
+    val profile: HubProfile? = null,
+    /** Only where the hub is open; My memes itself works while it is shut, too. */
+    val showsProfile: Boolean = false,
 )
 
 sealed interface MyHubIntent {
@@ -45,13 +50,15 @@ sealed interface MyHubIntent {
     data object Cancel : MyHubIntent
 }
 
-/** My memes: what became of each, and taking them back. It works while the hub is shut, too (spec L-73 → My memes). */
-class MyHubViewModel(private val mine: MyHubPostsUseCase) : MemixViewModel<MyHubUiState, MyHubIntent>(MyHubUiState()) {
+/** My memes: how others see the user (L-77), what became of each meme, and taking them back. It works while the hub is shut, too (spec L-73 → My memes). */
+class MyHubViewModel(private val mine: MyHubPostsUseCase, private val profiles: HubProfileUseCase) : MemixViewModel<MyHubUiState, MyHubIntent>(MyHubUiState()) {
     private var loading: Job? = null
     private var toastJob: Job? = null
 
     init {
         load()
+        viewModelScope.launch { profiles.observeWithHub().collect { (profile, hasHub) -> updateState { it.copy(profile = profile, showsProfile = hasHub) } } }
+        viewModelScope.launch { profiles.refresh() }
     }
 
     override fun onIntent(intent: MyHubIntent) {

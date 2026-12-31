@@ -222,7 +222,7 @@ Memix draws its own icons (owner's decision, 7 Oct 2026; the proposed Lucide set
   - Reused: `play` and `pause` (the animated-sticker badge and the photo editor's Pause or Play control), `folder` (Add from your files), `sounds` and `volume_off` (the template preview's sound control), `minus` (Remove beat marker).
 - Drawn shapes (P2-02): the format tiles' pictures (Classic, Caption bar, Panels, Demotivational, Bubbles), the Panels layout and count tiles and the bubble shape tiles are **drawn from data** like the ratio shapes (solid, 1px corners, long side 20px), not icon files. The bubble's tail handle reuses `position` at `icon-small`; the pick tile in an empty cell reuses `create`.
 
-Source files are Android vector drawables in `:core:designsystem` `composeResources/drawable/` (`ic_<name>.xml`), path-only so Compose Multiplatform renders them the same on Android and iOS. There is no wordmark logo beyond the name "Memix" written in Anton. The app icon (P6-08) is the blue meme-sound pill with a waveform cut out and a white playhead on `canvas`, no text; sources and rationale in `design/icon/`. Its colors are the `primary`, white and `canvas` values used as literals in the icon vectors only, never in screens.
+Source files are Android vector drawables in `:core:designsystem` `composeResources/drawable/` (`ic_<name>.xml`), path-only so Compose Multiplatform renders them the same on Android and iOS. One exception: `google_g.png` is Google's own logo for its sign-in button (L-76), drawn from their file because their rules forbid redrawing it. There is no wordmark logo beyond the name "Memix" written in Anton. The app icon (P6-08) is the blue meme-sound pill with a waveform cut out and a white playhead on `canvas`, no text; sources and rationale in `design/icon/`. Its colors are the `primary`, white and `canvas` values used as literals in the icon vectors only, never in screens.
 
 ## In Compose
 
@@ -259,6 +259,9 @@ Map each token to the Memix theme objects, kebab-case to camelCase: `track-meme-
 | `success` | `MemixColors.success` | `#3BCE7B` | Export finished and saved states, always with a word or icon. Text on it is on-primary (9.3:1). |
 | `focus-ring` | `MemixColors.focusRing` | `#FFFFFF` | Keyboard and switch-access focus: a solid 2px ring, 2px outside the control. |
 | `scrim` | `MemixColors.scrim` | `#000000B3` | Behind bottom sheets and dialogs. On the timeline: the wash over the part of an item past the end of the video (its label switches to `text`), and the selected main clip's duration badge (`text` on it is 7.5:1 or more over any thumbnail). |
+| `google` | `MemixColors.google` | `#F2F2F2` | Google's sign-in button, its neutral look; [Google sets this color](https://developers.google.com/identity/branding-guidelines). Nothing else uses it. |
+| `google-pressed` | `MemixColors.googlePressed` | `#D9D9D9` | Pressed state of the `google` fill. |
+| `on-google` | `MemixColors.onGoogle` | `#1F1F1F` | The label on `google` (14.7:1) and `google-pressed` (11.7:1); Google sets this color too. |
 
 ### Type
 
@@ -490,6 +493,8 @@ Fixed sizes used across screens (dp on Android).
 | `home-poster-height` | `MemixSize.homePosterHeight` | `192px` | Poster height of the cards in Home's Trending templates row (L-03): 108px wide for a 9:16 video template, 154px for a 4:5 photo template. Grows with the font size, up to 1.6 times. |
 | `content-max-width` | `MemixSize.contentMaxWidth` | `480px` | The widest a single column of memes gets (L-73): on a tablet or a phone on its side it stays in the middle. |
 | `post-thumb-size` | `MemixSize.postThumbSize` | `96px` | The square picture of a meme in My memes (L-73), whole on `stage`. |
+| `avatar-size` | `MemixSize.avatarSize` | `40px` | Somebody's photo next to their name in the hub (L-77): a circle, or the first letter of the name on `surface-raised`. |
+| `avatar-large-size` | `MemixSize.avatarLargeSize` | `96px` | The user's own photo on the screen where they change it (L-77). |
 | `quick-words-max-width` | `MemixSize.quickWordsMaxWidth` | `176px` | The widest a text chip gets in the "change this first" row (L-25): enough for two or three words, and a second chip still shows beside it on a 360px screen. Longer words end in an ellipsis. |
 | `record-button-size` | `MemixSize.recordButtonSize` | `72px` | The camera's record button (L-64): a `radius-full` disc in `selection` white, so it is found without looking on any picture. The whole disc is the target. |
 | `record-disc-size` | `MemixSize.recordDiscSize` | `56px` | The `danger` disc inside the camera's record button (L-64). While a clip records it is a small rounded square (`space-6`, `radius-sm`), so the state never rests on color alone. |

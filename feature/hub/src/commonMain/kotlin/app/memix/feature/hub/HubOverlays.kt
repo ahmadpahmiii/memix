@@ -1,7 +1,7 @@
 package app.memix.feature.hub
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
@@ -40,7 +40,9 @@ import app.memix.core.designsystem.focusRing
 import app.memix.core.designsystem.pressedColor
 import app.memix.core.domain.hub.HubReaction
 import app.memix.core.domain.hub.HubReportReason
+import app.memix.core.ui.AgeQuestion
 import memix.feature.hub.generated.resources.Res
+import memix.feature.hub.generated.resources.hub_age_body
 import memix.feature.hub.generated.resources.hub_age_title
 import memix.feature.hub.generated.resources.hub_blocked
 import memix.feature.hub.generated.resources.hub_comment_deleted
@@ -61,6 +63,7 @@ import memix.feature.hub.generated.resources.hub_menu_report_comment
 import memix.feature.hub.generated.resources.hub_menu_title
 import memix.feature.hub.generated.resources.hub_no_space
 import memix.feature.hub.generated.resources.hub_offline
+import memix.feature.hub.generated.resources.hub_person_reported
 import memix.feature.hub.generated.resources.hub_post_sending
 import memix.feature.hub.generated.resources.hub_react_title
 import memix.feature.hub.generated.resources.hub_report_child
@@ -68,6 +71,7 @@ import memix.feature.hub.generated.resources.hub_report_hate
 import memix.feature.hub.generated.resources.hub_report_info
 import memix.feature.hub.generated.resources.hub_report_me
 import memix.feature.hub.generated.resources.hub_report_other
+import memix.feature.hub.generated.resources.hub_report_person
 import memix.feature.hub.generated.resources.hub_report_rights
 import memix.feature.hub.generated.resources.hub_report_sexual
 import memix.feature.hub.generated.resources.hub_report_title
@@ -117,6 +121,7 @@ fun BoxScope.HubSheets(state: HubActionsUiState, onAction: (HubAction) -> Unit, 
         SheetRows {
             report?.let { sheet ->
                 HubReportReason.entries.forEach { reason -> ActionRow(null, reason.label(), enabled = !sheet.sending) { onAction(HubAction.Report(sheet.subject, reason)) } }
+                if (sheet.subject.person != null) ActionRow(null, Res.string.hub_report_person, enabled = !sheet.sending) { onAction(HubAction.ReportPerson(sheet.subject)) }
                 Text(
                     stringResource(if (sheet.sending) Res.string.hub_post_sending else Res.string.hub_report_info),
                     MemixTheme.type.label,
@@ -129,7 +134,7 @@ fun BoxScope.HubSheets(state: HubActionsUiState, onAction: (HubAction) -> Unit, 
 
     val age = (state.sheet ?: last) as? HubSheet.Age
     Sheet(state.sheet is HubSheet.Age, close, stringResource(Res.string.hub_age_title), Modifier.imePadding()) {
-        SheetRows { if (age != null) AgeQuestion(age.wrong) { onAction(HubAction.BirthYear(it)) } }
+        SheetRows { if (age != null) AgeQuestion(stringResource(Res.string.hub_age_body), age.wrong) { onAction(HubAction.BirthYear(it)) } }
     }
 }
 
@@ -155,6 +160,7 @@ private fun HubToast.text(): StringResource = when (this) {
     HubToast.COMMENT_DELETED -> Res.string.hub_comment_deleted
     HubToast.COMMENT_REPORTED -> Res.string.hub_comment_reported
     HubToast.COMMENT_HIDDEN -> Res.string.hub_comment_hidden
+    HubToast.PERSON_REPORTED -> Res.string.hub_person_reported
 }
 
 private fun HubReportReason.label(): StringResource = when (this) {

@@ -3,7 +3,7 @@
 ## Job
 Give every later screen one set of tokens, fonts, icons and components, so screens are built from parts instead of raw values. The deliverable the owner and designer judge is the **component catalog** (debug builds only).
 
-Design Read: a phone-first creative tool for 13+ TikTok and Reels creators, in the owner's "neutral chrome, one blue" language (Spectrum grays, CapCut structure, Anton for loud moments), dials ENERGY 2 / RHYTHM 2 / MOTION 2 (`docs/DESIGN_SYSTEM.md` → Dials).
+Design Read: a phone-first creative tool for TikTok and Reels creators of 16 and older, in the owner's "neutral chrome, one blue" language (Spectrum grays, CapCut structure, Anton for loud moments), dials ENERGY 2 / RHYTHM 2 / MOTION 2 (`docs/DESIGN_SYSTEM.md` → Dials).
 
 ## Entry and exit
 Debug builds only: a long-press on the Home wordmark opens the catalog; system back or the close button returns to Home. In release builds the long-press does nothing and the route is unreachable.

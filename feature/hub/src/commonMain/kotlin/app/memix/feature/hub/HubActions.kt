@@ -7,6 +7,7 @@ import app.memix.core.domain.hub.HubAgeUseCase
 import app.memix.core.domain.hub.HubAnswering
 import app.memix.core.domain.hub.HubComment
 import app.memix.core.domain.hub.HubCommentsUseCase
+import app.memix.core.domain.hub.HubPerson
 import app.memix.core.domain.hub.HubPost
 import app.memix.core.domain.hub.HubReaction
 import app.memix.core.domain.hub.HubReactionsUseCase
@@ -31,12 +32,17 @@ import kotlinx.coroutines.launch
 sealed interface HubSubject {
     val authorId: String
 
+    /** Null: they only have a made-up name. */
+    val person: HubPerson?
+
     data class Meme(val post: HubPost) : HubSubject {
         override val authorId get() = post.authorId
+        override val person get() = post.person
     }
 
     data class Said(val comment: HubComment) : HubSubject {
         override val authorId get() = comment.authorId
+        override val person get() = comment.person
     }
 }
 
@@ -53,6 +59,9 @@ sealed interface HubAction {
     data class More(val subject: HubSubject, val isMine: Boolean, val canDelete: Boolean = false) : HubAction
     data class AskReport(val subject: HubSubject) : HubAction
     data class Report(val subject: HubSubject, val reason: HubReportReason) : HubAction
+
+    /** Their username or photo is wrong, not what they made. */
+    data class ReportPerson(val subject: HubSubject) : HubAction
     data class Hide(val subject: HubSubject) : HubAction
     data class Block(val subject: HubSubject) : HubAction
     data class DeleteComment(val comment: HubComment) : HubAction
@@ -74,7 +83,7 @@ sealed interface HubSheet {
     data class Age(val wrong: Boolean = false) : HubSheet
 }
 
-enum class HubToast { REPORTED, HIDDEN, BLOCKED, OFFLINE, FAILED, NO_SPACE, TOO_YOUNG, COMMENT_WAITING, COMMENT_LIMIT, COMMENT_DELETED, COMMENT_REPORTED, COMMENT_HIDDEN }
+enum class HubToast { REPORTED, HIDDEN, BLOCKED, OFFLINE, FAILED, NO_SPACE, TOO_YOUNG, COMMENT_WAITING, COMMENT_LIMIT, COMMENT_DELETED, COMMENT_REPORTED, COMMENT_HIDDEN, PERSON_REPORTED }
 
 @Immutable
 data class HubActionsUiState(
@@ -131,8 +140,9 @@ class HubActions(private val scope: CoroutineScope, private val cases: HubAction
             is HubAction.More -> show(HubSheet.Menu(action.subject, action.isMine, action.canDelete))
             is HubAction.AskReport -> show(HubSheet.Report(action.subject))
             is HubAction.Report -> report(action.subject, action.reason)
+            is HubAction.ReportPerson -> reportPerson(action.subject)
             is HubAction.Hide -> hide(action.subject)
-            is HubAction.Block -> takeAway(HubToast.BLOCKED) { cases.reactions.block(action.subject.authorId, it) }
+            is HubAction.Block -> takeAway(HubToast.BLOCKED) { cases.reactions.block(action.subject.authorId, action.subject.person, it) }
             is HubAction.DeleteComment -> deleteComment(action.comment)
             is HubAction.BirthYear -> birthYear(action.typed)
             HubAction.CloseSheet -> show(null)
@@ -186,15 +196,24 @@ class HubActions(private val scope: CoroutineScope, private val cases: HubAction
 
     private fun report(subject: HubSubject, reason: HubReportReason) = work {
         show(HubSheet.Report(subject, sending = true))
-        val result = when (subject) {
-            is HubSubject.Meme -> cases.reactions.report(subject.post.id, reason)
-            is HubSubject.Said -> cases.comments.report(subject.comment.id, reason)
+        when (subject) {
+            is HubSubject.Meme -> reported(subject, cases.reactions.report(subject.post.id, reason), HubToast.REPORTED)
+            is HubSubject.Said -> reported(subject, cases.comments.report(subject.comment.id, reason), HubToast.COMMENT_REPORTED)
         }
+    }
+
+    private fun reportPerson(subject: HubSubject) = work {
+        val person = subject.person ?: return@work
+        show(HubSheet.Report(subject, sending = true))
+        reported(subject, cases.reactions.reportPerson(person), HubToast.PERSON_REPORTED)
+    }
+
+    private fun reported(subject: HubSubject, result: Outcome<Unit>, toast: HubToast) {
         when (result) {
             is Outcome.Success -> {
                 show(null)
                 undo = null
-                say(if (subject is HubSubject.Said) HubToast.COMMENT_REPORTED else HubToast.REPORTED)
+                say(toast)
             }
             is Outcome.Failure -> {
                 // The sheet stays, so the reason can be tapped again; unless the user closed it meanwhile.

@@ -15,7 +15,7 @@ Memix is the fastest way to make a meme, photo or video, with the perfect sound.
 
 ## Target users and use cases
 
-The primary user is a TikTok or Reels creator, 13 or older, anywhere in the world. The secondary user makes quick memes for group chats.
+The primary user is a TikTok or Reels creator, 16 or older, anywhere in the world. The secondary user makes quick memes for group chats.
 
 **First market: Indonesia** (owner, 30 Dec 2026), and in it people who post memes several times a week, on a meme page or their own account. Other countries follow one at a time, when crashes and repeat use look good. All five languages stay in the app.
 
@@ -39,7 +39,7 @@ These six rules settle trade-offs when a decision isn't covered elsewhere in thi
 3. **Neutral chrome, one blue.** Every screen uses untinted dark grays, as Adobe's editors do, so the user's colors aren't shifted. One sky-blue accent marks the main action and meme sounds; white marks selection, as in CapCut. The user's meme is always the most colorful thing on screen.
 4. **Free core.** Every editing feature is free, including background removal. Ads only remove the watermark or appear after an export.
 5. **Legal by default.** Every catalog sound, template, sticker and font has a recorded license.
-6. **On the phone.** Editing, background removal and export run on the device. No cloud rendering, and no account needed.
+6. **On the phone.** Editing, background removal and export run on the device. No cloud rendering, and no account needed to make, save or send a meme.
 
 ## App structure
 
@@ -186,6 +186,10 @@ The flow is: pick a template, fill its slots, preview, then open the result in t
 
 **The meme hub, stages 2 and 3 (L-74 and L-75, owner, 30 Dec 2026: "allow people comment and react"):** four reactions (laugh, love, wow, sad); comments, either one of twelve ready-made replies, which show at once, or the person's own words, which the owner reads first; answers with a meme; a Memes tab in the place of Drafts while the hub is open; and video memes up to 30 seconds. This replaces "no comments" and "photo memes only" above. Still no accounts, followers, messages or ads. Spec: `docs/ux/specs/L-74-meme-hub-talk-and-video.md`.
 
+**Signing in with Google (L-76, owner, 31 Dec 2026):** posting a meme to the hub and sharing a meme as a template need a Google account; nothing else does. The question for the year of birth comes first, and nobody who is too young gets to the sign-in. The server writes down which account sent what, for the owner only, so that a report can be followed up; a block follows the account to a new phone. The account can be deleted in the app and by mail. Google's sign-in tells no age, so our question stays the only check. This replaces "no accounts" in the two paragraphs above, for posting only. Spec: `docs/ux/specs/L-76-sign-in.md`.
+
+**A username and a photo in the hub (L-77, owner, 31 Dec 2026):** a signed-in person chooses a username, and a photo if they want, right after signing in or later in Your account and My memes. Others see them on that person's memes and comments, once the owner has looked at them; until then, and for whoever isn't signed in, the made-up name shows. Never anything of the Google account. They can be reported, and three reports hide them. No followers, messages or pages about a person. Spec: `docs/ux/specs/L-77-username-and-photo.md`.
+
 **The hub is closed in the first release** (owner, 30 Dec 2026), with no more hub code until its gate is passed: section 7 of `docs/pm/proposals/2026-12-30-strategy-and-launch-plan.md`. Comments are looked at again then.
 
 **Meme moments (L-31, owner, 27 Dec 2026):** eight whole jokes in the video editor (Boom, Wait what?, So sad, Too cool, Awkward, Wrong, Fail, That's funny). One tap puts the effect, the sound, the sticker and, for three of them, a held picture at the playhead; one Undo takes it away. Works offline. A ninth tile, **Replay (L-37, owner, 28 Dec 2026)**, plays the last two seconds again, slower and closer.
@@ -236,7 +240,7 @@ v1 earns from AdMob ads only. There are no subscriptions or in-app purchases, an
 
 - The interstitial frequency is set in Firebase Remote Config, so it can change without an app update.
 - Users in the EEA, UK and Switzerland see a consent form first through Google's UMP SDK. Google requires a certified consent platform there; without one, only limited ads serve ([AdMob consent requirements](https://support.google.com/admob/answer/13554116?hl=en)).
-- The app is not child-directed (target audience 13+).
+- The app is not child-directed (target audience 16 and older; owner, 31 Dec 2026).
 - A one-time "Remove ads" purchase is reconsidered once the app reaches 5,000 DAU.
 
 ## Content and licensing policy
@@ -319,7 +323,8 @@ The north-star metric is **DAU, with a target of 5,000 by month 3 after the Andr
 | `hub_react` | The server took a reaction (L-74; was `hub_laugh`) | kind (`laugh`, `love`, `wow`, `sad`) |
 | `hub_comment` | The server took a comment (L-74) | kind (`ready`, `words`); never which reply or what words |
 | `hub_post_submit` | The server took a meme for the hub (L-73, L-75) | kind (`photo`, `video`), from (`version`, `answer`, `none`) |
-| `hub_report` | A post or comment is reported (L-73, L-74) | reason (`sexual`, `child`, `me`, `hate`, `rights`, `other`), what (`post`, `comment`) |
+| `hub_report` | A post or comment is reported (L-73, L-74), or somebody's username or photo (L-77) | reason (`sexual`, `child`, `me`, `hate`, `rights`, `other`; `profile` for a person), what (`post`, `comment`, `person`) |
+| `hub_profile_save` | The server took a username, with a new photo or without (L-77) | photo (`new`, `none`); never the username |
 | `template_report` | A template is reported (once, on a successful insert; L-27) | template\_id, reason (`rights`, `offensive`, `broken`, `other`) |
 | `sticker_submit` | The server took a sticker the user offered to the community (L-33, 27 Dec 2026) | format (`gif`, `webp`, `png`); never the name or the picture |
 | `sticker_report` | An online sticker is reported (once, when the server took it; L-33, L-34) | shelf (`community`: to us, `gifs`: to KLIPY), sticker\_id, reason (`rights`, `offensive`, `broken`, `other`) |
@@ -338,7 +343,7 @@ The store title becomes **"Memix: Meme Video & Photo" (25 characters)**. "Memix 
 | Name check | "Memix" was used by an earlier meme app from IRL. Search WIPO Global Brand Database and the local trademark office before announcing; buy the domain |
 | Privacy policy and support | Hosted on the app's domain, linked from both stores and the app |
 | AdMob | Publish app-ads.txt on the same domain |
-| Play Console | Target audience 13+, "contains ads", Data safety form (advertising ID, analytics, crash data), content rating questionnaire |
+| Play Console | Target audience 16 and older (groups 16 to 17, 18 and over), "contains ads", Data safety form (advertising ID, analytics, crash data), content rating questionnaire |
 | Play testing gate | The developer account is personal (owner, 8 Oct 2026), so Google's closed test applies before production access: currently at least 12 testers opted in for 14 days in a row, then an application that Google reviews ([Google Play help](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en-GB); re-check when P5-08 starts). Ticket P5-08 starts it around 25 Jan 2027 with 15–20 testers the owner recruits. Internal testing is still used. (Corrects the 7 Oct entry, which said the rule didn't apply.) |
 | Consent | Google UMP for EEA, UK and Switzerland; Apple's tracking prompt (ATT) on iOS later |
 | Credits screen | Open-source licenses, font licenses, sound credits |
@@ -373,7 +378,7 @@ Each phase ends with a build in internal testing and a manual QA pass, so proble
 
 ## Not in v1, risks and decisions
 
-**Not in v1:** accounts and login, community profiles, followers and messages (the meme hub has reactions and checked comments, L-74), cloud rendering, subscriptions and purchases, AI generation, desktop and web, tablet-optimized layouts, and background removal of non-people subjects in video.
+**Not in v1:** accounts and login (except a Google sign-in before posting to the hub or sharing a template, L-76), pages about a person, followers and messages (the meme hub has reactions and checked comments, L-74, and a username with a photo, L-77), cloud rendering, subscriptions and purchases, AI generation, desktop and web, tablet-optimized layouts, and background removal of non-people subjects in video.
 
 **In since 29 Dec 2026 (owner: every CapCut tool that can run on the phone; the launch may move):** find the beat, auto-captions, read aloud, camera with teleprompter and the rest of L-43 to L-70 in `docs/TICKETS.md`. Captions and read aloud ship only for the languages where they work, and read aloud only where its terms are clear (Android with Google's voices; iPhone waits for Apple). AI generation through a paid server stays out (owner, 30 Dec 2026, option A of `docs/pm/proposals/2026-12-29-paid-ai-tools.md`).
 

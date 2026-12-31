@@ -1,5 +1,8 @@
 package app.memix.core.data.hub
 
+import app.memix.core.data.account.AccountSession
+import app.memix.core.data.account.SessionToken
+import app.memix.core.data.account.needsSignIn
 import app.memix.core.data.catalog.CatalogGate
 import app.memix.core.data.catalog.CatalogUnreachableException
 import app.memix.core.data.sound.SoundFileSource
@@ -20,6 +23,7 @@ import app.memix.core.domain.hub.HubCommentResult
 import app.memix.core.domain.hub.HubCommentText
 import app.memix.core.domain.hub.HubFeed
 import app.memix.core.domain.hub.HubName
+import app.memix.core.domain.hub.HubPerson
 import app.memix.core.domain.hub.HubPost
 import app.memix.core.domain.hub.HubPostStatus
 import app.memix.core.domain.hub.HubPostToSend
@@ -63,13 +67,15 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * The meme hub on Supabase (L-73 to L-75). The live posts are read from the table with the publishable key, whose row rules show nothing else; everything that changes something goes
- * through the Edge Function `hub`, which checks it. The person's number goes in the body of those calls only: an address ends up in logs.
+ * through the Edge Function `hub`, which checks it. The person's number goes in the body of those calls only: an address ends up in logs. A post also carries the session of the
+ * signed-in person (L-76), and so does a comment of somebody who is signed in, which then shows their username (L-77); nothing else does.
  */
 internal class SupabaseHub(
     private val source: SupabaseClientSource,
     private val config: Lazy<SupabaseConfig>,
     private val appConfig: AppConfig,
     private val files: SoundFileSource,
+    private val account: AccountSession,
     private val settings: Settings,
     private val clock: Clock,
     private val logger: Logger,
@@ -135,7 +141,7 @@ internal class SupabaseHub(
     }
 
     override suspend fun commentsOn(postId: String): Outcome<List<HubComment>> = read("the comments") {
-        source.client.from("hub_comments").select(Columns.raw("id,post,author,name,ready,words,created_at")) {
+        source.client.from("hub_comments").select(Columns.raw("id,post,author,$PERSON,name,ready,words,created_at")) {
             filter { eq("post", postId) }
             order("created_at", Order.DESCENDING)
             limit(MAX_COMMENTS)
@@ -184,7 +190,12 @@ internal class SupabaseHub(
     }
 
     override suspend fun comment(key: String, postId: String, text: HubCommentText, name: HubName, language: String, country: String): HubCommentResult {
-        val answer = call(key, "comment") {
+        val token = when (val token = account.token()) {
+            SessionToken.Offline -> return HubCommentResult.Offline
+            SessionToken.SignedOut -> null
+            is SessionToken.Valid -> token
+        }
+        val answer = call(key, "comment", token) {
             append("post", postId)
             append("name", name.code)
             append("language", language)
@@ -198,6 +209,11 @@ internal class SupabaseHub(
             is Answer.Offline -> HubCommentResult.Offline
             is Answer.Status -> when {
                 answer.code == HTTP_TOO_MANY -> HubCommentResult.Limit
+                // Not sent under the made-up name instead: the screen shows that one now, and the next tap is theirs.
+                answer.code.needsSignIn(answer.body) -> {
+                    account.ended()
+                    HubCommentResult.Failed
+                }
                 answer.code != HTTP_OK || answer.isGone -> HubCommentResult.Failed
                 else -> HubCommentResult.Sent(runCatching { json.decodeFromString(CommentAnswer.serializer(), answer.body).id }.getOrNull())
             }
@@ -208,6 +224,8 @@ internal class SupabaseHub(
         append("comment", commentId)
         append("reason", reason.code)
     }
+
+    override suspend fun reportPerson(key: String, personId: String): Outcome<Unit> = change(key, "report_person") { append("person", personId) }
 
     override suspend fun deleteComment(key: String, commentId: String): Outcome<Unit> = change(key, "delete_comment") { append("comment", commentId) }
 
@@ -226,7 +244,12 @@ internal class SupabaseHub(
     override suspend fun deleteEverything(key: String): Outcome<Unit> = change(key, "delete_all") {}
 
     override suspend fun send(key: String, meme: HubPostToSend, name: HubName, language: String, country: String, allowsVersions: Boolean): CommunityShareResult {
-        val answer = call(key, "post") {
+        val token = when (val token = account.token()) {
+            SessionToken.SignedOut -> return CommunityShareResult.SIGN_IN
+            SessionToken.Offline -> return CommunityShareResult.OFFLINE
+            is SessionToken.Valid -> token
+        }
+        val answer = call(key, "post", token) {
             append("country", country)
             append("name", name.code)
             append("language", language)
@@ -245,9 +268,13 @@ internal class SupabaseHub(
         }
         return when (answer) {
             is Answer.Offline -> CommunityShareResult.OFFLINE
-            is Answer.Status -> when (answer.code) {
-                HTTP_OK -> CommunityShareResult.SENT
-                HTTP_TOO_MANY -> CommunityShareResult.LIMIT
+            is Answer.Status -> when {
+                answer.code == HTTP_OK -> CommunityShareResult.SENT
+                answer.code == HTTP_TOO_MANY -> CommunityShareResult.LIMIT
+                answer.code.needsSignIn(answer.body) -> {
+                    account.ended()
+                    CommunityShareResult.SIGN_IN
+                }
                 else -> CommunityShareResult.FAILED
             }
         }
@@ -283,7 +310,7 @@ internal class SupabaseHub(
 
     private fun refusalOf(reason: String?): HubRefusal? = reason?.let { code -> HubRefusal.entries.firstOrNull { it.code == code } ?: HubRefusal.OTHER }
 
-    private fun comment(row: CommentRow) = HubComment(row.id, row.post, row.author, HubName.of(row.name), row.ready, row.words, timeOf(row.createdAt))
+    private fun comment(row: CommentRow) = HubComment(row.id, row.post, row.author, HubName.of(row.name), row.ready, row.words, timeOf(row.createdAt), row.person?.toPerson())
 
     private fun timeOf(time: String?): Long = time?.let { runCatching { Instant.parse(it) }.getOrNull() }?.toEpochMilliseconds() ?: 0
 
@@ -307,9 +334,13 @@ internal class SupabaseHub(
         comments = row.comments,
         isVideo = row.kind == "video",
         video = row.videoPath?.let { mediaUrl(appConfig.mediaBaseUrl, it) }?.let { HubVideo(it, row.durationMs ?: 0) },
+        person = row.person?.toPerson(),
+        parentPerson = row.source?.person?.toPerson(),
     )
 
-    private suspend fun change(key: String, action: String, fields: FormBuilder.() -> Unit): Outcome<Unit> = when (val answer = call(key, action, fields)) {
+    private fun PersonRow.toPerson() = HubPerson(id, username, photoPath?.let { mediaUrl(appConfig.mediaBaseUrl, it) })
+
+    private suspend fun change(key: String, action: String, fields: FormBuilder.() -> Unit): Outcome<Unit> = when (val answer = call(key, action, fields = fields)) {
         is Answer.Offline -> Outcome.Failure(AppError.Offline)
         is Answer.Status -> when {
             // Also said of a post that isn't there: a "gone" must not look like a laugh that arrived.
@@ -319,7 +350,7 @@ internal class SupabaseHub(
         }
     }
 
-    private suspend fun call(key: String, action: String, fields: FormBuilder.() -> Unit): Answer {
+    private suspend fun call(key: String, action: String, token: SessionToken.Valid? = null, fields: FormBuilder.() -> Unit): Answer {
         val server = config.value
         if (!server.isComplete) return Answer.Offline
         val form = formData {
@@ -328,7 +359,10 @@ internal class SupabaseHub(
             fields()
         }
         return try {
-            val response = http.submitFormWithBinaryData("${server.url.trimEnd('/')}/functions/v1/hub", form) { header("apikey", server.publishableKey) }
+            val response = http.submitFormWithBinaryData("${server.url.trimEnd('/')}/functions/v1/hub", form) {
+                header("apikey", server.publishableKey)
+                if (token != null) header(HttpHeaders.Authorization, "Bearer ${token.value}")
+            }
             if (response.status.value != HTTP_OK) logger.debug(TAG, "$action: the server answered ${response.status.value}")
             Answer.Status(response.status.value, response.bodyAsText())
         } catch (e: CancellationException) {
@@ -373,6 +407,14 @@ internal class SupabaseHub(
     @Serializable
     private class CommentAnswer(val id: String? = null)
 
+    /** A row of `hub_people`: only who has an accepted username is there. */
+    @Serializable
+    private class PersonRow(val id: String, val username: String, @SerialName("photo_path") val photoPath: String? = null)
+
+    /** Of the meme a post was made from: who made that one. */
+    @Serializable
+    private class SourceRow(val person: PersonRow? = null)
+
     /** A row of `hub_comments` as the app may read it, and of the function's `mine`. */
     @Serializable
     private class CommentRow(
@@ -382,6 +424,7 @@ internal class SupabaseHub(
         val name: String,
         val ready: Int? = null,
         val words: String? = null,
+        val person: PersonRow? = null,
         @SerialName("created_at") val createdAt: String? = null,
         val status: String? = null,
         val reason: String? = null,
@@ -419,12 +462,17 @@ internal class SupabaseHub(
         @SerialName("created_at") val createdAt: String? = null,
         val status: String? = null,
         val reason: String? = null,
+        val person: PersonRow? = null,
+        val source: SourceRow? = null,
     )
 
     private companion object {
         const val TAG = "Hub"
         const val POSTS = "hub_posts"
-        val COLUMNS = Columns.raw("id,author,name,words,width,height,picture_path,allow_versions,is_version,parent,parent_name,laughs,loves,wows,sads,versions,comments,answers,is_answer,kind,video_path,duration_ms,approved_at")
+
+        /** The username and photo behind a post or a comment, read along with it. */
+        const val PERSON = "person:profile(id,username,photo_path)"
+        val COLUMNS = Columns.raw("id,author,name,words,width,height,picture_path,allow_versions,is_version,parent,parent_name,laughs,loves,wows,sads,versions,comments,answers,is_answer,kind,video_path,duration_ms,approved_at,$PERSON,source:parent($PERSON)")
 
         // Saved on phones: never rename it.
         const val SAVED_FEED = "hub.feed"

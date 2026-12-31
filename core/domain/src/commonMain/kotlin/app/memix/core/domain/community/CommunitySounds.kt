@@ -32,8 +32,8 @@ const val COMMUNITY_TERMS_VERSION = 1
 /** What the person chose as the sound's picture; [code] is `sound_submit.picture`. */
 enum class SharedPicture(val code: String) { TITLE("title"), PHOTO("photo"), DRAWING("drawing") }
 
-/** How sending a sound (L-22) or a template (L-27) to the owner's inbox ended. */
-enum class CommunityShareResult { SENT, OFFLINE, LIMIT, FAILED }
+/** How sending a sound (L-22), a template (L-27), a sticker (L-33) or a hub post (L-73) ended. [SIGN_IN]: a template or a post, and nobody is signed in (any more) (L-76). */
+enum class CommunityShareResult { SENT, OFFLINE, LIMIT, SIGN_IN, FAILED }
 
 /** One sound on its way to the owner's inbox. It holds nothing about the person. */
 class SoundToShare(val audio: ByteArray, val picturePng: ByteArray, val title: String, val language: String)
@@ -57,14 +57,17 @@ class ShareSoundUseCase(private val files: MediaFiles, private val community: Co
     }
 }
 
-/** A picked photo as the square picture of a sound, or null when it can't be read. Made new from its pixels, so nothing the photo file says (place, time, phone) goes with it. */
-class ReadSoundPictureUseCase(private val files: MediaFiles, private val videoEngine: VideoEngine) {
-    suspend operator fun invoke(origin: MediaOrigin): ByteArray? {
+/**
+ * A picked photo as a small square picture, for a sound (L-22) or a person in the hub (L-77), or null when it can't be read. Made new from its pixels, so nothing the photo file says
+ * (place, time, phone) goes with it.
+ */
+class ReadSquarePictureUseCase(private val files: MediaFiles, private val videoEngine: VideoEngine) {
+    suspend operator fun invoke(origin: MediaOrigin, sidePx: Int = COMMUNITY_PICTURE_PX): ByteArray? {
         // In My sounds' folder, whose cleaner deletes anything left there by a stopped app.
         val copy = "${MySoundPaths.FOLDER}/${Uuid.random()}.picture"
         try {
             if (files.copy(origin, copy) {} != CopyResult.COPIED) return null
-            val picture = videoEngine.openThumbnails().use { it.thumbnail(MediaRef(origin, MediaKind.IMAGE, cachedCopyPath = copy), timeUs = 0, sizePx = COMMUNITY_PICTURE_PX) }
+            val picture = videoEngine.openThumbnails().use { it.thumbnail(MediaRef(origin, MediaKind.IMAGE, cachedCopyPath = copy), timeUs = 0, sizePx = sidePx) }
             return (picture as? Outcome.Success)?.value?.jpegBytes
         } finally {
             withContext(NonCancellable) { files.delete(listOf(copy)) }

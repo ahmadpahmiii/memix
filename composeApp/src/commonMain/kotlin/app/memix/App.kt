@@ -26,11 +26,12 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -51,71 +52,58 @@ import app.memix.core.designsystem.MemixMotion
 import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.component.BottomNav
-import app.memix.core.designsystem.component.NavDestination
 import app.memix.core.designsystem.component.FadingToast
+import app.memix.core.designsystem.component.NavDestination
 import app.memix.core.designsystem.component.Scrim
 import app.memix.core.designsystem.component.coveredByModal
 import app.memix.core.domain.HiddenToolsUseCase
+import app.memix.core.domain.Logger
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.SwitchableTool
-import app.memix.core.domain.chat.StartChatStoryUseCase
-import app.memix.core.domain.hub.HubOpenUseCase
-import app.memix.core.model.project.MediaOrigin
-import app.memix.core.model.project.ProjectType
-import app.memix.core.ui.scene.SceneCaptions
-import app.memix.core.ui.scene.ImageToolRenderer
-import app.memix.core.ui.scene.SceneImageSource
-import app.memix.core.domain.Logger
+import app.memix.core.domain.account.SignInStep
 import app.memix.core.domain.ads.PrepareInterstitialUseCase
+import app.memix.core.domain.chat.StartChatStoryUseCase
 import app.memix.core.domain.consent.AskTrackingPermissionUseCase
 import app.memix.core.domain.consent.SetConsentFormAllowedUseCase
 import app.memix.core.domain.consent.StartConsentUseCase
+import app.memix.core.domain.hub.HubOpenUseCase
+import app.memix.core.domain.photo.ExportPhotoUseCase
+import app.memix.core.domain.photo.PhotoExportState
 import app.memix.core.domain.sound.PickedSound
 import app.memix.core.domain.sound.StartingSound
+import app.memix.core.domain.template.PictureSearchPage
 import app.memix.core.domain.text.CaptionMeasurer
 import app.memix.core.domain.video.ExportJobState
 import app.memix.core.domain.video.ExportVideoUseCase
 import app.memix.core.domain.video.RecoverUnfinishedExportUseCase
+import app.memix.core.model.credits.CreditSection
+import app.memix.core.model.credits.NoticeKind
+import app.memix.core.model.project.MediaOrigin
+import app.memix.core.model.project.ProjectType
+import app.memix.core.ui.appLanguageCode
+import app.memix.core.ui.scene.ImageToolRenderer
+import app.memix.core.ui.scene.SavedPictureSource
+import app.memix.core.ui.scene.SceneCaptions
+import app.memix.core.ui.scene.SceneImageSource
 import app.memix.debug.DebugComponentCatalog
 import app.memix.debug.openDebugEditorProject
 import app.memix.engine.video.CaptionStandIn
+import app.memix.engine.video.TemplatePreviewSurface
 import app.memix.engine.video.VideoPreviewSurface
 import app.memix.engine.video.VideoResultSurface
 import app.memix.engine.video.camera.CameraView
+import app.memix.feature.account.AccountScreen
+import app.memix.feature.account.AccountViewModel
+import app.memix.feature.account.ProfileIntent
+import app.memix.feature.account.ProfileScreen
+import app.memix.feature.account.ProfileViewModel
+import app.memix.feature.account.SignInScreen
+import app.memix.feature.account.SignInViewModel
 import app.memix.feature.camera.CameraAccess
 import app.memix.feature.camera.CameraPermissions
 import app.memix.feature.camera.CameraScreen
 import app.memix.feature.camera.CameraStage
 import app.memix.feature.camera.CameraViewModel
-import app.memix.feature.drafts.HomeDraftsSection
-import app.memix.feature.export.ExportExit
-import app.memix.feature.export.ExportIntent
-import app.memix.feature.export.ExportPhase
-import app.memix.feature.export.ExportScreen
-import app.memix.feature.export.ExportViewModel
-import app.memix.feature.export.PhotoExportedIntent
-import app.memix.feature.export.PhotoExportedScreen
-import app.memix.feature.export.PhotoExportedViewModel
-import app.memix.feature.export.ThumbnailExit
-import app.memix.feature.export.ThumbnailIntent
-import app.memix.feature.export.ThumbnailScreen
-import app.memix.feature.export.ThumbnailViewModel
-import app.memix.core.domain.photo.ExportPhotoUseCase
-import app.memix.core.domain.photo.PhotoExportState
-import app.memix.core.ui.scene.SavedPictureSource
-import app.memix.feature.export.LastExportStoppedToast
-import app.memix.feature.drafts.DraftsIntent
-import app.memix.feature.drafts.DraftsScreen
-import app.memix.feature.drafts.DraftsSheets
-import app.memix.feature.drafts.DraftsToastHost
-import app.memix.feature.drafts.DraftsUiState
-import app.memix.feature.drafts.DraftsViewModel
-import app.memix.feature.home.AboutIntent
-import app.memix.feature.home.AboutSheet
-import app.memix.feature.home.AboutUiState
-import app.memix.core.model.credits.CreditSection
-import app.memix.core.ui.appLanguageCode
-import app.memix.core.model.credits.NoticeKind
 import app.memix.feature.credits.CreditsIndexScreen
 import app.memix.feature.credits.CreditsListScreen
 import app.memix.feature.credits.CreditsListViewModel
@@ -124,6 +112,29 @@ import app.memix.feature.credits.LicenseTextViewModel
 import app.memix.feature.credits.NoticeListIntent
 import app.memix.feature.credits.NoticeListScreen
 import app.memix.feature.credits.NoticeListViewModel
+import app.memix.feature.drafts.DraftsIntent
+import app.memix.feature.drafts.DraftsScreen
+import app.memix.feature.drafts.DraftsSheets
+import app.memix.feature.drafts.DraftsToastHost
+import app.memix.feature.drafts.DraftsUiState
+import app.memix.feature.drafts.DraftsViewModel
+import app.memix.feature.drafts.HomeDraftsSection
+import app.memix.feature.export.ExportExit
+import app.memix.feature.export.ExportIntent
+import app.memix.feature.export.ExportPhase
+import app.memix.feature.export.ExportScreen
+import app.memix.feature.export.ExportViewModel
+import app.memix.feature.export.LastExportStoppedToast
+import app.memix.feature.export.PhotoExportedIntent
+import app.memix.feature.export.PhotoExportedScreen
+import app.memix.feature.export.PhotoExportedViewModel
+import app.memix.feature.export.ThumbnailExit
+import app.memix.feature.export.ThumbnailIntent
+import app.memix.feature.export.ThumbnailScreen
+import app.memix.feature.export.ThumbnailViewModel
+import app.memix.feature.home.AboutIntent
+import app.memix.feature.home.AboutSheet
+import app.memix.feature.home.AboutUiState
 import app.memix.feature.home.AboutViewModel
 import app.memix.feature.home.HomeScreen
 import app.memix.feature.home.HomeViewModel
@@ -145,53 +156,38 @@ import app.memix.feature.hub.MyHubScreen
 import app.memix.feature.hub.MyHubViewModel
 import app.memix.feature.hub.PostToHubScreen
 import app.memix.feature.hub.PostToHubViewModel
+import app.memix.feature.mediaimport.ImportIntent
+import app.memix.feature.mediaimport.ImportUiState
 import app.memix.feature.onboarding.RegionSheet
 import app.memix.feature.onboarding.RegionSheetIntent
 import app.memix.feature.onboarding.RegionSheetViewModel
+import app.memix.feature.photoeditor.LayerKind
 import app.memix.feature.photoeditor.PhotoEditorIntent
 import app.memix.feature.photoeditor.PhotoEditorScreen
-import app.memix.feature.photoeditor.LayerKind
 import app.memix.feature.photoeditor.PhotoEditorViewModel
-import app.memix.feature.stickerpack.StickerPackIntent
-import app.memix.feature.stickerpack.StickerPackScreen
-import app.memix.feature.stickerpack.StickerPackViewModel
-import app.memix.feature.templates.ShareTemplateScreen
-import app.memix.core.domain.template.PictureSearchPage
-import app.memix.feature.templates.BrowseIntent
-import app.memix.feature.templates.BrowseScreen
-import app.memix.feature.templates.BrowseViewModel
-import app.memix.feature.templates.ShareTemplateViewModel
-import app.memix.platform.services.WebPage
-import app.memix.platform.services.WebPageControl
-import app.memix.platform.services.WebPageEvent
-import app.memix.platform.services.DocumentKind
-import app.memix.platform.services.PickerMedia
-import app.memix.platform.services.rememberCameraAccess
-import app.memix.platform.services.rememberDocumentPickerLauncher
-import app.memix.platform.services.rememberMediaPickerLauncher
-import app.memix.platform.services.rememberWhatsAppPackLauncher
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import app.memix.feature.sounds.HomeSoundsToasts
-import app.memix.feature.sounds.PlaybackClock
-import app.memix.feature.sounds.SoundDetailsSheet
 import app.memix.feature.sounds.MySoundImportSheet
 import app.memix.feature.sounds.MySoundPickers
+import app.memix.feature.sounds.PlaybackClock
+import app.memix.feature.sounds.SoundDetailsSheet
 import app.memix.feature.sounds.SoundPickerSheet
-import app.memix.feature.sounds.showsSheet
 import app.memix.feature.sounds.SoundsIntent
 import app.memix.feature.sounds.SoundsScreen
 import app.memix.feature.sounds.SoundsTab
-import app.memix.feature.sounds.TrendingSoundsSection
 import app.memix.feature.sounds.SoundsTabExit
 import app.memix.feature.sounds.SoundsUiState
 import app.memix.feature.sounds.SoundsViewModel
-import app.memix.feature.mediaimport.ImportIntent
-import app.memix.feature.mediaimport.ImportUiState
+import app.memix.feature.sounds.TrendingSoundsSection
+import app.memix.feature.sounds.showsSheet
+import app.memix.feature.stickerpack.StickerPackIntent
+import app.memix.feature.stickerpack.StickerPackScreen
+import app.memix.feature.stickerpack.StickerPackViewModel
+import app.memix.feature.templates.BrowseIntent
+import app.memix.feature.templates.BrowseScreen
+import app.memix.feature.templates.BrowseViewModel
 import app.memix.feature.templates.HomeTemplatesViewModel
+import app.memix.feature.templates.ShareTemplateScreen
+import app.memix.feature.templates.ShareTemplateViewModel
 import app.memix.feature.templates.TemplateIntent
 import app.memix.feature.templates.TemplateScreen
 import app.memix.feature.templates.TemplateViewModel
@@ -199,21 +195,35 @@ import app.memix.feature.templates.TemplatesEvent
 import app.memix.feature.templates.TemplatesScreen
 import app.memix.feature.templates.TemplatesViewModel
 import app.memix.feature.templates.TrendingTemplatesSection
-import app.memix.engine.video.TemplatePreviewSurface
-import coil3.compose.setSingletonImageLoaderFactory
+import app.memix.feature.videoeditor.MicrophoneHooks
 import app.memix.feature.videoeditor.StageContent
 import app.memix.feature.videoeditor.VideoEditorIntent
-import app.memix.feature.videoeditor.MicrophoneHooks
 import app.memix.feature.videoeditor.VideoEditorScreen
 import app.memix.feature.videoeditor.VideoEditorViewModel
-import app.memix.platform.services.LockPortraitOnPhones
-import app.memix.platform.services.rememberFreeUpSpaceLauncher
+import app.memix.platform.services.DocumentKind
 import app.memix.platform.services.KeepScreenOn
 import app.memix.platform.services.KeepScreenOnWhileWorking
+import app.memix.platform.services.LockPortraitOnPhones
+import app.memix.platform.services.PickerMedia
 import app.memix.platform.services.SwipeBackLock
+import app.memix.platform.services.WebPage
+import app.memix.platform.services.WebPageControl
+import app.memix.platform.services.WebPageEvent
+import app.memix.platform.services.rememberCameraAccess
+import app.memix.platform.services.rememberDocumentPickerLauncher
+import app.memix.platform.services.rememberFreeUpSpaceLauncher
+import app.memix.platform.services.rememberMediaPickerLauncher
 import app.memix.platform.services.rememberMicrophoneAccess
 import app.memix.platform.services.rememberNotificationPermissionRequest
 import app.memix.platform.services.rememberOpenAppSettings
+import app.memix.platform.services.rememberWhatsAppPackLauncher
+import coil3.compose.setSingletonImageLoaderFactory
+import kotlin.uuid.Uuid
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import memix.composeapp.generated.resources.Res
 import memix.composeapp.generated.resources.nav_create
@@ -225,7 +235,6 @@ import memix.composeapp.generated.resources.nav_templates
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import kotlin.uuid.Uuid
 import org.koin.core.parameter.parametersOf
 
 private const val DEBUG_TEMPLATES_LIST = "list"
@@ -345,6 +354,7 @@ fun App(
                         onOpenNewDraft = { projectId, type -> navController.navigate(editorRouteOf(projectId, type)) },
                         onCouldntOpenTemplate = { editorCouldntOpenCount++ },
                         onOpenCredits = { navController.navigate(CreditsRoute) },
+                        onOpenAccount = { navController.navigate(AccountRoute) { launchSingleTop = true } },
                         onOpenDraft = { draftId, type ->
                             // Start of the PRD's "open an editor" time; the engine logs "Preview opened" under the same tag.
                             logger.debug(OPEN_TIMING_TAG, "Draft opened from the drafts list")
@@ -423,14 +433,16 @@ fun App(
                     )
                 }
                 fullScreen<PostToHubRoute>(reduceMotion) { entry ->
-                    val viewModel = koinViewModel<PostToHubViewModel> { parametersOf(entry.toRoute<PostToHubRoute>().projectId) }
-                    PostToHubScreen(
-                        viewModel.state.collectAsStateWithLifecycle().value,
-                        viewModel::onIntent,
-                        // Back from My memes is where the meme was posted from, not the sent form.
-                        onOpenMine = { navController.navigate(MyHubRoute) { popUpTo<PostToHubRoute> { inclusive = true } } },
-                        onClose = { navController.popBackStack() },
-                    )
+                    SignedIn(onClose = { navController.popBackStack() }) {
+                        val viewModel = koinViewModel<PostToHubViewModel> { parametersOf(entry.toRoute<PostToHubRoute>().projectId) }
+                        PostToHubScreen(
+                            viewModel.state.collectAsStateWithLifecycle().value,
+                            viewModel::onIntent,
+                            // Back from My memes is where the meme was posted from, not the sent form.
+                            onOpenMine = { navController.navigate(MyHubRoute) { popUpTo<PostToHubRoute> { inclusive = true } } },
+                            onClose = { navController.popBackStack() },
+                        )
+                    }
                 }
                 fullScreen<MyHubRoute>(reduceMotion) {
                     val viewModel = koinViewModel<MyHubViewModel>()
@@ -438,6 +450,7 @@ fun App(
                         viewModel.state.collectAsStateWithLifecycle().value,
                         viewModel::onIntent,
                         onOpenPost = { postId -> navController.navigate(HubPostRoute(postId)) },
+                        onOpenProfile = { navController.navigate(ProfileRoute) { launchSingleTop = true } },
                         onBack = { navController.popBackStack() },
                     )
                 }
@@ -514,6 +527,13 @@ fun App(
                         onPostToHub = { projectId -> navController.navigate(PostToHubRoute(projectId)) },
                     )
                 }
+                fullScreen<AccountRoute>(reduceMotion) {
+                    AccountDestination(onOpenProfile = { navController.navigate(ProfileRoute) { launchSingleTop = true } }, onClose = { navController.popBackStack() })
+                }
+                fullScreen<ProfileRoute>(reduceMotion) {
+                    val close = { navController.popBackStack() }
+                    SignedIn(onClose = { close() }, needsUsername = false) { ProfileDestination(onSaved = { close() }, onClose = { close() }) }
+                }
                 fullScreen<CreditsRoute>(reduceMotion) {
                     CreditsIndexScreen(
                         onOpenSection = { section -> navController.navigate(CreditsListRoute(section.name)) },
@@ -569,6 +589,7 @@ private fun MainShell(
     onOpenNewDraft: (projectId: String, type: ProjectType) -> Unit,
     onCouldntOpenTemplate: () -> Unit,
     onOpenCredits: () -> Unit,
+    onOpenAccount: () -> Unit,
     onOpenDraft: (draftId: String, type: ProjectType) -> Unit,
     onShareAsTemplate: (draftId: String) -> Unit,
     onPostToHub: (draftId: String) -> Unit,
@@ -791,6 +812,9 @@ private fun MainShell(
         }, onOpenMyMemes = {
             about.onIntent(AboutIntent.Dismiss)
             onOpenMyMemes()
+        }, onOpenAccount = {
+            about.onIntent(AboutIntent.Dismiss)
+            onOpenAccount()
         })
         MySoundImportSheet(soundsState, sounds::onIntent, mySoundPickers, onFreeUpSpace = { requestedBytes ->
             if (!freeUpSpace.launch(requestedBytes)) sounds.onIntent(SoundsIntent.FreeUpSpaceUnavailable)
@@ -809,8 +833,8 @@ private fun DraftsSheetsOver(state: State<DraftsUiState>, onIntent: (DraftsInten
 
 // The About state is read in this small scope, so opening the sheet or its toast redraws the sheet, not MainShell.
 @Composable
-private fun AboutOver(state: State<AboutUiState>, onIntent: (AboutIntent) -> Unit, onOpenCredits: (() -> Unit)?, onOpenMyMemes: () -> Unit) =
-    AboutSheet(state.value, onIntent, onOpenCredits, onOpenMyMemes)
+private fun AboutOver(state: State<AboutUiState>, onIntent: (AboutIntent) -> Unit, onOpenCredits: (() -> Unit)?, onOpenMyMemes: () -> Unit, onOpenAccount: () -> Unit) =
+    AboutSheet(state.value, onIntent, onOpenCredits, onOpenMyMemes, onOpenAccount)
 
 // The Sounds state is read in this small scope, so a change to it redraws the sheet, not MainShell.
 @Composable
@@ -1059,10 +1083,47 @@ private fun OpenFromHub(actions: HubActions, onOpenEditor: (String) -> Unit, onM
 
 /** Share as a template (L-27) for one saved meme. */
 @Composable
-private fun ShareTemplateDestination(projectId: String, onClose: () -> Unit) {
+private fun ShareTemplateDestination(projectId: String, onClose: () -> Unit) = SignedIn(onClose) {
     val viewModel = koinViewModel<ShareTemplateViewModel> { parametersOf(projectId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     ShareTemplateScreen(state, viewModel::onIntent, onClose)
+}
+
+/**
+ * Asks for the year of birth, then for a Google account (L-76) and, where the hub is open, for a username (L-77) before it shows [content]. When a session ends while a form is open,
+ * the question comes back, and after it the form as it was: its ViewModel belongs to the route, not to this. [needsUsername]: false for the page that asks for the username itself.
+ */
+@Composable
+private fun SignedIn(onClose: () -> Unit, needsUsername: Boolean = true, content: @Composable () -> Unit) {
+    val viewModel = koinViewModel<SignInViewModel>()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    // Keeps what was typed into the form while the question stands in its place.
+    val kept = rememberSaveableStateHolder()
+    when (state.step) {
+        SignInStep.CHOOSE_USERNAME if needsUsername -> ProfileDestination(onSaved = {}, onClose)
+        // The step before this one is done by itself once there is a username.
+        SignInStep.CHOOSE_USERNAME, SignInStep.DONE -> kept.SaveableStateProvider("form", content)
+        else -> SignInScreen(state, viewModel::onIntent, onClose)
+    }
+}
+
+/** Username and photo (L-77) with the phone's photo picker plugged in. */
+@Composable
+private fun ProfileDestination(onSaved: () -> Unit, onClose: () -> Unit) {
+    val viewModel = koinViewModel<ProfileViewModel>()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val picker = rememberMediaPickerLauncher(maxItems = 1, PickerMedia.IMAGES_ONLY) { picked -> picked.firstOrNull()?.let { viewModel.onIntent(ProfileIntent.PhotoPicked(it)) } }
+    val done by rememberUpdatedState(onSaved)
+    LaunchedEffect(viewModel) { viewModel.saved.collect { done() } }
+    ProfileScreen(state, viewModel::onIntent, onPickPhoto = { if (!picker.launch()) viewModel.onIntent(ProfileIntent.PickerUnavailable) }, onClose)
+}
+
+/** The signed-in account (L-76). */
+@Composable
+private fun AccountDestination(onOpenProfile: () -> Unit, onClose: () -> Unit) {
+    val viewModel = koinViewModel<AccountViewModel>()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    AccountScreen(state, viewModel::onIntent, onOpenProfile, onClose)
 }
 
 /**

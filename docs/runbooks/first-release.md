@@ -21,6 +21,7 @@ Android, Indonesia first (owner, 30 Dec 2026). One page; each part links to its 
 | GIF search in stickers | Hidden without a key | `gif_search_key` |
 | Sharing sounds, templates and stickers with everyone | **Off, also on the server** | `community_sharing` |
 | Meme hub: posts, videos, reactions, comments | **Off, also on the server** | `meme_hub` |
+| Signing in with Google (L-76), username and photo (L-77) | Nobody meets them: they stand only in front of posting to the hub and sharing a template | `community_sharing`, `meme_hub` |
 | Update screen for old versions | Off until the number is set | `min_version_android` |
 | Ads after an export, watermark removed by a rewarded ad | As approved before; nothing new | `interstitial_enabled`, `interstitial_every_n_exports` |
 | iPhone | Not in this release | |
@@ -68,10 +69,10 @@ Not checked by CI: how anything looks, sounds or feels, speed, the saved files, 
 
 **On the server and in the consoles (owner)**
 
-- [ ] The two migrations are applied, in this order: `20261230220000_feature_flags.sql`, `20261230230000_publishing_rules.sql`. Then the four functions are deployed and `upload-starters` is deleted (`community-flags.md`).
+- [ ] The three migrations are applied, in this order: `20261230220000_feature_flags.sql`, `20261230230000_publishing_rules.sql`, `20261231090000_accounts.sql`. Then the five functions are deployed and `upload-starters` is deleted (`community-flags.md`).
 - [ ] The check commands in `community-flags.md` answer as written there.
 - [ ] Remote Config has the values of the table above, and nothing else.
-- [ ] The privacy policy is online **without** the parts on sharing with the community, searching community stickers, posting memes, reactions and comments; the support page without "Community" and "Share yours". The support page doesn't promise a hidden tool.
+- [ ] The privacy policy is online **without** the parts on sharing with the community, searching community stickers, posting memes, reactions and comments, **signing in, the username and photo, and "Your account"**; the support page without "Community", "Share yours" and "Delete your account". The support page doesn't promise a hidden tool.
 - [ ] The Play forms are sent with the answers of "First release" in `docs/pm/policy/play-forms.md`.
 - [ ] The lawyer's answers for Indonesia are in (P6-12).
 

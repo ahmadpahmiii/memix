@@ -123,7 +123,7 @@
     <string name="templates_share_agree">La hice yo, o tengo permiso para compartirla</string>
     <string name="templates_share_agree_body">Esto vale para la imagen y los textos. Cualquiera puede usarlos en sus memes. Nada de personajes o escenas de películas, TV o videojuegos, ni fotos de otra persona sin su permiso.</string>
     <string name="templates_share_needs_agree">Activa esto para enviar tu plantilla.</string>
-    <string name="templates_share_note">Primero revisamos cada plantilla, y no todas se aceptan. Nadie ve quién la envió.</string>
+    <string name="templates_share_note">Primero revisamos cada plantilla, y no todas se aceptan. Las demás personas no ven quién la envió.</string>
     <string name="templates_share_send">Enviar</string>
     <string name="templates_share_sending">Enviando…</string>
     <string name="templates_share_offline">Sin conexión. Conéctate y vuelve a enviar.</string>
