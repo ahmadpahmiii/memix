@@ -15,6 +15,8 @@ Owned by the product manager. Keep it one screen long. Statuses: Not started · 
 7. **L-76, signing in with Google (built 31 Dec, off with the hub and sharing):** only when you want to open one of them: `docs/runbooks/sign-in.md`. The age is settled (31 Dec): Memix is for 16 and older, and our own question before posting stays. What the lawyer still answers (P6-12): whether that question is enough in Indonesia, and the points that have nothing to do with age (registration, self-check, how fast something must be taken down).
 8. **The age in the stores (16 and older, your decision of 31 Dec):** when you fill in the forms, choose the groups **16 to 17** and **18 and over** in Play Console; on Apple's side look for the 16+ rating. Play's groups don't stop younger people from installing the app, and the number on the store page comes from the content questionnaire (`docs/pm/policy/play-forms.md`, F1).
 
+9. **Live and open for your test since 31 Dec 2026, turn it off before the app is in a store:** both switches in the database, `community_sharing` and `meme_hub`, are **on** in the live project (you: "make it all feature flag is true and live for testing i will turn it off later"). In the SQL editor: `update public.feature_flags set is_on = false;`. Posting a meme and sharing a template need the Google set-up of point 7 first; sounds, stickers, reactions and comments don't.
+
 **What is in the first release, every switch, the known limits and the checklist: `docs/runbooks/first-release.md`.**
 
 **Next, for the team:** the P6-12 page; the open bugs in `docs/qa/bugs.md`; repairs as soon as P6-01a brings more.
@@ -22,12 +24,12 @@ Owned by the product manager. Keep it one screen long. Statuses: Not started · 
 | New ticket | Status (30 Dec) | Waits for |
 | --- | --- | --- |
 | P6-01a, P6-12 | Ready | The owner |
-| P6-13 | Built, checked on a local database; not on the live project | The owner's go-ahead |
+| P6-13 | Built; on the live project since 31 Dec, both switches on for the owner's test | The owner's test, then both off |
 | P6-14, P6-16, P6-17 | Built, hand check pending | An emulator or phone; for P6-17 also one real update between two Play builds |
 | P6-15 | Built, runs in CI | — |
-| P6-18 | Built, checked on a local database; not on the live project | The owner's go-ahead, after P6-13 |
-| L-76 | Built; the server part checked on a local database and a pretend server; never signed in for real | The owner's Google Cloud and Supabase steps, then a phone; not needed for the first release |
-| L-77 | Built; checked on a local database, with the real functions and scripts against a stand-in, and in drawings of the screens; never on a phone | The same as L-76; not needed for the first release |
+| P6-18 | Built; on the live project since 31 Dec (the 10 starter sounds count as approved) | — |
+| L-76 | Built; the server part on the live project since 31 Dec; never signed in for real | The owner's Google Cloud and Supabase steps, then a phone; not needed for the first release |
+| L-77 | Built; the server part on the live project since 31 Dec; the screens checked in drawings, never on a phone | The same as L-76; not needed for the first release |
 | P3-12b1 | Ready to record; loading waits | `FREESOUND_API_KEY`, the owner's approval per batch |
 | P4-15b1 | Ready | Two readers |
 | P6-01b, P6-10, P6-11 | Not started | P6-01a; P6-11 also the first Play upload |

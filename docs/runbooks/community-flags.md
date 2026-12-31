@@ -26,9 +26,11 @@ A flag that is missing, or a database that doesn't answer, counts as off. The fi
 
 **What it doesn't do.** The picture or sound file of an *approved* item lies in the public bucket `media`: someone who saved its exact address could still open it. Today there is none (no approved item, checked 30 Dec 2026). Before turning a flag off later, delete the files of items that must be gone.
 
-## Applying it (owner's go-ahead needed; nobody has done this yet)
+## Applying it
 
-These change the live project. Keep the order. The first migration alone already closes everything.
+**Done on the live project on 31 Dec 2026** (steps 1 and 2; step 3 is still open), and both flags turned on for the owner's own test: turn them off before the app is in a store. For another project, or to do it again:
+
+These change the project. Keep the order. The first migration alone already closes everything.
 
 1. Apply the migration `supabase/migrations/20261230220000_feature_flags.sql`. It adds a table, two functions and three triggers and changes five read rules and `hub_is_open`. It deletes nothing.
    **Then `20261230230000_publishing_rules.sql` and `20261231090000_accounts.sql`, in this order** (`docs/content/publishing.md`, `sign-in.md`). The functions of step 2 need the last one: without it `submit-template` and `hub` can't take anything, also with the flags on.

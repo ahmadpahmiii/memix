@@ -30,6 +30,8 @@ It ends in `.apps.googleusercontent.com`. Without it the app builds, and its sig
 
 ## 3. The server (changes the live project: owner's go-ahead for each)
 
+**On the live project, 31 Dec 2026:** steps 3 and 4 are done. Steps 1 and 2 are not: Google is off there and Email is on.
+
 1. Supabase dashboard → Authentication → Sign In / Providers → **Google: on**, with the same Web client ID under Client IDs. Leave "Skip nonce checks" off. The app's way of signing in doesn't use the secret; if the page won't save without one, copy it from the Web client straight into that field and nowhere else (unverified: Supabase's docs don't say).
 2. On the same page: **Email: off, Phone: off, anonymous sign-ins: off.** "Allow new users to sign up" stays on. Our functions refuse an account that didn't come through Google anyway; this keeps such accounts from being made at all.
 3. Apply `supabase/migrations/20261231090000_accounts.sql` after the two of 30 December (`20261230220000_feature_flags.sql`, `20261230230000_publishing_rules.sql`). It adds the table `sent_log`, its triggers and functions, the tables for usernames and photos (`hub_people`, `hub_person_reports`; L-77), and a nightly job that clears lines after their 90 days (it turns the database extension `pg_cron` on), and replaces `add_hub_post` and `add_template_submission`. It deletes no data.
@@ -41,7 +43,7 @@ It ends in `.apps.googleusercontent.com`. Without it the app builds, and its sig
 
 An app from before this change can't post or share a template any more: the server asks for an account that it doesn't know how to make. Nobody has such a build but you.
 
-**The other way round too:** an app from after this change asks for the username next to every meme, so before step 3 its Memes tab says that it couldn't load, and nothing else is affected. In the live project the hub is still open for the owner's test (`docs/pm/STATUS.md`), so this shows in every new build until the three migrations are applied.
+**The other way round too:** an app from after this change asks for the username next to every meme, so before step 3 its Memes tab says that it couldn't load, and nothing else is affected.
 
 ## 4. Checking it
 
