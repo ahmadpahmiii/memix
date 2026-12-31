@@ -3,6 +3,7 @@ package app.memix.feature.photoeditor
 import androidx.compose.animation.Crossfade
 import app.memix.core.ui.look.FilterThumbnails
 import app.memix.core.ui.crop.CropScreen
+import app.memix.core.domain.SwitchableTool
 import app.memix.core.domain.project.EditPhotoTab
 import app.memix.core.model.project.ImageEdit
 import app.memix.core.designsystem.MemixTheme
@@ -94,6 +95,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import memix.core.ui.generated.resources.Res as UiRes
 import memix.feature.photo_editor.generated.resources.a11y_layer_text_added
+import memix.core.ui.generated.resources.draft_newer_parts
 import memix.core.ui.generated.resources.edit_add_text
 import memix.core.ui.generated.resources.edit_edit_text
 import memix.core.ui.generated.resources.edit_text_color
@@ -471,17 +473,17 @@ private fun ToolBarRegion(state: PhotoEditorUiState, entryField: TextFieldState,
                 )
             } else if (layer == null) {
                 if (improving) {
-                    ImproveBar(listOfNotNull(lightTool(onIntent, hasImage = true), eraseObjectTool(onIntent, hasImage = true), makeHdTool(onIntent, hasImage = true)), stringResource(Res.string.tool_improve_back_main), onIntent)
+                    ImproveBar(mainImproveTools(state.hiddenTools, onIntent), stringResource(Res.string.tool_improve_back_main), onIntent)
                 } else {
-                    ToolBar(mainTools(state.format, hasImage = state.layers.any { it.kind == LayerKind.IMAGE }, onIntent), scroll = mainScroll)
+                    ToolBar(mainTools(state.format, hasImage = state.layers.any { it.kind == LayerKind.IMAGE }, state.hiddenTools, onIntent), scroll = mainScroll)
                 }
             } else {
                 val closeLabel = stringResource(Res.string.layer_tools_close)
                 if (improving) {
-                    ImproveBar(improveTools(layer, onIntent), stringResource(Res.string.tool_improve_back_layer), onIntent)
+                    ImproveBar(improveTools(layer, state.hiddenTools, onIntent), stringResource(Res.string.tool_improve_back_layer), onIntent)
                 } else {
                     ToolBar(
-                        selectedLayerTools(layer, layer.id in state.missingLayerIds, onIntent),
+                        selectedLayerTools(layer, layer.id in state.missingLayerIds, state.hiddenTools, onIntent),
                         close = ToolBarClose(closeLabel) { onIntent(PhotoEditorIntent.ClearSelection) },
                         scrollResetKey = layer.locked,
                     )
@@ -496,21 +498,21 @@ private fun ToolBarRegion(state: PhotoEditorUiState, entryField: TextFieldState,
  * format's own tool sits right after Formats (spec P2-02 → Main bar).
  */
 @Composable
-private fun mainTools(format: app.memix.core.model.project.PhotoFormat?, hasImage: Boolean, onIntent: (PhotoEditorIntent) -> Unit): ImmutableList<ToolBarItem> = persistentListOf(
+private fun mainTools(format: app.memix.core.model.project.PhotoFormat?, hasImage: Boolean, hidden: Set<SwitchableTool>, onIntent: (PhotoEditorIntent) -> Unit): ImmutableList<ToolBarItem> = persistentListOf(
     *listOfNotNull(
         formatsTool(onIntent),
         formatSpecificTool(format, onIntent),
         textTool(onIntent),
         stickersTool(onIntent),
         addPhotoTool(onIntent),
-        removeBgTool(onIntent, hasImage),
+        removeBgTool(onIntent, hasImage).takeUnless { SwitchableTool.PHOTO_REMOVE_BG in hidden },
         cropTool(onIntent, hasImage),
-        faceTool(onIntent, hasImage),
-        effectsTool(onIntent, hasImage),
+        faceTool(onIntent, hasImage).takeUnless { SwitchableTool.FACE in hidden },
+        effectsTool(onIntent, hasImage).takeUnless { SwitchableTool.PHOTO_EFFECTS in hidden },
         editPhotoTool(onIntent, hasImage),
-        drawTool(onIntent),
-        censorTool(onIntent),
-        improveTool(onIntent).takeIf { hasImage },
+        drawTool(onIntent).takeUnless { SwitchableTool.DRAW in hidden },
+        censorTool(onIntent).takeUnless { SwitchableTool.PHOTO_CENSOR in hidden },
+        improveTool(onIntent).takeIf { hasImage && hidden.leaveImprove },
         layersTool(onIntent),
     ).toTypedArray(),
 )
@@ -521,12 +523,19 @@ private fun improveTool(onIntent: (PhotoEditorIntent) -> Unit) =
     ToolBarItem(stringResource(Res.string.tool_improve), MemixIcons.MakeHd, { onIntent(PhotoEditorIntent.ShowImprove(true)) }, clickLabel = stringResource(Res.string.tool_improve_click))
 
 @Composable
-private fun improveTools(layer: SceneLayerUi, onIntent: (PhotoEditorIntent) -> Unit): List<ToolBarItem> {
+private fun mainImproveTools(hidden: Set<SwitchableTool>, onIntent: (PhotoEditorIntent) -> Unit): List<ToolBarItem> = listOfNotNull(
+    lightTool(onIntent, hasImage = true).takeUnless { SwitchableTool.LIGHT in hidden },
+    eraseObjectTool(onIntent, hasImage = true).takeUnless { SwitchableTool.ERASE_OBJECT in hidden },
+    makeHdTool(onIntent, hasImage = true).takeUnless { SwitchableTool.MAKE_HD in hidden },
+)
+
+@Composable
+private fun improveTools(layer: SceneLayerUi, hidden: Set<SwitchableTool>, onIntent: (PhotoEditorIntent) -> Unit): List<ToolBarItem> {
     val unlessLocked = { intent: PhotoEditorIntent -> onIntent(if (layer.locked) PhotoEditorIntent.LockedLayerTouched(layer.id) else intent) }
-    return listOf(
-        ToolBarItem(stringResource(Res.string.tool_light), MemixIcons.Lamp, { unlessLocked(PhotoEditorIntent.OpenLight(layer.id)) }),
-        ToolBarItem(stringResource(Res.string.erase_object), MemixIcons.EraseObject, { unlessLocked(PhotoEditorIntent.OpenPictureTool(PhotoEdit.ERASE_OBJECT, layer.id)) }),
-        ToolBarItem(stringResource(Res.string.make_hd), MemixIcons.MakeHd, { unlessLocked(PhotoEditorIntent.OpenPictureTool(PhotoEdit.MAKE_HD, layer.id)) }),
+    return listOfNotNull(
+        ToolBarItem(stringResource(Res.string.tool_light), MemixIcons.Lamp, { unlessLocked(PhotoEditorIntent.OpenLight(layer.id)) }).takeUnless { SwitchableTool.LIGHT in hidden },
+        ToolBarItem(stringResource(Res.string.erase_object), MemixIcons.EraseObject, { unlessLocked(PhotoEditorIntent.OpenPictureTool(PhotoEdit.ERASE_OBJECT, layer.id)) }).takeUnless { SwitchableTool.ERASE_OBJECT in hidden },
+        ToolBarItem(stringResource(Res.string.make_hd), MemixIcons.MakeHd, { unlessLocked(PhotoEditorIntent.OpenPictureTool(PhotoEdit.MAKE_HD, layer.id)) }).takeUnless { SwitchableTool.MAKE_HD in hidden },
     )
 }
 
@@ -634,7 +643,7 @@ private fun layersTool(onIntent: (PhotoEditorIntent) -> Unit) =
  * explain. Lock and Hide show the layer's current state in the icon and name the action in the label.
  */
 @Composable
-private fun selectedLayerTools(layer: SceneLayerUi, missing: Boolean, onIntent: (PhotoEditorIntent) -> Unit): ImmutableList<ToolBarItem> {
+private fun selectedLayerTools(layer: SceneLayerUi, missing: Boolean, hidden: Set<SwitchableTool>, onIntent: (PhotoEditorIntent) -> Unit): ImmutableList<ToolBarItem> {
     val position = ToolBarItem(stringResource(UiRes.string.tool_position), MemixIcons.Position, {
         if (layer.locked) onIntent(PhotoEditorIntent.LockedLayerTouched(layer.id)) else onIntent(PhotoEditorIntent.OpenPanel(PhotoPanel.POSITION))
     })
@@ -702,14 +711,14 @@ private fun selectedLayerTools(layer: SceneLayerUi, missing: Boolean, onIntent: 
             add(opacity)
             if (!missing) add(delete)
             // Position · Opacity · Delete · Draw: Delete stays in view at 360 dp (spec P2-05 → The selected-drawing bar).
-            if (layer.kind == LayerKind.DRAWING) add(draw)
+            if (layer.kind == LayerKind.DRAWING && SwitchableTool.DRAW !in hidden) add(draw)
             if (layer.kind == LayerKind.IMAGE) {
-                add(removeBg)
+                if (SwitchableTool.PHOTO_REMOVE_BG !in hidden) add(removeBg)
                 add(crop)
-                add(face)
-                add(effects)
+                if (SwitchableTool.FACE !in hidden) add(face)
+                if (SwitchableTool.PHOTO_EFFECTS !in hidden) add(effects)
                 add(editPhoto)
-                add(improve)
+                if (hidden.leaveImprove) add(improve)
             }
         }
         add(duplicate)
@@ -891,6 +900,7 @@ private fun explanationText(explanation: PhotoExplanation): String = stringResou
         PhotoExplanation.MAKE_VIDEO_FAILED -> Res.string.make_video_fail
         PhotoExplanation.MAKE_VIDEO_NO_SPACE -> Res.string.make_video_fail_space
         PhotoExplanation.LOOK_NOT_READ -> UiRes.string.look_not_read
+        PhotoExplanation.NEWER_PARTS -> UiRes.string.draft_newer_parts
         PhotoExplanation.HD_ALREADY -> Res.string.explain_hd_already
         PhotoExplanation.HD_FAILED -> Res.string.explain_hd_failed
     },

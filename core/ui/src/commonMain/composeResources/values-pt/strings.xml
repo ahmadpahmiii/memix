@@ -257,6 +257,7 @@
     <string name="look_add">Adicionar LUT</string>
     <string name="look_remove">Remover este LUT</string>
     <string name="look_not_read">O Memix não consegue ler esse arquivo. Escolha um arquivo LUT 3D (.cube).</string>
+    <string name="draft_newer_parts">Este rascunho é de um Memix mais novo. Alguns efeitos não aparecem nem são exportados até você atualizar.</string>
     <string name="filter_vivid">Vívido</string>
     <string name="filter_warm">Quente</string>
     <string name="filter_cool">Frio</string>

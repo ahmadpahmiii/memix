@@ -38,8 +38,20 @@ interface AppConfig {
      */
     val isReadAloudOn: Boolean
 
+    /** The editor tools to hide (P6-14): the Remote Config value `tools_off`, ids separated by commas ([SwitchableTool.id]); empty leaves it to the build's own list ([HiddenToolsUseCase]). */
+    val toolsOff: String
+
     /** "1.0.0 (123)": the build's version name and code, for the About sheet. */
     val versionLabel: String
+
+    /** The build's version code; [LOCAL_VERSION_CODE] for a build that never went to the store. */
+    val versionCode: Long
+
+    /** The lowest version code that may still be used (P6-17): the Remote Config value `min_version_android`; 0, so every version, when it is missing or not a number. */
+    val minVersionCode: Long
+
+    /** Memix's page in the store; empty while it has none (iOS). */
+    val storePageUrl: String
 
     /** The build's AdMob rewarded and interstitial unit ids: Google's public test units in debug and benchmark builds (P5-02, P5-03). */
     val rewardedAdUnitId: String
@@ -50,4 +62,9 @@ interface AppConfig {
      * (default 3, held to 3..20), read when asked, so a refresh takes effect on the next export. Without a fetched value the in-app default applies.
      */
     val interstitialRules: InterstitialRules
+
+    companion object {
+        /** What debug and benchmark builds have (androidApp/build.gradle.kts). */
+        const val LOCAL_VERSION_CODE = 1L
+    }
 }

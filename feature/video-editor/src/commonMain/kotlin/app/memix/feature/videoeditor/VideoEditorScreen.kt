@@ -207,6 +207,7 @@ import memix.core.ui.generated.resources.a11y_text_position
 import memix.core.ui.generated.resources.a11y_text_transformed
 import memix.core.ui.generated.resources.canvas_image_missing_toast
 import memix.core.ui.generated.resources.canvas_pill_a11y
+import memix.core.ui.generated.resources.draft_newer_parts
 import memix.core.ui.generated.resources.edit_add_text
 import memix.core.ui.generated.resources.edit_adjust
 import memix.core.ui.generated.resources.edit_canvas_background
@@ -648,6 +649,7 @@ fun VideoEditorScreen(
                             state.waveforms,
                             state.originalAudio,
                             state.cutOutPercents,
+                            state.hiddenTools,
                             focusTargets.addSoundPill,
                             focusTargets.addMediaTile,
                             onIntent,
@@ -660,7 +662,7 @@ fun VideoEditorScreen(
                         if (state.reorder == null && state.keyframeBar == null && !state.beatBarOpen && state.wordTap == null) {
                             state.quickFill?.let { QuickFillRow(it, backgroundThumbnails, { intent -> onIntent(VideoEditorIntent.Quick(intent)) }) }
                         }
-                        ToolBarRegion(state.clipTools, state.toolGroup, state.reorder, state.keyframeBar, state.beatBarOpen, state.findsBeat, state.wordTap, state.preview, state.timeline.isEmpty, hasVideoClip(state), selectedIsMissing(state), selectedIsReversed(state), selectedIsFill(state), selectedIsAnimated(state), selectedIsCutOut(state), selectedHasBodyEffect(state), selectedTakesSpot(state), selectedIsMouth(state), hasOtherMainClip(state), state.canReadAloud, focusTargets, onIntent)
+                        ToolBarRegion(state.clipTools, state.toolGroup, state.reorder, state.keyframeBar, state.beatBarOpen, state.findsBeat, state.wordTap, state.preview, state.timeline.isEmpty, hasVideoClip(state), selectedIsMissing(state), selectedIsReversed(state), selectedIsFill(state), selectedIsAnimated(state), selectedIsCutOut(state), selectedHasBodyEffect(state), selectedTakesSpot(state), selectedIsMouth(state), hasOtherMainClip(state), state.canReadAloud, state.hiddenTools, focusTargets, onIntent)
                     }
                 },
                 panel = {
@@ -1755,6 +1757,7 @@ private fun explanationResource(explanation: Explanation): StringResource =
         Explanation.CUTOUT_SPACE -> Res.string.explain_cutout_video_space
         Explanation.CUTOUT_BRUSH_FULL -> Res.string.cutout_video_full
         Explanation.EXPORT_CUTOUT_BUSY -> Res.string.explain_export_cutout_busy
+        Explanation.NEWER_PARTS -> UiRes.string.draft_newer_parts
         Explanation.SPLIT_OUTSIDE -> Res.string.explain_split
         Explanation.STICKER_ANIMATED_MAX -> Res.string.explain_sticker_animated_max
         Explanation.KEYFRAME_MAX -> Res.string.explain_keyframe_max
