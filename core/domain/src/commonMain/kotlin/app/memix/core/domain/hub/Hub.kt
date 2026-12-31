@@ -220,7 +220,7 @@ interface HubMemory {
     suspend fun setName(name: HubName)
 
     /** The first year in which the user may react, comment and post; null when they weren't asked yet. */
-    suspend fun mayTakePartFrom(): Int?
+    fun observeMayTakePartFrom(): Flow<Int?>
 
     suspend fun setMayTakePartFrom(year: Int)
 

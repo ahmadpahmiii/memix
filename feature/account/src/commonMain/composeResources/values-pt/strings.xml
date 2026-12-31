@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_back_a11y">Voltar</string>
+    <string name="account_done">Concluir</string>
+    <string name="account_age_title">Em que ano você nasceu?</string>
+    <string name="account_age_body">Publicar memes e compartilhar modelos abrem no ano em que você faz 17. O ano fica só no seu celular.</string>
+    <string name="account_too_young_title">Ainda não</string>
+    <string name="account_too_young_body">Publicar memes e compartilhar modelos abrem no ano em que você faz 17. Você ainda pode fazer memes, salvar e enviar para amigos.</string>
+    <string name="account_sign_in">Entrar</string>
+    <string name="account_sign_in_title">Entre para publicar e compartilhar</string>
+    <string name="account_sign_in_body">O Memix guarda qual conta enviou cada meme e cada modelo, caso alguém denuncie.</string>
+    <string name="account_sign_in_note">Guardamos o nome, o e-mail e a foto da sua conta do Google. Outras pessoas não veem isso. Todo o resto do Memix funciona sem conta.</string>
+    <string name="account_google">Continuar com o Google</string>
+    <string name="account_signing_in">Entrando…</string>
+    <string name="account_privacy_policy">Política de privacidade</string>
+    <string name="account_offline">Você está offline. Conecte-se e tente de novo.</string>
+    <string name="account_failed">Não deu para entrar. Tente de novo.</string>
+    <string name="account_no_google_account">Não há nenhuma conta do Google neste celular. Adicione uma nas configurações e tente de novo.</string>
+    <string name="account_unavailable">Ainda não dá para entrar neste celular.</string>
+    <string name="account_title">Sua conta</string>
+    <string name="account_signed_in_as">Você entrou com o Google como</string>
+    <string name="account_sign_out">Sair</string>
+    <string name="account_delete">Excluir conta</string>
+    <string name="account_deleting">Excluindo…</string>
+    <string name="account_cancel">Cancelar</string>
+    <string name="account_delete_title">Excluir sua conta?</string>
+    <string name="account_delete_body">Os memes que você publicou e os modelos que ainda não olhamos também são apagados. Não dá para desfazer. Seus rascunhos ficam no seu celular.</string>
+    <string name="account_delete_kept">Duas coisas ficam: os modelos que já estão no Memix, sem o seu nome, e por 90 dias o registro de quem enviou algo denunciado ou recusado. Comentários e reações não fazem parte da conta: apague em Meus memes.</string>
+    <string name="account_delete_failed">Não deu para excluir sua conta. Tente de novo.</string>
+    <string name="account_signed_out">Você saiu da conta, então não sabemos se ela já foi excluída. Para conferir, entre de novo ao publicar um meme ou compartilhar um modelo e volte aqui.</string>
+</resources>

@@ -69,9 +69,6 @@
 
     <string name="hub_age_title">¿En qué año naciste?</string>
     <string name="hub_age_body">Reaccionar, comentar y publicar se abre el año en que cumples 17. El año se queda en tu teléfono.</string>
-    <string name="hub_age_field">Año, 4 números</string>
-    <string name="hub_age_wrong">Escribe el año con 4 números.</string>
-    <string name="hub_age_continue">Continuar</string>
     <string name="hub_too_young">Reaccionar, comentar y publicar se abre el año en que cumples 17. Puedes mirar y hacer tus propias versiones.</string>
     <string name="hub_too_young_title">Todavía no</string>
 

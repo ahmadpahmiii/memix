@@ -459,4 +459,8 @@
     <string name="fx_desc_cinema_bars">Barras pretas em cima e embaixo, para dar drama.</string>
     <string name="fx_name_zoom_pulse">Zoom vai e volta</string>
     <string name="fx_desc_zoom_pulse">Aproxima e afasta várias vezes, rápido.</string>
+    <!-- The question for the year of birth (L-73, L-76). -->
+    <string name="age_field">Ano, 4 números</string>
+    <string name="age_wrong">Digite o ano com 4 números.</string>
+    <string name="age_continue">Continuar</string>
 </resources>

@@ -4,7 +4,7 @@
 
 Research and reasons: `docs/ux/research/2026-12-30-meme-hub.md` (the owner took option A nine times, 30 Dec 2026). Prototype: `design/concepts/meme-hub.html`. Pictures of the built screens: `docs/ux/reviews/L-73/`.
 
-**What it is:** people post a finished photo meme. The owner looks at each one first. Others laugh at it and make their own version. No accounts, no comments, no followers, no messages, no ads.
+**What it is:** people post a finished photo meme. The owner looks at each one first. Others laugh at it and make their own version. No accounts, no comments, no followers, no messages, no ads. *(Changed 31 Dec 2026: posting needs a Google account, `L-76-sign-in.md`; the rest doesn't.)*
 
 **It ships switched off.** The table `hub_countries` is empty, so nobody sees a row, a button or a post. Opening a country is one command (`scripts/media/hub_posts.py open ID`) and needs no app update.
 

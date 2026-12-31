@@ -26,6 +26,8 @@ import app.memix.core.domain.image.ManageLooksUseCase
 import app.memix.core.domain.RefreshAppConfigUseCase
 import app.memix.core.domain.RequiredUpdateUseCase
 import app.memix.core.domain.catalog.CheckRemovedSoundsUseCase
+import app.memix.core.domain.account.MyAccountUseCase
+import app.memix.core.domain.account.SignInUseCase
 import app.memix.core.domain.ads.ExportInterstitial
 import app.memix.core.domain.ads.PrepareInterstitialUseCase
 import app.memix.core.domain.ads.RemoveWatermarkUseCase
@@ -219,6 +221,8 @@ import app.memix.core.domain.credits.RefreshCreditsUseCase
 import app.memix.core.domain.eyes.ReadEyesUseCase
 import app.memix.core.model.credits.CreditSection
 import app.memix.core.model.credits.NoticeKind
+import app.memix.feature.account.AccountViewModel
+import app.memix.feature.account.SignInViewModel
 import app.memix.feature.credits.CreditsListViewModel
 import app.memix.feature.credits.LicenseTextViewModel
 import app.memix.feature.credits.NoticeListViewModel
@@ -475,6 +479,11 @@ private val appModule = module {
     factoryOf(::MakeHubVersionUseCase)
     factoryOf(::ShareHubPostUseCase)
     factoryOf(::MyHubPostsUseCase)
+    // Signing in with Google before posting a meme or sharing a template (L-76).
+    factoryOf(::SignInUseCase)
+    factoryOf(::MyAccountUseCase)
+    viewModelOf(::SignInViewModel)
+    viewModelOf(::AccountViewModel)
     factoryOf(::PostToHubUseCase)
     factoryOf(::ReadSoundPictureUseCase)
     factory { SoundShareTools(get(), get(), encodePng = get<ImageToolRenderer>()::encodePng) }

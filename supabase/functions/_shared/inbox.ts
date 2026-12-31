@@ -1,4 +1,4 @@
-// What submit-sound (L-22), submit-template (L-27), submit-sticker (L-33) and hub (L-73) share: only our app's requests get in, sizes are limited while reading, and what
+// What submit-sound (L-22), submit-template (L-27), submit-sticker (L-33), hub (L-73) and account (L-76) share: only our app's requests get in, sizes are limited while reading, and what
 // passed goes into the private inbox as one row plus its files, or not at all.
 
 const url = Deno.env.get("SUPABASE_URL")!;
@@ -30,6 +30,28 @@ export async function readForm(request: Request, maxBytes: number, feature?: str
   } catch {
     return answer(400, "refused");
   }
+}
+
+export type Person = { id: string; email: string };
+
+/**
+ * Who is signed in (L-76), or the answer that refuses the request. The app sends the person's session next to its own key; the sign-in service says whether it still holds and
+ * whose it is. Only a Google account counts: whoever has the app's key could otherwise make up an account with any address.
+ */
+export async function signedIn(request: Request): Promise<Person | Response> {
+  const session = request.headers.get("Authorization") ?? "";
+  if (!/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(session)) return answer(401, "sign_in");
+  let person: { id?: unknown; email?: unknown; app_metadata?: { providers?: unknown } };
+  try {
+    const said = await fetch(`${url}/auth/v1/user`, { headers: { apikey: request.headers.get("apikey") ?? "", Authorization: session } });
+    if (said.status >= 500 || said.status === 429) return answer(500, "failed");
+    if (!said.ok) return answer(401, "sign_in");
+    person = await said.json();
+  } catch {
+    return answer(500, "failed");
+  }
+  const { id, email, app_metadata: { providers } = {} } = person;
+  return typeof id === "string" && typeof email === "string" && Array.isArray(providers) && providers.includes("google") ? { id, email: email.toLowerCase() } : answer(401, "sign_in");
 }
 
 async function readLimited(request: Request, limit: number): Promise<Uint8Array | null> {
@@ -97,6 +119,14 @@ export async function submit(add: string, table: string, fields: Record<string, 
   await call(inbox, "DELETE", "application/json", JSON.stringify({ prefixes: files.map((file) => `${id}/${file.name}`) }));
   return answer(500, "failed");
 }
+
+/** Deletes files; one that isn't there is no problem. */
+export async function drop(bucket: string, files: string[]) {
+  if (files.length > 0) await call(`/storage/v1/object/${bucket}`, "DELETE", "application/json", JSON.stringify({ prefixes: [...new Set(files)] }));
+}
+
+/** The files of a meme that waits in the inbox, whichever of them it has. */
+export const waitingPost = (id: string) => ["picture.jpg", "base.jpg", "video.mp4"].map((name) => `${id}/${name}`);
 
 export function call(path: string, method: string, type = "application/json", body?: BodyInit) {
   return fetch(url + path, { method, headers: { apikey: key, "Content-Type": type }, body });

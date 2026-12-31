@@ -25,6 +25,7 @@
     <string name="about_link_failed">Tautan tidak bisa dibuka.</string>
     <string name="about_my_memes">Meme saya di Memix</string>
     <string name="about_my_memes_body">Yang kamu posting, dan cara menghapusnya</string>
+    <string name="about_account">Akunmu</string>
     <string name="about_credits">Kredit dan lisensi</string>
     <string name="about_credits_body">Suara, font, dan perangkat lunak sumber terbuka</string>
     <string name="about_version">Versi %1$s</string>

@@ -25,7 +25,7 @@ Two editors (video and photo) around a large, licensed, regional meme-sound libr
 
 ## Capabilities and Constraints
 
-- Editing, background removal and export run on the phone. No accounts, no cloud rendering. Nothing is uploaded, except a sound someone chooses to share with the community.
+- Editing, background removal and export run on the phone. No cloud rendering, and no account to make memes. Nothing is uploaded, except what someone chooses to share with others; posting a meme and sharing a template need a Google sign-in (L-76).
 - Ads only, never inside an editor or during an export. Every editing feature is free.
 - Every sound, template, sticker and font has a recorded license.
 - Five languages: English, Indonesian, Spanish, Portuguese, Hindi.

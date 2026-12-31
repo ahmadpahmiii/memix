@@ -57,7 +57,8 @@ internal class StickerShareForm(private val host: StickerSheetHost, private val 
                 }
                 CommunityShareResult.OFFLINE -> say(StickerShareMessage.OFFLINE)
                 CommunityShareResult.LIMIT -> say(StickerShareMessage.LIMIT)
-                CommunityShareResult.FAILED -> say(StickerShareMessage.FAILED)
+                // A sticker needs no account (L-76), so the server never asks for one.
+                CommunityShareResult.SIGN_IN, CommunityShareResult.FAILED -> say(StickerShareMessage.FAILED)
             }
         }
     }

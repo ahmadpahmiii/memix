@@ -69,9 +69,6 @@
 
     <string name="hub_age_title">What year were you born?</string>
     <string name="hub_age_body">Reacting, commenting and posting open in the year you turn 17. The year stays on your phone.</string>
-    <string name="hub_age_field">Year, 4 numbers</string>
-    <string name="hub_age_wrong">Type the year with 4 numbers.</string>
-    <string name="hub_age_continue">Continue</string>
     <string name="hub_too_young">Reacting, commenting and posting open in the year you turn 17. You can look around and make your own versions.</string>
     <string name="hub_too_young_title">Not yet</string>
 

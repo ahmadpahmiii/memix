@@ -459,4 +459,8 @@
     <string name="fx_desc_cinema_bars">ड्रामे के लिए ऊपर-नीचे काली पट्टियां।</string>
     <string name="fx_name_zoom_pulse">ज़ूम अंदर-बाहर</string>
     <string name="fx_desc_zoom_pulse">बार-बार तेज़ी से अंदर और बाहर ज़ूम करता है।</string>
+    <!-- The question for the year of birth (L-73, L-76). -->
+    <string name="age_field">साल, 4 अंक</string>
+    <string name="age_wrong">साल 4 अंकों में लिखें।</string>
+    <string name="age_continue">आगे बढ़ें</string>
 </resources>

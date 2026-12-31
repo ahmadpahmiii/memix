@@ -129,6 +129,8 @@ class PostToHubViewModel(
                 CommunityShareResult.SENT -> updateState { it.copy(status = PostToHubStatus.SENT) }
                 CommunityShareResult.OFFLINE -> say(PostToHubMessage.OFFLINE)
                 CommunityShareResult.LIMIT -> say(PostToHubMessage.LIMIT)
+                // The app asks to sign in again in this form's place (L-76).
+                CommunityShareResult.SIGN_IN -> Unit
                 CommunityShareResult.FAILED -> say(PostToHubMessage.FAILED)
             }
         }

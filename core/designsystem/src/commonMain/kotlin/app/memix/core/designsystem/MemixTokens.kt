@@ -34,6 +34,9 @@ object MemixColors {
     val success = Color(0xFF3BCE7B)
     val focusRing = Color(0xFFFFFFFF)
     val scrim = Color(0xB3000000)
+    val google = Color(0xFFF2F2F2)
+    val googlePressed = Color(0xFFD9D9D9)
+    val onGoogle = Color(0xFF1F1F1F)
 }
 
 object MemixSpacing {

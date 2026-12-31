@@ -1,5 +1,8 @@
 package app.memix.core.data.hub
 
+import app.memix.core.data.account.AccountSession
+import app.memix.core.data.account.SessionToken
+import app.memix.core.data.account.needsSignIn
 import app.memix.core.data.catalog.CatalogGate
 import app.memix.core.data.catalog.CatalogUnreachableException
 import app.memix.core.data.sound.SoundFileSource
@@ -63,13 +66,15 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * The meme hub on Supabase (L-73 to L-75). The live posts are read from the table with the publishable key, whose row rules show nothing else; everything that changes something goes
- * through the Edge Function `hub`, which checks it. The person's number goes in the body of those calls only: an address ends up in logs.
+ * through the Edge Function `hub`, which checks it. The person's number goes in the body of those calls only: an address ends up in logs. A post also carries the session of the
+ * signed-in person (L-76); nothing else does.
  */
 internal class SupabaseHub(
     private val source: SupabaseClientSource,
     private val config: Lazy<SupabaseConfig>,
     private val appConfig: AppConfig,
     private val files: SoundFileSource,
+    private val account: AccountSession,
     private val settings: Settings,
     private val clock: Clock,
     private val logger: Logger,
@@ -226,7 +231,12 @@ internal class SupabaseHub(
     override suspend fun deleteEverything(key: String): Outcome<Unit> = change(key, "delete_all") {}
 
     override suspend fun send(key: String, meme: HubPostToSend, name: HubName, language: String, country: String, allowsVersions: Boolean): CommunityShareResult {
-        val answer = call(key, "post") {
+        val token = when (val token = account.token()) {
+            SessionToken.SignedOut -> return CommunityShareResult.SIGN_IN
+            SessionToken.Offline -> return CommunityShareResult.OFFLINE
+            is SessionToken.Valid -> token
+        }
+        val answer = call(key, "post", token) {
             append("country", country)
             append("name", name.code)
             append("language", language)
@@ -245,9 +255,13 @@ internal class SupabaseHub(
         }
         return when (answer) {
             is Answer.Offline -> CommunityShareResult.OFFLINE
-            is Answer.Status -> when (answer.code) {
-                HTTP_OK -> CommunityShareResult.SENT
-                HTTP_TOO_MANY -> CommunityShareResult.LIMIT
+            is Answer.Status -> when {
+                answer.code == HTTP_OK -> CommunityShareResult.SENT
+                answer.code == HTTP_TOO_MANY -> CommunityShareResult.LIMIT
+                answer.code.needsSignIn(answer.body) -> {
+                    account.ended()
+                    CommunityShareResult.SIGN_IN
+                }
                 else -> CommunityShareResult.FAILED
             }
         }
@@ -309,7 +323,7 @@ internal class SupabaseHub(
         video = row.videoPath?.let { mediaUrl(appConfig.mediaBaseUrl, it) }?.let { HubVideo(it, row.durationMs ?: 0) },
     )
 
-    private suspend fun change(key: String, action: String, fields: FormBuilder.() -> Unit): Outcome<Unit> = when (val answer = call(key, action, fields)) {
+    private suspend fun change(key: String, action: String, fields: FormBuilder.() -> Unit): Outcome<Unit> = when (val answer = call(key, action, fields = fields)) {
         is Answer.Offline -> Outcome.Failure(AppError.Offline)
         is Answer.Status -> when {
             // Also said of a post that isn't there: a "gone" must not look like a laugh that arrived.
@@ -319,7 +333,7 @@ internal class SupabaseHub(
         }
     }
 
-    private suspend fun call(key: String, action: String, fields: FormBuilder.() -> Unit): Answer {
+    private suspend fun call(key: String, action: String, token: SessionToken.Valid? = null, fields: FormBuilder.() -> Unit): Answer {
         val server = config.value
         if (!server.isComplete) return Answer.Offline
         val form = formData {
@@ -328,7 +342,10 @@ internal class SupabaseHub(
             fields()
         }
         return try {
-            val response = http.submitFormWithBinaryData("${server.url.trimEnd('/')}/functions/v1/hub", form) { header("apikey", server.publishableKey) }
+            val response = http.submitFormWithBinaryData("${server.url.trimEnd('/')}/functions/v1/hub", form) {
+                header("apikey", server.publishableKey)
+                if (token != null) header(HttpHeaders.Authorization, "Bearer ${token.value}")
+            }
             if (response.status.value != HTTP_OK) logger.debug(TAG, "$action: the server answered ${response.status.value}")
             Answer.Status(response.status.value, response.bodyAsText())
         } catch (e: CancellationException) {

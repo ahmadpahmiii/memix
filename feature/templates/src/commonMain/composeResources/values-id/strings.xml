@@ -119,7 +119,7 @@
     <string name="templates_share_agree">Ini buatanku, atau aku boleh membagikannya</string>
     <string name="templates_share_agree_body">Ini berlaku untuk gambar dan teksnya. Siapa pun boleh memakainya di meme mereka. Jangan kirim karakter atau adegan dari film, acara TV, atau game, atau foto orang lain tanpa izinnya.</string>
     <string name="templates_share_needs_agree">Nyalakan ini untuk mengirim templatemu.</string>
-    <string name="templates_share_note">Kami melihat setiap template dulu, dan tidak semuanya diterima. Tidak ada yang tahu siapa pengirimnya.</string>
+    <string name="templates_share_note">Kami melihat setiap template dulu, dan tidak semuanya diterima. Orang lain tidak melihat siapa pengirimnya.</string>
     <string name="templates_share_send">Kirim</string>
     <string name="templates_share_sending">Mengirim…</string>
     <string name="templates_share_offline">Kamu sedang offline. Sambungkan, lalu kirim lagi.</string>

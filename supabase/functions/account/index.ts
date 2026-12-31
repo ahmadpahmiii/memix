@@ -1,0 +1,26 @@
+// L-76: deletes the account of the person who is signed in, with the memes it posted and the templates that still wait. A template that was accepted stays in the library
+// with nobody's name on it (public.account_delete). It works while community sharing and the hub are off: people must always be able to leave.
+// Somebody who no longer has the app writes to us instead: scripts/media/accounts.py does the same.
+// Deploy (owner): supabase functions deploy account. JWT checking is off in supabase/config.toml; the key and the session are checked instead.
+// Answers: 200 ok, 400 refused, 401 refused (not our key) or sign_in (no session, or it ran out), 500 failed (nothing is lost by trying again); the body is {"result": "..."}.
+import { answer, call, drop, readForm, signedIn, text, waitingPost } from "../_shared/inbox.ts";
+
+const MAX_BODY = 2_000;
+
+Deno.serve(async (request: Request) => {
+  const form = await readForm(request, MAX_BODY);
+  if (form instanceof Response) return form;
+  if (text(form, "action") !== "delete") return answer(400, "refused");
+  const person = await signedIn(request);
+  if (person instanceof Response) return person;
+
+  const removed = await call("/rest/v1/rpc/account_delete", "POST", "application/json", JSON.stringify({ p_account: person.id }));
+  if (!removed.ok) return answer(500, "failed");
+  const rows: { file: string | null; waiting: string | null; sent_as: string }[] = await removed.json();
+  await drop("media", rows.flatMap((row) => row.file ? [row.file] : []));
+  await drop("community-inbox", rows.flatMap((row) => !row.waiting ? [] : row.sent_as === "post" ? waitingPost(row.waiting) : [`${row.waiting}/poster.jpg`, `${row.waiting}/picture.jpg`]));
+
+  // Last: with the account gone the session no longer counts, and what is left could not be asked for again.
+  const gone = await call(`/auth/v1/admin/users/${person.id}`, "DELETE");
+  return gone.ok ? answer(200, "ok") : answer(500, "failed");
+});

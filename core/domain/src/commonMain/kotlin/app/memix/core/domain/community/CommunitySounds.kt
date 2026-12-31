@@ -32,8 +32,8 @@ const val COMMUNITY_TERMS_VERSION = 1
 /** What the person chose as the sound's picture; [code] is `sound_submit.picture`. */
 enum class SharedPicture(val code: String) { TITLE("title"), PHOTO("photo"), DRAWING("drawing") }
 
-/** How sending a sound (L-22) or a template (L-27) to the owner's inbox ended. */
-enum class CommunityShareResult { SENT, OFFLINE, LIMIT, FAILED }
+/** How sending a sound (L-22), a template (L-27), a sticker (L-33) or a hub post (L-73) ended. [SIGN_IN]: a template or a post, and nobody is signed in (any more) (L-76). */
+enum class CommunityShareResult { SENT, OFFLINE, LIMIT, SIGN_IN, FAILED }
 
 /** One sound on its way to the owner's inbox. It holds nothing about the person. */
 class SoundToShare(val audio: ByteArray, val picturePng: ByteArray, val title: String, val language: String)

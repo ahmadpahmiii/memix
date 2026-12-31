@@ -28,6 +28,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +59,7 @@ import app.memix.core.designsystem.component.coveredByModal
 import app.memix.core.domain.HiddenToolsUseCase
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.SwitchableTool
+import app.memix.core.domain.account.SignInStep
 import app.memix.core.domain.chat.StartChatStoryUseCase
 import app.memix.core.domain.hub.HubOpenUseCase
 import app.memix.core.model.project.MediaOrigin
@@ -116,6 +118,10 @@ import app.memix.feature.home.AboutUiState
 import app.memix.core.model.credits.CreditSection
 import app.memix.core.ui.appLanguageCode
 import app.memix.core.model.credits.NoticeKind
+import app.memix.feature.account.AccountScreen
+import app.memix.feature.account.AccountViewModel
+import app.memix.feature.account.SignInScreen
+import app.memix.feature.account.SignInViewModel
 import app.memix.feature.credits.CreditsIndexScreen
 import app.memix.feature.credits.CreditsListScreen
 import app.memix.feature.credits.CreditsListViewModel
@@ -345,6 +351,7 @@ fun App(
                         onOpenNewDraft = { projectId, type -> navController.navigate(editorRouteOf(projectId, type)) },
                         onCouldntOpenTemplate = { editorCouldntOpenCount++ },
                         onOpenCredits = { navController.navigate(CreditsRoute) },
+                        onOpenAccount = { navController.navigate(AccountRoute) { launchSingleTop = true } },
                         onOpenDraft = { draftId, type ->
                             // Start of the PRD's "open an editor" time; the engine logs "Preview opened" under the same tag.
                             logger.debug(OPEN_TIMING_TAG, "Draft opened from the drafts list")
@@ -423,14 +430,16 @@ fun App(
                     )
                 }
                 fullScreen<PostToHubRoute>(reduceMotion) { entry ->
-                    val viewModel = koinViewModel<PostToHubViewModel> { parametersOf(entry.toRoute<PostToHubRoute>().projectId) }
-                    PostToHubScreen(
-                        viewModel.state.collectAsStateWithLifecycle().value,
-                        viewModel::onIntent,
-                        // Back from My memes is where the meme was posted from, not the sent form.
-                        onOpenMine = { navController.navigate(MyHubRoute) { popUpTo<PostToHubRoute> { inclusive = true } } },
-                        onClose = { navController.popBackStack() },
-                    )
+                    SignedIn(onClose = { navController.popBackStack() }) {
+                        val viewModel = koinViewModel<PostToHubViewModel> { parametersOf(entry.toRoute<PostToHubRoute>().projectId) }
+                        PostToHubScreen(
+                            viewModel.state.collectAsStateWithLifecycle().value,
+                            viewModel::onIntent,
+                            // Back from My memes is where the meme was posted from, not the sent form.
+                            onOpenMine = { navController.navigate(MyHubRoute) { popUpTo<PostToHubRoute> { inclusive = true } } },
+                            onClose = { navController.popBackStack() },
+                        )
+                    }
                 }
                 fullScreen<MyHubRoute>(reduceMotion) {
                     val viewModel = koinViewModel<MyHubViewModel>()
@@ -514,6 +523,7 @@ fun App(
                         onPostToHub = { projectId -> navController.navigate(PostToHubRoute(projectId)) },
                     )
                 }
+                fullScreen<AccountRoute>(reduceMotion) { AccountDestination(onClose = { navController.popBackStack() }) }
                 fullScreen<CreditsRoute>(reduceMotion) {
                     CreditsIndexScreen(
                         onOpenSection = { section -> navController.navigate(CreditsListRoute(section.name)) },
@@ -569,6 +579,7 @@ private fun MainShell(
     onOpenNewDraft: (projectId: String, type: ProjectType) -> Unit,
     onCouldntOpenTemplate: () -> Unit,
     onOpenCredits: () -> Unit,
+    onOpenAccount: () -> Unit,
     onOpenDraft: (draftId: String, type: ProjectType) -> Unit,
     onShareAsTemplate: (draftId: String) -> Unit,
     onPostToHub: (draftId: String) -> Unit,
@@ -791,6 +802,9 @@ private fun MainShell(
         }, onOpenMyMemes = {
             about.onIntent(AboutIntent.Dismiss)
             onOpenMyMemes()
+        }, onOpenAccount = {
+            about.onIntent(AboutIntent.Dismiss)
+            onOpenAccount()
         })
         MySoundImportSheet(soundsState, sounds::onIntent, mySoundPickers, onFreeUpSpace = { requestedBytes ->
             if (!freeUpSpace.launch(requestedBytes)) sounds.onIntent(SoundsIntent.FreeUpSpaceUnavailable)
@@ -809,8 +823,8 @@ private fun DraftsSheetsOver(state: State<DraftsUiState>, onIntent: (DraftsInten
 
 // The About state is read in this small scope, so opening the sheet or its toast redraws the sheet, not MainShell.
 @Composable
-private fun AboutOver(state: State<AboutUiState>, onIntent: (AboutIntent) -> Unit, onOpenCredits: (() -> Unit)?, onOpenMyMemes: () -> Unit) =
-    AboutSheet(state.value, onIntent, onOpenCredits, onOpenMyMemes)
+private fun AboutOver(state: State<AboutUiState>, onIntent: (AboutIntent) -> Unit, onOpenCredits: (() -> Unit)?, onOpenMyMemes: () -> Unit, onOpenAccount: () -> Unit) =
+    AboutSheet(state.value, onIntent, onOpenCredits, onOpenMyMemes, onOpenAccount)
 
 // The Sounds state is read in this small scope, so a change to it redraws the sheet, not MainShell.
 @Composable
@@ -1059,10 +1073,31 @@ private fun OpenFromHub(actions: HubActions, onOpenEditor: (String) -> Unit, onM
 
 /** Share as a template (L-27) for one saved meme. */
 @Composable
-private fun ShareTemplateDestination(projectId: String, onClose: () -> Unit) {
+private fun ShareTemplateDestination(projectId: String, onClose: () -> Unit) = SignedIn(onClose) {
     val viewModel = koinViewModel<ShareTemplateViewModel> { parametersOf(projectId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     ShareTemplateScreen(state, viewModel::onIntent, onClose)
+}
+
+/**
+ * Asks for the year of birth and then for a Google account before it shows [content] (L-76). When a session ends while a form is open, the question comes back, and after it the form
+ * as it was: its ViewModel belongs to the route, not to this.
+ */
+@Composable
+private fun SignedIn(onClose: () -> Unit, content: @Composable () -> Unit) {
+    val viewModel = koinViewModel<SignInViewModel>()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    // Keeps what was typed into the form while the question stands in its place.
+    val kept = rememberSaveableStateHolder()
+    if (state.step == SignInStep.DONE) kept.SaveableStateProvider("form", content) else SignInScreen(state, viewModel::onIntent, onClose)
+}
+
+/** The signed-in account (L-76). */
+@Composable
+private fun AccountDestination(onClose: () -> Unit) {
+    val viewModel = koinViewModel<AccountViewModel>()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    AccountScreen(state, viewModel::onIntent, onClose)
 }
 
 /**

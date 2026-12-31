@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_back_a11y">Kembali</string>
+    <string name="account_done">Selesai</string>
+    <string name="account_age_title">Kamu lahir tahun berapa?</string>
+    <string name="account_age_body">Posting meme dan membagikan template terbuka di tahun kamu berumur 17. Tahun ini hanya disimpan di ponselmu.</string>
+    <string name="account_too_young_title">Belum bisa</string>
+    <string name="account_too_young_body">Posting meme dan membagikan template terbuka di tahun kamu berumur 17. Kamu tetap bisa bikin meme, menyimpannya, dan mengirimnya ke teman.</string>
+    <string name="account_sign_in">Masuk</string>
+    <string name="account_sign_in_title">Masuk untuk posting dan berbagi</string>
+    <string name="account_sign_in_body">Memix mencatat akun mana yang mengirim setiap meme dan template, kalau-kalau ada yang melaporkannya.</string>
+    <string name="account_sign_in_note">Kami menyimpan nama, alamat email, dan foto akun Google-mu. Orang lain tidak melihatnya. Fitur Memix lainnya bisa dipakai tanpa akun.</string>
+    <string name="account_google">Lanjutkan dengan Google</string>
+    <string name="account_signing_in">Sedang masuk…</string>
+    <string name="account_privacy_policy">Kebijakan privasi</string>
+    <string name="account_offline">Kamu sedang offline. Sambungkan, lalu coba lagi.</string>
+    <string name="account_failed">Gagal masuk. Coba lagi.</string>
+    <string name="account_no_google_account">Belum ada akun Google di ponsel ini. Tambahkan di setelan ponselmu, lalu coba lagi.</string>
+    <string name="account_unavailable">Masuk belum bisa dipakai di ponsel ini.</string>
+    <string name="account_title">Akunmu</string>
+    <string name="account_signed_in_as">Masuk dengan Google sebagai</string>
+    <string name="account_sign_out">Keluar</string>
+    <string name="account_delete">Hapus akun</string>
+    <string name="account_deleting">Menghapus…</string>
+    <string name="account_cancel">Batal</string>
+    <string name="account_delete_title">Hapus akunmu?</string>
+    <string name="account_delete_body">Meme yang kamu posting dan template yang belum kami lihat juga dihapus. Ini tidak bisa dibatalkan. Drafmu tetap ada di ponselmu.</string>
+    <string name="account_delete_kept">Dua hal tetap ada: template yang sudah ada di Memix, tanpa namamu, dan selama 90 hari catatan siapa pengirim sesuatu yang dilaporkan atau ditolak. Komentar dan reaksi bukan bagian dari akun: hapus di Meme saya.</string>
+    <string name="account_delete_failed">Akunmu gagal dihapus. Coba lagi.</string>
+    <string name="account_signed_out">Kamu sudah keluar, jadi kami tidak tahu apakah akunmu sudah terhapus. Untuk memastikan, masuk lagi saat kamu posting meme atau membagikan template, lalu kembali ke sini.</string>
+</resources>

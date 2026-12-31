@@ -12,6 +12,9 @@ Owned by the product manager. Keep it one screen long. Statuses: Not started · 
 
 5. **P6-18, before the next sounds are loaded:** say when to apply the publishing rules (built 30 Dec; `docs/content/publishing.md`), after the flags of P6-13.
 6. **P6-14**: look through the list of hidden tools in `docs/runbooks/tool-visibility.md` and move what you want.
+7. **L-76, signing in with Google (built 31 Dec, off with the hub and sharing):** only when you want to open one of them: `docs/runbooks/sign-in.md`. **To decide with the lawyer's answer (P6-12): how strict the age check for posting must be.** Google's sign-in tells no age.
+   - **A (recommended): keep our own question**, open from the year somebody turns 17. Built, free, nothing more to ask from people. But anyone can type another year.
+   - **B: adults only, checked with Google's age group.** Google can say "18 or older" for an account, after one more permission window. Harder to cheat, but not built, maybe a review by Google, and everybody under 18 is out, which is a large part of the people who make memes. Take it if the lawyer says a typed year isn't enough.
 
 **What is in the first release, every switch, the known limits and the checklist: `docs/runbooks/first-release.md`.**
 
@@ -24,6 +27,7 @@ Owned by the product manager. Keep it one screen long. Statuses: Not started · 
 | P6-14, P6-16, P6-17 | Built, hand check pending | An emulator or phone; for P6-17 also one real update between two Play builds |
 | P6-15 | Built, runs in CI | — |
 | P6-18 | Built, checked on a local database; not on the live project | The owner's go-ahead, after P6-13 |
+| L-76 | Built; the server part checked on a local database and a pretend server; never signed in for real | The owner's Google Cloud and Supabase steps, then a phone; not needed for the first release |
 | P3-12b1 | Ready to record; loading waits | `FREESOUND_API_KEY`, the owner's approval per batch |
 | P4-15b1 | Ready | Two readers |
 | P6-01b, P6-10, P6-11 | Not started | P6-01a; P6-11 also the first Play upload |

@@ -40,7 +40,9 @@ import app.memix.core.designsystem.focusRing
 import app.memix.core.designsystem.pressedColor
 import app.memix.core.domain.hub.HubReaction
 import app.memix.core.domain.hub.HubReportReason
+import app.memix.core.ui.AgeQuestion
 import memix.feature.hub.generated.resources.Res
+import memix.feature.hub.generated.resources.hub_age_body
 import memix.feature.hub.generated.resources.hub_age_title
 import memix.feature.hub.generated.resources.hub_blocked
 import memix.feature.hub.generated.resources.hub_comment_deleted
@@ -129,7 +131,7 @@ fun BoxScope.HubSheets(state: HubActionsUiState, onAction: (HubAction) -> Unit, 
 
     val age = (state.sheet ?: last) as? HubSheet.Age
     Sheet(state.sheet is HubSheet.Age, close, stringResource(Res.string.hub_age_title), Modifier.imePadding()) {
-        SheetRows { if (age != null) AgeQuestion(age.wrong) { onAction(HubAction.BirthYear(it)) } }
+        SheetRows { if (age != null) AgeQuestion(stringResource(Res.string.hub_age_body), age.wrong) { onAction(HubAction.BirthYear(it)) } }
     }
 }
 

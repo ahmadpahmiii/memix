@@ -8,6 +8,7 @@ If you modify this Program, or any covered work, by linking or combining it with
 
 - Google Play services, including the Google Mobile Ads SDK (AdMob) and the User Messaging Platform SDK, on Android and iOS
 - ML Kit
+- Google Identity Services for Android (the `googleid` library behind Sign in with Google)
 - Firebase, including Google Analytics for Firebase (GoogleAppMeasurement on iOS)
 
 The Corresponding Source for a non-source form of such a combination does not need to include the source code of these libraries.

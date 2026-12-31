@@ -128,7 +128,7 @@ internal class AndroidAdsConsent(
         }
     }
 
-    // Under 18 is not asked: Memix has no accounts and no age; Google's age setting covers the rest in the AdMob console.
+    // Under 18 is not asked: Memix knows no age here (the year of birth of L-73 and L-76 stays out of ads); Google's age setting covers the rest in the AdMob console.
     private fun requestParameters(): ConsentRequestParameters {
         val builder = ConsentRequestParameters.Builder().setTagForUnderAgeOfConsent(false)
         ConsentDebug.settings(context)?.let(builder::setConsentDebugSettings)

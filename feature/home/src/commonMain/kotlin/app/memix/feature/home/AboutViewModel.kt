@@ -2,6 +2,7 @@ package app.memix.feature.home
 
 import androidx.lifecycle.viewModelScope
 import app.memix.core.domain.Outcome
+import app.memix.core.domain.account.MyAccountUseCase
 import app.memix.core.domain.consent.GetAboutInfoUseCase
 import app.memix.core.domain.consent.ObservePrivacyEntryUseCase
 import app.memix.core.domain.consent.OpenAdTrackingSettingsUseCase
@@ -12,6 +13,7 @@ import app.memix.core.domain.hub.MyHubPostsUseCase
 import app.memix.core.ui.MemixViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 // The row says "Opening…" only when Google's form is slow to appear; a quick form needs no words (spec P5-01 → States).
@@ -29,6 +31,7 @@ class AboutViewModel(
     private val getAboutInfo: GetAboutInfoUseCase,
     private val openAdTrackingSettings: OpenAdTrackingSettingsUseCase,
     private val myHubPosts: MyHubPostsUseCase,
+    private val myAccount: MyAccountUseCase,
 ) : MemixViewModel<AboutUiState, AboutIntent>(AboutUiState()) {
     private var choicesJob: Job? = null
     private var toastJob: Job? = null
@@ -57,7 +60,8 @@ class AboutViewModel(
         viewModelScope.launch {
             val info = getAboutInfo()
             val hasPosted = myHubPosts.hasAny()
-            updateState { it.copy(privacyPolicyUrl = info.privacyPolicyUrl, versionLabel = info.versionLabel, showsAdTracking = info.showsAdTracking, showsMyMemes = hasPosted) }
+            val account = myAccount.observe().first()
+            updateState { it.copy(privacyPolicyUrl = info.privacyPolicyUrl, versionLabel = info.versionLabel, showsAdTracking = info.showsAdTracking, showsMyMemes = hasPosted, accountEmail = account?.email) }
         }
     }
 

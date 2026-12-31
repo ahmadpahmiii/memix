@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_back_a11y">वापस</string>
+    <string name="account_done">हो गया</string>
+    <string name="account_age_title">आपका जन्म किस साल हुआ?</string>
+    <string name="account_age_body">मीम पोस्ट करना और टेम्पलेट शेयर करना उस साल खुलता है जब आप 17 के होते हैं। साल सिर्फ़ आपके फ़ोन पर रहता है।</string>
+    <string name="account_too_young_title">अभी नहीं</string>
+    <string name="account_too_young_body">मीम पोस्ट करना और टेम्पलेट शेयर करना उस साल खुलता है जब आप 17 के होते हैं। आप अब भी मीम बना सकते हैं, सेव कर सकते हैं और दोस्तों को भेज सकते हैं।</string>
+    <string name="account_sign_in">साइन इन करें</string>
+    <string name="account_sign_in_title">पोस्ट और शेयर करने के लिए साइन इन करें</string>
+    <string name="account_sign_in_body">Memix यह दर्ज रखता है कि हर मीम और टेम्पलेट किस अकाउंट ने भेजा, ताकि किसी के रिपोर्ट करने पर पता चल सके।</string>
+    <string name="account_sign_in_note">हम आपके Google अकाउंट का नाम, ईमेल पता और तस्वीर रखते हैं। दूसरे लोग इन्हें नहीं देखते। Memix में बाकी सब बिना अकाउंट के चलता है।</string>
+    <string name="account_google">Google के साथ जारी रखें</string>
+    <string name="account_signing_in">साइन इन हो रहा है…</string>
+    <string name="account_privacy_policy">प्राइवेसी पॉलिसी</string>
+    <string name="account_offline">आप ऑफ़लाइन हैं। कनेक्ट करें, फिर कोशिश करें।</string>
+    <string name="account_failed">साइन इन नहीं हो सका। फिर से कोशिश करें।</string>
+    <string name="account_no_google_account">इस फ़ोन पर कोई Google अकाउंट नहीं है। फ़ोन की सेटिंग में एक जोड़ें, फिर कोशिश करें।</string>
+    <string name="account_unavailable">इस फ़ोन पर साइन इन अभी काम नहीं करता।</string>
+    <string name="account_title">आपका अकाउंट</string>
+    <string name="account_signed_in_as">Google के इस अकाउंट से साइन इन हैं</string>
+    <string name="account_sign_out">साइन आउट करें</string>
+    <string name="account_delete">अकाउंट हटाएं</string>
+    <string name="account_deleting">हटाया जा रहा है…</string>
+    <string name="account_cancel">रद्द करें</string>
+    <string name="account_delete_title">अपना अकाउंट हटाएं?</string>
+    <string name="account_delete_body">आपके पोस्ट किए मीम और वे टेम्पलेट भी हट जाएंगे जिन्हें हमने अभी नहीं देखा। इसे वापस नहीं लाया जा सकता। आपके ड्राफ़्ट फ़ोन पर रहेंगे।</string>
+    <string name="account_delete_kept">दो चीज़ें रहती हैं: Memix में पहले से मौजूद टेम्पलेट, आपके नाम के बिना, और 90 दिन तक यह रिकॉर्ड कि रिपोर्ट या नामंज़ूर की गई चीज़ किसने भेजी। कमेंट और रिएक्शन अकाउंट का हिस्सा नहीं हैं: उन्हें मेरे मीम में हटाएं।</string>
+    <string name="account_delete_failed">आपका अकाउंट नहीं हटाया जा सका। फिर से कोशिश करें।</string>
+    <string name="account_signed_out">आप साइन आउट हैं, इसलिए हम नहीं बता सकते कि आपका अकाउंट हटा या नहीं। जांचने के लिए मीम पोस्ट करते या टेम्पलेट शेयर करते समय फिर से साइन इन करें, फिर यहां लौटें।</string>
+</resources>

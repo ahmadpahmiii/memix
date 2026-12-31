@@ -69,9 +69,6 @@
 
     <string name="hub_age_title">Em que ano você nasceu?</string>
     <string name="hub_age_body">Reagir, comentar e publicar abrem no ano em que você faz 17. O ano fica só no seu celular.</string>
-    <string name="hub_age_field">Ano, 4 números</string>
-    <string name="hub_age_wrong">Digite o ano com 4 números.</string>
-    <string name="hub_age_continue">Continuar</string>
     <string name="hub_too_young">Reagir, comentar e publicar abrem no ano em que você faz 17. Você pode olhar e fazer suas próprias versões.</string>
     <string name="hub_too_young_title">Ainda não</string>
 

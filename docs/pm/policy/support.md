@@ -77,7 +77,11 @@ Crash reports reach us automatically and help us fix the problem. If it keeps ha
 
 ## Delete your data
 
-Memix has no accounts, so your data is on your phone. To delete it, uninstall Memix or clear its storage (Android Settings, Apps, Memix, Storage). The privacy policy explains what else exists and how to ask us about it: [PRIVACY POLICY URL].
+What you make in Memix is on your phone. To delete it, uninstall Memix or clear its storage (Android Settings, Apps, Memix, Storage).
+
+**Delete your account.** You have one only if you signed in with Google to post a meme or share a template. In Memix, open About, then Your account, then Delete account. If you no longer have the app, write to [support@DOMAIN] from the email address of the account and ask us to delete it; we do so within [NUMBER, e.g. 7] days. Your account, the memes you posted and the templates we haven't decided on are deleted. Templates already in the library stay without your name, and for 90 days we keep the record of who sent something that was reported or refused.
+
+The privacy policy explains what else exists and how to ask us about it: [PRIVACY POLICY URL].
 
 ## Legal
 

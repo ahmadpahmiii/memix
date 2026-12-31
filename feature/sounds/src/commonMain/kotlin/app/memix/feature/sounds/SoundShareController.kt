@@ -85,7 +85,8 @@ internal class SoundShareController(
                 CommunityShareResult.SENT -> onSent()
                 CommunityShareResult.OFFLINE -> change(form.says(SoundShareMessage.OFFLINE))
                 CommunityShareResult.LIMIT -> change(form.says(SoundShareMessage.LIMIT))
-                CommunityShareResult.FAILED -> change(form.says(SoundShareMessage.FAILED))
+                // A sound needs no account (L-76), so the server never asks for one.
+                CommunityShareResult.SIGN_IN, CommunityShareResult.FAILED -> change(form.says(SoundShareMessage.FAILED))
             }
         }
     }

@@ -222,7 +222,7 @@ Memix draws its own icons (owner's decision, 7 Oct 2026; the proposed Lucide set
   - Reused: `play` and `pause` (the animated-sticker badge and the photo editor's Pause or Play control), `folder` (Add from your files), `sounds` and `volume_off` (the template preview's sound control), `minus` (Remove beat marker).
 - Drawn shapes (P2-02): the format tiles' pictures (Classic, Caption bar, Panels, Demotivational, Bubbles), the Panels layout and count tiles and the bubble shape tiles are **drawn from data** like the ratio shapes (solid, 1px corners, long side 20px), not icon files. The bubble's tail handle reuses `position` at `icon-small`; the pick tile in an empty cell reuses `create`.
 
-Source files are Android vector drawables in `:core:designsystem` `composeResources/drawable/` (`ic_<name>.xml`), path-only so Compose Multiplatform renders them the same on Android and iOS. There is no wordmark logo beyond the name "Memix" written in Anton. The app icon (P6-08) is the blue meme-sound pill with a waveform cut out and a white playhead on `canvas`, no text; sources and rationale in `design/icon/`. Its colors are the `primary`, white and `canvas` values used as literals in the icon vectors only, never in screens.
+Source files are Android vector drawables in `:core:designsystem` `composeResources/drawable/` (`ic_<name>.xml`), path-only so Compose Multiplatform renders them the same on Android and iOS. One exception: `google_g.png` is Google's own logo for its sign-in button (L-76), drawn from their file because their rules forbid redrawing it. There is no wordmark logo beyond the name "Memix" written in Anton. The app icon (P6-08) is the blue meme-sound pill with a waveform cut out and a white playhead on `canvas`, no text; sources and rationale in `design/icon/`. Its colors are the `primary`, white and `canvas` values used as literals in the icon vectors only, never in screens.
 
 ## In Compose
 
@@ -259,6 +259,9 @@ Map each token to the Memix theme objects, kebab-case to camelCase: `track-meme-
 | `success` | `MemixColors.success` | `#3BCE7B` | Export finished and saved states, always with a word or icon. Text on it is on-primary (9.3:1). |
 | `focus-ring` | `MemixColors.focusRing` | `#FFFFFF` | Keyboard and switch-access focus: a solid 2px ring, 2px outside the control. |
 | `scrim` | `MemixColors.scrim` | `#000000B3` | Behind bottom sheets and dialogs. On the timeline: the wash over the part of an item past the end of the video (its label switches to `text`), and the selected main clip's duration badge (`text` on it is 7.5:1 or more over any thumbnail). |
+| `google` | `MemixColors.google` | `#F2F2F2` | Google's sign-in button, its neutral look; [Google sets this color](https://developers.google.com/identity/branding-guidelines). Nothing else uses it. |
+| `google-pressed` | `MemixColors.googlePressed` | `#D9D9D9` | Pressed state of the `google` fill. |
+| `on-google` | `MemixColors.onGoogle` | `#1F1F1F` | The label on `google` (14.7:1) and `google-pressed` (11.7:1); Google sets this color too. |
 
 ### Type
 

@@ -123,6 +123,9 @@ internal class IosAppConfig(private val bridge: NativeRemoteConfig?) : AppConfig
 
     override val supabasePublishableKey: String get() = plistValue(SUPABASE_PUBLISHABLE_KEY_KEY)
 
+    // Not used until Sign in with Apple is there too (IosGoogleSignIn).
+    override val googleWebClientId: String get() = ""
+
     private fun remoteValue(key: String): String = bridge?.value(key)?.trim().orEmpty()
 
     // The spellings Firebase's own `asBoolean` accepts; anything else (a console typo) is "not set".

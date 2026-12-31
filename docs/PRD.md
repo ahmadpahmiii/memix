@@ -38,7 +38,7 @@ These six rules settle trade-offs when a decision isn't covered elsewhere in thi
 3. **Neutral chrome, one blue.** Every screen uses untinted dark grays, as Adobe's editors do, so the user's colors aren't shifted. One sky-blue accent marks the main action and meme sounds; white marks selection, as in CapCut. The user's meme is always the most colorful thing on screen.
 4. **Free core.** Every editing feature is free, including background removal. Ads only remove the watermark or appear after an export.
 5. **Legal by default.** Every catalog sound, template, sticker and font has a recorded license.
-6. **On the phone.** Editing, background removal and export run on the device. No cloud rendering, and no account needed.
+6. **On the phone.** Editing, background removal and export run on the device. No cloud rendering, and no account needed to make, save or send a meme.
 
 ## App structure
 
@@ -184,6 +184,8 @@ The flow is: pick a template, fill its slots, preview, then open the result in t
 **The meme hub, stage 1 (L-73, owner, 30 Dec 2026):** the user posts a finished photo meme. The owner looks at each one first. Others laugh at it and make their own version, which says what it is a version of. A row on Home opens it. No accounts: a phone makes a random number and shows a made-up name. No comments, followers, messages or ads. Looking is for everyone; laughing and posting open in the year the person turns 17. It ships switched off and opens country by country without an app update. Spec: `docs/ux/specs/L-73-meme-hub.md`.
 
 **The meme hub, stages 2 and 3 (L-74 and L-75, owner, 30 Dec 2026: "allow people comment and react"):** four reactions (laugh, love, wow, sad); comments, either one of twelve ready-made replies, which show at once, or the person's own words, which the owner reads first; answers with a meme; a Memes tab in the place of Drafts while the hub is open; and video memes up to 30 seconds. This replaces "no comments" and "photo memes only" above. Still no accounts, followers, messages or ads. Spec: `docs/ux/specs/L-74-meme-hub-talk-and-video.md`.
+
+**Signing in with Google (L-76, owner, 31 Dec 2026):** posting a meme to the hub and sharing a meme as a template need a Google account; nothing else does. The question for the year of birth comes first, and nobody who is too young gets to the sign-in. The server writes down which account sent what, for the owner only, so that a report can be followed up; a block follows the account to a new phone. The account can be deleted in the app and by mail. Google's sign-in tells no age, so our question stays the only check. This replaces "no accounts" in the two paragraphs above, for posting only. Spec: `docs/ux/specs/L-76-sign-in.md`.
 
 **The hub is closed in the first release** (owner, 30 Dec 2026), with no more hub code until its gate is passed: section 7 of `docs/pm/proposals/2026-12-30-strategy-and-launch-plan.md`. Comments are looked at again then.
 
@@ -372,7 +374,7 @@ Each phase ends with a build in internal testing and a manual QA pass, so proble
 
 ## Not in v1, risks and decisions
 
-**Not in v1:** accounts and login, community profiles, followers and messages (the meme hub has reactions and checked comments, L-74), cloud rendering, subscriptions and purchases, AI generation, desktop and web, tablet-optimized layouts, and background removal of non-people subjects in video.
+**Not in v1:** accounts and login (except a Google sign-in before posting to the hub or sharing a template, L-76), community profiles, followers and messages (the meme hub has reactions and checked comments, L-74), cloud rendering, subscriptions and purchases, AI generation, desktop and web, tablet-optimized layouts, and background removal of non-people subjects in video.
 
 **In since 29 Dec 2026 (owner: every CapCut tool that can run on the phone; the launch may move):** find the beat, auto-captions, read aloud, camera with teleprompter and the rest of L-43 to L-70 in `docs/TICKETS.md`. Captions and read aloud ship only for the languages where they work, and read aloud only where its terms are clear (Android with Google's voices; iPhone waits for Apple). AI generation through a paid server stays out (owner, 30 Dec 2026, option A of `docs/pm/proposals/2026-12-29-paid-ai-tools.md`).
 

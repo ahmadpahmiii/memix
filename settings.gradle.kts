@@ -48,6 +48,7 @@ include(
     ":feature:stickers",
     ":feature:media-import",
     ":feature:export",
+    ":feature:account",
     ":feature:credits",
     ":feature:camera",
 )

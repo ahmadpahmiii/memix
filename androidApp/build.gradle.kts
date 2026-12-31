@@ -247,6 +247,7 @@ androidComponents {
         variant.manifestPlaceholders.put("mediaBaseUrl", localProperty("memix.media.baseUrl"))
         variant.manifestPlaceholders.put("supabaseUrl", localProperty("memix.supabase.url"))
         variant.manifestPlaceholders.put("supabasePublishableKey", localProperty("memix.supabase.publishableKey"))
+        variant.manifestPlaceholders.put("googleWebClientId", localProperty("memix.google.webClientId"))
         variant.manifestPlaceholders.put("privacyPolicyUrl", localProperty("memix.privacy.policyUrl"))
         // Only the release variant reads the real ids; a release build without them stops at checkAdMobConfigIsSet (or, with
         // -Pmemix.adsConfig=none, carries Google's test ids).

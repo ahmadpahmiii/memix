@@ -52,6 +52,9 @@ import kotlinx.serialization.Serializable
 @Serializable data class PostToHubRoute(val projectId: String)
 /** What this phone posted to the hub (L-73). */
 @Serializable data object MyHubRoute
+/** The signed-in Google account (L-76), pushed from the About sheet while there is one. */
+@Serializable data object AccountRoute
+
 /** Credits and licenses (P5-07): the index of five sections, pushed from the About sheet. */
 @Serializable data object CreditsRoute
 /** One catalog credits list; [section] is a `CreditSection` name. */

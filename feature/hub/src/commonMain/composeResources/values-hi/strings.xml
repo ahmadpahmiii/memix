@@ -69,9 +69,6 @@
 
     <string name="hub_age_title">आपका जन्म किस साल हुआ?</string>
     <string name="hub_age_body">रिएक्ट करना, कमेंट करना और पोस्ट करना उस साल खुलता है जब आप 17 के होते हैं। साल सिर्फ़ आपके फ़ोन पर रहता है।</string>
-    <string name="hub_age_field">साल, 4 अंक</string>
-    <string name="hub_age_wrong">साल 4 अंकों में लिखें।</string>
-    <string name="hub_age_continue">आगे बढ़ें</string>
     <string name="hub_too_young">रिएक्ट करना, कमेंट करना और पोस्ट करना उस साल खुलता है जब आप 17 के होते हैं। आप मीम देख सकते हैं और अपने वर्शन बना सकते हैं।</string>
     <string name="hub_too_young_title">अभी नहीं</string>
 

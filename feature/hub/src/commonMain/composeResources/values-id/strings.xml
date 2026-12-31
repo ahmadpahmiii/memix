@@ -69,9 +69,6 @@
 
     <string name="hub_age_title">Kamu lahir tahun berapa?</string>
     <string name="hub_age_body">Bereaksi, berkomentar, dan posting terbuka di tahun kamu berumur 17. Tahun ini hanya disimpan di ponselmu.</string>
-    <string name="hub_age_field">Tahun, 4 angka</string>
-    <string name="hub_age_wrong">Ketik tahun dengan 4 angka.</string>
-    <string name="hub_age_continue">Lanjut</string>
     <string name="hub_too_young">Bereaksi, berkomentar, dan posting terbuka di tahun kamu berumur 17. Kamu tetap bisa melihat-lihat dan bikin versimu sendiri.</string>
     <string name="hub_too_young_title">Belum bisa</string>
 

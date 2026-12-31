@@ -37,7 +37,7 @@ Everything else agrees: `NSPrivacyTracking` true; tracking domains empty on purp
 | Do you or your third-party partners use data from this app to track users? | **Yes** | Google Mobile Ads reads the advertising identifier (IDFA) once the person allows tracking in the system prompt (policy section 2.2; addendum 12.3) |
 | Data used to track | **Identifiers: Device ID** | The IDFA through Google Mobile Ads; nothing is used for tracking when the person declines |
 
-### 2.2 Data collected (all "not linked to the user": there are no accounts and no Memix user id)
+### 2.2 Data collected (all "not linked to the user": on iPhone nobody can sign in yet (L-76), and there is no Memix user id)
 
 | Apple category and type | Collected | Linked | Tracking | Purposes | Who and notes |
 | --- | --- | --- | --- | --- | --- |

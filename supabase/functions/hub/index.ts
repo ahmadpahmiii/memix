@@ -1,9 +1,10 @@
 // L-73, L-74, L-75: everything the meme hub writes. One multipart form per call: `action` plus its fields. Reading the live posts needs no function (row level
 // security, supabase/migrations/20261230150000_meme_hub.sql and 20261230200000_meme_hub_talk_and_video.sql). `key` is the random number the person's phone made; only its hash goes any further.
+// Posting a meme needs a person who signed in with Google (L-76), and the database writes down which account it was; everything else goes by the phone's number alone.
 // Everything the app sends is checked again here, because anyone can call this address.
 // Deploy (owner): supabase functions deploy hub. JWT checking is off in supabase/config.toml; the key is checked instead.
-// Answers: 200 {"result": "sent" | "ok" | "gone", ...}, 400 refused, 401 refused (not our key), 403 off (the hub is off: no post, reaction or comment; deleting and reporting go on), 413 too_big, 429 limit, 500 failed.
-import { answer, bytes, call, featureOn, type InboxFile, oneLine, readForm, senderToday, sha256, submit, text } from "../_shared/inbox.ts";
+// Answers: 200 {"result": "sent" | "ok" | "gone", ...}, 400 refused, 401 refused (not our key) or sign_in (a post without a session, or it ran out), 403 off (the hub is off: no post, reaction or comment; deleting and reporting go on), 413 too_big, 429 limit, 500 failed.
+import { answer, bytes, call, drop, featureOn, type InboxFile, oneLine, type Person, readForm, senderToday, sha256, signedIn, submit, text, waitingPost } from "../_shared/inbox.ts";
 
 const TERMS_VERSION = 2;
 const MAX_BODY = 10_000_000;
@@ -34,8 +35,10 @@ Deno.serve(async (request: Request) => {
   if (["post", "react", "comment"].includes(action) && !(await featureOn("meme_hub"))) return answer(403, "off");
 
   switch (action) {
-    case "post":
-      return await add(form, person, country, await senderToday(request));
+    case "post": {
+      const account = await signedIn(request);
+      return account instanceof Response ? account : await add(form, account, person, country, await senderToday(request));
+    }
     case "react": {
       // No kind takes the reaction back.
       const kind = text(form, "kind");
@@ -67,7 +70,7 @@ Deno.serve(async (request: Request) => {
   }
 });
 
-async function add(form: FormData, person: string, country: string, sender: string): Promise<Response> {
+async function add(form: FormData, account: Person, person: string, country: string, sender: string): Promise<Response> {
   const picture = await bytes(form, "picture");
   const base = await bytes(form, "base");
   const video = await bytes(form, "video");
@@ -89,6 +92,8 @@ async function add(form: FormData, person: string, country: string, sender: stri
   if (base) files.push({ name: "base.jpg", type: "image/jpeg", data: base });
   if (video) files.push({ name: "video.mp4", type: "video/mp4", data: video });
   return submit("add_hub_post", "hub_posts", {
+    p_account: account.id,
+    p_email: account.email,
     p_key: person,
     p_sender: sender,
     p_country: country,
@@ -144,12 +149,8 @@ async function remove(person: string, post: string | null): Promise<Response> {
   if (!removed.ok) return answer(500, "failed");
   const rows: { file: string | null; waiting: string | null }[] = await removed.json();
   await drop("media", rows.flatMap((row) => row.file ? [row.file] : []));
-  await drop("community-inbox", rows.flatMap((row) => row.waiting ? [`${row.waiting}/picture.jpg`, `${row.waiting}/base.jpg`, `${row.waiting}/video.mp4`] : []));
+  await drop("community-inbox", rows.flatMap((row) => row.waiting ? waitingPost(row.waiting) : []));
   return answer(200, "ok");
-}
-
-async function drop(bucket: string, files: string[]) {
-  if (files.length > 0) await call(`/storage/v1/object/${bucket}`, "DELETE", "application/json", JSON.stringify({ prefixes: [...new Set(files)] }));
 }
 
 const rpc = (name: string, fields: Record<string, unknown>) => call(`/rest/v1/rpc/${name}`, "POST", "application/json", JSON.stringify(fields));

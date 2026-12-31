@@ -39,9 +39,11 @@ import app.memix.core.designsystem.component.Button
 import app.memix.core.designsystem.component.ButtonVariant
 import app.memix.core.designsystem.component.ProgressBar
 import app.memix.core.designsystem.component.Toggle
+import app.memix.core.ui.AgeQuestion
 import app.memix.core.ui.EmptyState
 import app.memix.core.ui.appLanguageCode
 import memix.feature.hub.generated.resources.Res
+import memix.feature.hub.generated.resources.hub_age_body
 import memix.feature.hub.generated.resources.hub_age_title
 import memix.feature.hub.generated.resources.hub_mine
 import memix.feature.hub.generated.resources.hub_post_agree
@@ -92,7 +94,7 @@ fun PostToHubScreen(state: PostToHubUiState, onIntent: (PostToHubIntent) -> Unit
                 verticalArrangement = Arrangement.spacedBy(MemixSpacing.space2),
             ) {
                 Text(stringResource(Res.string.hub_age_title), MemixTheme.type.titleL, Modifier.semantics { heading() })
-                AgeQuestion(state.wrongYear) { onIntent(PostToHubIntent.BirthYear(it)) }
+                AgeQuestion(stringResource(Res.string.hub_age_body), state.wrongYear) { onIntent(PostToHubIntent.BirthYear(it)) }
             }
             PostToHubStatus.TOO_YOUNG -> Ended(Res.string.hub_too_young_title, Res.string.hub_too_young, Res.string.hub_post_done, onClose)
             PostToHubStatus.READY -> Form(state, onIntent)

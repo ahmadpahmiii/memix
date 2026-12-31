@@ -34,6 +34,7 @@ import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.flow.map
 
 /** The phone's own country setting, not the region the user picked for sounds: the hub opens where the law was checked. */
 private fun DeviceRegion.country(): String? = regionCode()?.uppercase()?.takeIf { it.length == 2 }
@@ -49,10 +50,15 @@ class HubOpenUseCase(private val hub: Hub, private val memory: HubMemory, privat
     }
 }
 
-/** Whether the user may react, comment and post, which opens in the year they turn 17: with only a year known, that is when everyone in it is 16. Looking is for everyone. */
+/**
+ * Whether the user may react, comment, post and share a template (L-76), which opens in the year they turn 17: with only a year known, that is when everyone in it is 16. Looking
+ * is for everyone.
+ */
 class HubAgeUseCase(private val memory: HubMemory, private val clock: Clock) {
     /** Null: not asked yet. */
-    suspend fun mayTakePart(): Boolean? = memory.mayTakePartFrom()?.let { it <= thisYear() }
+    suspend fun mayTakePart(): Boolean? = observe().first()
+
+    fun observe(): Flow<Boolean?> = memory.observeMayTakePartFrom().map { from -> from?.let { it <= thisYear() } }
 
     /** The answer to "What year were you born?"; null when [birthYear] can't be one. It never leaves the phone. */
     suspend fun answer(birthYear: Int): Boolean? {
