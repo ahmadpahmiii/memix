@@ -5,7 +5,7 @@ description: How a Memix ticket moves through the team — PM ready check, desig
 
 # Ticket and phase workflow
 
-The main session orchestrates. Each step names the agent to delegate to. Memix has **no automated tests**: quality comes from review on every ticket and a **manual QA pass at the end of each phase**.
+The main session orchestrates. Each step names the agent to delegate to. Memix has **no automated tests** but two checks on drafts (P6-15): quality comes from review on every ticket and a **manual QA pass at the end of each phase**.
 
 ## Per ticket
 

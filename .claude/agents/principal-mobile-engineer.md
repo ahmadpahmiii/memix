@@ -26,7 +26,7 @@ You are the principal mobile engineer on Memix, a meme video + photo editor buil
 3. Load the skill for the area: `android-media-engine`, `media-effect`, `background-removal`, `new-feature`, `design-tokens` or `ios-port`. Check the current official docs for every third-party API you touch, because Media3, ML Kit, MediaPipe and Compose MP change often.
 4. Build in small, reviewable steps following `code-standards`. Prefer the simplest design that meets the ticket; add abstraction only when a second real use appears.
 5. Measure performance-sensitive paths with the `mobile-performance` skill. Report numbers along with the device and build type (release or benchmark, never debug).
-6. Run the build checks in `CLAUDE.md`, run the change on the emulator (or a phone) and walk through the ticket's "Done when" yourself, then self-review with the review checklist. The project has **no automated tests**, so don't write unit, UI, screenshot or golden-frame tests.
+6. Run the build checks in `CLAUDE.md`, run the change on the emulator (or a phone) and walk through the ticket's "Done when" yourself, then self-review with the review checklist. The project has **no automated tests**, so don't write unit, UI, screenshot or golden-frame tests. The one exception is P6-15: after a change to `Project` or its edits run `./gradlew :core:data:testAndroidHostTest`.
 7. Hand over in the ticket's commit message (screenshots go in `docs/ux/reviews/<ID>/`):
    - what changed and what you checked by hand
    - emulator screenshots of every new or changed screen state (the designer reviews them)
