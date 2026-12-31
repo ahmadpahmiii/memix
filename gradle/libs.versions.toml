@@ -21,7 +21,8 @@ supabase-bom = "3.8.0"
 sqldelight = "2.4.1"
 multiplatform-settings = "1.3.0"
 coil = "3.6.3"
-media3 = "1.11.1"
+# A beta, owner's choice 31 Dec 2026: 1.11.1 freezes previews with layers or transitions (BUG-012). Move to 1.12.0 once it is out.
+media3 = "1.12.0-beta01"
 # ML Kit Subject Segmentation is beta: 16.0.0-beta1 (Nov 2023) is the only release (dl.google.com maven-metadata, read 7 Nov 2026).
 mlkit-subject-segmentation = "16.0.0-beta1"
 mlkit-translate = "17.0.3"

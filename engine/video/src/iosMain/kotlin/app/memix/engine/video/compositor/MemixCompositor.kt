@@ -6,6 +6,7 @@ import kotlin.native.runtime.GC
 import kotlin.native.runtime.NativeRuntimeApi
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.ObjCObjectBase.OverrideInit
 import kotlinx.cinterop.autoreleasepool
 import kotlinx.cinterop.objcPtr
 import platform.AVFoundation.AVAsynchronousVideoCompositionRequest
@@ -35,11 +36,15 @@ import platform.darwin.NSObject
  * The custom `AVVideoCompositing` of Memix (P7-04a1a): AVFoundation asks it for each frame of the composition, in the preview (`AVPlayerItem`) and in the export
  * (`AVAssetReaderVideoCompositionOutput`) alike, and it answers with a BGRA picture drawn by [FrameRenderer].
  *
- * It holds no state of its own on purpose: AVFoundation creates it with a bare `init`, which does not run a Kotlin initializer, so the instruction of each
- * request ([MemixInstruction]) carries the recipe. Every request is finished exactly once, as a frame, an error or cancelled.
+ * It holds no state of its own on purpose: AVFoundation creates it with a bare `init` (the constructor below is that `init`; without it the app closed on the
+ * first video composition), so the instruction of each request ([MemixInstruction]) carries the recipe. Every request is finished exactly once, as a frame,
+ * an error or cancelled.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class, NativeRuntimeApi::class)
-internal class MemixCompositor : NSObject(), AVVideoCompositingProtocol {
+internal class MemixCompositor : NSObject, AVVideoCompositingProtocol {
+    @OverrideInit
+    constructor() : super()
+
     // BGRA: the simplest format for Core Image and for alpha; the decoder converts from the file's 4:2:0 for us.
     override fun sourcePixelBufferAttributes(): Map<Any?, *> = pixelBufferAttributes()
 

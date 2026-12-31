@@ -81,6 +81,11 @@ internal class Media3CompositionBuilder(
     private val backgroundFile: File? = null,
     /** The preview's hide switch for an overlay under a finger (P4-01b); exports pass none and the preview takes the one the composition made. */
     private val onOverlayVisibility: (OverlayVisibility) -> Unit = {},
+    /**
+     * False for a preview of several video sequences: Media3 1.11.1's frame-rate cap isn't reset between the clips of a
+     * sequence there, so every clip after the first would lose all its frames but the last (BUG-004).
+     */
+    private val capsVideoFrameRate: Boolean = true,
 ) {
     // The size every main clip is drawn at, the canvas's shape: captions and output come out at this size too.
     private val frame: PixelSize = frameSizePx ?: frameSizeOf(PixelSize(plan.canvasWidthPx, plan.canvasHeightPx), frameShortSidePx)
@@ -110,7 +115,7 @@ internal class Media3CompositionBuilder(
 
     fun build(): Composition {
         // With overlays or transitions, the video is several sequences composited in a fixed order (OverlaySequences); without, just the main one.
-        val overlays = if (plan.compositesSequences) OverlaySequences(plan, uriByMedia, frame, frameRate, liveGains, liveKeys, liveMasks, liveLooks, lutTables, cutOutMasks) else null
+        val overlays = if (plan.compositesSequences) OverlaySequences(plan, uriByMedia, frame, frameRate, liveGains, liveKeys, liveMasks, liveLooks, lutTables, cutOutMasks, capsVideoFrameRate) else null
         val main = mainVideoSequence()
         val videoSequences = overlays?.videoSequences(main, partnerLayer?.let(::partnerSequence), partnerLayer) ?: listOf(main)
         val composition = Composition.Builder(videoSequences + plan.audioLanes.map(::audioSequence))
@@ -195,8 +200,8 @@ internal class Media3CompositionBuilder(
         val audioProcessors = if (clip.playsOwnAudio) AudioChain.forClip(clip.voice, clip.cleanUp, clip.retime, clip.volume, clip.keyframes, liveGains[clip.itemId]) else emptyList()
         val item = EditedMediaItem.Builder(mediaItem.build())
             .setRemoveAudio(!clip.playsOwnAudio)
-            // The output rate for photos; a ceiling that drops extra frames from faster videos.
-            .setFrameRate(frameRate)
+            // The output rate for photos; a ceiling that drops extra frames from faster videos (see [capsVideoFrameRate]).
+            .apply { if (clip.isStill || capsVideoFrameRate) setFrameRate(frameRate) }
             .setClipSpeed(clip.speed, clip.retime)
             .setEffects(Effects(audioProcessors, framingOf(clip, clipStartUs, live).effects() + listOfNotNull(transition)))
         // A photo's length comes from its image duration.

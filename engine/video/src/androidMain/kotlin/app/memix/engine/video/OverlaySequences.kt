@@ -45,6 +45,8 @@ internal class OverlaySequences(
     private val lutTables: LutTables? = null,
     /** Where the removed backgrounds' cut is read from (P4-13); null draws every overlay whole. */
     private val cutOutMasks: CutOutMaskSource? = null,
+    /** See [Media3CompositionBuilder]: false in a preview, where the cap would drop the frames of a layer's later clips. */
+    private val capsVideoFrameRate: Boolean = true,
 ) {
     private val layersTopFirst: List<OverlayLayer> = plan.overlays.asReversed()
 
@@ -109,7 +111,7 @@ internal class OverlaySequences(
         val audioProcessors = if (clip.playsOwnAudio) AudioChain.forClip(clip.voice, clip.cleanUp, clip.retime, clip.volume, clip.keyframes, liveGains[clip.itemId]) else emptyList()
         val item = EditedMediaItem.Builder(mediaItem.build())
             .setRemoveAudio(!clip.playsOwnAudio)
-            .setFrameRate(frameRate)
+            .apply { if (clip.isStill || capsVideoFrameRate) setFrameRate(frameRate) }
             .setClipSpeed(clip.speed, clip.retime)
             // The look and the mask come after the scaling: its numbers are fractions of the box, so it costs a pass over the drawn size, not the video's.
             .setEffects(Effects(audioProcessors, eyeEffects(clip, startUs) + censorEffects(clip, startUs) + cutOutEffects(clip, startUs) + steadyEffects(clip, startUs) + geometryEffects(clip.geometry) + keyEffects(clip) + scaled + lookEffects(clip) + maskEffects(clip) + blendEffects(clip, startUs)))
