@@ -4,6 +4,10 @@ PM draft, 22 Dec 2026, for the owner to enter in App Store Connect (P7-10b). Mir
 
 **Marks.** "(unverified)" = what a Google SDK does on its own; Google's data-disclosure pages and Apple's help pages could not be read from the cloud session. Read them on the Mac before submitting. "Judgment" = an honest reading of Apple's definitions for the owner to confirm. **Conservative rule, as on Android:** when unsure, declare more.
 
+## First release: which answers to send
+
+As on Android (`play-forms.md`, "First release"; owner, 30 Dec 2026): community sharing off, the meme hub closed, the picture search hidden, no strong swearing in our own sounds. For that build: **Audio data** and **Photos or videos** are not collected; **Other user content** is only the optional note on a sound report; **profanity or crude humor** is infrequent or mild; **user-generated content shared in the app** is No; the meme hub section is left out. Before any of it is switched on, send the answers again first.
+
 ---
 
 ## 1. Consistency check: manifest, owner checklist and these answers

@@ -3,7 +3,7 @@
 // Everything the app sends is checked again here, because anyone can call this address; the recipe's shape is checked by the database
 // (template_preset_valid) and once more by the owner's script (scripts/media/intake_catalog.py) before it can be listed.
 // Deploy (owner): supabase functions deploy submit-template. JWT checking is off in supabase/config.toml; the key is checked instead.
-// Answers: 200 sent, 400 refused, 401 refused (not our key), 413 too_big, 429 limit, 500 failed; the body is {"result": "..."}.
+// Answers: 200 sent, 400 refused, 401 refused (not our key), 403 off (community sharing is off), 413 too_big, 429 limit, 500 failed; the body is {"result": "..."}.
 import { answer, bytes, commonFields, type InboxFile, readForm, senderToday, sha256, submit, text } from "../_shared/inbox.ts";
 
 const TERMS_VERSION = 1;
@@ -13,7 +13,7 @@ const MAX_POSTER = 300_000;
 const MAX_PRESET = 20_000;
 
 Deno.serve(async (request: Request) => {
-  const form = await readForm(request, MAX_BODY);
+  const form = await readForm(request, MAX_BODY, "community_sharing");
   if (form instanceof Response) return form;
   const fields = commonFields(form, TERMS_VERSION);
   const kind = text(form, "kind");

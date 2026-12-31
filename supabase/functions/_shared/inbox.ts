@@ -8,10 +8,21 @@ const appKeys: string[] = Object.values(JSON.parse(Deno.env.get("SUPABASE_PUBLIS
 export const answer = (status: number, result: string) =>
   new Response(JSON.stringify({ result }), { status, headers: { "Content-Type": "application/json" } });
 
-/** The form of a request from our app, or the answer that refuses it. */
-export async function readForm(request: Request, maxBytes: number): Promise<FormData | Response> {
+/** Whether the owner has this feature on (public.feature_flags, P6-13). Anything but a clear yes is a no: no answer, no such flag, a database without flags. */
+export async function featureOn(id: string): Promise<boolean> {
+  try {
+    const said = await call("/rest/v1/rpc/feature_on", "POST", "application/json", JSON.stringify({ p_id: id }));
+    return said.ok && (await said.json()) === true;
+  } catch {
+    return false;
+  }
+}
+
+/** The form of a request from our app, or the answer that refuses it. With a [feature] nothing of the body is read while that is off. */
+export async function readForm(request: Request, maxBytes: number, feature?: string): Promise<FormData | Response> {
   if (request.method !== "POST") return answer(405, "refused");
   if (!appKeys.includes(request.headers.get("apikey") ?? "")) return answer(401, "refused");
+  if (feature && !(await featureOn(feature))) return answer(403, "off");
   const body = await readLimited(request, maxBytes);
   if (body === null) return answer(413, "too_big");
   try {

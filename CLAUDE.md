@@ -57,7 +57,7 @@ Memix ("Memix: Meme Video & Photo" on the stores) is a meme maker with **two sep
 - No catalog content without a recorded license (`source_url`, `license_type`, `license_proof`, `credit`; for a community sound, template or sticker the proof is the sharing statement its sender agreed to). No YouTube rips.
 - No ads inside the editors or during export; interstitial max 1 per 3 exports and never on the first; rewarded ad removes the watermark for one export; no banners.
 - No ML Kit **GenAI** tool (speech recognition, text to speech, summaries and the rest): its terms forbid apps that people under 18 are likely to use, and Memix is for 13 and older. Subject Segmentation and Translate follow other terms and may stay.
-- No accounts, no uploads of user media, no cloud rendering in v1. **Four exceptions** (owner, 27 and 30 Dec 2026): a sound the user chooses to share with the community, with its name and picture (L-22), a meme the user chooses to share as a template (L-27: a photo without its words; of a video only the recipe, never the video), a sticker the user chooses to share, with its name (L-33), and a photo or video meme (at most 30 seconds) the user chooses to post to the meme hub, with reactions and comments on it (L-73 to L-75; switched off until the owner opens a country). Nobody sees a sound, template, sticker, meme or written comment before the owner approves it; reactions and the ready-made replies show at once. They go through the `submit-sound`, `submit-template`, `submit-sticker` and `hub` Edge Functions only; the app never gets write access to a table or a bucket.
+- No accounts, no uploads of user media, no cloud rendering in v1. **Four exceptions** (owner, 27 and 30 Dec 2026): a sound the user chooses to share with the community, with its name and picture (L-22), a meme the user chooses to share as a template (L-27: a photo without its words; of a video only the recipe, never the video), a sticker the user chooses to share, with its name (L-33), and a photo or video meme (at most 30 seconds) the user chooses to post to the meme hub, with reactions and comments on it (L-73 to L-75; switched off until the owner opens a country). Nobody sees a sound, template, sticker, meme or written comment before the owner approves it; reactions and the ready-made replies show at once. **All four are off in the first release** (owner, 30 Dec 2026): the flags `community_sharing` and `meme_hub` in the database, off by default and checked by the server (`docs/runbooks/community-flags.md`). The code stays. They go through the `submit-sound`, `submit-template`, `submit-sticker` and `hub` Edge Functions only; the app never gets write access to a table or a bucket.
 
 ## Team
 
@@ -82,7 +82,7 @@ Six agents in `.claude/agents/`: five role agents plus the `security-reviewer`. 
 
 ## Quality without automated tests
 
-- The project has **no automated tests**: no unit, UI, screenshot or golden-frame tests. Don't write them or ask for them.
+- The project has **no automated tests**: no unit, UI, screenshot or golden-frame tests. Don't write them or ask for them. **One exception** (owner, 30 Dec 2026, P6-15): two checks in CI, that old drafts still open and that random edits with undo leave a valid draft. Nothing beyond these two.
 - Every push to a phase branch and every PR builds Android, runs lint, compiles the iOS framework, builds the `iosApp` target for the simulator (`xcodebuild`, unsigned, with no Firebase plist and no real AdMob ids: the Swift wrapper around Firebase, Google Mobile Ads and UMP and the Swift package graph compile) and compiles the Core Image kernels of the iOS compositor in CI (`ci/check-kernels.swift`: a syntax check of `engine/video/kernels/*.cikernel` by Core Image itself, nothing is rendered or compared).
 - Every ticket is run by hand on an emulator or phone. The ticket's commit message lists what was checked and measured; screenshots of UI states go in `docs/ux/reviews/<ID>/`.
 - The `:baselineprofile` module (P6-02a) is a PM-approved profiling tool: it records the Baseline Profile and prints benchmark numbers on a device, has no assertions and is not a test suite.
@@ -122,6 +122,8 @@ The first iOS link after adding a library takes up to 15 minutes while Kotlin/Na
 
 ## Current phase
 
+**Launch plan (owner, 30 Dec 2026): no new feature, tool or hub code until the closed test has run.** What to do next, in order: "Approved 30 Dec 2026" under Phase 6 in `docs/TICKETS.md`, starting with P6-01a, the first hour on a real phone. Why: `docs/pm/proposals/2026-12-30-strategy-and-launch-plan.md`. The rest of this section is how the code got here.
+
 P7 · iOS: started 17 Dec 2026 on `claude/friendly-brown-km8lwu`, on top of the unmerged Phases 3 to 6. Every P7 ticket is split into an "a" half written here (accepted only when CI's iOS framework compile is green on this branch) and a "b" half on the owner's Mac and iPhone; P7-01 (Apple Developer enrollment) is the owner's. As of 22 Dec 2026 every "a" half is written and provisionally accepted (P7-02a, 03a, 03c, 04a1a, 04a1b, 04a2a, 04a2b, 05a, 06a, 07a, 08a1, 08a2, 09a, 10a), with CI green including the iOS app build; what remains is the owner's Mac and iPhone "b" halves (device checks on the End-of-build list in `docs/pm/STATUS.md`), the QA re-test, the PM phase gate, `/retro`, and the phase gates. On 23 Dec 2026 the owner had Phases 3 to 7 merged into `main` in one PR before the device pass (see Branches and PRs); the device checks now run on `main`. Phase 6: every buildable ticket built as a provisional accept (P6-02a, 03a, 04a, 05a, 07a, P6-08 app icon, P6-09 intake content rule); the "b" halves, P6-01 and P6-06 are the owner's. Phase 5: every buildable ticket built as a provisional accept (P5-01 to P5-05, P5-06a, P5-07, L-10); P5-06b (paid native reviewers) and P5-08 (closed test from about 25 Jan) are the owner's. Phase 4: every buildable ticket a provisional accept; P4-03a blend modes deferred to the owner (route B or C plus a device spike); P4-15b owner-gated (licensed content; the loader is ready). Phase 6 tickets are split into an "a" half built here and a "b" half for the owner or a device. Owner, 15 Dec: when an agent hits a usage limit, schedule a check-in just after the reset and resume it without waiting to be asked. Owner, 17 Dec: for every question or validation, take the best recommendation and apply it without asking, and log it for review; CI now runs on every push to this branch (decision 1A), so the iOS framework compiles while Phase 7 is written. Owner, 17 Nov: build the code and features of every remaining phase (4, 5, 6, 7) back to back in the Phase 2/3 working mode, with local build green per ticket (`:androidApp:assembleDebug`, `lint`, `compileCommonMainKotlinMetadata`), each ticket a provisional accept, and delegated decisions taken as recommended and logged for owner review in `docs/pm/STATUS.md`. All manual testing, device checks, the owner's live steps (Supabase migrations and uploads, Remote Config) and owner-gated content, including the Phase 1–3 debts, are collected in the "End-of-build QA and approval list" in `docs/pm/STATUS.md`; the owner approves them at the end. The combined Phase 1+2 QA on `main` runs separately in the owner's other session. iOS (Phase 7) code is written here but links only on the owner's Mac or in CI. Keep this line updated as phases advance.
 
 ## Open items that affect code
@@ -134,7 +136,7 @@ Settled by the owner on 8 Oct 2026 (decision log):
 - Hindi uses a Devanagari display font (the designer picks an OFL face, e.g. Teko) where Anton has no glyphs.
 
 Settled by the owner on 14 Oct 2026:
-- Trending lists start with 5 countries, one per app language: Indonesia, United States, India, Brazil, Mexico. More can be added later without an app change.
+- Trending lists: Indonesia at launch (30 Dec 2026), then United States, India, Brazil, Mexico, one per app language. More can be added later without an app change.
 - The owner listens to the 10 starter sounds at phase-end QA, in the app; P1-08 doesn't wait for it.
 - P1-08 (meme sounds) is built before P1-16 (add media and replace).
 
@@ -147,6 +149,13 @@ Settled by the owner on 21 Oct 2026:
 Settled by the owner on 22 Oct 2026 ("use your recommendation"):
 - Watermark top margin: built at 3% (separate top/left constants); the owner posts one private test to TikTok and Reels at phase-end QA and decides then (moving it is one constant).
 - Agents run on a model outside the weekly Opus allowance (Sonnet) from now on, to keep the weekly limit free.
+
+Settled by the owner on 30 Dec 2026 (strategy review, option A on all seven):
+- The app opens in Indonesia first, then one country at a time. All five languages stay complete.
+- Launch content: 100 sounds (at least 40 Indonesian, 20 of them our own recordings) and 47 templates; 500 sounds by month 6.
+- Off or hidden in the first release: the meme hub, community sharing, the picture search (L-35), and every tool that hasn't passed on a phone (P6-14; hidden, never deleted).
+- No strong swearing in our own sounds in the first release.
+- The launch dates move; the owner sets new ones after P6-01a.
 
 Still open:
 - WhatsApp sticker-pack spec must be checked at P2-09.

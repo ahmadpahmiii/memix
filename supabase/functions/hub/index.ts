@@ -2,8 +2,8 @@
 // security, supabase/migrations/20261230150000_meme_hub.sql and 20261230200000_meme_hub_talk_and_video.sql). `key` is the random number the person's phone made; only its hash goes any further.
 // Everything the app sends is checked again here, because anyone can call this address.
 // Deploy (owner): supabase functions deploy hub. JWT checking is off in supabase/config.toml; the key is checked instead.
-// Answers: 200 {"result": "sent" | "ok" | "gone", ...}, 400 refused, 401 refused (not our key), 413 too_big, 429 limit, 500 failed.
-import { answer, bytes, call, type InboxFile, oneLine, readForm, senderToday, sha256, submit, text } from "../_shared/inbox.ts";
+// Answers: 200 {"result": "sent" | "ok" | "gone", ...}, 400 refused, 401 refused (not our key), 403 off (the hub is off: no post, reaction or comment; deleting and reporting go on), 413 too_big, 429 limit, 500 failed.
+import { answer, bytes, call, featureOn, type InboxFile, oneLine, readForm, senderToday, sha256, submit, text } from "../_shared/inbox.ts";
 
 const TERMS_VERSION = 2;
 const MAX_BODY = 10_000_000;
@@ -31,6 +31,7 @@ Deno.serve(async (request: Request) => {
   const country = text(form, "country");
   const action = text(form, "action");
   if ((post !== "" && !UUID.test(post)) || (comment !== "" && !UUID.test(comment))) return answer(400, "refused");
+  if (["post", "react", "comment"].includes(action) && !(await featureOn("meme_hub"))) return answer(403, "off");
 
   switch (action) {
     case "post":

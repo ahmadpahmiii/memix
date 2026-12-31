@@ -1070,7 +1070,7 @@ Spec: `docs/ux/specs/L-22-community-sounds.md`. A user offers one of their My so
 - **Limits:** 1.5 MB a sound, 300 KB a picture, 20 sounds a day from one network address (a mobile network can put many phones behind one), 200 waiting in all (about 360 MB at most), none while the category is off. The count and the insert happen in one function under an advisory lock. The address is `cf-connecting-ip`, which Cloudflare sets; `x-forwarded-for`, whose start the caller can write, is only the fallback; of an IPv6 address only the network half counts, because one home has a whole block. Not seen on a real project yet: check once that the function gets that header, then refuse calls without it. If many addresses fill the inbox, switch the category off and add an app check (Play Integrity).
 - **Same file twice:** `audio_sha256` is unique and stays after a refusal; the function answers "sent" and does nothing.
 - **App:** `CommunitySounds` (`:core:domain`, `community/`) with `ShareSoundUseCase` (limits the title to 60 code points, reads the file, sends, logs `sound_submit` on success) and `ReadSoundPictureUseCase` (copies a picked photo, makes a 192 px square, deletes the copy); `KtorCommunityInbox` (`:core:data`) is one multipart POST with a 60 s timeout, `IOException` is OFFLINE, 429 is LIMIT, the rest FAILED; it logs the status or the exception's class, never the title. `SoundShareController` and `SharePane` (`:feature:sounds`) hold the form.
-- **Where they show:** the Community tab is the feed `Global(sound_community)`. A feed with no category leaves community sounds out; search doesn't. The tab, the Add row and "Share with everyone" need the category to be active: `update public.categories set is_active = true where id = 'sound_community'`. Switching it off hides the tab, not sounds already in Favorites, drafts or search; a sound is taken down by its own `is_active`.
+- **Where they show:** the Community tab is the feed `Global(sound_community)`. A feed with no category leaves community sounds out; search doesn't. The tab, the Add row and "Share with everyone" need the category to be active: `update public.categories set is_active = true where id = 'sound_community'`. The flag `community_sharing` comes before it (P6-13, below). While either is off, no list, search or lookup by id returns a community sound; copies already on a phone (Favorites, drafts) stay. One sound is taken down by its own `is_active`.
 - **Tags in the audio:** both importers write My sounds without metadata (Android: an `InAppMp4Muxer` whose entries are cleared; iOS: an empty `metadata` list on the export session plus `metadataItemFilterForSharing()`, which alone would keep a buyer's id), and `normalize.sh` drops it again. A sound imported before L-22 may still carry the title and artist tags of its source file; nothing shows them, and `normalize.sh` removes them before anyone else gets the file.
 - **Checked (27 Dec 2026):** the migration, the function and the script against a local Postgres 16 with the API roles and a small stand-in for storage; the app's own `KtorCommunitySounds` (now `KtorCommunityInbox`) against that function (sent, the same file again, a 1.3 MB file, a file that is no sound, one too many, a wrong key, no server, no settings); then, after the review: category off, storage that refuses or breaks off, a faked address header, joiners and control characters in a name, a listed word, missing files, and a 1.4 MB file that holds 25 minutes. Not checked: a real Supabase project and a phone (owner steps, `docs/pm/STATUS.md`).
 
@@ -1084,11 +1084,20 @@ Spec: `docs/ux/specs/L-23-fast-memes.md` → L-28. `SearchTemplatesUseCase` (`:c
 - **View model:** `TemplatesViewModel` keeps the browsing state untouched while searching; `renderSearch()` writes the results into the same `TemplatesUiState` (side, chips, cards), so the grid is the same code. "Find on Google" opens the picture search (L-35, below).
 - `SearchField` moved from `:feature:credits` to `:core:ui`; Credits and Templates share it.
 
+## Community flags (P6-13)
+
+Runbook: `docs/runbooks/community-flags.md`. Migration `20261230220000_feature_flags.sql`; check `supabase/checks/run.sh` (CI job "Database checks").
+
+- **One table:** `feature_flags` (`community_sharing`, `meme_hub`), both false. The app's key can read it and not write it. `feature_on(id)` answers false for a flag that isn't there.
+- **Reading:** the policies of `categories` and `hub_countries` ask the flag; those of `sounds`, `templates` and `sticker_packs` ask whether the row's community category can be read, so approved items follow both the flag and `categories.is_active`. `search_sounds`, `search_templates` and `community_stickers` run with the caller's rights and need no rule of their own. A new community category must end in `_community`.
+- **Writing:** `readForm(…, feature)` and `featureOn` in `_shared/inbox.ts` answer 403 `off` before reading an upload; behind them a trigger on the three `*_submissions` tables and `hub_is_open` refuse in the database. Deleting, "My memes" and reports work with the flag off.
+- **The app** has no flag of its own: no category and no country means no tab, no share row, no post row.
+
 ## The meme hub (L-73)
 
 Spec: `docs/ux/specs/L-73-meme-hub.md`. Migration `20261230150000_meme_hub.sql`, Edge Function `hub`, `scripts/media/hub_posts.py`.
 
-- **Switch:** `hub_countries`. The app asks for its own country (`DeviceRegion.regionCode()`), remembers the answer (`HubMemory`) and shows nothing until it is yes. Row level security shows no post while the table is empty, and the function takes no post or laugh from a country that isn't listed.
+- **Switch:** the flag `meme_hub` (P6-13, below), then `hub_countries`. The app asks for its own country (`DeviceRegion.regionCode()`), remembers the answer (`HubMemory`) and shows nothing until it is yes. Row level security shows no country, and so no post, while the flag is off or the table is empty, and the function takes no post or laugh from a country that isn't listed.
 - **Who:** 244 random bits made at the first laugh, post or report, kept in the app's settings and sent only in a request body. The server keeps their SHA-256. `hub_members.id` is what others see; the app blocks by it.
 - **Reading:** straight from `hub_posts` with the publishable key: live rows, and only the columns the app shows (column grants). The recipe is read from `open_preset` and `open_base_path`, generated columns that are empty while the maker allows no versions.
 - **Writing:** one function `hub` (`action`: post, laugh, report, versions, mine, delete, delete_all), which calls SQL functions only the secret key may run. It shares `_shared/inbox.ts` with the three `submit-` functions, so **deploy all four when that file changes**.
@@ -1517,7 +1526,7 @@ Every version is pinned in `gradle/libs.versions.toml` and set to the latest sta
 | Speech to text (L-56) | Android's on-device `SpeechRecognizer`, Apple Speech; always on the phone |
 | Ads and consent | Google Mobile Ads SDK with the UMP SDK |
 | Crashes and analytics | Firebase Crashlytics and Analytics, behind the shared `Analytics` interface |
-| Tests | No automated tests; manual QA at the end of each phase (adb-driven emulator runs, ffprobe for exported files) |
+| Tests | No automated tests, except two checks in CI (P6-15: old drafts still open; edits and undo keep a draft valid; not built yet); manual QA at the end of each phase (adb-driven emulator runs, ffprobe for exported files) |
 | Leak checks | LeakCanary 2.14 in debug builds only (`debugImplementation`, Apache-2.0): reports leaked screens, ViewModels and views on the phone; a debug tool, not a test |
 
 ## Ads and consent (P5-01)
@@ -1763,7 +1772,7 @@ Written and compiled on Linux (`:engine:photo`, `:engine:video`, `:platform:serv
 
 ## Testing, CI and release builds
 
-Memix has no automated tests (no unit, UI, screenshot or golden-frame tests): quality comes from builds in CI, code and design review on every ticket, and a manual QA pass at the end of every phase. Each phase is one branch and one pull request; every push and every pull request must build Android and compile the iOS framework, and the phase PR merges only when green.
+Memix has no automated tests (no unit, UI, screenshot or golden-frame tests), with one exception the owner approved on 30 Dec 2026 and P6-15 will build: two checks in the CI job on a plain JVM, that drafts of every version that reached a tester still open, and that random edits with undo leave a valid draft. Otherwise quality comes from builds in CI, code and design review on every ticket, and a manual QA pass at the end of every phase. Each phase is one branch and one pull request; every push and every pull request must build Android and compile the iOS framework, and the phase PR merges only when green.
 
 | Check | What | When |
 | --- | --- | --- |
