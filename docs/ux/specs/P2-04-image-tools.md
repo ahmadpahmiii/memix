@@ -24,7 +24,7 @@ Fifth spec for the photo editor. It reuses, and does not repeat:
 
 ## Decisions (D1 to D5)
 - **D1. The tools act on the selected image layer, not the whole canvas** (the PM's recommendation, applied): the first photo is an ordinary layer (P2-01), every other photo is one too, and a caption or a sticker is not a photo. **Text and sticker layers show no image tools** (no dead controls). Stickers get them later if wanted (Later, no ticket). Photos held by Panels' cells (P2-02) are not layers and are not touched in v1.
-- **D2. Crop does not change the canvas.** The cropped picture is **fitted inside the canvas** like any image layer (P2-01 → Size at scale 1), and the canvas keeps its shape. So a crop changes the layer's **picture shape**, not the canvas. **Changes with P6-19 (owner, 31 Dec 2026):** when the photo is the only thing on the canvas and has no format, the canvas takes the crop's shape. This spec is updated before that ticket is built; until then the app does what this line said first. Rotate, flip and straighten are parts of the same crop screen (one step).
+- **D2. A crop shapes the canvas only when the photo stands alone** (P6-19; owner, 31 Dec 2026). Then the canvas takes the crop's shape, in the same undo step, and the picture is saved without bars. With anything else on it, the canvas keeps its shape and the cropped picture is **fitted inside it** like any image layer (P2-01 → Size at scale 1): so a crop changes the layer's **picture shape**, not the canvas. The exact rule is under "What a crop does to the layer". Rotate, flip and straighten are parts of the same crop screen (one step).
 - **D3. Adjustments are six sliders; filters are a strip of 21 tiles (None plus 20); deep-fry is one slider.** Each is a parameter on the layer, never a new file, so everything is editable until the end.
 - **D4. The 20 filters have stable ids and names below** (never renamed; owner, 2 Nov: original looks made by a script, no third-party pack).
 - **D5. A layer with any edit shows "Edited" in its Layers row.**
@@ -89,7 +89,13 @@ Opens over the editor (200 ms slide up; reduce motion: 120 ms fade). It shows **
 
 ### What a crop does to the layer
 - The layer's **picture shape** becomes the crop's shape. Its transform (center, scale, rotation, opacity) is kept; its drawn size is recomputed as usual (**fitted inside the canvas at scale 1**, times its scale; a picture within 1% of the canvas's shape covers it).
-- **A crop is not a canvas change:** the ratio-change rule is not triggered; the layer may now sit partly outside (center limits keep it findable).
+- **A photo that stands alone takes the canvas along** (P6-19). All of these must hold; otherwise the canvas keeps its shape:
+  - it is the only layer (a hidden layer counts too), with no format and no background picture;
+  - the user hasn't moved, zoomed or turned it on the canvas;
+  - the canvas still has the photo's own shape. A shape picked in the Canvas panel stays, and so does a blank canvas a photo was added to and a draft cropped before P6-19.
+
+  The canvas gets the shape a new photo meme started from the cropped picture would get (P2-01 → Start), the background color stays, and the photo fills it. A quarter turn turns the canvas with it; Reset brings the photo's own shape back; straighten, mirror and colors change no shape. No toast: the picture and the ratio pill show it. **Limit:** a canvas is at most 2.39 times as long as wide, so a longer, thinner crop still has bars on its long sides.
+- **In every other case a crop is not a canvas change:** the ratio-change rule is not triggered; the layer may now sit partly outside (center limits keep it findable).
 - **Under a picture-area format** (P2-02) an **as-placed main photo is placed again** in the area for its new shape; a photo the user had moved stays.
 - **Stored non-destructively** (Model): the file is never changed; the crop, rotation, flip and straighten are parameters, and the Crop screen reopens with them so the user can adjust the crop again, not only apply a new one.
 
@@ -261,7 +267,7 @@ Use a debug scene `photo-image-tools` (a patterned 4:3 photo, a portrait photo, 
 3. **Adjust:** each slider at −100, 0 and +100 on the gray ramp and the portrait; the panel scrolled; Reset.
 4. **Deep-fry** at 25%, 60% and 100%.
 5. **The Crop screen** at 360 × 800 and 360 × 640: the aspect row, the tool row, Straighten; the frame with the grid while dragging; a locked 1:1; rotate left, flip, straighten −10° (no empty corners); the Edges panel; Hindi at 200% font.
-6. **After a crop:** a 4:3 photo cropped to 1:1 fitted inside a 4:3 canvas (the canvas unchanged); the layer's row showing "Edited"; Undo; reopening the Crop screen showing the saved crop.
+6. **After a crop:** a 4:3 photo alone, cropped to 1:1: the canvas is square and has no bars, the ratio pill says 1:1, one Undo brings back crop and canvas (P6-19); the same with a caption on it: fitted inside the 4:3 canvas, which is unchanged; the layer's row showing "Edited"; reopening the Crop screen showing the saved crop.
 7. **A formats check (P2-02):** a main photo under Caption bar, cropped: it is placed again in the picture area.
 
 **Measured: the Done when** (PM method in `docs/pm/acceptance-log.md`; the designer adds):
@@ -308,7 +314,7 @@ I don't edit code, so these are requests; the PM's must-knows (2 Nov) carry the 
 6. **Reset per tab, not per row** (no hidden controls): say if QA finds it too coarse.
 
 **For the owner** (delegated 2 Nov; the PM already applied 1A, 2A, 3A; my own calls here are applied the same way and logged for your review)
-- **1. Does a crop change the canvas?** *Problem:* cropping a photo could resize the canvas to the new shape. *Considerations:* **A. No: the cropped picture is fitted inside the canvas, the canvas keeps its shape** (applied, recommended): the canvas never moves under the user's hands (P2-02's reasoning), every layer keeps its place, and a user who wants the new shape picks it in the ratio pill. **B. Yes: the canvas follows the crop:** the output matches the crop, but every layer's place and every caption would be re-laid, the P2-02 formats would shift, and it fights the photo-shape start rule. *Reverse:* a look change to how crops behave, not to saved drafts (the crop is stored as fractions). **Applied: A.**
+- **1. Does a crop change the canvas?** **Changed 31 Dec 2026 (owner, P6-19): yes, for a photo that stands alone (D2).** *Problem:* cropping a photo could resize the canvas to the new shape. *Considerations:* **A. No: the cropped picture is fitted inside the canvas, the canvas keeps its shape** (applied, recommended): the canvas never moves under the user's hands (P2-02's reasoning), every layer keeps its place, and a user who wants the new shape picks it in the ratio pill. **B. Yes: the canvas follows the crop:** the output matches the crop, but every layer's place and every caption would be re-laid, the P2-02 formats would shift, and it fights the photo-shape start rule. *Reverse:* a look change to how crops behave, not to saved drafts (the crop is stored as fractions). **Applied: A.**
 - **2. Where do the image tools live?** *Problem:* they need a target layer, but the main bar shows with nothing selected. *Considerations:* **A. In the selected image layer's bar, plus main-bar entries that select the main photo** (applied, recommended): one tap in the common single-photo case and the target is always visible. **B. Only in the selected layer's bar:** simpler, but every filter costs a tap on the photo first. **C. A permanent "photo" tool acting on the whole canvas:** wrong with several layers. **Applied: A.**
 - **3. Discard on back in the Crop screen?** *Problem:* a user could lose a carefully set crop with one back gesture. *Considerations:* **A. Back discards, Done applies** (applied, recommended: the mode screen's usual contract, nothing was applied yet); **B. Back applies:** risks applying a half-made crop. *Reverse:* a small behavior change. **Applied: A.** QA watches for lost work.
 

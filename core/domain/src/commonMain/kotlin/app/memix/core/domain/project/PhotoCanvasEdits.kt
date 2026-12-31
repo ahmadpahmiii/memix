@@ -179,7 +179,8 @@ private fun customTermsNearest(aspect: Float): RatioTerms? {
     for (width in CanvasCatalog.CUSTOM_TERMS) {
         for (height in CanvasCatalog.CUSTOM_TERMS) {
             val terms = RatioTerms(width, height)
-            val error = abs(width.toFloat() / height / aspect - 1f)
+            // The photo over the canvas, as hasSameShape divides them: the other way round a few shapes pass here and still get a bar.
+            val error = abs(aspect / (width.toFloat() / height) - 1f)
             if (error > PhotoCatalog.CUSTOM_TOLERANCE || !CanvasCatalog.allowsCustom(terms)) continue
             val current = best
             val simpler = current == null || width + height < current.width + current.height
