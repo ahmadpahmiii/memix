@@ -92,6 +92,8 @@ data class TemplatesUiState(
     val scrollResets: Int = 0,
     /** How many templates the chip's first page holds, spoken once when a chip or side changes; null until it is known. */
     val resultCount: Int? = null,
+    /** Whether pictures can be looked up on Google from here (L-35); it can be switched off (P6-14). */
+    val canSearchPictures: Boolean = false,
 ) {
     /** The grid shows what the search found, not a list of the catalog. */
     val searching: Boolean get() = query.trim().length >= MIN_SEARCH_LENGTH

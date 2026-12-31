@@ -51,6 +51,7 @@ import app.memix.feature.videoeditor.masks.label
 import app.memix.feature.videoeditor.KeyframeBarUi
 import app.memix.feature.videoeditor.VideoEditorIntent
 import app.memix.feature.videoeditor.speedText
+import app.memix.feature.videoeditor.switchableTool
 import app.memix.feature.videoeditor.textAnimationNameOf
 import app.memix.feature.videoeditor.transitions.transitionNameOf
 import app.memix.feature.videoeditor.keyframes.easingNameOf
@@ -431,11 +432,13 @@ private fun rememberItemActions(controller: TimelineController, isMainClip: Bool
     val intensity = stringResource(Res.string.tool_intensity)
     val transition = stringResource(Res.string.tool_transition)
     val position = stringResource(UiRes.string.tool_position)
-    return remember(controller, isMainClip, isEffect, split, delete, duplicate, earlier, later, moveToPlayhead, changeEffect, intensity, transition, position) {
+    val hidden = controller.hiddenTools
+    return remember(controller, hidden, isMainClip, isEffect, split, delete, duplicate, earlier, later, moveToPlayhead, changeEffect, intensity, transition, position) {
         fun action(label: String, intent: VideoEditorIntent) = CustomAccessibilityAction(label) {
             controller.onIntent(intent)
             true
         }
+        fun tools(vararg tools: Pair<String, VideoEditorIntent>) = tools.filterNot { (_, intent) -> intent.switchableTool in hidden }.map { (label, intent) -> action(label, intent) }
         val edits = listOf(
             action(split, VideoEditorIntent.SplitSelected),
             action(delete, VideoEditorIntent.DeleteSelected),
@@ -443,11 +446,11 @@ private fun rememberItemActions(controller: TimelineController, isMainClip: Bool
         )
         // Main clips reorder; every other item moves to the playhead, the single-pointer route for Move (spec P1-06).
         // An effect also changes and sets its strength without a gesture (spec P4-06 → Accessibility).
-        if (isEffect) return@remember edits + action(moveToPlayhead, VideoEditorIntent.MoveHereSelected) + action(changeEffect, VideoEditorIntent.ChangeEffectTool) + action(intensity, VideoEditorIntent.IntensityTool)
+        if (isEffect) return@remember edits + action(moveToPlayhead, VideoEditorIntent.MoveHereSelected) + tools(changeEffect to VideoEditorIntent.ChangeEffectTool, intensity to VideoEditorIntent.IntensityTool)
         if (!isMainClip) return@remember edits + action(moveToPlayhead, VideoEditorIntent.MoveHereSelected)
         // The route to Transition that needs no visible control: the cut's cue is output only (spec P4-08 → Accessibility).
         // Position is the clip's no-gesture route for moving, sizing and turning it (spec P4-16 → Accessibility; WCAG 2.5.1, 2.5.7).
-        edits + action(position, VideoEditorIntent.ClipPositionTool) + action(transition, VideoEditorIntent.TransitionTool) + action(earlier, VideoEditorIntent.MoveSelectedClip(steps = -1)) + action(later, VideoEditorIntent.MoveSelectedClip(steps = 1))
+        edits + tools(position to VideoEditorIntent.ClipPositionTool, transition to VideoEditorIntent.TransitionTool) + action(earlier, VideoEditorIntent.MoveSelectedClip(steps = -1)) + action(later, VideoEditorIntent.MoveSelectedClip(steps = 1))
     }
 }
 

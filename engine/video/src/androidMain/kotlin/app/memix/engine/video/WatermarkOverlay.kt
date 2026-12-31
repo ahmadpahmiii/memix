@@ -21,13 +21,13 @@ import kotlin.math.min
  */
 @OptIn(UnstableApi::class)
 internal class WatermarkOverlay(private val renderer: AndroidCaptionRenderer) : CanvasOverlay(/* useInputFrameSize= */ true) {
-    private var drawnWidth = 0
-    private var drawnHeight = 0
+    // The canvas last drawn on. Media3 releases overlays between the clips of a video and hands this one a new, blank canvas
+    // afterwards (also when the frame size changes), so "already drawn" is asked of the canvas itself.
+    private var drawnOn: Canvas? = null
 
     override fun onDraw(canvas: Canvas, presentationTimeUs: Long) {
-        if (canvas.width == drawnWidth && canvas.height == drawnHeight) return
-        drawnWidth = canvas.width
-        drawnHeight = canvas.height
+        if (canvas === drawnOn) return
+        drawnOn = canvas
         canvas.drawColor(0, PorterDuff.Mode.CLEAR)
         drawMemixWatermark(canvas, canvas.width, canvas.height, renderer.typefaceOf(WatermarkCatalog.FONT_ID))
     }

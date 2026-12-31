@@ -28,4 +28,8 @@
     <string name="about_credits">क्रेडिट और लाइसेंस</string>
     <string name="about_credits_body">साउंड, फ़ॉन्ट और ओपन-सोर्स सॉफ़्टवेयर</string>
     <string name="about_version">वर्ज़न %1$s</string>
+    <!-- P6-17 forced update (spec docs/ux/specs/P6-17-forced-update.md). -->
+    <string name="update_title">नया वर्शन</string>
+    <string name="update_body">Memix इस्तेमाल करते रहने के लिए उसे अपडेट करें। इसमें ज़रूरी सुधार हैं और आपके ड्राफ़्ट इसी फ़ोन पर रहेंगे।</string>
+    <string name="update_action">अभी अपडेट करें</string>
 </resources>

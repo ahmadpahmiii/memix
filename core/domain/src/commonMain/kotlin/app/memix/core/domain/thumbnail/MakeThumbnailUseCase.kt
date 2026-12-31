@@ -19,6 +19,7 @@ import app.memix.core.domain.photo.PhotoRenderRequest
 import app.memix.core.domain.photo.PhotoRenderer
 import app.memix.core.domain.project.CaptionBlockMeasure
 import app.memix.core.domain.project.CreatePhotoProjectUseCase
+import app.memix.core.domain.project.MemeStarts
 import app.memix.core.domain.project.SaveProjectUseCase
 import app.memix.core.domain.sticker.StickerFileFacts
 import app.memix.core.domain.video.ExportError
@@ -50,6 +51,7 @@ class MakeThumbnailUseCase(
     private val updateDraftThumbnail: UpdateDraftThumbnailUseCase,
     private val renderer: PhotoRenderer,
     private val analytics: Analytics,
+    private val memeStarts: MemeStarts,
 ) {
     /** The photo the user picked at [origin], read with [reader]; null when it can't be used. */
     suspend fun readPhoto(origin: MediaOrigin, reader: ThumbnailReader): ThumbnailPicture? = inNewFolder { project ->
@@ -88,7 +90,7 @@ class MakeThumbnailUseCase(
                     is Outcome.Failure -> saved
                     is Outcome.Success -> {
                         kept = true
-                        analytics.log(AnalyticsEvent.ProjectCreate(ProjectType.PHOTO, ProjectSource.THUMBNAIL))
+                        memeStarts.started(project, ProjectSource.THUMBNAIL)
                         updateDraftThumbnail(project)
                         Outcome.Success(project.id)
                     }

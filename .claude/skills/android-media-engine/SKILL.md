@@ -67,6 +67,7 @@ Never guess class names or signatures from memory. If an API you expected doesn'
 
 ## Rules
 
+- Media3 calls `release()` on a composition-level overlay between the clips of a video and then draws with the same instance again (1.11.1). An overlay must stay usable after `release()`, and redraw when `onDraw` gets a new `Canvas`, not only when its own content changes.
 - No FFmpeg, no GPL code. Hardware codecs only.
 - Release every player, codec and GL resource on dispose.
 - Hit the budgets in `mobile-performance`; measure on the reference phone and put the numbers in the PR.

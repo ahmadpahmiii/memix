@@ -28,4 +28,8 @@
     <string name="about_credits">Créditos y licencias</string>
     <string name="about_credits_body">Sonidos, fuentes y software de código abierto</string>
     <string name="about_version">Versión %1$s</string>
+    <!-- P6-17 forced update (spec docs/ux/specs/P6-17-forced-update.md). -->
+    <string name="update_title">Nueva versión</string>
+    <string name="update_body">Actualiza Memix para seguir usándolo. Trae arreglos importantes y tus borradores se quedan en este teléfono.</string>
+    <string name="update_action">Actualizar ahora</string>
 </resources>

@@ -5,6 +5,7 @@ import app.memix.core.data.template.DebugTemplateFixtures
 import app.memix.core.data.template.TemplateAssetRules
 import app.memix.core.data.template.TemplateFixtures
 import app.memix.core.designsystem.readCaptionFontFile
+import app.memix.core.domain.HiddenToolsUseCase
 import app.memix.core.domain.community.HideCommunityItemUseCase
 import app.memix.core.domain.community.MakeTemplateUseCase
 import app.memix.core.domain.community.ObserveTemplateSharingUseCase
@@ -23,6 +24,7 @@ import app.memix.core.domain.hub.ShareHubPostUseCase
 import app.memix.core.domain.image.MakeHdUseCase
 import app.memix.core.domain.image.ManageLooksUseCase
 import app.memix.core.domain.RefreshAppConfigUseCase
+import app.memix.core.domain.RequiredUpdateUseCase
 import app.memix.core.domain.catalog.CheckRemovedSoundsUseCase
 import app.memix.core.domain.ads.ExportInterstitial
 import app.memix.core.domain.ads.PrepareInterstitialUseCase
@@ -42,6 +44,7 @@ import app.memix.core.domain.consent.SetConsentFormAllowedUseCase
 import app.memix.core.domain.consent.SetUsageStatisticsUseCase
 import app.memix.core.domain.consent.StartConsentUseCase
 import app.memix.core.domain.catalog.LoadSoundFeedPageUseCase
+import app.memix.core.domain.catalog.LoadSoundTitlesUseCase
 import app.memix.core.domain.catalog.LoadWaveformUseCase
 import app.memix.core.domain.catalog.SoundPictureUrlUseCase
 import app.memix.core.domain.catalog.ObserveRemovedSoundIdsUseCase
@@ -50,6 +53,7 @@ import app.memix.core.domain.catalog.ObserveSoundFeedUseCase
 import app.memix.core.domain.catalog.RefreshSoundCategoriesUseCase
 import app.memix.core.domain.chat.StartChatStoryUseCase
 import app.memix.core.domain.moment.PrepareMomentUseCase
+import app.memix.core.domain.project.MemeStarts
 import app.memix.core.domain.shorts.ListenForPartsUseCase
 import app.memix.core.domain.shorts.SaveShortClipsUseCase
 import app.memix.core.domain.sound.ReportTemplateUseCase
@@ -220,6 +224,7 @@ import app.memix.feature.credits.LicenseTextViewModel
 import app.memix.feature.credits.NoticeListViewModel
 import app.memix.feature.home.AboutViewModel
 import app.memix.feature.home.HomeViewModel
+import app.memix.feature.home.UpdateGateViewModel
 import app.memix.feature.onboarding.RegionSheetViewModel
 import app.memix.feature.sounds.SoundPickerMemory
 import app.memix.core.ui.scene.ImageToolRenderer
@@ -262,6 +267,14 @@ import org.koin.dsl.module
 // Outlives every screen, so the save an editor starts as it closes still finishes (P1-07).
 private val appScope = named("appScope")
 
+// Above appModule on purpose: top-level values start in file order, so a qualifier declared below it is still null
+// when the module registers, and Home crashes at launch.
+/** Qualifier of the sound picker's [SoundsViewModel], which the editor's picker uses instead of the Sounds tab's. */
+val SOUND_PICKER = named("soundPicker")
+
+/** Qualifier of the [SoundsViewModel] behind Home's "Trending sounds" row (P3-14). */
+val HOME_SOUNDS = named("homeSounds")
+
 private val appModule = module {
     single<Clock> { Clock.System }
     single(appScope) { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
@@ -291,6 +304,8 @@ private val appModule = module {
     // The phone's tracking permission (iOS, P7-08a2): asked once from Home after consent and the Region sheet.
     factoryOf(::AskTrackingPermissionUseCase)
     factoryOf(::RefreshAppConfigUseCase)
+    factory { RequiredUpdateUseCase(get(), Dispatchers.Default) }
+    factory { HiddenToolsUseCase(get(), Dispatchers.Default) }
     // Credits and licenses (P5-07).
     factoryOf(::ReadSavedCreditsUseCase)
     factoryOf(::RefreshCreditsUseCase)
@@ -314,7 +329,9 @@ private val appModule = module {
     factoryOf(::FindBeatsUseCase)
     factoryOf(::ReadFreezePictureUseCase)
     factoryOf(::ReadClipFrameUseCase)
-    factory { StartEditSessionUseCase(get(), get(), get(), get(appScope)) }
+    factory { StartEditSessionUseCase(get(), get(), get(), get(), get(appScope)) }
+    // One per process: it remembers where the memes made since the app opened came from (P6-16).
+    singleOf(::MemeStarts)
     // Created at start-up so it clears last run's leftover media in the background before any import copies.
     single(createdAtStart = true) { LeftoverMediaCleaner(get(), get(), get(), get(), get(appScope)) }
     factoryOf(::ImportMediaUseCase)
@@ -407,6 +424,7 @@ private val appModule = module {
     factoryOf(::SoundsOnPhone)
     factoryOf(::ObserveRemovedSoundIdsUseCase)
     factoryOf(::CheckRemovedSoundsUseCase)
+    factoryOf(::LoadSoundTitlesUseCase)
     factoryOf(::EditorSounds)
     // The voiceover tool (P3-08): the take's file, the route note, the microphone flag and the hand-check settings.
     factoryOf(::StartVoiceTakeUseCase)
@@ -469,7 +487,7 @@ private val appModule = module {
     factoryOf(::EditorCaptionRendering)
     // The one export at a time outlives every screen (the Exporting screen, the editor, the notification), so it's a
     // single in the app's scope (P1-12). Its state moves on the main thread.
-    single { ExportVideoUseCase(get(), get(), get(), get(), get(), get(appScope), Dispatchers.Main) }
+    single { ExportVideoUseCase(get(), get(), get(), get(), get(), get(), get(appScope), Dispatchers.Main) }
     factoryOf(::GetExportCapabilitiesUseCase)
     factoryOf(::ExportSheetFactsUseCase)
     factoryOf(::ExportNotificationPermissionUseCase)
@@ -490,12 +508,13 @@ private val appModule = module {
     factoryOf(::EditorCutOut)
     factoryOf(::StickerSheetUseCases)
     // The photo export (P2-08) outlives the sheet too: a single in the app's scope, like the video's.
-    single { ExportPhotoUseCase(get(), get(), get(), get(), get(), get(), get(), get(appScope), Dispatchers.Main) }
+    single { ExportPhotoUseCase(get(), get(), get(), get(), get(), get(), get(), get(), get(appScope), Dispatchers.Main) }
     factoryOf(::PhotoExportSheetFactsUseCase)
     // Make it a video meme (P2-10) and its one-time note.
     factoryOf(::MakeVideoMemeUseCase)
     factoryOf(::VideoMemeNoteUseCase)
     viewModelOf(::HomeViewModel)
+    viewModelOf(::UpdateGateViewModel)
     viewModelOf(::AboutViewModel)
     viewModelOf(::TemplatesViewModel)
     viewModelOf(::HomeTemplatesViewModel)
@@ -563,6 +582,7 @@ private val appModule = module {
             quickFills = get(),
             findHeads = get(),
             findFaces = get(),
+            hiddenTools = get(),
         )
     }
     viewModel { params ->
@@ -597,6 +617,7 @@ private val appModule = module {
             translateCaptions = get(),
             readAloudTools = EditorReadAloud(get(), get()),
             shortClipTools = get(),
+            hiddenTools = get(),
         )
     }
 }
@@ -615,7 +636,7 @@ private val handCheckModule = module {
     single { TemplateAssetRules(cacheLimitBytes = HAND_CHECK_TEMPLATE_CACHE_BYTES) }
     factory { RemoveBackgroundUseCase(BgRemoveFailure.around(get()), get()) }
     factory { SaveGalleryProjectUseCase(SaveProjectUseCase(ImportSaveFailure.around(get()), get()), get(), get(), get(), get(), get(), get()) }
-    factory { StartEditSessionUseCase(SaveProjectUseCase(EditorSaveDiffLog.around(get(), get()), get()), get(), get(), get(appScope)) }
+    factory { StartEditSessionUseCase(SaveProjectUseCase(EditorSaveDiffLog.around(get(), get()), get()), get(), get(), get(), get(appScope)) }
 }
 
 /**
@@ -630,12 +651,6 @@ fun initKoin(handChecks: Boolean = false, platformSetup: KoinAppDeclaration = {}
         if (handChecks) modules(handCheckModule)
     }
 }
-
-/** Qualifier of the sound picker's [SoundsViewModel], which the editor's picker uses instead of the Sounds tab's. */
-val SOUND_PICKER = named("soundPicker")
-
-/** Qualifier of the [SoundsViewModel] behind Home's "Trending sounds" row (P3-14). */
-val HOME_SOUNDS = named("homeSounds")
 
 private fun org.koin.core.scope.Scope.soundsViewModel(mode: SoundsMode) = SoundsViewModel(
     observeCategories = get(),

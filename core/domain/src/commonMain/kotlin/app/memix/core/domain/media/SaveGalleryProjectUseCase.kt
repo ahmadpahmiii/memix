@@ -1,11 +1,10 @@
 package app.memix.core.domain.media
 
-import app.memix.core.domain.Analytics
 import app.memix.core.domain.AppError
-import app.memix.core.domain.AnalyticsEvent
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.ProjectSource
 import app.memix.core.domain.drafts.UpdateDraftThumbnailUseCase
+import app.memix.core.domain.project.MemeStarts
 import app.memix.core.domain.project.SaveProjectUseCase
 import app.memix.core.domain.project.addSound
 import app.memix.core.domain.sound.LogSoundEventsUseCase
@@ -34,7 +33,7 @@ import kotlin.uuid.Uuid
  */
 class SaveGalleryProjectUseCase(
     private val saveProject: SaveProjectUseCase,
-    private val analytics: Analytics,
+    private val memeStarts: MemeStarts,
     private val updateThumbnail: UpdateDraftThumbnailUseCase,
     private val placeSound: PlaceSoundInProjectUseCase,
     private val soundEvents: LogSoundEventsUseCase,
@@ -59,7 +58,7 @@ class SaveGalleryProjectUseCase(
                 saved
             }
             is Outcome.Success -> {
-                analytics.log(AnalyticsEvent.ProjectCreate(editor = ProjectType.VIDEO, source = ProjectSource.GALLERY))
+                memeStarts.started(project, ProjectSource.GALLERY)
                 if (soundAdded && sound != null) {
                     soundEvents.added(sound.eventSoundId, sound.tab, ProjectType.VIDEO)
                     // A My sound has its own tab and never joins Recently used (spec P3-07).

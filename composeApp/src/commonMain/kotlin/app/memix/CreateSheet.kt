@@ -27,6 +27,7 @@ import app.memix.core.designsystem.Text
 import app.memix.core.designsystem.component.Sheet
 import app.memix.core.designsystem.focusRing
 import app.memix.core.designsystem.pressedColor
+import app.memix.core.domain.SwitchableTool
 import memix.composeapp.generated.resources.Res
 import memix.composeapp.generated.resources.create_blank
 import memix.composeapp.generated.resources.create_camera
@@ -44,13 +45,14 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Draws no scrim of its own: the app root's shared scrim stays up when a pick hands over to the import sheet. [hasSharedPhoto]: another app
- * shared a photo (L-13), so the sheet only asks which meme to make with it.
+ * shared a photo (L-13), so the sheet only asks which meme to make with it. [hiddenTools] have no row (P6-14).
  */
 @Composable
 internal fun CreateSheet(
     visible: Boolean,
     onDismiss: () -> Unit,
     hasSharedPhoto: Boolean,
+    hiddenTools: Set<SwitchableTool>,
     onVideoMeme: () -> Unit,
     onPhotoMeme: () -> Unit,
     onCamera: () -> Unit,
@@ -64,10 +66,10 @@ internal fun CreateSheet(
         EditorRow(stringResource(Res.string.create_video_title), stringResource(videoBody), MemixIcons.Video, emphasized = true, onVideoMeme)
         EditorRow(stringResource(Res.string.create_photo_title), stringResource(photoBody), MemixIcons.Photo, emphasized = false, onPhotoMeme)
         if (hasSharedPhoto) return@Sheet
-        TemplateRow(stringResource(Res.string.create_camera), MemixIcons.Camera, onCamera)
+        if (SwitchableTool.CAMERA !in hiddenTools) TemplateRow(stringResource(Res.string.create_camera), MemixIcons.Camera, onCamera)
         // Under Photo meme because it opens the photo editor; the `create` icon, so it doesn't repeat Photo meme's (spec P2-03 → The Blank start).
         if (BLANK_ROW_VISIBLE) TemplateRow(stringResource(Res.string.create_blank), MemixIcons.Create, onBlankCanvas)
-        TemplateRow(stringResource(Res.string.create_chat), MemixIcons.Bubble, onChatStory)
+        if (SwitchableTool.CHAT !in hiddenTools) TemplateRow(stringResource(Res.string.create_chat), MemixIcons.Bubble, onChatStory)
         TemplateRow(stringResource(Res.string.create_template), MemixIcons.Templates, onTemplates)
     }
 }
