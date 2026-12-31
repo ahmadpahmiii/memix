@@ -6,6 +6,7 @@ import app.memix.core.domain.Analytics
 import app.memix.core.domain.AnalyticsEvent
 import app.memix.core.domain.AppError
 import app.memix.core.domain.EditorTool
+import app.memix.core.domain.HiddenToolsUseCase
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.ProjectSource
 import app.memix.core.domain.ads.RemoveWatermarkUseCase
@@ -48,6 +49,7 @@ import app.memix.core.domain.project.duplicateLayer
 import app.memix.core.domain.project.editBubbleText
 import app.memix.core.domain.project.editTextLayer
 import app.memix.core.domain.project.family
+import app.memix.core.domain.project.hasUnknownParts
 import app.memix.core.domain.project.imageEditOf
 import app.memix.core.domain.project.isEmptyDraft
 import app.memix.core.domain.project.layer
@@ -238,6 +240,7 @@ class PhotoEditorViewModel(
     private val quickFills: QuickFills,
     private val findHeads: FindHeadsUseCase,
     private val findFaces: FindFacesUseCase,
+    hiddenTools: HiddenToolsUseCase,
 ) : MemixViewModel<PhotoEditorUiState, PhotoEditorIntent>(PhotoEditorUiState()) {
     // A picked photo's copy, its sheet and its landing (spec P2-12); P2-13 adds Add photo to the same pick.
     private val pick = ProjectPickImport(importMedia, viewModelScope, projectId, PickLanding())
@@ -338,6 +341,9 @@ class PhotoEditorViewModel(
         viewModelScope.launch {
             // The caption fonts load first, so every text's box is measured with the real fonts.
             prepareCaptions()
+            // Before the draft shows, so no tool comes or goes while someone edits.
+            val hidden = hiddenTools().toImmutableSet()
+            updateState { it.copy(hiddenTools = hidden) }
             when (val opened = openProject()) {
                 is Outcome.Success -> if (opened.value.photo != null) startEditing(opened.value) else couldntOpen()
                 // A damaged draft, one from a newer app, or one deleted meanwhile: the app says "This draft can't be opened".
@@ -359,6 +365,7 @@ class PhotoEditorViewModel(
     }
 
     override fun onIntent(intent: PhotoEditorIntent) {
+        if (intent.switchableTool?.let { it in state.value.hiddenTools } == true) return
         when (intent) {
             // Export ends Draw mode as Done does and closes an open panel as Done does, then opens the sheet (spec P2-08 → Entry).
             PhotoEditorIntent.ExportTool -> {
@@ -535,6 +542,7 @@ class PhotoEditorViewModel(
         draftOpened.complete(Unit)
         quickFill = quickFills.take(projectId)
         showEditState(session.state.value)
+        if (project.hasUnknownParts()) showToast(PhotoToastMessage.Explain(PhotoExplanation.NEWER_PARTS))
         // Only the words change in most memes, so typing them is the first thing that happens.
         quickFill?.takeIf { it.typesAtOnce }?.slots?.firstNotNullOfOrNull { it as? QuickSlot.Words }?.let(::typeWords)
         viewModelScope.launch { session.state.collect(::showEditState) }

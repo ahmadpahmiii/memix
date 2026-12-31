@@ -16,6 +16,8 @@ Memix is the fastest way to make a meme, photo or video, with the perfect sound.
 
 The primary user is a TikTok or Reels creator, 13 or older, anywhere in the world. The secondary user makes quick memes for group chats.
 
+**First market: Indonesia** (owner, 30 Dec 2026), and in it people who post memes several times a week, on a meme page or their own account. Other countries follow one at a time, when crashes and repeat use look good. All five languages stay in the app.
+
 | Job to be done | Example | Editor |
 | --- | --- | --- |
 | React to a clip with a meme sound | Drop a boom hit on the exact frame of a fail | Video |
@@ -138,17 +140,17 @@ The ML Kit API is in beta and may change, so it sits behind our own interface. I
 
 ## Sound library
 
-The sound library is the main reason to choose Memix: **500 licensed sounds at launch, about 100 added each month**, served from the backend so the list changes without an app update.
+The sound library is the main reason to choose Memix: **100 licensed sounds at launch, at least 40 of them Indonesian and 20 of those our own recordings; 500 by month 6** (owner, 30 Dec 2026; was 500 at launch), served from the backend so the list changes without an app update.
 
 - **Tabs:** Trending (monthly, per region plus global), Local (the phone's region), Global, Favorites, My sounds.
-- **Regions:** the phone's region picks the Local tab. Launch with trending lists for 5 countries, one per app language: Indonesia, United States, India, Brazil and Mexico (owner, 14 Oct 2026). More countries, such as the Philippines and Spain, are added later in the catalog with no app change.
+- **Regions:** the phone's region picks the Local tab. Launch with a trending list for Indonesia (owner, 30 Dec 2026); the United States, India, Brazil and Mexico (owner, 14 Oct 2026) get theirs when they open. More countries, such as the Philippines and Spain, are added later in the catalog with no app change.
 - **Categories:** Reactions, Impacts and hits, Fails, Suspense, Cartoon, Voice lines (recreated), Animals, Gaming, Local, Trending.
 - **Search:** by name, tag and category, tolerant of typos.
 - **Preview:** tap to play, with waveform and duration. Sound details show the source credit.
 - **Add:** tap + to place the sound at the playhead on the meme sound track; then drag, trim, set volume and apply audio effects. In the library, a row's blue Use block starts a new video meme with that sound at 0:00 (photo picker, then the editor; P3-15, owner 11 Nov 2026).
 - **Favorites and recently used:** stored on the phone.
 - **My sounds:** import an audio file or extract audio from a gallery video. These stay on the phone unless the user shares one (Community sounds).
-- **Community sounds** (owner, 27 Dec 2026, L-22): the user offers one of their My sounds, up to 30 seconds, with a name and a picture (made from the name, a photo or a drawing). The owner listens to each one first; approved sounds show in a Community tab for everyone, with no name of the sender.
+- **Community sounds** (owner, 27 Dec 2026, L-22): the user offers one of their My sounds, up to 30 seconds, with a name and a picture (made from the name, a photo or a drawing). The owner listens to each one first; approved sounds show in a Community tab for everyone, with no name of the sender. **Off in the first release**, and so are community templates and stickers (owner, 30 Dec 2026; the list that turns them on again is P6-13).
 - **Offline:** a starter pack of 50 sounds ships inside the app; every other sound is cached after its first download.
 - **Audio spec:** AAC (.m4a), 128 kbps, loudness-normalized to −16 LUFS with peaks at −1 dBTP, so sounds don't jump in volume.
 - **Report:** every sound has a Report option that sends a takedown request to the team.
@@ -157,7 +159,7 @@ Prefer CC0 sounds. A CC-BY sound is accepted only when an in-app credit satisfie
 
 ## Templates
 
-Templates give users a finished meme structure to fill. **v1 launches with 40 video templates and 60 photo templates**, with new trending templates added monthly from the CMS.
+Templates give users a finished meme structure to fill. **v1 launches with 47 of our own: the 37 inside the app and 10 Indonesian ones** (owner, 30 Dec 2026; was 40 video and 60 photo templates and 20 sticker packs, which now come after launch), with new trending templates added monthly from the CMS.
 
 | Type | What the user does | Contents |
 | --- | --- | --- |
@@ -173,7 +175,7 @@ The flow is: pick a template, fill its slots, preview, then open the result in t
 
 **Find a template (L-28, owner, 27 Dec 2026):** a search box over photo and video templates, with counts per side and category chips as filters. It knows the names in five languages and the famous names of the jokes, forgives a typing mistake and works offline for the app's own templates. For a picture Memix may not ship, there is the picture search (L-35).
 
-**Browse memes on the web (L-35, owner, 28 Dec 2026):** Google's picture search as a screen inside Memix, opened from the Templates tab or with the words of a template search. **Use this picture** takes the picture that is open into the photo editor as a new draft. Every search has SafeSearch on, every other site opens in the phone's browser, and only pictures can be taken, never videos. The person is told that the picture belongs to its maker.
+**Browse memes on the web (L-35, owner, 28 Dec 2026):** Google's picture search as a screen inside Memix, opened from the Templates tab or with the words of a template search. **Use this picture** takes the picture that is open into the photo editor as a new draft. Every search has SafeSearch on, every other site opens in the phone's browser, and only pictures can be taken, never videos. The person is told that the picture belongs to its maker. **Hidden in the first release** until a lawyer has cleared it (owner, 30 Dec 2026; P6-14).
 
 **Community templates (L-27, owner, 27 Dec 2026):** the user offers a finished meme as a template. A photo goes out without its words; of a video only the recipe goes out (times, words, library sounds, effects), never the video. The owner looks at each one first; approved ones show in Templates under Community for everyone, with no name of the sender.
 
@@ -182,6 +184,8 @@ The flow is: pick a template, fill its slots, preview, then open the result in t
 **The meme hub, stage 1 (L-73, owner, 30 Dec 2026):** the user posts a finished photo meme. The owner looks at each one first. Others laugh at it and make their own version, which says what it is a version of. A row on Home opens it. No accounts: a phone makes a random number and shows a made-up name. No comments, followers, messages or ads. Looking is for everyone; laughing and posting open in the year the person turns 17. It ships switched off and opens country by country without an app update. Spec: `docs/ux/specs/L-73-meme-hub.md`.
 
 **The meme hub, stages 2 and 3 (L-74 and L-75, owner, 30 Dec 2026: "allow people comment and react"):** four reactions (laugh, love, wow, sad); comments, either one of twelve ready-made replies, which show at once, or the person's own words, which the owner reads first; answers with a meme; a Memes tab in the place of Drafts while the hub is open; and video memes up to 30 seconds. This replaces "no comments" and "photo memes only" above. Still no accounts, followers, messages or ads. Spec: `docs/ux/specs/L-74-meme-hub-talk-and-video.md`.
+
+**The hub is closed in the first release** (owner, 30 Dec 2026), with no more hub code until its gate is passed: section 7 of `docs/pm/proposals/2026-12-30-strategy-and-launch-plan.md`. Comments are looked at again then.
 
 **Meme moments (L-31, owner, 27 Dec 2026):** eight whole jokes in the video editor (Boom, Wait what?, So sad, Too cool, Awkward, Wrong, Fail, That's funny). One tap puts the effect, the sound, the sticker and, for three of them, a held picture at the playhead; one Undo takes it away. Works offline. A ninth tile, **Replay (L-37, owner, 28 Dec 2026)**, plays the last two seconds again, slower and closer.
 
@@ -249,9 +253,10 @@ Only content with a recorded license enters the catalog. Platforms fingerprint a
 
 - **Sound intake rule (owner, 11 Nov 2026):** the sound intake script (P3-12a) accepts only three sources: CC0 or public domain, CC-BY with an in-app credit, and our own or recreated sounds. A license that bars standalone redistribution (for example "free to use in videos" terms) does not qualify, because a catalog sound is a file the app redistributes on its own. The owner approves the rule once and reviews a table of about 50 sounds per batch (title, source URL, license, proof, credit); the script refuses any row with a missing field. The other rows of the table above (royalty-free for apps, packs licensed in writing) need the owner's separate approval before a sound of that kind is loaded. Applies to P3-12a and P3-12b.
 - **Every catalog item records:** source URL, license type, license proof (link or screenshot), credit text, who added it, and when.
+- **Swearing (owner, 30 Dec 2026):** no strong swearing in our own sounds in the first release; Google Play doesn't allow profanity. This replaces "sounds may swear" of 27 Dec.
 - **Takedowns:** a Report button in the app plus a support email. Setting `is_active = false` in the CMS hides the item on the next catalog refresh. Each request is logged, with a 72-hour response target.
 - **User imports:** stay on the user's phone and need no moderation, unless the user shares a sound, a template or a sticker, or posts a meme.
-- **Community sounds, templates, stickers and posts of the meme hub are the only user content others can see** (owner, 27 Dec 2026, L-22, L-27 and L-33, and 30 Dec 2026, L-73; replaces "no community feed in v1"). Nothing shows before the owner approves it, every sound, template and sticker has Report and can be hidden on the phone (L-71), and the owner can switch each one off without an app update. The sharing statements are in `docs/ux/specs/L-22-community-sounds.md`, `docs/ux/specs/L-23-fast-memes.md` (L-27) and `docs/ux/specs/L-29-stickers-that-move.md` (L-33); they go on the legal check.
+- **Community sounds, templates, stickers and posts of the meme hub are the only user content others can see** (owner, 27 Dec 2026, L-22, L-27 and L-33, and 30 Dec 2026, L-73; replaces "no community feed in v1"). Nothing shows before the owner approves it, every sound, template and sticker has Report and can be hidden on the phone (L-71), and the owner can switch each one off without an app update. All of them are off in the first release (owner, 30 Dec 2026). The sharing statements are in `docs/ux/specs/L-22-community-sounds.md`, `docs/ux/specs/L-23-fast-memes.md` (L-27) and `docs/ux/specs/L-29-stickers-that-move.md` (L-33); they go on the legal check.
 - **Posts of the meme hub (L-73):** a report for nudity, a child or "this is me" hides the post for everyone at once, any other report after three people; the owner then decides. The user can hide a post and block its maker. Three refused posts stop a person for 30 days. The person can delete one post or everything.
 - **Comments in the meme hub (L-74):** the same reports, hiding and blocking as posts. Written comments wait for the owner, and links, @names, email addresses and phone numbers are refused. The maker of a meme can delete comments under it; the writer can delete their own.
 - **Fonts and stickers:** fonts must be OFL or licensed for app embedding; stickers follow the same rule as sounds.
@@ -282,6 +287,8 @@ Android 10 and up ships first. iOS 17 and up follows from the same codebase; iOS
 ## Metrics and analytics
 
 The north-star metric is **DAU, with a target of 5,000 by month 3 after the Android launch**, measured in Firebase Analytics. Supporting targets: exports per DAU of 1.5 or more, day-1 retention of 35%, day-7 retention of 15%, and 99.5% crash-free users. These targets are starting assumptions to revisit after the first month of data.
+
+**The number to steer by is people who export two or more memes in a week** (owner, 30 Dec 2026), because repeat making carries both the product and the ads. First guess: 25% of a week's users; the closed test replaces it. If fewer than 10% of the first week's users export again in week four, ask them why before building more.
 
 | Event | Fires when | Parameters |
 | --- | --- | --- |
@@ -383,7 +390,7 @@ Each phase ends with a build in internal testing and a manual QA pass, so proble
 
 **Open items**
 
-- [x] Pick the launch countries for trending lists: 5 to start, one per app language: Indonesia, United States, India, Brazil, Mexico (owner, 14 Oct 2026). The Philippines and Spain can come later as new `trending` rows, with no app change
+- [x] Pick the launch countries for trending lists: Indonesia first (owner, 30 Dec 2026), then United States, India, Brazil, Mexico, one per app language (owner, 14 Oct 2026). The Philippines and Spain can come later as new `trending` rows, with no app change
 - [ ] Trademark search for "Memix" and buy the domain
 - [x] Confirm watermark position: top-left, 3% margin (owner, 8 Oct 2026)
 - [ ] Verify WhatsApp sticker spec during the photo export ticket

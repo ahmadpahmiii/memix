@@ -4,6 +4,7 @@
     hub_posts.py review     shows the waiting posts, then the waiting comments, one after the other (reported ones first) and asks: yes, no and why, or later
     hub_posts.py clean      deletes files no post uses any more, public ones and ones that waited
     hub_posts.py open ID    opens the hub in a country (two letters); `shut ID` closes it, and with no country left it is off everywhere
+                            (nothing is open while the flag `meme_hub` is off: docs/runbooks/community-flags.md)
 
 Say no to anything that shows: a character, logo or picture from a film, show, game or cartoon (r); a private person, or any child (p); sexual content,
 slurs or hate (o); something else that doesn't belong, an advert for one (x). Swearing is OK. Read the words too: they can say what the picture doesn't.
