@@ -270,12 +270,7 @@ internal class Media3PreviewSession(
         // During a trim drag the player holds the trim composition; the project plays once it's back.
         // A compositing player still buffering after a seek never gets ready (see seekTo), so it is rebuilt and starts from there.
         if (!playerShowsTrim) mutablePlayer.value?.let { player ->
-            if (playerComposites && (seekRebuild?.isActive == true || player.playbackState == Player.STATE_BUFFERING)) {
-                seekRebuild?.cancel()
-                startRebuild()
-            } else {
-                player.play()
-            }
+            if (playerComposites && (seekRebuild?.isActive == true || player.playbackState == Player.STATE_BUFFERING)) startRebuild() else player.play()
         }
     }
 
@@ -294,14 +289,16 @@ internal class Media3PreviewSession(
         if (playerShowsTrim) return
         mutablePlayer.value?.seekTo(playerStartMs(clampedUs))
         // A compositing player doesn't get ready again after a seek (Media3 1.11.1, BUG-004), so it is rebuilt at the new place;
-        // under a finger it only seeks, and is rebuilt once when the finger lifts (setScrubbing). A scroll's first seek arrives
-        // before its setScrubbing(true), so the rebuild waits a moment for it.
-        if (playerComposites && !scrubbing) {
-            seekRebuild?.cancel()
-            seekRebuild = scope.launch {
-                delay(SEEK_SETTLE_MS)
-                if (!this@Media3PreviewSession.scrubbing) startRebuild()
-            }
+        // under a finger it only seeks, and is rebuilt once when the finger lifts (setScrubbing).
+        if (playerComposites && !scrubbing) rebuildAfterSeek()
+    }
+
+    // Waits a moment: a scroll's first seek arrives before its setScrubbing(true), and its last one right after setScrubbing(false).
+    private fun rebuildAfterSeek() {
+        seekRebuild?.cancel()
+        seekRebuild = scope.launch {
+            delay(SEEK_SETTLE_MS)
+            if (!scrubbing && trimClip.value == null) startRebuild()
         }
     }
 
@@ -315,13 +312,15 @@ internal class Media3PreviewSession(
         if (closed || this.scrubbing == scrubbing) return
         this.scrubbing = scrubbing
         mutablePlayer.value?.setScrubbingModeEnabled(scrubbing)
-        if (!scrubbing && playerComposites && !playerShowsTrim) startRebuild()
+        if (!scrubbing && playerComposites && !playerShowsTrim) rebuildAfterSeek()
     }
 
     override fun update(project: Project) {
         // An equal project renders nothing new, so there is no edit to time.
         if (closed || project == projects.value) return
         if (sameComposition(projects.value, project)) return showEffectEdit(project)
+        // This edit's composition is the rebuild a pending seek waits for.
+        seekRebuild?.cancel()
         // A committed caption edit ends its stand-in: the new composition draws the caption itself.
         requestedHiddenCaption = null
         requestedHiddenOverlay = null
@@ -344,6 +343,9 @@ internal class Media3PreviewSession(
         projects.value = project
         shownEffects?.spans = effectSpansOf(project)
         shownStickers?.stickers = stickerClipsOf(project)
+        // A committed sticker edit ends its stand-in too, as a caption's does in update().
+        requestedHiddenCaption = null
+        shownCaptions?.hiddenItemId = null
         redrawWhenPaused(commitFollows = false)
     }
 
@@ -428,8 +430,9 @@ internal class Media3PreviewSession(
         shown.hiddenItemId = itemId
         // Showing it again on a frame an update is about to replace would flash the old caption: leave that frame.
         if (itemId == null && mutablePlayback.value.isCatchingUp) return
-        // Edits pause first. The frame is drawn again through the overlay, without a rebuild.
-        redrawWhenPaused()
+        // Edits pause first. The frame is drawn again through the overlay, without a rebuild. Showing it again commits nothing,
+        // so a composited preview rebuilds: one built meanwhile would lack it.
+        redrawWhenPaused(commitFollows = itemId != null)
     }
 
     override fun hideOverlay(itemId: String?) {
@@ -439,7 +442,7 @@ internal class Media3PreviewSession(
         if (shown.hiddenItemId == itemId) return
         shown.hiddenItemId = itemId
         if (itemId == null && mutablePlayback.value.isCatchingUp) return
-        redrawWhenPaused()
+        redrawWhenPaused(commitFollows = itemId != null)
     }
 
     override fun previewOpacity(itemId: String, opacity: Float?) {
@@ -541,6 +544,7 @@ internal class Media3PreviewSession(
     }
 
     private fun startRebuild() {
+        seekRebuild?.cancel()
         updateCount++
         publish { it.copy(isCatchingUp = true) }
         lookRebuilds.value++

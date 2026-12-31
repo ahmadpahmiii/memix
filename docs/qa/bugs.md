@@ -131,3 +131,10 @@ Status: Open → Fixed → Verified (or Won't fix, with the PM's reason).
 - Actual: crash: `MissingInitImp` when AVFoundation created the custom compositor. Every video project that needs the compositor hit it.
 - Cause: the Kotlin class AVFoundation creates itself had no `init` it could call.
 - Status: Fixed (branch `fix/composited-preview-freeze`): two videos picked, played past the cut and exported (38 s, 1080p) on the iOS simulator.
+
+## BUG-018 · P4-12 · S2 · A moved or resized sticker vanishes from the preview
+- Steps: 1. Video meme with a sticker, paused. 2. Drag the sticker on the stage. 3. Wait two seconds.
+- Expected: the sticker stays where you put it.
+- Actual: it disappears from the preview (the export is right). Found by code review, on `main`.
+- Cause: a sticker edit needs no new composition, and that path never ended the hidden-while-dragged switch.
+- Status: Fixed (branch `fix/composited-preview-freeze`): drag checked on the emulator, transition project.
