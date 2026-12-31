@@ -9,6 +9,7 @@ Every feature below is **built** on `claude/friendly-brown-km8lwu` (provisional 
 - blend modes (P4-03a is deferred);
 - any number of sounds, templates or sticker packs (the catalog is owner-gated content: P3-12b and P4-15b; the PRD's "500 sounds, 40 + 60 templates" is a launch target, not a built fact);
 - iOS, auto-captions, beat-sync, cloud features, accounts, "no ads";
+- **anything hidden in the first release** (`docs/runbooks/tool-visibility.md`). Since 31 Dec 2026 that includes layers and transitions (P6-20): **before submitting, in all five languages, take out the line "Stack videos and photos on top of each other…" and "and 32 transitions"** (about 20 in the other languages). Shape masks, opacity and the green screen stay in the app for the clips themselves and may get a line of their own;
 - speed, quality or "fast" comparisons ("under a minute" is a design target, not tested).
 
 Before submitting in P6-03, re-read each line against the QA-passed build and against what the catalog holds that day. Lines marked **[CONTENT]** depend on loaded catalog content and must be removed or reworded if the content is not live.

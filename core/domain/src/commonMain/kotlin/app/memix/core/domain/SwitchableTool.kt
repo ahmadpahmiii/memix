@@ -10,7 +10,7 @@ enum class ToolRelease {
     /** In the product plan from the start: shown, and switched off only when it fails on a phone. */
     SUPPORTING,
 
-    /** Built at the end of December 2026 and never run on a phone: hidden until its checks pass. */
+    /** Never run on a phone, or known not to work well enough yet: hidden until its checks pass. */
     LATER,
 }
 
@@ -21,7 +21,6 @@ enum class ToolRelease {
 enum class SwitchableTool(val id: String, val release: ToolRelease) {
     MOMENTS("moments", SUPPORTING),
     EFFECTS("effects", SUPPORTING),
-    TRANSITIONS("transitions", SUPPORTING),
     FILTERS("filters", SUPPORTING),
     GREEN_SCREEN("green_screen", SUPPORTING),
     VIDEO_REMOVE_BG("video_remove_bg", SUPPORTING),
@@ -37,6 +36,9 @@ enum class SwitchableTool(val id: String, val release: ToolRelease) {
     DRAW("draw", SUPPORTING),
     PHOTO_CENSOR("photo_censor", SUPPORTING),
 
+    /** A video or picture on top of the clips, and the change between two clips: Media3 1.11.1 can freeze their preview (BUG-012; P6-20). Back when it is repaired. */
+    OVERLAY("overlay", LATER),
+    TRANSITIONS("transitions", LATER),
     CAMERA("camera", LATER),
     REACTION("reaction", LATER),
     TALK("talk", LATER),

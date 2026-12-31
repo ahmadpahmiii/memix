@@ -38,6 +38,8 @@ These find the worst problems. Do them in this order. If one fails, write it dow
 23. T-237 · The watermark
 24. T-241 · Share to TikTok, WhatsApp and the others
 25. T-084 · Close Memix while editing; the draft is safe
+
+**Skip T-129 and every test with an overlay for now** (31 Dec 2026): their preview can stand still, a known fault (BUG-012), and testers don't see these tools (P6-20). A build made on a computer still shows them.
 26. T-342 · Watch a test ad, no watermark
 27. T-335 · No internet
 28. T-329 · The five languages (only Home now)

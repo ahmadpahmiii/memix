@@ -1,6 +1,6 @@
 # Google Play listing, id / es / pt / hi drafts (P5-06a)
 
-**Machine draft, native review in P5-06b.** Source: `store-listing-en.md` (read its "What this text may claim" first; the same rules and the same **[CONTENT]** caveats apply). Terms follow `GLOSSARY.md`, tone follows `TONE.md`. Drafted 15 Dec 2026 by Claude as designer; no native speaker has read these.
+**Machine draft, native review in P5-06b.** Source: `store-listing-en.md` (read its "What this text may claim" first; the same rules and the same **[CONTENT]** caveats apply, and so does its note of 31 Dec 2026: the lines about stacking videos and about transitions come out before submitting). Terms follow `GLOSSARY.md`, tone follows `TONE.md`. Drafted 15 Dec 2026 by Claude as designer; no native speaker has read these.
 
 All four full descriptions are plain text, hyphen lists, no emoji, no all-caps words except formats and the brand. Lengths are hand counts of the same structure as the English (about 3,150 characters); each is well under 4,000. Recount in the Play Console. Hindi counts are Unicode code points, which is the safe upper bound.
 

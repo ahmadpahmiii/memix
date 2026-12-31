@@ -9,11 +9,12 @@ Android, Indonesia first (owner, 30 Dec 2026). One page; each part links to its 
 | Feature | First release | Decided by |
 | --- | --- | --- |
 | Photo meme: formats, text, stickers, layers, crop, edit photo, save PNG, JPG, GIF | Shown | In the app |
-| Video meme: clips, cuts, text, stickers, overlays, voiceover, speed, save MP4 | Shown | In the app |
+| Video meme: clips, cuts, text, stickers, voiceover, speed, save MP4 | Shown | In the app |
 | Meme sounds: library, search, favorites, My sounds, timing on the timeline | Shown; 10 sounds live, 100 wanted (P3-12b1) | Database |
 | The 37 templates inside the app | Shown; two readers check them first (P4-15b1) | In the app |
 | Templates and sticker packs from the catalog | Nothing there yet | Database |
-| 17 supporting tools: effects, transitions, filters, keyframes, draw and so on | Shown, each can be hidden | `tools_off` |
+| 16 supporting tools: effects, filters, keyframes, draw and so on | Shown, each can be hidden | `tools_off` |
+| Layers (a video or photo on top) and transitions | **Hidden** until their preview is right (BUG-012, P6-20) | `tools_off` |
 | 24 tools of late December: React, Talk, Chat story, Auto captions, Face, Make HD and so on | **Hidden** until their phone checks pass | `tools_off` |
 | Google's picture search in Templates | **Hidden** until a lawyer has cleared it | `tools_off` |
 | Read aloud | Hidden | `read_aloud_enabled` |
@@ -31,7 +32,7 @@ The full list of tools and their ids: `tool-visibility.md`.
 | Switch | Where | Value for the release | Without a value | Details |
 | --- | --- | --- | --- | --- |
 | `community_sharing`, `meme_hub` | Database, table `feature_flags` | `false` | off | `community-flags.md` |
-| `tools_off` | Firebase Remote Config | not set | the list inside the app: 25 hidden | `tool-visibility.md` |
+| `tools_off` | Firebase Remote Config | not set | the list inside the app: 27 hidden | `tool-visibility.md` |
 | `min_version_android` | Remote Config | not set at first; the new version's code after each later release | everyone may go on | `force-update.md` |
 | `media_base_url` | Remote Config | the address of the media bucket | the one in the build | `r2-move.md` |
 | `privacy_policy_url` | Remote Config | the published page | the one in the build | `site.md` |
@@ -43,7 +44,7 @@ The full list of tools and their ids: `tool-visibility.md`.
 ## Known limits
 
 - **Not tested on a phone.** The emulator run of 30 Dec looked at 35 of 438 checks (`docs/qa/full-app-2026-12-30/report.md`).
-- **Transitions:** the preview stood still on the emulator while the sound ran; the saved file was right (BUG-004). Check it on a phone first. If it happens there too, add `transitions` to `tools_off`.
+- **Layers and transitions are hidden** (owner, 31 Dec 2026): their preview can stand still while the sound runs; the saved file is right (BUG-012, a fault in Media3). An old draft that has them can still show it. No template with a video or photo on top of the clips goes live until they are back; none is live today.
 - **Hidden tools stay in old drafts.** They play and export, but mostly can't be changed.
 - **A draft from a newer Memix** can hold an effect this version doesn't know. The app says so and keeps it, but doesn't show or export it. A draft in a newer format doesn't open and is kept.
 - **Changes arrive late:** a phone asks Remote Config for new values at most once an hour, and the catalog every 6 to 24 hours. Without internet the last known value holds.

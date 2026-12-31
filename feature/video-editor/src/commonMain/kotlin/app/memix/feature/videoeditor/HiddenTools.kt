@@ -5,6 +5,7 @@ import app.memix.core.domain.SwitchableTool
 /** The tool this intent opens, when it is one that can be hidden (P6-14). The ViewModel drops the intent while it is, so no way in is left: not the bar, not a screen reader's action. */
 internal val VideoEditorIntent.switchableTool: SwitchableTool?
     get() = when (this) {
+        VideoEditorIntent.AddOverlayTool -> SwitchableTool.OVERLAY
         VideoEditorIntent.CameraTool -> SwitchableTool.CAMERA
         VideoEditorIntent.ReactTool -> SwitchableTool.REACTION
         VideoEditorIntent.TalkTool -> SwitchableTool.TALK

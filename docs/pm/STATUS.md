@@ -5,7 +5,7 @@ Owned by the product manager. Keep it one screen long. Statuses: Not started · 
 **Launch plan (30 Dec): approved by the owner, option A on all seven decisions** (`decision-log.md`; plan: `proposals/2026-12-30-strategy-and-launch-plan.md`; tickets: "Approved 30 Dec 2026" under Phase 6 in `docs/TICKETS.md`). **No new feature, tool or hub code until the closed test has run.** Launch dates move; the owner sets new ones after P6-01a.
 
 **Next, for the owner:**
-1. **P6-01a**: the first hour on a real phone, 28 checks in `docs/qa/2026-12-30-full-app-test-list.md`. It decides the rest. The emulator run of 30 Dec (35 of 438 checks, `docs/qa/full-app-2026-12-30/report.md`) found three serious faults, repaired in `main`. Start with **transitions**: their preview stood still on the emulator (BUG-004).
+1. **P6-01a**: the first hour on a real phone, 28 checks in `docs/qa/2026-12-30-full-app-test-list.md`. It decides the rest. The emulator run of 30 Dec (35 of 438 checks, `docs/qa/full-app-2026-12-30/report.md`) found three serious faults, repaired in `main`. Skip transitions (T-129) and overlays: a known fault, hidden from testers since 31 Dec (BUG-012, P6-20).
 2. **P6-12**: send the Indonesia questions to a lawyer. Others set the pace, so start now. (The PM writes the page to send first.)
 3. **P6-04b**: name search for "Memix", then the domain.
 4. **P6-13, before anyone else gets a build:** say when to apply the flags (built 30 Dec; steps in `docs/runbooks/community-flags.md`). **Until then community sharing and the hub are on in the live project:** the four community categories are active and Indonesia is open for the owner's hub test. Applying them ends that test.
@@ -13,7 +13,7 @@ Owned by the product manager. Keep it one screen long. Statuses: Not started · 
 5. **P6-18, before the next sounds are loaded:** say when to apply the publishing rules (built 30 Dec; `docs/content/publishing.md`), after the flags of P6-13.
 6. **P6-14**: look through the list of hidden tools in `docs/runbooks/tool-visibility.md` and move what you want.
 
-7. **The UX audit's four decisions are taken** (31 Dec, `decision-log.md`): P6-19 to P6-21 below. Say when to start building them; the other proposals wait in `docs/ux/UX_BACKLOG.md`.
+7. **The UX audit's four decisions are taken** (31 Dec, `decision-log.md`): P6-19 to P6-21 below, being built since then ("Build all three"). The other proposals wait in `docs/ux/UX_BACKLOG.md`.
 
 **What is in the first release, every switch, the known limits and the checklist: `docs/runbooks/first-release.md`.**
 
@@ -30,7 +30,8 @@ Owned by the product manager. Keep it one screen long. Statuses: Not started · 
 | P4-15b1 | Ready | Two readers |
 | P6-01b, P6-10, P6-11 | Not started | P6-01a; P6-11 also the first Play upload |
 | P6-01c | Not started | P6-01b, P6-14 |
-| P6-20, P6-19, P6-21 (31 Dec, in this order) | Not started | The owner's go-ahead to build; P6-19 a spec change, P6-21 a line from the designer |
+| P6-20 (31 Dec) | Built, hand check pending | An emulator or phone (steps in `docs/runbooks/tool-visibility.md`) |
+| P6-19, P6-21 (31 Dec, in this order) | Building | — |
 
 **Current phase (17 Dec): Phase 7 · iOS kicked off (the compile-fix pass first), with Phase 6's P6-08 icon and P6-09 intake rule alongside; owner's standing instruction 17 Dec: every owner question is taken as recommended and logged for review at the end.** **Earlier (15 Dec): Phase 6 · Android QA and release, the buildable halves only (P6-02a, 03a, 04a, 05a, 07a), in the owner's 17 Nov working mode; P6-01, P6-06 and every "b" half are the owner's or a device's. Phase 5 build complete (below).** **Earlier (12 Dec): Phase 5 · Ads, analytics, sharing, languages kicked off on the same branch, about 8 weeks before its 8 Feb plan, in the owner's 17 Nov working mode; Phase 4 has every buildable ticket built (provisional accepts), P4-15b owner-gated, P4-03a deferred to a device spike.** Kickoff, ready checks and owner decisions: `proposals/2026-12-12-phase-5-kickoff.md`. **Current phase (17 Nov): Phase 4 · Pro video tools kicked off, 6 weeks before its 28 Dec plan (owner, 17 Nov).** Owner: Phase 3's open work (live Supabase steps, P3-12b, QA, gate, `/retro`, PR) moves to the end; then "ship it all": Phases 4, 5, 6 and 7 are built in the same working mode, with **one end-of-build QA and approval list** (below). Phase 4 runs on this branch on top of the unmerged Phase 3; launch dates unchanged. Ready checks, splits, order: `proposals/2026-11-17-phase-4-kickoff.md` (TICKETS not edited until the main session says "apply"). **Phase 3 (16 Nov): all 15 app tickets built (provisional accept); only P3-12b (owner-gated content) open.** P3 · Sounds and audio (planned 7–27 Dec 2026; **kicked off 10 Nov, 27 days early, by the owner**, in parallel with the combined Phase 1 and 2 QA; decision log). Day 1: ready checks done, nothing built. Planned dates, P4 from 28 Dec and both launch dates are unchanged: Android ≈ 7 Mar 2027, iOS ≈ 2 May 2027. Agents run on Sonnet (owner, 22 Oct); one builder at a time.
 
