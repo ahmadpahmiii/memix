@@ -42,9 +42,9 @@ Status: Open → Fixed → Verified (or Won't fix, with the PM's reason).
 ## BUG-004 · P4-08 · S2 · Preview picture stays frozen in a project with transitions
 - Steps: 1. Video meme with several clips. 2. Add transitions (seen with 4: Dissolve, Dip to black, Dip to white, Blur through). 3. Tap Play.
 - Expected: the picture plays.
-- Actual: the time and the sound run, the picture does not change (same brightness for 16 s, including the dip to black). Closing and reopening the draft did not help. Right after choosing a transition the log says `MemixPreview: no first frame reported 5000 ms after the composition was set`. The exported file is right.
-- Where: Pixel 9 emulator only so far. Check on a phone first: it may be the emulator's video decoders.
-- Status: Open
+- Actual: the picture froze at the first cut while the time and the sound ran. After any scroll Play did nothing, and at the end the button stayed on Pause. The exported file was right.
+- Cause: Media3 1.11.1, preview with several video sequences only. Pre-warming never starts the next clip's video; the `setFrameRate` limiter drops a later clip's frames; a player given a second composition can't be trusted once pre-warming is off; a seek leaves it buffering for good; it never reports the end.
+- Status: Fixed (branch `fix/composited-preview-freeze`): all 41 s played on the emulator, debug and release code, plus scroll then play, a trim drag, an edit and replay at the end. Check once on a phone.
 
 ## BUG-005 · P4-06 · S3 · Paused preview sometimes shows an effect from another moment
 - Steps: 1. Put several effects along a video. 2. Pause and scrub.
@@ -88,4 +88,74 @@ Status: Open → Fixed → Verified (or Won't fix, with the PM's reason).
 - Steps: 1. Auto captions on a phone without the language model. 2. Cancel Android's download question.
 - Expected: no error, or one that says the download was cancelled.
 - Actual: "Check your connection".
+- Status: Open
+
+## BUG-012 · P4-01a · S2 · The preview freezes in a video with a layer or a transition
+- Steps: tap Play in a video meme with any of these: a video layer that starts after 0:00 (debug scene `overlay-check`); a split video under a layer (a later piece that doesn't start at its file's start); a dissolve between two split pieces; a photo between videos under a layer.
+- Expected: the picture keeps playing.
+- Actual: the picture stops at the first such change while the sound and time go on. The exported file is right. Same before and after the BUG-004 fix.
+- Cause: Media3 1.11.1, [androidx/media#3533](https://github.com/androidx/media/issues/3533) (open, no fix released). A sequence behind the first one can finish a clip only once the picture passes its last frame, and the picture can't until the next clip is there.
+- Tried 31 Dec 2026, none committed:
+  - In the app: `setStartsAtKeyFrame(true)` on preview clips (split videos play) and a hidden video in a layer's gaps (late video layers play). Neither helps a photo.
+  - The change posted on the issue, patched into Media3's class at build time: still stops at a photo, and a split video ends in "Source not found" in Media3's sound mixer.
+  - Media3 1.12.0-beta01 with `DefaultGlFrameProcessor` for the composited preview (the maintainer's advice): builds with no other change, and the late layers, split video under a layer, dissolve between split videos, and photo cases all play through. Not checked: smoothness (the frame counter reads differently), export, live edits, a real phone.
+- Fix (owner chose the beta, 31 Dec 2026): Media3 1.12.0-beta01, `DefaultGlFrameProcessor` for the composited preview. On the emulator the five cases play, and masks, green screen, looks, transitions, keyframes, speed, an effect and a blend looked the same in preview and export. Side effects: BUG-019, BUG-020. Move to 1.12.0 once it is out.
+- Where: Pixel 9 emulator, debug build.
+- Status: Fixed (branch `fix/composited-preview-freeze`). Check once on a phone. **Not tried: Android 10 to 12** (the beta draws to the screen another way there; layered and transition previews, adding and removing the first layer) **and HDR clips** in such previews.
+
+## BUG-013 · P1-15 · S1 · The release build closes at every launch
+- Steps: 1. `installBenchmark` (release code, R8). 2. Open the app.
+- Expected: Home shows.
+- Actual: crash before any screen: `Failed to create an instance of androidx.work.impl.WorkDatabase`.
+- Cause: AGP 9's R8 dropped the constructor Room and WorkManager call by reflection. CI builds the release but never starts it.
+- Status: Fixed (branch `fix/composited-preview-freeze`, two rules in `proguard-rules.pro`): launch, playback and one export checked in the benchmark build.
+
+## BUG-014 · P3-15 · S1 · The app closes at launch on iOS, and so does the Android release build
+- Steps: 1. Run `main` on an iOS simulator (or the Android benchmark build with BUG-013 fixed). 2. Open the app.
+- Expected: Home shows.
+- Actual: crash: `VideoEditorRoute could not find any NavType for argument startingSound` (iOS), `Cannot find class with name ...StartingSound` (Android, R8).
+- Cause: a navigation route carried an enum. Only debug Android can pass one.
+- Status: Fixed (same branch): the route carries the name. Checked on the iOS 26.5 simulator and in the Android benchmark build.
+
+## BUG-015 · P7-07 · S4 · The closed ad notice may still be read out on iOS
+- Steps: 1. First launch on iOS, tap Continue and answer the tracking question. 2. Read the accessibility tree on any screen.
+- Actual: the hidden "Our app wants to stay free for you" web dialog is still listed. Not seen on screen, taps work. Not tried with VoiceOver.
+- Where: iOS 26.5 simulator.
+- Status: Open
+
+## BUG-016 · P4-07 · S3 · A paused preview with transitions or overlays doesn't follow a finger
+- Steps: 1. Video meme with a transition or an overlay, paused. 2. Color → Adjust → drag Brightness and hold.
+- Expected: the picture changes while you drag.
+- Actual: the picture changes when you lift. The same for other live drags (mask, green screen, opacity, moving a clip); a caption or overlay being dragged also stays drawn in its old place until you lift, and a caption being typed stays drawn under the new words.
+- Cause: Media3 1.11.1 draws nothing for a paused seek in a composited preview, and a rebuild per finger move would stall the finger. Media3 says 1.12's new frame processor seeks in these previews (see BUG-012); not tried for this.
+- Where: Pixel 9 emulator. Present before the BUG-004 fix too.
+- Status: Open
+
+## BUG-017 · P7-03 · S1 · iOS closes when a video meme opens
+- Steps: 1. iOS. Create → Video meme. 2. Pick videos. 3. Tap done.
+- Expected: the video editor opens.
+- Actual: crash: `MissingInitImp` when AVFoundation created the custom compositor. Every video project that needs the compositor hit it.
+- Cause: the Kotlin class AVFoundation creates itself had no `init` it could call.
+- Status: Fixed (branch `fix/composited-preview-freeze`): two videos picked, played past the cut and exported (38 s, 1080p) on the iOS simulator.
+
+## BUG-018 · P4-12 · S2 · A moved or resized sticker vanishes from the preview
+- Steps: 1. Video meme with a sticker, paused. 2. Drag the sticker on the stage. 3. Wait two seconds.
+- Expected: the sticker stays where you put it.
+- Actual: it disappears from the preview (the export is right). Found by code review, on `main`.
+- Cause: a sticker edit needs no new composition, and that path never ended the hidden-while-dragged switch.
+- Status: Fixed (branch `fix/composited-preview-freeze`): drag checked on the emulator, transition project.
+
+## BUG-019 · P4-01a · S3 · A preview with layers or transitions is brighter than the exported video
+- Steps: 1. Video meme with a layer or a transition. 2. Compare the paused preview with the exported file.
+- Expected: the same picture.
+- Actual: midtones are brighter in the preview (flat grey 138 against 124 in the export; video 10 to 21 levels). Saturated colors within 5. The export is right, and a preview without layers or transitions is right.
+- Cause: Media3 1.12.0-beta01 marks the preview surface as BT.709 while its values are sRGB (Android 13 and later); no setting in the app changes it. Same on Media3's main branch.
+- Where: Pixel 9 emulator (API 35). Check on a phone.
+- Status: Open
+
+## BUG-020 · P4-09a · S4 · The preview holds for about 0.4 s where a trimmed layer starts
+- Steps: 1. A video layer trimmed to start several seconds into its file (debug scene `speed-overlay`). 2. Play.
+- Expected: smooth picture.
+- Actual: the picture holds about 0.4 s as the layer comes in (3 of 3 runs), then goes on. The test file has few key frames. Media3 1.11.1 froze for good at such points.
+- Where: Pixel 9 emulator, debug build.
 - Status: Open

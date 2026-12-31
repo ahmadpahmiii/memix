@@ -14,8 +14,9 @@
 # - kotlinx.serialization 1.11.0: keeps `Companion`, `serializer()` and `INSTANCE` of every @Serializable class and
 #   object. That covers the Project JSON (Project.serializer() is called directly) and the type-safe navigation
 #   routes (app.memix.Routes.kt), which look their serializer up through reflection.
-# - Media3 1.11.1 (exoplayer, common): keeps the renderer and media-source constructors it creates by reflection and
+# - Media3 (exoplayer, common): keeps the renderer and media-source constructors it creates by reflection and
 #   the effect factories CompositionPlayer needs. Transformer, muxer and container add no rules and need none.
+#   1.12.0-beta01's effect library keeps the native methods of its HardwareBufferJni.
 # - Crashlytics 20.1.1: its only rule silences two Android 15/16 classes missing from older SDKs.
 # - ML Kit Subject Segmentation 16.0.0-beta1 and Play services base 18.11.1 (P2-06): the ML Kit `common` and Play
 #   services `base`/`basement` AARs carry their own consumer rules (annotations, JNI `UsedBy`, the pending-result
@@ -33,6 +34,11 @@
 # - SQLDelight, multiplatform-settings, Compose Resources: generated or direct code, no reflection. Compose Resources
 #   live in assets/, which resource shrinking does not touch.
 # - Classes named in the manifest (MainActivity, MemixApplication, ExportForegroundService): AGP keeps them.
+
+# WorkManager (arrives with Firebase and ads): Room creates WorkDatabase_Impl, and WorkManager its input mergers, by reflection.
+# Their libraries' rules keep the class only, and AGP 9's R8 then drops the constructor: the app crashed at every launch.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class * extends androidx.work.InputMerger { <init>(); }
 
 # Crashlytics: line numbers and file names in crash stack traces. R8 drops both unless they are kept, and the
 # uploaded mapping file can only translate what is still there. The default rules above don't keep them.
