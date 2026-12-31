@@ -11,6 +11,7 @@ Memix is the fastest way to make a meme, photo or video, with the perfect sound.
 - **The bet:** a big, legal, local meme-sound library, one-tap sound placement and meme-native templates, inside an editor as capable as the common mobile editors.
 - **How it's built:** Kotlin Multiplatform with Compose Multiplatform for shared UI and logic. Native video engines: Media3 on Android, AVFoundation on iOS. Android ships first, iOS follows from the same codebase.
 - **Money:** ads only. Every editing feature is free, including background removal.
+- **Everyday edits too, memes first** (owner, 31 Dec 2026): cropping a photo, fixing its color, trimming a video, adding a title and saving must work well, because that brings people back between memes. Home, the store page and the name stay about memes, and no tool is added only for everyday editing.
 
 ## Target users and use cases
 

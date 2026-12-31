@@ -1,6 +1,6 @@
 # Google Play listing, id / es / pt / hi drafts (P5-06a)
 
-**Machine draft, native review in P5-06b.** Source: `store-listing-en.md` (read its "What this text may claim" first; the same rules and the same **[CONTENT]** caveats apply). Terms follow `GLOSSARY.md`, tone follows `TONE.md`. Drafted 15 Dec 2026 by Claude as designer; no native speaker has read these.
+**Machine draft, native review in P5-06b.** Source: `store-listing-en.md` (read its "What this text may claim" first; the same rules and the same **[CONTENT]** caveats apply, and so does its note of 31 Dec 2026: stacking videos and transitions are no longer claimed). Terms follow `GLOSSARY.md`, tone follows `TONE.md`. Drafted 15 Dec 2026 by Claude as designer; no native speaker has read these.
 
 All four full descriptions are plain text, hyphen lists, no emoji, no all-caps words except formats and the brand. Lengths are hand counts of the same structure as the English (about 3,150 characters); each is well under 4,000. Recount in the Play Console. Hindi counts are Unicode code points, which is the safe upper bound.
 
@@ -53,11 +53,11 @@ Editor video
 
 - Pisahkan, persingkat, pangkas, putar, cerminkan, atur urutan, bekukan frame, dan balik klip.
 - Kecepatan 0,1x sampai 10x, dengan kurva kecepatan.
-- Tumpuk video dan foto, ubah opasitasnya, pakai masker bentuk, dan hapus layar hijau.
+- Pakai masker bentuk dan hapus layar hijau.
 - Gerakkan elemen dari waktu ke waktu dengan keyframe.
 - Tambahkan teks dengan font meme, lengkap dengan garis tepi, bayangan, kotak, tampilan siap pakai, dan animasi.
 - Tambahkan stiker, termasuk stiker animasi GIF dan WebP.
-- Sekitar 30 efek (zoom punch, getar, glitch, flash, VHS, deep-fry, dan lainnya), sekitar 20 filter, dan sekitar 20 transisi.
+- Sekitar 30 efek (zoom punch, getar, glitch, flash, VHS, deep-fry, dan lainnya) dan sekitar 20 filter.
 - Hapus latar belakang orang di video.
 - Tambahkan teks atas dan bawah dengan cepat, dan tandai beat di linimasa.
 - Pilih 9:16, 1:1, 4:5, 3:4, 16:9, atau kanvas kustom, dengan warna, buram, atau gambar di belakang klipmu.
@@ -119,11 +119,11 @@ Editor de video
 
 - Divide, acorta, recorta, gira, voltea, reordena, congela un fotograma e invierte.
 - Velocidad de 0.1x a 10x, con curvas de velocidad.
-- Superpone videos y fotos, cambia su opacidad, usa máscaras de forma y quita el fondo de una pantalla verde.
+- Usa máscaras de forma y quita el fondo de una pantalla verde.
 - Mueve elementos a lo largo del tiempo con fotogramas clave.
 - Agrega texto con fuentes de meme, contornos, sombras, cuadros, looks listos y animaciones.
 - Agrega stickers, incluidos los animados en GIF y WebP.
-- Unos 30 efectos (zoom de impacto, vibración, glitch, flash, VHS, deep-fry y más), unos 20 filtros y unas 20 transiciones.
+- Unos 30 efectos (zoom de impacto, vibración, glitch, flash, VHS, deep-fry y más) y unos 20 filtros.
 - Quita el fondo de las personas en un video.
 - Agrega texto arriba y abajo rápido, y marca el ritmo en la línea de tiempo.
 - Elige 9:16, 1:1, 4:5, 3:4, 16:9 o un lienzo personalizado, con un color, desenfoque o imagen detrás de tus clips.
@@ -185,11 +185,11 @@ Editor de vídeo
 
 - Divida, apare, corte, gire, espelhe, reordene, congele um quadro e inverta.
 - Velocidade de 0,1x a 10x, com curvas de velocidade.
-- Sobreponha vídeos e fotos, mude a opacidade, use máscaras de forma e remova uma tela verde.
+- Use máscaras de forma e remova uma tela verde.
 - Mova elementos ao longo do tempo com quadros-chave.
 - Adicione texto com fontes de meme, contornos, sombras, caixas, looks prontos e animações.
 - Adicione figurinhas, incluindo animadas em GIF e WebP.
-- Cerca de 30 efeitos (zoom de impacto, tremor, glitch, flash, VHS, deep-fry e mais), cerca de 20 filtros e cerca de 20 transições.
+- Cerca de 30 efeitos (zoom de impacto, tremor, glitch, flash, VHS, deep-fry e mais) e cerca de 20 filtros.
 - Remova o fundo de pessoas em um vídeo.
 - Adicione texto em cima e embaixo rapidamente e marque as batidas na linha do tempo.
 - Escolha 9:16, 1:1, 4:5, 3:4, 16:9 ou uma tela personalizada, com cor, desfoque ou imagem atrás dos seus clipes.
@@ -251,11 +251,11 @@ Memix एक मीम मेकर है जिसमें दो एडि�
 
 - स्प्लिट, ट्रिम, क्रॉप, रोटेट, फ़्लिप, क्रम बदलें, फ़्रेम रोकें और उल्टा करें।
 - 0.1× से 10× तक स्पीड, स्पीड कर्व के साथ।
-- वीडियो और फ़ोटो को एक के ऊपर एक रखें, उनकी ओपेसिटी बदलें, शेप मास्क लगाएं और ग्रीन स्क्रीन हटाएं।
+- शेप मास्क लगाएं और ग्रीन स्क्रीन हटाएं।
 - कीफ़्रेम से चीज़ों को समय के साथ चलाएं।
 - मीम फ़ॉन्ट में टेक्स्ट जोड़ें: आउटलाइन, छाया, बॉक्स, तैयार लुक और एनिमेशन के साथ।
 - GIF और WebP एनिमेटेड स्टिकर समेत स्टिकर जोड़ें।
-- करीब 30 इफ़ेक्ट (ज़ूम पंच, कंपन, ग्लिच, फ़्लैश, VHS, डीप-फ्राई और बहुत कुछ), करीब 20 फ़िल्टर और करीब 20 ट्रांज़िशन।
+- करीब 30 इफ़ेक्ट (ज़ूम पंच, कंपन, ग्लिच, फ़्लैश, VHS, डीप-फ्राई और बहुत कुछ) और करीब 20 फ़िल्टर।
 - वीडियो में लोगों का बैकग्राउंड हटाएं।
 - ऊपर और नीचे का टेक्स्ट जल्दी जोड़ें, और टाइमलाइन पर बीट चिह्नित करें।
 - 9:16, 1:1, 4:5, 3:4, 16:9 या कस्टम कैनवास चुनें, क्लिप के पीछे रंग, ब्लर या तस्वीर के साथ।

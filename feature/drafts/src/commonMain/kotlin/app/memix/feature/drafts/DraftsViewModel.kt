@@ -139,7 +139,7 @@ class DraftsViewModel(
         }
     }
 
-    // The list is read from the first time the tab shows, not at app start, so the database waits for it.
+    // The list is read from the first time Home or the tab shows, off the main thread, so neither waits for it.
     private fun startList() {
         listJob?.cancel()
         listLoaded = false

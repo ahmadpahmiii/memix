@@ -1,6 +1,8 @@
 package app.memix.core.domain.project
 
 import app.memix.core.domain.EditorTool
+import app.memix.core.model.project.Canvas
+import app.memix.core.model.project.CanvasBackground
 import app.memix.core.model.project.ClipGeometry
 import app.memix.core.model.project.EffectSpot
 import app.memix.core.model.project.ImageEffect
@@ -10,6 +12,7 @@ import app.memix.core.model.project.CropRect
 import app.memix.core.model.project.ImageAdjust
 import app.memix.core.model.project.ImageEdit
 import app.memix.core.model.project.ToneCurves
+import app.memix.core.model.project.Transform
 import app.memix.core.model.project.flippedAcross
 import app.memix.core.model.project.flippedDown
 import app.memix.core.model.project.turnedRight
@@ -23,6 +26,7 @@ import app.memix.core.model.project.isAsPlaced
 import app.memix.core.model.project.mainPhoto
 import app.memix.core.model.project.placeMainPhoto
 import app.memix.core.model.project.shownSize
+import app.memix.core.model.project.size
 import app.memix.core.model.project.withEdit
 
 /*
@@ -43,13 +47,15 @@ fun Project.setPicture(layerId: String, path: String, size: PixelSize): LayerEdi
  * Replaces image layer [layerId]'s edit with [edit] (null or a neutral edit removes it). Refused while it's locked; anything
  * but an image layer is left as it is. The layer keeps its transform; its size is recomputed from the new picture shape
  * wherever it is used. The main photo under a format with a picture area, if it was as placed before the edit, is placed again
- * for its new shape (spec P2-04 → What a crop does; P2-02's as-placed rule), and a photo the user had moved stays.
+ * for its new shape (spec P2-04 → What a crop does; P2-02's as-placed rule), and a photo the user had moved stays. A photo
+ * alone on a canvas of its own shape takes the canvas along (P6-19), so a crop is saved without bars.
  */
 fun Project.setImageEdit(layerId: String, edit: ImageEdit?): LayerEdit {
     val old = layer(layerId) as? ImageLayer ?: return LayerEdit.Edited(this)
     if (old.locked) return LayerEdit.Refused(LayerRefusal.LOCKED)
     val updated = old.withEdit(edit)
     if (updated == old) return LayerEdit.Edited(this)
+    canvasFollowing(old, updated)?.let { return LayerEdit.Edited(replaceLayer(layerId) { updated.copy(transform = Transform()) }.copy(canvas = it)) }
     val canvasSize = PixelSize(canvas.widthPx, canvas.heightPx)
     val format = photo?.format
     val replacePlacement = layers().mainPhoto()?.id == layerId && old.source.pixelSize != null && isAsPlaced(old, format, canvasSize)
@@ -60,6 +66,22 @@ fun Project.setImageEdit(layerId: String, edit: ImageEdit?): LayerEdit {
         updated
     }
     return LayerEdit.Edited(replaceLayer(layerId) { placed })
+}
+
+/**
+ * The canvas in the new shape of [updated], or null when it keeps its shape: the picture's shape is the same, something else
+ * is on the canvas (a layer, a format, a background picture), the user moved the photo, or the canvas isn't the photo's own
+ * shape (picked in the Canvas panel, a blank start, a draft cropped before P6-19).
+ */
+private fun Project.canvasFollowing(old: ImageLayer, updated: ImageLayer): Canvas? {
+    val picture = old.source.pixelSize ?: return null
+    val before = old.shownSize(picture)
+    val after = updated.shownSize(picture)
+    if (after == before) return null
+    val isAlone = layers().size == 1 && photo?.format == null && canvas.background !is CanvasBackground.Image
+    val hasOwnShape = canvas.size() == photoCanvasFor(before).size()
+    if (!isAlone || !hasOwnShape || !isAsPlaced(old, format = null, canvas.size())) return null
+    return photoCanvasFor(after).copy(background = canvas.background)
 }
 
 /**

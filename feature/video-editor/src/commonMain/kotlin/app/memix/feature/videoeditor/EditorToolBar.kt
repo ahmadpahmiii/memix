@@ -443,6 +443,7 @@ private fun rememberMainTools(isEmpty: Boolean, hasVideoClip: Boolean, group: To
             ToolBarItem(speed, MemixIcons.Speed, { onIntent(VideoEditorIntent.SpeedMainTool) }, clickLabel = speedClickLabel, focusRequester = focus.speedTool).takeIf { hasVideoClip },
         ).without(
             hidden,
+            SwitchableTool.OVERLAY to overlayTool,
             SwitchableTool.CAMERA to cameraTool,
             SwitchableTool.REACTION to reactTool,
             SwitchableTool.TALK to talkTool,

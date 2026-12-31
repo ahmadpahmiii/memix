@@ -29,7 +29,7 @@ A section under the post, newest first.
 
 ## The Memes tab (L-74)
 
-While the hub is open in the phone's country, **Memes** has the place of **Drafts** in the bottom bar. **Your drafts** is then the first row on Home: the last eight, and "See all" for the whole list with "Open a file". With the hub closed nothing changes. The hub's sheets sit over the bottom bar.
+While the hub is open in the phone's country, **Memes** has the place of **Drafts** in the bottom bar. **Your drafts** is then the first row on Home: the last eight, and "See all" for the whole list with "Open a file". With the hub closed Memes isn't there and Drafts keeps its place; since P6-21 Home shows the same row then too, but only when there is a draft (`P1-14-drafts.md` → On Home). The hub's sheets sit over the bottom bar.
 
 ## Video memes (L-75)
 

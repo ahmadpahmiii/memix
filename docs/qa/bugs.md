@@ -100,6 +100,7 @@ Status: Open → Fixed → Verified (or Won't fix, with the PM's reason).
   - The change posted on the issue, patched into Media3's class at build time: still stops at a photo, and a split video ends in "Source not found" in Media3's sound mixer.
   - Media3 1.12.0-beta01 with `DefaultGlFrameProcessor` for the composited preview (the maintainer's advice): builds with no other change, and the late layers, split video under a layer, dissolve between split videos, and photo cases all play through. Not checked: smoothness (the frame counter reads differently), export, live edits, a real phone.
 - Fix (owner chose the beta, 31 Dec 2026): Media3 1.12.0-beta01, `DefaultGlFrameProcessor` for the composited preview. On the emulator the five cases play, and masks, green screen, looks, transitions, keyframes, speed, an effect and a blend looked the same in preview and export. Side effects: BUG-019, BUG-020. Move to 1.12.0 once it is out.
+- **Hidden from testers until it passes on the owner's phone** (owner, 31 Dec 2026; P6-20): a store build shows neither tool; a draft that already has a layer or a transition still plays them.
 - Where: Pixel 9 emulator, debug build.
 - Status: Fixed (branch `fix/composited-preview-freeze`). Check once on a phone. **Not tried: Android 10 to 12** (the beta draws to the screen another way there; layered and transition previews, adding and removing the first layer) **and HDR clips** in such previews.
 

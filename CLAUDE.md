@@ -61,12 +61,13 @@ Memix ("Memix: Meme Video & Photo" on the stores) is a meme maker with **two sep
 
 ## Team
 
-Six agents in `.claude/agents/`: five role agents plus the `security-reviewer`. The main session orchestrates them with the `ticket-workflow` skill.
+Seven agents in `.claude/agents/`: five role agents, the `memix-ux-researcher` and the `security-reviewer`. The main session orchestrates them with the `ticket-workflow` skill.
 
 | Agent | Owns | May edit |
 | --- | --- | --- |
 | `product-manager` | Goals, PRD, tickets, status board, ready checks, ticket and phase verdicts, proposals, `/retro` | `docs/PRD.md`, `docs/TICKETS.md`, `docs/pm/` (hook-enforced) |
 | `ux-designer` | UX research, screen specs, design system and tokens, copy, design reviews | `design/`, `docs/DESIGN_SYSTEM.md`, `docs/ux/` (hook-enforced) |
+| `memix-ux-researcher` | UX audits, competitor workflow benchmarks, the UX backlog and proposed principles; findings only, no specs or designs | `docs/ux/UX_AUDIT.md`, `COMPETITOR_BENCHMARK.md`, `UX_BACKLOG.md`, `DESIGN_PRINCIPLES.md` and `research/` in `docs/ux/` (hook-enforced) |
 | `principal-mobile-engineer` | All app code, architecture, performance, code review of every Kotlin change | app modules, Gradle, CI |
 | `backend-engineer` | Supabase, R2, content scripts, remote data layer, cost and security | `supabase/`, `scripts/`, `:core:data` remote |
 | `qa-engineer` | Manual QA at the end of every phase: design + result, bugs, phase verdict | `docs/qa/` (hook-enforced) |
@@ -157,6 +158,12 @@ Settled by the owner on 30 Dec 2026 (strategy review, option A on all seven):
 - Off or hidden in the first release: the meme hub, community sharing, the picture search (L-35), and every tool that hasn't passed on a phone (P6-14; hidden, never deleted).
 - No strong swearing in our own sounds in the first release.
 - The launch dates move; the owner sets new ones after P6-01a.
+
+Settled by the owner on 31 Dec 2026 (UX audit, `docs/ux/UX_BACKLOG.md`; tickets P6-19 to P6-21):
+- Memix stays meme-first; simple everyday edits must work well, and no tool is added only for them.
+- A photo alone without a format: the canvas takes the crop's shape. Anything else on it: the canvas stays.
+- Layers and transitions are hidden in the closed test unless the Media3 beta passes on the owner's phone (BUG-012).
+- Recent drafts show on Home also while the hub is closed.
 
 Settled by the owner on 31 Dec 2026:
 - **Memix is for 16 and older**, the whole app, in every note, policy and store form. The owner sets the age in the stores when publishing. No age question for the whole app; the one before the first reaction, comment, post or shared template stays (it opens in the year somebody turns 17: with only a year known, that is when everyone is 16).

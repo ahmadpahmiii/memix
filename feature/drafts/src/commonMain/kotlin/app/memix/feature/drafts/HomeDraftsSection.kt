@@ -43,15 +43,16 @@ import org.jetbrains.compose.resources.stringResource
 private const val SHOWN = 8
 
 /**
- * "Your drafts" on Home (spec L-74 → The Memes tab): the last edited ones as pictures, while the Memes tab has the place of the Drafts tab. A tap opens a draft; See all opens the
- * whole list, where a draft file is opened too, so the row stays when it is empty.
+ * "Your drafts" on Home: the last edited ones as pictures. A tap opens a draft; See all opens the whole list. With no draft there is no row (P6-21), unless [showsWhenEmpty]:
+ * while the Memes tab has the place of the Drafts tab (spec L-74 → The Memes tab), See all is the only way to the list, where a draft file is opened too.
  */
 @Composable
-fun HomeDraftsSection(state: DraftsUiState, onIntent: (DraftsIntent) -> Unit, onOpenDraft: (draftId: String, type: ProjectType) -> Unit, onSeeAll: () -> Unit, modifier: Modifier = Modifier) {
+fun HomeDraftsSection(state: DraftsUiState, onIntent: (DraftsIntent) -> Unit, onOpenDraft: (draftId: String, type: ProjectType) -> Unit, onSeeAll: () -> Unit, showsWhenEmpty: Boolean, modifier: Modifier = Modifier) {
     LifecycleEventEffect(Lifecycle.Event.ON_START) { onIntent(DraftsIntent.ShownOnHome) }
     OpenDraftWhenAsked(state.openDraftId, state.openDraftType, onOpenDraft, onIntent)
     // Nothing until the list was read once: the heading and its pictures come together.
     val rows = (state.list as? DraftsList.Loaded ?: return).rows
+    if (rows.isEmpty() && !showsWhenEmpty) return
     Column(modifier.fillMaxWidth().padding(top = MemixSpacing.space6)) {
         FlowRow(
             Modifier.fillMaxWidth().padding(horizontal = MemixSpacing.space4).defaultMinSize(minHeight = MemixSize.touchTarget),
