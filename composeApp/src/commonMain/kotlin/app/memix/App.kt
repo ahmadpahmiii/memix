@@ -588,7 +588,7 @@ private fun MainShell(
     val drafts = koinViewModel<DraftsViewModel>()
     val draftsState = drafts.state.collectAsStateWithLifecycle()
     val draftsSheetUp by remember { derivedStateOf { draftsState.value.sheetUp } }
-    // While the meme hub is open here, Memes has the place of Drafts, which are then on Home (L-74). Null until the phone's memory of it was read.
+    // While the meme hub is open here, Memes has the place of Drafts, which are then only on Home (L-74). Null until the phone's memory of it was read.
     val observeHubOpen = koinInject<HubOpenUseCase>()
     val hubOpen by remember(observeHubOpen) { observeHubOpen() }.collectAsStateWithLifecycle(null)
     LaunchedEffect(hubOpen, currentTab) { if (hubOpen == false && currentTab == HubRoute) tabsController.navigateToTab(HomeRoute) }
@@ -870,7 +870,7 @@ private fun TabsNavHost(
                 onStartPhotoMeme = onStartPhotoMeme,
                 onOpenRegion = onOpenRegion,
                 onOpenAbout = onOpenAbout,
-                drafts = { if (hubOpen) HomeDraftsSection(drafts.value, onDraftsIntent, onOpenDraft, onSeeAll = { navController.navigateToTab(DraftsRoute) }) },
+                drafts = { HomeDraftsSection(drafts.value, onDraftsIntent, onOpenDraft, onSeeAll = { navController.navigateToTab(DraftsRoute) }, showsWhenEmpty = hubOpen) },
                 memesFromPeople = {
                     val viewModel = koinViewModel<HomeHubViewModel>()
                     MemesFromPeopleSection(viewModel.state.collectAsStateWithLifecycle().value, viewModel::onIntent, onOpenHubPost, onSeeAll = { navController.navigateToTab(HubRoute) })

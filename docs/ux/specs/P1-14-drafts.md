@@ -21,6 +21,9 @@ Replaces the P0-05 Drafts tab (title plus empty state) with the real list. Consi
 - **System back** on Drafts follows P0-05 (tabs go back to Home).
 - **Kept:** everything is on the phone. Not kept: the scroll position across app restarts.
 
+### On Home (P6-21; owner, 31 Dec 2026)
+Right under the two entry cards, Home shows **Your drafts**: the heading, "See all" at the end of its line, and up to eight thumbnails in a row that scrolls sideways, last edited first, as in the L-74 row it reuses. A tap opens the draft in its editor, and back returns to Home. "See all" opens the Drafts tab, without a back arrow. **No draft, or the list still loading or unreadable: no row at all**, so a first-time user's Home is as before. It has no menu; rename, duplicate and delete stay in the tab. While the meme hub is open the row follows L-74 instead: it also stays when empty, because the tab is then gone from the bottom bar.
+
 ## Layout
 No board: the P0-05 frame plus this spec. Title "Your drafts" (`title-l`, P0-05) with the ghost button "Open file" beside it (L-70), then the list, scrolling above the bottom navigation.
 
