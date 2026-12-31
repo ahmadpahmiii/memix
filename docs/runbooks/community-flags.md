@@ -19,7 +19,8 @@ Both are built and stay in the code. Both ship **off** (owner, 30 Dec 2026, deci
 | Read or search community sounds, templates, stickers, posts or comments with the app's key | Nothing comes back, also for items approved earlier | Row level security |
 | Send a sound, template or sticker | 403 `off`, nothing stored | The Edge Function; if it is an older one, a trigger on the three `*_submissions` tables |
 | Post, react or comment | 403 `off`, nothing stored | The Edge Function; if it is an older one, `hub_is_open` |
-| See and delete what they posted, or report something | Still works | On purpose: people must always be able to take their things back |
+| Choose or change a username or photo (L-77) | 403 `off`, nothing stored | The Edge Function |
+| See and delete what they posted, delete their account (L-76), or report something | Still works | On purpose: people must always be able to take their things back |
 
 A flag that is missing, or a database that doesn't answer, counts as off. The finer switches still count when a flag is on: the four community categories (`categories.is_active`) and the hub's countries (`hub_countries`).
 
@@ -27,12 +28,13 @@ A flag that is missing, or a database that doesn't answer, counts as off. The fi
 
 ## Applying it (owner's go-ahead needed; nobody has done this yet)
 
-These change the live project. Any order works; step 1 alone already closes everything.
+These change the live project. Keep the order. The first migration alone already closes everything.
 
 1. Apply the migration `supabase/migrations/20261230220000_feature_flags.sql`. It adds a table, two functions and three triggers and changes five read rules and `hub_is_open`. It deletes nothing.
-2. Deploy the four functions, because they share `_shared/inbox.ts`:
+   **Then `20261230230000_publishing_rules.sql` and `20261231090000_accounts.sql`, in this order** (`docs/content/publishing.md`, `sign-in.md`). The functions of step 2 need the last one: without it `submit-template` and `hub` can't take anything, also with the flags on.
+2. Deploy the five functions, because they share `_shared/inbox.ts`:
    ```bash
-   supabase functions deploy submit-sound submit-template submit-sticker hub
+   supabase functions deploy submit-sound submit-template submit-sticker hub account
    ```
 3. Delete the old function `upload-starters` in the dashboard. It does nothing any more (it answers 410).
 
@@ -65,9 +67,11 @@ Not before all of this is true:
 - [ ] The owner decided it, and the closed test has run.
 - [ ] P6-12 (the lawyer's answers for the country) and the law check of L-73.
 - [ ] The store forms are sent again with the answers for shared content (`docs/pm/policy/play-forms.md` F9 and "First release: which answers to send"; `app-store-forms.md`).
-- [ ] The published privacy policy and support page describe it.
-- [ ] Someone looks at new items every day (`community_sounds.py`, `community_templates.py`, `community_stickers.py`, `hub_posts.py review`).
-- [ ] For the hub: the country and the age are checked by the server too. Today the phone says which country it is in, and anyone can claim another.
+- [ ] The published privacy policy and support page describe it, with signing in and deleting an account.
+- [ ] While the hub is open, `python3 scripts/media/hub_posts.py clean` runs once a week: it takes away pictures that a failed delete left behind.
+- [ ] Signing in with Google works: every step and check of `sign-in.md`, on this project (L-76). Without it nobody can post a meme or share a template.
+- [ ] Someone looks at new items every day (`community_sounds.py`, `community_templates.py`, `community_stickers.py`, `hub_posts.py review`, which starts with usernames and photos, L-77).
+- [ ] For the hub: the country and the age are checked by the server too. Today the phone says which country it is in, and anyone can claim another; and the age is what the person types. Google's sign-in doesn't tell it (`docs/ux/specs/L-76-sign-in.md`).
 - [ ] Its checks in `docs/qa/2026-12-30-full-app-test-list.md` passed on a phone.
 
 Then, in the SQL editor of the live project:

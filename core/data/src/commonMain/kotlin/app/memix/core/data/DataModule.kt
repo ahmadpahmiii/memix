@@ -1,5 +1,7 @@
 package app.memix.core.data
 
+import app.memix.core.data.account.AccountSession
+import app.memix.core.data.account.SupabaseAccounts
 import app.memix.core.data.catalog.SqlDelightSoundCatalogRepository
 import app.memix.core.data.community.KtorCommunityInbox
 import app.memix.core.data.credits.SqlDelightCreditsRepository
@@ -45,6 +47,7 @@ import app.memix.core.data.settings.SettingsUsageStatistics
 import app.memix.core.data.settings.SettingsVideoMemeNotePreferences
 import app.memix.core.data.settings.SettingsTeleprompterStore
 import app.memix.core.data.settings.SettingsVoiceoverPreferences
+import app.memix.core.domain.account.Accounts
 import app.memix.core.domain.camera.TeleprompterStore
 import app.memix.core.domain.community.CommunityTemplates
 import app.memix.core.domain.community.HiddenItems
@@ -79,11 +82,15 @@ import app.memix.core.domain.video.ExportPreferences
 import app.memix.core.model.project.Project
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import org.koin.core.qualifier.named
 import org.koin.dsl.binds
 import org.koin.dsl.module
 
 /** The app's one SQLite file. The app layer opens it with its platform's SqlDriver and [MemixDatabase.Schema]. */
 const val MEMIX_DATABASE_FILE = "memix.db"
+
+/** The name of the second key-value store, which holds only the signed-in session (L-76): the app layer gives it one that no backup takes along. */
+val AccountSettings = named("account")
 
 /**
  * Binds the domain's repository interfaces. Needs a `SqlDriver` for [MEMIX_DATABASE_FILE] and the app's key-value
@@ -180,10 +187,22 @@ val dataModule = module {
             logger = get(),
         )
     }
+    // The Google account that posting to the hub and sharing a template ask for (L-76).
+    single {
+        val appConfig = get<AppConfig>()
+        SupabaseAccounts(
+            config = lazy { SupabaseConfig(appConfig.supabaseUrl, appConfig.supabasePublishableKey) },
+            appConfig = appConfig,
+            settings = lazy { get(AccountSettings) },
+            clock = get(),
+            logger = get(),
+            ioDispatcher = Dispatchers.IO,
+        )
+    } binds arrayOf(Accounts::class, AccountSession::class)
     // Sounds (L-22), templates (L-27) and stickers (L-33) people share with everyone, sent to the owner's inbox.
     single {
         val appConfig = get<AppConfig>()
-        KtorCommunityInbox(lazy { SupabaseConfig(appConfig.supabaseUrl, appConfig.supabasePublishableKey) }, logger = get())
+        KtorCommunityInbox(lazy { SupabaseConfig(appConfig.supabaseUrl, appConfig.supabasePublishableKey) }, account = get(), logger = get())
     } binds arrayOf(CommunitySounds::class, CommunityTemplates::class, CommunityStickers::class)
     // The meme hub (L-73).
     single<HubMemory> { SettingsHubMemory(get(), Dispatchers.IO) }
@@ -194,6 +213,7 @@ val dataModule = module {
             config = lazy { SupabaseConfig(appConfig.supabaseUrl, appConfig.supabasePublishableKey) },
             appConfig = appConfig,
             files = KtorSoundFileSource(),
+            account = get(),
             settings = get(),
             clock = get(),
             logger = get(),

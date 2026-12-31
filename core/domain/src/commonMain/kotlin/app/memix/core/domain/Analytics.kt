@@ -241,6 +241,18 @@ sealed interface AnalyticsEvent {
         override val params = mapOf("reason" to reason.code, "what" to if (isComment) "comment" else "post")
     }
 
+    /** A report of somebody's username or photo reached the server (L-77). */
+    data object HubPersonReport : AnalyticsEvent {
+        override val name = "hub_report"
+        override val params = mapOf("reason" to "profile", "what" to "person")
+    }
+
+    /** The server took a username, with a new photo or without (L-77); never which. */
+    data class HubProfileSave(val hasNewPhoto: Boolean) : AnalyticsEvent {
+        override val name = "hub_profile_save"
+        override val params = mapOf("photo" to if (hasNewPhoto) "new" else "none")
+    }
+
     /** The user blocked the maker of a hub post on this phone (L-73). */
     data object HubBlock : AnalyticsEvent {
         override val name = "hub_block"

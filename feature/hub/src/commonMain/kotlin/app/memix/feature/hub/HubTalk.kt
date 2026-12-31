@@ -49,6 +49,7 @@ import app.memix.core.domain.hub.HUB_COMMENT_LENGTH
 import app.memix.core.domain.hub.HubComment
 import app.memix.core.domain.hub.HubCommentText
 import app.memix.core.ui.appLanguageCode
+import app.memix.core.ui.person.Avatar
 import kotlinx.coroutines.flow.drop
 import memix.feature.hub.generated.resources.Res
 import memix.feature.hub.generated.resources.hub_comment_as
@@ -146,7 +147,7 @@ private fun OwnWords(talk: HubTalkUiState, onIntent: (HubPostIntent) -> Unit, on
     // At large font the button goes under the line.
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.padding(end = MemixSpacing.space3).weight(1f, fill = false)) {
-            talk.name?.let { Text(stringResource(Res.string.hub_comment_as, nameOf(it)), MemixTheme.type.label, color = MemixColors.textSecondary) }
+            talk.name?.let { Text(stringResource(Res.string.hub_comment_as, nameOf(it, talk.person)), MemixTheme.type.label, color = MemixColors.textSecondary) }
             Text(stringResource(Res.string.hub_comment_note), MemixTheme.type.label, color = MemixColors.textSecondary)
         }
         Button(stringResource(if (talk.sending) Res.string.hub_post_sending else Res.string.hub_comment_send), { onSend(field.text.toString()) }, busy = talk.sending)
@@ -162,8 +163,13 @@ private fun String.firstCharacters(count: Int): String = when {
 
 @Composable
 private fun CommentRow(row: HubCommentUi, onMore: () -> Unit) {
-    val name = nameOf(row.comment.name)
-    Row(Modifier.fillMaxWidth().padding(start = MemixSpacing.space4, end = MemixSpacing.space1), verticalAlignment = Alignment.Top) {
+    val name = nameOf(row.comment.name, row.comment.person)
+    Row(
+        Modifier.fillMaxWidth().padding(start = MemixSpacing.space4, end = MemixSpacing.space1),
+        horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space3),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Avatar(name, row.comment.person?.photoUrl, Modifier.padding(top = MemixSpacing.space2))
         Column(Modifier.weight(1f).padding(vertical = MemixSpacing.space2).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(MemixSpacing.space1)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space2), itemVerticalAlignment = Alignment.CenterVertically) {
                 Text(name, MemixTheme.type.bodyStrong)

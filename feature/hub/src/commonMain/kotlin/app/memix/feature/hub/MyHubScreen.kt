@@ -56,6 +56,7 @@ import app.memix.core.domain.hub.HubRefusal
 import app.memix.core.domain.hub.MyHubComment
 import app.memix.core.domain.hub.MyHubPost
 import app.memix.core.ui.EmptyState
+import app.memix.core.ui.person.ProfileRow
 import memix.feature.hub.generated.resources.Res
 import memix.feature.hub.generated.resources.hub_cancel
 import memix.feature.hub.generated.resources.hub_comments_a11y
@@ -90,9 +91,9 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** My memes (spec L-73 → My memes, L-74 → My memes): what became of each meme and comment this phone sent, and taking them back. */
+/** My memes (spec L-73 → My memes, L-74 → My memes, L-77): how others see the user, what became of each meme and comment this phone sent, and taking them back. */
 @Composable
-fun MyHubScreen(state: MyHubUiState, onIntent: (MyHubIntent) -> Unit, onOpenPost: (postId: String) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun MyHubScreen(state: MyHubUiState, onIntent: (MyHubIntent) -> Unit, onOpenPost: (postId: String) -> Unit, onOpenProfile: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().background(MemixColors.canvas)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).coveredByModal(state.confirm != null)) {
             HubTopBar(stringResource(Res.string.hub_mine), onBack)
@@ -101,14 +102,16 @@ fun MyHubScreen(state: MyHubUiState, onIntent: (MyHubIntent) -> Unit, onOpenPost
                     HubFeedStatus.LOADING -> LoadingCards()
                     HubFeedStatus.FAILED -> LoadFailed { onIntent(MyHubIntent.TryAgain) }
                     HubFeedStatus.READY -> if (state.posts.isEmpty() && state.comments.isEmpty()) {
-                        EmptyState(
-                            stringResource(Res.string.hub_mine_empty_title),
-                            stringResource(Res.string.hub_mine_empty_body),
-                            Modifier.verticalScroll(rememberScrollState()),
-                            action = if (state.hasAny) ({ DeleteEverything(onIntent) }) else null,
-                        )
+                        Column(Modifier.widthIn(max = MemixSize.contentMaxWidth).verticalScroll(rememberScrollState()).padding(top = MemixSpacing.space2)) {
+                            Me(state, onOpenProfile, Modifier.padding(horizontal = MemixSpacing.space4))
+                            EmptyState(
+                                stringResource(Res.string.hub_mine_empty_title),
+                                stringResource(Res.string.hub_mine_empty_body),
+                                action = if (state.hasAny) ({ DeleteEverything(onIntent) }) else null,
+                            )
+                        }
                     } else {
-                        Posts(state, onIntent, onOpenPost)
+                        Posts(state, onIntent, onOpenPost, onOpenProfile)
                     }
                 }
             }
@@ -119,7 +122,7 @@ fun MyHubScreen(state: MyHubUiState, onIntent: (MyHubIntent) -> Unit, onOpenPost
 }
 
 @Composable
-private fun Posts(state: MyHubUiState, onIntent: (MyHubIntent) -> Unit, onOpenPost: (String) -> Unit) {
+private fun Posts(state: MyHubUiState, onIntent: (MyHubIntent) -> Unit, onOpenPost: (String) -> Unit, onOpenProfile: () -> Unit) {
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyColumn(
         Modifier.widthIn(max = MemixSize.contentMaxWidth).fillMaxSize(),
@@ -127,6 +130,7 @@ private fun Posts(state: MyHubUiState, onIntent: (MyHubIntent) -> Unit, onOpenPo
         verticalArrangement = Arrangement.spacedBy(MemixSpacing.space6),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (state.showsProfile) item(key = "me") { Me(state, onOpenProfile) }
         items(state.posts, key = { it.post.id }) { mine -> MyPost(mine, onIntent) { onOpenPost(mine.post.id) } }
         if (state.comments.isNotEmpty()) {
             item(key = "comments") { Text(stringResource(Res.string.hub_mine_comments), MemixTheme.type.title, Modifier.fillMaxWidth().semantics { heading() }) }
@@ -134,6 +138,13 @@ private fun Posts(state: MyHubUiState, onIntent: (MyHubIntent) -> Unit, onOpenPo
         }
         item(key = "everything") { DeleteEverything(onIntent) }
     }
+}
+
+/** Whoever has no username yet, or isn't signed in, chooses one here: comments show it, too. */
+@Composable
+private fun Me(state: MyHubUiState, onOpenProfile: () -> Unit, modifier: Modifier = Modifier) {
+    val profile = state.profile
+    if (state.showsProfile) ProfileRow(profile?.person?.username, profile?.photoUrl, isWaiting = profile?.isWaiting == true, wasRefused = profile?.refused == true, onOpenProfile, modifier)
 }
 
 @Composable

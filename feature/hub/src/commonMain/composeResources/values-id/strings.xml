@@ -12,11 +12,11 @@
     <string name="hub_sort_new">Terbaru</string>
     <string name="hub_sort_best">Minggu ini</string>
     <string name="hub_sort_best_a11y">Terbaik minggu ini</string>
-    <!-- %1$s: the made-up name of a person, such as "Sleepy Koala 42". %2$s: the words on the picture. -->
+    <!-- %1$s: a person's username, or their made-up name such as "Sleepy Koala 42". %2$s: the words on the picture. -->
     <string name="hub_meme_a11y">Meme dari %1$s</string>
     <string name="hub_meme_words_a11y">Meme dari %1$s. Teks: %2$s</string>
     <string name="hub_open_a11y">Buka</string>
-    <!-- %1$s: the made-up name of the person whose meme this one started from. -->
+    <!-- %1$s: the name of the person whose meme this one started from. -->
     <string name="hub_version_of">Versi lain dari meme %1$s</string>
     <string name="hub_version_of_deleted">Versi lain dari meme yang sudah dihapus</string>
     <string name="hub_laugh">Ketawa</string>
@@ -58,8 +58,10 @@
     <string name="hub_report_hate">Kebencian, perundungan, atau kekerasan</string>
     <string name="hub_report_rights">Ini memakai karyaku</string>
     <string name="hub_report_other">Hal lain</string>
+    <string name="hub_report_person">Username atau fotonya</string>
     <string name="hub_report_info">Tidak ada yang tahu siapa pelapornya. Setiap laporan dibaca oleh manusia.</string>
     <string name="hub_reported">Terima kasih. Kami akan mengeceknya. Kamu tidak akan melihat meme ini lagi.</string>
+    <string name="hub_person_reported">Terima kasih. Kami akan mengecek username dan fotonya.</string>
     <string name="hub_hidden">Kamu tidak akan melihat meme ini lagi.</string>
     <string name="hub_blocked">Kamu tidak akan melihat meme atau komentar dari orang ini lagi.</string>
     <string name="hub_undo">Urungkan</string>
@@ -69,9 +71,6 @@
 
     <string name="hub_age_title">Kamu lahir tahun berapa?</string>
     <string name="hub_age_body">Bereaksi, berkomentar, dan posting terbuka di tahun kamu berumur 17. Tahun ini hanya disimpan di ponselmu.</string>
-    <string name="hub_age_field">Tahun, 4 angka</string>
-    <string name="hub_age_wrong">Ketik tahun dengan 4 angka.</string>
-    <string name="hub_age_continue">Lanjut</string>
     <string name="hub_too_young">Bereaksi, berkomentar, dan posting terbuka di tahun kamu berumur 17. Kamu tetap bisa melihat-lihat dan bikin versimu sendiri.</string>
     <string name="hub_too_young_title">Belum bisa</string>
 
@@ -79,7 +78,6 @@
     <string name="hub_post_making">Menyiapkan mememu…</string>
     <string name="hub_post_picture_a11y">Mememu</string>
     <string name="hub_post_name">Orang lain melihatmu sebagai</string>
-    <string name="hub_post_other_name">Nama lain</string>
     <string name="hub_post_versions">Orang lain boleh bikin versinya sendiri</string>
     <string name="hub_post_versions_body">Mereka mendapat gambarnya tanpa kata-katamu, jadi mereka juga melihat apa yang ada di bawahnya. Mereka menulis kata-kata sendiri.</string>
     <!-- hub_post_agree and _body are the sharing statement (version 2): a change of meaning needs a new version (HUB_TERMS_VERSION and supabase/functions/hub). -->

@@ -5,6 +5,7 @@ import app.memix.core.domain.AnalyticsEvent
 import app.memix.core.domain.DeviceRegion
 import app.memix.core.domain.Logger
 import app.memix.core.domain.Outcome
+import app.memix.core.domain.account.Accounts
 import app.memix.core.domain.community.CommunityShareResult
 import app.memix.core.domain.community.MAX_ITEMS
 import app.memix.core.domain.community.withLayers
@@ -34,6 +35,7 @@ import app.memix.core.model.project.TextLayer
 import app.memix.core.model.template.TemplateSpec
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 sealed interface MadeHubPost {
@@ -52,6 +54,7 @@ sealed interface MadeHubPost {
 class PostToHubUseCase(
     private val hub: Hub,
     private val memory: HubMemory,
+    private val accounts: Accounts,
     private val repository: ProjectRepository,
     private val baker: ScenePictureBaker,
     private val videoEngine: VideoEngine,
@@ -61,10 +64,11 @@ class PostToHubUseCase(
     private val analytics: Analytics,
     private val logger: Logger,
 ) {
-    suspend fun name(): HubName = memory.name()
+    /** Whoever posts is signed in and chose a username (L-76, L-77). */
+    suspend fun person(): HubPerson? = accounts.observe().first()?.profile?.person
 
-    /** Whose meme this one would answer ("Answer with a meme"); null when it answers none, or is a version of one, which says more. */
-    fun answers(meme: HubPostToSend): HubName? = answering.post?.name?.takeIf { meme.parentId == null }
+    /** The meme this one would answer ("Answer with a meme"); null when it answers none, or is a version of one, which says more. */
+    fun answers(meme: HubPostToSend): HubPost? = answering.post?.takeIf { meme.parentId == null }
 
     /** [onProgress] gets 0 to 1 while a video is rendered. */
     suspend fun make(projectId: String, onProgress: (Float) -> Unit): MadeHubPost {
@@ -121,9 +125,8 @@ class PostToHubUseCase(
     }
 
     /** Without [allowsVersions] only the finished picture goes out, and a video never offers one. [answers]: it goes under the meme of [answers]. */
-    suspend fun send(meme: HubPostToSend, name: HubName, language: String, allowsVersions: Boolean, answers: Boolean): CommunityShareResult {
+    suspend fun send(meme: HubPostToSend, language: String, allowsVersions: Boolean, answers: Boolean): CommunityShareResult {
         val country = deviceRegion.regionCode()?.uppercase() ?: return CommunityShareResult.FAILED
-        memory.setName(name)
         val answered = answering.post?.id?.takeIf { answers && meme.parentId == null }
         val offers = allowsVersions && meme.video == null
         val sent = HubPostToSend(
@@ -135,7 +138,7 @@ class PostToHubUseCase(
             isAnswer = answered != null,
             meme.video,
         )
-        val result = hub.send(memory.key(), sent, name, language, country, offers)
+        val result = hub.send(memory.key(), sent, memory.name(), language, country, offers)
         if (result == CommunityShareResult.SENT) {
             answering.posted()
             analytics.log(AnalyticsEvent.HubPostSubmit(isVideo = meme.video != null, isVersion = meme.parentId != null, isAnswer = sent.isAnswer))

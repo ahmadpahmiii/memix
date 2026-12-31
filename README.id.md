@@ -8,7 +8,7 @@
 
 Lucunya meme sering ditentukan oleh suara yang masuk di detik yang pas. **Memix dibuat untuk momen itu:** satu editor video, satu editor foto, dan koleksi suara meme berlisensi yang paling jauh dua ketukan dari timeline kamu.
 
-Semuanya jalan di HP, tanpa akun, dalam bahasa Inggris, Indonesia, Spanyol, Portugis, dan Hindi.
+Semuanya jalan di HP, tanpa perlu akun untuk bikin meme, dalam bahasa Inggris, Indonesia, Spanyol, Portugis, dan Hindi.
 
 > **Status sekarang:** belum ada di toko aplikasi. Aplikasi Android sudah jadi; berikutnya pengecekan di HP sungguhan, lalu uji tertutup di Indonesia. Kode iOS sudah lolos kompilasi di CI, tapi belum dicoba di iPhone. Ini waktu terbaik untuk ikut mencari yang rusak.
 

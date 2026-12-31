@@ -12,3 +12,6 @@ verify_jwt = false
 
 [functions.hub]
 verify_jwt = false
+
+[functions.account]
+verify_jwt = false

@@ -34,6 +34,9 @@ object MemixColors {
     val success = Color(0xFF3BCE7B)
     val focusRing = Color(0xFFFFFFFF)
     val scrim = Color(0xB3000000)
+    val google = Color(0xFFF2F2F2)
+    val googlePressed = Color(0xFFD9D9D9)
+    val onGoogle = Color(0xFF1F1F1F)
 }
 
 object MemixSpacing {
@@ -176,6 +179,10 @@ object MemixSize {
     val contentMaxWidth = 480.dp
     /** The picture of a meme in My memes (L-73); `post-thumb-size` in design/tokens.json. */
     val postThumbSize = 96.dp
+    /** Somebody's photo next to their name in the hub (L-77); `avatar-size` in design/tokens.json. */
+    val avatarSize = 40.dp
+    /** The user's own photo where they change it (L-77); `avatar-large-size` in design/tokens.json. */
+    val avatarLargeSize = 96.dp
     /** Share of the window height a content sheet may use before its content scrolls; `sheet-max-height-fraction` in design/tokens.json. */
     const val sheetMaxHeightFraction = 0.7f
     /** Share of the window height the pack builder's pinned bottom area may take at large font; `pinned-bar-max-fraction` in design/tokens.json. */

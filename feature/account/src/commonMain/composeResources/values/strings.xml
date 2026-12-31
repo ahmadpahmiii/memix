@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Signing in with Google and the account (L-76). Google allows three wordings on its button; keep account_google a translation of "Continue with Google". "Memix" and "Google" never translate. -->
+    <string name="account_back_a11y">Back</string>
+    <string name="account_done">Done</string>
+    <string name="account_age_title">What year were you born?</string>
+    <string name="account_age_body">Posting memes and sharing templates open in the year you turn 17. The year stays on your phone.</string>
+    <string name="account_too_young_title">Not yet</string>
+    <string name="account_too_young_body">Posting memes and sharing templates open in the year you turn 17. You can still make memes, save them and send them to friends.</string>
+    <string name="account_sign_in">Sign in</string>
+    <string name="account_sign_in_title">Sign in to post and share</string>
+    <string name="account_sign_in_body">Memix keeps a record of which account sent each meme and template, in case somebody reports one.</string>
+    <string name="account_sign_in_note">We keep the name, email address and picture of your Google account. Other people don't see them. Everything else in Memix works without an account.</string>
+    <string name="account_google">Continue with Google</string>
+    <string name="account_signing_in">Signing in…</string>
+    <string name="account_privacy_policy">Privacy policy</string>
+    <string name="account_offline">You're offline. Connect, then try again.</string>
+    <string name="account_failed">Couldn't sign in. Try again.</string>
+    <string name="account_no_google_account">There's no Google account on this phone. Add one in your phone's settings, then try again.</string>
+    <string name="account_unavailable">Signing in doesn't work on this phone yet.</string>
+    <!-- The username and photo others see in the meme hub (L-77). es, pt: "username" is "nombre de usuario", "nome de usuário"; id keeps "username". -->
+    <string name="account_profile_title">Username and photo</string>
+    <string name="account_profile_body">Others see these on your memes and comments. Don't use your real name.</string>
+    <string name="account_profile_refused">We couldn't accept your last username or photo. Choose another one.</string>
+    <string name="account_profile_photo_add">Choose a photo</string>
+    <string name="account_profile_photo_change">Change photo</string>
+    <string name="account_profile_photo_remove">Remove photo</string>
+    <string name="account_profile_photo_note">You don't need a photo. If you add one, use a drawing, a pet or yourself. No other people, no children, and nothing from movies, shows or games.</string>
+    <string name="account_profile_username">Username</string>
+    <string name="account_profile_username_note">3 to 20 letters from a to z, numbers or _</string>
+    <string name="account_profile_save">Save</string>
+    <string name="account_profile_saving">Saving…</string>
+    <string name="account_profile_note">We check every username and photo first, usually within a day. Until then others see what they saw before, or a made-up name.</string>
+    <string name="account_profile_wrong_form">Use 3 to 20 letters, numbers or _, with at least one letter.</string>
+    <string name="account_profile_not_allowed">You can't use this username. Choose another one.</string>
+    <string name="account_profile_taken">Somebody has this username. Choose another one.</string>
+    <string name="account_profile_limit">That's enough changes for today. Try again tomorrow.</string>
+    <string name="account_profile_photo_failed">Can't open this photo. Choose another one.</string>
+    <string name="account_profile_failed">Couldn't save it. Try again.</string>
+    <string name="account_title">Your account</string>
+    <string name="account_signed_in_as">Signed in with Google as</string>
+    <string name="account_sign_out">Sign out</string>
+    <string name="account_delete">Delete account</string>
+    <string name="account_deleting">Deleting…</string>
+    <string name="account_cancel">Cancel</string>
+    <string name="account_delete_title">Delete your account?</string>
+    <string name="account_delete_body">Your username and photo, the memes you posted, the comments under your username and the templates we haven't looked at yet are deleted too. You can't undo this. Your drafts stay on your phone.</string>
+    <string name="account_delete_kept">Two things stay: templates that are already in Memix, without your name, and for 90 days the record of who sent something that was reported or turned down. Reactions, and comments you wrote without signing in, aren't part of the account: delete them in My memes.</string>
+    <string name="account_delete_failed">Couldn't delete your account. Try again.</string>
+    <string name="account_signed_out">You're signed out, so we can't tell whether your account is gone. To check, sign in again when you post a meme or share a template, then come back here.</string>
+</resources>

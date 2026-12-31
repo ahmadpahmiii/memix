@@ -12,11 +12,11 @@
     <string name="hub_sort_new">New</string>
     <string name="hub_sort_best">This week</string>
     <string name="hub_sort_best_a11y">Best this week</string>
-    <!-- %1$s: the made-up name of a person, such as "Sleepy Koala 42". %2$s: the words on the picture. -->
+    <!-- %1$s: a person's username, or their made-up name such as "Sleepy Koala 42". %2$s: the words on the picture. -->
     <string name="hub_meme_a11y">Meme by %1$s</string>
     <string name="hub_meme_words_a11y">Meme by %1$s. Words: %2$s</string>
     <string name="hub_open_a11y">Open</string>
-    <!-- %1$s: the made-up name of the person whose meme this one started from. -->
+    <!-- %1$s: the name of the person whose meme this one started from. -->
     <string name="hub_version_of">Version of a meme by %1$s</string>
     <string name="hub_version_of_deleted">Version of a deleted meme</string>
     <string name="hub_laugh">Laugh</string>
@@ -58,8 +58,10 @@
     <string name="hub_report_hate">Hate, bullying or violence</string>
     <string name="hub_report_rights">It uses my work</string>
     <string name="hub_report_other">Something else</string>
+    <string name="hub_report_person">Their username or photo</string>
     <string name="hub_report_info">Nobody sees who reported it. A person reads every report.</string>
     <string name="hub_reported">Thanks. We'll look at it. You won't see this meme again.</string>
+    <string name="hub_person_reported">Thanks. We'll look at their username and photo.</string>
     <string name="hub_hidden">You won't see this meme again.</string>
     <string name="hub_blocked">You won't see memes or comments from this person again.</string>
     <string name="hub_undo">Undo</string>
@@ -69,9 +71,6 @@
 
     <string name="hub_age_title">What year were you born?</string>
     <string name="hub_age_body">Reacting, commenting and posting open in the year you turn 17. The year stays on your phone.</string>
-    <string name="hub_age_field">Year, 4 numbers</string>
-    <string name="hub_age_wrong">Type the year with 4 numbers.</string>
-    <string name="hub_age_continue">Continue</string>
     <string name="hub_too_young">Reacting, commenting and posting open in the year you turn 17. You can look around and make your own versions.</string>
     <string name="hub_too_young_title">Not yet</string>
 
@@ -79,7 +78,6 @@
     <string name="hub_post_making">Getting your meme ready…</string>
     <string name="hub_post_picture_a11y">Your meme</string>
     <string name="hub_post_name">Others see you as</string>
-    <string name="hub_post_other_name">Another name</string>
     <string name="hub_post_versions">Others may make their own version</string>
     <string name="hub_post_versions_body">They get the picture without your words, so they also see what is under them. They write their own.</string>
     <!-- hub_post_agree and _body are the sharing statement (version 2): a change of meaning needs a new version (HUB_TERMS_VERSION and supabase/functions/hub). -->

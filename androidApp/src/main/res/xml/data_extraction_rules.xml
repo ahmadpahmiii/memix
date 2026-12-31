@@ -2,7 +2,7 @@
 <!-- Android 12+. Media copies (files/media, see MediaPaths.ROOT) stay out of the cloud backup: its 25 MB quota is
      smaller than one video, and over the quota Android backs up nothing at all. Drafts (databases/memix.db) are still
      backed up; a draft restored without its media is the editor's "missing media" case. Device-to-device transfers
-     have no section here, so they carry everything, media included. Sound files (files/sounds: the starter
+     carry everything, media included, except the signed-in session (memix_account, L-76), which never leaves the phone it was made on. Sound files (files/sounds: the starter
      pack, written again from the app itself, and sounds downloaded from the library, P3-04, which download again) stay out
      too. The database is backed up with its list of downloaded sounds; a row whose file is missing is forgotten the first
      time it is read, so the sound downloads again. My sounds (files/mysounds, P3-07) stay out too: one sound can be 10 MB, so
@@ -13,5 +13,9 @@
         <exclude domain="file" path="media" />
         <exclude domain="file" path="sounds" />
         <exclude domain="file" path="mysounds" />
+        <exclude domain="sharedpref" path="memix_account.xml" />
     </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="memix_account.xml" />
+    </device-transfer>
 </data-extraction-rules>

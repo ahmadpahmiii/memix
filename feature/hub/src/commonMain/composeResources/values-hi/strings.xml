@@ -12,11 +12,11 @@
     <string name="hub_sort_new">नए</string>
     <string name="hub_sort_best">इस हफ़्ते</string>
     <string name="hub_sort_best_a11y">इस हफ़्ते के बेहतरीन</string>
-    <!-- %1$s: the made-up name of a person, such as "Sleepy Koala 42". %2$s: the words on the picture. -->
+    <!-- %1$s: a person's username, or their made-up name such as "Sleepy Koala 42". %2$s: the words on the picture. -->
     <string name="hub_meme_a11y">%1$s का मीम</string>
     <string name="hub_meme_words_a11y">%1$s का मीम। शब्द: %2$s</string>
     <string name="hub_open_a11y">खोलें</string>
-    <!-- %1$s: the made-up name of the person whose meme this one started from. -->
+    <!-- %1$s: the name of the person whose meme this one started from. -->
     <string name="hub_version_of">%1$s के मीम पर बना</string>
     <string name="hub_version_of_deleted">हटाए गए मीम पर बना</string>
     <string name="hub_laugh">हँसी</string>
@@ -58,8 +58,10 @@
     <string name="hub_report_hate">नफ़रत, बदमाशी या हिंसा</string>
     <string name="hub_report_rights">इसमें मेरा काम इस्तेमाल हुआ है</string>
     <string name="hub_report_other">कुछ और</string>
+    <string name="hub_report_person">इनका यूज़रनेम या फ़ोटो</string>
     <string name="hub_report_info">कोई नहीं देख सकता कि शिकायत किसने की। हर शिकायत को एक इंसान पढ़ता है।</string>
     <string name="hub_reported">धन्यवाद। हम इसे देखेंगे। यह मीम आपको फिर नहीं दिखेगा।</string>
+    <string name="hub_person_reported">धन्यवाद। हम इनका यूज़रनेम और फ़ोटो देखेंगे।</string>
     <string name="hub_hidden">यह मीम आपको फिर नहीं दिखेगा।</string>
     <string name="hub_blocked">इस व्यक्ति के मीम और कमेंट आपको फिर नहीं दिखेंगे।</string>
     <string name="hub_undo">पहले जैसा करें</string>
@@ -69,9 +71,6 @@
 
     <string name="hub_age_title">आपका जन्म किस साल हुआ?</string>
     <string name="hub_age_body">रिएक्ट करना, कमेंट करना और पोस्ट करना उस साल खुलता है जब आप 17 के होते हैं। साल सिर्फ़ आपके फ़ोन पर रहता है।</string>
-    <string name="hub_age_field">साल, 4 अंक</string>
-    <string name="hub_age_wrong">साल 4 अंकों में लिखें।</string>
-    <string name="hub_age_continue">आगे बढ़ें</string>
     <string name="hub_too_young">रिएक्ट करना, कमेंट करना और पोस्ट करना उस साल खुलता है जब आप 17 के होते हैं। आप मीम देख सकते हैं और अपने वर्शन बना सकते हैं।</string>
     <string name="hub_too_young_title">अभी नहीं</string>
 
@@ -79,7 +78,6 @@
     <string name="hub_post_making">आपका मीम तैयार हो रहा है…</string>
     <string name="hub_post_picture_a11y">आपका मीम</string>
     <string name="hub_post_name">दूसरों को आप इस नाम से दिखेंगे</string>
-    <string name="hub_post_other_name">दूसरा नाम</string>
     <string name="hub_post_versions">दूसरे अपना वर्शन बना सकते हैं</string>
     <string name="hub_post_versions_body">उन्हें तस्वीर आपके शब्दों के बिना मिलती है, इसलिए शब्दों के नीचे जो है वह भी दिखता है। वे अपने शब्द लिखते हैं।</string>
     <!-- hub_post_agree and _body are the sharing statement (version 2): a change of meaning needs a new version (HUB_TERMS_VERSION and supabase/functions/hub). -->

@@ -41,6 +41,7 @@ import app.memix.core.designsystem.component.Toggle
 import app.memix.core.designsystem.focusRing
 import app.memix.core.designsystem.pressedColor
 import memix.feature.home.generated.resources.Res
+import memix.feature.home.generated.resources.about_account
 import memix.feature.home.generated.resources.about_ad_tracking
 import memix.feature.home.generated.resources.about_ad_tracking_body
 import memix.feature.home.generated.resources.about_analytics_body
@@ -65,7 +66,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * About Memix (spec P5-01): the privacy row, the policy link, Credits and the version. Place it at the root of the screen tree,
  * over the bottom nav, and put `coveredByModal` on what it covers while [AboutUiState.visible]. [onOpenCredits] opens the Credits screen (P5-07);
- * null draws no Credits row, so a host without that screen has no dead row. [onOpenMyMemes] opens what the user posted to the hub (L-73).
+ * null draws no Credits row, so a host without that screen has no dead row. [onOpenMyMemes] opens what the user posted to the hub (L-73),
+ * [onOpenAccount] the Google account they signed in with (L-76).
  */
 @Composable
 fun AboutSheet(
@@ -73,6 +75,7 @@ fun AboutSheet(
     onIntent: (AboutIntent) -> Unit,
     onOpenCredits: (() -> Unit)?,
     onOpenMyMemes: () -> Unit,
+    onOpenAccount: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val uriHandler = LocalUriHandler.current
@@ -97,6 +100,7 @@ fun AboutSheet(
                 if (state.showsMyMemes) {
                     AboutRow(stringResource(Res.string.about_my_memes), stringResource(Res.string.about_my_memes_body), opensInside = true, onClick = onOpenMyMemes)
                 }
+                state.accountEmail?.let { AboutRow(stringResource(Res.string.about_account), it, opensInside = true, onClick = onOpenAccount) }
                 if (onOpenCredits != null) {
                     AboutRow(
                         title = stringResource(Res.string.about_credits),

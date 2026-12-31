@@ -24,6 +24,10 @@ kotlin {
         // AdMob and the consent forms (P5-01). Nothing in them runs until the consent gate asks.
         implementation(libs.play.services.ads)
         implementation(libs.user.messaging.platform)
+        // Signing in with Google (L-76).
+        implementation(libs.androidx.credentials)
+        implementation(libs.androidx.credentials.play.services)
+        implementation(libs.googleid)
         // Captions in a second language (L-63), on the phone.
         implementation(libs.mlkit.translate)
     }
@@ -50,7 +54,7 @@ val generateIosBundledNotices = tasks.register<app.memix.licenses.GenerateBundle
 // shared library is harmless; the Swift packages (Firebase, Google Mobile Ads, UMP) come from `generateIosSwiftPackageNotices` below.
 val androidOnlyLibraryGroups = listOf(
     "androidx.media3", "androidx.appcompat", "androidx.fragment", "androidx.emoji2", "androidx.privacysandbox", "androidx.customview", "androidx.profileinstaller",
-    "androidx.startup", "androidx.work", "androidx.activity", "androidx.camera", "com.google.mlkit", "com.google.mediapipe", "com.google.android.", "com.google.firebase",
+    "androidx.startup", "androidx.credentials", "androidx.work", "androidx.activity", "androidx.camera", "com.google.mlkit", "com.google.mediapipe", "com.google.android.", "com.google.firebase",
     "com.google.guava", "com.squareup.okhttp3", "io.ktor:ktor-client-okhttp",
 )
 val generateIosAboutLibraries = tasks.register("generateIosAboutLibraries") {

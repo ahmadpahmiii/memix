@@ -40,9 +40,9 @@ declare said text;
 begin
   case what
     when 'sound' then select result into said from public.add_sound_submission('t', md5(random()::text) || md5(random()::text), 'id', 1, 's');
-    when 'template' then select result into said from public.add_template_submission('photo_template', 't', md5(random()::text) || md5(random()::text), '{"version":1}', 'id', 1, 's');
+    when 'template' then select result into said from public.add_template_submission(gen_random_uuid(), 'a@memix.invalid', 'photo_template', 't', md5(random()::text) || md5(random()::text), '{"version":1}', 'id', 1, 's');
     when 'sticker' then select result into said from public.add_sticker_submission('t', 'png', md5(random()::text) || md5(random()::text), 'id', 1, 's');
-    when 'post' then select result into said from public.add_hub_post(repeat('c', 64), 's', 'ID', '1-2-3', 'w', 1080, 1080, null, false, null, false, null, 'id', 2, md5(random()::text) || md5(random()::text));
+    when 'post' then select result into said from public.add_hub_post(gen_random_uuid(), 'a@memix.invalid', repeat('c', 64), 's', 'ID', '1-2-3', 'w', 1080, 1080, null, false, null, false, null, 'id', 2, md5(random()::text) || md5(random()::text));
     when 'react' then said := public.hub_react(repeat('c', 64), '00000000-0000-4000-8000-000000000005', 'laugh', 'ID', 's');
     when 'comment' then select result into said from public.hub_comment(repeat('c', 64), '00000000-0000-4000-8000-000000000005', '1-2-3', 2, null, 'id', 'ID', 's');
   end case;

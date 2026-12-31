@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -20,6 +21,7 @@ internal class SettingsHubMemory(private val settings: Settings, private val ioD
     // Null until storage was read once.
     private val open = MutableStateFlow<Boolean?>(null)
     private val reactions = MutableStateFlow<Map<String, HubReaction>?>(null)
+    private val fromYear = MutableStateFlow(NOT_READ)
     private val lock = Mutex()
 
     override fun observeOpen(): Flow<Boolean> = flow {
@@ -43,11 +45,15 @@ internal class SettingsHubMemory(private val settings: Settings, private val ioD
 
     override suspend fun name(): HubName = stored { HubName.of(getStringOrNull(NAME) ?: HubName.random().code.also { putString(NAME, it) }) }
 
-    override suspend fun setName(name: HubName) = stored { putString(NAME, name.code) }
+    override fun observeMayTakePartFrom(): Flow<Int?> = flow {
+        stored { if (fromYear.value == NOT_READ) fromYear.value = getInt(FROM_YEAR, NOT_ASKED) }
+        emitAll(fromYear.map { year -> year.takeIf { it != NOT_ASKED } })
+    }
 
-    override suspend fun mayTakePartFrom(): Int? = stored { getIntOrNull(FROM_YEAR) }
-
-    override suspend fun setMayTakePartFrom(year: Int) = stored { putInt(FROM_YEAR, year) }
+    override suspend fun setMayTakePartFrom(year: Int) = stored {
+        putInt(FROM_YEAR, year)
+        fromYear.value = year
+    }
 
     override fun observeReactions(): Flow<Map<String, HubReaction>> = flow {
         stored { loadReactions() }
@@ -85,5 +91,9 @@ internal class SettingsHubMemory(private val settings: Settings, private val ioD
         const val REACTIONS = "hub.laughs"
         const val SEPARATOR = " "
         const val MAX_REACTIONS = 2_000
+
+        // Neither is a year; only NOT_ASKED can come out of storage.
+        const val NOT_READ = -2
+        const val NOT_ASKED = -1
     }
 }

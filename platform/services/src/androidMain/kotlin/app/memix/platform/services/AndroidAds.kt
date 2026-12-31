@@ -50,7 +50,7 @@ internal class AndroidAds(
         lock.withLock {
             if (initialized) return
             // Google asks for a background thread: the first start reads files and spins up the SDK's own threads.
-            // Teen at most (P6-05a F1), set before the first request. The child-directed and under-age tags stay unspecified: nobody under 13
+            // Teen at most (P6-05a F1), set before the first request. The child-directed and under-age tags stay unspecified: nobody under 16
             // is the audience and the consent layer already carries the under-age answer.
             MobileAds.setRequestConfiguration(RequestConfiguration.Builder().setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_T).build())
             withContext(ioDispatcher) {

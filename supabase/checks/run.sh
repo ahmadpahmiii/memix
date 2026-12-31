@@ -17,7 +17,7 @@ for migration in "${MIGRATIONS:-../migrations}"/*.sql; do
 done
 echo "ok: all migrations apply to an empty database"
 export PGOPTIONS="--client-min-messages=notice"
-for check in feature_flags.sql publishing.sql; do psql -qXAt -v ON_ERROR_STOP=1 -f "$check" 2>&1 | sed -E '/^$/d; s/^psql:[^ ]+ NOTICE:  //'; done
+for check in feature_flags.sql publishing.sql accounts.sql; do psql -qXAt -v ON_ERROR_STOP=1 -f "$check" 2>&1 | sed -E '/^$/d; s/^psql:[^ ]+ NOTICE:  //'; done
 # What the intake script writes must pass the same rules.
 psql -qX -v ON_ERROR_STOP=1 -f ../../content/intake/fixtures/load.sql >/dev/null
 echo "ok: the intake script's fixture batch loads"

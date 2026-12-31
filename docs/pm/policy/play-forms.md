@@ -18,6 +18,7 @@ The owner decided on 30 Dec 2026 (`docs/pm/decision-log.md`) that community shar
 | User-generated content shared with other users in the app | **No** | 2, F9 |
 | Unrestricted internet or web browser | **No**, and the picture search isn't there | 2, F11 |
 | The meme hub | Not in this build; leave its section out | Last section |
+| Account creation, personal info, a deletion page | **None, No, not required**: the sign-in (L-76) stands only in front of posting a meme and sharing a template, and both are off | 1.1, F12 |
 
 The optional note on a sound report still goes to us, so that answer stays as it is.
 
@@ -31,8 +32,8 @@ The optional note on a sound report still goes to us, so that answer stays as it
 | --- | --- | --- |
 | Does your app collect or share any of the required user data types? | **Yes** | Firebase, AdMob and the catalog database receive data (§3.1) |
 | Is all of the user data collected by your app encrypted in transit? | **Yes** | Catalog, downloads and posters use `https` (the media base URL and Supabase URL are `https`); Google SDKs use TLS (unverified) |
-| Do you provide a way for users to request that their data is deleted? | **No** (judgment) | No accounts and no identifier we can look up (§9). On-phone data is deleted by uninstalling or clearing storage, which Play doesn't count as a deletion request. The policy offers a best-effort route for a report note; claiming "Yes" would over-promise |
-| Account creation | **None** (the app has no accounts), so no deletion URL is required | §5, no `Auth` plugin |
+| Do you provide a way for users to request that their data is deleted? | **No** while posting and sharing are off (judgment); **Yes** once either is on (L-76, F12) | Without them no accounts and no identifier we can look up (§9). On-phone data is deleted by uninstalling or clearing storage, which Play doesn't count as a deletion request. The policy offers a best-effort route for a report note; claiming "Yes" would over-promise |
+| Account creation | **None** while posting and sharing are off. Once either is on: **OAuth** (Sign in with Google), with the address of the support page's "Delete your account" as the deletion URL | L-76, F12 |
 | Committed to Play Families Policy | Not applicable (not designed for children; section 3) | |
 | Independent security review | No | |
 
@@ -44,7 +45,7 @@ The optional note on a sound report still goes to us, so that answer stays as it
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Location: Approximate location** | **Yes** | **Yes** (unverified) | Google (Analytics, AdMob) estimates it from the network address (unverified); the confirmed region (a country code) goes to the catalog database and in two analytics events | App functionality, Analytics, Advertising or marketing | No (ads and the catalog always see the network address) | No | Policy §2.1, §2.2 "Approximate location". Memix has no location permission (§4) |
 | Location: Precise location | No | No | | | | | No permission |
-| Personal info (name, email, user IDs, address, phone, other) | No | No | | | | | No accounts; no Memix user id leaves the phone (§5) |
+| Personal info (name, email, user IDs, address, phone, other) | No while posting and sharing are off. **Yes** once either is on: name, email address, user IDs | No | Our database (Supabase), from the Google account somebody signs in with | App functionality; Account management; Fraud prevention, security and compliance | **Yes**: only to post a meme or share a template | No | L-76. Policy §2.1 "Signing in with Google" |
 | Financial info | No | No | | | | | No purchases |
 | Health and fitness | No | No | | | | | |
 | Messages (emails, SMS, other in-app messages) | No | No | | | | | Judgment: a sound report is not a message to another user; declared as user-generated content below |
@@ -101,7 +102,7 @@ Expected result: with strong swearing answered "Yes", probably a mature rating i
 
 | Question | Answer | Notes |
 | --- | --- | --- |
-| Target age groups | **13 to 15, 16 to 17, 18 and over** (PRD: 13+) | Owner flags F1 and F5: decide again whether to keep 13 to 15 now that sounds may swear |
+| Target age groups | **16 to 17, 18 and over** (owner, 31 Dec 2026: Memix is for 16 and older) | F1. Google checks that the app fits these ages; choosing them doesn't stop younger people from installing it |
 | Under 13 groups | Not selected | |
 | Could the app unintentionally appeal to children? | **No** (judgment) | Meme humor for teens and adults; no cartoon mascots aimed at young children; the store listing (P6-03) must not use child-directed art |
 | Is the store listing appealing to children | No | P6-03 checks the graphic and screenshots |
@@ -124,7 +125,7 @@ Expected result: with strong swearing answered "Yes", probably a mature rating i
 
 | Question | Answer |
 | --- | --- |
-| Is all functionality available without special access? | **Yes**: no login, no account, no subscription. Note for reviewers (optional field): "No login needed. Users in the EEA, UK and Switzerland first see Google's consent form; any answer continues into the app." |
+| Is all functionality available without special access? | **Yes** while posting and sharing are off: no login, no account, no subscription. Once either is on: **No**, posting a meme and sharing a template need a Google account; tell the reviewer so, and that any Google account works. Note for reviewers (optional field): "No login needed. Users in the EEA, UK and Switzerland first see Google's consent form; any answer continues into the app." |
 
 ## 7. Other declarations
 
@@ -135,20 +136,18 @@ Expected result: with strong swearing answered "Yes", probably a mature rating i
 | Financial features | No (none of the listed financial features) |
 | Health apps | No |
 | COVID-19 contact tracing and status | No |
-| Data safety: data deletion URL | Not required (no accounts) |
+| Data safety: data deletion URL | Not required while posting and sharing are off; then the support page (F12) |
 | Foreground service declaration (Android 14+ types) | **Note:** the export service declares `dataSync` and `mediaProcessing` (§4). Play may ask for a short description and a video of the export notification; owner flag F7 |
 
 ---
 
 ## 8. Policy conflicts and open points for the owner
 
-**F1. Keep ages 13 to 15 in the target audience?** *(Update 16 Dec: the maximum ad content rating is now Teen in code, P6-02a; the legal-check part stays open.)*
-- *Problem:* the PRD says 13+. In some EEA countries the age of digital consent is 14 to 16, but Memix can't tell a user's age (no age gate) and tells Google's consent SDK that nobody is under that age (`setTagForUnderAgeOfConsent(false)`, §2.4). Ads are also requested with no maximum ad content rating (§2.4), so a 13-year-old can be served ads rated for adults.
-- *Considerations:* 13 to 15 is a large part of a meme app's audience. Dropping it in Play doesn't stop younger teens from installing (Play targets marketing and review, not access). An age question at first launch adds a screen and friction, and an answer people can lie to. A maximum ad content rating is a one-line code change or an AdMob console setting and costs a little ad revenue.
-- Built in WIP P6-02a review fixes (max ad content rating Teen in `AndroidAds`).
-- **A (recommended):** keep 13+, and set the maximum ad content rating to Teen (in the AdMob console, or one `RequestConfiguration` line in code); ask the legal check (decision 2) whether the EEA under-16 consent age needs more.
-- B: target 16+ only in Play and the PRD (simpler legal posture, smaller marketing audience; the app is still installable by younger users).
-- C: add an age question at first launch and tag under-age users for consent and ads (most protective; a new screen and a small ticket).
+**F1. The target audience is 16 and older (settled: owner, 31 Dec 2026).** Choose the groups 16 to 17 and 18 and over in the form. Read on Google's help page on 31 Dec 2026:
+- The groups are what Google reviews the app against; they don't stop anybody from installing it. "Restrict minor access", which does, works only for apps whose one group is 18 and over.
+- The number people see on the store page is the content rating. It comes from the questionnaire in section 2, not from this choice.
+- The maximum ad content rating stays Teen in code (P6-02a), and `setTagForUnderAgeOfConsent(false)` stays. For the lawyer (P6-12): in some EEA countries the age for consent is 16, which now fits; elsewhere it is lower.
+- There is no age question for the whole app. The one before the first reaction, comment, post or shared template stays.
 
 **F2. Crashlytics and Remote Config run before the consent answer in the EEA, UK and Switzerland** (§10 item 3). The policy says so plainly and declares them as required. Already on decision 2 (legal check). Options if the check says no: hold Crashlytics until the answer (crashes before it are lost), or keep it with a legitimate-interest basis written in the policy.
 
@@ -172,7 +171,7 @@ Expected result: with strong swearing answered "Yes", probably a mature rating i
 **F9. Community sounds make Memix an app with user-generated content (L-22, owner, 27 Dec 2026).** The answers above are written for the feature switched on. **It is on since 30 Dec 2026** (owner; no store has the app yet), so the forms must be sent with these answers before the first release. *Changed 30 Dec 2026 (owner, decision 5A): it goes off again before the closed test build (P6-13), and these answers are needed only before it is switched back on.*
 - *What Play asks of such an app* (User Generated Content policy, support.google.com/googleplay/android-developer/answer/9876937, the page itself, read 30 Dec 2026): users accept rules before they send something; the rules say what is objectionable and forbid it; the developer moderates, as is reasonable for the kind of content; and there is an in-app system for reporting and blocking "objectionable UGC and users". Apps with content anyone can see, "such as social networking apps and blogger apps", must let people report users and content, and block users. Blocking is also asked where one user can reach another (messages, tags, mentions), which Memix doesn't have. Sexual content that slips in is allowed only behind filters and an age check: approve none.
 - *What Memix has:* the sharing statement with a switch before every send, approval of every sound before it shows, Report on every sound with a 72-hour target, "Hide this sound" next to it (L-71), and one switch that hides the whole tab. The rules are on the support page ("How do I share a sound with other people?").
-- *Blocking: "Hide this" stands in for it (L-71, 30 Dec 2026).* Senders are anonymous, can't contact anyone, and nothing of theirs shows without approval, so there is nobody a user could block; the user can hide any sound, template or sticker another person shared on their phone instead (not Memix's own content or GIFs, which don't have the button). A reviewer may still ask to hide everything from one sender. That isn't possible without keeping who sent what; if it is asked, the tab can be switched off while we decide.
+- *Blocking: "Hide this" stands in for it (L-71, 30 Dec 2026).* Senders are anonymous, can't contact anyone, and nothing of theirs shows without approval, so there is nobody a user could block; the user can hide any sound, template or sticker another person shared on their phone instead (not Memix's own content or GIFs, which don't have the button). A reviewer may still ask to hide everything from one sender. For templates we now know which account sent which (L-76), so that could be built. Sounds and stickers still say nothing about their sender; if it is asked for those, the tab can be switched off while we decide.
 - *What is left for the owner:* **before the first release**, add the sharing statement to the legal check (decision 2), publish the new privacy policy, and send the content-rating and Data safety forms with these answers; always: listen to every sound, look at every template and sticker.
 - *Templates (L-27, same day):* everything above goes for them too: statement and switch, approval, Report and Hide on every template, their own two switches (`template_photo_community`, `template_video_community`). Send the forms once for all.
 - *Stickers (L-33, same day):* the same again: statement and switch, approval, Report and Hide on every sticker (touch and hold), their own switch (`sticker_community`).
@@ -185,14 +184,20 @@ Expected result: with strong swearing answered "Yes", probably a mature rating i
 - *Data safety:* Google's help says data collected in a web view needn't be declared when the person is browsing the open web, but must be when the app controls the page's code (answer/10787469). Google's page isn't ours, so nothing is added.
 - *Copying from other services:* only pictures the person opened, one at a time, and never videos. If a reviewer objects, the two buttons to this screen can go without touching anything else.
 
+**F12. Posting to the hub and sharing a template need a Google account (L-76, 31 Dec 2026).** Only once one of the two flags is on. Then:
+- *Data safety:* account creation **OAuth**; personal info (name, email address, user IDs) collected, optional; deletion requests **Yes**.
+- *Deletion:* Google asks for a way inside the app **and** on a web page (support.google.com/googleplay/android-developer/answer/13327111). In the app: About, Your account, Delete account. The page: "Delete your account" on the support page; somebody must answer those mails (`docs/runbooks/sign-in.md`).
+- *App access:* tell the reviewer that any Google account works, and which screens ask for it.
+- *Age:* the sign-in doesn't check it. The app's own question comes first; nobody who turns 17 after this year is asked to sign in.
+
 ## The meme hub (L-73 to L-75, 30 Dec 2026): what changes when it opens
 
 It ships switched off. **Before the first country is opened**, send these answers and publish the new privacy policy:
 
-- **Photos and videos:** also a photo or video meme the person posts, with the sound of the video, and a photo without its words. Optional, for app functionality.
+- **Photos and videos:** also a photo or video meme the person posts, with the sound of the video, and a photo without its words; and the photo they choose to be seen by (L-77). Optional, for app functionality.
 - **Other user content:** also the words on that meme, comments the person writes, reactions and reports.
-- **User or account ID:** Yes. A random number made by the phone, so the person can see and delete their posts. Linked to those posts, not to a name. Not for tracking.
-- **Data deletion:** in the app: About, My memes on Memix, "Delete everything I posted".
-- **People share content with each other in the app:** Yes: photo and video memes and written comments, checked by us first, and ready-made replies and reactions, which show at once. No private messages, profiles or followers.
-- **Safety for user content:** a statement to agree to, a check before publishing, no links, addresses or phone numbers in comments, Report with six reasons, Hide, Block this person, a contact address. Three refused posts stop a person for 30 days.
-- **Age:** looking is for everyone 13 and older; reacting, commenting and posting ask for the year of birth and open in the year the person turns 17.
+- **User or account ID, name, email address:** Yes. Posting needs a Google account (L-76, F12), and each post is linked to it for us, never for others. The username they choose (L-77) is a user ID that everybody in the hub sees. Reactions and comments only carry a random number made by the phone, so the person can see and delete them. Not for tracking.
+- **Data deletion:** in the app: About, My memes on Memix, "Delete everything I posted"; and Your account, "Delete account" (F12).
+- **People share content with each other in the app:** Yes: photo and video memes and written comments, checked by us first, and ready-made replies and reactions, which show at once; next to them the username and photo a person chose, checked by us first (L-77). No private messages, no followers, no page about a person.
+- **Safety for user content:** a statement to agree to, a check before publishing, no links, addresses or phone numbers in comments, Report with six reasons and for a username or photo (L-77), Hide, Block this person, a contact address. Three refused posts stop a person for 30 days.
+- **Age:** looking is for everyone 16 and older; reacting, commenting and posting ask for the year of birth and open in the year the person turns 17.
