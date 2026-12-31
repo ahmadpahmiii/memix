@@ -25,11 +25,13 @@ spec.loader.exec_module(uploader)
 UUID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 EMAIL = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
 PAGE = 200
-WAITING = {"post": ("picture.jpg", "base.jpg", "video.mp4"), "template": ("poster.jpg", "picture.jpg")}
+WAITING = {"posts": ("picture.jpg", "base.jpg", "video.mp4"), "templates": ("poster.jpg", "picture.jpg")}
 
 
-def api(path, method="GET", body=None):
+def api(path, method="GET", body=None, missing_ok=False):
     status, _, answer = uploader.request(BASE + path, method, {"apikey": SECRET, "Content-Type": "application/json"}, None if body is None else json.dumps(body).encode())
+    if status == 404 and missing_ok:
+        return None
     if status not in (200, 201, 204):
         sys.exit(f"{method} {path.split('?')[0]} answered {status}: {answer[:200].decode(errors='replace')}")
     return json.loads(answer) if answer else None
@@ -45,16 +47,21 @@ def who(asked):
 
 
 def account_of(email):
-    """Its id. The accounts themselves are asked, not the log: somebody can have signed in and never sent a thing."""
-    page = 1
-    while True:
-        users = api(f"/auth/v1/admin/users?page={page}&per_page={PAGE}")["users"]
-        for user in users:
-            if email in [(user.get("email") or "").lower(), *((one.get("identity_data") or {}).get("email", "").lower() for one in user.get("identities") or [])]:
-                return user["id"]
-        if not users:
-            sys.exit("No account with this address.")
+    """Its id. The accounts themselves are asked too, not only the log: somebody can have signed in and never sent a thing."""
+    found, page = {line["account"] for line in api("/rest/v1/rpc/sent_by", "POST", {"p_email": email})}, 1
+    while users := api(f"/auth/v1/admin/users?page={page}&per_page={PAGE}")["users"]:
+        found.update(user["id"] for user in users if (user.get("email") or "").lower() == email)
         page += 1
+    # Only the address Google gave counts: an account's own could have been changed to somebody else's. The list above may leave it out, so each account is asked for alone.
+    accounts = [one for one in sorted(found) if is_google_address(one, email)]
+    if len(accounts) != 1:
+        sys.exit("No account with this address." if not accounts else f"{len(accounts)} accounts have this address: {', '.join(accounts)}. Nothing deleted; look at them in the dashboard.")
+    return accounts[0]
+
+
+def is_google_address(account, email):
+    user = api(f"/auth/v1/admin/users/{account}", missing_ok=True) or {}
+    return any(one.get("provider") == "google" and ((one.get("identity_data") or {}).get("email") or "").lower() == email for one in user.get("identities") or [])
 
 
 def delete(email):
@@ -62,16 +69,15 @@ def delete(email):
     who(email)
     if input(f"Delete the account of {email}, its memes and its waiting templates? This can't be undone. Type yes > ").strip().lower() != "yes":
         return print("Nothing deleted.")
-    rows = api("/rest/v1/rpc/account_files", "POST", {"p_account": account})
-    public = [row["file"] for row in rows if row["file"]]
-    waiting = [f"{row['waiting']}/{name}" for row in rows if row["waiting"] for name in WAITING[row["sent_as"]]]
+    found = api("/rest/v1/rpc/account_files", "POST", {"p_account": account})
+    waiting = [f"{one}/{name}" for kind in WAITING for one in found[kind] for name in WAITING[kind]]
     # The files first: when that fails, everything is still there to try again.
-    for bucket, files in (("media", public), ("community-inbox", waiting)):
-        if files:
-            api(f"/storage/v1/object/{bucket}", "DELETE", {"prefixes": files})
+    for bucket, files in (("media", found["live"]), ("community-inbox", waiting)):
+        for at in range(0, len(files), 1000):
+            api(f"/storage/v1/object/{bucket}", "DELETE", {"prefixes": files[at:at + 1000]})
     api("/rest/v1/rpc/account_delete", "POST", {"p_account": account})
     api(f"/auth/v1/admin/users/{account}", "DELETE")
-    print(f"Deleted, with {len(public) + len(waiting)} files.")
+    print(f"Deleted, with {len(found['live']) + len(waiting)} files.")
 
 
 if __name__ == "__main__":

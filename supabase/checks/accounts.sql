@@ -68,11 +68,12 @@ select pg_temp.check('ten posts a day from one account', (select array_agg(pg_te
 rollback to before_delete;
 
 select pg_temp.check('an address finds its lines', (select count(*) from public.sent_by('a@memix.invalid')), 4::bigint);
-create temp table given as select * from public.account_files(pg_temp.who('a'));
-select pg_temp.check('asking for the files of an account deletes nothing and answers the same again', (select count(*) from (select * from public.account_files(pg_temp.who('a')) except select * from given) d) + pg_temp.lines('a'), 4::bigint);
+create temp table given as select public.account_files(pg_temp.who('a')) as files, pg_temp.item('b') as waiting_post, pg_temp.item('e') as waiting_template;
+select pg_temp.check('the files of an account', (select files from given), (select jsonb_build_object('live', jsonb_build_array('hub/00000000-0000-4000-8000-000000000005.jpg'),
+  'posts', jsonb_build_array(waiting_post), 'templates', jsonb_build_array(waiting_template)) from given));
+select pg_temp.check('asking for them deletes nothing', array[pg_temp.lines('a'), (select count(*) from public.hub_posts)], array[4, 3]::bigint[]);
+select pg_temp.check('somebody without a post has none', public.account_files(pg_temp.who('9')), '{"live": [], "posts": [], "templates": []}'::jsonb);
 select public.account_delete(pg_temp.who('a')) \g /dev/null
-select pg_temp.check('they are its files', (select array_agg(sent_as || ':' || coalesce(file, 'waiting') order by sent_as, file) from given),
-  array['post:hub/00000000-0000-4000-8000-000000000005.jpg', 'post:waiting', 'template:waiting']);
 select pg_temp.check('its posts and waiting templates are gone, the accepted one stays', array[(select count(*) from public.hub_posts), (select count(*) from public.template_submissions)], array[1, 2]::bigint[]);
 select pg_temp.check('only the line of the reported post is left', (select array_agg(content_sha256) from public.sent_log where account = pg_temp.who('a') and gone_at is not null), array[repeat('a', 64)]);
 select pg_temp.check('and no other line of that account', pg_temp.lines('a'), 1::bigint);

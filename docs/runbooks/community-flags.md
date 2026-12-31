@@ -67,6 +67,7 @@ Not before all of this is true:
 - [ ] P6-12 (the lawyer's answers for the country) and the law check of L-73.
 - [ ] The store forms are sent again with the answers for shared content (`docs/pm/policy/play-forms.md` F9 and "First release: which answers to send"; `app-store-forms.md`).
 - [ ] The published privacy policy and support page describe it, with signing in and deleting an account.
+- [ ] While the hub is open, `python3 scripts/media/hub_posts.py clean` runs once a week: it takes away pictures that a failed delete left behind.
 - [ ] Signing in with Google works: every step and check of `sign-in.md`, on this project (L-76). Without it nobody can post a meme or share a template.
 - [ ] Someone looks at new items every day (`community_sounds.py`, `community_templates.py`, `community_stickers.py`, `hub_posts.py review`).
 - [ ] For the hub: the country and the age are checked by the server too. Today the phone says which country it is in, and anyone can claim another; and the age is what the person types. Google's sign-in doesn't tell it (`docs/ux/specs/L-76-sign-in.md`).

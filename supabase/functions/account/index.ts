@@ -17,10 +17,10 @@ Deno.serve(async (request: Request) => {
   const account = JSON.stringify({ p_account: person.id });
   const found = await call("/rest/v1/rpc/account_files", "POST", "application/json", account);
   if (!found.ok) return answer(500, "failed");
-  const rows: { file: string | null; waiting: string | null; sent_as: string }[] = await found.json();
+  const files: { live: string[]; posts: string[]; templates: string[] } = await found.json();
   // The files first, and nothing else goes until they are gone: once the rows are deleted, nobody knows their names any more.
-  const isGone = await drop("media", rows.flatMap((row) => row.file ? [row.file] : [])) &&
-    await drop("community-inbox", rows.flatMap((row) => !row.waiting ? [] : row.sent_as === "post" ? waitingPost(row.waiting) : [`${row.waiting}/poster.jpg`, `${row.waiting}/picture.jpg`]));
+  const isGone = await dropAll("media", files.live) &&
+    await dropAll("community-inbox", [...files.posts.flatMap(waitingPost), ...files.templates.flatMap((id) => [`${id}/poster.jpg`, `${id}/picture.jpg`])]);
   if (!isGone) return answer(500, "failed");
   if (!(await call("/rest/v1/rpc/account_delete", "POST", "application/json", account)).ok) return answer(500, "failed");
 
@@ -28,3 +28,9 @@ Deno.serve(async (request: Request) => {
   const gone = await call(`/auth/v1/admin/users/${person.id}`, "DELETE");
   return gone.ok ? answer(200, "ok") : answer(500, "failed");
 });
+
+/** The storage takes at most a thousand names at a time. */
+async function dropAll(bucket: string, files: string[]): Promise<boolean> {
+  for (let at = 0; at < files.length; at += 1000) if (!(await drop(bucket, files.slice(at, at + 1000)))) return false;
+  return true;
+}

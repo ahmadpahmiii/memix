@@ -139,12 +139,15 @@ $$;
 -- Deleting an account (the function `account`, or scripts/media/accounts.py) takes two steps, so that nothing public can be left behind unseen: the caller deletes the files that
 -- account_files names, and only when that worked calls account_delete. Trying again after a failure finds the same files. What a post that is approved in between leaves is found by
 -- `hub_posts.py clean`.
-create function public.account_files(p_account uuid) returns table (file text, waiting uuid, sent_as text)
+-- One value, not rows: the API cuts a list of rows after a thousand.
+create function public.account_files(p_account uuid) returns jsonb
 language sql stable set search_path = '' as $$
-  select f.file, null::uuid, 'post' from public.sent_log s join public.hub_posts p on p.id = s.item
-    cross join lateral unnest(array[p.picture_path, p.base_path, p.video_path]) as f (file) where s.account = p_account and f.file is not null
-  union all select null, p.id, 'post' from public.sent_log s join public.hub_posts p on p.id = s.item where s.account = p_account and p.picture_path is null
-  union all select null, t.id, 'template' from public.sent_log s join public.template_submissions t on t.id = s.item where s.account = p_account and t.status = 'pending'
+  select pg_catalog.jsonb_build_object(
+    'live', (select coalesce(pg_catalog.jsonb_agg(f.file), '[]') from public.sent_log s join public.hub_posts p on p.id = s.item
+      cross join lateral unnest(array[p.picture_path, p.base_path, p.video_path]) as f (file) where s.account = p_account and f.file is not null),
+    'posts', (select coalesce(pg_catalog.jsonb_agg(p.id), '[]') from public.sent_log s join public.hub_posts p on p.id = s.item where s.account = p_account and p.picture_path is null),
+    'templates', (select coalesce(pg_catalog.jsonb_agg(t.id), '[]') from public.sent_log s join public.template_submissions t on t.id = s.item
+      where s.account = p_account and t.status = 'pending'))
 $$;
 
 -- Every meme it posted goes, from whatever phone, and every template that still waits. A template that was accepted stays in the library with nobody's name on it.
