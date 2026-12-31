@@ -26,7 +26,7 @@ The launch plan says no new feature, tool or hub code until the closed test has 
 | **UX-07** | **Crop and color are off the first screen** (F-05). Order: Formats, Text, Stickers, **Crop**, **color**, Remove BG, Add photo, …; for a selected photo put Crop and color before Opacity | Everyday photo edits | Medium | S | UX-06 first. Pushes Add photo and Remove BG back, which memes use: watch both. Amends L-72 |
 | **UX-08** | **Same job, two names** (F-11). "Color" in both editors | People who use both | Medium | S | Five languages; designer owns the word. `tool_edit_photo` |
 | **UX-09** | **Trim has no name** (F-06). Try the word first: "Trim" for the scissors tool, which already selects the clip with its handles | First-time video editors | Low | S | UX-06 first. The tool also leads to split and delete, so the word may mislead: test it |
-| **UX-10** | **"Canvas" is named before it is seen** (F-07). Error texts say "Tap 9:16 at the top" instead of "in Canvas" | Few, on weaker phones | High | S | Five languages. `explain_export_shape`, `explain_export_no_shape` |
+| **UX-10** | **"Canvas" is named before it is seen** (F-07). Either error texts say "Tap 9:16 at the top", or the pill carries its name, as InShot does | Few, on weaker phones | High | S | Five languages. `explain_export_shape`, `explain_export_no_shape` |
 | **UX-11** | **License code in sound rows** (F-13). Show the length alone when no credit is owed | Everyone who browses sounds | Medium | S | CC BY credits **must stay** in the row (license condition). The code stays in the details sheet |
 | **UX-12** | **Thumbnail button above sharing** (F-16). Put the share buttons first | Everyone who exports a video | Low | S | Amends L-42's placement. No logic changes |
 | **UX-13** | **"+" on Home starts a new video without saying so** (F-09). After the pick, the editor already has the sound; before it, one line: "Pick a clip for Bruh" | People who come in through a sound | Low | S | Five languages |
@@ -43,6 +43,7 @@ The launch plan says no new feature, tool or hub code until the closed test has 
 | **UX-19** | **A new text lasts 3 seconds.** "Whole video" in the text tools | Low | S | One more button in a full bar |
 | **UX-20** | **Drafts' empty line** (F-14) | Preference | S | Decision 1; five languages |
 | **UX-21** | **"Memes" would replace "Drafts"** in the bottom bar (F-10) | Medium | S | Decide before the hub opens anywhere |
+| **UX-22** | **Nobody sees how much space drafts take** (F-19). Show the size in a draft's menu and in the delete question | Medium | S | Five languages. Sizes must be read off the main thread |
 
 ## Decisions for the owner
 

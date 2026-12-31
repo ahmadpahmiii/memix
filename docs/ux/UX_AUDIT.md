@@ -108,7 +108,7 @@ At 360 dp the bar shows five tools. Store order: Formats, Text, Stickers, Add ph
 The first video tool is "Edit" with scissors; it selects the clip under the playhead (`VideoEditorViewModel.kt:989`). Trimming is then a drag on the white handles. No label, hint or first-time help says so. People who know CapCut will manage; a first-time editor may tap Edit and see nothing they recognize.
 
 **F-07 · Every video starts 9:16, and the shape control has no name · Observed; by design for memes**
-`CreateVideoProjectUseCase.kt:41`. A wide video gets black bars, which memes use for captions (P1-11). For a plain trim it is the wrong result, and there is no "same as my video" choice. The control is a pill reading "9:16"; its panel is titled Canvas, and two error messages say "change the shape in Canvas", a word that is not on the screen at that moment (`strings.xml:134,136`).
+`CreateVideoProjectUseCase.kt:41`. A wide video gets black bars, which memes use for captions (P1-11). For a plain trim it is the wrong result, and there is no "same as my video" choice. The control is a pill reading "9:16"; its panel is titled Canvas, and two error messages say "change the shape in Canvas", a word that is not on the screen at that moment. InShot uses the same word, but prints it under the first tool in the bar (`strings.xml:134,136`).
 
 **F-08 · A photo is saved smaller than it came in · Observed**
 Size offers 1080 and 2160 px for the shorter side and starts at 1080 (`PhotoExportCatalog.kt`). A 4000 × 3000 photo is saved as 1440 × 1080 unless the user picks 2160 (Memix remembers that), and never in its own size. Fine for a chat meme, a loss for a photo someone wants to keep.
@@ -180,13 +180,16 @@ The rest is good: one choice ("Best for posting"), a size and time estimate, a w
 **F-18 · Nothing says your work is kept · Hypothesis**
 Autosave works (T-084), but the editor closes without a word, and "Changes saved" is spoken only, after a failed save. Some people may fear the X. Watch for it before adding anything.
 
+**F-19 · Drafts take up space nobody can see · Observed (no size shown), Hypothesis (harm)**
+Memix copies every photo and video into its draft. That is what makes drafts safe, and leftovers are cleaned at each start (`LeftoverMediaCleaner.kt`). But Drafts never says how big a draft is, so someone with a full phone can't tell what to delete. One reviewer left CapCut partly for this ([benchmark](COMPETITOR_BENCHMARK.md)).
+
 ## What is already better than it needs to be
 
 Keep these; no change should cost them.
 
 - Any sound in two taps, at the playhead.
 - Undo in both editors, with the name of what was undone.
-- Media is copied in, so deleting a gallery video doesn't break a draft. CapCut users complain about exactly that ([benchmark](COMPETITOR_BENCHMARK.md)).
+- Media is copied in, so deleting a gallery video doesn't break a draft. CapCut and InShot users complain about exactly that ([benchmark](COMPETITOR_BENCHMARK.md)).
 - Tools explain why they can't act instead of being gray.
 - Nothing is locked behind payment, and no ad appears while editing.
 
@@ -201,4 +204,4 @@ Keep these; no change should cost them.
 3. Whether sounds land on the moment by ear (P6-10).
 4. Large text and screen reader.
 5. A clean first install (T-002).
-6. Whether F-05, F-06, F-07, F-15, F-16, F-17 and F-18 trouble real people. P6-11's five sessions can answer all of them if one everyday task is added.
+6. Whether F-05, F-06, F-07 and F-15 to F-19 trouble real people. P6-11's five sessions can answer all of them if one everyday task is added.

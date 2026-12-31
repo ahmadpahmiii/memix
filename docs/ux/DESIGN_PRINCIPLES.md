@@ -21,7 +21,7 @@
 ## Components and words
 
 9. **One job, one name,** in both editors and in messages. A message uses only words the user can see on that screen.
-10. **Name tools by what people want to do** (Trim, Crop, Color), not by how the app is built (Canvas, Edit).
+10. **Name tools by what people want to do** (Trim, Crop, Color), and print the name where the tool is.
 11. **A label has to work for the eye and for the ear.** An icon whose spoken name says more than its picture needs a word.
 12. **One blue action per screen.** The step most people take next is the first thing under the result.
 13. **No insider words:** license codes, codecs and file formats go into details, except a credit the license demands.
