@@ -90,10 +90,16 @@ Status: Open → Fixed → Verified (or Won't fix, with the PM's reason).
 - Actual: "Check your connection".
 - Status: Open
 
-## BUG-012 · P4-01a · S2 · A video layer that starts later freezes the preview
-- Steps: 1. Video meme with a video layer that starts after 0:00 (debug scene `overlay-check`). 2. Tap Play.
-- Expected: the layer appears at its start and the picture keeps playing.
-- Actual: the picture stops at the layer's start (about 1 s) and the layers never show. Same before and after the BUG-004 fix. The exported file is right.
+## BUG-012 · P4-01a · S2 · The preview freezes in a video with a layer or a transition
+- Steps: tap Play in a video meme with any of these: a video layer that starts after 0:00 (debug scene `overlay-check`); a split video under a layer (a later piece that doesn't start at its file's start); a dissolve between two split pieces; a photo between videos under a layer.
+- Expected: the picture keeps playing.
+- Actual: the picture stops at the first such change while the sound and time go on. The exported file is right. Same before and after the BUG-004 fix.
+- Cause: Media3 1.11.1, [androidx/media#3533](https://github.com/androidx/media/issues/3533) (open, no fix released). A sequence behind the first one can finish a clip only once the picture passes its last frame, and the picture can't until the next clip is there.
+- Tried 31 Dec 2026, none committed:
+  - In the app: `setStartsAtKeyFrame(true)` on preview clips (split videos play) and a hidden video in a layer's gaps (late video layers play). Neither helps a photo.
+  - The change posted on the issue, patched into Media3's class at build time: still stops at a photo, and a split video ends in "Source not found" in Media3's sound mixer.
+  - Media3 1.12.0-beta01 with `DefaultGlFrameProcessor` for the composited preview (the maintainer's advice): builds with no other change, and the late layers, split video under a layer, dissolve between split videos, and photo cases all play through. Not checked: smoothness (the frame counter reads differently), export, live edits, a real phone.
+- Waiting for the owner: move to the beta, or hide layers and transitions until Media3 1.12 is stable.
 - Where: Pixel 9 emulator, debug build.
 - Status: Open
 
@@ -121,7 +127,7 @@ Status: Open → Fixed → Verified (or Won't fix, with the PM's reason).
 - Steps: 1. Video meme with a transition or an overlay, paused. 2. Color → Adjust → drag Brightness and hold.
 - Expected: the picture changes while you drag.
 - Actual: the picture changes when you lift. The same for other live drags (mask, green screen, opacity, moving a clip); a caption or overlay being dragged also stays drawn in its old place until you lift, and a caption being typed stays drawn under the new words.
-- Cause: Media3 1.11.1 draws nothing for a paused seek in a composited preview, and a rebuild per finger move would stall the finger.
+- Cause: Media3 1.11.1 draws nothing for a paused seek in a composited preview, and a rebuild per finger move would stall the finger. Media3 says 1.12's new frame processor seeks in these previews (see BUG-012); not tried for this.
 - Where: Pixel 9 emulator. Present before the BUG-004 fix too.
 - Status: Open
 
