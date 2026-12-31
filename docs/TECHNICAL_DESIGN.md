@@ -1137,7 +1137,7 @@ Spec: `docs/ux/specs/L-77-username-and-photo.md`. In the same migration and the 
 - **Saving:** the username is unique over the shown and the waiting ones, five changes a day. The photo waits in `community-inbox` as `people/<random>.jpg`; the owner's script draws it anew into `media` under `hub/`. Rules in two places, change both: `usernameProblem` in `:core:domain` and `USERNAME`, `RESERVED` in the function.
 - **Reports:** `hub_report_person`; three different reporters set `hidden`. After the owner's yes to a reported person (`checked`) the old reports are gone and new ones are ignored; once a new username or photo is accepted, reports count again. Reports from before that the owner never had to look at stay, so nobody sheds them by changing their photo.
 - **In the app:** `HubProfileUseCase`; `Accounts` keeps the profile next to the session, so My memes and the Post form know it offline. `SignInStep.CHOOSE_USERNAME` puts `ProfileScreen` in front of the Post form. A block remembers both the `hub_members` id and the person's id.
-- **Checked (31 Dec 2026):** see the end of the spec. Nothing of it is on the live project.
+- **Checked (31 Dec 2026):** see the end of the spec. The server part is on the live project since that day; not tried there with a real account.
 
 ## Community templates (L-27)
 

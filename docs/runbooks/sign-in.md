@@ -30,7 +30,7 @@ It ends in `.apps.googleusercontent.com`. Without it the app builds, and its sig
 
 ## 3. The server (changes the live project: owner's go-ahead for each)
 
-**On the live project, 31 Dec 2026:** steps 3 and 4 are done. Steps 1 and 2 are not: Google is off there and Email is on.
+**On the live project, 31 Dec 2026:** steps 3 and 4 are done. Steps 1 and 2 are not; do both together.
 
 1. Supabase dashboard → Authentication → Sign In / Providers → **Google: on**, with the same Web client ID under Client IDs. Leave "Skip nonce checks" off. The app's way of signing in doesn't use the secret; if the page won't save without one, copy it from the Web client straight into that field and nowhere else (unverified: Supabase's docs don't say).
 2. On the same page: **Email: off, Phone: off, anonymous sign-ins: off.** "Allow new users to sign up" stays on. Our functions refuse an account that didn't come through Google anyway; this keeps such accounts from being made at all.
