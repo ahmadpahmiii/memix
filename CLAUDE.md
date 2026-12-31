@@ -61,12 +61,13 @@ Memix ("Memix: Meme Video & Photo" on the stores) is a meme maker with **two sep
 
 ## Team
 
-Six agents in `.claude/agents/`: five role agents plus the `security-reviewer`. The main session orchestrates them with the `ticket-workflow` skill.
+Seven agents in `.claude/agents/`: five role agents, the `memix-ux-researcher` and the `security-reviewer`. The main session orchestrates them with the `ticket-workflow` skill.
 
 | Agent | Owns | May edit |
 | --- | --- | --- |
 | `product-manager` | Goals, PRD, tickets, status board, ready checks, ticket and phase verdicts, proposals, `/retro` | `docs/PRD.md`, `docs/TICKETS.md`, `docs/pm/` (hook-enforced) |
 | `ux-designer` | UX research, screen specs, design system and tokens, copy, design reviews | `design/`, `docs/DESIGN_SYSTEM.md`, `docs/ux/` (hook-enforced) |
+| `memix-ux-researcher` | UX audits, competitor workflow benchmarks, the UX backlog and proposed principles; findings only, no specs or designs | `docs/ux/UX_AUDIT.md`, `COMPETITOR_BENCHMARK.md`, `UX_BACKLOG.md`, `DESIGN_PRINCIPLES.md` and `research/` in `docs/ux/` (hook-enforced) |
 | `principal-mobile-engineer` | All app code, architecture, performance, code review of every Kotlin change | app modules, Gradle, CI |
 | `backend-engineer` | Supabase, R2, content scripts, remote data layer, cost and security | `supabase/`, `scripts/`, `:core:data` remote |
 | `qa-engineer` | Manual QA at the end of every phase: design + result, bugs, phase verdict | `docs/qa/` (hook-enforced) |
