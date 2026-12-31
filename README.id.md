@@ -73,4 +73,6 @@ Tidak harus bisa ngoding. Laporan bug yang jelas sama berharganya, dan boleh dit
 
 ## Lisensi
 
-Repositori ini belum punya file lisensi. Untuk sekarang kamu boleh membaca kodenya dan membuat fork di GitHub, tapi belum ada izin untuk memakainya di tempat lain. Kalau ini penting untuk kontribusimu, tanyakan dulu lewat issue.
+Memix adalah perangkat lunak bebas dengan lisensi [GNU General Public License versi 3](LICENSE). Kamu boleh memakai, mempelajari, mengubah, dan membagikannya. Kalau kamu membagikan versimu sendiri, sertakan juga kode sumbernya dengan lisensi yang sama.
+
+Font, suara, dan library bawaan tetap memakai lisensinya masing-masing.

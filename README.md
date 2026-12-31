@@ -6,6 +6,7 @@
   <a href="https://github.com/ahmadpahmiii/memix/actions/workflows/ci.yml"><img src="https://github.com/ahmadpahmiii/memix/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
   <img src="https://img.shields.io/badge/Kotlin-Multiplatform-2BB3F3?labelColor=1B1B1B" alt="Kotlin Multiplatform">
   <img src="https://img.shields.io/badge/Android%2010%2B-first%2C%20iOS%20next-3DAE79?labelColor=1B1B1B" alt="Android 10 and newer first, iOS next">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-AA84EB?labelColor=1B1B1B" alt="License: GPL-3.0"></a>
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/contributors-welcome-E78E40?labelColor=1B1B1B" alt="Contributors welcome"></a>
 </p>
 
@@ -100,7 +101,7 @@ A few choices that make the code fun to read:
 - **A project never changes.** Every edit returns a new `Project`, which is what makes 100 steps of undo simple.
 - **Time is microseconds, everywhere.** Clips sit at a time, never at an index.
 - **Effects are descriptions, not code.** An id and its parameters live in the shared model, and each platform's engine draws the same description.
-- **The GIF encoder is our own**, in plain Kotlin. No FFmpeg and no GPL code ships in the app.
+- **The GIF encoder is our own**, in plain Kotlin. No FFmpeg inside the app.
 
 | Folder | What's inside |
 | --- | --- |
@@ -124,4 +125,6 @@ You don't have to write code. A clear bug report, or "nobody in Mexico says it l
 
 ## License
 
-This repository has no license file yet. Until it does, you can read the code and fork it on GitHub, but you don't have permission to reuse it elsewhere. If that matters for what you'd like to contribute, ask in an issue before you start. Bundled fonts, sounds and libraries keep their own licenses.
+Memix is free software under the [GNU General Public License, version 3](LICENSE). You can use, study, change and share it. If you share a version of your own, share its source code too, under the same license.
+
+Bundled fonts, sounds and libraries keep their own licenses.

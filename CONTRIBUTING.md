@@ -49,7 +49,7 @@ Tell us four things: what you did, what you expected, what happened, and your ph
 - **Time is microseconds** (`Long`). `Project` is immutable.
 - **Colors, sizes and fonts come from `MemixTheme`,** never typed into a screen. See the [design system](docs/DESIGN_SYSTEM.md).
 - **Every word people see is a string resource in all five languages.** The build fails if one is missing.
-- **No FFmpeg and no GPL or LGPL library** in the app.
+- **No FFmpeg, and no GPL or LGPL library,** in the app. Memix's own code is GPL, but a library from someone else under those terms would clash with the app stores and with the Google SDKs we use.
 - **No new automated tests.** That's on purpose: we check by hand and write down what we checked. The only two we keep make sure that old drafts still open and that random edits leave a valid draft.
 
 The full set, with the reasons, is in [`CLAUDE.md`](CLAUDE.md) and [`docs/TECHNICAL_DESIGN.md`](docs/TECHNICAL_DESIGN.md).
@@ -77,4 +77,4 @@ We can't take clips from films, songs, games, TV or YouTube, however famous the 
 
 ## The license of this repository
 
-There's no license file yet, so the usual copyright rules apply. If you need to know the terms before you contribute, ask in an issue first.
+Memix is under the [GNU GPL, version 3](LICENSE), and what you contribute comes in under the same license. Only send work you made yourself or are allowed to share that way.
