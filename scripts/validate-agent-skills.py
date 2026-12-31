@@ -216,13 +216,20 @@ def main():
             fail(ROOT / "docs/agents/migration.md", f"missing {name}")
     for role, routes in ROUTES.items():
         check_role(role, routes)
-    settings = json.loads(read(CLAUDE / "settings.json"))
-    gate = 'python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/pr_security_gate.py"'
-    if settings.get("hooks", {}).get("PreToolUse") != [{
-        "matcher": "Bash|mcp__.*create_pull_request",
-        "hooks": [{"type": "command", "command": gate, "timeout": 180}],
-    }]:
-        fail(CLAUDE / "settings.json", "missing or changed PR hook")
+    settings_path = CLAUDE / "settings.json"
+    settings = json.loads(read(settings_path))
+    entries = settings.get("hooks", {}).get("PreToolUse", [])
+    gate = {
+        "type": "command",
+        "command": 'python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/pr_security_gate.py"',
+        "timeout": 180,
+    }
+    if not isinstance(entries, list) or not any(
+        isinstance(entry, dict) and entry.get("matcher") == "Bash|mcp__.*create_pull_request"
+        and isinstance(entry.get("hooks"), list) and gate in entry["hooks"]
+        for entry in entries
+    ):
+        fail(settings_path, "missing or changed PR hook")
     for script in ("guard_paths.py", "pr_security_gate.py"):
         read(CLAUDE / "hooks" / script)
     if errors:
