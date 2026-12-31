@@ -9,7 +9,7 @@ Every feature below is **built** on `claude/friendly-brown-km8lwu` (provisional 
 - blend modes (P4-03a is deferred);
 - any number of sounds, templates or sticker packs (the catalog is owner-gated content: P3-12b and P4-15b; the PRD's "500 sounds, 40 + 60 templates" is a launch target, not a built fact);
 - iOS, auto-captions, beat-sync, cloud features, accounts, "no ads";
-- **anything hidden in the first release** (`docs/runbooks/tool-visibility.md`). Since 31 Dec 2026 that includes layers and transitions (P6-20): **before submitting, in all five languages, take out the line "Stack videos and photos on top of each other…" and "and 32 transitions"** (about 20 in the other languages). Shape masks, opacity and the green screen stay in the app for the clips themselves and may get a line of their own;
+- **anything hidden in the first release** (`docs/runbooks/tool-visibility.md`). Since 31 Dec 2026 that includes layers and transitions (P6-20): "stack videos and photos on top of each other, change their opacity" and "32 transitions" were taken out of all five languages that day. They may come back when the tools do;
 - speed, quality or "fast" comparisons ("under a minute" is a design target, not tested).
 
 Before submitting in P6-03, re-read each line against the QA-passed build and against what the catalog holds that day. Lines marked **[CONTENT]** depend on loaded catalog content and must be removed or reworded if the content is not live.
@@ -46,11 +46,11 @@ Video editor
 
 - Split, trim, crop, rotate, flip, reorder, freeze a frame and reverse.
 - Speed from 0.1x to 10x, with speed curves.
-- Stack videos and photos on top of each other, change their opacity, use shape masks and key out a green screen.
+- Use shape masks and key out a green screen.
 - Move things over time with keyframes.
 - Add text in meme fonts, with outlines, shadows, boxes, ready-made looks and animations.
 - Add stickers, including animated GIF and WebP stickers.
-- 50 effects (zoom punch, shake, glitch, flash, VHS, deep-fry, big head and more), 32 filters and 32 transitions.
+- 50 effects (zoom punch, shake, glitch, flash, VHS, deep-fry, big head and more) and 32 filters.
 - Remove the background from people in a video.
 - Add top and bottom text quickly, and mark beats on the timeline.
 - Choose 9:16, 1:1, 4:5, 3:4, 16:9 or a custom canvas, with a color, blur or picture behind your clips.
@@ -94,9 +94,9 @@ Honesty check, line by line against the PRD and STATUS:
 | Recorded license per sound, credits in app | content rule + P3-03, credits screen. [CONTENT] |
 | Split, trim, crop, rotate, flip, reorder, freeze, reverse | P1-06, P4-10, P4-16 |
 | Speed 0.1x to 10x, curves | P4-09a/b |
-| Overlays, opacity, shape masks, green screen | P4-01, P4-03b, P4-04 (blend modes not claimed) |
+| Shape masks, green screen | P4-03b, P4-04 (blend modes, overlays and opacity not claimed) |
 | Keyframes, text fonts, looks, animations, stickers incl. animated | P4-02, P1-10, P4-11, P4-12 |
-| 50 effects, 32 filters, 32 transitions | P4-06, P4-07, P4-08, L-47 |
+| 50 effects, 32 filters | P4-06, P4-07, L-47 (transitions not claimed) |
 | People background removal in video; people, pets and objects in photo; cut-out as sticker | P4-13, P2-06, P2-07 |
 | Top and bottom text, beat markers | P4-14 (manual markers; auto beat-sync is not claimed) |
 | Ratios, color, blur or picture behind clips | P1-11, P2-12, P4-16 |
