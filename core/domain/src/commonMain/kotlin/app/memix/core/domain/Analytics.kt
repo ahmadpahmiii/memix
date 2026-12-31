@@ -5,6 +5,7 @@ import app.memix.core.domain.hub.HubReaction
 import app.memix.core.domain.hub.HubReportReason
 import app.memix.core.domain.mysound.MySoundFailure
 import app.memix.core.domain.mysound.MySoundSource
+import app.memix.core.domain.project.MemeStory
 import app.memix.core.domain.sticker.StickerImportFailure
 import app.memix.core.domain.sticker.StickerShelfKind
 import app.memix.core.domain.photo.PhotoExportAction
@@ -13,6 +14,7 @@ import app.memix.core.model.AppLanguage
 import app.memix.core.model.project.ImportedLook
 import app.memix.core.model.project.PhotoExportFormat
 import app.memix.core.model.project.ProjectType
+import app.memix.core.model.project.TrackKind
 import app.memix.core.model.template.TemplateKind
 import kotlin.math.roundToLong
 
@@ -52,7 +54,7 @@ sealed interface AnalyticsEvent {
      * one with a [EditorTool.eventValue]. [font] is the caption font id, sent only with `add_text` and `text_font`
      * (owner, 9 Oct 2026: PRD → Analytics). [value] is the choice a canvas tool made, sent only with `canvas_ratio`
      * (`9:16` … `16:9` or `custom`, never the custom numbers), `canvas_fit` (`fit`, `fill`) and `canvas_background`
-     * (`blur`, `color`, never the color itself) (owner, 21 Oct 2026). [filter] is the filter id, sent only with `filter` (`none` when removed; owner, 2 Nov 2026). The photo editor sends `editor: photo` (P2-01).
+     * (`blur`, `color`, never the color itself) (owner, 21 Oct 2026), and with `move` and `trim`: what was moved ([TrackKind.eventValue], P6-16), so sounds that people time by hand can be counted. [filter] is the filter id, sent only with `filter` (`none` when removed; owner, 2 Nov 2026). The photo editor sends `editor: photo` (P2-01).
      */
     data class ToolUse(val editor: ProjectType, val tool: EditorTool, val font: String? = null, val value: String? = null, val filter: String? = null, val packId: String? = null, val count: Int? = null) : AnalyticsEvent {
         override val name = "tool_use"
@@ -301,6 +303,8 @@ sealed interface AnalyticsEvent {
         /** A photo GIF's size (480 or 720) and length, which its start event has too (P4-12b); null for the others. */
         val resolution: Int? = null,
         val lengthSeconds: Long? = null,
+        /** Where the meme started, its number of meme sounds and how long it took (P6-16). */
+        val story: MemeStory,
     ) : AnalyticsEvent {
         override val name = "export_complete"
         override val params = buildMap {
@@ -311,6 +315,10 @@ sealed interface AnalyticsEvent {
             put("size_mb", ((sizeMb * TENTHS).roundToLong() / TENTHS).toString())
             if (resolution != null) put("resolution", resolution.toString())
             if (lengthSeconds != null) put("length_s", lengthSeconds.toString())
+            put("source", story.source?.eventValue ?: "draft")
+            if (story.sounds != null) put("sounds", story.sounds.toString())
+            // Rounded up to a step: enough to see quick from slow, and it groups in a report.
+            if (story.editSeconds != null) put("edit_s", EDIT_STEPS.firstOrNull { story.editSeconds <= it }?.toString() ?: "over_${EDIT_STEPS.last()}")
         }
     }
 
@@ -341,6 +349,9 @@ sealed interface AnalyticsEvent {
 
 private const val MP4 = "mp4"
 private const val TENTHS = 10.0
+
+/** Seconds: half a minute to an hour. */
+private val EDIT_STEPS = listOf(30L, 60L, 120L, 300L, 600L, 1_800L, 3_600L)
 
 /**
  * `tool_use.tool`: lowercase ids, the same id for the same action in both editors (PM acceptance log, 8 Oct
@@ -777,6 +788,18 @@ enum class ProjectSource(val eventValue: String) {
     /** A video's thumbnail opened in the photo editor (L-42). */
     THUMBNAIL("thumbnail"),
 }
+
+/** What a `move` or `trim` was made to (P6-16); `sound` is a meme sound, `audio` any other. */
+val TrackKind.eventValue: String
+    get() = when (this) {
+        TrackKind.MAIN_VIDEO -> "clip"
+        TrackKind.OVERLAY -> "overlay"
+        TrackKind.TEXT -> "text"
+        TrackKind.STICKER -> "sticker"
+        TrackKind.MEME_SOUND -> "sound"
+        TrackKind.AUDIO -> "audio"
+        TrackKind.EFFECT -> "effect"
+    }
 
 private val ProjectType.eventValue: String
     get() = when (this) {

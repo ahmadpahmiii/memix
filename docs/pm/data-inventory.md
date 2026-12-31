@@ -68,7 +68,7 @@ Versions: `gradle/libs.versions.toml` (Firebase BoM 34.19.0, play-services-ads 2
 | `sticker_import` | `success`, `format`, `reason` on failure |
 | `save_sticker` | `editor` (not in the PRD table; `analytics-audit.md:42`) |
 | `export_start` | video: `editor`, `format`, `resolution`, `fps`, `length_s`; photo: `editor`, `format`, `resolution`, `action`, `quality`; GIF: also `length_s` |
-| `export_complete` | `editor`, `format`, `time_ms`, `size_mb`; GIF adds `resolution`, `length_s` |
+| `export_complete` | `editor`, `format`, `time_ms`, `size_mb`; GIF adds `resolution`, `length_s`; since P6-16 `source`, `sounds`, `edit_s` (where the meme started, how many meme sounds, the time in steps). Kept in memory only until the export, never written to the phone |
 | `export_fail` | `editor`, `error_code` |
 | `export_cancel` | `editor`, `progress` |
 | `watermark_removed` | `editor` |

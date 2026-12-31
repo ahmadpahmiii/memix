@@ -53,6 +53,7 @@ import app.memix.core.domain.catalog.ObserveSoundFeedUseCase
 import app.memix.core.domain.catalog.RefreshSoundCategoriesUseCase
 import app.memix.core.domain.chat.StartChatStoryUseCase
 import app.memix.core.domain.moment.PrepareMomentUseCase
+import app.memix.core.domain.project.MemeStarts
 import app.memix.core.domain.shorts.ListenForPartsUseCase
 import app.memix.core.domain.shorts.SaveShortClipsUseCase
 import app.memix.core.domain.sound.ReportTemplateUseCase
@@ -328,7 +329,9 @@ private val appModule = module {
     factoryOf(::FindBeatsUseCase)
     factoryOf(::ReadFreezePictureUseCase)
     factoryOf(::ReadClipFrameUseCase)
-    factory { StartEditSessionUseCase(get(), get(), get(), get(appScope)) }
+    factory { StartEditSessionUseCase(get(), get(), get(), get(), get(appScope)) }
+    // One per process: it remembers where the memes made since the app opened came from (P6-16).
+    singleOf(::MemeStarts)
     // Created at start-up so it clears last run's leftover media in the background before any import copies.
     single(createdAtStart = true) { LeftoverMediaCleaner(get(), get(), get(), get(), get(appScope)) }
     factoryOf(::ImportMediaUseCase)
@@ -484,7 +487,7 @@ private val appModule = module {
     factoryOf(::EditorCaptionRendering)
     // The one export at a time outlives every screen (the Exporting screen, the editor, the notification), so it's a
     // single in the app's scope (P1-12). Its state moves on the main thread.
-    single { ExportVideoUseCase(get(), get(), get(), get(), get(), get(appScope), Dispatchers.Main) }
+    single { ExportVideoUseCase(get(), get(), get(), get(), get(), get(), get(appScope), Dispatchers.Main) }
     factoryOf(::GetExportCapabilitiesUseCase)
     factoryOf(::ExportSheetFactsUseCase)
     factoryOf(::ExportNotificationPermissionUseCase)
@@ -505,7 +508,7 @@ private val appModule = module {
     factoryOf(::EditorCutOut)
     factoryOf(::StickerSheetUseCases)
     // The photo export (P2-08) outlives the sheet too: a single in the app's scope, like the video's.
-    single { ExportPhotoUseCase(get(), get(), get(), get(), get(), get(), get(), get(appScope), Dispatchers.Main) }
+    single { ExportPhotoUseCase(get(), get(), get(), get(), get(), get(), get(), get(), get(appScope), Dispatchers.Main) }
     factoryOf(::PhotoExportSheetFactsUseCase)
     // Make it a video meme (P2-10) and its one-time note.
     factoryOf(::MakeVideoMemeUseCase)
@@ -633,7 +636,7 @@ private val handCheckModule = module {
     single { TemplateAssetRules(cacheLimitBytes = HAND_CHECK_TEMPLATE_CACHE_BYTES) }
     factory { RemoveBackgroundUseCase(BgRemoveFailure.around(get()), get()) }
     factory { SaveGalleryProjectUseCase(SaveProjectUseCase(ImportSaveFailure.around(get()), get()), get(), get(), get(), get(), get(), get()) }
-    factory { StartEditSessionUseCase(SaveProjectUseCase(EditorSaveDiffLog.around(get(), get()), get()), get(), get(), get(appScope)) }
+    factory { StartEditSessionUseCase(SaveProjectUseCase(EditorSaveDiffLog.around(get(), get()), get()), get(), get(), get(), get(appScope)) }
 }
 
 /**

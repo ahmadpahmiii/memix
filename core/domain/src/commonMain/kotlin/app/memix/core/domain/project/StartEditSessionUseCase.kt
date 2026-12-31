@@ -13,6 +13,7 @@ class StartEditSessionUseCase(
     private val saveProject: SaveProjectUseCase,
     private val deleteProject: DeleteProjectUseCase,
     private val analytics: Analytics,
+    private val memeStarts: MemeStarts,
     /** Outlives every screen, so the save that closing an editor starts still finishes. */
     private val appScope: CoroutineScope,
 ) {
@@ -21,5 +22,5 @@ class StartEditSessionUseCase(
      * from its first committed step that leaves something in it, which logs `project_create` with that source.
      */
     operator fun invoke(project: Project, newSource: ProjectSource? = null): ProjectEditSession =
-        ProjectEditSession(project, saveProject, deleteProject, analytics, appScope, newSource)
+        ProjectEditSession(project, saveProject, deleteProject, analytics, memeStarts, appScope, newSource)
 }

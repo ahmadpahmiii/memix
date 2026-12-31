@@ -1,7 +1,5 @@
 package app.memix.core.domain.template
 
-import app.memix.core.domain.Analytics
-import app.memix.core.domain.AnalyticsEvent
 import app.memix.core.domain.AppError
 import app.memix.core.domain.Logger
 import app.memix.core.domain.Outcome
@@ -16,6 +14,7 @@ import app.memix.core.domain.media.MediaInspector
 import app.memix.core.domain.media.MediaPaths
 import app.memix.core.domain.project.CreatePhotoProjectUseCase
 import app.memix.core.domain.project.CreateVideoProjectUseCase
+import app.memix.core.domain.project.MemeStarts
 import app.memix.core.domain.project.SaveProjectUseCase
 import app.memix.core.domain.sound.PickedSound
 import app.memix.core.domain.sound.PlaceSoundInProjectUseCase
@@ -68,7 +67,7 @@ class OpenTemplateInEditorUseCase(
     private val updateThumbnail: UpdateDraftThumbnailUseCase,
     private val leftoverCleaner: LeftoverMediaCleaner,
     private val fills: TemplateFills,
-    private val analytics: Analytics,
+    private val memeStarts: MemeStarts,
     private val logger: Logger,
 ) {
     suspend operator fun invoke(template: Template, fill: TemplateFill): Outcome<OpenedTemplate> {
@@ -93,7 +92,7 @@ class OpenTemplateInEditorUseCase(
                     is Outcome.Success -> {
                         saved = true
                         fills.finish(template.id)
-                        analytics.log(AnalyticsEvent.ProjectCreate(editor = project.type, source = ProjectSource.TEMPLATE, templateId = template.id))
+                        memeStarts.started(project, ProjectSource.TEMPLATE, template.id)
                         updateThumbnail(project)
                         Outcome.Success(OpenedTemplate(project.id, project.type))
                     }

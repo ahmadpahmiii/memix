@@ -1,17 +1,15 @@
 package app.memix.core.domain.media
 
-import app.memix.core.domain.Analytics
-import app.memix.core.domain.AnalyticsEvent
 import app.memix.core.domain.Outcome
 import app.memix.core.domain.ProjectSource
 import app.memix.core.domain.drafts.UpdateDraftThumbnailUseCase
+import app.memix.core.domain.project.MemeStarts
 import app.memix.core.domain.project.SaveProjectUseCase
 import app.memix.core.domain.project.photoCanvasFor
 import app.memix.core.model.project.ImageLayer
 import app.memix.core.model.project.PhotoScene
 import app.memix.core.model.project.MediaRef
 import app.memix.core.model.project.Project
-import app.memix.core.model.project.ProjectType
 import kotlin.uuid.Uuid
 
 /**
@@ -23,7 +21,7 @@ import kotlin.uuid.Uuid
  */
 class SaveGalleryPhotoProjectUseCase(
     private val saveProject: SaveProjectUseCase,
-    private val analytics: Analytics,
+    private val memeStarts: MemeStarts,
     private val updateThumbnail: UpdateDraftThumbnailUseCase,
 ) {
     suspend operator fun invoke(newProject: Project, photo: MediaRef, source: ProjectSource = ProjectSource.GALLERY): Outcome<Unit> {
@@ -35,7 +33,7 @@ class SaveGalleryPhotoProjectUseCase(
         )
         val outcome = saveProject(project)
         if (outcome is Outcome.Success) {
-            analytics.log(AnalyticsEvent.ProjectCreate(editor = ProjectType.PHOTO, source = source))
+            memeStarts.started(project, source)
             updateThumbnail(project)
         }
         return outcome

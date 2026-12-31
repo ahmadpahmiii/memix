@@ -1333,7 +1333,7 @@ class VideoEditorViewModel(
     private fun pictureChangedAtEnd(timelineDeltaUs: Long, clip: MediaClip): Long = clip.retime.pictureChangeAtEnd(timelineDeltaUs, SpeedCatalog.edgeSpeedOf(SpeedCatalog.speedOf(clip), SpeedCatalog.curveOf(clip), atEnd = true))
 
     private fun endTrim(itemId: String, edge: TrimEdge, edgeUs: Long, playheadUs: Long) {
-        val trimmed = commit(VideoEdit.TRIM) { it.trimItem(itemId, edge, edgeUs) }
+        val trimmed = commit(VideoEdit.TRIM, value = currentProject()?.kindOf(itemId)) { it.trimItem(itemId, edge, edgeUs) }
         // After the commit, so a playhead past the old end (the trim extended the video, P1-06 review P8) isn't clamped
         // to it by the preview.
         stopTrimFrames(playheadUs)
@@ -1351,7 +1351,7 @@ class VideoEditorViewModel(
 
     private fun trimTo(itemId: String, edge: TrimEdge, edgeUs: Long) {
         preview?.pause()
-        if (!commit(VideoEdit.TRIM) { it.trimItem(itemId, edge, edgeUs) }) return
+        if (!commit(VideoEdit.TRIM, value = currentProject()?.kindOf(itemId)) { it.trimItem(itemId, edge, edgeUs) }) return
         announce(VideoEdit.TRIM, state.value.timeline.nameOf(itemId))
     }
 
