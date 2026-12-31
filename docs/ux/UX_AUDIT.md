@@ -195,7 +195,7 @@ Keep these; no change should cost them.
 
 ## Does today's interface support the broader positioning?
 
-**Partly.** The tools, speed and visual calm do. The defaults, words and Home don't: they assume every project is a new meme. That can be fixed without a new tool and without weakening the meme path. The positioning itself is wider than `docs/PRD.md`, which says "the fastest way to make a meme", so it needs the owner's decision first (backlog, decision 1).
+**Partly.** The tools, speed and visual calm do. The defaults, words and Home don't: they assume every project is a new meme. That can be fixed without a new tool and without weakening the meme path. The owner settled the positioning on 31 Dec 2026: memes first, everyday edits work well, no new tool for them (backlog, decision 1; `docs/PRD.md`).
 
 ## Still unverified
 

@@ -99,7 +99,7 @@ Status: Open → Fixed → Verified (or Won't fix, with the PM's reason).
   - In the app: `setStartsAtKeyFrame(true)` on preview clips (split videos play) and a hidden video in a layer's gaps (late video layers play). Neither helps a photo.
   - The change posted on the issue, patched into Media3's class at build time: still stops at a photo, and a split video ends in "Source not found" in Media3's sound mixer.
   - Media3 1.12.0-beta01 with `DefaultGlFrameProcessor` for the composited preview (the maintainer's advice): builds with no other change, and the late layers, split video under a layer, dissolve between split videos, and photo cases all play through. Not checked: smoothness (the frame counter reads differently), export, live edits, a real phone.
-- Waiting for the owner: move to the beta, or hide layers and transitions until Media3 1.12 is stable.
+- **Decided 31 Dec 2026 (owner):** hide layers and transitions for the closed test (P6-20), unless the beta passes on the owner's phone first, export included. The bug stays open until the preview is right.
 - Where: Pixel 9 emulator, debug build.
 - Status: Open
 

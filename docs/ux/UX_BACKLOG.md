@@ -1,6 +1,6 @@
 # UX backlog
 
-31 Dec 2026 · **proposals for the owner, nothing approved yet** · evidence behind each `F-` number: [UX_AUDIT.md](UX_AUDIT.md)
+31 Dec 2026 · **the four decisions below are taken** (owner, 31 Dec 2026); UX-01, UX-02 and UX-03 are tickets now, **everything else is still a proposal** · evidence behind each `F-` number: [UX_AUDIT.md](UX_AUDIT.md)
 
 The launch plan says no new feature, tool or hub code until the closed test has run. These items respect that: P0 and P1 are repairs, order, words and checks on what exists. Anything that adds a choice waits in P2.
 
@@ -12,9 +12,9 @@ The launch plan says no new feature, tool or hub code until the closed test has 
 
 | Id | Problem and smallest fix | Who feels it | Sure? | Effort | Needs · what could break |
 | --- | --- | --- | --- | --- | --- |
-| **UX-01** | **Crop leaves white bars** (F-01). When the photo is the only layer and has no format, let the canvas take the crop's shape, in the same undo step | Everyone who crops a photo; the most common everyday edit | High | M | Decision 2 (reopens P2-04, question 1). Could break undo, Caption bar and Panels, drafts already cropped: apply only to new crops, never when a draft opens. `ImageEdits.kt:48`, `PhotoEditorViewModel.kt:1547` |
-| **UX-02** | **The video preview freezes or stays behind** (F-02: BUG-012, 016, 005). Already waiting for the owner; listed because no layout change matters more | Anyone who uses a layer or a transition | High | M | Decision 3. Media3 beta touches preview and maybe export: smoothness, export, live edits and a real phone are unchecked |
-| **UX-03** | **Home shows no drafts** (F-03). Show the existing "Your drafts" row when there is at least one; show nothing when there is none | Every returning user, every time | High (the gap), Medium (the effect) | S | Decision 4. The row is built for the hub: See all must open the Drafts tab without a back arrow. The two cards stay first. `App.kt:873`, `HomeDraftsSection.kt` |
+| **UX-01** → P6-19 | **Crop leaves white bars** (F-01). When the photo is the only layer and has no format, let the canvas take the crop's shape, in the same undo step | Everyone who crops a photo; the most common everyday edit | High | M | Decision 2 (reopens P2-04, question 1). Could break undo, Caption bar and Panels, drafts already cropped: apply only to new crops, never when a draft opens. `ImageEdits.kt:48`, `PhotoEditorViewModel.kt:1547` |
+| **UX-02** → P6-20 | **The video preview freezes or stays behind** (F-02: BUG-012, 016, 005). Already waiting for the owner; listed because no layout change matters more | Anyone who uses a layer or a transition | High | S to hide, M to repair | Decision 3. Hiding covers BUG-012 and BUG-016; BUG-005 (an effect from another moment) stays open. Media3 beta touches preview and maybe export: smoothness, export, live edits and a real phone are unchecked |
+| **UX-03** → P6-21 | **Home shows no drafts** (F-03). Show the existing "Your drafts" row when there is at least one; show nothing when there is none | Every returning user, every time | High (the gap), Medium (the effect) | S | Decision 4. The row is built for the hub: See all must open the Drafts tab without a back arrow. The two cards stay first. `App.kt:873`, `HomeDraftsSection.kt` |
 | **UX-04** | **Drafts can look broken** (F-04). Say "This draft can't be opened" (the text exists) and scroll to the new draft on return | Rare, but it looks like lost work | High | S | BUG-006, BUG-007. Low risk. `DraftsViewModel.kt`, `DraftsScreen.kt` |
 | **UX-05** | **Check what nobody has checked:** T-042 with the saved file opened, the 18 large-text, screen-reader and speed checks, and journeys 4 and 5 on a phone | Decides whether the rest of this list is right | High | S, no code | After P6-01a, by QA and the owner. Must not disturb the emulator run in progress |
 | **UX-06** | **Add one everyday task to P6-11:** "crop this photo for Instagram" and "cut this video and add a title", beside the meme tasks, timed in their usual app and in Memix | Answers F-05 to F-08 and F-15 to F-18 | High | S, no code | P6-11. Ten more minutes per person. Script below |
@@ -52,27 +52,28 @@ The launch plan says no new feature, tool or hub code until the closed test has 
 - **Problem:** the task for this audit describes "a clean, intuitive photo and video editor for meme creation and everyday editing". The PRD says "the fastest way to make a meme".
 - **Considerations:** staying narrow is easier to explain and to win with. Widening the promise invites comparison with CapCut and InShot, which have far more. But most everyday tools are already built, and coming back is the number the plan steers by.
 - **Options:** **A.** Meme-first in the store and on Home; everyday edits simply work well (UX-01, 03, 07), and no new tool is added for them. **B.** Present both equally, in the name, the store and on Home. **C.** Memes only; drop the everyday items.
-- **Recommendation: A.** If you agree, the product manager adds one line to the PRD.
+- **Recommendation: A.** **Decided: A** (31 Dec 2026).
 
 ### 2. What should Crop do to a photo that stands alone?
 
 - **Problem:** the saved picture has white bars.
 - **Considerations:** the present rule protects captions and stickers from moving. It costs three more taps in the simple case, and after a free crop the bars can't be fully removed.
 - **Options:** **A.** The canvas follows the crop only when the photo is alone and has no format. **B.** It always follows; captions would move. **C.** Keep the rule and say "Tap 4:3 to match the shape".
-- **Recommendation: A.**
+- **Recommendation: A.** **Decided: A** (31 Dec 2026).
 
 ### 3. The frozen preview
 
 - **Problem and options** are in `docs/qa/bugs.md`, BUG-012: move to the Media3 beta, or hide layers and transitions until the stable version.
 - **Seen from the user:** a tool that freezes the picture does more harm than a missing one.
-- **Recommendation: hide** late layers and transitions for the closed test, unless the beta passes on your phone, export included, before the test starts.
+- **Recommendation: hide** late layers and transitions for the closed test, unless the beta passes on your phone, export included, before the test starts. **Decided: hide** (31 Dec 2026).
+- **Found afterwards:** only transitions have a switch today. Layers were counted as a core tool, so this needs a small app change, and it hides every layer, not only late ones. Without layers the closed test has no green screen or picture-in-picture meme over a clip.
 
 ### 4. Drafts on Home during the feature freeze
 
 - **Problem:** the row is built but tied to the hub.
 - **Considerations:** it is a change of a condition, not a new feature, but it is still code during the freeze.
 - **Options:** **A.** Now, with the P0 repairs. **B.** After the test.
-- **Recommendation: A.** The closed test measures whether people come back, and this is the screen they come back to.
+- **Recommendation: A.** The closed test measures whether people come back, and this is the screen they come back to. **Decided: A** (31 Dec 2026).
 
 ## The extra tasks for P6-11 (UX-06)
 

@@ -159,6 +159,12 @@ Settled by the owner on 30 Dec 2026 (strategy review, option A on all seven):
 - No strong swearing in our own sounds in the first release.
 - The launch dates move; the owner sets new ones after P6-01a.
 
+Settled by the owner on 31 Dec 2026 (UX audit, `docs/ux/UX_BACKLOG.md`; tickets P6-19 to P6-21):
+- Memix stays meme-first; simple everyday edits must work well, and no tool is added only for them.
+- A photo alone without a format: the canvas takes the crop's shape. Anything else on it: the canvas stays.
+- Layers and transitions are hidden in the closed test unless the Media3 beta passes on the owner's phone (BUG-012).
+- Recent drafts show on Home also while the hub is closed.
+
 Still open:
 - WhatsApp sticker-pack spec must be checked at P2-09.
 
