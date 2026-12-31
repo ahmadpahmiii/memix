@@ -1,6 +1,6 @@
 # What a sound or a template needs before it goes live
 
-For our own sounds, templates and sticker packs. The commands are in `.claude/skills/content-intake/SKILL.md`; this page says what must be true, and who checks it. The owner finds the content, clears its license and approves it. Nobody else can.
+For our own sounds, templates and sticker packs. The commands are in `.agents/skills/backend-supabase/references/content-intake.md`; this page says what must be true, and who checks it. The owner finds the content, clears its license and approves it. Nobody else can.
 
 ## The rules, and what enforces them
 

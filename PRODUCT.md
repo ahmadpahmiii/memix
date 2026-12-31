@@ -3,7 +3,7 @@
 <!-- impeccable:product-schema 1 -->
 
 <!-- Read by the Impeccable design skill. A short map, not a second spec: docs/PRD.md is the source of truth and wins wherever the two differ.
-     Every fact below comes from docs/PRD.md, docs/DESIGN_SYSTEM.md or CLAUDE.md; nothing here was asked of the owner separately. -->
+     Every fact below comes from docs/PRD.md, docs/DESIGN_SYSTEM.md or AGENTS.md; nothing here was asked of the owner separately. -->
 
 ## Platform
 

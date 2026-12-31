@@ -1,6 +1,6 @@
 # Agent changelog
 
-Changes to the agents, skills, hooks and CLAUDE.md rules. Retro proposals are applied only after the owner approves them; log each applied change here.
+Changes to the agents, skills, hooks and repository instructions. Retro proposals are applied only after the owner approves them; log each applied change here.
 
 | Date | Change | Why | Source |
 | --- | --- | --- | --- |
@@ -44,3 +44,4 @@ Changes to the agents, skills, hooks and CLAUDE.md rules. Retro proposals are ap
 | 2026-12-30 | `play-release` step 5: after a release is live, set Remote Config `min_version_android` (forced update). | Owner, 30 Dec 2026: P0, old versions must update while the app isn't stable yet. | P6-17 |
 | 2026-12-30 | `play-release` step 1: check which tools a store build shows, and add a new tool's id to Remote Config `tools_off` before the release. | The value replaces the list in the app, so a new tool would show unchecked. | P6-14 |
 | 2026-12-31 | New agent `memix-ux-researcher`: audits, competitor workflow benchmarks, the UX backlog and proposed principles in `docs/ux/`. Read-only on code, specs and tokens, no Bash. `CLAUDE.md` → Team names it. No other agent changed. | Owner asked for a UX research role that finds and ranks problems apart from the designer who solves them. | Owner's UX audit task, 31 Dec 2026 |
+| 2026-12-31 | Share AGENTS.md and 22 workflows across Codex and Claude Code. Keep all roles, command paths, memory, hooks and plugin pins. See [migration](../../docs/agents/migration.md). | Avoid divergent instructions while preserving review gates. | Owner migration request |

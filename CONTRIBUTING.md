@@ -52,7 +52,7 @@ Tell us four things: what you did, what you expected, what happened, and your ph
 - **No FFmpeg, and no GPL or LGPL library,** in the app. Memix's own code is GPL, but a library from someone else under those terms would clash with the app stores and with the Google SDKs we use.
 - **No new automated tests.** That's on purpose: we check by hand and write down what we checked. The only two we keep make sure that old drafts still open and that random edits leave a valid draft.
 
-The full set, with the reasons, is in [`CLAUDE.md`](CLAUDE.md) and [`docs/TECHNICAL_DESIGN.md`](docs/TECHNICAL_DESIGN.md).
+The full set, with the reasons, is in [`AGENTS.md`](AGENTS.md) and [`docs/TECHNICAL_DESIGN.md`](docs/TECHNICAL_DESIGN.md).
 
 ## Translations
 
