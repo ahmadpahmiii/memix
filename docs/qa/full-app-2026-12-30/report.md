@@ -11,6 +11,8 @@ The owner's test list of 30 Dec 2026 (438 checks), run by Claude on an Android e
 
 **Not ready to launch.** Three launch blockers were found and fixed (BUG-001 to BUG-003). One serious bug is open: the preview freezes in projects with transitions (BUG-004, seen on the emulator only). And most of the list is not run yet: 403 of 438 checks, including every iPhone check, with nothing tried on a real phone.
 
+**Update 31 Dec 2026:** BUG-004 is fixed on a branch. Two more launch blockers turned up and are fixed there too (BUG-013, BUG-014: release code and iOS closed at launch), and one preview bug is new (BUG-012). See `../bugs.md`.
+
 | Severity | Open | Fixed here |
 | --- | --- | --- |
 | S1 | 0 | 3 |

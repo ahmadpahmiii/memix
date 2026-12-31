@@ -42,9 +42,9 @@ Status: Open → Fixed → Verified (or Won't fix, with the PM's reason).
 ## BUG-004 · P4-08 · S2 · Preview picture stays frozen in a project with transitions
 - Steps: 1. Video meme with several clips. 2. Add transitions (seen with 4: Dissolve, Dip to black, Dip to white, Blur through). 3. Tap Play.
 - Expected: the picture plays.
-- Actual: the time and the sound run, the picture does not change (same brightness for 16 s, including the dip to black). Closing and reopening the draft did not help. Right after choosing a transition the log says `MemixPreview: no first frame reported 5000 ms after the composition was set`. The exported file is right.
-- Where: Pixel 9 emulator only so far. Check on a phone first: it may be the emulator's video decoders.
-- Status: Open
+- Actual: the picture froze at the first cut while the time and the sound ran. After any scroll Play did nothing, and at the end the button stayed on Pause. The exported file was right.
+- Cause: Media3 1.11.1, preview with several video sequences only. Pre-warming never starts the next clip's video; the `setFrameRate` limiter drops a later clip's frames; a player given a second composition can't be trusted once pre-warming is off; a seek leaves it buffering for good; it never reports the end.
+- Status: Fixed (branch `fix/composited-preview-freeze`): all 41 s played on the emulator, debug and release code, plus scroll then play, a trim drag, an edit and replay at the end. Check once on a phone.
 
 ## BUG-005 · P4-06 · S3 · Paused preview sometimes shows an effect from another moment
 - Steps: 1. Put several effects along a video. 2. Pause and scrub.
@@ -88,4 +88,31 @@ Status: Open → Fixed → Verified (or Won't fix, with the PM's reason).
 - Steps: 1. Auto captions on a phone without the language model. 2. Cancel Android's download question.
 - Expected: no error, or one that says the download was cancelled.
 - Actual: "Check your connection".
+- Status: Open
+
+## BUG-012 · P4-01a · S2 · A video layer that starts later freezes the preview
+- Steps: 1. Video meme with a video layer that starts after 0:00 (debug scene `overlay-check`). 2. Tap Play.
+- Expected: the layer appears at its start and the picture keeps playing.
+- Actual: the picture stops at the layer's start (about 1 s) and the layers never show. Same before and after the BUG-004 fix. The exported file is right.
+- Where: Pixel 9 emulator, debug build.
+- Status: Open
+
+## BUG-013 · P1-15 · S1 · The release build closes at every launch
+- Steps: 1. `installBenchmark` (release code, R8). 2. Open the app.
+- Expected: Home shows.
+- Actual: crash before any screen: `Failed to create an instance of androidx.work.impl.WorkDatabase`.
+- Cause: AGP 9's R8 dropped the constructor Room and WorkManager call by reflection. CI builds the release but never starts it.
+- Status: Fixed (branch `fix/composited-preview-freeze`, two rules in `proguard-rules.pro`): launch, playback and one export checked in the benchmark build.
+
+## BUG-014 · P3-15 · S1 · The app closes at launch on iOS, and so does the Android release build
+- Steps: 1. Run `main` on an iOS simulator (or the Android benchmark build with BUG-013 fixed). 2. Open the app.
+- Expected: Home shows.
+- Actual: crash: `VideoEditorRoute could not find any NavType for argument startingSound` (iOS), `Cannot find class with name ...StartingSound` (Android, R8).
+- Cause: a navigation route carried an enum. Only debug Android can pass one.
+- Status: Fixed (same branch): the route carries the name. Checked on the iOS 26.5 simulator and in the Android benchmark build.
+
+## BUG-015 · P7-07 · S4 · The closed ad notice may still be read out on iOS
+- Steps: 1. First launch on iOS, tap Continue and answer the tracking question. 2. Read the accessibility tree on any screen.
+- Actual: the hidden "Our app wants to stay free for you" web dialog is still listed. Not seen on screen, taps work. Not tried with VoiceOver.
+- Where: iOS 26.5 simulator.
 - Status: Open

@@ -34,6 +34,11 @@
 #   live in assets/, which resource shrinking does not touch.
 # - Classes named in the manifest (MainActivity, MemixApplication, ExportForegroundService): AGP keeps them.
 
+# WorkManager (arrives with Firebase and ads): Room creates WorkDatabase_Impl, and WorkManager its input mergers, by reflection.
+# Their libraries' rules keep the class only, and AGP 9's R8 then drops the constructor: the app crashed at every launch.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class * extends androidx.work.InputMerger { <init>(); }
+
 # Crashlytics: line numbers and file names in crash stack traces. R8 drops both unless they are kept, and the
 # uploaded mapping file can only translate what is still there. The default rules above don't keep them.
 -keepattributes SourceFile,LineNumberTable

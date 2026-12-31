@@ -279,7 +279,7 @@ fun App(
         // Registered here, outside the navigation, so a picker result after Android restarted the app still lands.
         val videoMemeImport = rememberVideoMemeImport(
             closeCreateSheet = { createSheetOpen = false },
-            openEditor = { projectId, startingSound -> navController.navigate(VideoEditorRoute(projectId, startingSound = startingSound)) },
+            openEditor = { projectId, startingSound -> navController.navigate(VideoEditorRoute(projectId, startingSound = startingSound.name)) },
         )
         val photoMemeImport = rememberPhotoMemeImport(
             closeCreateSheet = { createSheetOpen = false },
@@ -362,7 +362,7 @@ fun App(
                     VideoEditorDestination(
                         route.projectId,
                         route.madeFromPhoto,
-                        route.startingSound,
+                        StartingSound.valueOf(route.startingSound),
                         route.fromTemplate,
                         route.asChat,
                         closeFor = waitingShare,
