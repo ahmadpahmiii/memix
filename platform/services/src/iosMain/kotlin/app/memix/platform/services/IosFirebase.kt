@@ -65,6 +65,7 @@ internal class IosAppConfig(private val bridge: NativeRemoteConfig?) : AppConfig
                 PRIVACY_POLICY_URL to "",
                 GIF_SEARCH_KEY to "",
                 READ_ALOUD_ENABLED to "false",
+                TOOLS_OFF to "",
                 INTERSTITIAL_ENABLED to InterstitialRules.Default.enabled.toString(),
                 INTERSTITIAL_EVERY_N_EXPORTS to InterstitialRules.DEFAULT_EVERY_NTH_EXPORT.toString(),
             ),
@@ -95,8 +96,17 @@ internal class IosAppConfig(private val bridge: NativeRemoteConfig?) : AppConfig
 
     override val isReadAloudOn: Boolean get() = remoteValue(READ_ALOUD_ENABLED).toRemoteBoolean() ?: false
 
+    override val toolsOff: String get() = remoteValue(TOOLS_OFF)
+
     // The same form as Android's "1.0.0 (123)": short version and build number from the app's Info.plist.
     override val versionLabel: String by lazy { "${plistValue(SHORT_VERSION_KEY)} (${plistValue(BUILD_NUMBER_KEY)})" }
+
+    // No forced update until the App Store has a page to send people to (P7-10b): with it, add the key `min_version_ios` here and in the defaults.
+    override val versionCode: Long get() = plistValue(BUILD_NUMBER_KEY).toLongOrNull() ?: AppConfig.LOCAL_VERSION_CODE
+
+    override val minVersionCode: Long get() = 0L
+
+    override val storePageUrl: String get() = ""
 
     override val rewardedAdUnitId: String get() = plistValue(REWARDED_AD_UNIT_KEY)
 
@@ -127,6 +137,7 @@ internal class IosAppConfig(private val bridge: NativeRemoteConfig?) : AppConfig
         const val PRIVACY_POLICY_URL = "privacy_policy_url"
         const val GIF_SEARCH_KEY = "gif_search_key"
         const val READ_ALOUD_ENABLED = "read_aloud_enabled"
+        const val TOOLS_OFF = "tools_off"
         const val INTERSTITIAL_ENABLED = "interstitial_enabled"
         const val INTERSTITIAL_EVERY_N_EXPORTS = "interstitial_every_n_exports"
         const val MEDIA_BASE_URL_KEY = "MemixMediaBaseUrl"

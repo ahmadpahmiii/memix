@@ -18,6 +18,7 @@
     <string name="templates_search_clear_a11y">Hapus pencarian</string>
     <string name="templates_searching">Mencari…</string>
     <string name="templates_search_none">Tak ada template untuk "%1$s"</string>
+    <string name="templates_search_none_body">Coba kata lain, atau mulai dengan gambarmu sendiri.</string>
     <string name="templates_search_more">Punya gambar lain di pikiranmu?</string>
     <string name="templates_find_online">Cari di Google</string>
     <string name="templates_find_online_body">Di Google, ketuk gambar, lalu Pakai gambar ini. Gambar itu milik pembuatnya, jadi pastikan kamu boleh memakainya.</string>

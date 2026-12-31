@@ -257,6 +257,7 @@
     <string name="look_add">LUT जोड़ें</string>
     <string name="look_remove">यह LUT हटाएं</string>
     <string name="look_not_read">Memix वह फ़ाइल नहीं पढ़ सकता। 3D LUT फ़ाइल (.cube) चुनें।</string>
+    <string name="draft_newer_parts">यह ड्राफ़्ट Memix के नए वर्शन का है। अपडेट करने तक कुछ इफ़ेक्ट न दिखेंगे, न एक्सपोर्ट होंगे।</string>
     <string name="filter_vivid">विविड</string>
     <string name="filter_warm">वॉर्म</string>
     <string name="filter_cool">कूल</string>

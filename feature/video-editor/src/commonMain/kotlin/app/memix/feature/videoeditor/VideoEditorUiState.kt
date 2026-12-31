@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
+import app.memix.core.domain.SwitchableTool
 import app.memix.core.domain.project.AutoCut
 import app.memix.core.domain.project.BrushUnits
 import app.memix.core.domain.project.EditPhotoTab
@@ -220,6 +221,9 @@ data class VideoEditorUiState(
     val translate: TranslateUi? = null,
     /** Whether captions can be read aloud (L-57), and that sheet, or null when it is closed. */
     val canReadAloud: Boolean = false,
+
+    /** The tools this build or Remote Config hides (P6-14). */
+    val hiddenTools: ImmutableSet<SwitchableTool> = persistentSetOf(),
     val readAloud: ReadAloudUi? = null,
     /** The Copy look sheet (L-50), or null when it is closed. */
     val copyLookSheet: CopyLookSheetUi? = null,
@@ -902,6 +906,9 @@ enum class Explanation {
     CUTOUT_SPACE,
     CUTOUT_BRUSH_FULL,
     EXPORT_CUTOUT_BUSY,
+
+    /** Once per open: the draft came from a newer Memix and has an effect this one can't draw (P6-14). */
+    NEWER_PARTS,
 
     /** Reverse on a clip whose trimmed source is over 60 s; the phone is full; the copy couldn't be made (the flag is switched off again) (P4-10). */
     REVERSE_LONG,

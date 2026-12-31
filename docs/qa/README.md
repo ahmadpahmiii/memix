@@ -9,3 +9,4 @@ Memix has no automated tests but two checks on drafts in CI (P6-15). The QA engi
 - `bugs.md`: every bug with severity S1–S4
 - `regression.md`: smoke list re-run every phase
 - `references/`: reference renders for effects (iOS parity)
+- `full-app-<date>/report.md`: a run of the whole test list, outside a phase

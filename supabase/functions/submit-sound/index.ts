@@ -2,7 +2,7 @@
 // private inbox for the owner to check. Everything the app sends is checked again here, because anyone can call this address.
 // Deploy (owner): supabase functions deploy submit-sound. JWT checking is off in supabase/config.toml, because the publishable key isn't a
 // JWT; the key is checked instead (../_shared/inbox.ts).
-// Answers: 200 sent, 400 refused, 401 refused (not our key), 413 too_big, 429 limit, 500 failed; the body is {"result": "..."}.
+// Answers: 200 sent, 400 refused, 401 refused (not our key), 403 off (community sharing is off), 413 too_big, 429 limit, 500 failed; the body is {"result": "..."}.
 import { answer, bytes, commonFields, readForm, senderToday, sha256, submit } from "../_shared/inbox.ts";
 
 const TERMS_VERSION = 1;
@@ -13,7 +13,7 @@ const MAX_PICTURE = 300_000;
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 192, 0, 0, 0, 192];
 
 Deno.serve(async (request: Request) => {
-  const form = await readForm(request, MAX_BODY);
+  const form = await readForm(request, MAX_BODY, "community_sharing");
   if (form instanceof Response) return form;
   const fields = commonFields(form, TERMS_VERSION);
   const sound = await bytes(form, "sound");

@@ -7,6 +7,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import app.memix.core.designsystem.MemixMotion
+import app.memix.core.domain.SwitchableTool
 import app.memix.core.domain.project.TrimEdge
 import app.memix.core.domain.project.TrimRange
 import app.memix.core.model.project.TrackKind
@@ -40,6 +41,9 @@ internal class TimelineController(val state: TimelineState, private val scope: C
             field = value
         }
     var onIntent: (VideoEditorIntent) -> Unit = {}
+
+    /** Tools a screen reader isn't offered either (P6-14). */
+    var hiddenTools: Set<SwitchableTool> = emptySet()
     var reduceMotion = false
     var density = 1f
     var haptics: HapticFeedback? = null
