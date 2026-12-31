@@ -36,6 +36,7 @@ kotlin {
         implementation(projects.feature.stickers)
         implementation(projects.feature.mediaImport)
         implementation(projects.feature.export)
+        implementation(projects.feature.account)
         implementation(projects.feature.credits)
         implementation(projects.feature.camera)
         implementation(libs.jetbrains.navigation.compose)

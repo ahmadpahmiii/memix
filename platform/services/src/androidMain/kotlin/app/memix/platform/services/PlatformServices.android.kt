@@ -11,6 +11,7 @@ import android.util.Log
 import app.memix.core.domain.Analytics
 import app.memix.core.domain.AnalyticsEvent
 import app.memix.core.domain.AppConfig
+import app.memix.core.domain.account.GoogleSignIn
 import app.memix.core.domain.credits.LicenseNotices
 import app.memix.core.domain.ads.InterstitialRules
 import app.memix.core.domain.AppError
@@ -65,6 +66,8 @@ actual val platformServicesModule = module {
     // Registered at start so the consent form never misses the first activity; the consent SDK and the ad SDK only run when the gate asks.
     single(createdAtStart = true) { CurrentActivity(androidContext() as Application) }
     single<AdsConsent> { AndroidAdsConsent(androidContext(), get()) }
+    // Signing in with Google (L-76).
+    single<GoogleSignIn> { AndroidGoogleSignIn(androidContext(), get(), get(), get(), Dispatchers.Main) }
     // Android has no tracking permission to ask for (the iOS one is App Tracking Transparency).
     single<TrackingPermission> { NoTrackingPermission }
     single<Ads> { AndroidAds(androidContext(), get(), get(), get(), Dispatchers.IO, Dispatchers.Main) }
@@ -246,6 +249,8 @@ private class FirebaseAppConfig(private val context: Context) : AppConfig {
 
     override val supabasePublishableKey: String get() = buildTimeValue(SUPABASE_PUBLISHABLE_KEY_META_DATA)
 
+    override val googleWebClientId: String get() = buildTimeValue(GOOGLE_WEB_CLIENT_ID_META_DATA)
+
     private val buildTimeMediaBaseUrl: String get() = buildTimeValue(MEDIA_BASE_URL_META_DATA)
 
     // Read once: the manifest values are fixed for the build, and a PackageManager call per sound row would be a binder hop.
@@ -276,6 +281,7 @@ private class FirebaseAppConfig(private val context: Context) : AppConfig {
         const val REWARDED_AD_UNIT_META_DATA = "app.memix.admob_rewarded_id"
         const val INTERSTITIAL_AD_UNIT_META_DATA = "app.memix.admob_interstitial_id"
         const val MEDIA_BASE_URL_META_DATA = "app.memix.media_base_url"
+        const val GOOGLE_WEB_CLIENT_ID_META_DATA = "app.memix.google_web_client_id"
         const val SUPABASE_URL_META_DATA = "app.memix.supabase_url"
         const val SUPABASE_PUBLISHABLE_KEY_META_DATA = "app.memix.supabase_publishable_key"
     }

@@ -1,4 +1,4 @@
-package app.memix.feature.hub
+package app.memix.core.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -35,24 +35,26 @@ import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.Text
 import app.memix.core.designsystem.component.Button
 import app.memix.core.designsystem.component.ButtonVariant
-import memix.feature.hub.generated.resources.Res
-import memix.feature.hub.generated.resources.hub_age_body
-import memix.feature.hub.generated.resources.hub_age_continue
-import memix.feature.hub.generated.resources.hub_age_field
-import memix.feature.hub.generated.resources.hub_age_wrong
+import memix.core.ui.generated.resources.Res
+import memix.core.ui.generated.resources.age_continue
+import memix.core.ui.generated.resources.age_field
+import memix.core.ui.generated.resources.age_wrong
 import org.jetbrains.compose.resources.stringResource
 
 private const val YEAR_DIGITS = 4
 
-/** "What year were you born?", under a title of the sheet or screen it stands on. Asked once; a plain question, with no hint which answer opens anything but the rule itself. */
+/**
+ * "What year were you born?", under a title of the sheet or screen it stands on (the meme hub, L-73, and signing in, L-76). Asked once; a plain question, with no hint which answer
+ * opens anything but the rule itself, which [body] says.
+ */
 @Composable
-internal fun AgeQuestion(wrong: Boolean, onAnswer: (String) -> Unit) {
+fun AgeQuestion(body: String, wrong: Boolean, onAnswer: (String) -> Unit) {
     val field = rememberTextFieldState()
     val focus = remember { FocusRequester() }
     LaunchedEffect(wrong) { if (wrong) focus.requestFocus() }
-    val label = stringResource(Res.string.hub_age_field)
+    val label = stringResource(Res.string.age_field)
     Column(verticalArrangement = Arrangement.spacedBy(MemixSpacing.space4)) {
-        Text(stringResource(Res.string.hub_age_body), MemixTheme.type.body, color = MemixColors.textSecondary)
+        Text(body, MemixTheme.type.body, color = MemixColors.textSecondary)
         BasicTextField(
             state = field,
             modifier = Modifier
@@ -78,7 +80,7 @@ internal fun AgeQuestion(wrong: Boolean, onAnswer: (String) -> Unit) {
                 }
             },
         )
-        if (wrong) Text(stringResource(Res.string.hub_age_wrong), MemixTheme.type.body, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        Button(stringResource(Res.string.hub_age_continue), { onAnswer(field.text.toString()) }, Modifier.fillMaxWidth(), ButtonVariant.Primary)
+        if (wrong) Text(stringResource(Res.string.age_wrong), MemixTheme.type.body, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        Button(stringResource(Res.string.age_continue), { onAnswer(field.text.toString()) }, Modifier.fillMaxWidth(), ButtonVariant.Primary)
     }
 }

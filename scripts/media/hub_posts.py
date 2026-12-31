@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""The meme hub (L-73 to L-75): the owner's look at each post and each written comment before anyone else sees it, and again after a report.
+"""The meme hub (L-73 to L-75): the owner's look at each username, photo, post and written comment before anyone else sees it, and again after a report.
 
-    hub_posts.py review     shows the waiting posts, then the waiting comments, one after the other (reported ones first) and asks: yes, no and why, or later
+    hub_posts.py review     shows the waiting usernames and photos of people (L-77), then the posts, then the comments, one after the other (reported ones first) and asks:
+                            yes, no and why, or later
     hub_posts.py clean      deletes files no post uses any more, public ones and ones that waited
     hub_posts.py open ID    opens the hub in a country (two letters); `shut ID` closes it, and with no country left it is off everywhere
                             (nothing is open while the flag `meme_hub` is off: docs/runbooks/community-flags.md)
@@ -10,6 +11,8 @@ Say no to anything that shows: a character, logo or picture from a film, show, g
 slurs or hate (o); something else that doesn't belong, an advert for one (x). Swearing is OK. Read the words too: they can say what the picture doesn't.
 Watch a video to its end, with the sound on: music that isn't theirs is a no (r).
 A comment: no to hurting someone (o), naming or finding a private person (p), an address, a number or an advert (x).
+A username: no to hurting someone, a full real name, a number or an address, and to passing for somebody famous, a brand or Memix. A photo: no to a child, to somebody famous
+or a character, to anything sexual or hateful; the person's own face is fine.
 If it looks like child abuse: answer nothing, copy or send it nowhere, stop, and follow the lawyer's written steps.
 The sender agreed to the sharing statement (docs/ux/specs/L-73-meme-hub.md); terms_version, created_at and content_sha256 of the row record it.
 It does not make a picture theirs.
@@ -49,13 +52,13 @@ def api(path, method="GET", body=None, missing_ok=False, content_type="applicati
     return answer
 
 
-def redraw(data, target):
-    """A new picture from the pixels, so nothing else in a stranger's file comes along. Never one that is small as a file but huge once it is open."""
+def redraw(data, target, most=4096):
+    """A new picture from the pixels, so nothing else in a stranger's file comes along. Never one that is small as a file but huge once it is open, nor with a side over [most]."""
     with tempfile.NamedTemporaryFile(suffix=".jpg") as sent:
         sent.write(data)
         sent.flush()
         subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "jpeg_pipe", "-max_pixels", "17000000", "-i", sent.name, "-frames:v", "1",
-                        "-map_metadata", "-1", "-q:v", "3", str(target)], check=True, timeout=60)
+                        "-vf", f"scale='min(iw,{most})':'min(ih,{most})':force_original_aspect_ratio=decrease", "-map_metadata", "-1", "-q:v", "3", str(target)], check=True, timeout=60)
 
 
 def redraw_video(data, target):
@@ -115,8 +118,83 @@ def reports_of(rows):
     return f"  REPORTED: {', '.join(sorted(row['reason'] for row in rows))}" if rows else ""
 
 
+def yes_or_no(question):
+    while (said := input(f"  {question} y = yes, n = no, Enter = later, q = stop > ").strip().lower()) not in ("", "q", "y", "n"):
+        pass
+    return said
+
+
+def review_people():
+    """False when the owner stopped."""
+    fields = "id,username,photo_path,next_username,next_photo,hidden,hub_person_reports(created_at)"
+    people = json.loads(api(f"/rest/v1/hub_people?or=(hidden.is.true,next_username.not.is.null,next_photo.not.is.null)&order=hidden.desc,created_at&limit=500&select={fields}"))
+    print(f"{len(people)} people waiting")
+    with tempfile.TemporaryDirectory() as folder:
+        for number, person in enumerate(people, 1):
+            if not all(UUID.fullmatch(one) for one in (person["id"], person["next_photo"]) if one):  # they become file names
+                sys.exit(f"Unexpected row {person['id']!r}")
+            print(f"\n{number}/{len(people)}  now: {person['username'] or 'no username yet'}")
+            for step in (look_again, look_at_change):
+                if step(person, Path(folder)) == "q":
+                    return False
+    return True
+
+
+def look_again(person, folder):
+    """A username and a photo that everyone saw, until three people reported them."""
+    if not person["hidden"]:
+        return ""
+    print(f"  REPORTED by {len(person['hub_person_reports'])} people")
+    photo = person["photo_path"] and api(f"/storage/v1/object/media/{person['photo_path']}", missing_ok=True)
+    if photo:
+        (folder / f"{person['id']}-now.jpg").write_bytes(photo)  # drawn by this script when it was accepted
+        show(folder / f"{person['id']}-now.jpg")
+    said = yes_or_no("May both stay?")
+    if said in ("y", "n"):
+        api("/rest/v1/rpc/hub_person_checked", "POST", {"p_person": person["id"], "p_ok": said == "y"})
+    if said == "n" and person["photo_path"]:
+        api("/storage/v1/object/media", "DELETE", {"prefixes": [person["photo_path"]]})
+        person["photo_path"] = None
+    return said
+
+
+def look_at_change(person, folder):
+    username, photo = person["next_username"], person["next_photo"]
+    name_said = yes_or_no(f"New username {username!r}?") if username else "n"
+    if name_said in ("", "q"):
+        return name_said
+    waiting, path = f"people/{photo}.jpg", None
+    if photo:
+        file = folder / f"{person['id']}-new.jpg"
+        try:
+            redraw(api(f"/storage/v1/object/community-inbox/{waiting}", missing_ok=True) or b"", file, most=512)
+        except subprocess.SubprocessError:
+            print("  its photo is not there or can't be read, so it goes")
+            file = None
+        if file:
+            show(file)
+            said = yes_or_no("New photo?")
+            if said in ("", "q"):
+                return said
+            if said == "y":
+                path = f"hub/{uuid.uuid4()}.jpg"
+                api(f"/storage/v1/object/media/{path}", "POST", file.read_bytes(), content_type="image/jpeg")
+    if not username and not photo:
+        return ""
+    done = json.loads(api("/rest/v1/rpc/hub_person_decide", "POST", {"p_person": person["id"], "p_ok": name_said == "y", "p_username": username, "p_photo": photo, "p_path": path})) == "ok"
+    if not done:
+        print("  they changed it meanwhile: it comes again in the next review")
+    # Nobody needs these any more. A photo that was exchanged meanwhile is already gone.
+    if photo:
+        api("/storage/v1/object/community-inbox", "DELETE", {"prefixes": [waiting]})
+    unused = path if not done else person["photo_path"] if path else None
+    if unused:
+        api("/storage/v1/object/media", "DELETE", {"prefixes": [unused]})
+    return ""
+
+
 def review():
-    if review_posts():
+    if review_people() and review_posts():
         review_comments()
 
 
@@ -179,6 +257,15 @@ def names_in(bucket, prefix):
             return found
 
 
+def every(table, fields):
+    found = []
+    while True:
+        rows = json.loads(api(f"/rest/v1/{table}&order=id&limit={PAGE}&offset={len(found)}&select={fields}"))
+        found += rows
+        if len(rows) < PAGE:
+            return found
+
+
 def clean():
     clean_inbox()
     clean_public()
@@ -194,19 +281,18 @@ def clean_inbox():
             continue
         if not any(json.loads(api(f"/rest/v1/{table}?id=eq.{folder}&select=id")) for table in ("hub_posts", "template_submissions", "sticker_submissions", "sound_submissions")):
             unused += [f"{folder}/{name}" for name in sorted(inside)]
-    if unused:
-        api("/storage/v1/object/community-inbox", "DELETE", {"prefixes": unused})
+    # A photo is there a moment before its row. The names first: what is saved meanwhile is in the list of rows.
+    photos = names_in("community-inbox", "people")
+    wanted = {f"{row['next_photo']}.jpg" for row in every("hub_people?next_photo=not.is.null", "next_photo")}
+    unused += [f"people/{name}" for name in photos if name not in wanted]
+    for at in range(0, len(unused), 100):
+        api("/storage/v1/object/community-inbox", "DELETE", {"prefixes": unused[at:at + 100]})
     print(f"{len(unused)} files that waited deleted")
 
 
 def clean_public():
-    used, start = set(), 0
-    while True:
-        rows = json.loads(api(f"/rest/v1/hub_posts?status=neq.rejected&order=id&limit={PAGE}&offset={start}&select=picture_path,base_path,video_path"))
-        used.update(path for row in rows for path in row.values() if path)
-        start += PAGE
-        if len(rows) < PAGE:
-            break
+    rows = every("hub_posts?status=neq.rejected", "picture_path,base_path,video_path") + every("hub_people?photo_path=not.is.null", "photo_path")
+    used = {path for row in rows for path in row.values() if path}
     stored = [f"hub/{name}" for name in names_in("media", "hub")]
     unused = [path for path in stored if path not in used]
     for at in range(0, len(unused), 100):

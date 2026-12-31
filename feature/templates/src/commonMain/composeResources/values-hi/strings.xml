@@ -123,7 +123,7 @@
     <string name="templates_share_agree">यह मैंने बनाया है, या मुझे इसे शेयर करने की अनुमति है</string>
     <string name="templates_share_agree_body">यह बात तस्वीर और शब्दों, दोनों पर लागू है। कोई भी इन्हें अपने मीम में इस्तेमाल कर सकता है। फ़िल्म, TV या गेम के किरदार या सीन न भेजें। किसी और की फ़ोटो भी उसकी अनुमति के बिना न भेजें।</string>
     <string name="templates_share_needs_agree">टेम्पलेट भेजने के लिए इसे चालू करें।</string>
-    <string name="templates_share_note">पहले हम हर टेम्पलेट देखते हैं, और हर टेम्पलेट नहीं लिया जाता। किसने भेजा, यह किसी को नहीं दिखता।</string>
+    <string name="templates_share_note">पहले हम हर टेम्पलेट देखते हैं, और हर टेम्पलेट नहीं लिया जाता। किसने भेजा, यह दूसरे लोगों को नहीं दिखता।</string>
     <string name="templates_share_send">भेजें</string>
     <string name="templates_share_sending">भेज रहे हैं…</string>
     <string name="templates_share_offline">आप ऑफ़लाइन हैं। कनेक्ट करें, फिर दोबारा भेजें।</string>

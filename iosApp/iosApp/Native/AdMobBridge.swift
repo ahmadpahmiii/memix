@@ -7,7 +7,7 @@ import UIKit
 /// class forwards. Loaded ads are handed to Kotlin as `NativeFullScreenAd` objects and shown once.
 final class AdMobBridge: NSObject, NativeAds {
     func start(done: NativeCompletion) {
-        // Teen at most, set before the first request (as on Android). The child-directed and under-age tags stay unspecified: nobody under 13 is
+        // Teen at most, set before the first request (as on Android). The child-directed and under-age tags stay unspecified: nobody under 16 is
         // the audience and the consent layer carries the under-age answer.
         MobileAds.shared.requestConfiguration.maxAdContentRating = .teen
         MobileAds.shared.start { _ in

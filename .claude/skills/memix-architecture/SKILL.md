@@ -33,6 +33,7 @@ Full detail: `docs/TECHNICAL_DESIGN.md`. This is the working summary.
 | `:feature:media-import` | UI | the import flow (`MediaImportFlow`, the sheet, `ProjectPickImport<R>` for a pick into an open project) and its strings; used by both editors and the app root | domain, ui |
 | `:feature:camera` (L-64) | UI | the camera screen and its teleprompter; the camera itself is `CameraView` in `:engine:video`, handed in as a slot by `CameraDestination` in `App.kt`; strings in five languages | domain, ui |
 | `:feature:hub` (L-73 to L-75) | UI | the meme hub: Home's row (`HomeHubViewModel`, `MemesFromPeopleSection`, a slot of `HomeScreen`), Memes (a tab in the place of Drafts while a country is open), one meme with its reactions, comments (`HubTalk`), answers and video, Post to Memix, My memes; `HubActions` is shared by the feed and the meme; domain `hub/`, data `hub/SupabaseHub.kt`; shows nothing until a country is open | domain, ui |
+| `:feature:account` (L-76) | UI | signing in with Google in front of Post to Memix and Share as a template (`SignedIn` in `App.kt` shows `SignInScreen` until the year of birth and the account are there), Your account from About, and the username and photo of the hub (`ProfileScreen`, L-77); domain `account/`, data `account/SupabaseAccounts.kt`; Google's window is `GoogleSignIn` in `:platform:services` | domain, ui |
 | `:feature:stickers` | UI | the Stickers sheet (`StickerSheet`, `StickerSheetController` with its `StickerSheetHost`) and its strings; used by both editors | domain, ui |
 
 ## Rules

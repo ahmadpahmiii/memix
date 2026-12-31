@@ -13,7 +13,7 @@ One Compose Multiplatform interface with Memix's own components on both systems.
 
 ## Users
 
-TikTok and Reels creators, 13 or older, anywhere in the world. First market: Indonesia, people who post memes several times a week. Second: people making quick memes for group chats. They bring their own photos and videos and want a finished meme in under a minute.
+TikTok and Reels creators, 16 or older, anywhere in the world. First market: Indonesia, people who post memes several times a week. Second: people making quick memes for group chats. They bring their own photos and videos and want a finished meme in under a minute.
 
 ## Product Purpose
 
@@ -25,7 +25,7 @@ Two editors (video and photo) around a large, licensed, regional meme-sound libr
 
 ## Capabilities and Constraints
 
-- Editing, background removal and export run on the phone. No accounts, no cloud rendering. Nothing is uploaded, except a sound someone chooses to share with the community.
+- Editing, background removal and export run on the phone. No cloud rendering, and no account to make memes. Nothing is uploaded, except what someone chooses to share with others; posting a meme and sharing a template need a Google sign-in (L-76).
 - Ads only, never inside an editor or during an export. Every editing feature is free.
 - Every sound, template, sticker and font has a recorded license.
 - Five languages: English, Indonesian, Spanish, Portuguese, Hindi.

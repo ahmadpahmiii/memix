@@ -30,6 +30,8 @@ data class AboutUiState(
     val showsAdTracking: Boolean = false,
     /** The user posted or laughed in the meme hub from this phone (L-73). */
     val showsMyMemes: Boolean = false,
+    /** The address of the Google account somebody signed in with (L-76); null while nobody is. */
+    val accountEmail: String? = null,
     val toast: AboutToast? = null,
 )
 

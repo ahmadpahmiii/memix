@@ -1,5 +1,8 @@
 package app.memix.core.data.community
 
+import app.memix.core.data.account.AccountSession
+import app.memix.core.data.account.SessionToken
+import app.memix.core.data.account.needsSignIn
 import app.memix.core.data.supabase.SupabaseConfig
 import app.memix.core.domain.Logger
 import app.memix.core.domain.community.COMMUNITY_TERMS_VERSION
@@ -19,6 +22,7 @@ import io.ktor.client.request.forms.FormBuilder
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.forms.submitFormWithBinaryData
 import io.ktor.client.request.header
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -28,9 +32,10 @@ import kotlinx.serialization.json.Json
 
 /**
  * Sends a sound (L-22), a template (L-27) or a sticker (L-33) to the Edge Function `submit-sound`, `submit-template` or `submit-sticker`, which checks it and puts it in the owner's
- * private inbox. The publishable key can only knock there: it can't read, list or write the inbox. Nothing about the person or the phone is sent.
+ * private inbox. The publishable key can only knock there: it can't read, list or write the inbox. Nothing about the person or the phone is sent, except with a template: that one
+ * comes from a signed-in person (L-76).
  */
-internal class KtorCommunityInbox(private val config: Lazy<SupabaseConfig>, private val logger: Logger) : CommunitySounds, CommunityTemplates, CommunityStickers {
+internal class KtorCommunityInbox(private val config: Lazy<SupabaseConfig>, private val account: AccountSession, private val logger: Logger) : CommunitySounds, CommunityTemplates, CommunityStickers {
     private val http by lazy {
         HttpClient {
             install(HttpTimeout) {
@@ -48,7 +53,13 @@ internal class KtorCommunityInbox(private val config: Lazy<SupabaseConfig>, priv
         append("picture", sound.picturePng, fileHeaders("image/png", "picture.png"))
     }
 
-    override suspend fun send(template: TemplateToShare, title: String, language: String): CommunityShareResult = submit("submit-template") {
+    override suspend fun send(template: TemplateToShare, title: String, language: String): CommunityShareResult = when (val token = account.token()) {
+        SessionToken.SignedOut -> CommunityShareResult.SIGN_IN
+        SessionToken.Offline -> CommunityShareResult.OFFLINE
+        is SessionToken.Valid -> submit("submit-template", token) { template(template, title, language) }.also { if (it == CommunityShareResult.SIGN_IN) account.ended() }
+    }
+
+    private fun FormBuilder.template(template: TemplateToShare, title: String, language: String) {
         append("kind", template.kind.wireName)
         append("title", title)
         append("language", language)
@@ -65,11 +76,15 @@ internal class KtorCommunityInbox(private val config: Lazy<SupabaseConfig>, priv
         append("sticker", sticker.bytes, fileHeaders(sticker.format.mimeType, "sticker.${sticker.format.extension}"))
     }
 
-    private suspend fun submit(function: String, fields: FormBuilder.() -> Unit): CommunityShareResult {
+    private suspend fun submit(function: String, token: SessionToken.Valid? = null, fields: FormBuilder.() -> Unit): CommunityShareResult {
         val server = config.value
         if (!server.isComplete) return CommunityShareResult.FAILED
-        val status = try {
-            http.submitFormWithBinaryData("${server.url.trimEnd('/')}/functions/v1/$function", formData(fields)) { header("apikey", server.publishableKey) }.status
+        val (status, body) = try {
+            val response = http.submitFormWithBinaryData("${server.url.trimEnd('/')}/functions/v1/$function", formData(fields)) {
+                header("apikey", server.publishableKey)
+                if (token != null) header(HttpHeaders.Authorization, "Bearer ${token.value}")
+            }
+            response.status to response.bodyAsText()
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
@@ -80,9 +95,10 @@ internal class KtorCommunityInbox(private val config: Lazy<SupabaseConfig>, priv
             return CommunityShareResult.FAILED
         }
         if (status != HttpStatusCode.OK) logger.debug(TAG, "The server answered ${status.value}")
-        return when (status) {
-            HttpStatusCode.OK -> CommunityShareResult.SENT
-            HttpStatusCode.TooManyRequests -> CommunityShareResult.LIMIT
+        return when {
+            status == HttpStatusCode.OK -> CommunityShareResult.SENT
+            status == HttpStatusCode.TooManyRequests -> CommunityShareResult.LIMIT
+            status.value.needsSignIn(body) -> CommunityShareResult.SIGN_IN
             else -> CommunityShareResult.FAILED
         }
     }

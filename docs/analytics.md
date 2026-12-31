@@ -26,7 +26,7 @@ The kind of tool is the `tool` value itself. There is no separate "tool category
 
 The number to steer by (owner, 30 Dec 2026): **people who export two or more memes in a week.**
 
-Firebase gives each installation a random id. It holds no name, account or phone number, and Memix adds nothing to it: there are no accounts, no user id is set, and the advertising id is off for analytics. So "the same person" means "the same installation", and that is enough:
+Firebase gives each installation a random id. It holds no name, account or phone number, and Memix adds nothing to it: no user id is set, also not for somebody who signed in with Google to post or share (L-76), and the advertising id is off for analytics. So "the same person" means "the same installation", and that is enough:
 
 1. In Google Analytics: Explore → a new user segment → condition `export_complete`, event count 2 or more, in any 7-day period. Compare it with all users who exported. (Google describes this in "Build segments", checked 30 Dec 2026; nobody has built it in Memix's own account yet.)
 2. The four-week question: a cohort exploration, first `export_complete` in, any `export_complete` back, by week.

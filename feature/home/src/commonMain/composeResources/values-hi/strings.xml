@@ -25,6 +25,7 @@
     <string name="about_link_failed">लिंक नहीं खुल सका।</string>
     <string name="about_my_memes">Memix पर मेरे मीम</string>
     <string name="about_my_memes_body">आपने जो पोस्ट किया, और उसे मिटाना</string>
+    <string name="about_account">आपका अकाउंट</string>
     <string name="about_credits">क्रेडिट और लाइसेंस</string>
     <string name="about_credits_body">साउंड, फ़ॉन्ट और ओपन-सोर्स सॉफ़्टवेयर</string>
     <string name="about_version">वर्ज़न %1$s</string>

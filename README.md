@@ -16,7 +16,7 @@
 
 The joke is only as good as the sound that lands on it. **Memix is a meme maker built around that moment:** a video editor and a photo editor, with a library of licensed meme sounds never more than two taps from your timeline.
 
-It runs on your phone, needs no account, and speaks English, Indonesian, Spanish, Portuguese and Hindi.
+It runs on your phone, needs no account to make memes, and speaks English, Indonesian, Spanish, Portuguese and Hindi.
 
 > **Where it stands:** not in the app stores yet. The Android app is built; next come checks on real phones, then a closed test in Indonesia. The iOS code compiles in CI and still has to be tried on an iPhone. This is the best time to come and break things.
 

@@ -53,6 +53,9 @@
              and filing reports); empty when the properties are not set, and the catalog then serves from the phone only. -->
         <meta-data android:name="app.memix.supabase_url" android:value="${supabaseUrl}" />
         <meta-data android:name="app.memix.supabase_publishable_key" android:value="${supabasePublishableKey}" />
+        <!-- Signing in with Google (L-76): the id of the web client in the owner's Google Cloud project, memix.google.webClientId from
+             local.properties. Public, not a password. Empty when the property is not set, and signing in then says it doesn't work yet. -->
+        <meta-data android:name="app.memix.google_web_client_id" android:value="${googleWebClientId}" />
         <!-- AdMob (P5-01): the app id is required by the SDK's start-up check (a wrong one stops the app at launch, so
              androidApp/build.gradle.kts checks it at build time). Debug and benchmark builds use Google's public test ids; release
              reads memix.admob.* from local.properties. Nothing starts until the consent gate allows ad requests. -->

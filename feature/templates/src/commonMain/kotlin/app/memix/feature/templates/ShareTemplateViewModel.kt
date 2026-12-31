@@ -72,6 +72,8 @@ class ShareTemplateViewModel(
                 CommunityShareResult.SENT -> updateState { it.copy(status = ShareTemplateStatus.SENT) }
                 CommunityShareResult.OFFLINE -> say(ShareTemplateMessage.OFFLINE)
                 CommunityShareResult.LIMIT -> say(ShareTemplateMessage.LIMIT)
+                // The app asks to sign in again in this form's place (L-76).
+                CommunityShareResult.SIGN_IN -> Unit
                 CommunityShareResult.FAILED -> say(ShareTemplateMessage.FAILED)
             }
         }
