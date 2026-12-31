@@ -69,7 +69,8 @@ Not checked by CI: how anything looks, sounds or feels, speed, the saved files, 
 
 **On the server and in the consoles (owner)**
 
-- [ ] The three migrations are applied, in this order: `20261230220000_feature_flags.sql`, `20261230230000_publishing_rules.sql`, `20261231090000_accounts.sql`. Then the five functions are deployed and `upload-starters` is deleted (`community-flags.md`).
+- [ ] The three migrations are applied, in this order: `20261230220000_feature_flags.sql`, `20261230230000_publishing_rules.sql`, `20261231090000_accounts.sql`. Then the five functions are deployed and `upload-starters` is deleted (`community-flags.md`). *Done on 31 Dec 2026, except deleting `upload-starters`.*
+- [ ] **Both flags are off again.** They are on since 31 Dec 2026 for the owner's test: `update public.feature_flags set is_on = false;`
 - [ ] The check commands in `community-flags.md` answer as written there.
 - [ ] Remote Config has the values of the table above, and nothing else.
 - [ ] The privacy policy is online **without** the parts on sharing with the community, searching community stickers, posting memes, reactions and comments, **signing in, the username and photo, and "Your account"**; the support page without "Community", "Share yours" and "Delete your account". The support page doesn't promise a hidden tool.

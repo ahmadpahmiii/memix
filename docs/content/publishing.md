@@ -52,4 +52,4 @@ Set `is_active = false` first, look into it after. Write the outcome on the `rep
 
 ## Where we are (30 Dec 2026)
 
-Live: 10 sounds, no templates, no packs, no trending rows. The 37 templates inside the app don't come from this database. **The new rules are not live yet**: the migration waits for the owner.
+Live: 10 sounds, no templates, no packs, no trending rows. The 37 templates inside the app don't come from this database. **The new rules are live** since 31 December 2026 (`20261230230000_publishing_rules.sql`); the 10 sounds count as approved by the owner.
