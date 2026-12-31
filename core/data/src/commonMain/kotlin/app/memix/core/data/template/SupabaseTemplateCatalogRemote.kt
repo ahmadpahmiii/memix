@@ -4,6 +4,7 @@ import app.memix.core.data.catalog.CatalogGate
 import app.memix.core.data.supabase.SupabaseClientSource
 import app.memix.core.domain.Logger
 import app.memix.core.model.catalog.LocalizedText
+import app.memix.core.model.catalog.isCollection
 import app.memix.core.model.template.Template
 import app.memix.core.model.template.TemplateCategory
 import app.memix.core.model.template.TemplateKind
@@ -65,7 +66,7 @@ internal class SupabaseTemplateCatalogRemote(
                     isIn("kind", kinds.map { it.wireName })
                     overlaps("regions", regionTags)
                     isIn("preset->>version", readableVersions)
-                    if (categoryId != null) eq("category_id", categoryId)
+                    if (categoryId != null) if (isCollection(categoryId)) contains("tags", listOf(categoryId)) else eq("category_id", categoryId)
                 }
                 order("created_at", Order.DESCENDING)
                 // A tiebreaker: rows made in one batch share created_at, and page boundaries must not move between requests.

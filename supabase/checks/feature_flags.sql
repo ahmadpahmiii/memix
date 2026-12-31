@@ -6,12 +6,12 @@ begin;
 -- Everything open and filled, but for the flags.
 update public.categories set is_active = true where id like '%\_community';
 insert into public.hub_countries values ('ID') on conflict do nothing;
-insert into public.sounds (id, title, category_id, file_path, duration_ms, source_url, license_type, license_proof)
-  values ('00000000-0000-4000-8000-000000000001', '{"en":"Zebra check"}', 'sound_community', 'sounds/check.m4a', 900, 'https://memix.invalid', 'own', 'check');
-insert into public.templates (id, kind, title, category_id, poster_path, asset_paths, preset, source_url, license_type, license_proof)
-  values ('00000000-0000-4000-8000-000000000002', 'photo_template', '{"en":"Zebra check"}', 'template_photo_community', 'templates/check.webp', '{}', '{"version":1}', 'https://memix.invalid', 'own', 'check');
-insert into public.sticker_packs (id, title, category_id, cover_path, source_url, license_type, license_proof)
-  values ('00000000-0000-4000-8000-000000000003', '{"en":"Zebra check"}', 'sticker_community', 'stickers/check.webp', 'https://memix.invalid', 'own', 'check');
+insert into public.sounds (id, title, category_id, file_path, duration_ms, source_url, license_type, license_proof, approved_by, approved_at, is_active)
+  values ('00000000-0000-4000-8000-000000000001', '{"en":"Zebra check"}', 'sound_community', 'sounds/check.m4a', 900, 'https://memix.invalid', 'own', 'check.md', 'check', now(), true);
+insert into public.templates (id, kind, title, category_id, poster_path, asset_paths, preset, source_url, license_type, license_proof, approved_by, approved_at, is_active)
+  values ('00000000-0000-4000-8000-000000000002', 'photo_template', '{"en":"Zebra check"}', 'template_photo_community', 'templates/check.webp', '{}', '{"version":1}', 'https://memix.invalid', 'own', 'check.md', 'check', now(), true);
+insert into public.sticker_packs (id, title, category_id, cover_path, source_url, license_type, license_proof, approved_by, approved_at, is_active)
+  values ('00000000-0000-4000-8000-000000000003', '{"en":"Zebra check"}', 'sticker_community', 'stickers/check.webp', 'https://memix.invalid', 'own', 'check.md', 'check', now(), true);
 insert into public.stickers (pack_id, file_path) values ('00000000-0000-4000-8000-000000000003', 'stickers/check.webp');
 insert into public.hub_members (id, key_sha256, sender) values ('00000000-0000-4000-8000-000000000004', repeat('a', 64), '');
 insert into public.hub_posts (id, author, name, words, width, height, picture_path, allow_versions, language, content_sha256, terms_version, sender, status, approved_at)

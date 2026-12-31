@@ -32,6 +32,7 @@ import app.memix.core.model.catalog.LibrarySound
 import app.memix.core.model.catalog.LocalizedText
 import app.memix.core.model.catalog.SoundFeed
 import app.memix.core.model.catalog.SoundFeedContent
+import app.memix.core.model.catalog.isCollection
 import app.memix.core.ui.MemixViewModel
 import app.memix.core.ui.soundLengthText
 import kotlinx.collections.immutable.toImmutableList
@@ -185,6 +186,7 @@ class SoundsViewModel(
     private var removedChecked = false
     // The bundled pack, which the lists fall back to when the catalog has never loaded and the phone is offline.
     private var starterSounds: List<CatalogSound> = emptyList()
+    private var allChips: List<CategoryChipUi> = emptyList()
     private var categoryNames: Map<String, LocalizedText> = emptyMap()
     // The open details sheet: its sound, and the `tab` a play from it is logged with (the screen that opened it).
     private var detailsSound: LibrarySound? = null
@@ -247,7 +249,8 @@ class SoundsViewModel(
                 observeCategories().collect { categories ->
                     categoryNames = categories.associate { it.id to it.name }
                     val chips = categories.filter { it.id !in TAB_CATEGORY_IDS }.map { CategoryChipUi(it.id, it.name) }
-                    updateState { it.copy(categories = chips.toImmutableList(), hasCommunity = COMMUNITY_CATEGORY_ID in categoryNames) }
+                    allChips = chips
+                    updateState { it.copy(categories = chipsFor(it.tab), hasCommunity = COMMUNITY_CATEGORY_ID in categoryNames) }
                     // The owner switched Community off while someone was on it.
                     if (!state.value.hasCommunity && state.value.tab == SoundsTab.COMMUNITY) selectTab(SoundsTab.TRENDING)
                 }
@@ -400,7 +403,7 @@ class SoundsViewModel(
 
     private fun selectTab(tab: SoundsTab) {
         if (tab == state.value.tab) return
-        updateState { it.copy(tab = tab, categoryId = null) }
+        updateState { it.copy(tab = tab, categoryId = null, categories = chipsFor(tab)) }
         if (mode == SoundsMode.PICKER) pickerMemory.tab = tab
         // Coming to or leaving Favorites starts its rows afresh: no un-hearted row is kept.
         favoritesOnScreen = latestFavorites
@@ -408,6 +411,9 @@ class SoundsViewModel(
         // The tab decides what a search covers (the whole catalog, or only this tab's own list).
         if (state.value.query.isNotEmpty()) startSearch(debounceMillis = 0, logResult = false)
     }
+
+    // Picking something is not the same as it trending, so the owner's collections are no chips there.
+    private fun chipsFor(tab: SoundsTab) = (if (tab == SoundsTab.TRENDING) allChips.filterNot { isCollection(it.id) } else allChips).toImmutableList()
 
     private fun selectCategory(categoryId: String?) {
         if (categoryId == state.value.categoryId) return

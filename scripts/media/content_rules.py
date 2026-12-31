@@ -1,5 +1,5 @@
 """Content rule for catalog intake (P6-09, Play content-rating flag F5): refuse sexual content, slurs and strong profanity; mild crude humor is allowed.
-Sounds may swear (owner, 27 Dec 2026): intake_sounds.py sets SWEARING_OK, which skips the `swear:` terms; slurs and sexual terms stay refused.
+The same rule for sounds (owner, 30 Dec 2026). A script that sets SWEARING_OK skips the `swear:` terms; none does now.
 
 Shared by intake_sounds.py and intake_catalog.py. It scans the *text* metadata of an item against one refuse list per app
 language (scripts/media/content_rules/<lang>.txt, one term or pattern per line). It cannot judge audio, video or pictures: the
