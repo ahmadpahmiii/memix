@@ -10,6 +10,7 @@ create table public.sent_log (
   kind text not null check (kind in ('post', 'template')),
   -- The id in auth.users. No foreign key on purpose: a line can outlive its account, see gone_at.
   account uuid not null,
+  -- Google's, not the one of the Supabase account, which its owner might change.
   email text not null check (char_length(email) between 3 and 320),
   -- Who it was in the hub (hub_members.id): a block sits there. Null for a template.
   member uuid,
@@ -60,7 +61,6 @@ declare made uuid;
 begin
   perform pg_catalog.pg_advisory_xact_lock(20261228);
   update public.template_submissions s set sender = '' where s.sender <> '' and s.created_at < pg_catalog.now() - interval '1 day';
-  delete from public.sent_log s where s.gone_at < pg_catalog.now() - interval '90 days';
   if exists (select 1 from public.template_submissions s where s.content_sha256 = p_content_sha256) then
     return query select 'duplicate', null::uuid;
   elsif not exists (
@@ -89,7 +89,6 @@ declare person uuid; first_name text; made uuid;
 begin
   perform pg_catalog.pg_advisory_xact_lock(20261230);
   update public.hub_posts p set sender = '' where p.sender <> '' and p.created_at < pg_catalog.now() - interval '1 day';
-  delete from public.sent_log s where s.gone_at < pg_catalog.now() - interval '90 days';
   if exists (select 1 from public.hub_posts p where p.content_sha256 = p_content_sha256) then
     return query select 'duplicate', null::uuid;
     return;
@@ -121,25 +120,50 @@ begin
   return query select 'added', made;
 end $$;
 
--- Deleting an account (the function `account`, or scripts/media/accounts.py): every meme it posted goes, from whatever phone, and every template that still waits. A template
--- that was accepted stays in the library with nobody's name on it. The rows go here; the caller deletes the files this returns, then the account itself.
-create function public.account_delete(p_account uuid) returns table (file text, waiting uuid, sent_as text)
+-- What is left of a deleted line goes after 90 days, every night. Supabase has pg_cron; the local database of supabase/checks/run.sh usually doesn't, and only leaves the job out.
+create function public.sent_log_clean() returns void language sql set search_path = '' as $$
+  delete from public.sent_log s where s.gone_at < pg_catalog.now() - interval '90 days'
+$$;
+do $$ begin
+  if exists (select 1 from pg_catalog.pg_available_extensions where name = 'pg_cron') then
+    create extension if not exists pg_cron;
+    perform cron.schedule('sent-log-clean', '17 19 * * *', 'select public.sent_log_clean()');
+  end if;
+end $$;
+
+-- Everything of the account with this address that is still in the log. The address comes in the body of a request, never in its URL, where the server's own logs would keep it.
+create function public.sent_by(p_email text) returns setof public.sent_log language sql stable set search_path = '' as $$
+  select * from public.sent_log s where s.email = p_email order by s.sent_at desc limit 1000
+$$;
+
+-- Deleting an account (the function `account`, or scripts/media/accounts.py) takes two steps, so that nothing public can be left behind unseen: the caller deletes the files that
+-- account_files names, and only when that worked calls account_delete. Trying again after a failure finds the same files. What a post that is approved in between leaves is found by
+-- `hub_posts.py clean`.
+create function public.account_files(p_account uuid) returns table (file text, waiting uuid, sent_as text)
+language sql stable set search_path = '' as $$
+  select f.file, null::uuid, 'post' from public.sent_log s join public.hub_posts p on p.id = s.item
+    cross join lateral unnest(array[p.picture_path, p.base_path, p.video_path]) as f (file) where s.account = p_account and f.file is not null
+  union all select null, p.id, 'post' from public.sent_log s join public.hub_posts p on p.id = s.item where s.account = p_account and p.picture_path is null
+  union all select null, t.id, 'template' from public.sent_log s join public.template_submissions t on t.id = s.item where s.account = p_account and t.status = 'pending'
+$$;
+
+-- Every meme it posted goes, from whatever phone, and every template that still waits. A template that was accepted stays in the library with nobody's name on it.
+create function public.account_delete(p_account uuid) returns void
 language plpgsql set search_path = '' as $$
 declare one record;
 begin
   for one in select p.id, m.key_sha256 from public.sent_log s join public.hub_posts p on p.id = s.item join public.hub_members m on m.id = p.author where s.account = p_account loop
-    return query select distinct d.file, d.waiting, 'post' from public.hub_delete(one.key_sha256, one.id) d where d.file is not null or d.waiting is not null;
+    perform public.hub_delete(one.key_sha256, one.id);
   end loop;
-  return query delete from public.template_submissions t using public.sent_log s where s.item = t.id and s.account = p_account and t.status = 'pending'
-    returning null::text, t.id, 'template';
+  delete from public.template_submissions t using public.sent_log s where s.item = t.id and s.account = p_account and t.status = 'pending';
   delete from public.sent_log s where s.account = p_account and s.flagged_at is null;
   update public.sent_log s set gone_at = pg_catalog.now() where s.account = p_account and s.gone_at is null;
 end $$;
 
 -- Nobody but the secret key calls these.
-revoke all on function public.sent_log_flag(), public.sent_log_gone(), public.account_delete(uuid),
+revoke all on function public.sent_log_flag(), public.sent_log_gone(), public.sent_log_clean(), public.sent_by(text), public.account_files(uuid), public.account_delete(uuid),
   public.add_template_submission(uuid, text, text, text, text, jsonb, text, int, text),
   public.add_hub_post(uuid, text, text, text, text, text, text, int, int, jsonb, boolean, uuid, boolean, int, text, int, text) from public, anon, authenticated;
-grant execute on function public.account_delete(uuid),
+grant execute on function public.sent_by(text), public.account_files(uuid), public.account_delete(uuid),
   public.add_template_submission(uuid, text, text, text, text, jsonb, text, int, text),
   public.add_hub_post(uuid, text, text, text, text, text, text, int, int, jsonb, boolean, uuid, boolean, int, text, int, text) to service_role;

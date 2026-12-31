@@ -138,7 +138,7 @@ A change takes effect immediately for new information; it doesn't recall what wa
 - Sounds you shared: until we decide on them, and after that as long as they are in the library. For a sound we refused we keep its name and the fingerprint of the file.
 - Memes you posted: until you delete them in My memes. The picture and the words then go from our database at once, and copies in the network that delivers pictures within hours. Of one we refused we keep the reason, the date and a fingerprint, not the picture or the words. If we stopped someone from posting, their scrambled number stays.
 - Templates you shared: the same; for one we refused we keep its name, its words and a fingerprint.
-- Your account: until you delete it. The record that you sent a meme goes when you delete the meme, and the rest of the record goes with your account. For something that was reported, hidden or refused it stays for 90 days longer, also when you delete your account; it is removed when the next meme or template arrives after that.
+- Your account: until you delete it. The record that you sent a meme goes when you delete the meme, and the rest of the record goes with your account. For something that was reported, hidden or refused it stays for 90 days longer, also when you delete your account.
 - Usage statistics: kept by Firebase for [THE RETENTION SET IN THE FIREBASE CONSOLE, e.g. 2 or 14 months] (unverified).
 - Crash reports: kept by Crashlytics for [THE PERIOD IN GOOGLE'S DISCLOSURE] (unverified).
 - Ad data: kept by Google under its own policies.

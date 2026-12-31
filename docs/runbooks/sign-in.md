@@ -32,7 +32,7 @@ It ends in `.apps.googleusercontent.com`. Without it the app builds, and its sig
 
 1. Supabase dashboard → Authentication → Sign In / Providers → **Google: on**, with the same Web client ID under Client IDs. Leave "Skip nonce checks" off. The app's way of signing in doesn't use the secret; if the page won't save without one, copy it from the Web client straight into that field and nowhere else (unverified: Supabase's docs don't say).
 2. On the same page: **Email: off, Phone: off, anonymous sign-ins: off.** "Allow new users to sign up" stays on. Our functions refuse an account that didn't come through Google anyway; this keeps such accounts from being made at all.
-3. Apply `supabase/migrations/20261231090000_accounts.sql` after the two of 30 December (`20261230220000_feature_flags.sql`, `20261230230000_publishing_rules.sql`). It adds the table `sent_log`, triggers and `account_delete`, and replaces `add_hub_post` and `add_template_submission`. It deletes no data.
+3. Apply `supabase/migrations/20261231090000_accounts.sql` after the two of 30 December (`20261230220000_feature_flags.sql`, `20261230230000_publishing_rules.sql`). It adds the table `sent_log`, its triggers and functions, and a nightly job that clears lines after their 90 days (it turns the database extension `pg_cron` on), and replaces `add_hub_post` and `add_template_submission`. It deletes no data.
 4. Right after it, because the old functions can't call the new ones (until then, posting and sharing a template answer "failed", nothing is lost):
    ```bash
    supabase functions deploy submit-template hub account
@@ -54,13 +54,15 @@ curl -s -w " %{http_code}\n" -X POST "$U/functions/v1/account" -H "apikey: $K" -
 curl -s "$U/rest/v1/sent_log?select=item" -H "apikey: $K"
 ```
 
-Wanted: twice `{"result":"sign_in"} 401`, then an answer with "permission denied".
+In the SQL editor, `select jobname, schedule, active from cron.job;` shows `sent-log-clean`.
+
+Wanted from the commands above: twice `{"result":"sign_in"} 401`, then an answer with "permission denied".
 
 On a phone, with a test project whose flags are on:
 
 - [ ] Share as a template, on a phone that wasn't asked yet: first the year. A year that is too young ends there: no Google window, and no account in the dashboard.
 - [ ] An old enough year: "Continue with Google" opens Google's window. Close it: back on the page, no message. Choose an account: the form opens.
-- [ ] Send it. `python3 scripts/media/accounts.py who <address>` shows the line.
+- [ ] Send it. `python3 scripts/media/accounts.py who <address>` shows the line, with the address of the Google account.
 - [ ] Post to the hub: no question again. Sounds, stickers, reactions and comments never ask.
 - [ ] Aeroplane mode, then sign in: "You're offline".
 - [ ] About → Your account: sign out, sign in again, delete the account. The memes and the waiting template are gone, and so is the account in the dashboard. **Look at the function's log if this one fails:** deleting the Auth user with the new kind of secret key was only checked against a pretend server.
@@ -76,7 +78,7 @@ python3 scripts/media/accounts.py who <id of the post or template, or an address
 ```
 
 - **Only for a reason:** a report, a question from the person, or an official request that the lawyer has read. Never out of curiosity, and never for somebody who only asks "who posted this about me?"; help them with the meme itself instead.
-- A line goes with its post. Of something that was reported, hidden or refused it stays for **90 days** after the sender deletes it, also when they delete the account.
+- A line goes with its post. Of something that was reported, hidden or refused it stays for **90 days** after the sender deletes it, also when they delete the account; a job clears it that night.
 - A block from the hub (30 days after every third refused post) follows the account to a new phone, and to a new account with the same address.
 - **Child abuse material:** look nothing up yourself and delete nothing; follow the lawyer's written steps.
 
@@ -88,7 +90,7 @@ In the app: About → Your account → Delete account. Google Play also asks for
 2. ```bash
    python3 scripts/media/accounts.py delete <address>
    ```
-   It shows what the account sent and asks before it deletes.
+   It shows what the account sent and asks before it deletes. If it stops with an error, run it again: nothing is lost.
 3. Answer that it is done, and what stays (accepted templates without a name; lines of reported things for 90 days).
 
 ## Switching it off

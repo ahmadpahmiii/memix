@@ -24,7 +24,7 @@ create function pg_temp.lines(person text) returns bigint language sql as $$ sel
 create function pg_temp.throws(what text) returns boolean language plpgsql as $$ begin execute what; return false; exception when others then return true; end $$;
 
 select pg_temp.check('the app''s key and a signed-in person have no right on the log', (select count(*)::int from information_schema.role_table_grants where table_name = 'sent_log' and grantee in ('anon', 'authenticated')), 0);
-select pg_temp.check('nor on the functions', (select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('account_delete', 'add_hub_post', 'add_template_submission', 'sent_log_flag', 'sent_log_gone')
+select pg_temp.check('nor on the functions', (select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('account_delete', 'add_hub_post', 'add_template_submission', 'sent_log_flag', 'sent_log_gone', 'sent_log_clean', 'sent_by', 'account_files')
   and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))), 0);
 -- Everyone who signs in gets the role `authenticated`: it must open nothing the app's key doesn't.
 select pg_temp.check('signing in opens no table, column or function', (
@@ -59,7 +59,7 @@ rollback to before_delete;
 update public.hub_members set banned_until = now() + interval '30 days' where key_sha256 = repeat('1', 64);
 select pg_temp.check('a blocked person can''t post from a new phone', pg_temp.post('a', '7', '7'), 'limit');
 select pg_temp.check('somebody else can', pg_temp.post('b', '7', '7'), 'added');
-select count(*) from public.account_delete(pg_temp.who('a')) \g /dev/null
+select public.account_delete(pg_temp.who('a')) \g /dev/null
 select pg_temp.check('nor after deleting the account and making it again', pg_temp.post('c', '6', '6', 'a@memix.invalid'), 'limit');
 rollback to before_delete;
 -- Ten a day from one account, whatever the phone.
@@ -67,13 +67,21 @@ select pg_temp.check('ten posts a day from one account', (select array_agg(pg_te
   array['added', 'added', 'added', 'added', 'added', 'added', 'added', 'added', 'added', 'limit']);
 rollback to before_delete;
 
-create temp table given as select * from public.account_delete(pg_temp.who('a'));
-select pg_temp.check('deleting the account gives back its files', (select array_agg(sent_as || ':' || coalesce(file, 'waiting') order by sent_as, file) from given),
+select pg_temp.check('an address finds its lines', (select count(*) from public.sent_by('a@memix.invalid')), 4::bigint);
+create temp table given as select * from public.account_files(pg_temp.who('a'));
+select pg_temp.check('asking for the files of an account deletes nothing and answers the same again', (select count(*) from (select * from public.account_files(pg_temp.who('a')) except select * from given) d) + pg_temp.lines('a'), 4::bigint);
+select public.account_delete(pg_temp.who('a')) \g /dev/null
+select pg_temp.check('they are its files', (select array_agg(sent_as || ':' || coalesce(file, 'waiting') order by sent_as, file) from given),
   array['post:hub/00000000-0000-4000-8000-000000000005.jpg', 'post:waiting', 'template:waiting']);
 select pg_temp.check('its posts and waiting templates are gone, the accepted one stays', array[(select count(*) from public.hub_posts), (select count(*) from public.template_submissions)], array[1, 2]::bigint[]);
 select pg_temp.check('only the line of the reported post is left', (select array_agg(content_sha256) from public.sent_log where account = pg_temp.who('a') and gone_at is not null), array[repeat('a', 64)]);
 select pg_temp.check('and no other line of that account', pg_temp.lines('a'), 1::bigint);
 select pg_temp.check('nobody else lost anything', pg_temp.lines('b'), 2::bigint);
+reset role;
+update public.sent_log set gone_at = now() - interval '89 days' where gone_at is not null;
+select public.sent_log_clean() \g /dev/null
+select pg_temp.check('after 89 days it is still there', pg_temp.lines('a'), 1::bigint);
 update public.sent_log set gone_at = now() - interval '91 days' where gone_at is not null;
-select pg_temp.check('after 90 days it goes too, with the next one that is sent', array[pg_temp.template('b', '6'), pg_temp.lines('a')::text], array['added', '0']);
+select public.sent_log_clean() \g /dev/null
+select pg_temp.check('after 90 days it goes too', array[pg_temp.lines('a'), pg_temp.lines('b')], array[0, 2]::bigint[]);
 rollback;

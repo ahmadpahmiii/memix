@@ -17,7 +17,6 @@ import json
 import re
 import sys
 from pathlib import Path
-from urllib.parse import quote
 
 spec = importlib.util.spec_from_file_location("upload_media", Path(__file__).resolve().parent / "upload_media.py")
 uploader = importlib.util.module_from_spec(spec)
@@ -37,8 +36,7 @@ def api(path, method="GET", body=None):
 
 
 def who(asked):
-    column = "item" if UUID.fullmatch(asked) else "email"
-    lines = api(f"/rest/v1/sent_log?{column}=eq.{quote(asked, safe='')}&order=sent_at.desc&limit=1000&select=item,kind,account,email,sent_at,flagged_at,gone_at")
+    lines = api(f"/rest/v1/sent_log?item=eq.{asked}") if UUID.fullmatch(asked) else api("/rest/v1/rpc/sent_by", "POST", {"p_email": asked})
     for line in lines:
         notes = [f"{word} {line[column][:16]}" for word, column in (("reported or refused", "flagged_at"), ("deleted", "gone_at")) if line[column]]
         print(f"{line['sent_at'][:16]}  {line['kind']:8}  {line['item']}  {line['email']}  account {line['account']}{'  ' if notes else ''}{', '.join(notes)}")
@@ -52,7 +50,7 @@ def account_of(email):
     while True:
         users = api(f"/auth/v1/admin/users?page={page}&per_page={PAGE}")["users"]
         for user in users:
-            if (user.get("email") or "").lower() == email:
+            if email in [(user.get("email") or "").lower(), *((one.get("identity_data") or {}).get("email", "").lower() for one in user.get("identities") or [])]:
                 return user["id"]
         if not users:
             sys.exit("No account with this address.")
@@ -64,12 +62,14 @@ def delete(email):
     who(email)
     if input(f"Delete the account of {email}, its memes and its waiting templates? This can't be undone. Type yes > ").strip().lower() != "yes":
         return print("Nothing deleted.")
-    rows = api("/rest/v1/rpc/account_delete", "POST", {"p_account": account})
+    rows = api("/rest/v1/rpc/account_files", "POST", {"p_account": account})
     public = [row["file"] for row in rows if row["file"]]
     waiting = [f"{row['waiting']}/{name}" for row in rows if row["waiting"] for name in WAITING[row["sent_as"]]]
+    # The files first: when that fails, everything is still there to try again.
     for bucket, files in (("media", public), ("community-inbox", waiting)):
         if files:
             api(f"/storage/v1/object/{bucket}", "DELETE", {"prefixes": files})
+    api("/rest/v1/rpc/account_delete", "POST", {"p_account": account})
     api(f"/auth/v1/admin/users/{account}", "DELETE")
     print(f"Deleted, with {len(public) + len(waiting)} files.")
 

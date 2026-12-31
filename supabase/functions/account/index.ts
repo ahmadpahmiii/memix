@@ -14,11 +14,15 @@ Deno.serve(async (request: Request) => {
   const person = await signedIn(request);
   if (person instanceof Response) return person;
 
-  const removed = await call("/rest/v1/rpc/account_delete", "POST", "application/json", JSON.stringify({ p_account: person.id }));
-  if (!removed.ok) return answer(500, "failed");
-  const rows: { file: string | null; waiting: string | null; sent_as: string }[] = await removed.json();
-  await drop("media", rows.flatMap((row) => row.file ? [row.file] : []));
-  await drop("community-inbox", rows.flatMap((row) => !row.waiting ? [] : row.sent_as === "post" ? waitingPost(row.waiting) : [`${row.waiting}/poster.jpg`, `${row.waiting}/picture.jpg`]));
+  const account = JSON.stringify({ p_account: person.id });
+  const found = await call("/rest/v1/rpc/account_files", "POST", "application/json", account);
+  if (!found.ok) return answer(500, "failed");
+  const rows: { file: string | null; waiting: string | null; sent_as: string }[] = await found.json();
+  // The files first, and nothing else goes until they are gone: once the rows are deleted, nobody knows their names any more.
+  const isGone = await drop("media", rows.flatMap((row) => row.file ? [row.file] : [])) &&
+    await drop("community-inbox", rows.flatMap((row) => !row.waiting ? [] : row.sent_as === "post" ? waitingPost(row.waiting) : [`${row.waiting}/poster.jpg`, `${row.waiting}/picture.jpg`]));
+  if (!isGone) return answer(500, "failed");
+  if (!(await call("/rest/v1/rpc/account_delete", "POST", "application/json", account)).ok) return answer(500, "failed");
 
   // Last: with the account gone the session no longer counts, and what is left could not be asked for again.
   const gone = await call(`/auth/v1/admin/users/${person.id}`, "DELETE");

@@ -36,12 +36,12 @@ export type Person = { id: string; email: string };
 
 /**
  * Who is signed in (L-76), or the answer that refuses the request. The app sends the person's session next to its own key; the sign-in service says whether it still holds and
- * whose it is. Only a Google account counts: whoever has the app's key could otherwise make up an account with any address.
+ * whose it is. Only a Google account counts, and only the address Google gave: whoever has the app's key could otherwise make up an account with any address, or change theirs.
  */
 export async function signedIn(request: Request): Promise<Person | Response> {
   const session = request.headers.get("Authorization") ?? "";
   if (!/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(session)) return answer(401, "sign_in");
-  let person: { id?: unknown; email?: unknown; app_metadata?: { providers?: unknown } };
+  let person: { id?: unknown; identities?: { provider?: unknown; identity_data?: { email?: unknown } }[] };
   try {
     const said = await fetch(`${url}/auth/v1/user`, { headers: { apikey: request.headers.get("apikey") ?? "", Authorization: session } });
     if (said.status >= 500 || said.status === 429) return answer(500, "failed");
@@ -50,8 +50,9 @@ export async function signedIn(request: Request): Promise<Person | Response> {
   } catch {
     return answer(500, "failed");
   }
-  const { id, email, app_metadata: { providers } = {} } = person;
-  return typeof id === "string" && typeof email === "string" && Array.isArray(providers) && providers.includes("google") ? { id, email: email.toLowerCase() } : answer(401, "sign_in");
+  const { id, identities } = person;
+  const email = Array.isArray(identities) ? identities.find((one) => one.provider === "google")?.identity_data?.email : undefined;
+  return typeof id === "string" && typeof email === "string" ? { id, email: email.toLowerCase() } : answer(401, "sign_in");
 }
 
 async function readLimited(request: Request, limit: number): Promise<Uint8Array | null> {
@@ -120,9 +121,9 @@ export async function submit(add: string, table: string, fields: Record<string, 
   return answer(500, "failed");
 }
 
-/** Deletes files; one that isn't there is no problem. */
-export async function drop(bucket: string, files: string[]) {
-  if (files.length > 0) await call(`/storage/v1/object/${bucket}`, "DELETE", "application/json", JSON.stringify({ prefixes: [...new Set(files)] }));
+/** Deletes files, and says whether that worked; one that isn't there is no problem. */
+export async function drop(bucket: string, files: string[]): Promise<boolean> {
+  return files.length === 0 || (await call(`/storage/v1/object/${bucket}`, "DELETE", "application/json", JSON.stringify({ prefixes: [...new Set(files)] }))).ok;
 }
 
 /** The files of a meme that waits in the inbox, whichever of them it has. */

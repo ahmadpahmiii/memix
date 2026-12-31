@@ -139,6 +139,16 @@ val checkSupabaseKeyIsPublic = tasks.register("checkSupabaseKeyIsPublic") {
         }
     }
 }
+
+// Signing in with Google (L-76): only the public id of the web client may go into the app, never its secret (docs/runbooks/sign-in.md).
+val checkGoogleClientIdIsPublic = tasks.register("checkGoogleClientIdIsPublic") {
+    val clientId = localProperty("memix.google.webClientId")
+    doLast {
+        if (clientId.get().isNotEmpty() && !clientId.get().endsWith(".apps.googleusercontent.com")) {
+            throw GradleException("memix.google.webClientId in local.properties is not a client ID (it ends in .apps.googleusercontent.com). The client secret must never go into the app.")
+        }
+    }
+}
 val checkCatalogConfigIsSet = tasks.register("checkCatalogConfigIsSet") {
     val url = supabaseUrlSetting
     val key = supabaseKeySetting
@@ -218,7 +228,7 @@ val checkAdMobConfigIsSet = tasks.register("checkAdMobConfigIsSet") {
     }
 }
 tasks.configureEach {
-    if (name == "preBuild") dependsOn(checkSupabaseKeyIsPublic, checkAdMobIdsAreWellFormed)
+    if (name == "preBuild") dependsOn(checkSupabaseKeyIsPublic, checkGoogleClientIdIsPublic, checkAdMobIdsAreWellFormed)
     if (name == "preReleaseBuild") dependsOn(checkCatalogConfigIsSet, checkAdMobConfigIsSet)
 }
 
