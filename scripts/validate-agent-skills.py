@@ -68,7 +68,11 @@ def read(path):
     if not path.is_file() or not path.resolve().is_relative_to(ROOT):
         fail(path, "missing or external file")
         return ""
-    return path.read_text(encoding="utf-8")
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        fail(path, "cannot read file as UTF-8")
+        return ""
 
 
 def check_links(path, text):
@@ -176,7 +180,36 @@ def check_role(role, routes):
         fail(path, f"unexpected skills preload or role guard for {role}")
 
 
+def check_pr_hook():
+    path = CLAUDE / "settings.json"
+    raw = read(path)
+    if not raw and not path.is_file():
+        return  # read() already reported the missing file
+    try:
+        settings = json.loads(raw)
+    except json.JSONDecodeError as error:
+        fail(path, f"invalid JSON at line {error.lineno}, column {error.colno}")
+        return
+    except (ValueError, RecursionError):
+        fail(path, "invalid or excessively nested JSON")
+        return
+    hooks = settings.get("hooks") if isinstance(settings, dict) else None
+    entries = hooks.get("PreToolUse") if isinstance(hooks, dict) else None
+    gate = {
+        "type": "command",
+        "command": 'python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/pr_security_gate.py"',
+        "timeout": 180,
+    }
+    if not isinstance(entries, list) or not any(
+        isinstance(entry, dict) and entry.get("matcher") == "Bash|mcp__.*create_pull_request"
+        and isinstance(entry.get("hooks"), list) and gate in entry["hooks"]
+        for entry in entries
+    ):
+        fail(path, "missing or changed PR hook")
+
+
 def main():
+    errors.clear()
     entry = ROOT / "CLAUDE.md"
     if read(entry).splitlines()[:1] != ["@AGENTS.md"]:
         fail(entry, "missing canonical import")
@@ -194,7 +227,7 @@ def main():
     names = REQUIRED | {p.name for p in SKILLS.iterdir() if p.is_dir()}
     collisions = names & ALIASES.keys()
     if collisions:
-        sys.exit("Canonical skills conflict with Claude aliases: " + ", ".join(sorted(collisions)))
+        fail(SKILLS, "Canonical skills conflict with Claude aliases: " + ", ".join(sorted(collisions)))
     descriptions = {name: skill(name) for name in sorted(names)}
     mapping = {**{name: name for name in names}, **ALIASES}
     for name, target in sorted(mapping.items()):
@@ -216,20 +249,7 @@ def main():
             fail(ROOT / "docs/agents/migration.md", f"missing {name}")
     for role, routes in ROUTES.items():
         check_role(role, routes)
-    settings_path = CLAUDE / "settings.json"
-    settings = json.loads(read(settings_path))
-    entries = settings.get("hooks", {}).get("PreToolUse", [])
-    gate = {
-        "type": "command",
-        "command": 'python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/pr_security_gate.py"',
-        "timeout": 180,
-    }
-    if not isinstance(entries, list) or not any(
-        isinstance(entry, dict) and entry.get("matcher") == "Bash|mcp__.*create_pull_request"
-        and isinstance(entry.get("hooks"), list) and gate in entry["hooks"]
-        for entry in entries
-    ):
-        fail(settings_path, "missing or changed PR hook")
+    check_pr_hook()
     for script in ("guard_paths.py", "pr_security_gate.py"):
         read(CLAUDE / "hooks" / script)
     if errors:
