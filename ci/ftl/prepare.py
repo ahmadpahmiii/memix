@@ -5,6 +5,7 @@ import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
+# Pins refer to the app versions under measurement, independent of the workflow PR.
 REVISIONS = {
     "base": "953da223eb530476ecbbd7bbf837297bdfe86956",
     "pr40": "3b87fdc5f4e46132cb9ae7faa7f92f7c82bb054e",

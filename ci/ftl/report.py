@@ -5,6 +5,8 @@ from pathlib import Path
 import statistics
 import sys
 
+from prepare import REVISIONS
+
 ITERATIONS = 10
 
 
@@ -56,7 +58,7 @@ if __name__ == "__main__":
             raise ValueError("Android builds differ. Do not compare these samples.")
         print("\n## PR #40 · Effects on physical Android\n")
         print("10 iterations each. Median / nearest-rank P95 / worst. P95 equals worst at n=10.\n")
-        print("| Measurement | Base 953da22 | PR 3b87fdc |")
+        print(f"| Measurement | Base {REVISIONS['base'][:7]} | PR #40 {REVISIONS['pr40'][:7]} |")
         print("| --- | ---: | ---: |")
         for key, values in base.items():
             print(f"| {key} | {summary(values)} | {summary(candidate[key])} |")

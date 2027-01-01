@@ -10,9 +10,20 @@ for module in androidApp baselineprofile; do
   cp "${files[0]}" "$apk"
   "$tools/apksigner" verify "$apk"
 done
-test "$(apkanalyzer manifest application-id apks/androidApp.apk)" = app.memix
-test "$(apkanalyzer manifest application-id apks/baselineprofile.apk)" = app.memix.baselineprofile
-test "$(apkanalyzer manifest debuggable apks/androidApp.apk)" = false
-apkanalyzer manifest print apks/androidApp.apk | grep 'profileable'
-apkanalyzer manifest print apks/baselineprofile.apk | grep 'targetPackage="app.memix.baselineprofile"'
+# Use the same SDK build-tools as apksigner. The runner has no apkanalyzer on PATH.
+aapt="$tools/aapt2"
+test "$("$aapt" dump packagename apks/androidApp.apk)" = app.memix
+app=$("$aapt" dump xmltree --file AndroidManifest.xml apks/androidApp.apk)
+awk '
+  /E: / { profile = ($2 == "profileable") }
+  /:debuggable\([^)]*\)=true/ { debug = 1 }
+  profile && /:shell\([^)]*\)=true/ { shell = 1 }
+  profile && /:enabled\([^)]*\)=false/ { disabled = 1 }
+  END { exit (debug || disabled || !shell) }
+' <<< "$app" || { echo "Expected a non-debuggable app with shell profiling enabled"; exit 1; }
+
+runner=$("$aapt" dump packagename apks/baselineprofile.apk)
+test "$runner" = app.memix.baselineprofile
+instrumentation=$("$aapt" dump xmltree --file AndroidManifest.xml apks/baselineprofile.apk)
+grep -Eq ':targetPackage\([^)]*\)="app\.memix\.baselineprofile"' <<< "$instrumentation"
 sha256sum androidApp/src/benchmarkRelease/assets/{effects-check.mp4,photo.png} > apks/fixtures.sha256

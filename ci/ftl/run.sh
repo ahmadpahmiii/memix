@@ -50,4 +50,4 @@ for label in base pr40; do
   # Don't spend the next execution if the first run did not produce usable samples.
   python3 ci/ftl/report.py "$API" "$label.json"
 done
-python3 ci/ftl/report.py "$API" base.json pr40.json >> "$GITHUB_STEP_SUMMARY"
+python3 ci/ftl/report.py "$API" base.json pr40.json | tee -a "$GITHUB_STEP_SUMMARY"
