@@ -36,7 +36,7 @@ Full detail: `docs/TECHNICAL_DESIGN.md`. This is the working summary.
 1. Domain (`:core:model`, `:core:domain`) is pure `commonMain`.
 2. Features call use cases only.
 3. Platform code only in engine/platform modules, behind domain interfaces, plus the composition root (`:androidApp`, `:composeApp`) for entry and wiring only (driver creation, Koin start-up, debug hooks).
-4. The iOS framework must compile on every PR.
+4. The iOS framework must compile for shared and iOS changes. See [CI check selection](../../../../docs/agents/workflow.md#ci-check-selection) for cross-platform inputs and full runs.
 5. Keep the two P6-15 checks only for app tests. keep interfaces small anyway so behavior is easy to check by hand.
 
 ## Project model essentials
