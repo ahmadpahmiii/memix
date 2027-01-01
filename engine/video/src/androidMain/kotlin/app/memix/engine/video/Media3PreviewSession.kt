@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.os.Trace
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -286,7 +287,15 @@ internal class Media3PreviewSession(
         // Before the first composition (or while the trim composition is on) there is nothing of the project to seek
         // in; its composition starts at this position instead.
         if (playerShowsTrim) return
-        mutablePlayer.value?.seekTo(playerStartMs(clampedUs))
+        mutablePlayer.value?.let { player ->
+            // Dispatch only. Compare with SurfaceView presentation in Perfetto, especially after a drag ends.
+            Trace.beginSection(if (scrubbing) "Memix.scrubSeek" else "Memix.seek")
+            try {
+                player.seekTo(playerStartMs(clampedUs))
+            } finally {
+                Trace.endSection()
+            }
+        }
         // A compositing player doesn't get ready again after a seek (Media3 1.11.1, BUG-004), so it is rebuilt at the new place;
         // under a finger it only seeks, and is rebuilt once when the finger lifts (setScrubbing).
         if (playerComposites && !scrubbing) rebuildAfterSeek()

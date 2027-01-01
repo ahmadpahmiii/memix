@@ -17,6 +17,7 @@ import app.memix.core.model.project.MediaClip
 import app.memix.core.model.project.PixelSize
 import app.memix.core.model.project.Project
 import app.memix.core.ui.scene.SceneBitmap
+import app.memix.core.ui.trace.traceWork
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.collections.immutable.persistentSetOf
@@ -174,19 +175,19 @@ internal class EffectControl(
         val timeUs = sourceTimeOf(clip, atUs.coerceIn(clip.startUs, clip.startUs + clip.durationUs))
         frameLoad?.cancel()
         frameLoad = host.scope.launch {
-            val frame = readFrame(clip, timeUs) ?: return@launch
+            val frame = traceWork("Memix.effectSource") { readFrame(clip, timeUs) } ?: return@launch
             val sheet = host.uiState.effectsSheet ?: return@launch
             host.updateUiState { it.copy(effectsSheet = sheet.copy(frame = frame)) }
         }
     }
 
-    private suspend fun readFrame(clip: MediaClip, timeUs: Long): EffectFrame? {
+    private suspend fun readFrame(clip: MediaClip, timeUs: Long): SceneBitmap? {
         val frameReader = reader ?: startThumbnails().also { reader = it }
         // The clip's picture as it is drawn: with its crop, turns and mirrors (P4-16).
         val read = frameReader.frame(clip.source, timeUs, FRAME_LONG_SIDE_PX, clip.geometry) as? Outcome.Success ?: return null
         return try {
             val image = withContext(decodeDispatcher) { read.value.jpegBytes.decodeToImageBitmap() }
-            EffectFrame("${clip.id}@$timeUs${clip.geometry.fileTag}", SceneBitmap(image, PixelSize(image.width, image.height)))
+            SceneBitmap(image, PixelSize(image.width, image.height))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

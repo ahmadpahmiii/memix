@@ -145,7 +145,6 @@ import app.memix.feature.videoeditor.clipframe.MainClipLayer
 import app.memix.feature.videoeditor.cutout.BrushLayer
 import app.memix.feature.videoeditor.cutout.CutOutPanel
 import app.memix.feature.videoeditor.effects.EffectPanel
-import app.memix.feature.videoeditor.effects.EffectTiles
 import app.memix.feature.videoeditor.effects.EffectsSheet
 import app.memix.feature.videoeditor.export.ExportSheet
 import app.memix.feature.videoeditor.greenscreen.GreenScreenPanel
@@ -598,7 +597,6 @@ fun VideoEditorScreen(
     val backgroundThumbnails = rememberBackgroundThumbnails(imageSource, state.canvas?.background, onIntent)
     val stickerPictures = remember(imageSource) { StickerPictures(imageSource) }
     val lookTiles = rememberLookTiles(imageTools)
-    val effectTiles = rememberEffectTiles(imageTools)
     val transitionTiles = rememberTransitionTiles(imageTools)
     val panelOpen = state.autoCut != null || state.shortClips != null || state.volumePanel != null || state.audioEffects != null || state.cleanUp != null || state.steadyPanel != null || state.eyeContact != null || state.voiceover != null || state.textPanel != null || state.canvasPanel != null || state.overlayPanel != null || state.clipPosition != null || state.greenScreen != null || state.cutOutPanel != null || state.maskPanel != null || state.lookPanel != null || state.effectPanel != null || state.spotPanel != null || state.transitionPanel != null || state.speedPanel != null || state.animatePanel != null || state.keyframeBar?.easingOpen == true
     val sheetOpen = state.sounds.isOpen || state.stickerSheet != null || state.effectsSheet != null || state.momentsSheet != null || state.chatSheet != null || state.countdownSheet != null || state.copyLookSheet != null || state.autoCaptions != null || state.translate != null || state.readAloud != null || state.wordsSheet != null || state.looksSheet != null || state.unsavedSheetOpen || state.exportSheet != null || importSheetShown(state.mediaImport)
@@ -701,7 +699,7 @@ fun VideoEditorScreen(
         }
         ClipCropOverlay(state.clipCrop, onIntent, Modifier.fillMaxSize())
         MemeSoundsSheet(state.sounds, !state.timeline.isEmpty, soundPicker, onIntent)
-        EffectsSheet(state.effectsSheet, effectTiles, onIntent)
+        EffectsSheet(state.effectsSheet, imageTools, onIntent)
         MomentsSheet(state.momentsSheet, imageSource, onIntent)
         ChatSheet(state.chatSheet, onIntent)
         CountdownSheet(state.countdownSheet, onIntent)
@@ -723,17 +721,6 @@ fun VideoEditorScreen(
     }
 }
 
-/**
- * The small pictures of the Canvas panel's Image swatch, and the watch on the background picture's file: when its thumbnail
- * can't be decoded the editor is told once, so the swatch, the panel and a toast say it is missing (spec P2-12 → States).
- */
-// The Effects sheet's tiles, made from a frame of the clip under the playhead (spec P4-06 → The grid); emptied when the sheet closes.
-@Composable
-private fun rememberEffectTiles(imageTools: ImageToolRenderer): EffectTiles {
-    val scope = rememberCoroutineScope()
-    return remember(imageTools) { EffectTiles(imageTools, scope) }
-}
-
 // The Transition panel's 21 tiles, made from the cut's two frames (spec P4-08 → The Transition panel); emptied when the panel closes.
 @Composable
 private fun rememberTransitionTiles(imageTools: ImageToolRenderer): TransitionTiles {
@@ -748,6 +735,10 @@ private fun rememberLookTiles(imageTools: ImageToolRenderer): FilterThumbnails {
     return remember(imageTools) { FilterThumbnails(source = null, tools = imageTools, scope = scope) }
 }
 
+/**
+ * The small pictures of the Canvas panel's Image swatch, and the watch on the background picture's file: when its thumbnail
+ * can't be decoded the editor is told once, so the swatch, the panel and a toast say it is missing (spec P2-12 → States).
+ */
 @Composable
 private fun rememberBackgroundThumbnails(imageSource: SceneImageSource, background: BackgroundUi?, onIntent: (VideoEditorIntent) -> Unit): SceneThumbnails {
     val scope = rememberCoroutineScope()

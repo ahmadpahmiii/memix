@@ -14,12 +14,8 @@ data class EffectsSheetUi(
     val tab: EffectTab,
     val replaceItemId: String? = null,
     val currentEffectId: String? = null,
-    val frame: EffectFrame? = null,
+    val frame: SceneBitmap? = null,
 )
-
-/** One frame of the clip under the playhead for the tiles; [key] names the clip and the time, so the tiles are made again only for another picture. */
-@Immutable
-class EffectFrame(val key: String, val picture: SceneBitmap)
 
 /** The Intensity panel of effect item [itemId] (spec → The Intensity panel): [intensity] follows the slider while it moves (0 to 1). */
 @Immutable
