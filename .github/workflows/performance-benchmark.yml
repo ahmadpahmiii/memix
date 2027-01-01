@@ -1,0 +1,114 @@
+name: Effects benchmark
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Check access or spend up to two Spark physical runs
+        type: choice
+        options: [check, compare]
+        default: check
+        required: true
+      model:
+        description: Physical Android model ID from the Test Lab catalog
+        default: shiba
+        required: true
+        type: string
+      api:
+        description: Android API level (31 or higher)
+        default: '34'
+        required: true
+        type: string
+  pull_request:
+    paths:
+      - '.github/workflows/performance-benchmark.yml'
+      - 'ci/ftl/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name == 'pull_request' || inputs.mode == 'compare'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        include:
+          - label: base
+            sha: 953da223eb530476ecbbd7bbf837297bdfe86956
+          - label: pr40
+            sha: 3b87fdc5f4e46132cb9ae7faa7f92f7c82bb054e
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: ci/ftl
+          path: harness
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+          path: target
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare synthetic media and instrument the disposable checkout
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          python3 harness/ci/ftl/prepare.py target "${{ matrix.label }}"
+      - name: Build the minified benchmark app and instrumentation APK
+        working-directory: target
+        run: |
+          cp androidApp/google-services.ci.json androidApp/google-services.json
+          ./gradlew :androidApp:assembleBenchmarkRelease :baselineprofile:assembleBenchmarkRelease \
+            -Pmemix.mappingUpload=none -Pmemix.catalogConfig=none -Pmemix.adsConfig=none --console=plain
+          bash ../harness/ci/ftl/collect.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: effects-${{ matrix.label }}
+          path: target/apks/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  physical:
+    needs: build
+    if: >-
+      !cancelled() && github.event_name == 'workflow_dispatch' &&
+      github.repository == 'ahmadpahmiii/memix' && github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner && github.triggering_actor == github.repository_owner &&
+      ((inputs.mode == 'check' && needs.build.result == 'skipped') ||
+       (inputs.mode == 'compare' && needs.build.result == 'success'))
+    runs-on: ubuntu-latest
+    concurrency: memix-spark-devices
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: ci/ftl
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.mode == 'compare'
+        with:
+          pattern: effects-*
+          path: packages
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          project_id: ${{ vars.FTL_PROJECT_ID }}
+          workload_identity_provider: projects/${{ vars.FTL_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/memix-actions/providers/github
+          service_account: memix-ftl@${{ vars.FTL_PROJECT_ID }}.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Check unlinked billing and run the selected mode
+        env:
+          PROJECT: ${{ vars.FTL_PROJECT_ID }}
+          NUMBER: ${{ vars.FTL_PROJECT_NUMBER }}
+          MODEL: ${{ inputs.model }}
+          API: ${{ inputs.api }}
+          MODE: ${{ inputs.mode }}
+        run: bash ci/ftl/run.sh
