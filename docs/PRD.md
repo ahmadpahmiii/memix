@@ -270,6 +270,8 @@ This isn't legal advice. A one-hour review with an IP lawyer before launch is re
 
 ## Platform, performance and quality
 
+**Smooth editing (owner, 1 Jan 2027).** A creator can scrub to a moment, place a meme sound and save with the timing they saw. Prefer shared Compose on Android and iOS whenever it delivers equivalent results. A specific iOS interaction can use Swift, and a measured compute bottleneck can justify Rust. Compare simpler options on the same device, include integration costs and preserve one shared project model. The [execution plan](pm/proposals/2027-01-01-smooth-editing.md) defines how to make that decision and how to fall back.
+
 Android 10 and up ships first. iOS 17 and up follows from the same codebase; iOS 17 is the floor because photo background removal needs it. **iOS ships for iPhone only, in portrait** (iPad runs the iPhone app in compatibility mode; scope decision taken as recommended under the owner's 17 Dec standing instruction, P7 iOS adaptations note).
 
 | Target | Value |
