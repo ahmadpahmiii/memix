@@ -140,9 +140,10 @@ internal class IosPreviewSession(
     private var shownFraming: VideoFraming? = null
     private var staleGestures: LiveFrameState.Snapshot? = null
 
-    // A trim drag shows the whole source of its clip in a composition of its own (P1-06): [trimClip] is that source, [trimShown] says the player holds it.
+    // While a trim composition builds, the player may still hold a different clip from a previous drag.
     private var trimClip: MediaClip? = null
-    private var trimShown = false
+    private var shownTrimClip: MediaClip? = null
+    private val trimShown: Boolean get() = shownTrimClip != null
     private var trimSourceUs = 0L
     private var trimJob: Job? = null
     // Main-thread only. Identity distinguishes even two requests for the same time on different items.
@@ -300,6 +301,8 @@ internal class IosPreviewSession(
         player.pause()
         player.replaceCurrentItemWithPlayerItem(null)
         shownItem = null
+        shownTrimClip = null
+        trimClip = null
         trimJob = null
         shownFraming?.close()
         shownFraming = null
@@ -345,7 +348,7 @@ internal class IosPreviewSession(
             startTrimBuild(whole)
             return
         }
-        if (trimShown && trimJob?.isActive != true) chaseSeek(trimSourceUs, exact = false)
+        if (shownTrimClip == whole) chaseSeek(trimSourceUs, exact = false)
     }
 
     override fun endTrimFrames() {
@@ -371,7 +374,7 @@ internal class IosPreviewSession(
             val built = withContext(Dispatchers.Default) { buildTrimComposition(project, whole) }
             if (closed || trimClip != whole) return@launch built?.framing?.close() ?: Unit
             if (built == null) return@launch logger.error(TAG, "Trim preview unavailable")
-            showTrim(built)
+            showTrim(whole, built)
         }
     }
 
@@ -385,7 +388,7 @@ internal class IosPreviewSession(
         null
     }
 
-    private fun showTrim(built: BuiltComposition) {
+    private fun showTrim(whole: MediaClip, built: BuiltComposition) {
         val item = AVPlayerItem(built.composition)
         built.framing?.let { item.videoComposition = it.composition }
         item.forwardPlaybackEndTime = microsToCMTime(built.durationUs)
@@ -393,7 +396,7 @@ internal class IosPreviewSession(
         swapItem(item)
         shownFraming = built.framing
         previous?.close()
-        trimShown = true
+        shownTrimClip = whole
         shownPlan = null
         liveAudio = emptyMap()
         positionSink.publishing = false
@@ -567,7 +570,7 @@ internal class IosPreviewSession(
         // Before the swap: the new item's first frame must not draw with the old effect list.
         live.effectSpans = plan.effects
         swapItem(item)
-        trimShown = false
+        shownTrimClip = null
         shownFraming = built.framing
         previousFraming?.close()
         shownPlan = plan
