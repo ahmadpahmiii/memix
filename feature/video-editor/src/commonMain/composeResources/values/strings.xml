@@ -131,9 +131,9 @@
     <string name="toast_export_fps_lowered">This phone exports %1$s at up to %2$s, so it's set to %2$s.</string>
     <string name="toast_export_res_lowered">This phone exports %1$s at up to %2$s, so it's set to %2$s.</string>
     <string name="explain_export_no_res">This phone can't export %1$s.</string>
-    <string name="explain_export_shape">This phone can't export %1$s in this shape. Try %2$s, or change the shape in Canvas.</string>
+    <string name="explain_export_shape">This phone can't export %1$s in this shape. Try %2$s, or tap %3$s at the top to change the shape.</string>
     <string name="export_lowered_notice">Your last setting doesn't work here, so it's set to %1$s · %2$s.</string>
-    <string name="explain_export_no_shape">This phone can't export this shape. Change the shape in Canvas, then try again.</string>
+    <string name="explain_export_no_shape">This phone can't export this shape. Tap %1$s at the top to change it, then try again.</string>
     <string name="export_no_space">Not enough space. Free up about %1$s to export at %2$s.</string>
     <string name="explain_export_no_space">Free up space first, or pick a lower resolution.</string>
     <string name="export_missing_media">A clip's file is missing, so it exports black.</string>
@@ -566,7 +566,7 @@
     <string name="cutout_video_view_video">In video</string>
     <string name="cutout_view_note">Showing this clip only</string>
     <string name="cutout_video_privacy">Works on people. Runs on your phone; your video is never uploaded.</string>
-    <string name="cutout_video_main_hint">The background is gone. Put a video behind it, or pick a color in Canvas.</string>
+    <string name="cutout_video_main_hint">The background is gone. Put a video behind it, or tap %1$s at the top to pick a color.</string>
     <string name="cutout_video_none_title">We couldn't find a person in this clip</string>
     <string name="cutout_video_none_body">In video this works on people. Photos can cut out pets and objects.</string>
     <string name="cutout_video_memory_title">This clip is too big to cut out right now</string>

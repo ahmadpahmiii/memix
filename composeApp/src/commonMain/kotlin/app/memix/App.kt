@@ -283,8 +283,17 @@ fun App(
         }
         // A clip from the camera (L-64) on its way back to the editor under it.
         var cameraClip by rememberSaveable { mutableStateOf<String?>(null) }
-        // Goes up each time an editor couldn't open its draft; the drafts toast says so (spec P1-14 → States).
+        // Monotonic serial for failed opens plus pending delivery to MainShell (spec P1-14 → States, BUG-006, EXP-07):
+        // keeping the serial monotonic ensures repeat failures are never ignored as duplicates, while clearing pending
+        // state after delivery prevents a stale toast after process death.
+        var nextEditorCouldntOpenSerial by rememberSaveable { mutableStateOf(0L) }
         var editorCouldntOpenCount by rememberSaveable { mutableStateOf(0L) }
+        var editorCouldntOpenIsTemplate by rememberSaveable { mutableStateOf(false) }
+        val reportCouldntOpen: (Boolean) -> Unit = { isTemplate ->
+            nextEditorCouldntOpenSerial += 1L
+            editorCouldntOpenIsTemplate = isTemplate
+            editorCouldntOpenCount = nextEditorCouldntOpenSerial
+        }
         // Registered here, outside the navigation, so a picker result after Android restarted the app still lands.
         val videoMemeImport = rememberVideoMemeImport(
             closeCreateSheet = { createSheetOpen = false },
@@ -352,7 +361,7 @@ fun App(
                         onOpenMyMemes = { navController.navigate(MyHubRoute) { launchSingleTop = true } },
                         onBrowse = { words -> navController.navigate(BrowseRoute(words)) { launchSingleTop = true } },
                         onOpenNewDraft = { projectId, type -> navController.navigate(editorRouteOf(projectId, type)) },
-                        onCouldntOpenTemplate = { editorCouldntOpenCount++ },
+                        onCouldntOpenTemplate = { reportCouldntOpen(true) },
                         onOpenCredits = { navController.navigate(CreditsRoute) },
                         onOpenAccount = { navController.navigate(AccountRoute) { launchSingleTop = true } },
                         onOpenDraft = { draftId, type ->
@@ -364,6 +373,7 @@ fun App(
                             }
                         },
                         editorCouldntOpenCount = editorCouldntOpenCount,
+                        editorCouldntOpenIsTemplate = editorCouldntOpenIsTemplate,
                         onEditorCouldntOpenShown = { editorCouldntOpenCount = 0L },
                     )
                 }
@@ -377,7 +387,7 @@ fun App(
                         route.asChat,
                         closeFor = waitingShare,
                         onClose = { navController.popBackStack() },
-                        onCouldntOpen = { editorCouldntOpenCount++ },
+                        onCouldntOpen = { reportCouldntOpen(route.fromTemplate || route.asChat) },
                         onOpenExport = { navController.navigate(ExportRoute) },
                         onOpenCamera = { navController.navigate(CameraRoute(forEditor = true)) { launchSingleTop = true } },
                         cameraClip = cameraClip,
@@ -485,7 +495,7 @@ fun App(
                         route.blank,
                         closeFor = waitingShare.takeUnless { photoResultDue },
                         onClose = { navController.popBackStack() },
-                        onCouldntOpen = { editorCouldntOpenCount++ },
+                        onCouldntOpen = { reportCouldntOpen(route.fromTemplate) },
                         // The video editor takes the place of this editor and of what is under it, so Close there goes Home; the photo draft stays on Drafts (spec P2-10 → Entry and exit).
                         onOpenVideoMeme = { videoProjectId ->
                             navController.navigate(VideoEditorRoute(videoProjectId, madeFromPhoto = true)) {
@@ -597,6 +607,7 @@ private fun MainShell(
     onOpenHubEditor: (projectId: String) -> Unit,
     onOpenMyMemes: () -> Unit,
     editorCouldntOpenCount: Long,
+    editorCouldntOpenIsTemplate: Boolean,
     onEditorCouldntOpenShown: () -> Unit,
 ) {
     val tabsController = rememberNavController()
@@ -669,7 +680,7 @@ private fun MainShell(
     }
     LaunchedEffect(editorCouldntOpenCount) {
         if (editorCouldntOpenCount == 0L) return@LaunchedEffect
-        drafts.onIntent(DraftsIntent.EditorCouldntOpen(editorCouldntOpenCount))
+        drafts.onIntent(DraftsIntent.EditorCouldntOpen(editorCouldntOpenCount, isTemplate = editorCouldntOpenIsTemplate))
         onEditorCouldntOpenShown()
     }
     // While a sheet or its scrim is up, the tabs and nav behind it are hidden from TalkBack and the keyboard (P1-08
@@ -937,7 +948,7 @@ private fun TabsNavHost(
 /** The editor of a draft that was just made from a template. */
 private fun editorRouteOf(projectId: String, type: ProjectType): Any = when (type) {
     ProjectType.VIDEO -> VideoEditorRoute(projectId, fromTemplate = true)
-    ProjectType.PHOTO -> PhotoEditorRoute(projectId)
+    ProjectType.PHOTO -> PhotoEditorRoute(projectId, fromTemplate = true)
 }
 
 private fun TemplatesEvent.open(

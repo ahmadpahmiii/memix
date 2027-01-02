@@ -128,9 +128,9 @@
     <string name="toast_export_fps_lowered">Ponsel ini mengekspor %1$s hingga %2$s, jadi diatur ke %2$s.</string>
     <string name="toast_export_res_lowered">Ponsel ini mengekspor %1$s hingga %2$s, jadi diatur ke %2$s.</string>
     <string name="explain_export_no_res">Ponsel ini tidak bisa mengekspor %1$s.</string>
-    <string name="explain_export_shape">Ponsel ini tidak bisa mengekspor %1$s dengan bentuk ini. Coba %2$s, atau ubah bentuknya di Kanvas.</string>
+    <string name="explain_export_shape">Ponsel ini tidak bisa mengekspor %1$s dengan bentuk ini. Coba %2$s, atau ketuk %3$s di atas untuk mengubah bentuknya.</string>
     <string name="export_lowered_notice">Pengaturan terakhir kamu tidak berlaku di sini, jadi diatur ke %1$s · %2$s.</string>
-    <string name="explain_export_no_shape">Ponsel ini tidak bisa mengekspor bentuk ini. Ubah bentuknya di Kanvas, lalu coba lagi.</string>
+    <string name="explain_export_no_shape">Ponsel ini tidak bisa mengekspor bentuk ini. Ketuk %1$s di atas untuk mengubahnya, lalu coba lagi.</string>
     <string name="export_no_space">Ruang tidak cukup. Kosongkan sekitar %1$s untuk mengekspor %2$s.</string>
     <string name="explain_export_no_space">Kosongkan ruang dulu, atau pilih resolusi lebih rendah.</string>
     <string name="export_missing_media">File klip hilang, jadi diekspor hitam.</string>
@@ -563,7 +563,7 @@
     <string name="cutout_video_view_video">Di video</string>
     <string name="cutout_view_note">Hanya menampilkan klip ini</string>
     <string name="cutout_video_privacy">Berfungsi untuk orang. Berjalan di ponsel; videomu tidak pernah diunggah.</string>
-    <string name="cutout_video_main_hint">Latar sudah hilang. Taruh video di belakangnya, atau pilih warna di Kanvas.</string>
+    <string name="cutout_video_main_hint">Latar sudah hilang. Taruh video di belakangnya, atau ketuk %1$s di atas untuk memilih warna.</string>
     <string name="cutout_video_none_title">Kami tidak menemukan orang di klip ini</string>
     <string name="cutout_video_none_body">Di video ini hanya untuk orang. Foto bisa memotong hewan dan benda.</string>
     <string name="cutout_video_memory_title">Klip ini terlalu besar untuk dipotong sekarang</string>

@@ -256,11 +256,11 @@
     <string name="erase_paint_first">पहले किसी चीज़ पर पेंट करें।</string>
     <string name="erase_failed">यह फ़ोटो का बहुत बड़ा हिस्सा है। आस-पास कुछ हिस्सा बिना पेंट के छोड़ें।</string>
     <string name="erase_not_saved">फ़ोटो सेव नहीं हुई। थोड़ी जगह खाली करें, फिर लागू करें पर दोबारा टैप करें।</string>
-    <string name="make_hd">HD बनाएँ</string>
+    <string name="make_hd">HD बनाएं</string>
     <string name="hd_working">तस्वीर साफ़ की जा रही है</string>
     <string name="hd_done">%1$d × %2$d अब %3$d × %4$d है</string>
     <string name="hd_compare">पुरानी तस्वीर दिखाएँ</string>
-    <string name="explain_hd_already">यह फ़ोटो पहले से काफ़ी बड़ी है। HD बनाएँ छोटी तस्वीरों के लिए है।</string>
+    <string name="explain_hd_already">यह फ़ोटो पहले से काफ़ी बड़ी है। HD बनाएं छोटी तस्वीरों के लिए है।</string>
     <string name="explain_hd_failed">इस तस्वीर को और साफ़ नहीं किया जा सकता। कुछ नहीं बदला।</string>
     <string name="tool_face">चेहरा</string>
     <string name="face_tab_funny">मज़ेदार</string>
@@ -285,7 +285,7 @@
     <string name="face_teeth_hint">सफ़ेद दाँत के लिए मुँह खुला होना चाहिए।</string>
     <string name="tool_light">रोशनी</string>
     <string name="tool_improve">बेहतर करें</string>
-    <string name="tool_improve_click">रोशनी, चीज़ मिटाएं और HD बनाएँ दिखाएं</string>
+    <string name="tool_improve_click">रोशनी, चीज़ मिटाएं और HD बनाएं दिखाएं</string>
     <string name="tool_improve_back_layer">लेयर टूल पर वापस जाएं</string>
     <string name="tool_improve_back_main">सभी टूल पर वापस जाएं</string>
     <string name="light_soft">हल्की</string>

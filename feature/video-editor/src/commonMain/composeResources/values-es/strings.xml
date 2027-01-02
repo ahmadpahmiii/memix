@@ -128,9 +128,9 @@
     <string name="toast_export_fps_lowered">Este teléfono exporta %1$s hasta %2$s, así que se fijó en %2$s.</string>
     <string name="toast_export_res_lowered">Este teléfono exporta %1$s hasta %2$s, así que se fijó en %2$s.</string>
     <string name="explain_export_no_res">Este teléfono no puede exportar en %1$s.</string>
-    <string name="explain_export_shape">Este teléfono no puede exportar en %1$s con esta forma. Prueba %2$s o cambia la forma en Lienzo.</string>
+    <string name="explain_export_shape">Este teléfono no puede exportar en %1$s con esta forma. Prueba %2$s o toca %3$s arriba para cambiar la forma.</string>
     <string name="export_lowered_notice">Tu última configuración no funciona aquí, así que se fijó en %1$s · %2$s.</string>
-    <string name="explain_export_no_shape">Este teléfono no puede exportar esta forma. Cámbiala en Lienzo e inténtalo de nuevo.</string>
+    <string name="explain_export_no_shape">Este teléfono no puede exportar esta forma. Toca %1$s arriba para cambiarla e inténtalo de nuevo.</string>
     <string name="export_no_space">No hay espacio. Libera unos %1$s para exportar en %2$s.</string>
     <string name="explain_export_no_space">Libera espacio primero o elige una resolución menor.</string>
     <string name="export_missing_media">Falta el archivo de un clip; se exporta en negro.</string>
@@ -563,7 +563,7 @@
     <string name="cutout_video_view_video">En el video</string>
     <string name="cutout_view_note">Solo se muestra este clip</string>
     <string name="cutout_video_privacy">Funciona con personas. Se ejecuta en tu teléfono; tu video nunca se sube.</string>
-    <string name="cutout_video_main_hint">El fondo ya no está. Pon un video detrás o elige un color en Lienzo.</string>
+    <string name="cutout_video_main_hint">El fondo ya no está. Pon un video detrás o toca %1$s arriba para elegir un color.</string>
     <string name="cutout_video_none_title">No encontramos a ninguna persona en este clip</string>
     <string name="cutout_video_none_body">En video solo funciona con personas. Las fotos pueden recortar mascotas y objetos.</string>
     <string name="cutout_video_memory_title">Este clip es muy grande para recortarlo ahora</string>
