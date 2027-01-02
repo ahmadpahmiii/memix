@@ -116,6 +116,7 @@ internal class TimelinePainter(
     private val retimeMinClipWidthPx = with(density) { (MemixSpacing.space8 + MemixSpacing.space6).toPx() }
     private val animationCueMinWidthPx = retimeMinClipWidthPx
     private val animationCueTint = ColorFilter.tint(MemixColors.onTrack)
+    private val textIconTint = ColorFilter.tint(MemixColors.text)
     private val retimeLabels = HashMap<Float, TextLayoutResult>()
     private val cueSizePx = with(density) { MemixSize.badge.toPx() }
     private val cueIconPx = with(density) { MemixSize.iconSmall.toPx() }
@@ -772,8 +773,8 @@ internal class TimelinePainter(
         val hasSpeed = item.speed != 1f && !hasCurve
         if (!hasSpeed && !hasCurve && !item.reversed && !item.frozen || right - left < retimeMinClipWidthPx) return
         val label = if (hasSpeed) retimeLabels.getOrPut(item.speed) { textMeasurer.measure(speedText(item.speed) + SPEED_SIGN, rulerStyle, softWrap = false, maxLines = 1) } else null
-        val icons = listOfNotNull(retimeIcons.reverse.takeIf { item.reversed }, retimeIcons.speed.takeIf { hasCurve }, retimeIcons.freeze.takeIf { item.frozen })
-        val contentWidth = icons.size * (retimeIconPx + badgeInsetPx) + (label?.size?.width ?: 0) - if (label == null && icons.isNotEmpty()) badgeInsetPx else 0f
+        val iconCount = (if (item.reversed) 1 else 0) + (if (hasCurve) 1 else 0) + (if (item.frozen) 1 else 0)
+        val contentWidth = iconCount * (retimeIconPx + badgeInsetPx) + (label?.size?.width ?: 0) - if (label == null && iconCount > 0) badgeInsetPx else 0f
         val height = max(label?.size?.height?.toFloat() ?: 0f, retimeIconPx)
         val chipWidth = contentWidth + 2 * badgeInsetPx
         // Clear of the trim handle of a selected clip before this one, which sits over this clip's first handle-width.
@@ -781,9 +782,18 @@ internal class TimelinePainter(
         if (right - topLeft.x < chipWidth) return
         drawRoundRect(MemixColors.scrim, topLeft, Size(chipWidth, height), CornerRadius(cornerPx))
         var x = topLeft.x + badgeInsetPx
-        val iconFilter = ColorFilter.tint(MemixColors.text)
-        for (icon in icons) {
-            translate(x, topLeft.y + (height - retimeIconPx) / 2) { with(icon) { draw(Size(retimeIconPx, retimeIconPx), colorFilter = iconFilter) } }
+        val iconTop = topLeft.y + (height - retimeIconPx) / 2
+        val iconSize = Size(retimeIconPx, retimeIconPx)
+        if (item.reversed) {
+            translate(x, iconTop) { with(retimeIcons.reverse) { draw(iconSize, colorFilter = textIconTint) } }
+            x += retimeIconPx + badgeInsetPx
+        }
+        if (hasCurve) {
+            translate(x, iconTop) { with(retimeIcons.speed) { draw(iconSize, colorFilter = textIconTint) } }
+            x += retimeIconPx + badgeInsetPx
+        }
+        if (item.frozen) {
+            translate(x, iconTop) { with(retimeIcons.freeze) { draw(iconSize, colorFilter = textIconTint) } }
             x += retimeIconPx + badgeInsetPx
         }
         if (label != null) drawText(label, color = MemixColors.text, topLeft = Offset(x, topLeft.y + (height - label.size.height) / 2))
@@ -808,7 +818,7 @@ internal class TimelinePainter(
             drawText(label, color = MemixColors.text, topLeft = Offset(topLeft.x + badgeInsetPx, topLeft.y + (chipHeight - label.size.height) / 2))
             return
         }
-        translate(topLeft.x + badgeInsetPx, topLeft.y + (chipHeight - retimeIconPx) / 2) { with(retimeIcons.cutOut) { draw(Size(retimeIconPx, retimeIconPx), colorFilter = ColorFilter.tint(MemixColors.text)) } }
+        translate(topLeft.x + badgeInsetPx, topLeft.y + (chipHeight - retimeIconPx) / 2) { with(retimeIcons.cutOut) { draw(Size(retimeIconPx, retimeIconPx), colorFilter = textIconTint) } }
     }
 
     /** The percent of each clip whose cut is running, set before each draw (a chip reads it instead of the icon). */
@@ -842,7 +852,6 @@ internal class TimelinePainter(
         val row = lanes.rows.firstOrNull { it.track.kind == TrackKind.MAIN_VIDEO } ?: return
         val items = row.track.items
         val centerPx = size.width / 2
-        val colorFilter = ColorFilter.tint(MemixColors.text)
         for (i in 0 until items.size - 1) {
             val item = items[i]
             if (item.transitionId == null) continue
@@ -855,7 +864,7 @@ internal class TimelinePainter(
             val top = row.itemTopPx + (row.itemHeightPx - cueSizePx) / 2
             drawRoundRect(MemixColors.scrim, Offset(cutX - cueSizePx / 2, top), Size(cueSizePx, cueSizePx), cueCorner)
             translate(cutX - cueIconPx / 2, top + (cueSizePx - cueIconPx) / 2) {
-                with(icon) { draw(Size(cueIconPx, cueIconPx), colorFilter = colorFilter) }
+                with(icon) { draw(Size(cueIconPx, cueIconPx), colorFilter = textIconTint) }
             }
         }
     }

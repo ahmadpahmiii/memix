@@ -34,28 +34,26 @@ internal class AndroidImageToolRenderer(
 
     override val isSupported = true
 
-    override suspend fun process(picture: ImageBitmap, edit: ImageEdit): ImageBitmap? {
+    override suspend fun process(picture: ImageBitmap, edit: ImageEdit): ImageBitmap? = withContext(cpuDispatcher) {
         val lut = edit.filter?.let { lutOf(it.id) }
-        return withContext(cpuDispatcher) {
-            val context = currentCoroutineContext()
-            try {
-                val source = picture.asAndroidBitmap()
-                val width = source.width
-                val height = source.height
-                val pixels = IntArray(width * height)
-                source.getPixels(pixels, 0, width, 0, 0, width, height)
-                ImagePipeline.process(pixels, width, height, edit, lut) { context.ensureActive() }
-                Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888).asImageBitmap()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: IllegalArgumentException) {
-                // A bitmap that can't be read back (a hardware one): the caller decodes a software copy, so this is a bug to see.
-                logger.error(TAG, "Couldn't read a picture's pixels", e)
-                null
-            } catch (e: OutOfMemoryError) {
-                logger.error(TAG, "Out of memory processing a picture", e)
-                null
-            }
+        val context = currentCoroutineContext()
+        try {
+            val source = picture.asAndroidBitmap()
+            val width = source.width
+            val height = source.height
+            val pixels = IntArray(width * height)
+            source.getPixels(pixels, 0, width, 0, 0, width, height)
+            ImagePipeline.process(pixels, width, height, edit, lut) { context.ensureActive() }
+            Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888).asImageBitmap()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IllegalArgumentException) {
+            // A bitmap that can't be read back (a hardware one): the caller decodes a software copy, so this is a bug to see.
+            logger.error(TAG, "Couldn't read a picture's pixels", e)
+            null
+        } catch (e: OutOfMemoryError) {
+            logger.error(TAG, "Out of memory processing a picture", e)
+            null
         }
     }
 

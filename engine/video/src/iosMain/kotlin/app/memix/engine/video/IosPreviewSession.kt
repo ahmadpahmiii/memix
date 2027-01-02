@@ -145,8 +145,11 @@ internal class IosPreviewSession(
     private var trimShown = false
     private var trimSourceUs = 0L
     private var trimJob: Job? = null
-    private var redrawInFlight = false
-    private var redrawAgain = false
+    // Unified chase-coalescing state for interactive seeks (scrub, trim drag, paused live redraws); main thread only.
+    private var seekGeneration = 0
+    private var seekInFlight = false
+    private var pendingSeekUs: Long? = null
+    private var pendingSeekExact = false
 
     // Taken when playback starts and given back about 3 s after it stops (and at once in close()), so the user's music isn't held paused by an idle editor.
     private val sessionHold = PlaybackHold(scope)
@@ -201,7 +204,12 @@ internal class IosPreviewSession(
         publish { it.copy(isPlaying = true) }
         if (shownItem == null || scrubbing || trimShown) return
         // At the end, play starts over from the start, as a player's play button does.
-        if (mutablePosition.value >= positionSink.lengthUs) seekTo(0L)
+        if (mutablePosition.value >= positionSink.lengthUs) {
+            seekTo(0L)
+        } else {
+            pendingSeekUs = null
+            pendingSeekExact = false
+        }
         startPlayer()
     }
 
@@ -216,7 +224,7 @@ internal class IosPreviewSession(
         if (closed) return
         val clampedUs = positionUs.coerceIn(0L, positionSink.lengthUs)
         mutablePosition.value = clampedUs
-        if (shownItem != null && !trimShown) seekPlayer(clampedUs, exact = !scrubbing) { }
+        if (shownItem != null && !trimShown) chaseSeek(clampedUs, exact = !scrubbing)
     }
 
     override fun setScrubbing(scrubbing: Boolean) {
@@ -260,27 +268,15 @@ internal class IosPreviewSession(
 
     override fun redrawFrame() {
         if (closed || shownItem == null || trimShown) return
-        seekPlayer(mutablePosition.value, exact = true) { }
+        chaseSeek(mutablePosition.value, exact = true)
     }
 
     // Playing, the next frame draws the change by itself; paused, a seek to where it is draws the frame again through the compositor.
-    // One seek in flight: a finger that moves meanwhile only remembers that another is due, and the completion handler issues it at the newest position (the chase
-    // pattern), so a drag never queues a seek per touch. Hand check P7-04b 7: a seek to the time the player is at must make the compositor draw again; if it does
+    // Hand check P7-04b 7: a seek to the time the player is at must make the compositor draw again; if it does
     // not, the fallback is to set `item.videoComposition` again here, which forces a new frame.
     private fun redrawWhenPaused() {
         if (closed || shownItem == null || trimShown || mutablePlayback.value.isPlaying) return
-        if (redrawInFlight) {
-            redrawAgain = true
-            return
-        }
-        redrawInFlight = true
-        seekPlayer(mutablePosition.value, exact = true) { _ ->
-            redrawInFlight = false
-            if (redrawAgain) {
-                redrawAgain = false
-                redrawWhenPaused()
-            }
-        }
+        chaseSeek(mutablePosition.value, exact = true)
     }
 
     override fun setSilent(silent: Boolean) {
@@ -354,7 +350,7 @@ internal class IosPreviewSession(
             startTrimBuild(whole)
             return
         }
-        if (trimShown) seekPlayer(trimSourceUs, exact = false) { }
+        if (trimShown) chaseSeek(trimSourceUs, exact = false)
     }
 
     override fun endTrimFrames() {
@@ -402,7 +398,7 @@ internal class IosPreviewSession(
         shownPlan = null
         liveAudio = emptyMap()
         positionSink.publishing = false
-        seekPlayer(trimSourceUs, exact = false) { }
+        chaseSeek(trimSourceUs, exact = false)
     }
 
     // ---- keys, masks, looks, cut-out settings and caption hiding (P7-04a1b): written here, read by the compositor on every frame, so a slider needs no rebuild.
@@ -604,8 +600,10 @@ internal class IosPreviewSession(
     private fun swapItem(item: AVPlayerItem) {
         removeEndObserver()
         itemWatch?.cancel()
-        redrawInFlight = false
-        redrawAgain = false
+        seekGeneration += 1
+        seekInFlight = false
+        pendingSeekUs = null
+        pendingSeekExact = false
         // The old item must not play on while the new one waits for its first seek; onFirstPictureReady plays again through wantsToPlay.
         stopPlayer()
         player.replaceCurrentItemWithPlayerItem(item)
@@ -646,9 +644,34 @@ internal class IosPreviewSession(
         if (wasPlaying && shownItem != null && !trimShown) mutablePosition.value = cmTimeToMicros(player.currentTime()).coerceIn(0L, positionSink.lengthUs)
     }
 
+    // One interactive seek in flight at a time (chase pattern): rapid scrubs, trim drags and paused live edits
+    // coalesce to the newest position without stacking AVPlayer seeks.
+    private fun chaseSeek(timeUs: Long, exact: Boolean) {
+        if (seekInFlight) {
+            pendingSeekExact = if (pendingSeekUs == timeUs) pendingSeekExact || exact else exact
+            pendingSeekUs = timeUs
+            return
+        }
+        seekInFlight = true
+        val generation = seekGeneration
+        seekPlayer(timeUs, exact) { _ ->
+            if (generation != seekGeneration) return@seekPlayer
+            seekInFlight = false
+            val nextUs = pendingSeekUs ?: return@seekPlayer
+            val nextExact = pendingSeekExact
+            pendingSeekUs = null
+            pendingSeekExact = false
+            chaseSeek(nextUs, nextExact)
+        }
+    }
+
     private fun seekPlayer(timeUs: Long, exact: Boolean, onDone: (Boolean) -> Unit) {
         val tolerance = microsToCMTime(if (exact) 0L else SCRUB_TOLERANCE_US)
-        player.seekToTime(microsToCMTime(timeUs), tolerance, tolerance, onDone)
+        // AVPlayer invokes seek completion blocks on an arbitrary internal queue; dispatch back to Main
+        // before mutating session state or calling AVPlayer controls (D4 / EXP-11).
+        player.seekToTime(microsToCMTime(timeUs), tolerance, tolerance) { finished ->
+            scope.launch(Dispatchers.Main) { if (!closed) onDone(finished) }
+        }
     }
 
     private fun fail(reason: String) {
