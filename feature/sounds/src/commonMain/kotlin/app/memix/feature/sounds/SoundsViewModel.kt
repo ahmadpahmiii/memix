@@ -291,9 +291,9 @@ class SoundsViewModel(
         }
         viewModelScope.launch {
             onPhone.observeOnline().collect { online ->
-                val wasOnline = state.value.online
+                val reconnected = online && !state.value.online
                 updateState { it.copy(online = online) }
-                if (!wasOnline && online && shouldRetryTrendingFallbackOnReconnect()) {
+                if (reconnected && regionKnown && eligibleForGlobal(currentFeed()) && feedSaved.sounds.shown().isEmpty()) {
                     showFeed()
                 } else {
                     render()
@@ -353,6 +353,7 @@ class SoundsViewModel(
         when (intent) {
             is SoundsIntent.SelectTab -> {
                 dropFocusReturn()
+                // An explicit Trending tap, even on the initially selected tab, opts out of the automatic switch.
                 canFallbackFromTrending = false
                 if (mode == SoundsMode.PICKER) {
                     pickerMemory.tab = intent.tab
@@ -422,13 +423,13 @@ class SoundsViewModel(
         if (state.value.focusReturn != null) updateState { it.copy(focusReturn = null) }
     }
 
-    private fun selectTab(tab: SoundsTab) {
+    private fun selectTab(tab: SoundsTab, alreadyLoaded: Boolean = false) {
         if (tab == state.value.tab) return
         updateState { it.copy(tab = tab, categoryId = null, categories = chipsFor(tab)) }
         if (mode == SoundsMode.PICKER) pickerMemory.tab = tab
         // Coming to or leaving Favorites starts its rows afresh: no un-hearted row is kept.
         favoritesOnScreen = latestFavorites
-        showFeed()
+        showFeed(alreadyLoaded)
         // The tab decides what a search covers (the whole catalog, or only this tab's own list).
         if (state.value.query.isNotEmpty()) startSearch(debounceMillis = 0, logResult = false)
     }
@@ -505,7 +506,7 @@ class SoundsViewModel(
     }
 
     /** Starts over on the list the tab and chip now name: the saved copy shows at once, the network refreshes it. */
-    private fun showFeed() {
+    private fun showFeed(alreadyLoaded: Boolean = false) {
         feedJob?.cancel()
         moreJob?.cancel()
         refreshJob?.cancel()
@@ -516,10 +517,7 @@ class SoundsViewModel(
         placeholdersDue = false
         feedOffline = false
         val feed = currentFeed()
-        val fallbackTrendingFeed = (feed as? SoundFeed.Trending)?.takeIf {
-            canFallbackFromTrending && it.categoryId == null && state.value.online
-        }
-        checkingGlobalFallback = fallbackTrendingFeed != null
+        checkingGlobalFallback = eligibleForGlobal(feed)
         placeholderJob?.cancel()
         render()
         if (feed == null) return
@@ -542,62 +540,32 @@ class SoundsViewModel(
                     render()
                 }
             }
-            val loaded = reloadFirstPage(feed, force = false)
-            if (fallbackTrendingFeed != null) {
-                if (loaded) {
-                    when (switchToGlobalIfTrendingEmpty(fallbackTrendingFeed)) {
-                        FallbackResult.SWITCHED -> return@launch
-                        FallbackResult.DEFERRED_OFFLINE -> Unit
-                        FallbackResult.DONE -> canFallbackFromTrending = false
-                    }
-                }
-                checkingGlobalFallback = false
-                if (feedSaved.loadedPages > 0) placeholderJob?.cancel()
-                render()
-            }
+            if (!alreadyLoaded) reloadFirstPage(feed, force = false)
         }
     }
 
-    // Retry the initial empty-Trending -> Global fallback when connectivity returns after opening offline,
-    // without disturbing Home, explicit tab picks, categories, searches, or populated Trending lists.
-    private fun shouldRetryTrendingFallbackOnReconnect(): Boolean =
-        started &&
-            regionKnown &&
-            mode != SoundsMode.HOME &&
-            canFallbackFromTrending &&
-            state.value.tab == SoundsTab.TRENDING &&
-            state.value.categoryId == null &&
-            state.value.query.isEmpty() &&
-            feedSaved.sounds.shown().isEmpty()
+    private fun eligibleForGlobal(feed: SoundFeed?): Boolean =
+        canFallbackFromTrending && feed is SoundFeed.Trending && feed.categoryId == null &&
+            state.value.online && state.value.query.isEmpty() && feed == currentFeed()
 
-    // When the initial auto-opened Trending tab settles empty online (e.g. no monthly ranks yet) and Global has
-    // playable rows, switch to the honestly labeled Global tab so sound placement stays within two taps (D1 / EXP-06).
-    private suspend fun switchToGlobalIfTrendingEmpty(trendingFeed: SoundFeed.Trending): FallbackResult {
-        if (!canFallbackFromTrending) return FallbackResult.DONE
-        if (!state.value.online) return FallbackResult.DEFERRED_OFFLINE
-        if (observeFeed(trendingFeed).first().sounds.shown().isNotEmpty()) return FallbackResult.DONE
-        if (state.value.tab != SoundsTab.TRENDING || state.value.categoryId != null || state.value.query.isNotEmpty()) return FallbackResult.DONE
-        val globalFeed = SoundFeed.Global(categoryId = null)
-        when (val globalLoad = loadFeedPage(globalFeed, pageIndex = 0, force = false)) {
-            is Outcome.Failure -> {
-                if (globalLoad.error == AppError.Offline) {
-                    feedOffline = true
-                    return FallbackResult.DEFERRED_OFFLINE
-                }
-                return FallbackResult.DONE
-            }
-            is Outcome.Success -> Unit
+    // A cached page can load successfully offline. Only settle the choice after a successful online read.
+    private suspend fun checkGlobal(feed: SoundFeed) {
+        val trending = observeFeed(feed).first()
+        if (trending.loadedPages == 0 || !eligibleForGlobal(feed)) return
+        if (trending.sounds.shown().isNotEmpty()) {
+            canFallbackFromTrending = false
+            return
         }
-        if (observeFeed(globalFeed).first().sounds.shown().isEmpty()) return FallbackResult.DONE
-        if (!canFallbackFromTrending || state.value.tab != SoundsTab.TRENDING || state.value.categoryId != null || state.value.query.isNotEmpty()) return FallbackResult.DONE
+        val global = SoundFeed.Global(categoryId = null)
+        if (loadFeedPage(global, pageIndex = 0, force = false) !is Outcome.Success) return
+        val page = observeFeed(global).first()
+        if (page.loadedPages == 0 || !eligibleForGlobal(feed)) return
         canFallbackFromTrending = false
-        checkingGlobalFallback = false
-        updateState { it.copy(tab = SoundsTab.GLOBAL, categoryId = null, categories = chipsFor(SoundsTab.GLOBAL)) }
-        showFeed()
-        return FallbackResult.SWITCHED
+        if (page.sounds.shown().none { it.id !in state.value.removedIds }) return
+        selectTab(SoundsTab.GLOBAL, alreadyLoaded = true)
     }
 
-    private suspend fun reloadFirstPage(feed: SoundFeed, force: Boolean): Boolean {
+    private suspend fun reloadFirstPage(feed: SoundFeed, force: Boolean) {
         val loaded = when (val result = loadFeedPage(feed, pageIndex = 0, force = force)) {
             is Outcome.Success -> {
                 feedOffline = false
@@ -609,8 +577,10 @@ class SoundsViewModel(
                 false
             }
         }
+        if (loaded && eligibleForGlobal(feed)) checkGlobal(feed)
+        checkingGlobalFallback = false
+        if (feedSaved.loadedPages > 0) placeholderJob?.cancel()
         render()
-        return loaded
     }
 
     private fun onRefreshFailed(error: AppError) {
@@ -636,6 +606,7 @@ class SoundsViewModel(
             return
         }
         val feed = currentFeed() ?: return
+        if (checkingGlobalFallback) return
         refreshJob = viewModelScope.launch {
             refreshCategories(force = true)
             reloadFirstPage(feed, force = true)
@@ -1142,8 +1113,6 @@ class SoundsViewModel(
         preview.close()
         super.onCleared()
     }
-
-    private enum class FallbackResult { SWITCHED, DEFERRED_OFFLINE, DONE }
 
     private data class SearchState(
         val sounds: List<LibrarySound>,

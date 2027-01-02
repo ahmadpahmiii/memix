@@ -496,7 +496,7 @@ fun App(
                         route.blank,
                         closeFor = waitingShare.takeUnless { photoResultDue },
                         onClose = { navController.popBackStack() },
-                        onCouldntOpen = { reportCouldntOpen(false) },
+                        onCouldntOpen = { reportCouldntOpen(route.fromTemplate) },
                         // The video editor takes the place of this editor and of what is under it, so Close there goes Home; the photo draft stays on Drafts (spec P2-10 → Entry and exit).
                         onOpenVideoMeme = { videoProjectId ->
                             navController.navigate(VideoEditorRoute(videoProjectId, madeFromPhoto = true)) {
@@ -950,7 +950,7 @@ private fun TabsNavHost(
 /** The editor of a draft that was just made from a template. */
 private fun editorRouteOf(projectId: String, type: ProjectType): Any = when (type) {
     ProjectType.VIDEO -> VideoEditorRoute(projectId, fromTemplate = true)
-    ProjectType.PHOTO -> PhotoEditorRoute(projectId)
+    ProjectType.PHOTO -> PhotoEditorRoute(projectId, fromTemplate = true)
 }
 
 private fun TemplatesEvent.open(

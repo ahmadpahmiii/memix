@@ -57,16 +57,14 @@ Status: Open → Fixed → Verified (or Won't fix, with the PM's reason).
 - Steps: 1. Have a draft whose saved data can't be decoded. 2. Tap it in Drafts.
 - Expected: a message says the draft can't be opened.
 - Actual: nothing happens. Log: `ProjectRepository … JsonDecodingException`.
-- Cause: `App.kt` reset `editorCouldntOpenCount` to `0L` after delivery while `DraftsViewModel` deduplicated against `lastEditorFailure = 1L`, so every 2nd+ failed open in a session arrived as serial `1L` and was silently ignored.
 - Note: seen only with 3 drafts made by a debug hook in an old effect format, which a user can't have. A damaged draft would be as silent.
-- Status: Fixed (branch `exp/product-experience-optimization`: monotonic failure serial in `App.kt`; pending phone/emulator retest).
+- Status: Open
 
 ## BUG-007 · P1-14 · S3 · A meme started from the Drafts tab is hidden above the list on return
 - Steps: 1. Scroll position at the top of Drafts. 2. Start a new meme from that tab, edit, go back.
 - Expected: the new draft is visible, first.
 - Actual: it sits just above the top of the list until you scroll up. Seen twice.
-- Cause: `DraftsViewModel.onShown()` only requested `scrollToTop = true` when returning to an existing `openedDraft`; prepending a newly created draft at index 0 left Compose `LazyColumn` anchored to the previous first item (now index 1).
-- Status: Fixed (branch `exp/product-experience-optimization`: `knownDraftIds` + `trackNewTop()` in `DraftsViewModel.kt`; pending phone/emulator retest).
+- Status: Open
 
 ## BUG-008 · P4-10 · S4 · A clip shown as 1:00.0 is refused by Reverse
 - Steps: 1. Add a clip 60.02 s long. 2. Reverse.
@@ -84,7 +82,7 @@ Status: Open → Fixed → Verified (or Won't fix, with the PM's reason).
 ## BUG-010 · P5-06a · S4 · Hindi spells "create" two ways
 - Actual: बनाएं and बनाएँ both appear across screens.
 - Expected: one spelling.
-- Status: Fixed (branch `exp/product-experience-optimization`: unified all 9 `बनाएँ` occurrences across 5 modules to `बनाएं`, matching the existing main-nav/hero convention; pending CI `checkTranslations`).
+- Status: Open
 
 ## BUG-011 · L-56 · S4 · Cancelling the speech model download blames the connection
 - Steps: 1. Auto captions on a phone without the language model. 2. Cancel Android's download question.

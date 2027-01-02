@@ -145,11 +145,11 @@ internal class IosPreviewSession(
     private var trimShown = false
     private var trimSourceUs = 0L
     private var trimJob: Job? = null
-    // Unified chase-coalescing state for interactive seeks (scrub, trim drag, paused live redraws); main thread only.
-    private var seekGeneration = 0
-    private var seekInFlight = false
-    private var pendingSeekUs: Long? = null
-    private var pendingSeekExact = false
+    // Main-thread only. Identity distinguishes even two requests for the same time on different items.
+    private class Seek(val timeUs: Long, val exact: Boolean)
+    private var activeSeek: Seek? = null
+    private var pendingSeek: Seek? = null
+    private var firstPicture: (() -> Unit)? = null
 
     // Taken when playback starts and given back about 3 s after it stops (and at once in close()), so the user's music isn't held paused by an idle editor.
     private val sessionHold = PlaybackHold(scope)
@@ -193,6 +193,7 @@ internal class IosPreviewSession(
         publish { it.copy(isPlaying = false) }
         stopPlayer()
         if (event == SessionEvent.MEDIA_SERVICES_RESET) {
+            discardSeeks()
             shownPlan = null
             startBuild(currentProject)
         }
@@ -202,22 +203,11 @@ internal class IosPreviewSession(
         if (closed) return
         wantsToPlay = true
         publish { it.copy(isPlaying = true) }
-        if (shownItem == null || scrubbing || trimShown) return
-        when {
-            // At the end, play starts over from the start, as a player's play button does.
-            mutablePosition.value >= positionSink.lengthUs -> {
-                mutablePosition.value = 0L
-                seekDirect(0L, exact = true) { finished ->
-                    if (finished && wantsToPlay && !scrubbing && !trimShown) startPlayer()
-                }
-            }
-            // Settle any in-flight or queued seek at the current target before starting playback.
-            seekInFlight || pendingSeekUs != null -> {
-                seekDirect(mutablePosition.value, exact = true) { finished ->
-                    if (finished && wantsToPlay && !scrubbing && !trimShown) startPlayer()
-                }
-            }
-            else -> startPlayer()
+        if (shownItem == null || scrubbing || trimShown || trimClip != null) return
+        if (mutablePosition.value >= positionSink.lengthUs) {
+            seekTo(0L)
+        } else {
+            startIfReady()
         }
     }
 
@@ -239,11 +229,7 @@ internal class IosPreviewSession(
         if (closed || this.scrubbing == scrubbing) return
         this.scrubbing = scrubbing
         // Back at rest the picture must be the exact frame of the last seek, not the nearest fast one.
-        if (!scrubbing && shownItem != null && !trimShown) {
-            seekDirect(mutablePosition.value, exact = true) { finished ->
-                if (finished && wantsToPlay && !this.scrubbing && !trimShown) startPlayer()
-            }
-        }
+        if (!scrubbing && shownItem != null && !trimShown) chaseSeek(mutablePosition.value, exact = true)
     }
 
     override fun update(project: Project) {
@@ -304,6 +290,7 @@ internal class IosPreviewSession(
     override fun close() {
         if (closed) return
         closed = true
+        discardSeeks()
         scope.cancel()
         copyJob = null
         positionSink.publishing = false
@@ -355,11 +342,10 @@ internal class IosPreviewSession(
         if (trimClip != whole) {
             // The first frame of a drag: build the clip's composition; it starts at the newest time asked for.
             trimClip = whole
-            trimShown = false
             startTrimBuild(whole)
             return
         }
-        if (trimShown) chaseSeek(trimSourceUs, exact = false)
+        if (trimShown && trimJob?.isActive != true) chaseSeek(trimSourceUs, exact = false)
     }
 
     override fun endTrimFrames() {
@@ -367,9 +353,13 @@ internal class IosPreviewSession(
         trimJob?.cancel()
         trimJob = null
         trimClip = null
-        if (!trimShown) return
+        if (!trimShown) {
+            startIfReady()
+            return
+        }
         // The project's composition is built again at the position the editor holds (the editor commits the trim first, so it is the new one).
-        trimShown = false
+        // The trim item remains installed until the replacement is ready. Never play it as the project.
+        discardSeeks()
         shownPlan = null
         startBuild(currentProject)
     }
@@ -577,6 +567,7 @@ internal class IosPreviewSession(
         // Before the swap: the new item's first frame must not draw with the old effect list.
         live.effectSpans = plan.effects
         swapItem(item)
+        trimShown = false
         shownFraming = built.framing
         previousFraming?.close()
         shownPlan = plan
@@ -585,7 +576,8 @@ internal class IosPreviewSession(
         staleGestures = null
         val atUs = mutablePosition.value.coerceIn(0L, built.durationUs)
         mutablePosition.value = atUs
-        seekPlayer(atUs, exact = true) { _ -> onFirstPictureReady(item, plan, built) }
+        firstPicture = { onFirstPictureReady(item, plan, built) }
+        chaseSeek(atUs, exact = true)
     }
 
     private fun onFirstPictureReady(item: AVPlayerItem, plan: CompositionPlan, built: BuiltComposition) {
@@ -603,21 +595,19 @@ internal class IosPreviewSession(
                 shownCanvasSize = PixelSize(plan.canvasWidthPx, plan.canvasHeightPx),
             )
         }
-        if (wantsToPlay && !scrubbing) startPlayer()
     }
 
     private fun swapItem(item: AVPlayerItem) {
         removeEndObserver()
         itemWatch?.cancel()
-        seekGeneration += 1
-        seekInFlight = false
-        pendingSeekUs = null
-        pendingSeekExact = false
-        // The old item must not play on while the new one waits for its first seek; onFirstPictureReady plays again through wantsToPlay.
+        discardSeeks()
+        // Keep the old item paused until the new one has settled at the requested position.
         stopPlayer()
         player.replaceCurrentItemWithPlayerItem(item)
         shownItem = item
-        endObserver = NSNotificationCenter.defaultCenter.addObserverForName(AVPlayerItemDidPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) { _ -> onPlayedToEnd() }
+        endObserver = NSNotificationCenter.defaultCenter.addObserverForName(AVPlayerItemDidPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) { _ ->
+            if (item === shownItem && !trimShown && activeSeek == null) onPlayedToEnd()
+        }
         itemWatch = scope.launch {
             // No KVO: poll the item's status until it is known; a failure arrives here and not through a seek's completion.
             while (item.status == AVPlayerItemStatusUnknown) delay(ITEM_WATCH_INTERVAL_MS)
@@ -639,9 +629,12 @@ internal class IosPreviewSession(
         sessionHold.release()
     }
 
-    private fun startPlayer() {
+    private fun startIfReady() {
+        if (closed || !wantsToPlay || scrubbing || trimShown || trimClip != null || shownItem == null) return
+        if (activeSeek != null) return
+        if (positionSink.publishing && player.rate > 0f) return
+        if (!positionSink.publishing) sessionHold.hold()
         positionSink.publishing = true
-        sessionHold.hold()
         player.play()
     }
 
@@ -653,53 +646,64 @@ internal class IosPreviewSession(
         if (wasPlaying && shownItem != null && !trimShown) mutablePosition.value = cmTimeToMicros(player.currentTime()).coerceIn(0L, positionSink.lengthUs)
     }
 
-    // Supersedes any in-flight or queued seek immediately (e.g. scrub release or starting playback from a new time).
-    private fun seekDirect(timeUs: Long, exact: Boolean, onDone: (Boolean) -> Unit = {}) {
-        seekGeneration += 1
-        pendingSeekUs = null
-        pendingSeekExact = false
-        startSeek(timeUs, exact, onDone)
+    private fun discardSeeks() {
+        activeSeek = null
+        pendingSeek = null
+        firstPicture = null
     }
 
-    // One interactive seek in flight at a time (chase pattern): rapid scrubs, trim drags and paused live edits
-    // coalesce to the newest position without stacking AVPlayer seeks.
+    // Scrubs, trim frames and live edits share one in-flight request. Keep only the latest target.
     private fun chaseSeek(timeUs: Long, exact: Boolean) {
-        if (seekInFlight) {
-            pendingSeekExact = if (pendingSeekUs == timeUs) pendingSeekExact || exact else exact
-            pendingSeekUs = timeUs
+        val queued = pendingSeek
+        val next = Seek(timeUs, exact || (queued != null && queued.timeUs == timeUs && queued.exact))
+        if (activeSeek != null) {
+            pendingSeek = next
+        } else {
+            startSeek(next)
+        }
+    }
+
+    private fun startSeek(seek: Seek) {
+        activeSeek = seek
+        val tolerance = microsToCMTime(if (seek.exact) 0L else SCRUB_TOLERANCE_US)
+        player.seekToTime(microsToCMTime(seek.timeUs), tolerance, tolerance) { finished ->
+            // AVPlayer may call back off the main queue or after the player item was replaced.
+            scope.launch(Dispatchers.Main) { finishSeek(seek, finished) }
+        }
+    }
+
+    private fun finishSeek(seek: Seek, finished: Boolean) {
+        if (closed || activeSeek !== seek) return
+        activeSeek = null
+        val next = pendingSeek
+        pendingSeek = null
+        if (next != null) {
+            startSeek(next)
             return
         }
-        startSeek(timeUs, exact)
-    }
-
-    private fun startSeek(timeUs: Long, exact: Boolean, onDone: ((Boolean) -> Unit)? = null) {
-        seekInFlight = true
-        val generation = seekGeneration
-        seekPlayer(timeUs, exact) { finished ->
-            if (generation != seekGeneration) return@seekPlayer
-            seekInFlight = false
-            if (onDone != null) {
-                onDone(finished)
-                if (generation != seekGeneration) return@seekPlayer
+        if (!finished) {
+            // A cancelled final seek must not leave a pending play request or signal first-frame readiness.
+            if (firstPicture != null) {
+                shownPlan = null
+                fail("initial preview seek did not finish")
+            } else {
+                pause()
+                if (!trimShown) mutablePosition.value = cmTimeToMicros(player.currentTime()).coerceIn(0L, positionSink.lengthUs)
             }
-            val nextUs = pendingSeekUs ?: return@seekPlayer
-            val nextExact = pendingSeekExact
-            pendingSeekUs = null
-            pendingSeekExact = false
-            chaseSeek(nextUs, nextExact)
+            return
         }
-    }
-
-    private fun seekPlayer(timeUs: Long, exact: Boolean, onDone: (Boolean) -> Unit) {
-        val tolerance = microsToCMTime(if (exact) 0L else SCRUB_TOLERANCE_US)
-        // AVPlayer invokes seek completion blocks on an arbitrary internal queue; dispatch back to Main
-        // before mutating session state or calling AVPlayer controls (D4 / EXP-11).
-        player.seekToTime(microsToCMTime(timeUs), tolerance, tolerance) { finished ->
-            scope.launch(Dispatchers.Main) { if (!closed) onDone(finished) }
+        val ready = firstPicture
+        firstPicture = null
+        ready?.invoke()
+        if (!trimShown && wantsToPlay && !scrubbing && seek.timeUs >= positionSink.lengthUs) {
+            onPlayedToEnd()
+        } else {
+            startIfReady()
         }
     }
 
     private fun fail(reason: String) {
+        discardSeeks()
         logger.error(TAG, "Preview failed: $reason")
         stopPlayer()
         wantsToPlay = false

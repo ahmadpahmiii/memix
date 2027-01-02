@@ -90,7 +90,7 @@ private fun EffectsContent(sheet: EffectsSheetUi, tiles: EffectTiles?, onIntent:
         LazyVerticalGrid(
             GridCells.Adaptive(MemixSize.gridTileMin),
             // The sheet already pads its content by `space-4` on each side, which is what makes three tiles fit at 360 dp.
-            contentPadding = PaddingValues(bottom = MemixSpacing.space4),
+            contentPadding = PaddingValues(top = MemixSpacing.space1, bottom = MemixSpacing.space4),
             horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space2),
             verticalArrangement = Arrangement.spacedBy(MemixSpacing.space2),
         ) {

@@ -31,6 +31,8 @@ data class DraftsUiState(
     val hubOpen: Boolean = false,
     /** False once the phone's storage screen failed to open, so Free up space hides. */
     val canFreeUpSpace: Boolean = true,
+    /** Reset only the horizontal Home strip when a brand-new draft takes the first place. */
+    val homeDraftGeneration: Long = 0L,
 ) {
     /** A sheet is up, so the tabs and the navigation behind it are hidden from screen readers and the keyboard. */
     val sheetUp: Boolean get() = renaming != null || copySheet != null

@@ -143,28 +143,25 @@ class DraftsViewModel(
         val newTopId = pendingNewTopId
         pendingNewTopId = null
         val opened = openedDraft
-        if (opened != null) {
-            openedDraft = null
+        openedDraft = null
+        // A new creation (including Photo Editor → Make video meme) outranks the previously opened draft.
+        if (newTopId != null && summaries.firstOrNull()?.id == newTopId) {
             clearReturnWatch()
-            // A brand-new draft prepended at index 0 while another draft was open (e.g. Photo Editor -> Make video meme)
-            // takes priority over returning focus to the older draft so it isn't hidden above the LazyColumn anchor.
-            if (newTopId != null && summaries.firstOrNull()?.id == newTopId) {
-                requestFocus(newTopId, scrollToTop = true)
-                return
-            }
-            returningTo = opened
-            checkReturn()
-            if (returningTo != null) {
-                // The editor's last save lands just after its screen has gone, so the edited draft may move up a moment later.
-                returnWatchJob = viewModelScope.launch {
-                    delay(RETURN_WATCH)
-                    returningTo = null
-                    returnWatchJob = null
-                }
-            }
+            requestFocus(newTopId, scrollToTop = true)
             return
         }
-        if (newTopId != null && summaries.firstOrNull()?.id == newTopId) requestFocus(newTopId, scrollToTop = true)
+        if (opened == null) return
+        clearReturnWatch()
+        returningTo = opened
+        checkReturn()
+        if (returningTo != null) {
+            // The editor's last save may arrive just after its screen has gone.
+            returnWatchJob = viewModelScope.launch {
+                delay(RETURN_WATCH)
+                returningTo = null
+                returnWatchJob = null
+            }
+        }
     }
 
     private fun clearReturnWatch() {
@@ -264,7 +261,8 @@ class DraftsViewModel(
         val isNewTop = topId != null && topId !in seen
         drafts.forEach { seen += it.id }
         if (isNewTop) {
-            if (isShown) {
+            updateState { it.copy(homeDraftGeneration = it.homeDraftGeneration + 1) }
+            if (isShown && openedDraft == null) {
                 clearReturnWatch()
                 requestFocus(topId, scrollToTop = true)
             } else {

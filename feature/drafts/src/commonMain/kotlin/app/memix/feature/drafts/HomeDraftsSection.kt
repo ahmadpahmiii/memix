@@ -67,7 +67,8 @@ fun HomeDraftsSection(state: DraftsUiState, onIntent: (DraftsIntent) -> Unit, on
         if (rows.isEmpty()) {
             Text(stringResource(Res.string.drafts_empty_title), MemixTheme.type.body, Modifier.padding(horizontal = MemixSpacing.space4), color = MemixColors.textSecondary)
         } else {
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = MemixSpacing.space4), horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space3)) {
+            val scroll = key(state.homeDraftGeneration) { rememberScrollState() }
+            Row(Modifier.horizontalScroll(scroll).padding(horizontal = MemixSpacing.space4), horizontalArrangement = Arrangement.spacedBy(MemixSpacing.space3)) {
                 rows.take(SHOWN).forEach { row -> key(row.id) { HomeDraft(row, state.thumbnails) { onIntent(DraftsIntent.Open(row.id)) } } }
             }
         }

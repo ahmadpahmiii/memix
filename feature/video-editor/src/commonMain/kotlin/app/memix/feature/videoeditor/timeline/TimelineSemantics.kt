@@ -10,14 +10,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -260,8 +258,7 @@ internal fun TrackSemantics(
 }
 
 /** What every item node of a timeline needs to describe itself. */
-@Immutable
-private data class ItemFacts(
+private class ItemFacts(
     val lengthUs: Long,
     val clipCount: Int,
     val selectedItemId: String?,
@@ -273,7 +270,7 @@ private data class ItemFacts(
  * A track's row: scrollable for screen readers (forward and back move the playhead a screen), with a node for each
  * item on screen, placed where it's drawn, and the selected item's two handles right after it. Which items those are
  * changes as time scrolls; where they sit is read at placement, so a scroll frame moves the nodes without
- * recomposing or re-measuring them.
+ * recomposing them.
  */
 @Composable
 private fun TrackRowSemantics(controller: TimelineController, painter: TimelinePainter, row: LaneRow, facts: ItemFacts) {
@@ -300,7 +297,6 @@ private fun TrackRowSemantics(controller: TimelineController, painter: TimelineP
             .offset { IntOffset(0, row.topPx.roundToInt()) }
             .fillMaxWidth()
             .height(with(density) { row.heightPx.toDp() })
-            .clipToBounds()
             .semantics {
                 isTraversalGroup = true
                 horizontalScrollAxisRange = ScrollAxisRange(
@@ -316,42 +312,28 @@ private fun TrackRowSemantics(controller: TimelineController, painter: TimelineP
     ) { measurables, constraints ->
         val pxPerUs = pxPerUs(state.dpPerSecond, density.density)
         val widthPx = constraints.maxWidth.toFloat()
+        val centerPx = widthPx / 2
         val itemTopPx = (row.itemTopPx - row.topPx).roundToInt()
         val itemHeightPx = row.itemHeightPx.roundToInt()
-        val maxItemWidthPx = max(1, constraints.maxWidth)
-        val handleWidthPx = handleTargetPx.roundToInt()
-        // Measure without reading state.playheadUs so 60 fps playback and scrubbing only re-run placement.
-        val placeables = measurables.mapIndexed { index, measurable ->
+        val placed = measurables.mapIndexed { index, measurable ->
             val item = shownItems.getOrNull(index)
-            val width = if (item == null) {
-                if (selectedItem != null) handleWidthPx else 1
-            } else {
-                painter.itemWidthPx(item, pxPerUs).roundToInt().coerceIn(1, maxItemWidthPx)
+            if (item == null) {
+                // A handle: its touch target, outward from the selected item's edge, moved inward at the screen's edge.
+                val selected = selectedItem ?: return@mapIndexed measurable.measure(Constraints.fixed(1, 1)) to 0
+                val left = xOf(selected.startUs, state.playheadUs, centerPx, pxPerUs)
+                val right = left + painter.itemWidthPx(selected, pxPerUs)
+                val isStart = index == shownItems.size
+                val targetLeft = if (isStart) (left - handleTargetPx).coerceAtLeast(0f) else right.coerceAtMost(widthPx - handleTargetPx)
+                return@mapIndexed measurable.measure(Constraints.fixed(handleTargetPx.roundToInt(), itemHeightPx)) to targetLeft.roundToInt()
             }
-            val height = if (item == null && selectedItem == null) 1 else itemHeightPx
-            measurable.measure(Constraints.fixed(width, height))
+            val left = xOf(item.startUs, state.playheadUs, centerPx, pxPerUs)
+            val shownLeft = left.coerceIn(0f, widthPx)
+            val shownRight = (left + painter.itemWidthPx(item, pxPerUs)).coerceIn(0f, widthPx)
+            val width = max(1, (shownRight - shownLeft).roundToInt())
+            measurable.measure(Constraints.fixed(width, itemHeightPx)) to shownLeft.roundToInt()
         }
         layout(constraints.maxWidth, constraints.maxHeight) {
-            val playheadUs = state.playheadUs
-            val centerPx = widthPx / 2
-            for (index in placeables.indices) {
-                val placeable = placeables[index]
-                val item = shownItems.getOrNull(index)
-                val x = if (item == null) {
-                    // A handle: its touch target, outward from the selected item's edge, moved inward at the screen's edge.
-                    val selected = selectedItem ?: continue
-                    val left = xOf(selected.startUs, playheadUs, centerPx, pxPerUs)
-                    val right = left + painter.itemWidthPx(selected, pxPerUs)
-                    val isStart = index == shownItems.size
-                    (if (isStart) (left - handleTargetPx).coerceAtLeast(0f) else right.coerceAtMost(widthPx - handleTargetPx)).roundToInt()
-                } else {
-                    val left = xOf(item.startUs, playheadUs, centerPx, pxPerUs)
-                    val right = left + painter.itemWidthPx(item, pxPerUs)
-                    val maxLeft = max(left, right - placeable.width)
-                    0f.coerceIn(left, maxLeft).roundToInt()
-                }
-                placeable.place(x, itemTopPx)
-            }
+            placed.forEach { (placeable, x) -> placeable.place(x, itemTopPx) }
         }
     }
 }

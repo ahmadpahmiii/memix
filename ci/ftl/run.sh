@@ -33,52 +33,15 @@ default_bucket() {
   printf '%s' "$bucket"
 }
 
-print_junit_failures() {
-  local label=$1 output=$2 bucket xml
-  bucket=$(default_bucket 2>/dev/null) || return 0
-  gcloud storage ls "gs://$bucket/$output/**" > "$label.objects" 2>/dev/null || return 0
-  xml=$(grep -F "gs://$bucket/$output/" "$label.objects" | grep -m1 -E '/test_result_[0-9]+\.xml$' || true)
-  [[ -n $xml && $xml == "gs://$bucket/$output/"* ]] || return 0
-  # Print only JUnit failure summaries; keep raw captures, logcat and device metadata private in Test Lab.
-  gcloud storage cat -- "$xml" 2>/dev/null |
-    REDACT_PROJECT="$PROJECT" REDACT_NUMBER="$NUMBER" REDACT_BUCKET="$bucket" python3 -c '
-import os, re, sys, xml.etree.ElementTree as ET
-LIMIT = 1_048_576
-raw = sys.stdin.buffer.read(LIMIT + 1)
-if len(raw) > LIMIT:
-    print("JUnit XML omitted: exceeds 1 MiB limit; inspect full logs in Test Lab.", file=sys.stderr)
-    sys.exit(0)
-text = raw.decode("utf-8", errors="replace")
-if not text.strip():
-    sys.exit(0)
-def scrub(value, one_line=False):
-    if one_line:
-        value = " ".join(value.splitlines())
-    for key in ("REDACT_PROJECT", "REDACT_NUMBER", "REDACT_BUCKET"):
-        token = os.environ.get(key, "")
-        if token:
-            value = value.replace(token, "<redacted>")
-    value = re.sub(r"gs://\S+", "gs://<redacted>", value)
-    value = value.replace("::", ": :")
-    return value[:300]
-try:
-    root = ET.fromstring(text)
-except ET.ParseError:
-    print("JUnit XML omitted: could not parse result XML; inspect full logs in Test Lab.", file=sys.stderr)
-    sys.exit(0)
-for case in root.iter("testcase"):
-    for tag in ("failure", "error"):
-        node = case.find(tag)
-        if node is None:
-            continue
-        cls = scrub(case.attrib.get("classname", ""), one_line=True)
-        name = scrub(case.attrib.get("name", ""), one_line=True)
-        msg = scrub(node.attrib.get("message", ""), one_line=True)
-        print(f"JUnit {tag}: {cls}#{name}" + (f" — {msg}" if msg else ""), file=sys.stderr)
-        body = [scrub(line) for line in (node.text or "").splitlines() if line.strip()][:25]
-        for line in body:
-            print("  " + line, file=sys.stderr)
-' || true
+# Best effort only. Never copy names, paths, messages or stack traces into the public job.
+junit_counts() {
+  local bucket prefix object
+  bucket=$(default_bucket) || return 1
+  prefix="gs://$bucket/$1/"
+  object=$(gcloud storage ls "$prefix**" | grep -E '/test_result_[0-9]+[.]xml$') || return 1
+  # Require one report in this run. Reject wildcards, multiple matches and unexpected object names.
+  [[ $object == "$prefix"* && ${object#"$prefix"} =~ ^[a-zA-Z0-9_./-]+$ ]] || return 1
+  gcloud storage cat -- "$object" | python3 ci/ftl/junit_counts.py
 }
 
 cmp packages/effects-{base,pr40}/fixtures.sha256
@@ -86,7 +49,6 @@ for label in base pr40; do
   dir="packages/effects-$label"
   output="memix/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/$label"
   require_unlinked_project
-  set +e
   gcloud firebase test android run --type=instrumentation \
     --app="$dir/androidApp.apk" --test="$dir/baselineprofile.apk" \
     --device="model=$MODEL,version=$API,locale=en,orientation=portrait" \
@@ -94,14 +56,14 @@ for label in base pr40; do
     --environment-variables=androidx.benchmark.output.enable=true \
     --no-auto-google-login --no-record-video --no-performance-metrics --no-use-orchestrator \
     --num-flaky-test-attempts=0 --timeout=8m --results-dir="$output" \
-    --directories-to-pull=/sdcard/Android/media/app.memix.baselineprofile
-  rc=$?
-  set -e
-  if [[ $rc -ne 0 ]]; then
-    print_junit_failures "$label" "$output" || true
-    echo "Test Lab run '$label' failed (exit $rc). Stopping before next execution; inspect full logs in Test Lab." >> "$GITHUB_STEP_SUMMARY"
-    exit "$rc"
-  fi
+    --directories-to-pull=/sdcard/Android/media/app.memix.baselineprofile >/dev/null 2>&1 || {
+      rc=$?
+      # Never expose raw CLI output or replace the original exit status with a diagnostic failure.
+      counts=$(junit_counts "$output" 2>/dev/null) || counts="JUnit counts unavailable."
+      printf 'Test Lab %s failed (exit %d). %s See private Test Lab results.\n' "$label" "$rc" "$counts" |
+        tee -a "$GITHUB_STEP_SUMMARY" >&2 || true
+      exit "$rc"
+    }
 
   # Keep raw captures, logs and device metadata in Test Lab. Pass auth to curl via stdin.
   bucket=$(default_bucket)

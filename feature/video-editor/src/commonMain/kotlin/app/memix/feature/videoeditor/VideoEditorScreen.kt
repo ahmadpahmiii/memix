@@ -832,6 +832,9 @@ private fun selectedIsFill(state: VideoEditorUiState): Boolean = state.mainClips
 private fun hasVideoClip(state: VideoEditorUiState): Boolean =
     state.timeline.tracks.firstOrNull { it.kind == TrackKind.MAIN_VIDEO }?.items?.any { !it.isPhoto } == true
 
+private fun shownRatio(canvas: CanvasUi?, panel: CanvasPanelUi?): String =
+    panel?.shownTerms?.lowest()?.toString() ?: canvas?.ratioLabel ?: DEFAULT_RATIO_LABEL
+
 /**
  * Close at the start, the ratio pill in the center of the screen (spec P1-11 → The ratio pill) and Export at the end
  * (spec P1-12, the screen's one primary action). The pill shows a custom ratio in lowest terms, also while its stepper
@@ -847,7 +850,7 @@ private fun TopBar(canvas: CanvasUi?, canvasPanel: CanvasPanelUi?, typing: Boole
             IconButton(MemixIcons.Close, stringResource(UiRes.string.editor_close), { onIntent(VideoEditorIntent.Close) })
             Button(stringResource(UiRes.string.editor_export), { onIntent(VideoEditorIntent.ExportTool) }, variant = ButtonVariant.Primary)
             if (canvas != null) {
-                val label = canvasPanel?.shownTerms?.lowest()?.toString() ?: canvas.ratioLabel
+                val label = shownRatio(canvas, canvasPanel)
                 SettingPill(
                     label,
                     stringResource(UiRes.string.canvas_pill_a11y, label),
@@ -1382,6 +1385,7 @@ private fun StageMessages(
     // The one-time note after Make it a video meme waits while a toast that explains something (a sound that can't be read) has the slot.
     VideoMemeNoteTimer(state.videoMemeNote, onTimedOut = { onIntent(VideoEditorIntent.DismissVideoMemeNote) })
     val noteShown = state.videoMemeNote && banner == null
+    val ratioLabel = shownRatio(state.canvas, state.canvasPanel)
     val shownToast = toast?.takeIf { banner == null && !it.isSpokenOnly }
     // The quietest message: only when nothing else is in the slot, and never announced (spec P1-06 → Preview catching up).
     val updatingShown = state.previewUpdating && banner == null && shownToast == null
@@ -1395,7 +1399,6 @@ private fun StageMessages(
                     onDismiss = { onIntent(VideoEditorIntent.DismissSaveBanner) },
                 )
             }
-            val ratioLabel = state.canvas?.ratioLabel ?: DEFAULT_RATIO_LABEL
             val freeUpLabel = stringResource(UiRes.string.import_free_up_space)
             FadingToast(shownToast) { shown ->
                 // A full phone offers the way out right on the toast (spec P4-13 amendments: Free up space), where the phone has a storage screen to open.
@@ -1425,7 +1428,7 @@ private fun StageMessages(
             FadingToast(if (removing != null && state.cutOutPanel == null && slotFree) CutOutStatus else null) { Toast(stringResource(Res.string.cutout_video_working, lastRemovedPercent), announce = false) }
         }
         // A new node per toast, so the same text twice ("Undo: Trim") is announced twice.
-        if (toast != null && toast.isSpokenOnly) key(toast.id) { SpokenOnly(toastText(toast.message, state.canvas?.ratioLabel ?: DEFAULT_RATIO_LABEL)) }
+        if (toast != null && toast.isSpokenOnly) key(toast.id) { SpokenOnly(toastText(toast.message, ratioLabel)) }
         SavedAgainAnnouncement(state.savedAgainCount)
     }
 }
