@@ -349,7 +349,10 @@ class SoundsViewModel(
             is SoundsIntent.SelectTab -> {
                 dropFocusReturn()
                 canFallbackFromTrending = false
-                if (mode == SoundsMode.PICKER) pickerMemory.userPickedTab = true
+                if (mode == SoundsMode.PICKER) {
+                    pickerMemory.tab = intent.tab
+                    pickerMemory.userPickedTab = true
+                }
                 selectTab(intent.tab)
             }
             is SoundsIntent.SelectCategory -> {
@@ -508,8 +511,8 @@ class SoundsViewModel(
         placeholdersDue = false
         feedOffline = false
         val feed = currentFeed()
-        val tryGlobalFallback = canFallbackFromTrending && feed is SoundFeed.Trending && feed.categoryId == null
-        checkingGlobalFallback = tryGlobalFallback
+        val fallbackTrendingFeed = (feed as? SoundFeed.Trending)?.takeIf { canFallbackFromTrending && it.categoryId == null }
+        checkingGlobalFallback = fallbackTrendingFeed != null
         placeholderJob?.cancel()
         render()
         if (feed == null) return
@@ -533,8 +536,8 @@ class SoundsViewModel(
                 }
             }
             val loaded = reloadFirstPage(feed, force = false)
-            if (tryGlobalFallback) {
-                if (loaded && switchToGlobalIfTrendingEmpty(feed)) return@launch
+            if (fallbackTrendingFeed != null) {
+                if (loaded && switchToGlobalIfTrendingEmpty(fallbackTrendingFeed)) return@launch
                 if (loaded) canFallbackFromTrending = false
                 checkingGlobalFallback = false
                 if (feedSaved.loadedPages > 0) placeholderJob?.cancel()

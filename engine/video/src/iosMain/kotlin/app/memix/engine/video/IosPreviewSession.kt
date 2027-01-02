@@ -203,14 +203,22 @@ internal class IosPreviewSession(
         wantsToPlay = true
         publish { it.copy(isPlaying = true) }
         if (shownItem == null || scrubbing || trimShown) return
-        // At the end, play starts over from the start, as a player's play button does.
-        if (mutablePosition.value >= positionSink.lengthUs) {
-            seekTo(0L)
-        } else {
-            pendingSeekUs = null
-            pendingSeekExact = false
+        when {
+            // At the end, play starts over from the start, as a player's play button does.
+            mutablePosition.value >= positionSink.lengthUs -> {
+                mutablePosition.value = 0L
+                seekDirect(0L, exact = true) { finished ->
+                    if (finished && wantsToPlay && !scrubbing && !trimShown) startPlayer()
+                }
+            }
+            // Settle any in-flight or queued seek at the current target before starting playback.
+            seekInFlight || pendingSeekUs != null -> {
+                seekDirect(mutablePosition.value, exact = true) { finished ->
+                    if (finished && wantsToPlay && !scrubbing && !trimShown) startPlayer()
+                }
+            }
+            else -> startPlayer()
         }
-        startPlayer()
     }
 
     override fun pause() {
@@ -231,9 +239,10 @@ internal class IosPreviewSession(
         if (closed || this.scrubbing == scrubbing) return
         this.scrubbing = scrubbing
         // Back at rest the picture must be the exact frame of the last seek, not the nearest fast one.
-        if (!scrubbing) {
-            redrawFrame()
-            if (wantsToPlay && shownItem != null) startPlayer()
+        if (!scrubbing && shownItem != null && !trimShown) {
+            seekDirect(mutablePosition.value, exact = true) { finished ->
+                if (finished && wantsToPlay && !this.scrubbing && !trimShown) startPlayer()
+            }
         }
     }
 
@@ -642,6 +651,26 @@ internal class IosPreviewSession(
         player.pause()
         sessionHold.release()
         if (wasPlaying && shownItem != null && !trimShown) mutablePosition.value = cmTimeToMicros(player.currentTime()).coerceIn(0L, positionSink.lengthUs)
+    }
+
+    // Supersedes any in-flight or queued seek immediately (e.g. scrub release or starting playback from a new time).
+    private fun seekDirect(timeUs: Long, exact: Boolean, onDone: (Boolean) -> Unit = {}) {
+        seekGeneration += 1
+        seekInFlight = true
+        pendingSeekUs = null
+        pendingSeekExact = false
+        val generation = seekGeneration
+        seekPlayer(timeUs, exact) { finished ->
+            if (generation != seekGeneration) return@seekPlayer
+            seekInFlight = false
+            onDone(finished)
+            if (generation != seekGeneration) return@seekPlayer
+            val nextUs = pendingSeekUs ?: return@seekPlayer
+            val nextExact = pendingSeekExact
+            pendingSeekUs = null
+            pendingSeekExact = false
+            chaseSeek(nextUs, nextExact)
+        }
     }
 
     // One interactive seek in flight at a time (chase pattern): rapid scrubs, trim drags and paused live edits

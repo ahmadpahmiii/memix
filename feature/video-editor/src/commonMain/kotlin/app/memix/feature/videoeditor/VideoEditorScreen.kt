@@ -1737,7 +1737,7 @@ private fun editName(edit: VideoEdit): String = stringResource(
 
 @Composable
 private fun explanationText(explanation: Explanation, ratioLabel: String): String {
-    // The one explanation that names a number: the 60 seconds of source Remove BG works on.
+    // Explanations that fill a value into their copy: Beat max, Remove BG max seconds, and the top ratio pill.
     if (explanation == Explanation.BEAT_MAX) return stringResource(Res.string.explain_beat_max, MemeShortcutCatalog.BEAT_MARKERS_MAX)
     if (explanation == Explanation.CUTOUT_LONG) return stringResource(Res.string.explain_cutout_video_long, CutOutVideoCatalog.MAX_SOURCE_SECONDS)
     if (explanation == Explanation.EXPORT_NO_SHAPE) return stringResource(Res.string.explain_export_no_shape, ratioLabel)

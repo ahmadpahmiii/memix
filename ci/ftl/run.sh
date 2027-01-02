@@ -28,37 +28,46 @@ default_bucket() {
   local bucket
   bucket=$(gcloud auth print-access-token | sed 's/^/Authorization: Bearer /' |
     curl -fsS -H @- "https://toolresults.googleapis.com/toolresults/v1beta3/projects/$PROJECT/settings" |
-    jq -er '.defaultBucket')
-  [[ $bucket =~ ^[a-z0-9][a-z0-9._-]+$ ]]
+    jq -er '.defaultBucket') || return 1
+  [[ $bucket =~ ^[a-z0-9][a-z0-9._-]+$ ]] || return 1
   printf '%s' "$bucket"
 }
 
 print_junit_failures() {
   local label=$1 output=$2 bucket xml
-  bucket=$(default_bucket) || return 0
+  bucket=$(default_bucket 2>/dev/null) || return 0
   gcloud storage ls "gs://$bucket/$output/**" > "$label.objects" 2>/dev/null || return 0
-  xml=$(grep -m1 '/test_result_[0-9]*\.xml$' "$label.objects" || true)
-  [[ -n $xml ]] || return 0
+  xml=$(grep -F "gs://$bucket/$output/" "$label.objects" | grep -m1 -E '/test_result_[0-9]+\.xml$' || true)
+  [[ -n $xml && $xml == "gs://$bucket/$output/"* ]] || return 0
   # Print only JUnit failure summaries; keep raw captures, logcat and device metadata private in Test Lab.
-  gcloud storage cat "$xml" 2>/dev/null | REDACT_PROJECT="$PROJECT" REDACT_BUCKET="$bucket" python3 -c '
+  gcloud storage cat -- "$xml" 2>/dev/null |
+    REDACT_PROJECT="$PROJECT" REDACT_NUMBER="$NUMBER" REDACT_BUCKET="$bucket" python3 -c '
 import os, re, sys, xml.etree.ElementTree as ET
-text = sys.stdin.read()
+text = sys.stdin.read(1_048_576)
 if not text.strip():
     sys.exit(0)
-def scrub(value):
-    for token in (os.environ.get("REDACT_PROJECT", ""), os.environ.get("REDACT_BUCKET", "")):
+def scrub(value, one_line=False):
+    if one_line:
+        value = " ".join(value.splitlines())
+    for key in ("REDACT_PROJECT", "REDACT_NUMBER", "REDACT_BUCKET"):
+        token = os.environ.get(key, "")
         if token:
             value = value.replace(token, "<redacted>")
-    return re.sub(r"gs://\S+", "gs://<redacted>", value)
-root = ET.fromstring(text)
+    value = re.sub(r"gs://\S+", "gs://<redacted>", value)
+    value = value.replace("::", ": :")
+    return value[:300]
+try:
+    root = ET.fromstring(text)
+except ET.ParseError:
+    sys.exit(0)
 for case in root.iter("testcase"):
     for tag in ("failure", "error"):
         node = case.find(tag)
         if node is None:
             continue
-        cls = scrub(case.attrib.get("classname", ""))
-        name = scrub(case.attrib.get("name", ""))
-        msg = scrub(node.attrib.get("message", ""))
+        cls = scrub(case.attrib.get("classname", ""), one_line=True)
+        name = scrub(case.attrib.get("name", ""), one_line=True)
+        msg = scrub(node.attrib.get("message", ""), one_line=True)
         print(f"JUnit {tag}: {cls}#{name}" + (f" — {msg}" if msg else ""), file=sys.stderr)
         body = [scrub(line) for line in (node.text or "").splitlines() if line.strip()][:25]
         for line in body:
@@ -83,7 +92,7 @@ for label in base pr40; do
   rc=$?
   set -e
   if [[ $rc -ne 0 ]]; then
-    print_junit_failures "$label" "$output"
+    print_junit_failures "$label" "$output" || true
     echo "Test Lab run '$label' failed (exit $rc). Stopping before next execution; inspect full logs in Test Lab." >> "$GITHUB_STEP_SUMMARY"
     exit "$rc"
   fi
