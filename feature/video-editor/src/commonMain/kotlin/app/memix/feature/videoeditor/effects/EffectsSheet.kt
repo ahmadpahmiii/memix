@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -49,6 +48,7 @@ import app.memix.core.model.project.EffectCatalog
 import app.memix.core.model.project.EffectDef
 import app.memix.core.ui.look.effectNameOf
 import app.memix.core.ui.look.effectTabNameOf
+import app.memix.core.ui.scene.ImageToolRenderer
 import app.memix.feature.videoeditor.EffectsSheetUi
 import app.memix.feature.videoeditor.VideoEditorIntent
 import memix.core.ui.generated.resources.Res as UiRes
@@ -61,20 +61,17 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The Effects sheet (spec docs/ux/specs/P4-06-video-effects.md → The Effects sheet): the tabs that exist and, under the open one, a three-column
- * grid of the user's own frame with each effect at its peak ([tiles]). A tile tap lands the effect (or in replace mode swaps the item's) and closes
+ * grid of the user's own frame with each effect at its peak. A tile tap lands the effect (or in replace mode swaps the item's) and closes
  * the sheet; the tile is the whole touch target. Put it at the root of the editor screen with the other sheets.
  */
 @Composable
-internal fun EffectsSheet(sheet: EffectsSheetUi?, tiles: EffectTiles, onIntent: (VideoEditorIntent) -> Unit) {
-    // Kept for the sheet's slide-out, once the state is gone.
+internal fun EffectsSheet(sheet: EffectsSheetUi?, tools: ImageToolRenderer, onIntent: (VideoEditorIntent) -> Unit) {
+    // Keep only the controls for the exit animation. The frame and its tile cache belong to this visit.
     val held = remember { arrayOfNulls<EffectsSheetUi>(1) }
-    if (sheet != null) held[0] = sheet
+    if (sheet != null) held[0] = sheet.copy(frame = null)
     val shown = sheet ?: held[0]
     val frame = sheet?.frame
-    val tab = sheet?.tab
-    LaunchedEffect(frame?.key, tab) { if (frame != null && tab != null) tiles.show(frame.key, frame.picture, tab) }
-    // Keyed on open/closed: the tiles go when the sheet closes.
-    DisposableEffect(sheet != null) { onDispose { tiles.release() } }
+    val tiles = remember(tools, frame) { frame?.let { EffectTiles(tools, it) } }
     val title = stringResource(if (shown?.replaceItemId != null) Res.string.effects_change_title else UiRes.string.tool_effects)
     Sheet(visible = sheet != null, onDismiss = { onIntent(VideoEditorIntent.CloseEffectsSheet) }, title = title) {
         if (shown != null) EffectsContent(shown, tiles, onIntent)
@@ -82,7 +79,7 @@ internal fun EffectsSheet(sheet: EffectsSheetUi?, tiles: EffectTiles, onIntent: 
 }
 
 @Composable
-private fun EffectsContent(sheet: EffectsSheetUi, tiles: EffectTiles, onIntent: (VideoEditorIntent) -> Unit) {
+private fun EffectsContent(sheet: EffectsSheetUi, tiles: EffectTiles?, onIntent: (VideoEditorIntent) -> Unit) {
     val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     val shownTabs = EffectCatalog.shownTabs
     val labels = shownTabs.map { stringResource(effectTabNameOf(it)) }
@@ -106,7 +103,7 @@ private fun EffectsContent(sheet: EffectsSheetUi, tiles: EffectTiles, onIntent: 
 // A square picture of the user's frame with the effect (`surface-raised` until it is made), the name under it. The whole tile is the target; the current
 // effect of replace mode gets the white ring and says "selected" in its spoken name.
 @Composable
-private fun EffectTile(def: EffectDef, position: Int, count: Int, tiles: EffectTiles, ringed: Boolean, onClick: () -> Unit) {
+private fun EffectTile(def: EffectDef, position: Int, count: Int, tiles: EffectTiles?, ringed: Boolean, onClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val name = effectNameOf(def.id)?.let { stringResource(it) }.orEmpty()
@@ -129,7 +126,9 @@ private fun EffectTile(def: EffectDef, position: Int, count: Int, tiles: EffectT
                 .background(MemixColors.surfaceRaised)
                 .then(if (ringed) Modifier.border(MemixStroke.strokeSelection, MemixColors.selection, MemixShapes.radiusMd) else Modifier),
         ) {
-            val picture = tiles.tileOf(def.id)
+            // The lazy grid requests only composed items, including its own prefetch. Leaving cancels queued work.
+            if (tiles != null) LaunchedEffect(tiles, def.id) { tiles.load(def) }
+            val picture = tiles?.tileOf(def.id)
             // The sun leak drifts along the top edge, so its tile keeps the top of the frame, and Cinema bars shows the whole frame, bars included; the others are centered.
             if (picture != null) Image(picture, null, Modifier.fillMaxWidth().aspectRatio(1f), alignment = if (def.id == "sun_leak") Alignment.TopCenter else Alignment.Center, contentScale = if (def.id == "cinema_bars") ContentScale.Fit else ContentScale.Crop)
         }

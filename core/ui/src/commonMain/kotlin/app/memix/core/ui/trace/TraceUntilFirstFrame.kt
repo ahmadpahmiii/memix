@@ -49,3 +49,13 @@ private class TraceSection(private val name: String) : RememberObserver {
 internal expect fun beginTraceSection(name: String): Int
 
 internal expect fun endTraceSection(name: String, cookie: Int)
+
+/** Elapsed work across coroutine suspensions, including jobs interrupted by cancellation. Use fixed, non-user labels. */
+suspend fun <T> traceWork(name: String, work: suspend () -> T): T {
+    val cookie = beginTraceSection(name)
+    return try {
+        work()
+    } finally {
+        endTraceSection(name, cookie)
+    }
+}
