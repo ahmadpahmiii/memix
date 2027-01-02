@@ -117,9 +117,16 @@ Source: PR #40 description (`3b87fdc` vs `953da22`), Linux x86-64, JDK 21, Kotli
 - **Note on prior QA cycle:** Per repository policy (`AGENTS.md`), owner-reported emulator and physical-device QA for the prior validation cycle is preserved without asking for full repeats. For the `BUG-006` and `BUG-007` fixes implemented on `exp/product-experience-optimization`, the smallest affected manual regression is listed below.
 
 ### Scoped Manual Regression for Branch `exp/product-experience-optimization`
-1. **`BUG-006` repeat check:** Trigger two consecutive unreadable-draft opens (or template/draft open failures) in the same app session → confirm `"This draft can't be opened"` appears on **both** the 1st and 2nd failure, and does not replay after closing/reopening the app.
-2. **`BUG-007` return-scroll check:** Start on Drafts tab (scrolled to top with ≥3 existing drafts) → tap Create (`+`) → create a photo or video meme → edit and return to Drafts → confirm the newly created draft is immediately visible at index 0 without scrolling up.
-3. **Scroll-preservation check:** Scroll down in Drafts → switch to Home → switch back to Drafts without creating a new draft → confirm Drafts stays at the previous scroll position.
+1. **`BUG-006` repeat check:** Trigger two consecutive unreadable-draft opens in the same app session → confirm `"This draft can't be opened. Update Memix, or delete it."` appears on **both** the 1st and 2nd failure, and does not replay after closing/reopening the app.
+2. **`D2` / `EXP-07` template open-failure check:** Trigger two consecutive failed template or Chat-story opens → confirm `"Couldn't open this template. Try again."` (localized in `en/id/es/pt/hi`) appears both times with no `"delete it"` wording, and does not stack with an active Drafts Undo toast.
+3. **`BUG-007` return-scroll & scroll-preservation check:** Start on Drafts tab (scrolled to top with ≥3 existing drafts) → tap Create (`+`) → create a photo or video meme → edit and return to Drafts → confirm the newly created draft is immediately visible at index 0; scroll down, switch to Home and back without creating a draft → confirm scroll position is preserved.
+4. **`D1` / `EXP-06` empty-Trending fallback check:**
+   - Online with 0 monthly trending ranks: open Sounds tab and editor Sound Picker → confirm honestly labeled `Global` opens with playable rows (2-tap Add works); explicitly tap `Trending` → confirm honest empty state shows and is remembered on picker reopen.
+   - Online with populated trending ranks: confirm `Trending` stays selected.
+   - Airplane mode fresh install: confirm 10 bundled starters still appear.
+   - Home screen: confirm `"Trending sounds"` never relabels Global rows as Trending.
+5. **`D4` / `EXP-10` & `EXP-11` checks:** Verify photo filter selection (Android + iOS) produces identical visuals without main-thread LUT hitching; verify TalkBack focus, bounds, and `"Trim to playhead"` on dense timelines; verify iOS scrub, trim drag, paused slider redraw, and `Play` from end/mid-clip (`P7-03b`).
+6. **`D5` / `EXP-14` (`UX-10`, a11y, `BUG-010`) checks:** With TalkBack on, export a video and confirm 25%/50%/75% milestones are announced; with a hardware keyboard/D-pad, Tab across `EffectsSheet` tiles and `ExportScreen` result preview and confirm visible white focus rings; trigger video cut-out main-clip hint and confirm it cites the visible top ratio pill (e.g. `"9:16"`) rather than `"Canvas"`.
 
 ---
 

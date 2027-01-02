@@ -84,7 +84,7 @@ Status: Open → Fixed → Verified (or Won't fix, with the PM's reason).
 ## BUG-010 · P5-06a · S4 · Hindi spells "create" two ways
 - Actual: बनाएं and बनाएँ both appear across screens.
 - Expected: one spelling.
-- Status: Open
+- Status: Fixed (branch `exp/product-experience-optimization`: unified all 9 `बनाएँ` occurrences across 5 modules to `बनाएं`, matching the existing main-nav/hero convention; pending CI `checkTranslations`).
 
 ## BUG-011 · L-56 · S4 · Cancelling the speech model download blames the connection
 - Steps: 1. Auto captions on a phone without the language model. 2. Cancel Android's download question.

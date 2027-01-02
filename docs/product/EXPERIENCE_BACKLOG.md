@@ -60,7 +60,7 @@ This is the single unified backlog combining UX, product alignment, performance,
 - **Evidence & confidence:** High — directly traced in `App.kt:287,366-367,670-674`, `DraftsViewModel.kt:80,129-140,194-217,387-391`, `DraftsScreen.kt:132-133`, and QA `docs/qa/bugs.md`.
 - **Affected modules & files:** `composeApp/src/commonMain/kotlin/app/memix/App.kt`, `feature/drafts/src/commonMain/kotlin/app/memix/feature/drafts/DraftsViewModel.kt`.
 - **Proposed implementation:**
-  1. Maintain a strictly monotonic `nextEditorFailureSerial` in `App.kt` alongside `pendingEditorFailureSerial` (cleared to `0L` after dispatch so process death never replays stale toasts, while every new failure delivers `1, 2, 3, ...`).
+  1. Maintain a strictly monotonic `nextEditorCouldntOpenSerial` in `App.kt` alongside `editorCouldntOpenCount` (cleared to `0L` after dispatch so process death never replays stale toasts, while every new failure delivers `1, 2, 3, ...`).
   2. In `DraftsViewModel`, track `knownDraftIds` since initial load and `isShown`; when a brand-new draft arrives at index 0 (`topId !in knownDraftIds`, covering fast and slow imports alike), call `requestFocus(topId, scrollToTop = true)` immediately if shown or store `pendingNewTopId` to scroll on the next `Shown`.
 - **Language & architecture decision:** Pure Kotlin (`commonMain`), zero new abstractions, zero schema/string changes.
 - **Expected measurable improvement:** 100% of repeat unreadable-draft taps show `"This draft can't be opened"`; 100% of new drafts created from Drafts are immediately visible at index 0 on return.
@@ -76,10 +76,10 @@ This is the single unified backlog combining UX, product alignment, performance,
 - **Related tickets:** `P6-02b`, `P6-01a`, PR #40, PR #41
 - **User problem:** Zero real-phone timing, FPS, scrub, export, or memory evidence exists; PR #40's effect-tile optimization cannot be validated or merged safely.
 - **UX impact:** Unverified cold-start, timeline scroll, scrub lag, and export performance risk shipping stutter on target mid-range Indonesian Android phones.
-- **Technical root cause or hypothesis:** Confirmed failure in GitHub Actions run `53204008750` (`shiba`, API 34, base `953da22`, 59 s, `1 test cases failed`, exit code 10). Exact root cause is **unverified** because `ci/ftl/run.sh` (`set -e`) exits before reading private GCS failure outputs (`gs://<FTL_DEFAULT_BUCKET>/memix/53204008750-1/base/`). Leading code hypotheses are documented in `docs/qa/EXPERIENCE_VALIDATION.md`.
+- **Technical root cause or hypothesis:** Confirmed failure in GitHub Actions run `53204008750` (`shiba`, API 34, base `953da22`, 59 s, `1 test cases failed`, exit code 10). Exact root cause is **unverified** because `ci/ftl/run.sh` (`set -e`) exited before reading private GCS failure outputs (`gs://<FTL_DEFAULT_BUCKET>/memix/53204008750-1/base/`). Leading code hypotheses are documented in `docs/qa/EXPERIENCE_VALIDATION.md`.
 - **Evidence & confidence:** High for failure facts (`gh run view 53204008750`); low for root cause until GCS XML/logcat is inspected.
 - **Affected modules & files:** `ci/ftl/run.sh`, `ci/ftl/EffectsBenchmark.kt`, `ci/ftl/prepare.py`, `docs/qa/phase-6/engineer-hand-checks.md`, `androidApp/src/main/generated/baselineProfiles/` (to be generated on phone).
-- **Proposed implementation:** (1) Owner runs zero-cost `gcloud storage cat` on existing GCS artifacts for run `53204008750` to capture exact stack trace; (2) fix verified root cause (and optionally have `run.sh` print JUnit failure text on exit 10); (3) execute `P6-02b` on owner's USB phone (`generateBaselineProfile`, `StartupBenchmark`, `TimelineScrollBenchmark`, Perfetto traces, LeakCanary, 60 s export) and record numbers in `engineer-hand-checks.md` and `EXPERIENCE_VALIDATION.md`.
+- **Proposed implementation:** (1) Owner runs zero-cost `gcloud storage cat` on existing GCS artifacts for run `53204008750` to capture exact stack trace; (2) print sanitized JUnit failure summaries on non-zero exit in `ci/ftl/run.sh` (without leaking buckets, raw logs, or device metadata); (3) execute `P6-02b` on owner's USB phone (`generateBaselineProfile`, `StartupBenchmark`, `TimelineScrollBenchmark`, Perfetto traces, LeakCanary, 60 s export) and record numbers in `engineer-hand-checks.md` and `EXPERIENCE_VALIDATION.md`.
 - **Language & architecture decision:** Existing AndroidX Macrobenchmark + Perfetto tooling; no new dependencies or paid infra.
 - **Expected measurable improvement:** Complete reproducible physical-device baseline for every PRD target + unblocked validation of PR #40.
 - **Dependencies:** Owner access to the isolated Test Lab project (`<FTL_PROJECT_ID>`) GCS bucket and physical Android phone.
@@ -87,8 +87,8 @@ This is the single unified backlog combining UX, product alignment, performance,
 - **Verification method:** GCS logcat/XML inspection, FTL `compare` run (after owner approval), and local `benchmarkRelease` + Perfetto traces on phone.
 - **Risk & rollback strategy:** Zero product risk; PR #40 stays draft until validated.
 - **Effort estimation:** M (1–2 days with device access)
-- **Implementation status:** Investigation documented in `EXPERIENCE_VALIDATION.md`; waiting on owner GCS read & phone run.
-- **Owner approval requirement:** Reading existing GCS logs requires owner access ($0); any new FTL run or `ci/ftl/` script change requires owner approval.
+- **Implementation status:** Sanitized JUnit failure reporting implemented in `ci/ftl/run.sh` (D3); waiting on owner GCS read ($0) & USB phone `P6-02b` run.
+- **Owner approval requirement:** Approved (Decision D3, 2 Jan 2027); any new FTL device run still stays owner-triggered.
 
 ### EXP-05 · Load First 100 Licensed Sounds (≥40 Indonesian) & Review/Add Indonesian Templates
 - **Related tickets:** `P3-12b1`, `P4-15b1` (G2)
@@ -127,8 +127,8 @@ This is the single unified backlog combining UX, product alignment, performance,
 - **Verification method:** JVM ViewModel checks + manual phone check online (0 ranks and >0 ranks) & airplane mode.
 - **Risk & rollback strategy:** Very low risk; single localized change in `SoundsViewModel`, trivial revert.
 - **Effort estimation:** S (< 0.5 day)
-- **Implementation status:** Proposed (`S1`).
-- **Owner approval requirement:** **Yes (Decision D1)** — modifies initial tab behavior in `P3-05`/`P3-02` specs.
+- **Implementation status:** **Implemented in this branch** (`SoundsViewModel.kt`, `SoundsUiState.kt`; pending CI + phone check).
+- **Owner approval requirement:** **Approved (Decision D1, 2 Jan 2027).**
 
 ### EXP-07 · Separate Template & Chat-Story Open Failure Feedback from Drafts Toast
 - **Related tickets:** `P4-05b`, `L-39`, `S2` (G5)
@@ -136,17 +136,17 @@ This is the single unified backlog combining UX, product alignment, performance,
 - **UX impact:** Confusing recovery path that erodes trust in saved work.
 - **Technical root cause or hypothesis:** Confirmed code path — `App.kt:355,790,905,915` routes template/chat open failures into `editorCouldntOpenCount`, which displays `DraftsToast.CantOpen` (`feature/drafts/.../values/strings.xml:50`).
 - **Evidence & confidence:** High for code defect; medium for frequency.
-- **Affected modules & files:** `composeApp/src/commonMain/kotlin/app/memix/App.kt`, `feature/templates/`, `feature/drafts/` (5-language strings).
-- **Proposed implementation:** Give template/chat open failures their own failure signal/toast copy across all 5 languages (`en/id/es/pt/hi`) without draft-deletion advice, keeping monotonic serial delivery independent of `DraftsToast.CantOpen`.
+- **Affected modules & files:** `composeApp/src/commonMain/kotlin/app/memix/App.kt`, `feature/drafts/` (`DraftsUiState.kt`, `DraftsViewModel.kt`, `DraftsToastHost.kt`, 5-language strings).
+- **Proposed implementation:** Give template/chat open failures their own `DraftsToast.TemplateCantOpen` variant and 5-language string (`drafts_template_cant_open`) without draft-deletion advice, keeping monotonic serial delivery independent of `DraftsToast.CantOpen`.
 - **Language & architecture decision:** Pure Kotlin + Compose string resources (5 languages).
 - **Expected measurable improvement:** Accurate, non-destructive recovery messaging on 100% of template/chat failures.
-- **Dependencies:** Owner approval of Decision D2 + UX copy approval across 5 languages.
+- **Dependencies:** Owner approval of Decision D2 (approved 2 Jan 2027).
 - **Acceptance criteria:** Two consecutive failed template opens each show template-appropriate copy in all 5 languages; `checkTranslations` passes; draft failures still show draft-specific toast.
 - **Verification method:** `checkTranslations`, CI Android/iOS builds, manual failure check.
 - **Risk & rollback strategy:** Low risk; UI copy and event routing only.
 - **Effort estimation:** S (< 0.5 day)
-- **Implementation status:** Proposed (`S2`; repeat-swallowing half fixed via `EXP-03`).
-- **Owner approval requirement:** **Yes (Decision D2)** — adds 5-language user-facing string.
+- **Implementation status:** **Implemented in this branch** (`App.kt`, `DraftsUiState.kt`, `DraftsViewModel.kt`, `DraftsToastHost.kt`, 5 languages; pending CI + manual check).
+- **Owner approval requirement:** **Approved (Decision D2, 2 Jan 2027).**
 
 ### EXP-08 · Validate & Complete On-Demand Effect/Filter/Transition Tile Rendering
 - **Related tickets:** `P6-02b`, PR #40
@@ -204,8 +204,8 @@ This is the single unified backlog combining UX, product alignment, performance,
 - **Verification method:** `TimelineScrollBenchmark` + Perfetto + TalkBack manual check.
 - **Risk & rollback strategy:** Low risk; localized to two timeline UI files; easy revert.
 - **Effort estimation:** S (1 day)
-- **Implementation status:** Not started; awaiting Decision D4 timing choice.
-- **Owner approval requirement:** Confirm timing (Decision D4).
+- **Implementation status:** **Implemented in this branch** (`TimelineSemantics.kt`, `TimelinePainter.kt`; pending CI + `TimelineScrollBenchmark`/TalkBack check).
+- **Owner approval requirement:** **Approved (Decision D4, 2 Jan 2027).**
 
 ### EXP-11 · Fix Main-Thread LUT Parsing & iOS Preview Callback Thread-Safety / Scrub Coalescing
 - **Related tickets:** `P6-02b`, `P7-03b`
@@ -216,7 +216,7 @@ This is the single unified backlog combining UX, product alignment, performance,
   2. `IosPreviewSession.kt:277-283,583,649-652` mutates `redrawInFlight`/`redrawAgain` and calls `startPlayer()` directly inside `AVPlayer.seekToTime` completion blocks without dispatching to Main; `:219` and `:357` lack chase coalescing; `:232-242` lacks Android's `sameComposition` fast-path for effect-only edits.
 - **Evidence & confidence:** High — directly observed in source.
 - **Affected modules & files:** `engine/photo/.../AndroidImageToolRenderer.kt`, `IosImageToolRenderer.kt`, `engine/video/src/iosMain/.../IosPreviewSession.kt`.
-- **Proposed implementation:** Move `lutOf(...)` inside `withContext(cpuDispatcher)` on both platforms; dispatch `AVPlayer.seekToTime` completion handlers onto the main coroutine dispatcher/main queue; apply the existing `redrawInFlight`/`redrawAgain` chase pattern to `seekTo` and `showTrimFrame` on iOS; add `sameComposition` fast-path on iOS if Instruments confirms rebuild overhead.
+- **Proposed implementation:** Move `lutOf(...)` inside `withContext(cpuDispatcher)` on both platforms; dispatch `AVPlayer.seekToTime` completion handlers onto the main coroutine dispatcher; unify `seekTo`, `redrawFrame`, `redrawWhenPaused`, and `showTrimFrame` behind a generation-guarded `chaseSeek` coalescer on iOS; keep iOS `sameComposition` fast-path conditional on Instruments (`P7-03b`).
 - **Language & architecture decision:** Platform Kotlin (`androidMain`/`iosMain`) behind existing `ImageToolRenderer` and `PreviewSession` ports.
 - **Expected measurable improvement:** Eliminates main-thread file I/O on filter selection; eliminates iOS preview thread-safety race and smooths iOS scrub settling.
 - **Dependencies:** None for Android/shared compile; iOS runtime check requires Mac/iPhone (`P7-03b`).
@@ -224,8 +224,8 @@ This is the single unified backlog combining UX, product alignment, performance,
 - **Verification method:** Code review + Android/iOS CI compile + StrictMode/Perfetto (Android) and Xcode Thread Sanitizer/Instruments (iOS `P7-03b`).
 - **Risk & rollback strategy:** Low risk; preserves all contracts and output parity.
 - **Effort estimation:** S (1 day)
-- **Implementation status:** Not started; awaiting Decision D4.
-- **Owner approval requirement:** Confirm timing (Decision D4).
+- **Implementation status:** **Implemented in this branch** (`AndroidImageToolRenderer.kt`, `IosImageToolRenderer.kt`, `IosPreviewSession.kt`; pending CI Android/iOS compile + device verification).
+- **Owner approval requirement:** **Approved (Decision D4, 2 Jan 2027).**
 
 ### EXP-12 · Verify Audible Sound-Hit Sync on Phone
 - **Related ticket:** `P6-10`
@@ -276,17 +276,17 @@ This is the single unified backlog combining UX, product alignment, performance,
   - `ExportScreen.kt:314` uses `Modifier.size(0.dp)` for polite live region; `ExportScreen.kt:404` and `EffectsSheet.kt:121` lack `.focusRing(...)`.
   - `values-hi/strings.xml` mixes `बनाएं` and `बनाएँ` across 6 feature modules (`BUG-010`).
 - **Evidence & confidence:** High — directly inspected in code.
-- **Affected modules & files:** `feature/export/.../ExportScreen.kt`, `feature/video-editor/.../effects/EffectsSheet.kt`, `values*/strings.xml` (5 languages for `UX-10`; `values-hi` for `BUG-010`).
-- **Proposed implementation:** Change `MilestoneAnnouncement` to hairline height (`fillMaxWidth().height(MemixStroke.strokeHairline)` matching `SoundsScreen.kt:234`); add `.focusRing(...)` to `EffectTile` and `ExportScreen.Result`; align `explain_export_shape`/`explain_export_no_shape`/`cutout_video_main_hint` with the visible ratio pill (5 languages); standardize Hindi `बनाएं`/`बनाएँ` during `P5-06b` native review.
+- **Affected modules & files:** `feature/export/.../ExportScreen.kt`, `feature/video-editor/.../effects/EffectsSheet.kt`, `feature/video-editor/.../VideoEditorScreen.kt`, `values*/strings.xml` (5 languages for `UX-10`; 5 `values-hi` modules for `BUG-010`).
+- **Proposed implementation:** Change `MilestoneAnnouncement` to hairline height (`fillMaxWidth().height(MemixStroke.strokeHairline)` matching `SoundsScreen.kt:234`); add `.focusRing(...)` before `.clip(...)` on `EffectTile` and `ExportScreen.Result`; format the visible ratio pill (`ratioLabel`) into `explain_export_shape`, `explain_export_no_shape`, and `cutout_video_main_hint` across all 5 languages; standardize Hindi `बनाएँ` → `बनाएं` (`BUG-010`).
 - **Language & architecture decision:** Compose UI + string resources (`commonMain`).
 - **Expected measurable improvement:** TalkBack reads export % milestones reliably; zero invisible focus traps; consistent copy across 5 languages.
-- **Dependencies:** UX copy approval for `UX-10`; native Hindi reviewer confirmation for `BUG-010` (`P5-06b`).
+- **Dependencies:** Owner approval of Decision D5 (approved 2 Jan 2027); `P5-06b` native review still checks Hindi overall.
 - **Acceptance criteria:** `checkTranslations` passes; TalkBack announces 25%/50%/75% export milestones; keyboard Tab shows focus rings on effect tiles and export preview.
 - **Verification method:** `checkTranslations`, CI builds, TalkBack + keyboard manual pass (`UX-05`).
 - **Risk & rollback strategy:** Very low risk; UI modifier & copy edits only.
 - **Effort estimation:** S (0.5 day)
-- **Implementation status:** Proposed (`UX-10` needs owner/UX approval; `BUG-010` open S4).
-- **Owner approval requirement:** **Yes for `UX-10` (Decision D5)**; `BUG-010` & a11y fixes are open defect repairs.
+- **Implementation status:** **Implemented in this branch** (`ExportScreen.kt`, `EffectsSheet.kt`, `VideoEditorScreen.kt`, 5-language `UX-10` strings, 5-module `BUG-010` Hindi unification; pending CI + manual a11y pass).
+- **Owner approval requirement:** **Approved (Decision D5, 2 Jan 2027).**
 
 ### EXP-15 · Memory, Cache & Decode Hygiene (Photo Export, Segmentation, Animation & Sound Controller)
 - **Related tickets:** `P6-02b`, `P2-08`, `P4-13a`, `P4-12a`, `P3-03`
