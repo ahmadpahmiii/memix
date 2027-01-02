@@ -31,6 +31,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -311,20 +313,25 @@ private fun Progress(exporting: ExportPhase.Exporting) {
 // spoken text changes only when a milestone is passed, as a polite live region (TalkBack ignores 0 dp live regions).
 @Composable
 private fun MilestoneAnnouncement(percent: Int) {
-    val milestone = (percent / MILESTONE) * MILESTONE
-    val text = stringResource(Res.string.export_percent_a11y, milestone)
-    // Leave only the progress bar in swipe order after each announcement.
-    val announce by produceState(false, milestone) {
-        if (milestone in MILESTONE..(3 * MILESTONE)) {
-            value = true
-            delay(1_000)
+    val latest by rememberUpdatedState(percent)
+    val announcement by produceState<Int?>(null) {
+        // Start at the visible percentage on entry. A restored screen must not replay earlier milestones.
+        var next = (percent / MILESTONE + 1) * MILESTONE
+        snapshotFlow { latest }.collect { progress ->
+            // Keep each crossed milestone long enough to be read, even when progress jumps several steps.
+            while (next <= progress && next < PERCENT) {
+                value = next
+                next += MILESTONE
+                delay(1_000)
+                value = null
+            }
         }
-        value = false
     }
+    val text = announcement?.let { stringResource(Res.string.export_percent_a11y, it) }
     Box(
         Modifier.fillMaxWidth().height(MemixStroke.strokeHairline).clearAndSetSemantics {
             liveRegion = LiveRegionMode.Polite
-            if (announce) contentDescription = text
+            if (text != null) contentDescription = text
         },
     )
 }

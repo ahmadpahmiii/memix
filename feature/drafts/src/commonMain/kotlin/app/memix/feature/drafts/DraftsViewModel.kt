@@ -83,6 +83,7 @@ class DraftsViewModel(
     // The draft opened from this list, as it was, to tell on return whether it was edited (spec → Entry and exit).
     private var openedDraft: OpenedDraft? = null
     private var returningTo: OpenedDraft? = null
+    private var returnWatchJob: Job? = null
     // Draft ids seen since the list first loaded, so a brand-new draft prepended at index 0 scrolls into view
     // (including slow imports saved before ON_STOP) without disturbing scroll on normal returns (BUG-007).
     private var knownDraftIds: MutableSet<String>? = null
@@ -105,10 +106,12 @@ class DraftsViewModel(
             DraftsIntent.ShownOnHome -> {
                 readOrRefresh()
                 openedDraft = null
+                clearReturnWatch()
             }
             DraftsIntent.Hidden -> {
                 isShown = false
                 stopMinuteTick()
+                clearReturnWatch()
             }
             DraftsIntent.TryAgain -> startList()
             is DraftsIntent.Open -> open(intent.draftId)
@@ -137,22 +140,34 @@ class DraftsViewModel(
 
     private fun onShown() {
         readOrRefresh()
+        val newTopId = pendingNewTopId
+        pendingNewTopId = null
         val opened = openedDraft
-        if (opened != null) {
-            openedDraft = null
-            pendingNewTopId = null
-            returningTo = opened
-            checkReturn()
-            // The editor's last save lands just after its screen has gone, so the edited draft may move up a moment later.
-            viewModelScope.launch {
-                delay(RETURN_WATCH)
-                if (returningTo?.draftId == opened.draftId) returningTo = null
-            }
+        openedDraft = null
+        // A new creation (including Photo Editor → Make video meme) outranks the previously opened draft.
+        if (newTopId != null && summaries.firstOrNull()?.id == newTopId) {
+            clearReturnWatch()
+            requestFocus(newTopId, scrollToTop = true)
             return
         }
-        val newTopId = pendingNewTopId ?: return
-        pendingNewTopId = null
-        if (summaries.firstOrNull()?.id == newTopId) requestFocus(newTopId, scrollToTop = true)
+        if (opened == null) return
+        clearReturnWatch()
+        returningTo = opened
+        checkReturn()
+        if (returningTo != null) {
+            // The editor's last save may arrive just after its screen has gone.
+            returnWatchJob = viewModelScope.launch {
+                delay(RETURN_WATCH)
+                returningTo = null
+                returnWatchJob = null
+            }
+        }
+    }
+
+    private fun clearReturnWatch() {
+        returnWatchJob?.cancel()
+        returnWatchJob = null
+        returningTo = null
     }
 
     // The list is read from the first time Home or the tab shows, off the main thread, so neither waits for it.
@@ -211,6 +226,7 @@ class DraftsViewModel(
     private fun open(draftId: String) {
         val draft = summaries.firstOrNull { it.id == draftId } ?: return
         if (draft.needsNewerApp) return showToast(DraftsToast.CantOpen(newSerial()))
+        clearReturnWatch()
         openedDraft = OpenedDraft(draft.id, draft.updatedAtEpochUs)
         updateState { it.copy(openDraftId = draftId, openDraftType = draft.type) }
     }
@@ -221,11 +237,11 @@ class DraftsViewModel(
         val draft = summaries.firstOrNull { it.id == returning.draftId }
         if (draft == null) {
             // The editor deleted it (no clips left) or couldn't open it.
-            returningTo = null
+            clearReturnWatch()
             return
         }
         if (draft.updatedAtEpochUs != returning.updatedAtEpochUs) {
-            returningTo = null
+            clearReturnWatch()
             requestFocus(draft.id, scrollToTop = true)
         } else if (!returning.focused) {
             returningTo = returning.copy(focused = true)
@@ -233,8 +249,8 @@ class DraftsViewModel(
         }
     }
 
-    // A brand-new draft prepended at index 0 (e.g. started via Create (+) from Drafts) scrolls to top so it
-    // isn't hidden above the LazyColumn anchor (BUG-007).
+    // A brand-new draft prepended at index 0 (e.g. started via Create (+) from Drafts, Photo Editor -> Make video meme,
+    // or a slow save landing after return) scrolls to top so it isn't hidden above the LazyColumn anchor (BUG-007).
     private fun trackNewTop(drafts: List<ProjectSummary>) {
         val seen = knownDraftIds
         if (seen == null) {
@@ -244,10 +260,13 @@ class DraftsViewModel(
         val topId = drafts.firstOrNull()?.id
         val isNewTop = topId != null && topId !in seen
         drafts.forEach { seen += it.id }
-        if (isNewTop && openedDraft == null) {
-            // A new creation takes priority over the short watch for a previous editor's late save.
-            returningTo = null
-            if (isShown) requestFocus(topId, scrollToTop = true) else pendingNewTopId = topId
+        if (isNewTop) {
+            if (isShown && openedDraft == null) {
+                clearReturnWatch()
+                requestFocus(topId, scrollToTop = true)
+            } else {
+                pendingNewTopId = topId
+            }
         }
     }
 
@@ -346,6 +365,7 @@ class DraftsViewModel(
 
     private fun openCopy(draftId: String, type: ProjectType) {
         copyAgain = null
+        clearReturnWatch()
         updateState { it.copy(copySheet = null, openDraftId = draftId, openDraftType = type) }
     }
 

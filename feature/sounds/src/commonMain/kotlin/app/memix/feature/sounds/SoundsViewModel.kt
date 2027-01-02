@@ -291,8 +291,13 @@ class SoundsViewModel(
         }
         viewModelScope.launch {
             onPhone.observeOnline().collect { online ->
+                val reconnected = online && !state.value.online
                 updateState { it.copy(online = online) }
-                render()
+                if (reconnected && regionKnown && eligibleForGlobal(currentFeed()) && feedSaved.sounds.shown().isEmpty()) {
+                    showFeed()
+                } else {
+                    render()
+                }
             }
         }
         viewModelScope.launch { observeRemovedIds().collect { ids -> updateState { it.copy(removedIds = ids.toImmutableSet()) } } }
@@ -348,6 +353,7 @@ class SoundsViewModel(
         when (intent) {
             is SoundsIntent.SelectTab -> {
                 dropFocusReturn()
+                // An explicit Trending tap, even on the initially selected tab, opts out of the automatic switch.
                 canFallbackFromTrending = false
                 if (mode == SoundsMode.PICKER) {
                     pickerMemory.tab = intent.tab
