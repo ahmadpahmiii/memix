@@ -362,6 +362,7 @@ fun App(
                         onBrowse = { words -> navController.navigate(BrowseRoute(words)) { launchSingleTop = true } },
                         onOpenNewDraft = { projectId, type -> navController.navigate(editorRouteOf(projectId, type)) },
                         onCouldntOpenTemplate = { reportCouldntOpen(true) },
+                        onCouldntOpenChatStory = { reportCouldntOpen(false) },
                         onOpenCredits = { navController.navigate(CreditsRoute) },
                         onOpenAccount = { navController.navigate(AccountRoute) { launchSingleTop = true } },
                         onOpenDraft = { draftId, type ->
@@ -387,7 +388,7 @@ fun App(
                         route.asChat,
                         closeFor = waitingShare,
                         onClose = { navController.popBackStack() },
-                        onCouldntOpen = { reportCouldntOpen(route.fromTemplate || route.asChat) },
+                        onCouldntOpen = { reportCouldntOpen(route.fromTemplate) },
                         onOpenExport = { navController.navigate(ExportRoute) },
                         onOpenCamera = { navController.navigate(CameraRoute(forEditor = true)) { launchSingleTop = true } },
                         cameraClip = cameraClip,
@@ -598,6 +599,7 @@ private fun MainShell(
     onBrowse: (words: String) -> Unit,
     onOpenNewDraft: (projectId: String, type: ProjectType) -> Unit,
     onCouldntOpenTemplate: () -> Unit,
+    onCouldntOpenChatStory: () -> Unit,
     onOpenCredits: () -> Unit,
     onOpenAccount: () -> Unit,
     onOpenDraft: (draftId: String, type: ProjectType) -> Unit,
@@ -798,7 +800,7 @@ private fun MainShell(
                 scope.launch {
                     when (val started = startChatStory()) {
                         is Outcome.Success -> onOpenChatStory(started.value)
-                        is Outcome.Failure -> onCouldntOpenTemplate()
+                        is Outcome.Failure -> onCouldntOpenChatStory()
                     }
                 }
             },

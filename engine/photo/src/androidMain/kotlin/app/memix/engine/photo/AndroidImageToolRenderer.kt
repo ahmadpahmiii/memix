@@ -35,9 +35,9 @@ internal class AndroidImageToolRenderer(
     override val isSupported = true
 
     override suspend fun process(picture: ImageBitmap, edit: ImageEdit): ImageBitmap? = withContext(cpuDispatcher) {
-        val lut = edit.filter?.let { lutOf(it.id) }
         val context = currentCoroutineContext()
         try {
+            val lut = edit.filter?.let { lutOf(it.id) }
             val source = picture.asAndroidBitmap()
             val width = source.width
             val height = source.height

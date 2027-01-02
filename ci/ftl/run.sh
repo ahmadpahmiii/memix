@@ -43,7 +43,12 @@ print_junit_failures() {
   gcloud storage cat -- "$xml" 2>/dev/null |
     REDACT_PROJECT="$PROJECT" REDACT_NUMBER="$NUMBER" REDACT_BUCKET="$bucket" python3 -c '
 import os, re, sys, xml.etree.ElementTree as ET
-text = sys.stdin.read(1_048_576)
+LIMIT = 1_048_576
+raw = sys.stdin.buffer.read(LIMIT + 1)
+if len(raw) > LIMIT:
+    print("JUnit XML omitted: exceeds 1 MiB limit; inspect full logs in Test Lab.", file=sys.stderr)
+    sys.exit(0)
+text = raw.decode("utf-8", errors="replace")
 if not text.strip():
     sys.exit(0)
 def scrub(value, one_line=False):
@@ -59,6 +64,7 @@ def scrub(value, one_line=False):
 try:
     root = ET.fromstring(text)
 except ET.ParseError:
+    print("JUnit XML omitted: could not parse result XML; inspect full logs in Test Lab.", file=sys.stderr)
     sys.exit(0)
 for case in root.iter("testcase"):
     for tag in ("failure", "error"):

@@ -1,6 +1,6 @@
 # Memix Unified Experience & Performance Backlog
 
-**Date:** 1 January 2027 · **Companion strategy:** [PRODUCT_EXPERIENCE_OPTIMIZATION.md](PRODUCT_EXPERIENCE_OPTIMIZATION.md) · **Validation log:** [EXPERIENCE_VALIDATION.md](../qa/EXPERIENCE_VALIDATION.md)
+**Date:** 2 January 2027 · **Base revision:** `main` (`3599b5ce`, includes PR #40 merged 2 Jan 2027) · **Companion strategy:** [PRODUCT_EXPERIENCE_OPTIMIZATION.md](PRODUCT_EXPERIENCE_OPTIMIZATION.md) · **Validation log:** [EXPERIENCE_VALIDATION.md](../qa/EXPERIENCE_VALIDATION.md)
 
 This is the single unified backlog combining UX, product alignment, performance, and architecture work. It **maps to existing tickets in [docs/TICKETS.md](../TICKETS.md)** and **does not silently reorder approved tickets or expand v1 scope**. Items marked **Needs owner approval** remain proposed until explicitly approved in [docs/pm/decision-log.md](../pm/decision-log.md).
 
@@ -74,7 +74,7 @@ This is the single unified backlog combining UX, product alignment, performance,
 
 ### EXP-04 · Diagnose Physical Android Benchmark Failure (Run `53204008750`) & Capture Phone Baseline
 - **Related tickets:** `P6-02b`, `P6-01a`, PR #40, PR #41
-- **User problem:** Zero real-phone timing, FPS, scrub, export, or memory evidence exists; PR #40's effect-tile optimization cannot be validated or merged safely.
+- **User problem:** Zero real-phone timing, FPS, scrub, export, or memory evidence exists; PR #40's effect-tile optimization (merged into `main` at `3599b5ce` on 2 Jan 2027) still lacks physical Android validation.
 - **UX impact:** Unverified cold-start, timeline scroll, scrub lag, and export performance risk shipping stutter on target mid-range Indonesian Android phones.
 - **Technical root cause or hypothesis:** Confirmed failure in GitHub Actions run `53204008750` (`shiba`, API 34, base `953da22`, 59 s, `1 test cases failed`, exit code 10). Exact root cause is **unverified** because `ci/ftl/run.sh` (`set -e`) exited before reading private GCS failure outputs (`gs://<FTL_DEFAULT_BUCKET>/memix/53204008750-1/base/`). Leading code hypotheses are documented in `docs/qa/EXPERIENCE_VALIDATION.md`.
 - **Evidence & confidence:** High for failure facts (`gh run view 53204008750`); low for root cause until GCS XML/logcat is inspected.
@@ -83,9 +83,9 @@ This is the single unified backlog combining UX, product alignment, performance,
 - **Language & architecture decision:** Existing AndroidX Macrobenchmark + Perfetto tooling; no new dependencies or paid infra.
 - **Expected measurable improvement:** Complete reproducible physical-device baseline for every PRD target + unblocked validation of PR #40.
 - **Dependencies:** Owner access to the isolated Test Lab project (`<FTL_PROJECT_ID>`) GCS bucket and physical Android phone.
-- **Acceptance criteria:** Exact cause of run `53204008750` recorded from GCS logs; PR #40 either verified on physical Android or revised; all `P6-02b` table rows populated with real phone measurements and committed baseline profiles.
+- **Acceptance criteria:** Exact cause of run `53204008750` recorded from GCS logs; PR #40 (`3599b5ce`) validated on physical Android (or revised if regressions appear); all `P6-02b` table rows populated with real phone measurements and committed baseline profiles.
 - **Verification method:** GCS logcat/XML inspection, FTL `compare` run (after owner approval), and local `benchmarkRelease` + Perfetto traces on phone.
-- **Risk & rollback strategy:** Zero product risk; PR #40 stays draft until validated.
+- **Risk & rollback strategy:** Zero product risk in `ci/ftl/run.sh`; PR #40 is merged into `main` (`3599b5ce`), so physical Android validation remains required before claiming mobile gains or closing `P6-02b`.
 - **Effort estimation:** M (1–2 days with device access)
 - **Implementation status:** Sanitized JUnit failure reporting implemented in `ci/ftl/run.sh` (D3); waiting on owner GCS read ($0) & USB phone `P6-02b` run.
 - **Owner approval requirement:** Approved (Decision D3, 2 Jan 2027); any new FTL device run still stays owner-triggered.
@@ -130,32 +130,32 @@ This is the single unified backlog combining UX, product alignment, performance,
 - **Implementation status:** **Implemented in this branch** (`SoundsViewModel.kt`, `SoundsUiState.kt`; pending CI + phone check).
 - **Owner approval requirement:** **Approved (Decision D1, 2 Jan 2027).**
 
-### EXP-07 · Separate Template & Chat-Story Open Failure Feedback from Drafts Toast
+### EXP-07 · Separate Template Open Failure Feedback from Drafts Toast
 - **Related tickets:** `P4-05b`, `L-39`, `S2` (G5)
-- **User problem:** When a ready template or Chat story fails to open, the user sees `"This draft can't be opened. Update Memix, or delete it."`, which makes no sense and suggests deleting a draft that does not exist.
+- **User problem:** When a ready template fails to open, the user sees `"This draft can't be opened. Update Memix, or delete it."`, which makes no sense and suggests deleting a draft that does not exist.
 - **UX impact:** Confusing recovery path that erodes trust in saved work.
-- **Technical root cause or hypothesis:** Confirmed code path — `App.kt:355,790,905,915` routes template/chat open failures into `editorCouldntOpenCount`, which displays `DraftsToast.CantOpen` (`feature/drafts/.../values/strings.xml:50`).
+- **Technical root cause or hypothesis:** Confirmed code path — `App.kt:355,905,915` routed template open failures into `editorCouldntOpenCount`, which displayed `DraftsToast.CantOpen` (`feature/drafts/.../values/strings.xml:50`).
 - **Evidence & confidence:** High for code defect; medium for frequency.
 - **Affected modules & files:** `composeApp/src/commonMain/kotlin/app/memix/App.kt`, `feature/drafts/` (`DraftsUiState.kt`, `DraftsViewModel.kt`, `DraftsToastHost.kt`, 5-language strings).
-- **Proposed implementation:** Give template/chat open failures their own `DraftsToast.TemplateCantOpen` variant and 5-language string (`drafts_template_cant_open`) without draft-deletion advice, keeping monotonic serial delivery independent of `DraftsToast.CantOpen`.
+- **Proposed implementation:** Give template open failures their own `DraftsToast.TemplateCantOpen` variant and 5-language string (`drafts_template_cant_open`) without draft-deletion advice, keeping monotonic serial delivery independent of `DraftsToast.CantOpen`; keep chat-story open/creation failures on the existing `DraftsToast.CantOpen` fallback (`isTemplate = false`, matching `main`) so they are never mislabeled as templates without adding an unapproved 5-language string.
 - **Language & architecture decision:** Pure Kotlin + Compose string resources (5 languages).
-- **Expected measurable improvement:** Accurate, non-destructive recovery messaging on 100% of template/chat failures.
+- **Expected measurable improvement:** Accurate, non-destructive recovery messaging on 100% of template failures without mislabeling chat stories.
 - **Dependencies:** Owner approval of Decision D2 (approved 2 Jan 2027).
-- **Acceptance criteria:** Two consecutive failed template opens each show template-appropriate copy in all 5 languages; `checkTranslations` passes; draft failures still show draft-specific toast.
+- **Acceptance criteria:** Two consecutive failed template opens each show template-appropriate copy in all 5 languages; chat-story open/creation failures do not display template wording; `checkTranslations` passes; draft failures still show draft-specific toast.
 - **Verification method:** `checkTranslations`, CI Android/iOS builds, manual failure check.
 - **Risk & rollback strategy:** Low risk; UI copy and event routing only.
 - **Effort estimation:** S (< 0.5 day)
-- **Implementation status:** **Implemented in this branch** (`App.kt`, `DraftsUiState.kt`, `DraftsViewModel.kt`, `DraftsToastHost.kt`, 5 languages; pending CI + manual check).
+- **Implementation status:** **Implemented in this branch** (`App.kt`, `DraftsUiState.kt`, `DraftsViewModel.kt`, `DraftsToastHost.kt`, 5 languages; CI green on `1ba0fb53`, chat-story separation refined in follow-up commit; pending manual check).
 - **Owner approval requirement:** **Approved (Decision D2, 2 Jan 2027).**
 
 ### EXP-08 · Validate & Complete On-Demand Effect/Filter/Transition Tile Rendering
 - **Related tickets:** `P6-02b`, PR #40
 - **User problem:** Opening Effects or switching effect tabs (and opening Photo/Video Filters) queues dozens of off-screen CPU bitmap renders, delaying visible tiles and spiking CPU/heat.
 - **UX impact:** Blank placeholders for ~800 ms on tab switch (desktop) and UI/playback contention while browsing looks.
-- **Technical root cause or hypothesis:** Confirmed on `main` (`EffectTiles.kt:42-78`, `FilterThumbnails.kt:109-113`, `TransitionTiles.kt:60-63`). PR #40 fixes lazy scheduling & cancellation for `EffectTiles`, reducing desktop Retro switch from `795.5 ms` → `56.7 ms` and CPU `790 ms` → `90 ms`, **but still re-downscales & `readPixels` per tile**. `FilterThumbnails` still renders ~33 filters eagerly and repeats geometry shaping per filter.
+- **Technical root cause or hypothesis:** Confirmed in code (`EffectTiles.kt`, `FilterThumbnails.kt:109-113`, `TransitionTiles.kt:60-63`). PR #40 (merged into `main` at `3599b5ce` on 2 Jan 2027) fixes lazy scheduling & cancellation for `EffectTiles`, reducing desktop Retro switch from `795.5 ms` → `56.7 ms` and CPU `790 ms` → `90 ms`, **but still re-downscales & `readPixels` per tile**. `FilterThumbnails` still renders ~33 filters eagerly and repeats geometry shaping per filter.
 - **Evidence & confidence:** High for desktop queue waste (PR #40); **unverified on physical Android** pending `EXP-04`.
 - **Affected modules & files:** `feature/video-editor/.../effects/EffectTiles.kt`, `EffectsSheet.kt`, `core/ui/.../look/FilterThumbnails.kt`, `feature/video-editor/.../transitions/TransitionTiles.kt`.
-- **Proposed implementation:** (1) Keep PR #40 draft until physical Android comparison (`EXP-04`) passes; (2) cache the downscaled 288 px base `IntArray` once per `EffectTiles` frame (`.copyOf()` per tile) to eliminate repeated `ImageBitmap` + `CanvasDrawScope` + `readPixels` work; (3) apply the same shape-once + visible-item-first pattern to `FilterThumbnails` (and `TransitionTiles` once `P6-20` un-hides transitions) if `P6-02b` traces show filter-strip contention.
+- **Proposed implementation:** (1) Complete physical Android comparison (`EXP-04`) to validate PR #40 (`3599b5ce`) on real hardware; (2) cache the downscaled 288 px base `IntArray` once per `EffectTiles` frame (`.copyOf()` per tile) to eliminate repeated `ImageBitmap` + `CanvasDrawScope` + `readPixels` work; (3) apply the same shape-once + visible-item-first pattern to `FilterThumbnails` (and `TransitionTiles` once `P6-20` un-hides transitions) if `P6-02b` traces show filter-strip contention.
 - **Language & architecture decision:** Pure Kotlin/Compose (`commonMain`); no Rust needed.
 - **Expected measurable improvement:** First visible row latency cut by ~80%+ on tab switch; >80% reduction in bitmap allocations during sheet browsing.
 - **Dependencies:** `EXP-04` (physical baseline comparison for PR #40).
@@ -163,8 +163,8 @@ This is the single unified backlog combining UX, product alignment, performance,
 - **Verification method:** Physical Android benchmark (`EffectsBenchmark` / Perfetto) + visual parity check.
 - **Risk & rollback strategy:** Low risk; isolated to preview thumbnail caches, zero impact on export/drafts; trivial revert.
 - **Effort estimation:** M (1–2 days including verification)
-- **Implementation status:** PR #40 in draft; base-pixel cache & `FilterThumbnails` follow-up queued behind physical baseline.
-- **Owner approval requirement:** PR #40 merge requires physical Android evidence & owner review (`P6-02b`); follow-up `FilterThumbnails` work requires baseline trigger per `2027-01-01-smooth-editing.md`.
+- **Implementation status:** PR #40 merged into `main` (`3599b5ce`) on 2 Jan 2027 (physical Android validation still open); base-pixel cache & `FilterThumbnails` follow-up queued behind physical baseline.
+- **Owner approval requirement:** Physical Android validation still required before closing `P6-02b`; follow-up `FilterThumbnails` work requires baseline trigger per `2027-01-01-smooth-editing.md`.
 
 ### EXP-09 · Optimize Media3 Seek Coalescing, Composited Rebuilds & Main-Clip Arming
 - **Related tickets:** `P6-02b`, `P6-20`, `BUG-005`, `BUG-016`, `BUG-019`, `BUG-020`

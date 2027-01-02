@@ -44,9 +44,9 @@ internal class IosImageToolRenderer(private val cpuDispatcher: CoroutineDispatch
     override val isSupported = true
 
     override suspend fun process(picture: ImageBitmap, edit: ImageEdit): ImageBitmap? = withContext(cpuDispatcher) {
-        val lut = edit.filter?.let { lutOf(it.id) }
         val context = currentCoroutineContext()
         try {
+            val lut = edit.filter?.let { lutOf(it.id) }
             val width = picture.width
             val height = picture.height
             val pixels = straightPixelsOf(picture) ?: return@withContext null

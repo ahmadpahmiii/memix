@@ -656,21 +656,9 @@ internal class IosPreviewSession(
     // Supersedes any in-flight or queued seek immediately (e.g. scrub release or starting playback from a new time).
     private fun seekDirect(timeUs: Long, exact: Boolean, onDone: (Boolean) -> Unit = {}) {
         seekGeneration += 1
-        seekInFlight = true
         pendingSeekUs = null
         pendingSeekExact = false
-        val generation = seekGeneration
-        seekPlayer(timeUs, exact) { finished ->
-            if (generation != seekGeneration) return@seekPlayer
-            seekInFlight = false
-            onDone(finished)
-            if (generation != seekGeneration) return@seekPlayer
-            val nextUs = pendingSeekUs ?: return@seekPlayer
-            val nextExact = pendingSeekExact
-            pendingSeekUs = null
-            pendingSeekExact = false
-            chaseSeek(nextUs, nextExact)
-        }
+        startSeek(timeUs, exact, onDone)
     }
 
     // One interactive seek in flight at a time (chase pattern): rapid scrubs, trim drags and paused live edits
@@ -681,11 +669,19 @@ internal class IosPreviewSession(
             pendingSeekUs = timeUs
             return
         }
+        startSeek(timeUs, exact)
+    }
+
+    private fun startSeek(timeUs: Long, exact: Boolean, onDone: ((Boolean) -> Unit)? = null) {
         seekInFlight = true
         val generation = seekGeneration
-        seekPlayer(timeUs, exact) { _ ->
+        seekPlayer(timeUs, exact) { finished ->
             if (generation != seekGeneration) return@seekPlayer
             seekInFlight = false
+            if (onDone != null) {
+                onDone(finished)
+                if (generation != seekGeneration) return@seekPlayer
+            }
             val nextUs = pendingSeekUs ?: return@seekPlayer
             val nextExact = pendingSeekExact
             pendingSeekUs = null
