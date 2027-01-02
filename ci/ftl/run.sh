@@ -24,11 +24,54 @@ gcloud firebase test android models describe "$MODEL" --format=json |
 echo "Billing unlinked. Physical model $MODEL, API $API." >> "$GITHUB_STEP_SUMMARY"
 [[ $MODE == compare ]] || exit 0
 
+default_bucket() {
+  local bucket
+  bucket=$(gcloud auth print-access-token | sed 's/^/Authorization: Bearer /' |
+    curl -fsS -H @- "https://toolresults.googleapis.com/toolresults/v1beta3/projects/$PROJECT/settings" |
+    jq -er '.defaultBucket')
+  [[ $bucket =~ ^[a-z0-9][a-z0-9._-]+$ ]]
+  printf '%s' "$bucket"
+}
+
+print_junit_failures() {
+  local label=$1 output=$2 bucket xml
+  bucket=$(default_bucket) || return 0
+  gcloud storage ls "gs://$bucket/$output/**" > "$label.objects" 2>/dev/null || return 0
+  xml=$(grep -m1 '/test_result_[0-9]*\.xml$' "$label.objects" || true)
+  [[ -n $xml ]] || return 0
+  # Print only JUnit failure summaries; keep raw captures, logcat and device metadata private in Test Lab.
+  gcloud storage cat "$xml" 2>/dev/null | REDACT_PROJECT="$PROJECT" REDACT_BUCKET="$bucket" python3 -c '
+import os, re, sys, xml.etree.ElementTree as ET
+text = sys.stdin.read()
+if not text.strip():
+    sys.exit(0)
+def scrub(value):
+    for token in (os.environ.get("REDACT_PROJECT", ""), os.environ.get("REDACT_BUCKET", "")):
+        if token:
+            value = value.replace(token, "<redacted>")
+    return re.sub(r"gs://\S+", "gs://<redacted>", value)
+root = ET.fromstring(text)
+for case in root.iter("testcase"):
+    for tag in ("failure", "error"):
+        node = case.find(tag)
+        if node is None:
+            continue
+        cls = scrub(case.attrib.get("classname", ""))
+        name = scrub(case.attrib.get("name", ""))
+        msg = scrub(node.attrib.get("message", ""))
+        print(f"JUnit {tag}: {cls}#{name}" + (f" — {msg}" if msg else ""), file=sys.stderr)
+        body = [scrub(line) for line in (node.text or "").splitlines() if line.strip()][:25]
+        for line in body:
+            print("  " + line, file=sys.stderr)
+' || true
+}
+
 cmp packages/effects-{base,pr40}/fixtures.sha256
 for label in base pr40; do
   dir="packages/effects-$label"
   output="memix/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/$label"
   require_unlinked_project
+  set +e
   gcloud firebase test android run --type=instrumentation \
     --app="$dir/androidApp.apk" --test="$dir/baselineprofile.apk" \
     --device="model=$MODEL,version=$API,locale=en,orientation=portrait" \
@@ -37,12 +80,16 @@ for label in base pr40; do
     --no-auto-google-login --no-record-video --no-performance-metrics --no-use-orchestrator \
     --num-flaky-test-attempts=0 --timeout=8m --results-dir="$output" \
     --directories-to-pull=/sdcard/Android/media/app.memix.baselineprofile
+  rc=$?
+  set -e
+  if [[ $rc -ne 0 ]]; then
+    print_junit_failures "$label" "$output"
+    echo "Test Lab run '$label' failed (exit $rc). Stopping before next execution; inspect full logs in Test Lab." >> "$GITHUB_STEP_SUMMARY"
+    exit "$rc"
+  fi
 
   # Keep raw captures, logs and device metadata in Test Lab. Pass auth to curl via stdin.
-  bucket=$(gcloud auth print-access-token | sed 's/^/Authorization: Bearer /' |
-    curl -fsS -H @- "https://toolresults.googleapis.com/toolresults/v1beta3/projects/$PROJECT/settings" |
-    jq -er '.defaultBucket')
-  [[ $bucket =~ ^[a-z0-9][a-z0-9._-]+$ ]]
+  bucket=$(default_bucket)
   gcloud storage ls "gs://$bucket/$output/**" > "$label.objects"
   test "$(grep -c -- '-benchmarkData.json$' "$label.objects")" -eq 1
   test "$(grep -c '\.perfetto-trace$' "$label.objects")" -ge 10
