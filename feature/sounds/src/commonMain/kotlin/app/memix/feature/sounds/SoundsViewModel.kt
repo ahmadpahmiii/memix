@@ -41,6 +41,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
@@ -184,6 +185,9 @@ class SoundsViewModel(
     private var playerWarm = false
     private var homeShown = false
     private var removedChecked = false
+    // Auto-switch from an initially empty online Trending tab to honestly labeled Global once (D1 / EXP-06).
+    private var canFallbackFromTrending = mode != SoundsMode.HOME && (mode != SoundsMode.PICKER || !pickerMemory.userPickedTab)
+    private var checkingGlobalFallback = false
     // The bundled pack, which the lists fall back to when the catalog has never loaded and the phone is offline.
     private var starterSounds: List<CatalogSound> = emptyList()
     private var allChips: List<CategoryChipUi> = emptyList()
@@ -287,8 +291,13 @@ class SoundsViewModel(
         }
         viewModelScope.launch {
             onPhone.observeOnline().collect { online ->
+                val reconnected = online && !state.value.online
                 updateState { it.copy(online = online) }
-                render()
+                if (reconnected && regionKnown && eligibleForGlobal(currentFeed()) && feedSaved.sounds.shown().isEmpty()) {
+                    showFeed()
+                } else {
+                    render()
+                }
             }
         }
         viewModelScope.launch { observeRemovedIds().collect { ids -> updateState { it.copy(removedIds = ids.toImmutableSet()) } } }
@@ -342,8 +351,21 @@ class SoundsViewModel(
 
     override fun onIntent(intent: SoundsIntent) {
         when (intent) {
-            is SoundsIntent.SelectTab -> { dropFocusReturn(); selectTab(intent.tab) }
-            is SoundsIntent.SelectCategory -> { dropFocusReturn(); selectCategory(intent.categoryId) }
+            is SoundsIntent.SelectTab -> {
+                dropFocusReturn()
+                // An explicit Trending tap, even on the initially selected tab, opts out of the automatic switch.
+                canFallbackFromTrending = false
+                if (mode == SoundsMode.PICKER) {
+                    pickerMemory.tab = intent.tab
+                    pickerMemory.userPickedTab = true
+                }
+                selectTab(intent.tab)
+            }
+            is SoundsIntent.SelectCategory -> {
+                dropFocusReturn()
+                canFallbackFromTrending = false
+                selectCategory(intent.categoryId)
+            }
             is SoundsIntent.QueryChanged -> { dropFocusReturn(); changeQuery(intent.text) }
             SoundsIntent.ClearQuery -> changeQuery("")
             is SoundsIntent.TogglePlay -> togglePreview(intent.soundId, tabOf(intent.fromRecent))
@@ -401,13 +423,13 @@ class SoundsViewModel(
         if (state.value.focusReturn != null) updateState { it.copy(focusReturn = null) }
     }
 
-    private fun selectTab(tab: SoundsTab) {
+    private fun selectTab(tab: SoundsTab, alreadyLoaded: Boolean = false) {
         if (tab == state.value.tab) return
         updateState { it.copy(tab = tab, categoryId = null, categories = chipsFor(tab)) }
         if (mode == SoundsMode.PICKER) pickerMemory.tab = tab
         // Coming to or leaving Favorites starts its rows afresh: no un-hearted row is kept.
         favoritesOnScreen = latestFavorites
-        showFeed()
+        showFeed(alreadyLoaded)
         // The tab decides what a search covers (the whole catalog, or only this tab's own list).
         if (state.value.query.isNotEmpty()) startSearch(debounceMillis = 0, logResult = false)
     }
@@ -484,7 +506,7 @@ class SoundsViewModel(
     }
 
     /** Starts over on the list the tab and chip now name: the saved copy shows at once, the network refreshes it. */
-    private fun showFeed() {
+    private fun showFeed(alreadyLoaded: Boolean = false) {
         feedJob?.cancel()
         moreJob?.cancel()
         refreshJob?.cancel()
@@ -494,8 +516,9 @@ class SoundsViewModel(
         moreFailed = false
         placeholdersDue = false
         feedOffline = false
-        placeholderJob?.cancel()
         val feed = currentFeed()
+        checkingGlobalFallback = eligibleForGlobal(feed)
+        placeholderJob?.cancel()
         render()
         if (feed == null) return
         feedJob = viewModelScope.launch {
@@ -513,22 +536,50 @@ class SoundsViewModel(
                         updateState { ui -> ui.copy(regionChanges = ui.regionChanges + 1) }
                     }
                     feedSaved = it
-                    if (it.loadedPages > 0) placeholderJob?.cancel()
+                    if (it.loadedPages > 0 && (!checkingGlobalFallback || it.sounds.shown().isNotEmpty())) placeholderJob?.cancel()
                     render()
                 }
             }
-            reloadFirstPage(feed, force = false)
+            if (!alreadyLoaded) reloadFirstPage(feed, force = false)
         }
     }
 
+    private fun eligibleForGlobal(feed: SoundFeed?): Boolean =
+        canFallbackFromTrending && feed is SoundFeed.Trending && feed.categoryId == null &&
+            state.value.online && state.value.query.isEmpty() && feed == currentFeed()
+
+    // A cached page can load successfully offline. Only settle the choice after a successful online read.
+    private suspend fun checkGlobal(feed: SoundFeed) {
+        val trending = observeFeed(feed).first()
+        if (trending.loadedPages == 0 || !eligibleForGlobal(feed)) return
+        if (trending.sounds.shown().isNotEmpty()) {
+            canFallbackFromTrending = false
+            return
+        }
+        val global = SoundFeed.Global(categoryId = null)
+        if (loadFeedPage(global, pageIndex = 0, force = false) !is Outcome.Success) return
+        val page = observeFeed(global).first()
+        if (page.loadedPages == 0 || !eligibleForGlobal(feed)) return
+        canFallbackFromTrending = false
+        if (page.sounds.shown().none { it.id !in state.value.removedIds }) return
+        selectTab(SoundsTab.GLOBAL, alreadyLoaded = true)
+    }
+
     private suspend fun reloadFirstPage(feed: SoundFeed, force: Boolean) {
-        when (val result = loadFeedPage(feed, pageIndex = 0, force = force)) {
+        val loaded = when (val result = loadFeedPage(feed, pageIndex = 0, force = force)) {
             is Outcome.Success -> {
                 feedOffline = false
                 feedError = null
+                true
             }
-            is Outcome.Failure -> onRefreshFailed(result.error)
+            is Outcome.Failure -> {
+                onRefreshFailed(result.error)
+                false
+            }
         }
+        if (loaded && eligibleForGlobal(feed)) checkGlobal(feed)
+        checkingGlobalFallback = false
+        if (feedSaved.loadedPages > 0) placeholderJob?.cancel()
         render()
     }
 
@@ -555,6 +606,7 @@ class SoundsViewModel(
             return
         }
         val feed = currentFeed() ?: return
+        if (checkingGlobalFallback) return
         refreshJob = viewModelScope.launch {
             refreshCategories(force = true)
             reloadFirstPage(feed, force = true)
@@ -692,7 +744,8 @@ class SoundsViewModel(
                 SoundsContent.Starters(starterSounds.map { it.toRow() }.toImmutableList())
             saved.loadedPages == 0 ->
                 if (feedError != null) SoundsContent.LoadError else SoundsContent.Loading(showPlaceholders = placeholdersDue)
-            saved.sounds.shown().isEmpty() -> SoundsContent.Empty(emptyFeedReason(ui))
+            saved.sounds.shown().isEmpty() ->
+                if (checkingGlobalFallback) SoundsContent.Loading(showPlaceholders = placeholdersDue) else SoundsContent.Empty(emptyFeedReason(ui))
             else -> SoundsContent.Rows(saved.sounds.shown().take(rowLimit).map { it.toRow() }.toImmutableList(), footer(saved.endReached))
         }
     }

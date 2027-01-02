@@ -22,14 +22,15 @@ import memix.feature.drafts.generated.resources.drafts_file_not_a_draft
 import memix.feature.drafts.generated.resources.drafts_file_not_opened
 import memix.feature.drafts.generated.resources.drafts_file_not_sent
 import memix.feature.drafts.generated.resources.drafts_rename_failed
+import memix.feature.drafts.generated.resources.drafts_template_cant_open
 import memix.feature.drafts.generated.resources.drafts_undo
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * The Drafts tab's toast: "Draft deleted." with Undo for as long as the delete can be undone, "Draft duplicated.",
- * "This draft can't be opened" (also after an editor couldn't open one, wherever the user is), and "Couldn't rename,
- * duplicate or delete this draft. Try again." after a failed write, and what came of a draft file (L-70). The app places it above
- * the bottom navigation, centered, `space-4` from the edges.
+ * "This draft can't be opened" (also after an editor couldn't open one, wherever the user is), "Couldn't open this
+ * template. Try again.", and "Couldn't rename, duplicate or delete this draft. Try again." after a failed write, and
+ * what came of a draft file (L-70). The app places it above the bottom navigation, centered, `space-4` from the edges.
  */
 @Composable
 fun DraftsToastHost(state: DraftsUiState, onIntent: (DraftsIntent) -> Unit, modifier: Modifier = Modifier) {
@@ -43,6 +44,7 @@ fun DraftsToastHost(state: DraftsUiState, onIntent: (DraftsIntent) -> Unit, modi
             )
             is DraftsToast.Duplicated -> Toast(stringResource(Res.string.drafts_duplicated))
             is DraftsToast.CantOpen -> Toast(stringResource(Res.string.drafts_cant_open))
+            is DraftsToast.TemplateCantOpen -> Toast(stringResource(Res.string.drafts_template_cant_open))
             is DraftsToast.RenameFailed -> Toast(stringResource(Res.string.drafts_rename_failed))
             is DraftsToast.DuplicateFailed -> Toast(stringResource(Res.string.drafts_duplicate_failed))
             is DraftsToast.DeleteFailed -> Toast(stringResource(Res.string.drafts_delete_failed))
@@ -74,6 +76,7 @@ private fun ToastTimer(toast: DraftsToast, onIntent: (DraftsIntent) -> Unit) {
             is DraftsToast.Deleted -> return@LaunchedEffect
             is DraftsToast.Duplicated -> WHAT_HAPPENED_MILLIS
             is DraftsToast.CantOpen,
+            is DraftsToast.TemplateCantOpen,
             is DraftsToast.RenameFailed,
             is DraftsToast.DuplicateFailed,
             is DraftsToast.DeleteFailed,

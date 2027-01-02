@@ -45,6 +45,8 @@ internal const val HOME_ROW_COUNT = 5
  */
 class SoundPickerMemory {
     var tab: SoundsTab = SoundsTab.TRENDING
+    /** True once the user explicitly chooses a tab this run, so empty-Trending fallback never overrides their pick. */
+    var userPickedTab: Boolean = false
 }
 
 /** One sound row, reduced to what is drawn. The name is chosen in the screen, because the language is known there. */

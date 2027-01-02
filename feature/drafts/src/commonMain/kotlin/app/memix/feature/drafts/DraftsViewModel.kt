@@ -83,6 +83,12 @@ class DraftsViewModel(
     // The draft opened from this list, as it was, to tell on return whether it was edited (spec → Entry and exit).
     private var openedDraft: OpenedDraft? = null
     private var returningTo: OpenedDraft? = null
+    private var returnWatchJob: Job? = null
+    // Draft ids seen since the list first loaded, so a brand-new draft prepended at index 0 scrolls into view
+    // (including slow imports saved before ON_STOP) without disturbing scroll on normal returns (BUG-007).
+    private var knownDraftIds: MutableSet<String>? = null
+    private var pendingNewTopId: String? = null
+    private var isShown = false
 
     init {
         viewModelScope.launch { deleteDraft.undoable.collect(::showUndoable) }
@@ -93,14 +99,20 @@ class DraftsViewModel(
     override fun onIntent(intent: DraftsIntent) {
         when (intent) {
             DraftsIntent.Shown -> {
+                isShown = true
                 onShown()
                 startMinuteTick()
             }
             DraftsIntent.ShownOnHome -> {
                 readOrRefresh()
                 openedDraft = null
+                clearReturnWatch()
             }
-            DraftsIntent.Hidden -> stopMinuteTick()
+            DraftsIntent.Hidden -> {
+                isShown = false
+                stopMinuteTick()
+                clearReturnWatch()
+            }
             DraftsIntent.TryAgain -> startList()
             is DraftsIntent.Open -> open(intent.draftId)
             DraftsIntent.DraftOpened -> updateState { it.copy(openDraftId = null, openDraftType = null) }
@@ -120,7 +132,7 @@ class DraftsViewModel(
             is DraftsIntent.Undo -> undo(intent.draftId)
             is DraftsIntent.ToastTimedOut -> toastTimedOut(intent.serial)
             is DraftsIntent.FocusDone -> updateState { if (it.focus?.serial == intent.serial) it.copy(focus = null) else it }
-            is DraftsIntent.EditorCouldntOpen -> editorCouldntOpen(intent.serial)
+            is DraftsIntent.EditorCouldntOpen -> editorCouldntOpen(intent.serial, intent.isTemplate)
         }
     }
 
@@ -128,15 +140,34 @@ class DraftsViewModel(
 
     private fun onShown() {
         readOrRefresh()
-        val opened = openedDraft ?: return
+        val newTopId = pendingNewTopId
+        pendingNewTopId = null
+        val opened = openedDraft
         openedDraft = null
+        // A new creation (including Photo Editor → Make video meme) outranks the previously opened draft.
+        if (newTopId != null && summaries.firstOrNull()?.id == newTopId) {
+            clearReturnWatch()
+            requestFocus(newTopId, scrollToTop = true)
+            return
+        }
+        if (opened == null) return
+        clearReturnWatch()
         returningTo = opened
         checkReturn()
-        // The editor's last save lands just after its screen has gone, so the edited draft may move up a moment later.
-        viewModelScope.launch {
-            delay(RETURN_WATCH)
-            if (returningTo?.draftId == opened.draftId) returningTo = null
+        if (returningTo != null) {
+            // The editor's last save may arrive just after its screen has gone.
+            returnWatchJob = viewModelScope.launch {
+                delay(RETURN_WATCH)
+                returningTo = null
+                returnWatchJob = null
+            }
         }
+    }
+
+    private fun clearReturnWatch() {
+        returnWatchJob?.cancel()
+        returnWatchJob = null
+        returningTo = null
     }
 
     // The list is read from the first time Home or the tab shows, off the main thread, so neither waits for it.
@@ -155,6 +186,7 @@ class DraftsViewModel(
                     listLoaded = true
                     showRows()
                     checkReturn()
+                    trackNewTop(drafts)
                 }
         }
     }
@@ -194,6 +226,7 @@ class DraftsViewModel(
     private fun open(draftId: String) {
         val draft = summaries.firstOrNull { it.id == draftId } ?: return
         if (draft.needsNewerApp) return showToast(DraftsToast.CantOpen(newSerial()))
+        clearReturnWatch()
         openedDraft = OpenedDraft(draft.id, draft.updatedAtEpochUs)
         updateState { it.copy(openDraftId = draftId, openDraftType = draft.type) }
     }
@@ -204,15 +237,36 @@ class DraftsViewModel(
         val draft = summaries.firstOrNull { it.id == returning.draftId }
         if (draft == null) {
             // The editor deleted it (no clips left) or couldn't open it.
-            returningTo = null
+            clearReturnWatch()
             return
         }
         if (draft.updatedAtEpochUs != returning.updatedAtEpochUs) {
-            returningTo = null
+            clearReturnWatch()
             requestFocus(draft.id, scrollToTop = true)
         } else if (!returning.focused) {
             returningTo = returning.copy(focused = true)
             requestFocus(draft.id, scrollToTop = false)
+        }
+    }
+
+    // A brand-new draft prepended at index 0 (e.g. started via Create (+) from Drafts, Photo Editor -> Make video meme,
+    // or a slow save landing after return) scrolls to top so it isn't hidden above the LazyColumn anchor (BUG-007).
+    private fun trackNewTop(drafts: List<ProjectSummary>) {
+        val seen = knownDraftIds
+        if (seen == null) {
+            knownDraftIds = drafts.mapTo(HashSet()) { it.id }
+            return
+        }
+        val topId = drafts.firstOrNull()?.id
+        val isNewTop = topId != null && topId !in seen
+        drafts.forEach { seen += it.id }
+        if (isNewTop) {
+            if (isShown && openedDraft == null) {
+                clearReturnWatch()
+                requestFocus(topId, scrollToTop = true)
+            } else {
+                pendingNewTopId = topId
+            }
         }
     }
 
@@ -311,6 +365,7 @@ class DraftsViewModel(
 
     private fun openCopy(draftId: String, type: ProjectType) {
         copyAgain = null
+        clearReturnWatch()
         updateState { it.copy(copySheet = null, openDraftId = draftId, openDraftType = type) }
     }
 
@@ -384,10 +439,10 @@ class DraftsViewModel(
         updateState { if (it.toast is DraftsToast.Deleted) it.copy(toast = null) else it }
     }
 
-    private fun editorCouldntOpen(serial: Long) {
+    private fun editorCouldntOpen(serial: Long, isTemplate: Boolean) {
         if (serial == lastEditorFailure) return
         lastEditorFailure = serial
-        showToast(DraftsToast.CantOpen(newSerial()))
+        showToast(if (isTemplate) DraftsToast.TemplateCantOpen(newSerial()) else DraftsToast.CantOpen(newSerial()))
     }
 
     // Another toast may have replaced the Undo while the delete can still be undone: when it goes, the Undo returns.

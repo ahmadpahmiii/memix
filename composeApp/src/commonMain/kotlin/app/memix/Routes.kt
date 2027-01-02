@@ -27,7 +27,7 @@ import kotlinx.serialization.Serializable
  * A photo draft (P2-01). [blank] opens a blank canvas that only exists in memory: it is saved at its first committed step
  * that leaves a layer, and [projectId] is the id it is saved under.
  */
-@Serializable data class PhotoEditorRoute(val projectId: String, val blank: Boolean = false)
+@Serializable data class PhotoEditorRoute(val projectId: String, val blank: Boolean = false, val fromTemplate: Boolean = false)
 @Serializable data object CatalogRoute
 /** The Exporting screen and, when the file is saved, the Exported screen (P1-12); pushed over the video editor. */
 @Serializable data object ExportRoute

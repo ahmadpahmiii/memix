@@ -69,7 +69,7 @@
     <string name="quality_tip_tiktok">TikTok की पोस्ट स्क्रीन पर ज़्यादा विकल्प खोलें और “हाई-क्वालिटी अपलोड की अनुमति दें” चालू करें।</string>
     <string name="quality_tip_open">%1$s खोलें</string>
     <!-- L-42: a thumbnail for the finished video. "Edit cover" is the button in TikTok and Instagram; check its name in each app. -->
-    <string name="export_thumbnail">थंबनेल बनाएँ</string>
+    <string name="export_thumbnail">थंबनेल बनाएं</string>
     <string name="thumbnail_title">थंबनेल</string>
     <string name="thumbnail_a11y">आपका थंबनेल</string>
     <string name="thumbnail_profile">आपकी प्रोफ़ाइल पर</string>

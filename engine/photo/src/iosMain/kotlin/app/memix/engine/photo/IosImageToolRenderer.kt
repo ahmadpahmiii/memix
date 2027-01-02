@@ -43,22 +43,20 @@ internal class IosImageToolRenderer(private val cpuDispatcher: CoroutineDispatch
 
     override val isSupported = true
 
-    override suspend fun process(picture: ImageBitmap, edit: ImageEdit): ImageBitmap? {
-        val lut = edit.filter?.let { lutOf(it.id) }
-        return withContext(cpuDispatcher) {
-            val context = currentCoroutineContext()
-            try {
-                val width = picture.width
-                val height = picture.height
-                val pixels = straightPixelsOf(picture) ?: return@withContext null
-                ImagePipeline.process(pixels, width, height, edit, lut) { context.ensureActive() }
-                bitmapOf(pixels, width, height)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: OutOfMemoryError) {
-                logger.error(TAG, "Out of memory processing a picture", e)
-                null
-            }
+    override suspend fun process(picture: ImageBitmap, edit: ImageEdit): ImageBitmap? = withContext(cpuDispatcher) {
+        val context = currentCoroutineContext()
+        try {
+            val lut = edit.filter?.let { lutOf(it.id) }
+            val width = picture.width
+            val height = picture.height
+            val pixels = straightPixelsOf(picture) ?: return@withContext null
+            ImagePipeline.process(pixels, width, height, edit, lut) { context.ensureActive() }
+            bitmapOf(pixels, width, height)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: OutOfMemoryError) {
+            logger.error(TAG, "Out of memory processing a picture", e)
+            null
         }
     }
 

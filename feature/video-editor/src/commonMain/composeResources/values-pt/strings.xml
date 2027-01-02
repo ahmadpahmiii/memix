@@ -128,9 +128,9 @@
     <string name="toast_export_fps_lowered">Este celular exporta %1$s até %2$s, então foi definido em %2$s.</string>
     <string name="toast_export_res_lowered">Este celular exporta %1$s até %2$s, então foi definido em %2$s.</string>
     <string name="explain_export_no_res">Este celular não exporta em %1$s.</string>
-    <string name="explain_export_shape">Este celular não exporta em %1$s neste formato. Tente %2$s ou mude o formato em Tela.</string>
+    <string name="explain_export_shape">Este celular não exporta em %1$s neste formato. Tente %2$s ou toque em %3$s no topo para mudar o formato.</string>
     <string name="export_lowered_notice">Sua última configuração não funciona aqui, então foi definida em %1$s · %2$s.</string>
-    <string name="explain_export_no_shape">Este celular não exporta este formato. Mude o formato em Tela e tente de novo.</string>
+    <string name="explain_export_no_shape">Este celular não exporta este formato. Toque em %1$s no topo para mudá-lo e tente de novo.</string>
     <string name="export_no_space">Falta espaço. Libere cerca de %1$s para exportar em %2$s.</string>
     <string name="explain_export_no_space">Libere espaço antes ou escolha uma resolução menor.</string>
     <string name="export_missing_media">Falta o arquivo de um clipe; ele sai preto.</string>
@@ -563,7 +563,7 @@
     <string name="cutout_video_view_video">No vídeo</string>
     <string name="cutout_view_note">Mostrando só este clipe</string>
     <string name="cutout_video_privacy">Funciona com pessoas. Roda no seu celular; seu vídeo nunca é enviado.</string>
-    <string name="cutout_video_main_hint">O fundo sumiu. Coloque um vídeo atrás ou escolha uma cor em Tela.</string>
+    <string name="cutout_video_main_hint">O fundo sumiu. Coloque um vídeo atrás ou toque em %1$s no topo para escolher uma cor.</string>
     <string name="cutout_video_none_title">Não encontramos nenhuma pessoa neste clipe</string>
     <string name="cutout_video_none_body">No vídeo só funciona com pessoas. Fotos podem recortar pets e objetos.</string>
     <string name="cutout_video_memory_title">Este clipe é grande demais para recortar agora</string>

@@ -43,6 +43,7 @@
     <string name="drafts_duplicated">Rascunho duplicado.</string>
     <string name="drafts_duplicating_title">Copiando seu rascunho</string>
     <string name="drafts_cant_open">Não dá para abrir este rascunho. Atualize o Memix ou exclua-o.</string>
+    <string name="drafts_template_cant_open">Não foi possível abrir este modelo. Tente de novo.</string>
     <string name="drafts_rename_failed">Não foi possível renomear o rascunho. Tente de novo.</string>
     <string name="drafts_duplicate_failed">Não foi possível duplicar o rascunho. Tente de novo.</string>
     <string name="drafts_delete_failed">Não foi possível excluir o rascunho. Tente de novo.</string>
