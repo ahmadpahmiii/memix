@@ -57,14 +57,16 @@ Status: Open → Fixed → Verified (or Won't fix, with the PM's reason).
 - Steps: 1. Have a draft whose saved data can't be decoded. 2. Tap it in Drafts.
 - Expected: a message says the draft can't be opened.
 - Actual: nothing happens. Log: `ProjectRepository … JsonDecodingException`.
+- Cause: `App.kt` reset `editorCouldntOpenCount` to `0L` after delivery while `DraftsViewModel` deduplicated against `lastEditorFailure = 1L`, so every 2nd+ failed open in a session arrived as serial `1L` and was silently ignored.
 - Note: seen only with 3 drafts made by a debug hook in an old effect format, which a user can't have. A damaged draft would be as silent.
-- Status: Open
+- Status: Fixed (branch `exp/product-experience-optimization`: monotonic failure serial in `App.kt`; pending phone/emulator retest).
 
 ## BUG-007 · P1-14 · S3 · A meme started from the Drafts tab is hidden above the list on return
 - Steps: 1. Scroll position at the top of Drafts. 2. Start a new meme from that tab, edit, go back.
 - Expected: the new draft is visible, first.
 - Actual: it sits just above the top of the list until you scroll up. Seen twice.
-- Status: Open
+- Cause: `DraftsViewModel.onShown()` only requested `scrollToTop = true` when returning to an existing `openedDraft`; prepending a newly created draft at index 0 left Compose `LazyColumn` anchored to the previous first item (now index 1).
+- Status: Fixed (branch `exp/product-experience-optimization`: `knownDraftIds` + `trackNewTop()` in `DraftsViewModel.kt`; pending phone/emulator retest).
 
 ## BUG-008 · P4-10 · S4 · A clip shown as 1:00.0 is refused by Reverse
 - Steps: 1. Add a clip 60.02 s long. 2. Reverse.

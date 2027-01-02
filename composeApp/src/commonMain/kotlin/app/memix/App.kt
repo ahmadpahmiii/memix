@@ -283,8 +283,15 @@ fun App(
         }
         // A clip from the camera (L-64) on its way back to the editor under it.
         var cameraClip by rememberSaveable { mutableStateOf<String?>(null) }
-        // Goes up each time an editor couldn't open its draft; the drafts toast says so (spec P1-14 → States).
+        // Monotonic serial for failed opens plus pending delivery to Drafts (spec P1-14 → States, BUG-006): keeping
+        // the serial monotonic ensures repeat failures are never ignored as duplicates, while clearing pending state
+        // after delivery prevents a stale toast after process death.
+        var nextEditorCouldntOpenSerial by rememberSaveable { mutableStateOf(0L) }
         var editorCouldntOpenCount by rememberSaveable { mutableStateOf(0L) }
+        val reportCouldntOpen = {
+            nextEditorCouldntOpenSerial += 1L
+            editorCouldntOpenCount = nextEditorCouldntOpenSerial
+        }
         // Registered here, outside the navigation, so a picker result after Android restarted the app still lands.
         val videoMemeImport = rememberVideoMemeImport(
             closeCreateSheet = { createSheetOpen = false },
@@ -352,7 +359,7 @@ fun App(
                         onOpenMyMemes = { navController.navigate(MyHubRoute) { launchSingleTop = true } },
                         onBrowse = { words -> navController.navigate(BrowseRoute(words)) { launchSingleTop = true } },
                         onOpenNewDraft = { projectId, type -> navController.navigate(editorRouteOf(projectId, type)) },
-                        onCouldntOpenTemplate = { editorCouldntOpenCount++ },
+                        onCouldntOpenTemplate = reportCouldntOpen,
                         onOpenCredits = { navController.navigate(CreditsRoute) },
                         onOpenAccount = { navController.navigate(AccountRoute) { launchSingleTop = true } },
                         onOpenDraft = { draftId, type ->
@@ -377,7 +384,7 @@ fun App(
                         route.asChat,
                         closeFor = waitingShare,
                         onClose = { navController.popBackStack() },
-                        onCouldntOpen = { editorCouldntOpenCount++ },
+                        onCouldntOpen = reportCouldntOpen,
                         onOpenExport = { navController.navigate(ExportRoute) },
                         onOpenCamera = { navController.navigate(CameraRoute(forEditor = true)) { launchSingleTop = true } },
                         cameraClip = cameraClip,
@@ -485,7 +492,7 @@ fun App(
                         route.blank,
                         closeFor = waitingShare.takeUnless { photoResultDue },
                         onClose = { navController.popBackStack() },
-                        onCouldntOpen = { editorCouldntOpenCount++ },
+                        onCouldntOpen = reportCouldntOpen,
                         // The video editor takes the place of this editor and of what is under it, so Close there goes Home; the photo draft stays on Drafts (spec P2-10 → Entry and exit).
                         onOpenVideoMeme = { videoProjectId ->
                             navController.navigate(VideoEditorRoute(videoProjectId, madeFromPhoto = true)) {
