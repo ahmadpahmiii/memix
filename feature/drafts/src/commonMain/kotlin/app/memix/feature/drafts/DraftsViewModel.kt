@@ -261,6 +261,7 @@ class DraftsViewModel(
         val isNewTop = topId != null && topId !in seen
         drafts.forEach { seen += it.id }
         if (isNewTop) {
+            updateState { it.copy(homeDraftGeneration = it.homeDraftGeneration + 1) }
             if (isShown && openedDraft == null) {
                 clearReturnWatch()
                 requestFocus(topId, scrollToTop = true)

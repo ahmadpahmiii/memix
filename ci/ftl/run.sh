@@ -24,6 +24,26 @@ gcloud firebase test android models describe "$MODEL" --format=json |
 echo "Billing unlinked. Physical model $MODEL, API $API." >> "$GITHUB_STEP_SUMMARY"
 [[ $MODE == compare ]] || exit 0
 
+default_bucket() {
+  local bucket
+  bucket=$(gcloud auth print-access-token | sed 's/^/Authorization: Bearer /' |
+    curl -fsS -H @- "https://toolresults.googleapis.com/toolresults/v1beta3/projects/$PROJECT/settings" |
+    jq -er '.defaultBucket') || return 1
+  [[ $bucket =~ ^[a-z0-9][a-z0-9._-]+$ ]] || return 1
+  printf '%s' "$bucket"
+}
+
+# Best effort only. Never copy names, paths, messages or stack traces into the public job.
+junit_counts() {
+  local bucket prefix object
+  bucket=$(default_bucket) || return 1
+  prefix="gs://$bucket/$1/"
+  object=$(gcloud storage ls "$prefix**" | grep -E '/test_result_[0-9]+[.]xml$') || return 1
+  # Require one report in this run. Reject wildcards, multiple matches and unexpected object names.
+  [[ $object == "$prefix"* && ${object#"$prefix"} =~ ^[a-zA-Z0-9_./-]+$ ]] || return 1
+  gcloud storage cat -- "$object" | python3 ci/ftl/junit_counts.py
+}
+
 cmp packages/effects-{base,pr40}/fixtures.sha256
 for label in base pr40; do
   dir="packages/effects-$label"
@@ -36,13 +56,17 @@ for label in base pr40; do
     --environment-variables=androidx.benchmark.output.enable=true \
     --no-auto-google-login --no-record-video --no-performance-metrics --no-use-orchestrator \
     --num-flaky-test-attempts=0 --timeout=8m --results-dir="$output" \
-    --directories-to-pull=/sdcard/Android/media/app.memix.baselineprofile
+    --directories-to-pull=/sdcard/Android/media/app.memix.baselineprofile >/dev/null 2>&1 || {
+      rc=$?
+      # Never expose raw CLI output or replace the original exit status with a diagnostic failure.
+      counts=$(junit_counts "$output" 2>/dev/null) || counts="JUnit counts unavailable."
+      printf 'Test Lab %s failed (exit %d). %s See private Test Lab results.\n' "$label" "$rc" "$counts" |
+        tee -a "$GITHUB_STEP_SUMMARY" >&2 || true
+      exit "$rc"
+    }
 
   # Keep raw captures, logs and device metadata in Test Lab. Pass auth to curl via stdin.
-  bucket=$(gcloud auth print-access-token | sed 's/^/Authorization: Bearer /' |
-    curl -fsS -H @- "https://toolresults.googleapis.com/toolresults/v1beta3/projects/$PROJECT/settings" |
-    jq -er '.defaultBucket')
-  [[ $bucket =~ ^[a-z0-9][a-z0-9._-]+$ ]]
+  bucket=$(default_bucket)
   gcloud storage ls "gs://$bucket/$output/**" > "$label.objects"
   test "$(grep -c -- '-benchmarkData.json$' "$label.objects")" -eq 1
   test "$(grep -c '\.perfetto-trace$' "$label.objects")" -ge 10
