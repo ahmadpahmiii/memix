@@ -1395,11 +1395,12 @@ private fun StageMessages(
                     onDismiss = { onIntent(VideoEditorIntent.DismissSaveBanner) },
                 )
             }
+            val ratioLabel = state.canvas?.ratioLabel ?: DEFAULT_RATIO_LABEL
             val freeUpLabel = stringResource(UiRes.string.import_free_up_space)
             FadingToast(shownToast) { shown ->
                 // A full phone offers the way out right on the toast (spec P4-13 amendments: Free up space), where the phone has a storage screen to open.
                 val freeUp = ToastAction(freeUpLabel) { onFreeUpSpace() }.takeIf { state.canFreeUpSpace && (shown.message as? ToastMessage.Explain)?.explanation == Explanation.CUTOUT_SPACE }
-                Toast(toastText(shown.message), Modifier.spokenAs(spokenText(shown.message)), action = freeUp)
+                Toast(toastText(shown.message, ratioLabel), Modifier.spokenAs(spokenText(shown.message)), action = freeUp)
             }
             FadingToast((noteShown && shownToast == null).takeIf { it }) {
                 Toast(
@@ -1424,7 +1425,7 @@ private fun StageMessages(
             FadingToast(if (removing != null && state.cutOutPanel == null && slotFree) CutOutStatus else null) { Toast(stringResource(Res.string.cutout_video_working, lastRemovedPercent), announce = false) }
         }
         // A new node per toast, so the same text twice ("Undo: Trim") is announced twice.
-        if (toast != null && toast.isSpokenOnly) key(toast.id) { SpokenOnly(toastText(toast.message)) }
+        if (toast != null && toast.isSpokenOnly) key(toast.id) { SpokenOnly(toastText(toast.message, state.canvas?.ratioLabel ?: DEFAULT_RATIO_LABEL)) }
         SavedAgainAnnouncement(state.savedAgainCount)
     }
 }
@@ -1517,7 +1518,7 @@ private fun preparingText(kind: CopyKind): StringResource = when (kind) {
 }
 
 @Composable
-private fun toastText(message: ToastMessage): String = when (message) {
+private fun toastText(message: ToastMessage, ratioLabel: String): String = when (message) {
     ToastMessage.FreezeAdded -> stringResource(Res.string.a11y_freeze_added)
     is ToastMessage.CopyReady -> stringResource(
         when (message.kind) {
@@ -1528,7 +1529,7 @@ private fun toastText(message: ToastMessage): String = when (message) {
     )
     ToastMessage.CutOutReady -> stringResource(Res.string.a11y_cutout_video_ready)
     is ToastMessage.CutOutProgress -> stringResource(Res.string.cutout_video_working, message.percent)
-    ToastMessage.CutOutMainHint -> stringResource(Res.string.cutout_video_main_hint)
+    ToastMessage.CutOutMainHint -> stringResource(Res.string.cutout_video_main_hint, ratioLabel)
     ToastMessage.CutOutRedo -> stringResource(Res.string.cutout_video_redo)
     is ToastMessage.CopyProgress -> stringResource(preparingText(message.kind), message.percent)
     is ToastMessage.Undone -> stringResource(UiRes.string.editor_undo_toast, editName(message.edit))
@@ -1555,7 +1556,7 @@ private fun toastText(message: ToastMessage): String = when (message) {
     ToastMessage.LookApplied -> stringResource(Res.string.a11y_look_applied)
     is ToastMessage.OverlayOpacity -> stringResource(Res.string.a11y_overlay_opacity, message.percent)
     is ToastMessage.OverlayLayer -> stringResource(UiRes.string.a11y_layer_order, message.layer, message.count)
-    is ToastMessage.Explain -> explanationText(message.explanation)
+    is ToastMessage.Explain -> explanationText(message.explanation, ratioLabel)
     is ToastMessage.TransitionSettled -> stringResource(if (message.removed) Res.string.transition_removed_toast else Res.string.transition_shortened_toast)
     is ToastMessage.KeyframeAdded -> stringResource(Res.string.keyframe_added, formatTimecode(message.atUs))
     ToastMessage.KeyframesOn -> stringResource(Res.string.keyframe_on)
@@ -1602,7 +1603,7 @@ private fun toastText(message: ToastMessage): String = when (message) {
         stringResource(Res.string.toast_export_res_lowered, stringResource(Res.string.export_fps, message.frameRate), message.resolutionLabel)
     is ToastMessage.ExportCantDo ->
         stringResource(Res.string.explain_export_no_res, message.resolutionLabel ?: stringResource(Res.string.export_fps, message.frameRate ?: 0))
-    is ToastMessage.ExportShapeCantDo -> stringResource(Res.string.explain_export_shape, message.resolutionLabel, message.highestLabel)
+    is ToastMessage.ExportShapeCantDo -> stringResource(Res.string.explain_export_shape, message.resolutionLabel, message.highestLabel, ratioLabel)
     ToastMessage.ExportStopped -> stringResource(UiRes.string.export_stopped_toast)
 }
 
@@ -1735,10 +1736,11 @@ private fun editName(edit: VideoEdit): String = stringResource(
 )
 
 @Composable
-private fun explanationText(explanation: Explanation): String {
+private fun explanationText(explanation: Explanation, ratioLabel: String): String {
     // The one explanation that names a number: the 60 seconds of source Remove BG works on.
     if (explanation == Explanation.BEAT_MAX) return stringResource(Res.string.explain_beat_max, MemeShortcutCatalog.BEAT_MARKERS_MAX)
     if (explanation == Explanation.CUTOUT_LONG) return stringResource(Res.string.explain_cutout_video_long, CutOutVideoCatalog.MAX_SOURCE_SECONDS)
+    if (explanation == Explanation.EXPORT_NO_SHAPE) return stringResource(Res.string.explain_export_no_shape, ratioLabel)
     return stringResource(explanationResource(explanation))
 }
 
@@ -1995,6 +1997,9 @@ private const val TIMELINE_SHARE = 0.4f
 
 /** Between the time and the length on one line, with real spaces; a timecode, so it is never translated. */
 private const val TIMECODE_SEPARATOR = " / "
+
+/** Fallback ratio text if a toast fires before the canvas ratio is loaded; never translated. */
+private const val DEFAULT_RATIO_LABEL = "9:16"
 
 private const val MICROS_PER_TENTH = 100_000L
 

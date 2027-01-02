@@ -9,17 +9,18 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -50,7 +51,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,8 +66,10 @@ import app.memix.core.designsystem.MemixMotion
 import app.memix.core.designsystem.MemixShapes
 import app.memix.core.designsystem.MemixSize
 import app.memix.core.designsystem.MemixSpacing
+import app.memix.core.designsystem.MemixStroke
 import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.Text
+import app.memix.core.designsystem.focusRing
 import app.memix.core.designsystem.component.Button
 import app.memix.core.designsystem.component.ButtonVariant
 import app.memix.core.designsystem.component.IconButton
@@ -304,14 +306,14 @@ private fun Progress(exporting: ExportPhase.Exporting) {
     }
 }
 
-// Screen readers hear milestones only (25, 50 and 75%), never every percent (spec → Accessibility): an empty node whose
-// spoken text changes only when a milestone is passed, as a polite live region. It takes no room and no focus.
+// Screen readers hear milestones only (25, 50 and 75%), never every percent (spec → Accessibility): a hairline node whose
+// spoken text changes only when a milestone is passed, as a polite live region (TalkBack ignores 0 dp live regions).
 @Composable
 private fun MilestoneAnnouncement(percent: Int) {
     val milestone = (percent / MILESTONE) * MILESTONE
     val text = stringResource(Res.string.export_percent_a11y, milestone)
     Box(
-        Modifier.size(0.dp).clearAndSetSemantics {
+        Modifier.fillMaxWidth().height(MemixStroke.strokeHairline).clearAndSetSemantics {
             liveRegion = LiveRegionMode.Polite
             contentDescription = text
         },
@@ -397,11 +399,13 @@ private fun Result(
 ) {
     val isPlaying by player.isPlaying.collectAsStateWithLifecycle()
     val label = stringResource(if (isPlaying) Res.string.export_pause_a11y else Res.string.export_play_a11y)
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier
+            .focusRing(interactionSource, MemixShapes.radiusLg)
             .clip(MemixShapes.radiusLg)
             .background(MemixColors.stage)
-            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onToggle)
+            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onToggle)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {

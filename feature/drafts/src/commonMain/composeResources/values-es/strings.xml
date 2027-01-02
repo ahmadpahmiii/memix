@@ -43,6 +43,7 @@
     <string name="drafts_duplicated">Borrador duplicado.</string>
     <string name="drafts_duplicating_title">Copiando tu borrador</string>
     <string name="drafts_cant_open">Este borrador no se puede abrir. Actualiza Memix o elimínalo.</string>
+    <string name="drafts_template_cant_open">No se pudo abrir esta plantilla. Inténtalo de nuevo.</string>
     <string name="drafts_rename_failed">No se pudo cambiar el nombre. Inténtalo de nuevo.</string>
     <string name="drafts_duplicate_failed">No se pudo duplicar el borrador. Inténtalo de nuevo.</string>
     <string name="drafts_delete_failed">No se pudo eliminar el borrador. Inténtalo de nuevo.</string>

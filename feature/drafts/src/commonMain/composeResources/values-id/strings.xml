@@ -40,6 +40,7 @@
     <string name="drafts_duplicated">Draf diduplikat.</string>
     <string name="drafts_duplicating_title">Menyalin draf kamu</string>
     <string name="drafts_cant_open">Draf ini tidak bisa dibuka. Perbarui Memix, atau hapus.</string>
+    <string name="drafts_template_cant_open">Template ini tidak bisa dibuka. Coba lagi.</string>
     <string name="drafts_rename_failed">Draf ini tidak bisa diganti namanya. Coba lagi.</string>
     <string name="drafts_duplicate_failed">Draf ini tidak bisa diduplikat. Coba lagi.</string>
     <string name="drafts_delete_failed">Draf ini tidak bisa dihapus. Coba lagi.</string>

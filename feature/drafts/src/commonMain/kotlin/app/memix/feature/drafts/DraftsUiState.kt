@@ -93,6 +93,9 @@ sealed interface DraftsToast {
     /** "This draft can't be opened. Update Memix, or delete it." */
     data class CantOpen(override val serial: Long) : DraftsToast
 
+    /** "Couldn't open this template. Try again." (D2 / EXP-07). */
+    data class TemplateCantOpen(override val serial: Long) : DraftsToast
+
     /** "Couldn't rename this draft. Try again." (a write failed; nothing changed). */
     data class RenameFailed(override val serial: Long) : DraftsToast
 
@@ -166,6 +169,6 @@ sealed interface DraftsIntent {
     data class ToastTimedOut(val serial: Long) : DraftsIntent
     data class FocusDone(val serial: Long) : DraftsIntent
 
-    /** The editor couldn't open a draft (damaged, from a newer app, deleted meanwhile); [serial] says which time. */
-    data class EditorCouldntOpen(val serial: Long) : DraftsIntent
+    /** The editor or template starter couldn't open a draft/template; [serial] says which time. */
+    data class EditorCouldntOpen(val serial: Long, val isTemplate: Boolean = false) : DraftsIntent
 }

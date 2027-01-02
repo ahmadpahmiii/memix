@@ -42,6 +42,7 @@ import app.memix.core.designsystem.MemixSpacing
 import app.memix.core.designsystem.MemixStroke
 import app.memix.core.designsystem.MemixTheme
 import app.memix.core.designsystem.Text
+import app.memix.core.designsystem.focusRing
 import app.memix.core.designsystem.component.Sheet
 import app.memix.core.designsystem.component.Tabs
 import app.memix.core.model.project.EffectCatalog
@@ -113,6 +114,7 @@ private fun EffectTile(def: EffectDef, position: Int, count: Int, tiles: EffectT
     val spoken = stringResource(if (ringed) Res.string.a11y_effect_tile_selected else Res.string.a11y_effect_tile, name, position, count)
     Column(
         Modifier
+            .focusRing(interactionSource, MemixShapes.radiusMd)
             .clip(MemixShapes.radiusMd)
             .background(if (pressed) MemixColors.hairline else MemixColors.surface)
             .clickable(interactionSource, indication = null, role = Role.Button, onClick = onClick)

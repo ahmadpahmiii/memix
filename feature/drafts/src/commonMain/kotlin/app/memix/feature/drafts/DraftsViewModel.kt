@@ -129,7 +129,7 @@ class DraftsViewModel(
             is DraftsIntent.Undo -> undo(intent.draftId)
             is DraftsIntent.ToastTimedOut -> toastTimedOut(intent.serial)
             is DraftsIntent.FocusDone -> updateState { if (it.focus?.serial == intent.serial) it.copy(focus = null) else it }
-            is DraftsIntent.EditorCouldntOpen -> editorCouldntOpen(intent.serial)
+            is DraftsIntent.EditorCouldntOpen -> editorCouldntOpen(intent.serial, intent.isTemplate)
         }
     }
 
@@ -417,10 +417,10 @@ class DraftsViewModel(
         updateState { if (it.toast is DraftsToast.Deleted) it.copy(toast = null) else it }
     }
 
-    private fun editorCouldntOpen(serial: Long) {
+    private fun editorCouldntOpen(serial: Long, isTemplate: Boolean) {
         if (serial == lastEditorFailure) return
         lastEditorFailure = serial
-        showToast(DraftsToast.CantOpen(newSerial()))
+        showToast(if (isTemplate) DraftsToast.TemplateCantOpen(newSerial()) else DraftsToast.CantOpen(newSerial()))
     }
 
     // Another toast may have replaced the Undo while the delete can still be undone: when it goes, the Undo returns.

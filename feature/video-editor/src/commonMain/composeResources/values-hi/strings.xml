@@ -128,9 +128,9 @@
     <string name="toast_export_fps_lowered">यह फ़ोन %1$s को %2$s तक एक्सपोर्ट करता है, इसलिए %2$s सेट किया गया।</string>
     <string name="toast_export_res_lowered">यह फ़ोन %1$s को %2$s तक एक्सपोर्ट करता है, इसलिए %2$s सेट किया गया।</string>
     <string name="explain_export_no_res">यह फ़ोन %1$s एक्सपोर्ट नहीं कर सकता।</string>
-    <string name="explain_export_shape">यह फ़ोन इस आकार में %1$s एक्सपोर्ट नहीं कर सकता। %2$s आज़माएं, या कैनवास में आकार बदलें।</string>
+    <string name="explain_export_shape">यह फ़ोन इस आकार में %1$s एक्सपोर्ट नहीं कर सकता। %2$s आज़माएं, या आकार बदलने के लिए ऊपर %3$s पर टैप करें।</string>
     <string name="export_lowered_notice">आपकी पिछली सेटिंग यहां नहीं चलती, इसलिए %1$s · %2$s सेट किया गया।</string>
-    <string name="explain_export_no_shape">यह फ़ोन यह आकार एक्सपोर्ट नहीं कर सकता। कैनवास में आकार बदलें, फिर कोशिश करें।</string>
+    <string name="explain_export_no_shape">यह फ़ोन यह आकार एक्सपोर्ट नहीं कर सकता। इसे बदलने के लिए ऊपर %1$s पर टैप करें, फिर कोशिश करें।</string>
     <string name="export_no_space">जगह कम है। %2$s एक्सपोर्ट के लिए लगभग %1$s खाली करें।</string>
     <string name="explain_export_no_space">पहले जगह खाली करें, या कम रिज़ॉल्यूशन चुनें।</string>
     <string name="export_missing_media">एक क्लिप की फ़ाइल नहीं मिली, इसलिए वह काली एक्सपोर्ट होगी।</string>
@@ -563,7 +563,7 @@
     <string name="cutout_video_view_video">वीडियो में</string>
     <string name="cutout_view_note">सिर्फ़ यह क्लिप दिख रही है</string>
     <string name="cutout_video_privacy">लोगों पर काम करता है। आपके फ़ोन पर चलता है; वीडियो कभी अपलोड नहीं होता।</string>
-    <string name="cutout_video_main_hint">बैकग्राउंड हट गया। पीछे वीडियो रखें या कैनवास में रंग चुनें।</string>
+    <string name="cutout_video_main_hint">बैकग्राउंड हट गया। पीछे वीडियो रखें या रंग चुनने के लिए ऊपर %1$s पर टैप करें।</string>
     <string name="cutout_video_none_title">इस क्लिप में कोई व्यक्ति नहीं मिला</string>
     <string name="cutout_video_none_body">वीडियो में यह सिर्फ़ लोगों पर काम करता है। फ़ोटो में पालतू जानवर और चीज़ें भी कट सकती हैं।</string>
     <string name="cutout_video_memory_title">यह क्लिप अभी कटने के लिए बहुत बड़ी है</string>
@@ -960,21 +960,21 @@
     <string name="read_done_cut">आपका वीडियो आवाज़ से पहले खत्म हो जाता है। वीडियो लंबा करें या टेक्स्ट छोटा करें।</string>
     <string name="explain_read_no_words">इस टेक्स्ट में पढ़ने के लिए कोई शब्द नहीं है।</string>
     <string name="tool_short_clips">छोटे क्लिप</string>
-    <string name="tool_short_clips_click">सबसे अच्छे हिस्से ढूँढें और छोटे वीडियो बनाएँ</string>
+    <string name="tool_short_clips_click">सबसे अच्छे हिस्से ढूँढें और छोटे वीडियो बनाएं</string>
     <string name="short_clips_length">हर क्लिप की लंबाई</string>
     <string name="short_clips_hint">हर क्लिप अलग ड्राफ़्ट बनेगी, यहाँ के कैप्शन, साउंड और फ़ॉर्मैट के साथ।</string>
     <string name="short_clips_none">इस लंबाई का कोई मज़ेदार हिस्सा नहीं मिला। दूसरी लंबाई चुनें।</string>
     <string name="short_clips_making">%2$d में से ड्राफ़्ट %1$d बन रहा है…</string>
     <string name="a11y_short_clip_play">क्लिप %1$d चलाएँ, %2$s से, लंबाई %3$s</string>
     <string name="a11y_short_clip_stop">क्लिप %1$d रोकें, %2$s से, लंबाई %3$s</string>
-    <string name="a11y_short_clip_tick">क्लिप %1$d का ड्राफ़्ट बनाएँ</string>
+    <string name="a11y_short_clip_tick">क्लिप %1$d का ड्राफ़्ट बनाएं</string>
     <string name="explain_short_clips_too_short">छोटे क्लिप के लिए 30 सेकंड या उससे लंबा वीडियो चाहिए।</string>
     <string name="explain_short_clips_silent">इस वीडियो में आवाज़ नहीं है, इसलिए अच्छे हिस्से नहीं ढूँढ सकते।</string>
     <string name="explain_short_clips_no_space">सभी ड्राफ़्ट के लिए जगह नहीं है। जगह खाली करें और फिर कोशिश करें।</string>
     <string name="explain_short_clips_failed">सभी ड्राफ़्ट नहीं बन पाए। फिर कोशिश करें।</string>
     <plurals name="short_clips_make">
-        <item quantity="one">%1$d ड्राफ़्ट बनाएँ</item>
-        <item quantity="other">%1$d ड्राफ़्ट बनाएँ</item>
+        <item quantity="one">%1$d ड्राफ़्ट बनाएं</item>
+        <item quantity="other">%1$d ड्राफ़्ट बनाएं</item>
     </plurals>
     <plurals name="short_clips_made">
         <item quantity="one">%1$d छोटी क्लिप आपके ड्राफ़्ट में है</item>

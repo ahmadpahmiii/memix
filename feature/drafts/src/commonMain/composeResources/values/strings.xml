@@ -48,6 +48,7 @@
     <string name="drafts_duplicated">Draft duplicated.</string>
     <string name="drafts_duplicating_title">Copying your draft</string>
     <string name="drafts_cant_open">This draft can't be opened. Update Memix, or delete it.</string>
+    <string name="drafts_template_cant_open">Couldn't open this template. Try again.</string>
     <string name="drafts_rename_failed">Couldn't rename this draft. Try again.</string>
     <string name="drafts_duplicate_failed">Couldn't duplicate this draft. Try again.</string>
     <string name="drafts_delete_failed">Couldn't delete this draft. Try again.</string>
