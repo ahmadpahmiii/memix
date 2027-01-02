@@ -41,6 +41,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
@@ -184,6 +185,9 @@ class SoundsViewModel(
     private var playerWarm = false
     private var homeShown = false
     private var removedChecked = false
+    // Auto-switch from an initially empty online Trending tab to honestly labeled Global once (D1 / EXP-06).
+    private var canFallbackFromTrending = mode != SoundsMode.HOME && (mode != SoundsMode.PICKER || !pickerMemory.userPickedTab)
+    private var checkingGlobalFallback = false
     // The bundled pack, which the lists fall back to when the catalog has never loaded and the phone is offline.
     private var starterSounds: List<CatalogSound> = emptyList()
     private var allChips: List<CategoryChipUi> = emptyList()
@@ -342,8 +346,17 @@ class SoundsViewModel(
 
     override fun onIntent(intent: SoundsIntent) {
         when (intent) {
-            is SoundsIntent.SelectTab -> { dropFocusReturn(); selectTab(intent.tab) }
-            is SoundsIntent.SelectCategory -> { dropFocusReturn(); selectCategory(intent.categoryId) }
+            is SoundsIntent.SelectTab -> {
+                dropFocusReturn()
+                canFallbackFromTrending = false
+                if (mode == SoundsMode.PICKER) pickerMemory.userPickedTab = true
+                selectTab(intent.tab)
+            }
+            is SoundsIntent.SelectCategory -> {
+                dropFocusReturn()
+                canFallbackFromTrending = false
+                selectCategory(intent.categoryId)
+            }
             is SoundsIntent.QueryChanged -> { dropFocusReturn(); changeQuery(intent.text) }
             SoundsIntent.ClearQuery -> changeQuery("")
             is SoundsIntent.TogglePlay -> togglePreview(intent.soundId, tabOf(intent.fromRecent))
@@ -494,8 +507,10 @@ class SoundsViewModel(
         moreFailed = false
         placeholdersDue = false
         feedOffline = false
-        placeholderJob?.cancel()
         val feed = currentFeed()
+        val tryGlobalFallback = canFallbackFromTrending && feed is SoundFeed.Trending && feed.categoryId == null
+        checkingGlobalFallback = tryGlobalFallback
+        placeholderJob?.cancel()
         render()
         if (feed == null) return
         feedJob = viewModelScope.launch {
@@ -513,23 +528,52 @@ class SoundsViewModel(
                         updateState { ui -> ui.copy(regionChanges = ui.regionChanges + 1) }
                     }
                     feedSaved = it
-                    if (it.loadedPages > 0) placeholderJob?.cancel()
+                    if (it.loadedPages > 0 && (!checkingGlobalFallback || it.sounds.shown().isNotEmpty())) placeholderJob?.cancel()
                     render()
                 }
             }
-            reloadFirstPage(feed, force = false)
+            val loaded = reloadFirstPage(feed, force = false)
+            if (tryGlobalFallback) {
+                if (loaded && switchToGlobalIfTrendingEmpty(feed)) return@launch
+                if (loaded) canFallbackFromTrending = false
+                checkingGlobalFallback = false
+                if (feedSaved.loadedPages > 0) placeholderJob?.cancel()
+                render()
+            }
         }
     }
 
-    private suspend fun reloadFirstPage(feed: SoundFeed, force: Boolean) {
-        when (val result = loadFeedPage(feed, pageIndex = 0, force = force)) {
+    // When the initial auto-opened Trending tab settles empty online (e.g. no monthly ranks yet) and Global has
+    // playable rows, switch to the honestly labeled Global tab so sound placement stays within two taps (D1 / EXP-06).
+    private suspend fun switchToGlobalIfTrendingEmpty(trendingFeed: SoundFeed.Trending): Boolean {
+        if (!canFallbackFromTrending) return false
+        if (observeFeed(trendingFeed).first().sounds.shown().isNotEmpty()) return false
+        if (state.value.tab != SoundsTab.TRENDING || state.value.categoryId != null || state.value.query.isNotEmpty()) return false
+        val globalFeed = SoundFeed.Global(categoryId = null)
+        if (loadFeedPage(globalFeed, pageIndex = 0, force = false) !is Outcome.Success) return false
+        if (observeFeed(globalFeed).first().sounds.shown().isEmpty()) return false
+        if (!canFallbackFromTrending || state.value.tab != SoundsTab.TRENDING || state.value.categoryId != null || state.value.query.isNotEmpty()) return false
+        canFallbackFromTrending = false
+        checkingGlobalFallback = false
+        updateState { it.copy(tab = SoundsTab.GLOBAL, categoryId = null, categories = chipsFor(SoundsTab.GLOBAL)) }
+        showFeed()
+        return true
+    }
+
+    private suspend fun reloadFirstPage(feed: SoundFeed, force: Boolean): Boolean {
+        val loaded = when (val result = loadFeedPage(feed, pageIndex = 0, force = force)) {
             is Outcome.Success -> {
                 feedOffline = false
                 feedError = null
+                true
             }
-            is Outcome.Failure -> onRefreshFailed(result.error)
+            is Outcome.Failure -> {
+                onRefreshFailed(result.error)
+                false
+            }
         }
         render()
+        return loaded
     }
 
     private fun onRefreshFailed(error: AppError) {
@@ -692,7 +736,8 @@ class SoundsViewModel(
                 SoundsContent.Starters(starterSounds.map { it.toRow() }.toImmutableList())
             saved.loadedPages == 0 ->
                 if (feedError != null) SoundsContent.LoadError else SoundsContent.Loading(showPlaceholders = placeholdersDue)
-            saved.sounds.shown().isEmpty() -> SoundsContent.Empty(emptyFeedReason(ui))
+            saved.sounds.shown().isEmpty() ->
+                if (checkingGlobalFallback) SoundsContent.Loading(showPlaceholders = placeholdersDue) else SoundsContent.Empty(emptyFeedReason(ui))
             else -> SoundsContent.Rows(saved.sounds.shown().take(rowLimit).map { it.toRow() }.toImmutableList(), footer(saved.endReached))
         }
     }
